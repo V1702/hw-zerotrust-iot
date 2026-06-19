@@ -108,9 +108,10 @@ class AttackClassifier:
     def _ensure_engine(self):
         if self._engine is None:
             from core.ai_defense.inference_engine import InferenceEngine
-            self._engine = InferenceEngine(self._model_path, self._threshold)
+            self._engine = InferenceEngine(self._model_path,
+                                           confidence_threshold=self._threshold)
         if not getattr(self._engine, "loaded", True):
-            self._engine.load()
+            self._engine.load_model()
         return self._engine
 
     # ------------------------------ classify ------------------------------- #
@@ -150,8 +151,9 @@ class AttackClassifier:
         """Hot-swap the model without downtime: build the new engine, then swap."""
         from core.ai_defense.inference_engine import InferenceEngine
         try:
-            new_engine = InferenceEngine(new_model_path, self._threshold)
-            new_engine.load()
+            new_engine = InferenceEngine(new_model_path,
+                                         confidence_threshold=self._threshold)
+            new_engine.load_model()
         except Exception as exc:  # noqa: BLE001
             logger.error(f"update_model failed ({exc}); keeping current model")
             return False

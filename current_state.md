@@ -2,22 +2,23 @@
 # (auto-maintained by each session; newest state only)
 
 Completed:
-- [Phase 6 — AI Defense Model Training] — verify PASS (9/9) — key metrics: test_accuracy=99.81% (>=97), f1_macro=99.81% (>=96), fp_rate=0.00% (<=2), fn_rate=0.21% (<=1), AUC=1.0, tflite=0.97MB (<50), test_coverage=93.6% (>=85); full repo suite 182 tests pass
-- Phases 0-5: fully verified — condensed to VERIFIED-PHASES LEDGER below
+- [Phase 7 — Real-Time Inference Engine] — verify PASS (5/5) — key metrics: p99_latency=3.34ms (<10), p50=1.51ms, throughput=1902 inf/sec (>100), 1000/1000 predictions, alert_creation OK; ai_defense pkg coverage 92%; full repo suite 197 tests pass
+- Phases 0-6: fully verified — condensed to VERIFIED-PHASES LEDGER below
 
 Current progress:
-- Phase 6 fully complete. CNN-LSTM side-channel attack detector trained + deployed.
-- model_trainer.py: build_model = exact spec arch (Conv1D 64/128/256 + BN + MaxPool + Dropout -> LSTM 128(seq)+64 -> Dense 128/64 -> 8 softmax). LSTMs use unroll=True (post-pool seq is fixed 25 steps) which is REQUIRED for pure-builtin float16 TFLite that loads on the stock interpreter (normal LSTM -> Flex ops -> interpreter can't allocate). ModelTrainer.train/evaluate/save_model/convert_to_tflite/get_confusion_matrix/plot_training_curves. Adam(lr1e-3,weight_decay1e-5), sparse_cce, balanced class weights, EarlyStopping/ReduceLROnPlateau/ModelCheckpoint callbacks, augmentation (gaussian std0.01 + time-shift +/-5).
-- inference_engine.py: InferenceEngine loads .h5 or .tflite; predict tiles an 80-dim vector to (1,100,80). 8 classes.
-- attack_classifier.py: AttackType(8 enum), ClassificationResult (dict-like: __getitem__/__contains__/get/to_dict), AttackClassifier() classify/classify_batch/get_attack_severity(LOW/MED/HIGH/CRITICAL)/get_recommended_action/update_model(hot-swap)/get_model_version. Kept AttackEvent for response_engine.
-- response_engine.py: extended ATTACK_RESPONSE_MAP with cache/combined + uppercase AttackType.name keys (back-compat preserved).
-- models/train_model.py: full pipeline -> models/trained/{zerotrust_ai_v1.h5 (gitignored), .tflite, model_metadata.json, confusion_matrix.png, training_curves.png, training_report.json}. Includes RandomForest baseline + explicit limitations note.
-- DATA<->MODEL bridge: Phase-5 dataset is per-vector 80-dim; a training "sequence" = a bag of 100 i.i.d. same-class vectors (no real temporal order). HONESTY (patent/paper, see [[project-patent-research-goal]]): the 8 synthetic classes are ~100% separable (RandomForest baseline = 1.0), so 99.81% reflects generator separability, NOT validated silicon. Documented in training_report.json "limitations" + module docstring. For publication: validate on a real SCA dataset (ASCAD/DPA-contest).
-- tests/unit/test_ai_defense.py rewritten (15 tests incl tiny end-to-end train, 93.6% pkg coverage). TF imported via ztf_path.pth (C:\ztf); modules have a sys.path fallback.
+- Phase 7 fully complete. Real-time inference + monitoring + alerting for the closed-loop defense.
+- inference_engine.py: rewritten. InferenceEngine(model_path, use_tflite=True, confidence_threshold). load_model (TFLite primary / H5 fallback, pre-allocate input/output detail, warm up 10 dummy inferences). predict -> Prediction (a dict subclass with attribute access: class_id/class_name/confidence/risk_level/inference_time_ms/timestamp + legacy keys attack_class/attack_index/is_attack/all_probs/latency_ms so Phase 6 classifier+tests keep working). predict_batch (true batched TFLite via resize_tensor_input then restore to (1,100,80)). async_predict -> Future (run_in_executor). get_throughput_stats (avg/p95/p99/ips). enable_sliding_window(size,threshold). reset_stats. get_model_info. Back-compat: load()/batch_predict()/avg_latency_ms() aliases.
+- RISK_BY_CLASS in engine: NO_ATTACK=LOW, SPA/DPA/EM=HIGH, TIMING/CACHE=MEDIUM, FAULT/COMBINED=CRITICAL.
+- alerter.py: SecurityAlerter create_alert(device,prediction)->Alert(alert_id uuid, level, attack_type, confidence, message, acknowledged, escalated, channels_sent). send_alert(channels: websocket/redis_pubsub/mqtt/webhook; unknown->False; no live client->structured log). deduplicate(window 60s, per device+attack_type). get_active_alerts/acknowledge_alert/escalate_alert(level bump).
+- monitoring_pipeline.py: MonitoringPipeline(engine, feature_extractor, power/timing/em monitors, alert_callback, influx_client, alerter, channels). Async Acquire->Extract->Infer->Alert->Store: start(device)->asyncio.Task loop, stop(device) cancels, process_trace(trace)->Optional[Alert] (extract power features -> predict -> on is_attack/window_alert create+dedup+send+callback), _store_prediction (InfluxDB point or in-memory fallback when influx_client None), get_device_stats/get_system_stats.
+- attack_classifier.py: fixed InferenceEngine ctor calls to pass confidence_threshold by keyword (2nd positional is now use_tflite) + use load_model().
+- Perf de-risked before coding: real tflite single p99~2.8ms, batch ~1700-1900 inf/sec, model ~1MB << 200MB target.
+- HONESTY (patent/paper, see [[project-patent-research-goal]]): latency/throughput are genuine perf wins, but classification still rides the ~100%-separable synthetic data from Phase 5/6 (RandomForest baseline=1.0). Real-SCA-dataset validation still pending for publication.
+- tests/unit/test_ai_inference.py NEW (15 tests: engine fields/latency/batch/sliding-window/async/keras-fallback, alerter levels/channels/dedup/ack/escalate, pipeline normal/attack/async start-stop). ai_defense coverage 92%.
 
 Next step:
-- Phase 7 — next phase per project plan (likely gateway/API integration: FastAPI service wiring auth + policy + detector into the live closed loop, or real-time inference/streaming). First action: obtain/confirm the Phase 7 spec, then read gateway/ scaffolding before implementing.
-- Dependency: dataset.h5 + zerotrust_ai_v1.h5 are gitignored; regenerate via `python models/training_data/generate_dataset.py` then `python models/train_model.py`. TFLite + reports ARE committed as result evidence.
+- Phase 8 — next phase per project plan (likely gateway/API integration: FastAPI service exposing auth+policy+detector, MQTT/WebSocket wiring, or device firmware/edge integration). First action: obtain/confirm the Phase 8 spec, then read gateway/ scaffolding before implementing.
+- Dependency: zerotrust_ai_v1.tflite IS committed (0.97MB); .h5 gitignored (regenerate via models/train_model.py). InfluxDB/Redis/MQTT clients are optional (pipeline/alerter degrade to in-memory + logging when absent); start Docker Desktop for live integration.
 
 ## VERIFIED-PHASES LEDGER (trimmer uses this — do NOT delete)
 - [Phase 0]: verified=YES, result_json=verify_phase0_result.json, git_tag=v0
@@ -27,3 +28,4 @@ Next step:
 - [Phase 4]: verified=YES, result_json=verify_phase4_result.json, git_tag=v4
 - [Phase 5]: verified=YES, result_json=verify_phase5_result.json, git_tag=v5
 - [Phase 6]: verified=YES, result_json=verify_phase6_result.json, git_tag=v6
+- [Phase 7]: verified=YES, result_json=verify_phase7_result.json, git_tag=v7
