@@ -64,7 +64,7 @@ class ClassificationResult:
     attack_type: AttackType
     confidence: float
     risk_level: str
-    action: ResponseAction
+    action: ResponseAction = ResponseAction.MONITOR
     all_probs: dict = field(default_factory=dict)
     latency_ms: float = 0.0
 
