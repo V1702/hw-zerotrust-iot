@@ -1,0 +1,40 @@
+# Emergency lockdown policies — loaded to put the fleet into a deny-all posture
+# during an active incident. Every device is denied all actions except the
+# minimal management heartbeat, and traffic is forced into the quarantine net.
+policies:
+  - id: "POL-EMERGENCY-LOCKDOWN"
+    name: "global_lockdown"
+    device_type: "*"
+    trust_level: ["hardware", "software", "unknown"]
+    allowed_actions:
+      - "publish:mgmt/+/heartbeat"
+    denied_actions:
+      - "#"
+    network:
+      allowed_destinations: ["10.0.99.0/24"]
+      max_bandwidth_kbps: 1
+      protocols: ["mqtt"]
+    time_constraints:
+      allowed_hours: "00-23"
+      allowed_days: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+    anomaly_thresholds:
+      max_messages_per_minute: 1
+      max_payload_bytes: 128
+
+  - id: "POL-EMERGENCY-QUARANTINE"
+    name: "quarantine_all"
+    device_type: "unknown"
+    trust_level: ["hardware", "software", "unknown"]
+    allowed_actions: []
+    denied_actions:
+      - "#"
+    network:
+      allowed_destinations: ["10.0.99.0/24"]
+      max_bandwidth_kbps: 0
+      protocols: []
+    time_constraints:
+      allowed_hours: "00-23"
+      allowed_days: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+    anomaly_thresholds:
+      max_messages_per_minute: 0
+      max_payload_bytes: 0

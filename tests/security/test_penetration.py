@@ -13,30 +13,30 @@ def test_wrong_pin_rejected(hsm):
 def test_replay_token_rejected(hsm, puf_engine, policy_engine):
     from core.zerotrust.auth_engine import AuthEngine
     auth = AuthEngine(hsm, puf_engine, policy_engine)
-    challenge = auth.initiate_auth("dev_sec_001")
-    session = auth.complete_auth("dev_sec_001", challenge["nonce"], b"\x00" * 32, b"")
-    if session:
-        token = session.session_token
-        auth.revoke("dev_sec_001")
-        assert not auth.validate_token("dev_sec_001", token)
+    token = auth.authenticate_device("dev_sec_001", b"cert", b"resp", b"\x01" * 32)
+    assert token is not None
+    # A revoked token must not validate (replay protection).
+    assert auth.revoke_token(token.token) is True
+    assert auth.validate_token(token.token) is None
 
 
 @pytest.mark.security
 def test_max_auth_attempts_lockout(hsm, puf_engine, policy_engine):
     from core.zerotrust.auth_engine import AuthEngine
     auth = AuthEngine(hsm, puf_engine, policy_engine)
-    # Exhaust attempts with bad PUF responses
+    # Exhaust the rate-limit window with failed challenge responses
+    # (a fresh challenge each time forces every attempt to fail and count).
     for _ in range(AuthEngine.MAX_ATTEMPTS + 1):
-        auth.complete_auth("dev_lockout", "badbadbadbadbadbadbadbadbadbadba", b"\xff" * 32, b"")
-    result = auth.complete_auth("dev_lockout", "any", b"\x00" * 32, b"")
-    assert result is None
+        auth.issue_challenge("dev_lockout")
+        auth.authenticate_device("dev_lockout", b"cert", b"wrong", b"\xff" * 32)
+    # Further attempts are now rate-limited / rejected.
+    assert auth.authenticate_device("dev_lockout", b"cert", b"resp", b"\x00" * 32) is None
 
 
 @pytest.mark.security
 def test_policy_deny_all_default(policy_engine):
-    from core.zerotrust.policy_engine import Decision
-    d = policy_engine.evaluate("unknown_dev", "unknown_class", "trusted", "aes_encrypt")
-    assert d == Decision.DENY
+    d = policy_engine.evaluate("unknown_dev", "admin:system", {"trust_level": "unknown"})
+    assert d["allow"] is False
 
 
 @pytest.mark.security

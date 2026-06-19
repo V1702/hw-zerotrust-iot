@@ -1,7 +1,7 @@
 {
   "phase": "3",
   "phase_name": "Zero-Trust Authentication",
-  "timestamp": "2026-06-19T16:40:49.316941Z",
+  "timestamp": "2026-06-19T17:10:20.042949Z",
   "checks": {
     "zerotrust_files": {
       "status": "PASS",
@@ -10,7 +10,7 @@
     "cert_issuance": {
       "status": "PASS",
       "expected": "< 2000ms",
-      "actual": "5.08ms"
+      "actual": "4.18ms"
     },
     "cert_verification": {
       "status": "PASS",
@@ -28,7 +28,7 @@
     "jwt_validate_speed": {
       "status": "PASS",
       "expected": "< 50ms",
-      "actual": "0.272ms"
+      "actual": "0.509ms"
     },
     "pki_generated": {
       "status": "PASS",
@@ -38,13 +38,13 @@
     "test_coverage": {
       "status": "PASS",
       "expected": "\u2265 85%",
-      "actual": "92.4%"
+      "actual": "88.3%"
     }
   },
   "metrics": {
-    "cert_issuance_ms": 5.08,
-    "jwt_validate_ms": 0.272,
-    "test_coverage_pct": 92.4
+    "cert_issuance_ms": 4.18,
+    "jwt_validate_ms": 0.509,
+    "test_coverage_pct": 88.3
   },
   "overall_status": "PASS"
 }

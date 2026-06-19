@@ -1,0 +1,108 @@
+# Default zero-trust access policies for the Hardware Zero-Trust IoT gateway.
+# Actions use the form "<verb>:<topic>" with MQTT-style wildcards
+# (+ = single level, # = remaining levels).
+policies:
+  - id: "POL-001"
+    name: "sensor_read_only"
+    device_type: "temperature_sensor"
+    trust_level: ["hardware", "software"]
+    allowed_actions:
+      - "publish:sensors/+/temperature"
+      - "publish:sensors/+/humidity"
+      - "subscribe:config/sensors/+"
+    denied_actions:
+      - "publish:commands/#"
+      - "subscribe:admin/#"
+      - "admin:#"
+    network:
+      allowed_destinations: ["10.0.1.0/24", "192.168.1.0/24"]
+      max_bandwidth_kbps: 10
+      protocols: ["mqtt", "coap"]
+    time_constraints:
+      allowed_hours: "00-23"
+      allowed_days: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+    anomaly_thresholds:
+      max_messages_per_minute: 60
+      max_payload_bytes: 1024
+
+  - id: "POL-002"
+    name: "actuator_control"
+    device_type: "actuator"
+    trust_level: ["hardware"]
+    allowed_actions:
+      - "subscribe:commands/+/actuator"
+      - "publish:status/+/actuator"
+    denied_actions:
+      - "publish:sensors/#"
+      - "admin:#"
+    network:
+      allowed_destinations: ["10.0.2.0/24"]
+      max_bandwidth_kbps: 50
+      protocols: ["mqtt"]
+    time_constraints:
+      allowed_hours: "00-23"
+      allowed_days: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+    anomaly_thresholds:
+      max_messages_per_minute: 120
+      max_payload_bytes: 2048
+
+  - id: "POL-003"
+    name: "gateway_management"
+    device_type: "gateway"
+    trust_level: ["hardware"]
+    allowed_actions:
+      - "publish:admin/+"
+      - "subscribe:admin/#"
+      - "subscribe:status/#"
+      - "subscribe:sensors/#"
+    denied_actions:
+      - "publish:firmware/#"
+    network:
+      allowed_destinations: ["10.0.3.0/24"]
+      max_bandwidth_kbps: 1000
+      protocols: ["mqtt", "https"]
+    time_constraints:
+      allowed_hours: "00-23"
+      allowed_days: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+    anomaly_thresholds:
+      max_messages_per_minute: 600
+      max_payload_bytes: 65536
+
+  - id: "POL-004"
+    name: "camera_stream"
+    device_type: "camera"
+    trust_level: ["hardware", "software"]
+    allowed_actions:
+      - "publish:media/+/stream"
+      - "publish:media/+/snapshot"
+    denied_actions:
+      - "publish:commands/#"
+      - "admin:#"
+    network:
+      allowed_destinations: ["10.0.1.0/24"]
+      max_bandwidth_kbps: 4096
+      protocols: ["rtsp", "https"]
+    time_constraints:
+      allowed_hours: "00-23"
+      allowed_days: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+    anomaly_thresholds:
+      max_messages_per_minute: 300
+      max_payload_bytes: 1048576
+
+  - id: "POL-005"
+    name: "default_deny_unknown"
+    device_type: "unknown"
+    trust_level: ["unknown"]
+    allowed_actions: []
+    denied_actions:
+      - "#"
+    network:
+      allowed_destinations: ["10.0.99.0/24"]
+      max_bandwidth_kbps: 1
+      protocols: []
+    time_constraints:
+      allowed_hours: "00-23"
+      allowed_days: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+    anomaly_thresholds:
+      max_messages_per_minute: 5
+      max_payload_bytes: 256

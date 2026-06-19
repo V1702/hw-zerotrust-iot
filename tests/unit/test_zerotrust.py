@@ -374,58 +374,56 @@ def test_mtls_handshake_simulation():
 
 
 # --------------------------------------------------------------------------- #
-# policy_engine + micro_seg (kept covered for the whole package)
+# policy_engine + micro_seg (Phase 4 API — kept covered for the whole package)
 # --------------------------------------------------------------------------- #
 def test_policy_allow(policy_engine):
-    from core.zerotrust.policy_engine import Decision
-    assert policy_engine.evaluate(
-        "dev_001", "esp32_v1", "attested", "aes_encrypt") == Decision.ALLOW
+    d = policy_engine.evaluate("sensor_001", "publish:sensors/room1/temperature",
+                               {"trust_level": "hardware"})
+    assert d["allow"] is True
 
 
-def test_policy_deny_unknown_op(policy_engine):
-    from core.zerotrust.policy_engine import Decision
-    assert policy_engine.evaluate(
-        "dev_001", "esp32_v1", "attested", "ssh_exec") == Decision.DENY
+def test_policy_deny_command(policy_engine):
+    d = policy_engine.evaluate("sensor_001", "publish:commands/reboot",
+                               {"trust_level": "hardware"})
+    assert d["allow"] is False
 
 
-def test_policy_deny_low_trust(policy_engine):
-    from core.zerotrust.policy_engine import Decision
-    assert policy_engine.evaluate(
-        "dev_001", "esp32_v1", "unverified", "aes_encrypt") == Decision.DENY
+def test_policy_deny_unknown(policy_engine):
+    d = policy_engine.evaluate("unknown_dev", "admin:system",
+                               {"trust_level": "unknown"})
+    assert d["allow"] is False
 
 
-def test_policy_deny_default_class(policy_engine):
-    from core.zerotrust.policy_engine import Decision
-    assert policy_engine.evaluate(
-        "dev_x", "unknown_class", "trusted", "aes_encrypt") == Decision.DENY
-
-
-def test_policy_set_and_audit():
-    from core.zerotrust.policy_engine import PolicyEngine, Decision
-    eng = PolicyEngine()
-    eng.set_policy("sensor", {
-        "trust_required": "attested", "allowed_ops": ["telemetry"],
-        "deny_all": False})
-    assert eng.evaluate("d", "sensor", "attested", "telemetry") == Decision.ALLOW
+def test_policy_crud_and_audit():
+    from core.zerotrust.policy_engine import PolicyEngine, Policy
+    eng = PolicyEngine(policy_file=None)
+    assert eng.add_policy(Policy(id="P1", name="p", device_type="sensor",
+                                 trust_level=["hardware"],
+                                 allowed_actions=["publish:telemetry/#"])) is True
+    eng.register_device("sensor_42", "sensor")
+    d = eng.evaluate("sensor_42", "publish:telemetry/x", {"trust_level": "hardware"})
+    assert d["allow"] is True
     assert eng.get_audit_log()
+    assert eng.remove_policy("P1") is True
 
 
 def test_micro_seg_lifecycle():
-    from core.zerotrust.micro_seg import MicroSegmentation
+    from core.zerotrust.micro_seg import MicroSegmentation, QUARANTINE_SEGMENT
     seg = MicroSegmentation()
-    rule = seg.assign_segment("dev_001")
-    assert rule.vlan_id >= 100
-    assert seg.get_rule("dev_001") is rule
-    assert seg.is_allowed("dev_001", "gateway.ztiot.local", 8443)
-    assert not seg.is_allowed("dev_001", "gateway.ztiot.local", 22)
-    assert not seg.is_allowed("unknown", "gateway.ztiot.local", 8443)
+    seg.create_segment("seg_unit", "10.77.0.0/24", [])
+    assert seg.assign_device("dev_001", "seg_unit") is True
+    assert seg.get_device_segment("dev_001").id == "seg_unit"
+    assert seg.apply_segmentation_rules("dev_001") is True
+    assert any("iptables" in r for r in seg.get_device_rules("dev_001"))
+    seg.isolate_device("dev_001", "unit test")
+    assert seg.get_device_segment("dev_001").id == QUARANTINE_SEGMENT
 
 
 def test_micro_seg_isolate_and_restore():
-    from core.zerotrust.micro_seg import MicroSegmentation
+    from core.zerotrust.micro_seg import MicroSegmentation, QUARANTINE_SEGMENT
     seg = MicroSegmentation()
-    seg.assign_segment("dev_iso")
-    seg.isolate("dev_iso")
-    assert not seg.is_allowed("dev_iso", "gateway.ztiot.local", 8443)
-    seg.restore("dev_iso")
-    assert seg.is_allowed("dev_iso", "gateway.ztiot.local", 8443)
+    seg.assign_device("dev_iso", "segment_sensor")
+    seg.isolate("dev_iso")  # legacy alias
+    assert seg.get_device_segment("dev_iso").id == QUARANTINE_SEGMENT
+    assert seg.restore_device("dev_iso") is True
+    assert seg.get_device_segment("dev_iso").id == "segment_sensor"

@@ -47,6 +47,8 @@ class FeatureExtractor:
         result = []
         level = 0
         while len(coeffs) > 1 and level < 5:
+            if len(coeffs) % 2:           # Haar needs an even length per level
+                coeffs = coeffs[:-1]
             approx = (coeffs[::2] + coeffs[1::2]) / 2
             detail = (coeffs[::2] - coeffs[1::2]) / 2
             result.extend([detail.mean(), detail.std(), np.abs(detail).max()])
