@@ -2,18 +2,19 @@
 # (auto-maintained by each session; newest state only)
 
 Completed:
-- [Phase 0 — Environment & Hardware Simulation Setup] — verify PASS — key metrics: openssl=4.0.1, python=3.13.14, gcc=16.1.0, arm-none-eabi-gcc=7.2.1, hsm_sim=PKCS11Bridge
-- [Phase 1 — Project Foundation] — verify PASS (5/5) — key metrics: dirs=21, files=9, packages=17 importable, docker-compose=valid, configs=valid, requirements_hash=e58327fa
+- [Phase 2 — HSM + PUF Core] — verify PASS (6/6) — key metrics: key_gen=1.14ms (<500ms), encrypt_decrypt=Match, puf_uniqueness=50.07% (>45%), puf_reliability=100% (>90%), test_coverage=93.7% (>=85%), 43 unit tests pass
+- Phases 0-1: fully verified — condensed to VERIFIED-PHASES LEDGER below
 
 Current progress:
-- Phase 1 fully complete. 78 files committed (2711 insertions). git tag v1.
-- TF 2.21.0 installed to C:\ztf (Windows long-path workaround); ztf_path.pth adds it to sys.path.
+- Phase 2 fully complete. Implemented core/hsm/{hsm_interface,key_manager,puf_engine,secure_storage,hw_bridge}.py + tests/unit/test_hsm.py.
+- Windows adaptations: no native PKCS#11/SoftHSM2 -> software backend via hw_sim PKCS#11 bridge + `cryptography` (real AES-256-GCM/RSA-4096/EC-P256); SQLAlchemy 2.0.23 is broken on Py3.13 -> KeyManager uses raw psycopg2 with automatic SQLite fallback for key metadata; pytest.ini coverage flags de-globalized so each verify_phaseX scopes its own --cov.
 
 Next step:
-- Phase 2 — HSM & Zero-Trust Core Implementation (full integration + database schema)
-- First action: implement full HSM PKCS#11 token operations with SoftHSM2 compatibility layer
-- Dependency: Docker Desktop must be running for PostgreSQL/InfluxDB/Redis integration tests
+- Phase 3 — next phase per project plan (likely Zero-Trust Auth/Policy core under core/zerotrust/ or Side-Channel monitors under core/sidechannel/).
+- First action: obtain/confirm the Phase 3 task spec, then read existing scaffolding in the target package before implementing.
+- Dependency: start Docker Desktop manually if Phase 3 needs live PostgreSQL/InfluxDB/Redis integration tests.
 
 ## VERIFIED-PHASES LEDGER (trimmer uses this — do NOT delete)
 - [Phase 0]: verified=YES, result_json=verify_phase0_result.json, git_tag=v0
 - [Phase 1]: verified=YES, result_json=verify_phase1_result.json, git_tag=v1
+- [Phase 2]: verified=YES, result_json=verify_phase2_result.json, git_tag=v2

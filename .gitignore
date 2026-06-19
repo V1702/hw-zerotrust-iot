@@ -38,6 +38,7 @@ models/training_data/processed/
 # Test artifacts
 .pytest_cache/
 .coverage
+coverage.json
 htmlcov/
 
 # IDE

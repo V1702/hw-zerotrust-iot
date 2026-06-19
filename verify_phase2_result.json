@@ -1,0 +1,45 @@
+{
+  "phase": "2",
+  "phase_name": "HSM + PUF Core",
+  "timestamp": "2026-06-19T13:47:38.114154Z",
+  "checks": {
+    "hsm_files_exist": {
+      "status": "PASS",
+      "expected": "All 6 files present",
+      "missing": []
+    },
+    "key_generation": {
+      "status": "PASS",
+      "expected": "< 500ms",
+      "actual": "1.14ms"
+    },
+    "encrypt_decrypt": {
+      "status": "PASS",
+      "expected": "Plaintext matches original",
+      "actual": "Match"
+    },
+    "puf_uniqueness": {
+      "status": "PASS",
+      "expected": "> 45%",
+      "actual": "50.07%"
+    },
+    "puf_reliability": {
+      "status": "PASS",
+      "expected": "> 90%",
+      "actual": "100.00%"
+    },
+    "test_coverage": {
+      "status": "PASS",
+      "expected": "\u2265 85%",
+      "actual": "93.7%"
+    }
+  },
+  "metrics": {
+    "key_generation_ms": 1.14,
+    "puf_uniqueness_pct": 50.07,
+    "puf_reliability_pct": 100.0,
+    "test_coverage_pct": 93.7
+  },
+  "overall_status": "PASS",
+  "failed_checks": []
+}
