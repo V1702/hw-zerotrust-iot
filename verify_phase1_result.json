@@ -1,7 +1,7 @@
 {
   "phase": "1",
   "phase_name": "Project Foundation",
-  "timestamp": "2026-06-19T11:07:06.880982Z",
+  "timestamp": "2026-06-19T18:03:48.300803Z",
   "tool": "Windows 11 + winget + Claude Code",
   "checks": {
     "directory_structure": {
@@ -35,7 +35,7 @@
     }
   },
   "overall_status": "PASS",
-  "requirements_hash": "e58327fa8404f63537a88e1d2a3ca8921a022e49e20c522e01b85bb98295baf2",
+  "requirements_hash": "152da6c7a2a2cc7c7c1820afb2d3623222c7cd5f7cdea3bfe698f9dd08b21aa9",
   "failed_checks": [],
   "warn_checks": [],
   "total_checks": 5,

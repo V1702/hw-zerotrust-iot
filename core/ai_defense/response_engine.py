@@ -16,12 +16,26 @@ class Countermeasure(str, Enum):
 
 
 ATTACK_RESPONSE_MAP: dict[str, list[Countermeasure]] = {
+    # lower-case "<name>_attack" form (legacy AttackEvent.attack_class)
     "spa_attack": [Countermeasure.LOG_ONLY, Countermeasure.ALERT_OPERATOR],
     "dpa_attack": [Countermeasure.ROTATE_KEYS, Countermeasure.ALERT_OPERATOR],
     "timing_attack": [Countermeasure.RATE_LIMIT, Countermeasure.REVOKE_SESSION],
     "em_attack": [Countermeasure.ISOLATE_DEVICE, Countermeasure.FIRMWARE_ATTESTATION],
     "fault_injection": [Countermeasure.ISOLATE_DEVICE, Countermeasure.REVOKE_SESSION,
                         Countermeasure.ALERT_OPERATOR],
+    "cache_timing": [Countermeasure.RATE_LIMIT, Countermeasure.ALERT_OPERATOR],
+    "combined_attack": [Countermeasure.ISOLATE_DEVICE, Countermeasure.ROTATE_KEYS,
+                        Countermeasure.REVOKE_SESSION, Countermeasure.ALERT_OPERATOR],
+    # upper-case AttackType.name form (from Phase 6 ClassificationResult)
+    "SPA": [Countermeasure.LOG_ONLY, Countermeasure.ALERT_OPERATOR],
+    "DPA": [Countermeasure.ROTATE_KEYS, Countermeasure.ALERT_OPERATOR],
+    "TIMING": [Countermeasure.RATE_LIMIT, Countermeasure.REVOKE_SESSION],
+    "EM": [Countermeasure.ISOLATE_DEVICE, Countermeasure.FIRMWARE_ATTESTATION],
+    "FAULT": [Countermeasure.ISOLATE_DEVICE, Countermeasure.REVOKE_SESSION,
+              Countermeasure.ALERT_OPERATOR],
+    "CACHE": [Countermeasure.RATE_LIMIT, Countermeasure.ALERT_OPERATOR],
+    "COMBINED": [Countermeasure.ISOLATE_DEVICE, Countermeasure.ROTATE_KEYS,
+                 Countermeasure.REVOKE_SESSION, Countermeasure.ALERT_OPERATOR],
 }
 
 

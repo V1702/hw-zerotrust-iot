@@ -1,0 +1,110 @@
+{
+  "test_accuracy": 0.998125,
+  "test_f1_macro": 0.998124894525317,
+  "test_precision_macro": 0.9981527093596059,
+  "test_recall_macro": 0.9981249999999999,
+  "test_auc_ovr": 1.0,
+  "false_positive_rate": 0.0,
+  "false_negative_rate": 0.002142857142857143,
+  "n_test": 1600,
+  "confusion_matrix": [
+    [
+      200,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      200,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      200,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      3,
+      0,
+      0,
+      197,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      200,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      200,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      200,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      200
+    ]
+  ],
+  "class_names": [
+    "NO_ATTACK",
+    "SPA",
+    "DPA",
+    "TIMING",
+    "EM",
+    "FAULT",
+    "CACHE",
+    "COMBINED"
+  ],
+  "epochs_run": 30,
+  "baseline": {
+    "model": "RandomForest(single-vector)",
+    "test_accuracy": 1.0,
+    "test_f1_macro": 1.0
+  },
+  "elapsed_s": 134.8,
+  "limitations": "Trained/evaluated on SYNTHETIC Phase-5 traces. The 8 classes are near-perfectly separable (RandomForest baseline ~100%), so these metrics reflect generator separability, not validated silicon. Training 'sequences' are bags of 100 i.i.d. same-class feature vectors (no real temporal order). For publication, validate on a real side-channel dataset (e.g. ASCAD/DPA-contest)."
+}

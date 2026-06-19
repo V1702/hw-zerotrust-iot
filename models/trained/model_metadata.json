@@ -1,0 +1,35 @@
+{
+  "model_name": "zerotrust_ai_v1",
+  "version": "v1",
+  "architecture": "CNN-LSTM hybrid",
+  "input_shape": [
+    100,
+    80
+  ],
+  "num_classes": 8,
+  "class_names": [
+    "NO_ATTACK",
+    "SPA",
+    "DPA",
+    "TIMING",
+    "EM",
+    "FAULT",
+    "CACHE",
+    "COMBINED"
+  ],
+  "feature_layout": "80-dim power features (64 FFT + 8 DWT + 8 stats)",
+  "training_config": {
+    "optimizer": "Adam(lr=1e-3, weight_decay=1e-5)",
+    "loss": "sparse_categorical_crossentropy",
+    "batch_size": 256,
+    "epochs_run": 30,
+    "augmentation": "gaussian_noise(std=0.01) + time_shift(+/-5)",
+    "lstm_unroll": true
+  },
+  "files": {
+    "keras": "zerotrust_ai_v1.h5",
+    "tflite": "zerotrust_ai_v1.tflite"
+  },
+  "test_accuracy": 0.998125,
+  "test_f1_macro": 0.998124894525317
+}

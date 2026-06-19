@@ -1,7 +1,7 @@
 {
   "phase": "0",
   "phase_name": "Environment & Hardware Simulation Setup",
-  "timestamp": "2026-06-19T10:14:32.359257Z",
+  "timestamp": "2026-06-19T18:03:44.451598Z",
   "tool": "Windows 11 + winget + Claude Code",
   "platform": "Windows",
   "checks": {
@@ -23,7 +23,7 @@
     "docker_running": {
       "status": "WARN \u2014 start Docker Desktop",
       "expected": "Docker server running",
-      "actual": "failed to connect to the docker API at npipe:////./pipe/docker_engine; check if the path is correct and if the daemon is"
+      "actual": "failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if th"
     },
     "build_tools": {
       "status": "PASS",
