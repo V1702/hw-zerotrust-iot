@@ -1,0 +1,42 @@
+{
+  "profile": "timing_attack",
+  "description": "Remote and local timing attacks on RSA/ECDSA and AES implementations",
+  "attack_type": "TIMING",
+  "targets": [
+    {
+      "op": "RSA-2048-private-decrypt",
+      "method": "brumley_boneh_2003",
+      "measurement_resolution_ns": 1,
+      "num_queries": 1000000,
+      "expected_key_bits_recovered": 512
+    },
+    {
+      "op": "ECDSA-P256-sign",
+      "method": "minerva_2020",
+      "measurement_resolution_ns": 1,
+      "num_queries": 500000,
+      "expected_success": true
+    },
+    {
+      "op": "AES-128-cache",
+      "method": "flush_reload",
+      "measurement_resolution_ns": 5,
+      "num_queries": 50000
+    }
+  ],
+  "network_jitter_model": {
+    "mean_us": 500,
+    "std_us": 100,
+    "distribution": "lognormal"
+  },
+  "local_measurement": {
+    "clock_source": "rdtsc",
+    "resolution_cycles": 1,
+    "overhead_cycles": 20
+  },
+  "constant_time_checks": [
+    "memcmp_replacement",
+    "branch_free_sbox",
+    "blinded_exponentiation"
+  ]
+}

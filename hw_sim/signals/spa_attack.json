@@ -1,0 +1,28 @@
+{
+  "profile": "spa_attack",
+  "description": "Simple Power Analysis — single-trace key extraction attempt on AES",
+  "attack_type": "SPA",
+  "target_op": "AES-128-ECB",
+  "methodology": "visual_inspection",
+  "signal": {
+    "power_resolution_mw": 0.5,
+    "sampling_hz": 1000000,
+    "num_traces": 1,
+    "trigger": "gpio_falling_edge",
+    "trigger_pin": 4,
+    "pre_trigger_samples": 1000,
+    "post_trigger_samples": 50000
+  },
+  "observable_features": {
+    "round_boundaries_visible": true,
+    "subbytes_visible": true,
+    "key_schedule_leakage": "hamming_weight",
+    "snr_db": 15.0
+  },
+  "countermeasures_tested": [
+    "none",
+    "clock_jitter",
+    "power_masking"
+  ],
+  "expected_success_rate_percent": 85.0
+}

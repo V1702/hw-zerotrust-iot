@@ -1,0 +1,36 @@
+{
+  "profile": "dpa_attack",
+  "description": "Differential Power Analysis — statistical multi-trace AES key recovery",
+  "attack_type": "DPA",
+  "target_op": "AES-128-ECB",
+  "methodology": "kocher_1999",
+  "signal": {
+    "power_resolution_mw": 1.0,
+    "sampling_hz": 1000000,
+    "num_traces": 10000,
+    "plaintexts": "random_uniform",
+    "trigger": "software_marker",
+    "pre_trigger_samples": 500,
+    "post_trigger_samples": 60000
+  },
+  "statistical_model": {
+    "hypothesis_function": "hamming_weight_sbox_output",
+    "distinguisher": "pearson_correlation",
+    "key_byte_candidates": 256,
+    "byte_parallelism": 16,
+    "confidence_threshold": 0.85
+  },
+  "noise_model": {
+    "thermal_noise_std_mv": 1.2,
+    "switching_noise_std_mv": 3.0,
+    "algorithmic_noise_traces": 500,
+    "snr_db": 6.0
+  },
+  "expected_traces_to_disclose": 3000,
+  "countermeasures_tested": [
+    "none",
+    "random_masking_1st_order",
+    "shuffling",
+    "dual_rail_logic"
+  ]
+}

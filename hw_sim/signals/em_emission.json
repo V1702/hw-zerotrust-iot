@@ -1,0 +1,36 @@
+{
+  "profile": "em_emission",
+  "description": "Near-field EM emanation profiling and DEMA attack on ESP32",
+  "attack_type": "DEMA",
+  "sensor": {
+    "type": "near_field_loop_probe",
+    "diameter_mm": 5,
+    "freq_range_hz": [100000, 1000000000],
+    "sampling_hz": 2000000,
+    "gain_db": 30,
+    "preamp": "LNA_30dB"
+  },
+  "acquisition": {
+    "num_traces": 50000,
+    "samples_per_trace": 100000,
+    "trigger": "optical_trigger",
+    "target_area": "crypto_core"
+  },
+  "frequency_analysis": {
+    "fft_size": 65536,
+    "window": "hann",
+    "overlap_percent": 50,
+    "target_harmonics_mhz": [240, 480, 720]
+  },
+  "dema_config": {
+    "distinguisher": "pearson_correlation",
+    "hypothesis": "hamming_weight",
+    "frequency_band_hz": [800000, 1200000],
+    "expected_snr_db": 8.0
+  },
+  "countermeasures": [
+    "em_shielding_copper",
+    "spread_spectrum_clocking",
+    "frequency_hopping"
+  ]
+}

@@ -1,0 +1,7 @@
+hw_sim/hsm_sim/__pycache__/
+hw_sim/hsm_sim/*.pyc
+__pycache__/
+*.pyc
+*.pyo
+logs/
+*.log

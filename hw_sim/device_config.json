@@ -1,0 +1,55 @@
+{
+  "devices": [
+    {
+      "id": "dev_001",
+      "type": "ESP32",
+      "hsm": "ATECC608A_SIM",
+      "power_monitor": {
+        "type": "INA219",
+        "sampling_hz": 1000000,
+        "shunt_ohms": 0.1,
+        "max_current_a": 3.2,
+        "i2c_addr": "0x40"
+      },
+      "em_sensor": {
+        "type": "near_field_probe",
+        "freq_range_hz": [100000, 1000000000],
+        "sampling_hz": 2000000,
+        "channels": 2,
+        "gain_db": 30
+      },
+      "uart": {
+        "port": "COM3",
+        "baud": 115200,
+        "bits": 8,
+        "parity": "N",
+        "stop": 1
+      },
+      "spi": {
+        "bus": 0,
+        "cs_pin": 5,
+        "clock_hz": 4000000,
+        "mode": 0
+      },
+      "i2c": {
+        "bus": 0,
+        "scl_pin": 22,
+        "sda_pin": 21,
+        "clock_hz": 400000
+      },
+      "firmware": "firmware/build/device_agent.bin",
+      "emulator": {
+        "backend": "qemu_xtensa",
+        "cpu": "esp32",
+        "mem_mb": 4,
+        "flash_mb": 4
+      }
+    }
+  ],
+  "simulation": {
+    "tick_ns": 500,
+    "realtime_factor": 1.0,
+    "log_dir": "logs/",
+    "capture_all_signals": true
+  }
+}

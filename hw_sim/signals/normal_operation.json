@@ -1,0 +1,28 @@
+{
+  "profile": "normal_operation",
+  "description": "Baseline ESP32 power and EM profile during normal AES-128 operations",
+  "power_mw": {
+    "idle": 20.0,
+    "active_cpu": 160.0,
+    "crypto_op": 240.0,
+    "wifi_tx": 380.0,
+    "noise_std_mv": 2.5
+  },
+  "em": {
+    "carrier_hz": 240000000,
+    "harmonics": [480000000, 720000000],
+    "amplitude_dbm": -45.0,
+    "noise_floor_dbm": -90.0
+  },
+  "timing": {
+    "aes128_enc_us": 12.4,
+    "sha256_us": 8.7,
+    "ecdsa_sign_ms": 2.1,
+    "jitter_std_ns": 50
+  },
+  "signal_generator": {
+    "type": "gaussian_noise_overlay",
+    "samples_per_op": 50000,
+    "sampling_hz": 1000000
+  }
+}

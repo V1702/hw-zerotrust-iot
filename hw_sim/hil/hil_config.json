@@ -1,0 +1,53 @@
+{
+  "hil_harness": "hardware_in_the_loop_v1",
+  "description": "HIL test harness for Hardware Zero-Trust IoT side-channel defense validation",
+  "dut": {
+    "id": "dev_001",
+    "config": "../device_config.json"
+  },
+  "test_controller": {
+    "type": "python_pytest",
+    "test_dir": "tests/hil/",
+    "timeout_s": 300,
+    "parallel_tests": false
+  },
+  "signal_acquisition": {
+    "power": {
+      "enabled": true,
+      "interface": "INA219_SIM",
+      "sampling_hz": 1000000,
+      "buffer_samples": 5000000
+    },
+    "em": {
+      "enabled": true,
+      "interface": "EM_PROBE_SIM",
+      "sampling_hz": 2000000,
+      "buffer_samples": 10000000
+    },
+    "timing": {
+      "enabled": true,
+      "resolution_ns": 1,
+      "source": "internal_counter"
+    }
+  },
+  "attack_modules": {
+    "spa": {"enabled": true, "config": "../signals/spa_attack.json"},
+    "dpa": {"enabled": true, "config": "../signals/dpa_attack.json"},
+    "timing": {"enabled": true, "config": "../signals/timing_attack.json"},
+    "em": {"enabled": true, "config": "../signals/em_emission.json"},
+    "fault": {"enabled": true, "config": "../signals/fault_injection.json"}
+  },
+  "ai_defense": {
+    "enabled": true,
+    "model_path": "models/side_channel_detector.onnx",
+    "inference_backend": "onnxruntime",
+    "alert_threshold": 0.85,
+    "realtime": true
+  },
+  "reporting": {
+    "output_dir": "logs/hil_results/",
+    "formats": ["json", "html", "csv"],
+    "include_traces": true,
+    "trace_compression": "lz4"
+  }
+}

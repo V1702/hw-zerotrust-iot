@@ -1,0 +1,54 @@
+{
+  "phase": "0",
+  "phase_name": "Environment & Hardware Simulation Setup",
+  "timestamp": "2026-06-19T10:14:32.359257Z",
+  "tool": "Windows 11 + winget + Claude Code",
+  "platform": "Windows",
+  "checks": {
+    "softhsm2_installed": {
+      "status": "PASS",
+      "expected": "ztiot_token present (Python PKCS#11 sim on Windows)",
+      "actual": "PKCS11Bridge OK \u2014 Token: ztiot_token"
+    },
+    "openssl_available": {
+      "status": "PASS",
+      "expected": "OpenSSL 1.1.1+ or 3.x or 4.x",
+      "actual": "OpenSSL 4.0.1 9 Jun 2026 (Library: OpenSSL 4.0.1 9 Jun 2026)"
+    },
+    "python_version": {
+      "status": "PASS",
+      "expected": "Python 3.11+",
+      "actual": "Python 3.13.14"
+    },
+    "docker_running": {
+      "status": "WARN \u2014 start Docker Desktop",
+      "expected": "Docker server running",
+      "actual": "failed to connect to the docker API at npipe:////./pipe/docker_engine; check if the path is correct and if the daemon is"
+    },
+    "build_tools": {
+      "status": "PASS",
+      "expected": "gcc available (WinLibs on Windows)",
+      "actual": "gcc (MinGW-W64 x86_64-msvcrt-posix-seh, built by Brecht Sanders, r3) 16.1.0\nCopyright (C) 2026 Free "
+    },
+    "arm_cross_compiler": {
+      "status": "PASS",
+      "expected": "arm-none-eabi-gcc available",
+      "actual": "arm-none-eabi-gcc.exe (GNU Tools for Arm Embedded Processors 7-2017-q4-major) 7.2.1 20170904 (releas [C:\\Users\\rajan\\AppData\\Local\\Arduino15\\packages\\arduino\\tools\\arm-none-eabi-gcc\\7-2017q4\\bin\\arm-none-eabi-gcc.exe]"
+    },
+    "hw_sim_configured": {
+      "status": "PASS",
+      "expected": "hw_sim/device_config.json + 6 signal profiles + HIL config",
+      "actual": "All present"
+    },
+    "python_cryptography": {
+      "status": "PASS",
+      "expected": "cryptography package installed",
+      "actual": "cryptography 49.0.0"
+    }
+  },
+  "overall_status": "PASS",
+  "failed_checks": [],
+  "warn_checks": [
+    "docker_running"
+  ]
+}

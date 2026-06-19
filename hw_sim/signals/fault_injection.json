@@ -1,0 +1,54 @@
+{
+  "profile": "fault_injection",
+  "description": "Voltage glitching and clock glitching fault injection on ESP32",
+  "attack_types": [
+    {
+      "type": "voltage_glitch",
+      "method": "crowbar",
+      "target": "VCC_3V3",
+      "glitch_width_ns": [10, 500],
+      "glitch_offset_ns": [0, 100000],
+      "voltage_drop_v": [0.5, 2.0],
+      "trigger": "gpio_edge",
+      "expected_effects": [
+        "instruction_skip",
+        "register_corruption",
+        "secure_boot_bypass"
+      ]
+    },
+    {
+      "type": "clock_glitch",
+      "method": "clock_manipulation",
+      "target": "XTAL_40MHz",
+      "glitch_cycles": [1, 3],
+      "glitch_offset_cycles": [0, 1000],
+      "expected_effects": [
+        "alu_fault",
+        "memory_read_fault",
+        "loop_count_fault"
+      ]
+    },
+    {
+      "type": "laser_fault",
+      "method": "single_photon",
+      "wavelength_nm": 1064,
+      "pulse_energy_nj": [0.1, 10.0],
+      "target_area": "sram_cell",
+      "expected_effects": [
+        "bit_flip",
+        "row_fault"
+      ]
+    }
+  ],
+  "success_criteria": {
+    "bootloader_bypass": false,
+    "crypto_skip": true,
+    "pin_check_bypass": true
+  },
+  "countermeasures_tested": [
+    "voltage_detector",
+    "clock_monitor",
+    "redundant_execution",
+    "secure_boot_signature"
+  ]
+}
