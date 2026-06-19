@@ -1,0 +1,65 @@
+{
+  "phase": "5",
+  "phase_name": "Side-Channel Acquisition & Feature Eng",
+  "timestamp": "2026-06-19T17:30:14.735562Z",
+  "checks": {
+    "sidechannel_files": {
+      "status": "PASS",
+      "missing": []
+    },
+    "acquisition_speed": {
+      "status": "PASS",
+      "expected": "< 100ms",
+      "actual": "0.66ms"
+    },
+    "sample_count": {
+      "status": "PASS",
+      "expected": "> 0 samples",
+      "actual": 10000
+    },
+    "feature_dimension": {
+      "status": "PASS",
+      "expected": "80 features (64 FFT + 8 DWT + 8 stats)",
+      "actual": "80 features"
+    },
+    "feature_speed": {
+      "status": "PASS",
+      "expected": "< 50ms",
+      "actual": "7.047ms"
+    },
+    "feature_finite": {
+      "status": "PASS",
+      "expected": "All features finite (no NaN/Inf)"
+    },
+    "dataset_generated": {
+      "status": "PASS",
+      "expected": "dataset.h5 exists",
+      "note": "Run generate_dataset.py if missing"
+    },
+    "dataset_size": {
+      "status": "PASS",
+      "expected": "\u2265 200,000 samples",
+      "actual": 200000
+    },
+    "class_balance": {
+      "status": "PASS",
+      "expected": "> 5% per class",
+      "actual": "12.50%"
+    },
+    "test_coverage": {
+      "status": "PASS",
+      "expected": "\u2265 85%",
+      "actual": "96.5%"
+    }
+  },
+  "metrics": {
+    "acquisition_ms": 0.66,
+    "samples_collected": 10000,
+    "feature_vector_dim": 80,
+    "feature_extraction_ms": 7.047,
+    "dataset_total_samples": 200000,
+    "min_class_pct": 12.5,
+    "test_coverage_pct": 96.5
+  },
+  "overall_status": "PASS"
+}
