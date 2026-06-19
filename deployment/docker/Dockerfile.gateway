@@ -1,0 +1,13 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY core/ core/
+COPY gateway/ gateway/
+COPY config/ config/
+COPY hw_sim/ hw_sim/
+
+EXPOSE 8443
+CMD ["uvicorn", "gateway.api.main:app", "--host", "0.0.0.0", "--port", "8443", "--ssl-keyfile", "certs/gateway.key", "--ssl-certfile", "certs/gateway.crt"]

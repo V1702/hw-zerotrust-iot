@@ -1,0 +1,6 @@
+name: side_channel_detector_v1
+version: "1.0.0"
+architecture: CNN-LSTM
+feature_dim: 256
+num_classes: 6
+classes: [normal, spa_attack, dpa_attack, timing_attack, em_attack, fault_injection]

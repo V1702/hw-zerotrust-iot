@@ -1,0 +1,13 @@
+FROM tensorflow/tensorflow:2.17.0
+
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir fastapi uvicorn loguru influxdb-client pydantic pydantic-settings
+
+COPY core/sidechannel/ core/sidechannel/
+COPY core/ai_defense/ core/ai_defense/
+COPY models/ models/
+COPY config/ config/
+
+EXPOSE 8080
+CMD ["python", "-m", "core.ai_defense.inference_engine"]

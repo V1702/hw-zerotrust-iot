@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ztiot-ai-engine
+  namespace: ztiot
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ztiot-ai-engine
+  template:
+    metadata:
+      labels:
+        app: ztiot-ai-engine
+    spec:
+      containers:
+        - name: ai-engine
+          image: ztiot/ai-engine:1.0.0
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              cpu: "2000m"
+              memory: "4Gi"

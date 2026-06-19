@@ -1,0 +1,29 @@
+device_registry:
+  default_policy: "deny_all"
+  enrollment_ttl_hours: 24
+  heartbeat_interval_s: 30
+  max_devices: 1000
+
+device_classes:
+  esp32_v1:
+    mcu: "ESP32"
+    hsm: "ATECC608A"
+    power_budget_mw: 500
+    allowed_ops: ["aes_encrypt", "ecdsa_sign", "hmac_sha256"]
+    firmware_signing_required: true
+    secure_boot: true
+
+  esp32_v2:
+    mcu: "ESP32-S3"
+    hsm: "ATECC608B"
+    power_budget_mw: 750
+    allowed_ops: ["aes_encrypt", "ecdsa_sign", "hmac_sha256", "rsa_encrypt"]
+    firmware_signing_required: true
+    secure_boot: true
+
+simulation_devices:
+  - id: "dev_001"
+    class: "esp32_v1"
+    label: "Sim Device 001"
+    trust_level: "unverified"
+    config: "hw_sim/device_config.json"

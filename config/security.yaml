@@ -1,0 +1,59 @@
+zero_trust:
+  session_timeout: 3600
+  token_expiry: 900
+  max_auth_attempts: 3
+  lockout_duration: 900
+  require_mfa: false
+  certificates:
+    ca_cert_path: "certs/ca.crt"
+    ca_key_path: "certs/ca.key"
+    cert_validity_days: 365
+    device_cert_validity_days: 90
+  crypto:
+    algorithm: "RSA-4096"
+    signing_algorithm: "RS256"
+    hash_algorithm: "SHA-256"
+    kdf: "PBKDF2-HMAC-SHA256"
+    kdf_iterations: 600000
+
+hsm:
+  type: "software"
+  # Windows: Python PKCS#11 bridge (hw_sim/hsm_sim); Linux: /usr/lib/softhsm/libsofthsm2.so
+  pkcs11_lib: "hw_sim/hsm_sim"
+  token_label: "ztiot_token"
+  slot_pin: "${HSM_PIN}"
+  so_pin: "${HSM_SO_PIN}"
+  slots:
+    device_attest: 0
+    session_keys: 1
+    signing_key: 2
+    encryption_key: 3
+
+puf:
+  challenge_size: 128
+  response_size: 256
+  enrollment_rounds: 10
+  hamming_threshold: 0.1
+  reliability_target: 0.99
+
+side_channel:
+  power:
+    sampling_rate: 1000000
+    window_size: 10000
+    alert_threshold_sigma: 3.5
+  timing:
+    precision: nanosecond
+    samples: 100
+    jitter_threshold_ns: 500
+  em:
+    freq_range: [100000, 1000000000]
+    sampling_rate: 2000000
+    alert_threshold_dbm: -30.0
+
+network:
+  allowed_cipher_suites:
+    - "TLS_AES_256_GCM_SHA384"
+    - "TLS_CHACHA20_POLY1305_SHA256"
+    - "TLS_AES_128_GCM_SHA256"
+  min_tls_version: "1.3"
+  mtls_required: true

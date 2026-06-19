@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ztiot-gateway
+  namespace: ztiot
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: ztiot-gateway
+  template:
+    metadata:
+      labels:
+        app: ztiot-gateway
+    spec:
+      containers:
+        - name: gateway
+          image: ztiot/gateway:1.0.0
+          ports:
+            - containerPort: 8443
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ztiot-secrets
+                  key: db-password
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "512Mi"

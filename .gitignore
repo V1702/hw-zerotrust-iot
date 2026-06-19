@@ -1,7 +1,59 @@
-hw_sim/hsm_sim/__pycache__/
-hw_sim/hsm_sim/*.pyc
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
 *.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+.venv/
+venv/
+env/
+
+# Secrets and certs (NEVER commit)
+.env
+certs/*.key
+certs/*.crt
+certs/*.pem
+certs/*.p12
+certs/*.pfx
+!certs/.gitkeep
+
+# Logs
 logs/
 *.log
+!logs/.gitkeep
+
+# Models (large binaries)
+models/trained/*.h5
+models/trained/*.keras
+models/trained/*.pb
+models/trained/saved_model/
+models/training_data/raw/
+models/training_data/processed/
+
+# Test artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# HSM token (runtime only)
+.softhsm2/
+*.so
+
+# Docker
+.docker/

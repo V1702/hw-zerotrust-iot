@@ -1,0 +1,9 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+RUN pip install --no-cache-dir cryptography paho-mqtt loguru numpy
+
+COPY hw_sim/ hw_sim/
+COPY config/ config/
+
+CMD ["python", "-m", "hw_sim.hsm_sim"]

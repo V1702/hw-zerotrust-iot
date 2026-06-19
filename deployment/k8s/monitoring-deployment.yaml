@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ztiot-monitoring
+  namespace: ztiot
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ztiot-monitoring
+  template:
+    metadata:
+      labels:
+        app: ztiot-monitoring
+    spec:
+      containers:
+        - name: influxdb
+          image: influxdb:2.7-alpine
+          ports:
+            - containerPort: 8086

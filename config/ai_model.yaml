@@ -1,0 +1,57 @@
+model:
+  architecture: "CNN-LSTM"
+  name: "side_channel_detector_v1"
+  version: "1.0.0"
+
+  cnn:
+    filters: [64, 128, 256]
+    kernel_size: 3
+    pool_size: 2
+    dropout: 0.25
+
+  lstm:
+    units: [128, 64]
+    dropout: 0.3
+    recurrent_dropout: 0.2
+
+  dense:
+    units: [128, 64]
+    dropout: 0.4
+    activation: "relu"
+    output_activation: "softmax"
+
+  classes:
+    0: "normal"
+    1: "spa_attack"
+    2: "dpa_attack"
+    3: "timing_attack"
+    4: "em_attack"
+    5: "fault_injection"
+
+training:
+  epochs: 100
+  batch_size: 32
+  learning_rate: 0.001
+  lr_schedule: "cosine_decay"
+  early_stopping_patience: 15
+  validation_split: 0.15
+  test_split: 0.15
+  optimizer: "adam"
+  loss: "categorical_crossentropy"
+  metrics: ["accuracy", "precision", "recall", "f1_score"]
+
+data:
+  window_size: 10000
+  overlap: 0.5
+  sampling_rate_hz: 1000000
+  feature_extraction:
+    fft: true
+    dwt: true
+    statistical: true
+    feature_dim: 256
+
+inference:
+  confidence_threshold: 0.95
+  latency_target_ms: 10
+  model_format: "tensorflow_savedmodel"
+  quantization: "float32"
