@@ -30,7 +30,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from loguru import logger
 
-from gateway.api.routes import auth, devices, monitoring, policies
+from gateway.api.routes import auth, dashboard, devices, monitoring, policies
 
 # --------------------------------------------------------------------------- #
 # Structured JSON logging
@@ -159,6 +159,7 @@ app.include_router(auth.router, prefix="/api/v1/auth", tags=["auth"])
 app.include_router(devices.router, prefix="/api/v1/devices", tags=["devices"])
 app.include_router(monitoring.router, prefix="/api/v1/monitoring", tags=["monitoring"])
 app.include_router(policies.router, prefix="/api/v1/policies", tags=["policies"])
+app.include_router(dashboard.router, prefix="/api/v1/dashboard", tags=["dashboard"])
 
 
 # --------------------------------------------------------------------------- #

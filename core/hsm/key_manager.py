@@ -215,6 +215,24 @@ class KeyManager:
                 pass
         return self.store.delete(key_label)
 
+    def wipe_device_keys(self, device_id: str) -> int:
+        """Emergency wipe: destroy every key bound to a device (identity +
+        any of its session keys) from the HSM and the metadata store.
+
+        Used by the AI-defense ResponseEngine on a CRITICAL / FAULT attack to
+        close the zero-trust loop (detector -> response -> HSM key wipe). Returns
+        the number of keys wiped.
+        """
+        identity_label = f"device-identity-{device_id}"
+        session_prefix = f"session-{device_id}"
+        wiped = 0
+        for info in self.store.list_all():
+            if info.label == identity_label or info.label.startswith(session_prefix):
+                if self.delete_key(info.label):
+                    wiped += 1
+        logger.critical(f"Emergency key wipe: {device_id} ({wiped} keys destroyed)")
+        return wiped
+
     def export_public_key(self, key_label: str) -> bytes:
         return self.hsm.export_public_key(self.get_key(key_label))
 

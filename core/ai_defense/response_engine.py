@@ -283,6 +283,30 @@ class ResponseEngine:
             "success_rate": sum(r.success for r in self._history) / len(self._history),
         }
 
+    def get_dashboard_metrics(self, hours: int = 24) -> dict:
+        """Aggregate response history for the system-health dashboard (Task 11.3).
+
+        Returns attacks-detected count, per-class breakdown and avg/p95/p99
+        response latencies over the last ``hours`` window.
+        """
+        cutoff = time.time() - hours * 3600
+        recent = [r for r in self._history if r.timestamp >= cutoff]
+        attacks = [r for r in recent if r.attack_type != "NO_ATTACK"]
+        breakdown: dict[str, int] = {}
+        for r in attacks:
+            breakdown[r.attack_type] = breakdown.get(r.attack_type, 0) + 1
+        times = sorted(r.response_time_ms for r in recent)
+        if times:
+            import numpy as np
+            rt = {"avg": round(float(np.mean(times)), 3),
+                  "p95": round(float(np.percentile(times, 95)), 3),
+                  "p99": round(float(np.percentile(times, 99)), 3)}
+        else:
+            rt = {"avg": 0.0, "p95": 0.0, "p99": 0.0}
+        return {"attacks_detected": len(attacks),
+                "attack_breakdown": breakdown,
+                "response_times": rt}
+
     # ------------------------------ helpers -------------------------------- #
     @staticmethod
     def _attack_type(classification) -> AttackType:

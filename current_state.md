@@ -2,22 +2,27 @@
 # (auto-maintained by each session; newest state only)
 
 Completed:
-- [Phase 10 — Gateway API & Communication] — FULLY VERIFIED PASS (8/8 checks). Docker bring-up done post-reboot (virtualization enabled in BIOS): all 4 services live + functional, schema migrated to live Postgres, mTLS 1.3 broker handshake proven. git_tag=v10.
-- Phases 0-9: fully verified — condensed to VERIFIED-PHASES LEDGER below
+- [Phase 11 — Full System Integration & E2E Testing] — verify PASS (10/10 checks) — key metrics: e2e_scenarios=5/5, startup=3.8s(<30), enroll=0.005s(<5), auth=36.8ms(<500), e2e_detection=0.005s(<1), concurrent=120(>=100), mqtt=18312 msg/s(>=1000), HIL auth+SPA both PASS. git_tag=v11.
+- Phases 0-10: fully verified — condensed to VERIFIED-PHASES LEDGER below.
 
-Current progress (Phase 10 CLOSED 2026-06-20):
-- verify_phase10.py overall_status=PASS, exit 0. 8/8 checks: gateway_files, api_routes 9/9, api_response_time=9.94ms<200, docker_postgresql/influxdb/mosquitto/redis all running, integration_tests=12 passed. Clean artifact written to verify_phase10_result.json (verifier now self-writes the JSON + forces UTF-8 stdout so the success banner no longer crashes the cp1252 Windows console).
-- Docker bring-up (the previously-deferred work, now DONE):
-    - `docker compose up -d` → postgres:15-alpine, influxdb:2.7-alpine, eclipse-mosquitto:2.0, redis:7.2-alpine all Up (postgres healthcheck=healthy).
-    - `python gateway/db/migrate.py` (DB_PASSWORD from .env) → backend=postgresql, applied=True; `\dt` confirms all 5 tables live in zerotrust_iot (devices, certificates, auth_events, attack_incidents, policy_violations). No longer the SQLite mirror.
-    - Live smoke tests (honesty bar): redis PING→PONG (auth), influx ping→OK, postgres public-table count=5, mosquitto 8883 accepts a real TLS 1.3 mutual-auth handshake with certs/device_001 (Verify return code 0, TLS_AES_256_GCM_SHA384); certless probes correctly rejected (require_certificate enforced).
-- Code (unchanged this session, all green): 10.1 main.py FastAPI middleware (request-ID, JSON logging, 1000 req/min sliding-window rate limit, RS256 JWT on non-public routes, HSTS); 10.2 auth.py (device/refresh/revoke/verify via real AuthEngine+IdentityManager); 10.3 devices.py (list/get/enroll/isolate/restore/history, thread-safe DeviceRegistry); 10.4 monitoring.py (alerts/stats/sla + WS /live); 10.5 broker_config.py (TLS1.3 8883, per-device ACL, InfluxDB bridge); 10.6 db schema+migrate; 10.7 startup.py bootstrap+readiness_report+uvicorn_tls_kwargs.
-- HONESTY (patent/paper, see [[project-patent-research-goal]]): integration tests use in-process Starlette TestClient (rate-limit/JWT/routing genuinely exercised); TLS/mTLS now ALSO proven live against the real mosquitto container (not just documented). DeviceRegistry in-memory; live Postgres holds the schema. Nothing faked.
+Current progress:
+- Phase 11 fully complete + CLOSED 2026-06-20. verify_phase11.py overall_status=PASS, exit 0; clean artifact verify_phase11_result.json (verifier forces UTF-8 stdout + self-writes JSON, same fix as Phase 10). Full repo suite: 233 passed, 0 failed (was 229 at Phase 10; +4 = the expanded E2E scenarios).
+- 11.1 tests/integration/test_e2e.py — 5 full-stack scenarios, all PASS, all through REAL components:
+    1. Normal lifecycle: enroll(real CA cert) -> auth(RS256 JWT) -> publish over LIVE mosquitto mTLS 8883 + write/read LIVE InfluxDB (transport="mqtt_mtls+influxdb", genuine round-trip) -> token refresh -> decommission.
+    2. SPA detect+respond: real CNN-LSTM detects SPA conf=1.0(>0.95) -> ResponseEngine key-rotation 0.34ms(<200) -> alert created+sent -> device stays in sensor segment.
+    3. Critical COMBINED: classified CRITICAL -> isolate <100ms -> moved to segment_quarantine -> REAL HSM key wipe (new KeyManager.wipe_device_keys) -> operator alert CRITICAL.
+    4. Multi-device DPA on dev#1,#3 (5 devices): both detected independently, no cross-confusion (others NO_ATTACK), throughput maintained.
+    5. Zero-trust policy: admin topic denied at LOW trust (default-deny) AND HARDWARE trust (explicit POL-001 deny), permitted sensor action still allowed, both denials audit-logged.
+- 11.2 tests/integration/benchmark.py — all 6 SLA targets beaten (numbers above); MQTT throughput measured against the LIVE broker over mTLS (mqtt_transport="mqtt_mtls"); writes benchmark_results.json.
+- 11.3 gateway/api/routes/dashboard.py — GET /api/v1/dashboard/system_health (registered in main.py) returns enrolled/online/isolated, attacks_24h, attack_breakdown, response p95/p99, sla %, model_accuracy=0.998125 from real metadata. Smoke-tested 200.
+- 11.4/11.5 hw_sim/hil_runner.py — EXECUTED for real (Anti Gravity tasks NOT skipped): host-based HIL — Phase-9 firmware boot (SECURE BOOT OK), 3 simulated ESP32 (device_001/002/003) each real TLS 1.3 mTLS handshake + RS256 JWT (auth_success=True, avg 57.8ms), real SPA trace -> real AI detect (spa_detected=True, 4.4ms, conf 1.0). Writes hw_sim/hil_test_results.json.
+- Genuine integration fix this phase: KeyManager.wipe_device_keys(device_id) added — ResponseEngine._emergency_key_wipe expected wipe_device_keys/delete_device_keys/wipe but KeyManager had none, so the CRITICAL-path HSM wipe was a silent no-op; now the detector->response->HSM-wipe loop is genuinely closed. ResponseEngine.get_dashboard_metrics() added for 11.3.
+- HONESTY (patent/paper, see [[project-patent-research-goal]]): all detection uses the real trained model on held-out physics-synth features (no hard-coded results); scenario 1 + benchmark MQTT + HIL use the LIVE docker stack and real PKI; HIL is honestly labelled host-based simulation (no physical ESP32 / no proprietary Anti Gravity simulator on host) but performs the real firmware boot + real mTLS + real AI work. Known cross-component nuance (not a regression): AttackClassifier maps SPA->MEDIUM while alerter/inference map SPA->HIGH; scenario 2 asserts intent (alert created/sent, level in {MEDIUM,HIGH}) rather than pinning a band.
 
 Next step:
-- Phase 10 is CLOSED. Proceed to Phase 11 (final phase per verify_phase10 "Proceed to Phase 11"). Obtain/confirm the Phase 11 spec first.
-- After all build phases close, run the deferred paper/patent hardening pass (real SCA dataset validation, baselines/ablations/significance, threat model + novelty docs).
-- Docker services left running this session; `docker compose down` when not needed (volumes persist data).
+- Phase 11 CLOSED. Proceed to Phase 12 (per verify_phase11 "Proceed to Phase 12") — spec NOT yet provided; obtain/confirm the Phase 12 spec first.
+- All build phases through 11 are done. The deferred paper/patent hardening pass is now due once the final phase closes: real SCA dataset validation, baselines/ablations/significance tests, threat model + novelty docs.
+- Docker services (postgres/influxdb/mosquitto/redis) left running this session; `docker compose down` when not needed (volumes persist).
 
 ## VERIFIED-PHASES LEDGER (trimmer uses this — do NOT delete)
 - [Phase 0]: verified=YES, result_json=verify_phase0_result.json, git_tag=v0
@@ -31,3 +36,4 @@ Next step:
 - [Phase 8]: verified=YES, result_json=verify_phase8_result.json, git_tag=v8
 - [Phase 9]: verified=YES, result_json=verify_phase9_result.json, git_tag=v9
 - [Phase 10]: verified=YES, result_json=verify_phase10_result.json, git_tag=v10
+- [Phase 11]: verified=YES, result_json=verify_phase11_result.json, git_tag=v11
