@@ -1,0 +1,22 @@
+{
+  "simulation": "host-based device simulation (no physical ESP32 / no proprietary Anti Gravity simulator available on this host)",
+  "target": "ESP32 + ATECC608A (firmware built for host-arch simulation)",
+  "firmware_binary": "firmware\\build\\device_agent.bin",
+  "firmware_size_mb": 0.1579,
+  "secure_boot_ok": true,
+  "hsm_init_ok": true,
+  "crypto_selftest_ok": true,
+  "mtls_auth_ok": true,
+  "mtls_detail": {
+    "mtls_handshake_ok": true,
+    "tls_version": "TLSv1.3",
+    "alpn": "ztiot/1.0",
+    "client_cert_cn": "ztiot-device-001",
+    "jwt_issued_ok": true,
+    "jwt_trust_level": "hardware",
+    "mqtt_topic": "sensors/dev_001/temperature",
+    "mqtt_publish_ok": true,
+    "error": null
+  },
+  "boot_log": "==== ZTIoT Device Agent boot (device=dev_001, fw=1.0.0) ====\n[boot] verifying firmware image...\nSECURE BOOT OK (fw=1.0.0 secver=1, image 7c57cea4...)\n[boot] boot configuration locked (RoT anchored=1)\n[hsm] ATECC608A init OK (port=0 addr=0x60)\nHSM INIT OK\n[hsm] key provisioned in slot 0\n[hsm] key provisioned in slot 1\nHSM serial (PUF id): 012358db1d20038eee\nCRYPTO SELFTEST OK\n[zt] client initialised: device=dev_001\n[zt] authenticated to https://gateway.ztiot.local:8443: trust=hardware token=ztiot.dev_001.00b3678127...\nZEROTRUST AUTH OK (trust=2)\n[zt] PUBLISH topic=sensors/dev_001/temperature len=16 auth=Bearer ztiot.dev_001.00...\nMQTT PUBLISH OK\n[zt] heartbeat -> https://gateway.ztiot.local:8443: session valid\n[zt] authenticated to (gateway): trust=hardware token=ztiot.dev_001.67226430b0...\n[zt] token renewed\n==== Device agent self-test complete: ALL OK ====\n"
+}
