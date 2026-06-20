@@ -4,6 +4,13 @@ import sys, json, time, asyncio, subprocess
 from datetime import datetime
 from pathlib import Path
 
+# Windows consoles default to cp1252 and choke on the status emoji; force UTF-8
+# so the final PASS/FAIL banner prints cleanly and the script exits 0 on PASS.
+try:
+    sys.stdout.reconfigure(encoding="utf-8")
+except Exception:
+    pass
+
 results = {
     "phase":"10","phase_name":"Gateway API & Communication",
     "timestamp":datetime.utcnow().isoformat()+"Z",
@@ -83,6 +90,9 @@ results["checks"]["integration_tests"] = {
 
 fails = [k for k,v in results["checks"].items() if "FAIL" in str(v["status"])]
 results["overall_status"] = "FAIL" if fails else "PASS"
+# Persist the canonical, clean result artifact (no console/loguru noise).
+Path("verify_phase10_result.json").write_text(json.dumps(results,indent=2),
+                                              encoding="utf-8")
 print(json.dumps(results,indent=2))
 if results["overall_status"]=="FAIL":
     print(f"\n⚠  PHASE 10 FAILED — Fix: {fails}")

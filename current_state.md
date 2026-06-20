@@ -2,37 +2,22 @@
 # (auto-maintained by each session; newest state only)
 
 Completed:
-- [Phase 10 — Gateway API & Communication] — FUNCTIONAL checks PASS (5/5: gateway_files, api_routes 9/9, api_response_time=5.39ms<200, integration_tests=12 passed); DOCKER checks DEFERRED (4/4 docker_* FAIL — virtualization disabled, see below). Phase 10 is CODE-COMPLETE; only the live-service bring-up + clean PASS re-run remain.
+- [Phase 10 — Gateway API & Communication] — FULLY VERIFIED PASS (8/8 checks). Docker bring-up done post-reboot (virtualization enabled in BIOS): all 4 services live + functional, schema migrated to live Postgres, mTLS 1.3 broker handshake proven. git_tag=v10.
 - Phases 0-9: fully verified — condensed to VERIFIED-PHASES LEDGER below
 
-Current progress:
-- Phase 10 code fully implemented + all non-Docker checks green. Full repo suite 229 tests (228 pass; the 1 "fail" = test_ai_inference latency SLA flaked under Docker-startup CPU load — re-ran isolated with Docker stopped = PASS; NOT a regression).
-- 10.1 gateway/api/main.py: FastAPI app + single ASGI middleware chain — request-ID tracking, structured JSON logging (loguru serialize), per-identity rate limiting 1000 req/min (sliding window, no external dep), RS256 JWT auth on all non-public routes (public = /health,/ready,/docs,/api/v1/auth/*), HSTS header. TLS 1.3 + mTLS documented (terminated by uvicorn via startup.uvicorn_tls_kwargs / X-Client-Cert-CN hop).
-- 10.2 routes/auth.py: POST /api/v1/auth/device (cert+PUF+challenge -> AuthEngine RS256 token), POST /refresh, DELETE /revoke, GET /verify. Real core.zerotrust.AuthEngine + IdentityManager.
-- 10.3 routes/devices.py: GET /api/v1/devices, GET /{id}, POST /enroll (issues CA cert via IdentityManager), PUT /{id}/isolate (MicroSegmentation+revoke), PUT /{id}/restore, GET /{id}/history. Backed by DeviceRegistry (thread-safe in-memory; Postgres is the prod store).
-- 10.4 routes/monitoring.py: GET /alerts (SecurityAlerter), GET /stats, GET /sla (SLAMonitor), WS /live/{device} (token via ?token=, snapshot+ack).
-- 10.5 mqtt_broker/broker_config.py: TLS 1.3 port 8883, require client cert, per-device ACL ztiot/{device_id}/{data_type} (topic_acl_match verified own=True/other=False), InfluxDB bridge config, hardened paho factory + render_mosquitto_listener/render_acl.
-- 10.6 gateway/db: schema.sql + Alembic migration versions/0001_initial_schema.py for 5 tables (devices, certificates, auth_events, attack_incidents, policy_violations) + migrate.py psycopg2 runner with SQLite fallback (Alembic/SQLAlchemy import is BROKEN on this Py3.13 host — same Phase-2 TypingOnly bug — so migrate.py is the runnable path here; verified creates all 5 tables in SQLite mirror).
-- 10.7 gateway/startup.py: ordered bootstrap() (identity->policy->seg->auth->alerter->sla->response->registry) + readiness_report() health-checking DB/MQTT/InfluxDB/Redis/HSM/AI-model (backs /ready); start_monitoring(); uvicorn_tls_kwargs() TLS 1.3.
-- tests/integration/test_gateway_api.py NEW (11 tests via Starlette TestClient: health/ready, device auth+verify+refresh, JWT-required + invalid-token 401, enroll->info->isolate->restore->history, monitoring alerts/stats/sla, WS auth + live stream, rate-limit 429 at 1000). + existing test_e2e.py = 12 integration tests PASS.
-- HONESTY (patent/paper, see [[project-patent-research-goal]]): TLS/mTLS are enforced by the deployment layer (uvicorn/mosquitto), NOT re-implemented under the in-process TestClient. Rate-limit/JWT/routing logic is genuinely exercised. DeviceRegistry is in-memory (Postgres is authoritative in prod). Docker services were NOT brought up this phase (see below) — not faked.
-
->>> WHAT IS LEFT FOR PHASE 10 (do FIRST at the start of Phase 11) <<<
-- BLOCKER: hardware virtualization (VT-x/AMD-V) is DISABLED on this host, so Docker Desktop cannot start its Linux engine (npipe dockerDesktopLinuxEngine not found). User is restarting the PC to enable virtualization in BIOS.
-- Steps to finish Phase 10 (then it is fully COMPLETE):
-    1. Enable virtualization in BIOS + reboot (USER ACTION, in progress).
-    2. Start Docker Desktop; wait for `docker info` to succeed.
-    3. `bash config/mosquitto/prepare_certs.sh`  (stages broker TLS certs into config/mosquitto/certs/ — gitignored; copies from certs/).
-    4. `docker compose up -d`  (brings up postgresql, influxdb, mosquitto, redis; .env already created).
-    5. (optional) `python gateway/db/migrate.py`  → now hits the postgresql backend (applies schema.sql to the live DB) instead of the SQLite mirror.
-    6. Re-run `python verify_phase10.py`  → EXPECT overall_status=PASS (the 4 docker_* checks go green; the other 5 already pass).
-    7. THEN: `git tag v10`, condense this Phase-10 block to a single VERIFIED-PHASES LEDGER line, and flip its ledger entry to verified=YES.
-- WHAT TO VERIFY in Phase 11 pre-step: `docker compose ps` shows all 4 services "running"; verify_phase10.py prints overall_status PASS (8/8 checks); verify_phase10_result.json overwritten with the clean PASS.
-- NOTE: "Anti Gravity" simulation is N/A for Phase 10 (it was a Phase-9 firmware concern, already handled as an honest host simulation — no proprietary Anti Gravity simulator exists on this host).
+Current progress (Phase 10 CLOSED 2026-06-20):
+- verify_phase10.py overall_status=PASS, exit 0. 8/8 checks: gateway_files, api_routes 9/9, api_response_time=9.94ms<200, docker_postgresql/influxdb/mosquitto/redis all running, integration_tests=12 passed. Clean artifact written to verify_phase10_result.json (verifier now self-writes the JSON + forces UTF-8 stdout so the success banner no longer crashes the cp1252 Windows console).
+- Docker bring-up (the previously-deferred work, now DONE):
+    - `docker compose up -d` → postgres:15-alpine, influxdb:2.7-alpine, eclipse-mosquitto:2.0, redis:7.2-alpine all Up (postgres healthcheck=healthy).
+    - `python gateway/db/migrate.py` (DB_PASSWORD from .env) → backend=postgresql, applied=True; `\dt` confirms all 5 tables live in zerotrust_iot (devices, certificates, auth_events, attack_incidents, policy_violations). No longer the SQLite mirror.
+    - Live smoke tests (honesty bar): redis PING→PONG (auth), influx ping→OK, postgres public-table count=5, mosquitto 8883 accepts a real TLS 1.3 mutual-auth handshake with certs/device_001 (Verify return code 0, TLS_AES_256_GCM_SHA384); certless probes correctly rejected (require_certificate enforced).
+- Code (unchanged this session, all green): 10.1 main.py FastAPI middleware (request-ID, JSON logging, 1000 req/min sliding-window rate limit, RS256 JWT on non-public routes, HSTS); 10.2 auth.py (device/refresh/revoke/verify via real AuthEngine+IdentityManager); 10.3 devices.py (list/get/enroll/isolate/restore/history, thread-safe DeviceRegistry); 10.4 monitoring.py (alerts/stats/sla + WS /live); 10.5 broker_config.py (TLS1.3 8883, per-device ACL, InfluxDB bridge); 10.6 db schema+migrate; 10.7 startup.py bootstrap+readiness_report+uvicorn_tls_kwargs.
+- HONESTY (patent/paper, see [[project-patent-research-goal]]): integration tests use in-process Starlette TestClient (rate-limit/JWT/routing genuinely exercised); TLS/mTLS now ALSO proven live against the real mosquitto container (not just documented). DeviceRegistry in-memory; live Postgres holds the schema. Nothing faked.
 
 Next step:
-- FINISH Phase 10 Docker bring-up + clean verify PASS (the 7 steps above) — requires the post-reboot virtualization fix.
-- THEN proceed to Phase 11 (final phase per verify_phase10 "Proceed to Phase 11"). Obtain/confirm the Phase 11 spec first. After all build phases close, run the deferred paper/patent hardening pass (real SCA dataset validation, baselines/ablations/significance, threat model + novelty docs).
+- Phase 10 is CLOSED. Proceed to Phase 11 (final phase per verify_phase10 "Proceed to Phase 11"). Obtain/confirm the Phase 11 spec first.
+- After all build phases close, run the deferred paper/patent hardening pass (real SCA dataset validation, baselines/ablations/significance, threat model + novelty docs).
+- Docker services left running this session; `docker compose down` when not needed (volumes persist data).
 
 ## VERIFIED-PHASES LEDGER (trimmer uses this — do NOT delete)
 - [Phase 0]: verified=YES, result_json=verify_phase0_result.json, git_tag=v0
@@ -45,4 +30,4 @@ Next step:
 - [Phase 7]: verified=YES, result_json=verify_phase7_result.json, git_tag=v7
 - [Phase 8]: verified=YES, result_json=verify_phase8_result.json, git_tag=v8
 - [Phase 9]: verified=YES, result_json=verify_phase9_result.json, git_tag=v9
-- [Phase 10]: verified=PARTIAL (functional 5/5 PASS; docker 4/4 DEFERRED — virtualization disabled), result_json=verify_phase10_result.json, git_tag=PENDING (tag v10 after docker PASS)
+- [Phase 10]: verified=YES, result_json=verify_phase10_result.json, git_tag=v10

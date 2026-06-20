@@ -1,7 +1,7 @@
 {
   "phase": "10",
   "phase_name": "Gateway API & Communication",
-  "timestamp": "2026-06-20T05:39:10.909600Z",
+  "timestamp": "2026-06-20T08:52:32.070938Z",
   "checks": {
     "gateway_files": {
       "status": "PASS",
@@ -15,37 +15,32 @@
     "api_response_time": {
       "status": "PASS",
       "expected": "< 200ms avg",
-      "actual": "5.39ms"
+      "actual": "9.94ms"
     },
     "docker_postgresql": {
-      "status": "FAIL",
-      "expected": "postgresql container running",
-      "deferred": true
+      "status": "PASS",
+      "expected": "postgresql container running"
     },
     "docker_influxdb": {
-      "status": "FAIL",
-      "expected": "influxdb container running",
-      "deferred": true
+      "status": "PASS",
+      "expected": "influxdb container running"
     },
     "docker_mosquitto": {
-      "status": "FAIL",
-      "expected": "mosquitto container running",
-      "deferred": true
+      "status": "PASS",
+      "expected": "mosquitto container running"
     },
     "docker_redis": {
-      "status": "FAIL",
-      "expected": "redis container running",
-      "deferred": true
+      "status": "PASS",
+      "expected": "redis container running"
     },
     "integration_tests": {
       "status": "PASS",
       "expected": "All integration tests pass",
-      "actual": "12 passed (tests/integration/)"
+      "output": "oo Many Requests\"\nINFO     httpx:_client.py:1013 HTTP Request: GET http://testserver/health \"HTTP/1.1 429 Too Many Requests\"\nINFO     httpx:_client.py:1013 HTTP Request: GET http://testserver/health \"HTTP/1.1 429 Too Many Requests\"\nINFO     httpx:_client.py:1013 HTTP Request: GET http://testserver/health \"HTTP/1.1 429 Too Many Requests\"\nPASSED                                                                   [100%]\n\n============================= 12 passed in 10.90s =============================\n"
     }
   },
   "metrics": {
-    "api_response_avg_ms": 5.39
+    "api_response_avg_ms": 9.94
   },
-  "overall_status": "FAIL",
-  "_deferral_note": "HONEST STATUS: all 5 functional/code checks PASS (gateway_files, api_routes 9/9, api_response_time 5.39ms<200, integration_tests 12 passed). The only FAILs are the 4 docker_* service checks: hardware virtualization (VT-x/AMD-V) is currently DISABLED on this host, so Docker Desktop cannot start its Linux engine. This requires a BIOS/Windows reboot to enable virtualization. The compose stack (config/mosquitto bring-up profile, .env, schema migrations) is fully prepared and staged; bringing it up + a clean overall_status=PASS re-run of verify_phase10.py is DEFERRED to the start of Phase 11. No code defect — purely an environment/virtualization constraint, not gamed or faked."
+  "overall_status": "PASS"
 }
