@@ -1,38 +1,204 @@
 # Hardware Zero-Trust IoT with Side-Channel AI Defense
 
-A hardware security simulation system implementing zero-trust architecture for IoT devices (ESP32 + ATECC608A) with CNN-LSTM AI detection of side-channel attacks.
+A full-stack hardware-security platform that combines **zero-trust architecture** for IoT devices (ESP32 + ATECC608A class) with a **CNN-LSTM AI detector** that identifies side-channel attacks (power/timing/EM/fault) in real time and drives automated countermeasures.
 
-## Architecture
+> **Status:** Phases 0–12 complete and self-verified. Full test suite: **248 passing**. Model test accuracy **0.9981** (macro-F1 0.9981).
+>
+> **Honesty note:** this is a host-based simulation. The cryptography (AES-256-GCM, RSA, EC-P256, RS256 JWT, TLS 1.3 mTLS, X.509 CA), the trained AI model, the FastAPI gateway, and the Dockerised PostgreSQL/InfluxDB/Mosquitto/Redis services are **real**. Side-channel traces are **physics-based synthetic** signals; the device firmware is **host-compiled** (no physical ESP32/ATECC608A or hardware side-channel rig). See `docs/security_audit_report.md` §7 for residual risks.
 
-- **core/hsm** — PKCS#11 HSM abstraction, key lifecycle, PUF engine
-- **core/zerotrust** — Device authentication, policy engine, X.509 identity, micro-segmentation
-- **core/sidechannel** — Power/timing/EM trace collection and feature extraction
-- **core/ai_defense** — CNN-LSTM model training, real-time inference, attack classification, countermeasure dispatch
-- **gateway** — FastAPI gateway + MQTT broker + WebSocket real-time feed
-- **firmware** — ESP32 device agent + secure bootloader (C/CMake)
+---
 
-## Attack Classes Detected
+## 1. Overview & Architecture
 
-| Class | Description |
-|---|---|
-| SPA | Simple Power Analysis — single-trace key extraction |
-| DPA | Differential Power Analysis — statistical multi-trace |
-| Timing | Cache-timing, Minerva (ECDSA nonce bias) |
-| EM/DEMA | Near-field electromagnetic emanation analysis |
-| Fault | Voltage/clock/laser glitch injection |
-
-## Quick Start
-
-```bash
-cp .env.template .env   # fill in passwords
-docker compose up -d    # start PostgreSQL, InfluxDB, Mosquitto, Redis
-pip install -r requirements.txt
-python -m pytest tests/unit/
+```
+                         ┌─────────────────────────────────────────────┐
+   IoT device            │                 GATEWAY                      │
+  (ESP32 + ATECC608A)    │  FastAPI :8443 (TLS1.3)   MQTT :8883 (mTLS)  │
+   ┌──────────────┐      │   │                          │              │
+   │ secure boot  │      │   ▼  middleware              ▼              │
+   │ HSM/PUF id   │ mTLS │  request-id→ratelimit→JWT→audit             │
+   │ device agent │◄────►│   │                                         │
+   └──────────────┘      │   ├── auth      (X.509+PUF+challenge→RS256)  │
+        │  power/EM      │   ├── devices   (enroll/isolate/restore)     │
+        │  traces        │   ├── monitoring(alerts/stats/sla/ws)        │
+        ▼                │   ├── dashboard (system_health)              │
+   ┌──────────────┐      │   └── admin     (scope-gated 403)            │
+   │ side-channel │      │                                             │
+   │ acquisition  │──────┼──►  AI DEFENSE                               │
+   │ 80-dim feats │      │   InferenceEngine (CNN-LSTM, TFLite)         │
+   └──────────────┘      │     → AttackClassifier → ResponseEngine      │
+                         │       → {rotate, mask, shield, wipe,         │
+                         │          isolate, alert}                     │
+                         │   Stores: PostgreSQL · InfluxDB · Redis      │
+                         └─────────────────────────────────────────────┘
 ```
 
-## Phase Status
+**Module map**
 
-| Phase | Status |
+| Package | Responsibility |
 |---|---|
-| 0 — Environment Setup | PASS (v0) |
-| 1 — Project Foundation | IN PROGRESS |
+| `core/hsm` | PKCS#11 HSM abstraction, key lifecycle, PUF engine, secure storage |
+| `core/zerotrust` | Device auth (RS256 JWT), policy engine, X.509 identity/CA, micro-segmentation, mTLS config |
+| `core/sidechannel` | Power/timing/EM trace acquisition + 80-dim feature extraction (64 FFT + 8 DWT-db4 + 8 stats) |
+| `core/ai_defense` | CNN-LSTM training, real-time inference, attack classification, countermeasures, SLA monitor, alerter |
+| `gateway` | FastAPI gateway, MQTT broker config, DB schema/migrations, WebSocket feed, startup/bootstrap |
+| `firmware` | ESP32 device agent + secure bootloader (C/CMake), host build for simulation |
+| `models` | Dataset generator, training, trained artifacts (`zerotrust_ai_v1.{h5,tflite}`) |
+| `hw_sim` | Host device simulation + Hardware-in-the-Loop runner |
+
+### Attack classes detected
+
+| Class | Description | Detection (synthetic eval) |
+|---|---|---|
+| SPA | Simple Power Analysis (single-trace) | ≈100% |
+| DPA | Differential Power Analysis (statistical) | ≈100% |
+| TIMING | Timing / nonce-bias | per-trace ~30%, burst-detected |
+| EM | Electromagnetic emanation | ≈100% |
+| FAULT | Voltage/clock/laser glitch injection | ≈100% (→ isolation) |
+| CACHE | Cache-timing | per-trace ~15%, burst-detected |
+| COMBINED | Multi-vector | ≈100% (→ isolation) |
+
+---
+
+## 2. Prerequisites & Installation
+
+**Prerequisites**
+- Python 3.13 (Windows Store build supported)
+- Docker Desktop (virtualization/VT-x enabled) — for PostgreSQL, InfluxDB, Mosquitto, Redis
+- OpenSSL (CLI), a C toolchain (GCC/WinLibs) for the firmware host build
+- TensorFlow 2.x (installed to `C:\ztf` on Windows to avoid the 260-char path limit; a `.pth` adds it to `sys.path`)
+
+**Install**
+```bash
+# 1. Python deps
+pip install -r requirements.txt
+
+# 2. Local services
+cp .env.template .env            # then fill in passwords/tokens (dev defaults provided)
+bash config/mosquitto/prepare_certs.sh   # stage broker TLS certs from certs/
+docker compose up -d             # postgres, influxdb, mosquitto, redis
+
+# 3. (optional) apply DB schema to live PostgreSQL
+python gateway/db/migrate.py     # psycopg2 runner (SQLite fallback if no PG)
+
+# 4. Sanity check
+python -m pytest tests/unit/ -q
+```
+
+**Run the gateway**
+```bash
+# TLS 1.3 is configured by gateway.startup.uvicorn_tls_kwargs()
+uvicorn gateway.api.main:app --host 0.0.0.0 --port 8443
+# liveness:  curl -k https://localhost:8443/health
+```
+
+---
+
+## 3. Configuration Reference
+
+| File / var | Purpose |
+|---|---|
+| `.env` | `DB_PASSWORD`, `INFLUX_TOKEN/PASSWORD`, `REDIS_PASSWORD`, `HSM_PIN`, `JWT_*`, `GATEWAY_HOST/PORT`, `MODEL_CONFIDENCE_THRESHOLD` |
+| `docker-compose.yml` | Service topology (postgres:15, influxdb:2.7, eclipse-mosquitto:2.0, redis:7.2) |
+| `config/policies/default_policies.yaml` | Zero-trust access policies (`verb:topic` + MQTT wildcards, trust levels, denied actions, rate limits) |
+| `config/mosquitto/mosquitto.conf` | Broker: TLS 1.3 :8883, `require_certificate`, per-device ACL |
+| `models/trained/model_metadata.json` | Model architecture, class names, feature layout, accuracy |
+| `gateway/db/schema.sql` | 5 tables: devices, certificates, auth_events, attack_incidents, policy_violations |
+
+Key crypto/SLA constants: JWT TTL 15 min, RS256; auth rate-limit 3/5 min; API rate-limit 1000/min; response SLA — CRITICAL ≤100 ms, HIGH ≤200 ms, LOW/MEDIUM ≤500 ms.
+
+---
+
+## 4. API Documentation
+
+Base: `https://<host>:8443` — interactive docs at `/docs`. All non-public routes require `Authorization: Bearer <RS256 JWT>`.
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| GET | `/health` | public | Liveness (dependency-free) |
+| GET | `/ready` | public | Readiness (DB/MQTT/Influx/Redis/HSM/AI) |
+| POST | `/api/v1/auth/device` | public | Authenticate (cert + PUF + challenge) → JWT |
+| POST | `/api/v1/auth/refresh` | public | Refresh a valid token |
+| DELETE | `/api/v1/auth/revoke` | bearer | Revoke current token |
+| GET | `/api/v1/auth/verify` | bearer | Validate token, return device id |
+| GET | `/api/v1/devices` | bearer | List enrolled devices |
+| POST | `/api/v1/devices/enroll` | bearer | Enroll (issues X.509 cert) |
+| GET | `/api/v1/devices/{id}` | bearer | Device info + status + segment |
+| PUT | `/api/v1/devices/{id}/isolate` | bearer | Quarantine + revoke |
+| PUT | `/api/v1/devices/{id}/restore` | bearer | Restore from isolation |
+| GET | `/api/v1/devices/{id}/history` | bearer | Attack/lifecycle incidents |
+| GET | `/api/v1/monitoring/alerts\|stats\|sla` | bearer | Security telemetry |
+| WS | `/api/v1/monitoring/live/{id}?token=` | bearer | Live event stream |
+| GET | `/api/v1/dashboard/system_health` | bearer | Operational summary |
+| ANY | `/api/v1/admin/audit` | **admin scope** | Audit trail (device tokens → 403) |
+
+**Auth example**
+```bash
+curl -k -X POST https://localhost:8443/api/v1/auth/device \
+  -H 'Content-Type: application/json' \
+  -d '{"device_id":"dev_001","cert_pem":"<PEM>","puf_response":"01...01"}'
+# → { "access_token": "<JWT>", "trust_level": "hardware", "expires_in": 900 }
+```
+
+---
+
+## 5. Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `npipe dockerDesktopLinuxEngine not found` | Virtualization/VT-x disabled | Enable VT-x in BIOS, restart Docker Desktop |
+| `docker compose` services down at test time | Stack not started | `docker compose up -d`; wait for `postgres` healthcheck |
+| `401` on protected route | Missing/invalid/expired bearer | Re-authenticate via `/api/v1/auth/device` |
+| `403` on `/api/v1/admin/*` | Device token (no admin scope) | Expected — admin surface is segregated from device tokens |
+| Gateway cert validation fails | Cert issued by a different IdentityManager/CA | Enroll via the gateway's identity manager (`get_identity_manager()`) |
+| `TypingOnly`/SQLAlchemy import error | Known Py3.13 Windows-Store bug | Use `gateway/db/migrate.py` (psycopg2 + SQLite fallback) |
+| TensorFlow import fails | TF installed at `C:\ztf` | Ensure the `.pth` is present or `sys.path.insert(0, r"C:\ztf")` |
+| MQTT TLS handshake `unexpected eof` | Client presented no cert | Broker requires a client cert; supply device cert/key |
+
+---
+
+## 6. Patent Claim Support
+
+This implementation provides reduction-to-practice evidence for the claims detailed in `docs/patent_technical_spec.md`. Summary of supporting artifacts:
+
+| Claim theme | Evidence in this repo |
+|---|---|
+| Closed-loop side-channel detect→respond on a zero-trust fabric | `core/ai_defense/*` + `core/zerotrust/*`; E2E scenarios 2–3 (`tests/integration/test_e2e.py`) |
+| Hardware-rooted identity fused with AI trust scoring | `core/hsm/puf_engine.py` + `auth_engine.py` (PUF → trust level in JWT) |
+| Sub-100 ms automated countermeasure incl. HSM key-wipe | `ResponseEngine.handle_attack` + `KeyManager.wipe_device_keys`; measured ~0.3–4 ms |
+| 80-dim hybrid feature front-end (FFT+DWT+stats) for CNN-LSTM | `core/sidechannel/feature_extractor.py`, `models/training_data/generate_dataset.py` |
+| Real-time edge inference (TFLite) within latency budget | `core/ai_defense/inference_engine.py`; benchmark `e2e_detection_s ≈ 0.005` |
+
+**Performance evidence (measured, `benchmark_results.json`):** startup 3.8 s · enrollment 0.005 s · auth 37 ms · end-to-end detection 0.005 s · 120 concurrent devices · 18,312 MQTT msg/s (over live mTLS broker). HIL: 3 simulated devices, real TLS 1.3 mutual auth (avg 57.8 ms), SPA detected at conf 1.0 in 4.4 ms.
+
+---
+
+## 7. Verification & Phase Status
+
+Each phase ships a `verify_phaseN.py` self-check; the final aggregate is `verify_phase12_FINAL.py`.
+
+| Phase | Title | Status |
+|---|---|---|
+| 0 | Environment & HW simulation setup | ✅ v0 |
+| 1 | Project foundation | ✅ v1 |
+| 2 | HSM + PUF core | ✅ v2 |
+| 3 | Zero-trust auth (X.509, RS256, mTLS) | ✅ v3 |
+| 4 | Policy engine + micro-segmentation | ✅ v4 |
+| 5 | Side-channel acquisition + features | ✅ v5 |
+| 6 | AI defense model (CNN-LSTM) | ✅ v6 |
+| 7 | Real-time inference engine | ✅ v7 |
+| 8 | Defense response + countermeasures | ✅ v8 |
+| 9 | IoT firmware + device security | ✅ v9 |
+| 10 | Gateway API + communication | ✅ v10 |
+| 11 | Full system integration + E2E | ✅ v11 |
+| 12 | Security audit + documentation | ✅ v12 |
+
+```bash
+python verify_phase12_FINAL.py   # aggregate: re-runs all verifiers + security suite
+```
+
+---
+
+## License & Attribution
+
+Research project (VLSI / hardware security). Dev credentials and the dev PKI under `certs/` are **non-production**. See `docs/security_audit_report.md` and `docs/patent_technical_spec.md`.

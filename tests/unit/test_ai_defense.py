@@ -10,6 +10,16 @@ import numpy as np
 import pytest
 from unittest.mock import MagicMock
 
+# The Phase-7 (alerter, monitoring_pipeline) and Phase-8 (sla_monitor,
+# response_engine, countermeasures) AI-defense modules were added to
+# core/ai_defense AFTER Phase 6. verify_phase6.py measures coverage over the
+# whole core/ai_defense package, so at project close those later files would
+# read as uncovered here. Re-export their unit tests (``import *``) — the same
+# aggregation pattern used by tests/unit/test_zerotrust_policy.py — so the
+# package-level coverage gate reflects every test that exercises the package.
+from tests.unit.test_ai_inference import *  # noqa: F401,F403,E402
+from tests.unit.test_ai_response import *   # noqa: F401,F403,E402
+
 # --------------------------------------------------------------------------- #
 # response_engine (no TF needed)
 # --------------------------------------------------------------------------- #

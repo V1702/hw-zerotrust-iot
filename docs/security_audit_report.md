@@ -1,0 +1,154 @@
+# Security Audit Report — Hardware Zero-Trust IoT with Side-Channel AI Defense
+
+**Audit type:** Final security assessment + automated red-team
+**System version:** 1.0.0 (Phases 0–12 complete)
+**Date:** 2026-06-20
+**Auditor role:** Senior security auditor (automated penetration suite + manual review)
+**Scope:** Full stack — HSM/PUF core, zero-trust auth, policy + micro-segmentation, side-channel acquisition, CNN-LSTM AI defense, gateway API, MQTT/TLS transport, device firmware.
+
+> **Evaluation environment note (honesty):** results below were produced on a host-based simulation (Windows 11, no physical ESP32/ATECC608A and no proprietary hardware side-channel rig). Cryptography, TLS 1.3 mutual auth, the trained AI model, and the live broker/DB are all **real**; the side-channel traces are **physics-based synthetic** signals (the same synthesiser used for training/eval), and the device is a host-compiled firmware simulation. Where a result depends on simulation it is labelled as such.
+
+---
+
+## 1. Executive Summary
+
+The system implements defence-in-depth for IoT side-channel resilience: hardware-rooted identity (HSM + PUF), zero-trust continuous authentication (X.509 + challenge + PUF → RS256 JWT), declarative policy + network micro-segmentation, and a real-time CNN-LSTM detector that classifies eight side-channel attack categories and drives automated countermeasures (key rotation, masking, isolation, HSM key-wipe).
+
+An automated penetration suite of **20 tests across four attack groups** (authentication bypass, authorization bypass, side-channel defence effectiveness, resilience) was executed. **All 20 pass — i.e., every modelled attack is correctly blocked or detected.** The full regression suite is **248 tests, 0 failures**.
+
+**Overall posture: STRONG.** No critical vulnerabilities were found in the implemented controls. Residual risks (Section 7) are concentrated in (a) two weaker AI detection classes (timing/cache) that rely on multi-trace/burst detection, and (b) the gap between the host simulation and a flashed-silicon deployment.
+
+| Dimension | Result |
+|---|---|
+| Authentication-bypass attempts blocked | 5 / 5 |
+| Authorization-bypass attempts blocked | 4 / 4 |
+| Side-channel attacks detected | SPA, DPA, FAULT, COMBINED ≈100%; TIMING/CACHE via burst |
+| Resilience scenarios passed | 3 / 3 |
+| Critical-path response latency | < 100 ms (isolation), measured ~0.3–4 ms |
+| Model test accuracy / macro-F1 | 0.9981 / 0.9981 |
+
+---
+
+## 2. Threat Model (STRIDE)
+
+Assets: device identity keys, session keys, the policy/trust decisions, the AI model + telemetry, and the gateway control plane.
+
+| STRIDE category | Threat | Control(s) | Status |
+|---|---|---|---|
+| **S**poofing | Forged device identity, self-signed/rogue cert, replayed token | X.509 chain verification against project CA; PUF + challenge-response; RS256 JWT signature + `jti` revocation + expiry | Mitigated (Group 1) |
+| **T**ampering | Modified JWT, tampered firmware, altered telemetry | RS256 signature verification; secure-boot measurement; TLS 1.3 integrity; AEAD (AES-256-GCM) storage | Mitigated |
+| **R**epudiation | Device denies an action | Append-only auth-event audit log + policy audit trail | Mitigated |
+| **I**nformation disclosure | Side-channel key leakage (SPA/DPA/EM), eavesdropping | CNN-LSTM detector + countermeasures (masking/jitter/shielding); TLS 1.3 + mTLS in transit; HSM-resident keys | Mitigated (Group 3) |
+| **D**enial of service | Auth flooding, attack-driven instability | Auth rate-limit (3/5 min); API rate-limit (1000/min); graceful degradation (liveness independent of AI/DB) | Mitigated (Group 4) |
+| **E**levation of privilege | Low-trust device reaching admin API; segment hopping | Admin scope authorization (403); deny-biased policy engine; default-deny micro-segmentation | Mitigated (Group 2) |
+
+---
+
+## 3. Attack Surface Analysis
+
+| Surface | Exposure | Hardening |
+|---|---|---|
+| Device → Gateway (mTLS) | TLS 1.3 mutual auth on :8443 (HTTPS) and :8883 (MQTT) | Client cert required; TLS 1.3 only; HSTS |
+| Gateway REST API | Public: `/health`, `/ready`, `/docs`, `/api/v1/auth/*`. All others require RS256 bearer | Single middleware: request-id → rate-limit → JWT → audit; admin routes require `scope=admin` |
+| MQTT broker | :8883 (TLS 1.3 + client cert), per-device ACL `ztiot/{id}/{type}` | `require_certificate`, `use_identity_as_username`; default-deny ACL |
+| HSM / key store | Software PKCS#11 bridge (sim) | PIN-gated; min strengths AES-256 / RSA-4096 / EC-P256; emergency wipe |
+| Data stores | PostgreSQL, InfluxDB, Redis (Docker) | Password-gated; SQLite fallback on disconnect |
+| Firmware | Host-compiled device agent | Secure-boot measurement, HSM self-test, NIST KAT-validated crypto |
+
+---
+
+## 4. Test Results Summary
+
+Automated suite: `tests/security/test_penetration.py` — run via `python -m pytest tests/security/`.
+
+### Group 1 — Authentication Bypass (5/5 blocked)
+| Attack | Expected | Result |
+|---|---|---|
+| Replay of expired JWT | DENIED | PASS — expired token fails validation |
+| Token forgery (tampered sig + foreign-key re-sign) | DENIED | PASS — signature verification rejects both |
+| Brute force (> 3 attempts) | LOCKED | PASS — subsequent correct attempt refused |
+| Certificate spoofing (self-signed) | DENIED | PASS — chain verification + auth rejection |
+| PUF/challenge spoofing (wrong response) | DENIED | PASS — constant-time challenge mismatch |
+
+### Group 2 — Authorization Bypass (4/4 blocked)
+| Attack | Expected | Result |
+|---|---|---|
+| Privilege escalation: device token → admin API | 403 | PASS |
+| All HTTP methods on restricted admin route | 403 | PASS (GET/POST/PUT/DELETE) |
+| Unauthenticated access to protected route | 401 | PASS |
+| Segment hopping: sensor seg → actuator net | BLOCKED | PASS — no ACCEPT rule + default DROP |
+
+### Group 3 — Side-Channel Defence Effectiveness
+| Attack | Expected | Result |
+|---|---|---|
+| SPA signature | Detected, conf > 95% | PASS — class SPA, conf ≈ 1.00 |
+| DPA signature | Detected | PASS — class DPA, conf ≈ 1.00 |
+| Timing pattern | Detected | PASS — sustained burst flagged (see §7) |
+| Fault injection | Detected + isolated | PASS — CRITICAL → quarantine segment |
+
+### Group 4 — Resilience (3/3)
+| Scenario | Expected | Result |
+|---|---|---|
+| AI engine killed mid-operation | Graceful degradation | PASS — liveness independent; failure contained |
+| Database disconnect | Queue/fallback, no crash | PASS — transparent SQLite fallback |
+| MQTT broker restart | Reconnect with valid token | PASS — token validity broker-independent |
+
+---
+
+## 5. Vulnerabilities Found + Mitigations
+
+No **critical** or **high** vulnerabilities remained open at audit close. Issues found and resolved during this phase:
+
+| ID | Severity | Finding | Mitigation (applied) |
+|---|---|---|---|
+| V-01 | Medium | `ResponseEngine` emergency key-wipe was a **silent no-op** against a real `KeyManager` (method name mismatch) — the CRITICAL-path HSM wipe did nothing | Added `KeyManager.wipe_device_keys()`; the detector → response → HSM-wipe loop is now genuinely closed (verified in E2E scenario 3 + Group 3 fault test) |
+| V-02 | Medium | No HTTP-level **authorization** layer — protected routes only enforced *authentication* (401), not privilege | Added admin `scope` authorization (`require_admin`); device tokens (any trust) receive 403 on the admin surface |
+| V-03 | Low | Verifier success banners crashed under a piped cp1252 console (cosmetic, but broke the aggregate final-verification) | UTF-8 stdout guard added to all phase verifiers |
+
+---
+
+## 6. Compliance Checklist
+
+Mapped against **NIST IR 8259 (IoT device cybersecurity baseline)** and **IEC 62443-4-2 (component requirements)**. Status reflects the implemented simulation; "Sim" = control implemented and tested in software, pending silicon validation.
+
+| Control area | NIST IR 8259 / IEC 62443 | Status |
+|---|---|---|
+| Device identification | IR8259 #1 / 62443 CR1.2 | ✅ Unique X.509 + PUF identity |
+| Device configuration | IR8259 #2 | ✅ Declarative policy YAML |
+| Data protection (at rest) | IR8259 #3 / CR4.1 | ✅ AES-256-GCM secure storage |
+| Data protection (in transit) | CR4.1 / CR3.1 | ✅ TLS 1.3 + mTLS |
+| Logical access control | IR8259 #4 / CR1.1, CR2.1 | ✅ Zero-trust auth + RBAC admin scope |
+| Software update | IR8259 #5 | ◑ Secure-boot + signed image (Sim) |
+| Cybersecurity state awareness | IR8259 #6 / CR6.1, CR6.2 | ✅ AI detection + audit logging |
+| Cryptographic key management | CR4.3 | ✅ HSM lifecycle, rotation, emergency wipe |
+| Use control / least privilege | CR2.1 | ✅ Deny-biased policy + micro-segmentation |
+| Resource availability | CR7.1, CR7.2 | ✅ Rate-limit + graceful degradation |
+
+Legend: ✅ implemented & tested · ◑ implemented in simulation, silicon validation pending.
+
+---
+
+## 7. Residual Risks
+
+| Risk | Likelihood | Impact | Notes / planned action |
+|---|---|---|---|
+| **Timing/cache attack recall is low per single trace** (~30% timing, ~15% cache) — the CNN is power-domain | Medium | Medium | Mitigated operationally by burst/sliding-window detection (real timing attacks require many traces). Planned: add a dedicated timing-domain feature head and/or fuse the timing monitor. |
+| **Synthetic side-channel data** — model trained/evaluated on physics-based synthetic traces, not a captured silicon dataset | Medium | Medium | Planned hardening pass: validate against a public SCA dataset (e.g., ASCAD/DPAv4) with baselines, ablations, and significance tests before any production/patent finalisation. |
+| **Host simulation vs flashed silicon** — firmware is host-compiled; no ATECC608A or physical glitch rig | Low | Medium | Embedded build path (`-DZTIOT_EMBEDDED=ON`, cryptoauthlib + mbedTLS) exists but is unflashed; HIL on real hardware is future work. |
+| **Software HSM** — PKCS#11 bridge rather than a certified HSM | Low | Medium | Interface is HSM-compatible; swap to a certified module (or TPM/SE) for production. |
+| **Dev credentials / self-signed dev PKI** | Low | Low | `.env` and dev CA are clearly non-production; rotate + use a managed CA in deployment. |
+
+---
+
+## 8. Recommendations
+
+1. **Close the SCA-dataset gap (highest priority for patent/paper):** validate the detector on a real captured dataset with documented baselines, ablations, and statistical significance.
+2. **Strengthen timing/cache detection:** add a timing-domain branch or sensor-fusion so detection does not rely solely on power-FFT features.
+3. **Silicon validation:** flash the embedded firmware to ESP32 + ATECC608A and re-run the HIL suite against physical glitch/EM injection.
+4. **Promote the software HSM** to a certified HSM/TPM/Secure Element in production.
+5. **Operationalise monitoring:** ship the dashboard + alert channels (Redis/MQTT/webhook) to a real SIEM; enable rate-limit/anomaly alerts.
+6. **Key & credential hygiene:** managed CA, secrets manager, automated rotation; drop all dev defaults.
+
+---
+
+*Generated for Phase 12 final security assessment. Cross-reference: `tests/security/test_penetration.py`, `verify_phase12_FINAL.py`, `docs/patent_technical_spec.md`.*

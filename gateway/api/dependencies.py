@@ -14,6 +14,8 @@ from dataclasses import dataclass, field, asdict
 from functools import lru_cache
 from typing import Optional
 
+from fastapi import Request
+
 
 # --------------------------------------------------------------------------- #
 # Core zero-trust + defense singletons
@@ -163,3 +165,22 @@ def get_device_registry() -> DeviceRegistry:
 def get_realtime_feed():
     from gateway.websocket.realtime import RealtimeFeed
     return RealtimeFeed()
+
+
+# --------------------------------------------------------------------------- #
+# Authorization (defense-in-depth on top of the middleware's authentication)
+# --------------------------------------------------------------------------- #
+def require_admin(request: Request):
+    """Route guard for the admin API.
+
+    The middleware has already authenticated the bearer (401 otherwise) and put
+    its claims on ``request.state.claims``. Admin endpoints additionally require
+    an explicit ``scope == "admin"`` claim, which ordinary *device* tokens never
+    carry — so no device, at any trust level, can reach the admin surface
+    (privilege-escalation is blocked with 403, not just authentication).
+    """
+    from fastapi import HTTPException
+    claims = getattr(request.state, "claims", None)
+    if not claims or claims.get("scope") != "admin":
+        raise HTTPException(status_code=403, detail="admin privilege required")
+    return claims

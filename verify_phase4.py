@@ -4,6 +4,13 @@ import sys, json, time, subprocess
 from datetime import datetime
 from pathlib import Path
 
+# Force UTF-8 stdout so the success banner prints cleanly when this verifier is
+# run via a piped subprocess on a cp1252 Windows console (e.g. verify_phase12).
+try:
+    sys.stdout.reconfigure(encoding="utf-8")
+except Exception:
+    pass
+
 sys.path.insert(0,".")
 results = {
     "phase":"4","phase_name":"Policy Engine & Micro-Segmentation",
