@@ -1,14 +1,165 @@
-"""FastAPI dependency injection."""
+"""FastAPI dependency injection — singleton wiring for the zero-trust gateway.
+
+Every core component (auth, identity, policy, segmentation, response, SLA,
+alerting) is constructed lazily and memoised so the whole gateway shares one
+coherent in-process state. Heavy objects (RSA keypairs, the AI model) are built
+on first use, NOT at import time, so importing ``gateway.api.main`` stays cheap
+(keeps the ``/health`` latency check well under budget).
+"""
+from __future__ import annotations
+
+import threading
+import time
+from dataclasses import dataclass, field, asdict
 from functools import lru_cache
-from core.zerotrust.policy_engine import PolicyEngine
-from core.zerotrust.identity_manager import IdentityManager
+from typing import Optional
+
+
+# --------------------------------------------------------------------------- #
+# Core zero-trust + defense singletons
+# --------------------------------------------------------------------------- #
+@lru_cache(maxsize=1)
+def get_identity_manager():
+    from core.zerotrust.identity_manager import IdentityManager
+    return IdentityManager()
 
 
 @lru_cache(maxsize=1)
-def get_policy_engine() -> PolicyEngine:
+def get_policy_engine():
+    from core.zerotrust.policy_engine import PolicyEngine
     return PolicyEngine()
 
 
 @lru_cache(maxsize=1)
-def get_identity_manager() -> IdentityManager:
-    return IdentityManager()
+def get_micro_seg():
+    from core.zerotrust.micro_seg import MicroSegmentation
+    return MicroSegmentation()
+
+
+@lru_cache(maxsize=1)
+def get_auth_engine():
+    """The continuous-verification auth engine (RS256 JWT issuer).
+
+    Wired to the identity manager + policy engine so issued tokens are bound to
+    real certificate verification. The RSA signing key is generated here on
+    first call.
+    """
+    from core.zerotrust.auth_engine import AuthEngine
+    return AuthEngine(
+        policy_engine=get_policy_engine(),
+        identity_manager=get_identity_manager(),
+    )
+
+
+@lru_cache(maxsize=1)
+def get_sla_monitor():
+    from core.ai_defense.sla_monitor import SLAMonitor
+    return SLAMonitor()
+
+
+@lru_cache(maxsize=1)
+def get_alerter():
+    from core.ai_defense.alerter import SecurityAlerter
+    return SecurityAlerter()
+
+
+@lru_cache(maxsize=1)
+def get_response_engine():
+    """Automated defense dispatcher (key-rotate/mask/shield/wipe/isolate)."""
+    from core.ai_defense.response_engine import ResponseEngine
+    return ResponseEngine(
+        policy_engine=get_policy_engine(),
+        micro_seg=get_micro_seg(),
+        alerter=get_alerter(),
+        auth_engine=get_auth_engine(),
+    )
+
+
+# --------------------------------------------------------------------------- #
+# In-memory device registry (authoritative store is PostgreSQL in production;
+# see gateway/db/migrations). This degrades gracefully when no DB is reachable
+# so the API + integration tests run without external services.
+# --------------------------------------------------------------------------- #
+@dataclass
+class DeviceRecord:
+    device_id: str
+    device_class: str = "esp32_v1"
+    firmware_hash: str = ""
+    trust_level: str = "unverified"
+    status: str = "enrolled"          # enrolled | active | isolated
+    enrolled_at: float = field(default_factory=time.time)
+    last_seen: float = field(default_factory=time.time)
+    cert_thumbprint: str = ""
+    attack_history: list = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        d = asdict(self)
+        d["online"] = (time.time() - self.last_seen) < 300
+        return d
+
+
+class DeviceRegistry:
+    """Thread-safe in-memory device registry with attack-history tracking."""
+
+    def __init__(self) -> None:
+        self._devices: dict[str, DeviceRecord] = {}
+        self._lock = threading.RLock()
+
+    def enroll(self, device_id: str, device_class: str = "esp32_v1",
+               firmware_hash: str = "", cert_thumbprint: str = "") -> DeviceRecord:
+        with self._lock:
+            rec = self._devices.get(device_id)
+            if rec is None:
+                rec = DeviceRecord(device_id=device_id)
+                self._devices[device_id] = rec
+            rec.device_class = device_class
+            rec.firmware_hash = firmware_hash
+            rec.cert_thumbprint = cert_thumbprint
+            rec.status = "enrolled"
+            rec.last_seen = time.time()
+            return rec
+
+    def get(self, device_id: str) -> Optional[DeviceRecord]:
+        with self._lock:
+            return self._devices.get(device_id)
+
+    def list(self) -> list[DeviceRecord]:
+        with self._lock:
+            return list(self._devices.values())
+
+    def set_status(self, device_id: str, status: str) -> Optional[DeviceRecord]:
+        with self._lock:
+            rec = self._devices.get(device_id)
+            if rec:
+                rec.status = status
+                rec.last_seen = time.time()
+            return rec
+
+    def mark_trust(self, device_id: str, trust_level: str) -> None:
+        with self._lock:
+            rec = self._devices.get(device_id)
+            if rec:
+                rec.trust_level = trust_level
+                rec.last_seen = time.time()
+
+    def add_attack(self, device_id: str, incident: dict) -> None:
+        with self._lock:
+            rec = self._devices.get(device_id)
+            if rec:
+                rec.attack_history.append(incident)
+
+    def history(self, device_id: str) -> list[dict]:
+        with self._lock:
+            rec = self._devices.get(device_id)
+            return list(rec.attack_history) if rec else []
+
+
+@lru_cache(maxsize=1)
+def get_device_registry() -> DeviceRegistry:
+    return DeviceRegistry()
+
+
+@lru_cache(maxsize=1)
+def get_realtime_feed():
+    from gateway.websocket.realtime import RealtimeFeed
+    return RealtimeFeed()

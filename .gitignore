@@ -58,3 +58,8 @@ desktop.ini
 
 # Docker
 .docker/
+
+# Gateway runtime artifacts
+gateway/db/*.sqlite
+config/mosquitto/certs/
+verify_phase10_out.txt

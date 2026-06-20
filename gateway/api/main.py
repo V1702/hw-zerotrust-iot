@@ -1,13 +1,67 @@
-"""FastAPI gateway application."""
-from fastapi import FastAPI
+"""Zero-Trust Gateway — FastAPI application (Task 10.1).
+
+Security posture (production deployment):
+  * HTTPS only, TLS 1.3 — terminated by uvicorn with ``ssl_version`` pinned to
+    TLS 1.3 (see ``gateway.startup.uvicorn_tls_kwargs``); plaintext is never
+    served. HSTS is emitted on every response.
+  * mTLS for device endpoints — the TLS terminator requires + verifies a client
+    certificate against the Phase-3 CA chain. The verified subject CN is passed
+    to the app as the ``X-Client-Cert-CN`` header (trusted hop) and recorded on
+    the request state for the device routes.
+  * Rate limiting — 1000 requests/min per device (sliding window, per identity).
+  * JWT auth middleware — every non-public route requires a valid RS256 bearer
+    token issued by the gateway's AuthEngine.
+  * Request-ID tracking + structured JSON access logging on every request.
+
+NOTE: under Starlette's in-process ``TestClient`` there is no real socket, so
+TLS/mTLS are enforced by the deployment layer, not re-implemented here. The
+middleware below is transport-agnostic and runs identically in both cases.
+"""
+from __future__ import annotations
+
+import json
+import sys
+import time
+import uuid
+from collections import deque
+
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from loguru import logger
-from gateway.api.routes import auth, devices, policies, monitoring
+
+from gateway.api.routes import auth, devices, monitoring, policies
+
+# --------------------------------------------------------------------------- #
+# Structured JSON logging
+# --------------------------------------------------------------------------- #
+logger.remove()
+logger.add(
+    sys.stderr,
+    serialize=True,                       # one JSON object per log line
+    level="INFO",
+    backtrace=False,
+    diagnose=False,
+)
+
+# Paths that bypass JWT auth (health/readiness, docs, and the auth endpoints
+# themselves — you cannot present a token before you have one).
+PUBLIC_PREFIXES = (
+    "/health", "/ready", "/docs", "/redoc", "/openapi.json",
+    "/api/v1/auth",
+)
+
+RATE_LIMIT_PER_MIN = 1000
+_RATE_WINDOW_S = 60.0
+# identity -> deque[timestamps]
+_rate_buckets: dict[str, deque] = {}
+
 
 app = FastAPI(
     title="Hardware Zero-Trust IoT Gateway",
     version="1.0.0",
-    description="Zero-trust authentication and side-channel defense gateway",
+    description="Zero-trust authentication, micro-segmentation and "
+                "AI side-channel defense gateway.",
 )
 
 app.add_middleware(
@@ -15,25 +69,121 @@ app.add_middleware(
     allow_origins=["https://localhost"],
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "X-Device-ID"],
 )
 
+
+def _client_identity(request: Request) -> str:
+    """Best identity available for rate limiting: device CN (mTLS) > device
+    header > client host."""
+    return (
+        request.headers.get("X-Client-Cert-CN")
+        or request.headers.get("X-Device-ID")
+        or (request.client.host if request.client else "anonymous")
+    )
+
+
+def _is_public(path: str) -> bool:
+    return any(path == p or path.startswith(p + "/") or path.startswith(p)
+               for p in PUBLIC_PREFIXES)
+
+
+@app.middleware("http")
+async def gateway_middleware(request: Request, call_next):
+    """Single ASGI middleware chain: request-id → rate-limit → JWT → log."""
+    start = time.perf_counter()
+    request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex
+    request.state.request_id = request_id
+    identity = _client_identity(request)
+    request.state.identity = identity
+    request.state.client_cert_cn = request.headers.get("X-Client-Cert-CN")
+    path = request.url.path
+
+    # --- rate limiting: 1000 req/min per identity --------------------------- #
+    now = time.time()
+    bucket = _rate_buckets.setdefault(identity, deque())
+    while bucket and now - bucket[0] > _RATE_WINDOW_S:
+        bucket.popleft()
+    if len(bucket) >= RATE_LIMIT_PER_MIN:
+        logger.bind(request_id=request_id, identity=identity).warning("rate_limited")
+        return JSONResponse(
+            status_code=429,
+            content={"detail": "rate limit exceeded", "limit": RATE_LIMIT_PER_MIN},
+            headers={"X-Request-ID": request_id, "Retry-After": "60"},
+        )
+    bucket.append(now)
+
+    # --- JWT auth on protected routes --------------------------------------- #
+    if not _is_public(path):
+        authz = request.headers.get("Authorization", "")
+        token = authz[7:] if authz.lower().startswith("bearer ") else ""
+        claims = None
+        if token:
+            from gateway.api.dependencies import get_auth_engine
+            claims = get_auth_engine().validate_token(token)
+        if not claims:
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "missing or invalid bearer token"},
+                headers={"X-Request-ID": request_id,
+                         "WWW-Authenticate": "Bearer"},
+            )
+        request.state.claims = claims
+
+    # --- dispatch + access log ---------------------------------------------- #
+    try:
+        response = await call_next(request)
+    except Exception as exc:  # noqa: BLE001 — convert to structured 500
+        logger.bind(request_id=request_id, identity=identity,
+                    path=path).exception("unhandled_error")
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "internal error", "request_id": request_id},
+            headers={"X-Request-ID": request_id},
+        )
+
+    elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
+    response.headers["X-Request-ID"] = request_id
+    response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains"
+    logger.bind(
+        request_id=request_id, identity=identity, method=request.method,
+        path=path, status=response.status_code, latency_ms=elapsed_ms,
+    ).info("request")
+    return response
+
+
+# --------------------------------------------------------------------------- #
+# Routers
+# --------------------------------------------------------------------------- #
 app.include_router(auth.router, prefix="/api/v1/auth", tags=["auth"])
 app.include_router(devices.router, prefix="/api/v1/devices", tags=["devices"])
-app.include_router(policies.router, prefix="/api/v1/policies", tags=["policies"])
 app.include_router(monitoring.router, prefix="/api/v1/monitoring", tags=["monitoring"])
+app.include_router(policies.router, prefix="/api/v1/policies", tags=["policies"])
 
 
+# --------------------------------------------------------------------------- #
+# Liveness / readiness (public)
+# --------------------------------------------------------------------------- #
 @app.get("/health")
 async def health():
-    return {"status": "ok", "service": "ztiot-gateway"}
+    """Liveness probe — process is up. Intentionally dependency-free + fast."""
+    return {"status": "ok", "service": "ztiot-gateway", "version": "1.0.0"}
+
+
+@app.get("/ready")
+async def ready():
+    """Readiness probe — reports dependency health (DB, MQTT, HSM, AI model)."""
+    from gateway.startup import readiness_report
+    report = readiness_report()
+    code = 200 if report["ready"] else 503
+    return JSONResponse(status_code=code, content=report)
 
 
 @app.on_event("startup")
-async def startup():
-    logger.info("Gateway starting up")
+async def _startup():
+    logger.bind(event="startup").info("gateway starting")
 
 
 @app.on_event("shutdown")
-async def shutdown():
-    logger.info("Gateway shutting down")
+async def _shutdown():
+    logger.bind(event="shutdown").info("gateway shutting down")
