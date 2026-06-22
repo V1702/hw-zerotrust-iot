@@ -2,21 +2,23 @@
 # (auto-maintained by each session; newest state only)
 
 Completed:
-- [Phase V2 — PUF + TRNG RTL] — verify PASS — key metrics: rtl_files=PASS(5/5), puf_uniqueness=47.22%(∈[40,60]), puf_reliability=100%(>90), trng_bit_balance=49.37%(∈[48,52]); lint clean. git_tag=vV2.
-- Phases 0–12 (SW track) + V0 (toolchain) + V1 (RTL build flow): all verified — see VERIFIED-PHASES LEDGER below.
+- [Phase V3 — Crypto Cores (AES/SHA) RTL] — verify PASS — key metrics: aes_kat=5/5 (FIPS-197 C.3 + SP800-38A ECB x4), sha_kat=4/4 (hashlib KATs incl "abc"/empty), masked_matches_unmasked=true; lint clean. git_tag=vV3.
+- Phases 0–12 (SW track) + V0 (toolchain) + V1 (RTL build flow) + V2 (PUF+TRNG): all verified — see VERIFIED-PHASES LEDGER below.
 
 Current progress:
-- Phase V2 complete 2026-06-22. First entropy/identity RTL blocks, SIM_MODE methodology (model structure faithfully + inject seeded variation; real ROs on FPGA via SIM_MODE=0 / `ifndef VERILATOR`):
-  - vlsi/rtl/puf/ro_puf.sv — RO-PUF (primary): M_RO=128 ring oscillators → per-RO window counters → disjoint pairwise compare → RESP_W=64 bits. SIM injects per-RO freq proxy on sim_freq bus; FPGA uses real inverter rings. start/done/response functional interface.
-  - vlsi/rtl/puf/arbiter_puf.sv — N=64 stage delay-race arbiter PUF; SIM_VARIATION seed → per-stage delay deltas, challenge crosses paths, arbiter = sign of accumulated delay.
-  - vlsi/rtl/trng/trng_ring_osc.sv — TRNG: TWO independent entropy streams (sim: 4 coprime maximal Fibonacci LFSRs 31/29/23/18; FPGA: 2 RO banks) → PARALLEL von Neumann debiaser (pairs the two independent streams) → 32-bit assembler → AXI4-Lite RANDOM/STATUS/CTRL + streaming rand_bit/rand_valid.
-  - vlsi/tb/puf/test_ro_puf.py — K=10 seeded "chips": uniqueness=avg pairwise Hamming, reliability=stability under ±40 freq noise. vlsi/tb/trng/test_trng.py — 10k bits: mono-bit balance, runs, no-stuck, AXI word read. Each writes sim_<block>.json{passed,metrics}.
-  - vlsi/Makefile — sim-puf/sim-trng now REAL recipes (RUN_BLOCK_SIM: test writes own metrics JSON, recipe copies wave + propagates pass). sim-crypto/sca/top still graceful skips.
-- TWO KEY BUGS FOUND+FIXED (documented for V3): (1) cocotb/Verilator NBA read race — `done` held high between runs read stale → every other measurement skipped; fix: extra RisingEdge after start so done<=0 propagates before polling. (2) rotate+XOR "LFSR" collapsed to fixed point (raw_bit constant → VN never output → hang); fix: proper maximal Fibonacci LFSRs. Also: single-stream VN biased (47.7%) because consecutive bits correlated → switched to parallel VN across 2 independent streams (49.4%).
-- verify_vphase2_result.json saved. overall_status=PASS, failed_checks=[]. Verify routes make through Docker (Windows-adapted).
+- Phase V3 complete 2026-06-22. First crypto datapath RTL — shared, KAT-verified:
+  - vlsi/rtl/crypto/aes_pkg.sv — shared pure-comb AES primitives: SBOX, GF mul (xtime/gmul2/3), sub_word/rot_word/rcon, key_expand() → 15 packed round keys [1919:0], sub_bytes/shift_rows/mix_columns. BYTE-ORDER: byte i = block[127-8*i -:8] (byte0 = MSB, matches NIST hex). Both AES cores import it (one verified algorithm).
+  - vlsi/rtl/crypto/aes256_core.sv — AES-256 reference, 14 rounds iterative (1 round/cycle), FSM IDLE→RUN→FIN, start/done. Key schedule combinational; initial ARK uses rk_live (live input key) since you can't index a function-call result (slice a wire instead).
+  - vlsi/rtl/crypto/aes256_masked.sv (PATENT-RELEVANT) — first-order Boolean masking, per-byte masks tracked through linear layers (ShiftRows permutes mask too; MixColumns applied to mask since (2⊕3⊕1⊕1)=1 ⇒ linear), masked S-box. SECURE_SBOX=1 (default, verified) = table recomputation T[b]=S(b⊕m_in)⊕m_out indexed by MASKED byte (s never indexes S-box); SECURE_SBOX=0 = compact S(xm⊕min)⊕mout for fast sim. Fresh per-round masks from 128-bit LFSR seeded by mask_in (TRNG). Unmask = sm⊕cmask in FIN. Documented limitation: 1st-order only, not glitch/TI.
+  - vlsi/rtl/crypto/sha256_core.sv — SHA-256 FIPS 180-4, single 512-bit block from standard IV, 64-round compression 1 round/cycle, on-the-fly message schedule via 16-word sliding window. Caller does padding (tb pads ≤55B msgs). Multi-block chaining = future work.
+  - vlsi/tb/crypto/{aes_tb_top.sv,test_aes256.py,test_sha256.py,Makefile} — aes_tb_top instantiates ref+masked in parallel so ONE sim checks KAT and masked≡unmasked. SHA test computes expected via Python hashlib. Generic tb Makefile takes MODULE/TOPLEVEL/VERILOG_SOURCES/SIM_BUILD from caller.
+  - vlsi/Makefile — sim-crypto now REAL: two cocotb builds (sim_build_aes / sim_build_sha) under tb/crypto, each test writes its own sim_aes256.json / sim_sha256.json. sim-sca/sim-top still graceful skips (now labeled V4+).
+- BUGS FOUND+FIXED this phase: (1) `func(x)[range]` is a syntax error in Verilog → assign expansion to a wire (rk_live) then slice. (2) Verilator treats WIDTHEXPAND as fatal → made round counter compares/selectors all 4-bit (NR=4'd14, rk_of takes logic[3:0]). (3) Verible enabled rules: unpacked dims must be [N] not [0:N-1]; ch/maj function params need explicit per-arg types.
+- NBA read-race handshake pattern from V2 reused in both crypto tests (extra RisingEdge after start so done<=0 propagates before polling).
+- verify_vphase3_result.json saved. overall_status=PASS, failed_checks=[]. Verify routes make through Docker (Windows-adapted, docker_make).
 
 Next step:
-- Phase V3 (user will supply prompt) — likely AES-256 (masked) + SHA-256 crypto engines as AXI4-Lite peripherals, reusing security_pkg + tb_utils. Add real sim-crypto recipe (currently skip stub). Patterns proven: AXI4-Lite slave (heartbeat/trng), generate SIM_MODE/`ifndef VERILATOR` split, per-element generate always_ff to avoid Verilator BLKLOOPINIT, test-writes-its-own-JSON. Verify against NIST KATs where applicable (mirror SW-track Phase 2/9 crypto validation).
+- Phase V4 (user will supply prompt) — likely Secure Control FSM + AXI4-Lite fabric tying PUF/TRNG/AES/SHA together, and/or the SCA Monitor (power-proxy + timing counters + FFT-lite feature extractor → 16x16 feature vector to CNN-LSTM). Reuse: AXI4-Lite slave pattern (heartbeat/trng), aes_pkg/security_pkg, NBA-handshake test pattern, test-writes-own-JSON, generic tb Makefile. Add real sim-sca / sim-top recipes (currently skip stubs). For crypto integration, wrap aes256_core/sha256_core behind AXI4-Lite register shells at BASE_AES/BASE_SHA.
 
 ## VLSI TRACK — PLANNED PHASES (prompts to be supplied by user)
 
@@ -79,7 +81,8 @@ Next step:
 - Phase V0 — VERIFIED PASS (2026-06-22): Toolchain setup. Docker ztiot-vlsi:v0 + Vivado 2025.2 native.
 - Phase V1 — VERIFIED PASS (2026-06-22): RTL structure + cocotb/Verilator build flow skeleton (security_pkg, tb_utils, heartbeat smoke block, auto-detect Makefile, real Verible lint). Build pattern proven; replicate per block.
 - Phase V2 — VERIFIED PASS (2026-06-22): RO-PUF + arbiter PUF + ring-osc TRNG (SIM_MODE seeded-variation methodology). uniqueness 47.2%, reliability 100%, TRNG balance 49.4%.
-- Phase V3+ — Remaining SoC block RTL (AES-256-masked, SHA-256, Secure Control FSM, AXI4-Lite fabric, SCA Monitor) + cocotb tests. Prompts to be supplied.
+- Phase V3 — VERIFIED PASS (2026-06-22): AES-256 (ref + first-order masked) + SHA-256 crypto cores + NIST KAT cocotb tests. aes_kat=5/5, sha_kat=4/4, masked≡unmasked.
+- Phase V4+ — Remaining SoC block RTL (Secure Control FSM, AXI4-Lite fabric, SCA Monitor) + cocotb tests. Prompts to be supplied.
 - Later — FPGA Synthesis + P&R (Nexys A7-50T): Vivado batch, bitstream, XADC, co-sim with CNN-LSTM. Then ASIC: Yosys + OpenLane + SKY130 → GDSII / Tiny Tapeout. Prompts to be supplied.
 
 ### Toolchain (confirmed V0)
@@ -104,3 +107,4 @@ Next step:
 - [Phase V0]: verified=YES, result_json=vlsi/reports/verify_vphase0_result.json, git_tag=vV0
 - [Phase V1]: verified=YES, result_json=vlsi/reports/verify_vphase1_result.json, git_tag=vV1
 - [Phase V2]: verified=YES, result_json=vlsi/reports/verify_vphase2_result.json, git_tag=vV2
+- [Phase V3]: verified=YES, result_json=vlsi/reports/verify_vphase3_result.json, git_tag=vV3

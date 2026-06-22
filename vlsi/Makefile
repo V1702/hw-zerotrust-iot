@@ -20,6 +20,7 @@ RTL_DIR := $(PROJECT_ROOT)/vlsi/rtl
 MISC_TB := $(PROJECT_ROOT)/vlsi/tb/misc
 PUF_TB  := $(PROJECT_ROOT)/vlsi/tb/puf
 TRNG_TB := $(PROJECT_ROOT)/vlsi/tb/trng
+CRYPTO_TB := $(PROJECT_ROOT)/vlsi/tb/crypto
 
 IN_DOCKER := $(wildcard /.dockerenv)
 
@@ -107,12 +108,37 @@ sim-puf:
 sim-trng:
 	$(call RUN_BLOCK_SIM,trng,$(TRNG_TB))
 
-# Remaining block sims — skip gracefully until their RTL exists (Phase V3+).
-sim-crypto sim-sca sim-top:
+# Crypto cores — AES-256 (ref + masked) and SHA-256.  Two cocotb builds
+# (separate SIM_BUILD dirs) share tb/crypto/Makefile; each test writes its
+# own sim_aes256.json / sim_sha256.json {passed, metrics}.
+sim-crypto:
+	@mkdir -p $(SIM_DIR) $(RPT_DIR)
+	@rm -f $(CRYPTO_TB)/dump.vcd
+	@echo "[sim-crypto] AES-256 (reference + masked) KAT ..."; \
+	  if $(MAKE) -C $(CRYPTO_TB) SIM=verilator VERILATOR_TRACE=1 \
+	        MODULE=test_aes256 TOPLEVEL=aes_tb_top SIM_BUILD=sim_build_aes \
+	        VERILOG_SOURCES="$(RTL_DIR)/security_pkg.sv $(RTL_DIR)/crypto/aes_pkg.sv \
+	          $(RTL_DIR)/crypto/aes256_core.sv $(RTL_DIR)/crypto/aes256_masked.sv \
+	          $(CRYPTO_TB)/aes_tb_top.sv" \
+	        > $(SIM_DIR)/sim_crypto_aes.log 2>&1; then AES_PASS=true; else AES_PASS=false; fi; \
+	  if [ -f $(CRYPTO_TB)/dump.vcd ]; then cp $(CRYPTO_TB)/dump.vcd $(SIM_DIR)/aes256.vcd; fi; \
+	  rm -f $(CRYPTO_TB)/dump.vcd; \
+	  echo "[sim-crypto] SHA-256 KAT ..."; \
+	  if $(MAKE) -C $(CRYPTO_TB) SIM=verilator VERILATOR_TRACE=1 \
+	        MODULE=test_sha256 TOPLEVEL=sha256_core SIM_BUILD=sim_build_sha \
+	        VERILOG_SOURCES="$(RTL_DIR)/security_pkg.sv $(RTL_DIR)/crypto/sha256_core.sv" \
+	        > $(SIM_DIR)/sim_crypto_sha.log 2>&1; then SHA_PASS=true; else SHA_PASS=false; fi; \
+	  if [ -f $(CRYPTO_TB)/dump.vcd ]; then cp $(CRYPTO_TB)/dump.vcd $(SIM_DIR)/sha256.vcd; fi; \
+	  echo "[sim-crypto] aes_pass=$$AES_PASS sha_pass=$$SHA_PASS (metrics -> vlsi/reports/sim_aes256.json, sim_sha256.json)"; \
+	  tail -n 8 $(SIM_DIR)/sim_crypto_aes.log; echo "---"; tail -n 8 $(SIM_DIR)/sim_crypto_sha.log; \
+	  test "$$AES_PASS" = "true" && test "$$SHA_PASS" = "true"
+
+# Remaining block sims — skip gracefully until their RTL exists (Phase V4+).
+sim-sca sim-top:
 	@mkdir -p $(RPT_DIR)
-	@echo "[$@] RTL/testbench not present yet (Phase V3+) — skipping"
+	@echo "[$@] RTL/testbench not present yet (Phase V4+) — skipping"
 	@python3 -c "import json; json.dump({'target':'$@','passed':None, \
-	    'status':'skipped (Phase V3+ RTL not written)'}, \
+	    'status':'skipped (Phase V4+ RTL not written)'}, \
 	    open('$(RPT_DIR)/$(@:sim-%=sim_%).json','w'))"
 
 sim-all: sim-heartbeat sim-puf sim-trng sim-crypto sim-sca sim-top
@@ -144,6 +170,8 @@ formal:
 
 clean:
 	@rm -rf $(MISC_TB)/sim_build $(MISC_TB)/dump.vcd $(MISC_TB)/results.xml
+	@rm -rf $(CRYPTO_TB)/sim_build_aes $(CRYPTO_TB)/sim_build_sha \
+	        $(CRYPTO_TB)/dump.vcd $(CRYPTO_TB)/results.xml
 	@rm -f $(SIM_DIR)/*.log $(SIM_DIR)/*.vcd $(SIM_DIR)/*.fst \
 	       $(RPT_DIR)/sim_*.json $(RPT_DIR)/lint_report.txt \
 	       $(RPT_DIR)/synth_yosys.* $(RPT_DIR)/formal.log

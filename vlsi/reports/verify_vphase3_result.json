@@ -1,0 +1,33 @@
+{
+  "phase": "V3",
+  "phase_name": "Crypto Cores (AES/SHA) RTL",
+  "timestamp": "2026-06-22T12:43:56.555659Z",
+  "checks": {
+    "rtl_files": {
+      "status": "PASS",
+      "missing": []
+    },
+    "aes_known_answer": {
+      "status": "PASS",
+      "expected": "100% NIST vectors pass",
+      "actual": "5/5"
+    },
+    "masked_functional_equiv": {
+      "status": "PASS",
+      "expected": "masked AES output == unmasked (only power differs)",
+      "actual": true
+    },
+    "sha_known_answer": {
+      "status": "PASS",
+      "expected": "100% SHA-256 vectors pass",
+      "actual": "4/4"
+    }
+  },
+  "metrics": {
+    "aes_kat": "5/5",
+    "sha_kat": "4/4"
+  },
+  "overall_status": "PASS",
+  "note": "sim routed through Docker (ztiot-vlsi:v0); Verilator+cocotb not on Windows host",
+  "failed_checks": []
+}

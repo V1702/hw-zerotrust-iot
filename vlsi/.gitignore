@@ -2,6 +2,7 @@
 
 # cocotb + Verilator build trees
 tb/**/sim_build/
+tb/**/sim_build_*/
 tb/**/dump.vcd
 tb/**/results.xml
 tb/**/__pycache__/
