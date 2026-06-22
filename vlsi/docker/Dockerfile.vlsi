@@ -35,9 +35,24 @@ RUN pip install --upgrade pip && \
     pip install -r /tmp/requirements-vlsi.txt || \
     pip install "cocotb>=1.8,<2.0" pytest==7.4.3 numpy==1.26.2 scipy==1.11.4
 
-# Verible linter stub (TIER2 optional — full binary at github.com/chipsalliance/verible/releases)
-RUN printf '#!/bin/bash\necho "[WARN] verible-verilog-lint stub — install Verible binary for full RTL linting"\nexit 0\n' \
-    > /usr/local/bin/verible-verilog-lint && chmod +x /usr/local/bin/verible-verilog-lint
+# Verible — real RTL linter/formatter (SystemVerilog). Resolve the latest
+# linux-static release via the GitHub API; fall back to a no-op stub so the
+# image build never breaks if GitHub is unreachable.
+RUN set -e; \
+    url=$(curl -s https://api.github.com/repos/chipsalliance/verible/releases/latest \
+          | grep browser_download_url | grep 'linux-static-x86_64.tar.gz' \
+          | head -1 | cut -d '"' -f4); \
+    if [ -n "$url" ] && curl -L --fail "$url" -o /tmp/verible.tar.gz; then \
+        mkdir -p /opt/verible && tar -xzf /tmp/verible.tar.gz -C /opt/verible --strip-components=1 && \
+        ln -sf /opt/verible/bin/verible-verilog-lint   /usr/local/bin/verible-verilog-lint && \
+        ln -sf /opt/verible/bin/verible-verilog-format /usr/local/bin/verible-verilog-format && \
+        rm -f /tmp/verible.tar.gz && \
+        echo "Verible installed: $(verible-verilog-lint --version | head -1)"; \
+    else \
+        echo "WARN: Verible download failed — installing no-op stub"; \
+        printf '#!/bin/bash\necho "[WARN] verible-verilog-lint stub"\nexit 0\n' \
+          > /usr/local/bin/verible-verilog-lint && chmod +x /usr/local/bin/verible-verilog-lint; \
+    fi
 
 # NOTE: Vivado runs NATIVELY on Windows (F:\2025.2\Vivado\bin\vivado.bat)
 # It is NOT installed in this container — synth-vivado/impl-vivado targets run outside Docker.

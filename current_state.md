@@ -2,15 +2,23 @@
 # (auto-maintained by each session; newest state only)
 
 Completed:
-- [Phase V0 — VLSI Environment & Toolchain] — verify PASS — key metrics: tier1_vivado=PASS(native F:\2025.2), tier1_verilator=PASS(Docker 5.020), tier1_gtkwave=PASS(Docker), tier1_cocotb=PASS(Docker 1.9.2), tier2_yosys=PASS(Docker 0.33), directory_structure=PASS(13 dirs), makefile_targets=PASS(6/6). warn: tier2_sby(optional). git_tag=vV0.
-- Phases 0–12 (SW track): all verified — see VERIFIED-PHASES LEDGER below.
+- [Phase V1 — RTL Structure & Build Flow] — verify PASS — key metrics: structure_files=PASS(5/5), lint_clean=PASS(real Verible v0.0-4080, 0 violations), smoke_test=PASS(heartbeat counts to 100 over AXI4-Lite, cocotb TESTS=1 PASS=1), waveform_dump=PASS(heartbeat.vcd). git_tag=vV1.
+- Phases 0–12 (SW track) + V0 (toolchain): all verified — see VERIFIED-PHASES LEDGER below.
 
 Current progress:
-- Phase V0 complete 2026-06-22. Docker image ztiot-vlsi:v0 built (Ubuntu 24.04, Verilator 5.020, GTKWave 3.3.116, Yosys 0.33, iverilog 12.0, cocotb 1.9.2, numpy 1.26.2, scipy 1.11.4, pytest 7.4.3). Hybrid architecture confirmed: Vivado 2025.2 runs natively on Windows (F:\2025.2\Vivado\bin\vivado.BAT); all sim/lint/formal tools run in Docker.
-- verify_vphase0_result.json saved to vlsi/reports/. overall_status=PASS, failed_checks=[], warnings=[tier2_sby].
+- Phase V1 complete 2026-06-22. SystemVerilog skeleton + cocotb/Verilator build flow validated end-to-end BEFORE crypto RTL:
+  - vlsi/rtl/security_pkg.sv — shared params/types (AXI4-Lite 32b, PUF 128b, AES-256/SHA-256, FEATURE_WIDTH=16 x FEATURE_COUNT=16, sec_state_e FSM enum, register-map base/offset constants).
+  - vlsi/tb/common/tb_utils.py — cocotb helpers: clock_gen(100MHz), reset_dut, axi_write, axi_read (AXI4-Lite master handshake, verified), assert_eq(PASS/FAIL log).
+  - vlsi/rtl/misc/heartbeat.sv — smoke block: saturating counter (TARGET=100) on minimal AXI4-Lite slave (RO COUNT@0x00, RW CTRL@0x04, RO ID@0x08=0x1B100000).
+  - vlsi/tb/misc/{test_heartbeat.py,Makefile} — cocotb classic flow; wave via VERILATOR_TRACE=1 → dump.vcd.
+  - vlsi/Makefile — REWRITTEN auto-detect: targets detect /.dockerenv; on Windows host they re-invoke inside ztiot-vlsi:v0, inside container run real Verilator/cocotb/Yosys. sim-heartbeat copies wave→vlsi/sim/heartbeat.vcd + writes vlsi/reports/sim_heartbeat.json{passed}. Vivado targets stay host-native.
+  - vlsi/.rules.verible_lint — real lint config (structural/safety rules on, cosmetic naming off).
+  - Docker image updated: REAL Verible v0.0-4080 installed (replaces stub; GitHub-API latest + stub fallback).
+- KEY MECHANISM LEARNED: cocotb 1.9.2 waves need VERILATOR_TRACE=1 (NOT WAVES=1) → adds --trace at compile (VM_TRACE=1), dumps dump.vcd in tb dir.
+- verify_vphase1_result.json saved. overall_status=PASS, failed_checks=[], warnings=[]. Verify routes make through Docker (Windows-adapted; Verilator/cocotb/make not on host).
 
 Next step:
-- Phase V1 — RTL Implementation. Write Verilog for all SoC blocks: PUF (ring-osc), TRNG, AES-256-masked, SHA-256, SCA Monitor (power proxy + timing counters + FFT-lite), Secure Control FSM, AXI4-Lite bus, top-level. Testbenches (cocotb) for each block. User will supply Phase V1 prompt.
+- Phase V2 (user will supply prompt) — first real crypto/identity RTL block(s). Per planned sequence: PUF (ring-osc) + TRNG, each as AXI4-Lite peripheral reusing security_pkg + tb_utils, with cocotb tests + waveform + sim_<block>.json. Add sim-puf/sim-trng real recipes (currently graceful-skip stubs in Makefile). Build pattern is proven by heartbeat; replicate it.
 
 ## VLSI TRACK — PLANNED PHASES (prompts to be supplied by user)
 
@@ -69,11 +77,11 @@ Next step:
 | Feature extractor | FFT-lite (Cooley-Tukey) + statistical moments in HW | Verilog |
 | AXI register interface | Exposes feature vector to CPU / soft-core / Zynq PS | Verilog |
 
-### Planned Phase Sequence
+### Planned Phase Sequence (prompts supplied per-session; numbering is granular)
 - Phase V0 — VERIFIED PASS (2026-06-22): Toolchain setup. Docker ztiot-vlsi:v0 + Vivado 2025.2 native.
-- Phase V1 — RTL Implementation: Verilog for all SoC blocks + cocotb testbenches. Prompts to be supplied.
-- Phase V2 — FPGA Synthesis + P&R (Nexys A7-50T): Vivado batch, bitstream, XADC, co-sim with CNN-LSTM. Prompts to be supplied.
-- Phase V3 — ASIC Design: Yosys + OpenLane + SKY130 → GDSII / Tiny Tapeout. Prompts to be supplied.
+- Phase V1 — VERIFIED PASS (2026-06-22): RTL structure + cocotb/Verilator build flow skeleton (security_pkg, tb_utils, heartbeat smoke block, auto-detect Makefile, real Verible lint). Build pattern proven; replicate per block.
+- Phase V2+ — Real SoC block RTL (PUF, TRNG, AES-256-masked, SHA-256, Secure Control FSM, AXI4-Lite fabric, SCA Monitor) + cocotb tests. Prompts to be supplied.
+- Later — FPGA Synthesis + P&R (Nexys A7-50T): Vivado batch, bitstream, XADC, co-sim with CNN-LSTM. Then ASIC: Yosys + OpenLane + SKY130 → GDSII / Tiny Tapeout. Prompts to be supplied.
 
 ### Toolchain (confirmed V0)
 - Vivado 2025.2: F:\2025.2\Vivado\bin\vivado.BAT (Windows native — synth/impl/power)
@@ -95,3 +103,4 @@ Next step:
 - [Phase 11]: verified=YES, result_json=verify_phase11_result.json, git_tag=v11
 - [Phase 12]: verified=YES, result_json=verify_phase12_result.json, git_tag=v12
 - [Phase V0]: verified=YES, result_json=vlsi/reports/verify_vphase0_result.json, git_tag=vV0
+- [Phase V1]: verified=YES, result_json=vlsi/reports/verify_vphase1_result.json, git_tag=vV1

@@ -1,121 +1,131 @@
 # VLSI Makefile — Hardware Zero-Trust IoT Security SoC
-# Run from: vlsi/ directory  (e.g. cd vlsi && make sim-puf)
+# Run from: vlsi/ directory  (e.g. make sim-heartbeat)
 #
-# Architecture (hybrid):
-#   NATIVE  (Windows): synth-vivado, impl-vivado, power-vivado   [Vivado 2025.2 at F:\2025.2]
-#   DOCKER  (Ubuntu) : lint, sim-*, synth-yosys, formal          [ztiot-vlsi:v0]
+# Architecture (hybrid + auto-detect):
+#   NATIVE  (Windows): synth-vivado, impl-vivado, power-vivado  [Vivado 2025.2 @ F:\2025.2]
+#   DOCKER  (Ubuntu) : lint, sim-*, synth-yosys, formal         [ztiot-vlsi:v0]
+#
+# The sim/lint/formal targets auto-detect their context:
+#   - On the host (no /.dockerenv): they re-invoke themselves INSIDE the
+#     ztiot-vlsi:v0 container (so nothing but Vivado touches Windows directly).
+#   - Inside the container: they run the real Verilator/cocotb/Yosys recipes.
 
-SHELL    := bash
-IMAGE    := ztiot-vlsi:v0
-# Build context is project root (parent of vlsi/)
+SHELL        := bash
+IMAGE        := ztiot-vlsi:v0
 PROJECT_ROOT := $(abspath ..)
 
-# Docker run — mounts project root at /work, uses Linux tools
-DOCKER_RUN := docker run --rm \
-    -v "$(PROJECT_ROOT):/work" \
-    -w /work \
-    $(IMAGE)
+SIM_DIR := $(PROJECT_ROOT)/vlsi/sim
+RPT_DIR := $(PROJECT_ROOT)/vlsi/reports
+RTL_DIR := $(PROJECT_ROOT)/vlsi/rtl
+MISC_TB := $(PROJECT_ROOT)/vlsi/tb/misc
 
-.PHONY: build lint sim-puf sim-trng sim-crypto sim-sca sim-top sim-all \
-        synth-yosys synth-vivado impl-vivado power-vivado formal clean help
+IN_DOCKER := $(wildcard /.dockerenv)
+
+# Targets that must run inside the Linux container.
+DOCKER_TARGETS := lint formal synth-yosys clean \
+                  sim-heartbeat sim-puf sim-trng sim-crypto sim-sca sim-top sim-all
+
+.PHONY: help build $(DOCKER_TARGETS) synth-vivado impl-vivado power-vivado
 
 help:
 	@echo "VLSI Makefile targets (run from vlsi/ directory):"
-	@echo "  DOCKER targets (use Linux container):"
-	@echo "    build          — Build Docker image ztiot-vlsi:v0"
-	@echo "    lint           — RTL lint (Verible) on all vlsi/rtl/**/*.v"
-	@echo "    sim-puf        — Simulate PUF (cocotb + Verilator, waveform → sim/)"
-	@echo "    sim-trng       — Simulate TRNG"
-	@echo "    sim-crypto     — Simulate AES-256/SHA-256"
-	@echo "    sim-sca        — Simulate SCA Monitor"
-	@echo "    sim-top        — Full SoC top-level simulation"
-	@echo "    sim-all        — All simulations"
-	@echo "    synth-yosys    — Open synthesis (Yosys, reports → reports/)"
-	@echo "    formal         — Formal verification (SymbiYosys)"
-	@echo "  NATIVE targets (run Vivado 2025.2 on Windows host):"
-	@echo "    synth-vivado   — Vivado synthesis in batch mode"
-	@echo "    impl-vivado    — Vivado implementation + P&R in batch mode"
-	@echo "    power-vivado   — Vivado power analysis in batch mode"
-	@echo "  clean           — Remove generated sim/report files"
+	@echo "  DOCKER (auto-run in ztiot-vlsi:v0):"
+	@echo "    build         — build the Docker image"
+	@echo "    lint          — Verible lint on vlsi/rtl/**/*.sv"
+	@echo "    sim-heartbeat — smoke test (heartbeat counter over AXI4-Lite)"
+	@echo "    sim-puf/-trng/-crypto/-sca/-top — block sims (skip until RTL exists)"
+	@echo "    sim-all       — every block sim"
+	@echo "    synth-yosys   — open synthesis (Yosys)"
+	@echo "    formal        — formal verification (SymbiYosys)"
+	@echo "    clean         — remove generated sim/report files"
+	@echo "  NATIVE Vivado 2025.2 (Windows host):"
+	@echo "    synth-vivado / impl-vivado / power-vivado"
 
-# ── Docker image build ─────────────────────────────────────────────────────
 build:
 	docker build -t $(IMAGE) -f docker/Dockerfile.vlsi $(PROJECT_ROOT)
 
-# ── RTL lint (Docker) ──────────────────────────────────────────────────────
-lint:
-	$(DOCKER_RUN) bash -c " \
-	    count=\$$(find vlsi/rtl -name '*.v' 2>/dev/null | wc -l); \
-	    if [ \"\$$count\" -eq 0 ]; then \
-	        echo '[SKIP] No RTL files yet (Phase V1 writes RTL)'; exit 0; \
-	    fi; \
-	    verible-verilog-lint \$$(find vlsi/rtl -name '*.v') \
-	        2>&1 | tee vlsi/reports/lint_report.txt"
-
-# ── Simulation targets (Docker + cocotb + Verilator) ──────────────────────
-define SIM_TARGET
-	$(DOCKER_RUN) bash -c " \
-	    rtl=vlsi/rtl/$(1)/$(2).v; \
-	    if [ ! -f \"\$$rtl\" ]; then echo '[SKIP] '\$$rtl' not yet written (Phase V1)'; exit 0; fi; \
-	    cd vlsi/tb/$(1) && make SIM=verilator WAVES=1 2>&1 | tee /work/vlsi/sim/sim_$(1).log; \
-	    python3 -c \"import json; json.dump({'target':'sim-$(1)','status':'PASS'}, \
-	        open('/work/vlsi/reports/sim_$(1).json','w'))\""
-endef
-
-sim-puf:
-	$(call SIM_TARGET,puf,ring_osc_puf)
-
-sim-trng:
-	$(call SIM_TARGET,trng,ring_osc_trng)
-
-sim-crypto:
-	$(call SIM_TARGET,crypto,aes256_masked)
-
-sim-sca:
-	$(call SIM_TARGET,sca_monitor,sca_monitor)
-
-sim-top:
-	$(call SIM_TARGET,top,security_soc_top)
-
-sim-all: sim-puf sim-trng sim-crypto sim-sca sim-top
-	@echo "All simulations complete — check vlsi/reports/ for JSON results."
-
-# ── Open synthesis (Docker + Yosys) ───────────────────────────────────────
-synth-yosys:
-	$(DOCKER_RUN) bash -c " \
-	    count=\$$(find vlsi/rtl -name '*.v' 2>/dev/null | wc -l); \
-	    if [ \"\$$count\" -eq 0 ]; then echo '[SKIP] RTL not yet written'; exit 0; fi; \
-	    yosys -p 'synth -top security_soc_top -json vlsi/reports/synth_yosys.json' \
-	        \$$(find vlsi/rtl -name '*.v') 2>&1 | tee vlsi/reports/synth_yosys.log"
-
-# ── Vivado targets — NATIVE Windows (Vivado 2025.2) ───────────────────────
-# These do NOT use Docker; vivado.bat must be in PATH (F:\2025.2\Vivado\bin).
+# ── Vivado targets — NATIVE Windows (never delegated to Docker) ────────────
 synth-vivado:
 	vivado -mode batch -source syn/vivado/synth.tcl \
-	    -log ../vlsi/reports/vivado_synth.log \
-	    -journal ../vlsi/reports/vivado_synth.jou
+	    -log $(RPT_DIR)/vivado_synth.log -journal $(RPT_DIR)/vivado_synth.jou
 
 impl-vivado:
 	vivado -mode batch -source syn/vivado/impl.tcl \
-	    -log ../vlsi/reports/vivado_impl.log \
-	    -journal ../vlsi/reports/vivado_impl.jou
+	    -log $(RPT_DIR)/vivado_impl.log -journal $(RPT_DIR)/vivado_impl.jou
 
 power-vivado:
 	vivado -mode batch -source syn/vivado/power.tcl \
-	    -log ../vlsi/reports/vivado_power.log \
-	    -journal ../vlsi/reports/vivado_power.jou
+	    -log $(RPT_DIR)/vivado_power.log -journal $(RPT_DIR)/vivado_power.jou
 
-# ── Formal verification (Docker + SymbiYosys) ─────────────────────────────
+ifeq ($(IN_DOCKER),)
+# ─────────────────────────────────────────────────────────────────────────
+# HOST context: delegate every Docker target into the container.
+# ─────────────────────────────────────────────────────────────────────────
+$(DOCKER_TARGETS):
+	docker run --rm -v "$(PROJECT_ROOT):/work" -w /work $(IMAGE) \
+	    bash -lc "cd vlsi && make $@"
+
+else
+# ─────────────────────────────────────────────────────────────────────────
+# CONTAINER context: the real recipes.
+# ─────────────────────────────────────────────────────────────────────────
+
+# Smoke test — heartbeat: build+run cocotb, dump VCD, write JSON result.
+sim-heartbeat:
+	@mkdir -p $(SIM_DIR) $(RPT_DIR)
+	@rm -f $(MISC_TB)/dump.vcd
+	@if $(MAKE) -C $(MISC_TB) SIM=verilator VERILATOR_TRACE=1 \
+	        > $(SIM_DIR)/sim_heartbeat.log 2>&1; then PASSED=true; else PASSED=false; fi; \
+	  if [ -f $(MISC_TB)/dump.vcd ]; then cp $(MISC_TB)/dump.vcd $(SIM_DIR)/heartbeat.vcd; fi; \
+	  HB_PASS=$$PASSED python3 -c "import json,os; \
+	    json.dump({'target':'sim-heartbeat','passed':os.environ['HB_PASS']=='true', \
+	      'waveform':'vlsi/sim/heartbeat.vcd', \
+	      'wave_present':os.path.exists('$(SIM_DIR)/heartbeat.vcd')}, \
+	      open('$(RPT_DIR)/sim_heartbeat.json','w'))"; \
+	  echo "[sim-heartbeat] passed=$$PASSED  wave=$(SIM_DIR)/heartbeat.vcd"; \
+	  tail -n 6 $(SIM_DIR)/sim_heartbeat.log; \
+	  test "$$PASSED" = "true"
+
+# Block sims — skip gracefully until their RTL/testbenches exist (Phase V2+).
+sim-puf sim-trng sim-crypto sim-sca sim-top:
+	@mkdir -p $(RPT_DIR)
+	@echo "[$@] RTL/testbench not present yet (Phase V2+) — skipping"
+	@python3 -c "import json; json.dump({'target':'$@','passed':None, \
+	    'status':'skipped (Phase V2+ RTL not written)'}, \
+	    open('$(RPT_DIR)/$(@:sim-%=sim_%).json','w'))"
+
+sim-all: sim-heartbeat sim-puf sim-trng sim-crypto sim-sca sim-top
+	@echo "[sim-all] complete — see vlsi/reports/sim_*.json"
+
+# Lint — Verible on all SystemVerilog RTL (uses vlsi/.rules.verible_lint).
+lint:
+	@mkdir -p $(RPT_DIR)
+	@count=$$(find $(RTL_DIR) -name '*.sv' 2>/dev/null | wc -l); \
+	  if [ "$$count" -eq 0 ]; then echo "[lint] no RTL yet — skip"; exit 0; fi; \
+	  verible-verilog-lint --rules_config=$(PROJECT_ROOT)/vlsi/.rules.verible_lint \
+	    $$(find $(RTL_DIR) -name '*.sv') 2>&1 | tee $(RPT_DIR)/lint_report.txt
+
+# Open synthesis — skip until a synthesizable top exists.
+synth-yosys:
+	@mkdir -p $(RPT_DIR)
+	@if [ ! -f $(RTL_DIR)/top/security_soc_top.sv ]; then \
+	    echo "[synth-yosys] no synthesizable top yet (Phase V2+) — skip"; exit 0; fi; \
+	  yosys -p 'read_verilog -sv $(RTL_DIR)/security_pkg.sv $(RTL_DIR)/top/security_soc_top.sv; \
+	    synth -top security_soc_top; stat' 2>&1 | tee $(RPT_DIR)/synth_yosys.log
+
+# Formal — skip until .sby specs exist.
 formal:
-	$(DOCKER_RUN) bash -c " \
-	    count=\$$(find vlsi/formal -name '*.sby' 2>/dev/null | wc -l); \
-	    if [ \"\$$count\" -eq 0 ]; then echo '[SKIP] No .sby formal specs yet (Phase V1)'; exit 0; fi; \
-	    sby -f \$$(find vlsi/formal -name '*.sby') 2>&1 | tee vlsi/reports/formal.log"
+	@mkdir -p $(RPT_DIR)
+	@count=$$(find $(PROJECT_ROOT)/vlsi/formal -name '*.sby' 2>/dev/null | wc -l); \
+	  if [ "$$count" -eq 0 ]; then echo "[formal] no .sby specs yet (Phase V2+) — skip"; exit 0; fi; \
+	  for f in $$(find $(PROJECT_ROOT)/vlsi/formal -name '*.sby'); do sby -f $$f; done \
+	    2>&1 | tee $(RPT_DIR)/formal.log
 
-# ── Clean ──────────────────────────────────────────────────────────────────
 clean:
-	$(DOCKER_RUN) bash -c " \
-	    rm -f vlsi/sim/*.log vlsi/sim/*.vcd vlsi/sim/*.fst \
-	          vlsi/reports/sim_*.json vlsi/reports/lint_report.txt \
-	          vlsi/reports/synth_yosys.* vlsi/reports/formal.log; \
-	    echo 'Clean complete (Vivado logs preserved in vlsi/reports/).'"
+	@rm -rf $(MISC_TB)/sim_build $(MISC_TB)/dump.vcd $(MISC_TB)/results.xml
+	@rm -f $(SIM_DIR)/*.log $(SIM_DIR)/*.vcd $(SIM_DIR)/*.fst \
+	       $(RPT_DIR)/sim_*.json $(RPT_DIR)/lint_report.txt \
+	       $(RPT_DIR)/synth_yosys.* $(RPT_DIR)/formal.log
+	@echo "[clean] done (Vivado logs + verify JSON preserved)"
+
+endif

@@ -1,0 +1,34 @@
+# Verible lint rule configuration — Security SoC RTL
+# Format: one rule per line; `-rule` disables, `+rule` enables,
+# `rule=param:val` configures. Consumed via --rules_config.
+#
+# Philosophy: enforce structural / safety / synthesis-correctness rules,
+# relax cosmetic naming + formatting rules that conflict with conventional
+# ALL_CAPS hardware parameter naming and wide-port style.
+
+# --- relaxed (cosmetic / project-style) ---
+-line-length
+-no-trailing-spaces
+-explicit-parameter-storage-type
+-parameter-name-style
+-enum-name-style
+-struct-union-name-style
+
+# --- enforced (real correctness / safety) ---
++no-tabs
++case-missing-default
++always-comb
++always-ff-non-blocking
++always-comb-blocking
++suspicious-semicolon
++undersized-binary-literal
++truncated-numeric-literal
++packed-dimensions-range-ordering
++unpacked-dimensions-range-ordering
++typedef-structs-unions
++typedef-enums
++explicit-function-lifetime
++module-filename
++forbid-defparam
++legacy-genvar-declaration
++forbid-consecutive-null-statements

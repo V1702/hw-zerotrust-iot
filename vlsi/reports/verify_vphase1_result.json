@@ -1,0 +1,29 @@
+{
+  "phase": "V1",
+  "phase_name": "RTL Structure & Build Flow",
+  "timestamp": "2026-06-22T07:03:28.356086Z",
+  "checks": {
+    "structure_files": {
+      "status": "PASS",
+      "missing": []
+    },
+    "lint_clean": {
+      "status": "PASS",
+      "output": "clean"
+    },
+    "smoke_test": {
+      "status": "PASS",
+      "expected": "heartbeat counts to 100, AXI read matches",
+      "output": "                    ********************************************************************************************************\n                                                        \n- :0: Verilog $finish\nmake[2]: Leaving directory '/work/vlsi/tb/misc'\nmake[1]: Leaving directory '/work/vlsi/tb/misc'\n"
+    },
+    "waveform_dump": {
+      "status": "PASS",
+      "expected": "waveform file in vlsi/sim/",
+      "actual": "heartbeat.vcd"
+    }
+  },
+  "overall_status": "PASS",
+  "note": "sim/lint routed through Docker (ztiot-vlsi:v0); Verilator+cocotb not on Windows host",
+  "failed_checks": [],
+  "warnings": []
+}
