@@ -2,23 +2,23 @@
 # (auto-maintained by each session; newest state only)
 
 Completed:
-- [Phase V3 — Crypto Cores (AES/SHA) RTL] — verify PASS — key metrics: aes_kat=5/5 (FIPS-197 C.3 + SP800-38A ECB x4), sha_kat=4/4 (hashlib KATs incl "abc"/empty), masked_matches_unmasked=true; lint clean. git_tag=vV3.
-- Phases 0–12 (SW track) + V0 (toolchain) + V1 (RTL build flow) + V2 (PUF+TRNG): all verified — see VERIFIED-PHASES LEDGER below.
+- [Phase V4 — SCA Monitor RTL (patent core)] — verify PASS — key metrics: feature_count=16, separability_metric=323.2, steady_features_stable=true, axi_readback_ok=true; lint clean. git_tag=vV4.
+- Phases 0–12 (SW track) + V0 (toolchain) + V1 (RTL build flow) + V2 (PUF+TRNG) + V3 (AES/SHA crypto): all verified — see VERIFIED-PHASES LEDGER below.
 
 Current progress:
-- Phase V3 complete 2026-06-22. First crypto datapath RTL — shared, KAT-verified:
-  - vlsi/rtl/crypto/aes_pkg.sv — shared pure-comb AES primitives: SBOX, GF mul (xtime/gmul2/3), sub_word/rot_word/rcon, key_expand() → 15 packed round keys [1919:0], sub_bytes/shift_rows/mix_columns. BYTE-ORDER: byte i = block[127-8*i -:8] (byte0 = MSB, matches NIST hex). Both AES cores import it (one verified algorithm).
-  - vlsi/rtl/crypto/aes256_core.sv — AES-256 reference, 14 rounds iterative (1 round/cycle), FSM IDLE→RUN→FIN, start/done. Key schedule combinational; initial ARK uses rk_live (live input key) since you can't index a function-call result (slice a wire instead).
-  - vlsi/rtl/crypto/aes256_masked.sv (PATENT-RELEVANT) — first-order Boolean masking, per-byte masks tracked through linear layers (ShiftRows permutes mask too; MixColumns applied to mask since (2⊕3⊕1⊕1)=1 ⇒ linear), masked S-box. SECURE_SBOX=1 (default, verified) = table recomputation T[b]=S(b⊕m_in)⊕m_out indexed by MASKED byte (s never indexes S-box); SECURE_SBOX=0 = compact S(xm⊕min)⊕mout for fast sim. Fresh per-round masks from 128-bit LFSR seeded by mask_in (TRNG). Unmask = sm⊕cmask in FIN. Documented limitation: 1st-order only, not glitch/TI.
-  - vlsi/rtl/crypto/sha256_core.sv — SHA-256 FIPS 180-4, single 512-bit block from standard IV, 64-round compression 1 round/cycle, on-the-fly message schedule via 16-word sliding window. Caller does padding (tb pads ≤55B msgs). Multi-block chaining = future work.
-  - vlsi/tb/crypto/{aes_tb_top.sv,test_aes256.py,test_sha256.py,Makefile} — aes_tb_top instantiates ref+masked in parallel so ONE sim checks KAT and masked≡unmasked. SHA test computes expected via Python hashlib. Generic tb Makefile takes MODULE/TOPLEVEL/VERILOG_SOURCES/SIM_BUILD from caller.
-  - vlsi/Makefile — sim-crypto now REAL: two cocotb builds (sim_build_aes / sim_build_sha) under tb/crypto, each test writes its own sim_aes256.json / sim_sha256.json. sim-sca/sim-top still graceful skips (now labeled V4+).
-- BUGS FOUND+FIXED this phase: (1) `func(x)[range]` is a syntax error in Verilog → assign expansion to a wire (rk_live) then slice. (2) Verilator treats WIDTHEXPAND as fatal → made round counter compares/selectors all 4-bit (NR=4'd14, rk_of takes logic[3:0]). (3) Verible enabled rules: unpacked dims must be [N] not [0:N-1]; ch/maj function params need explicit per-arg types.
-- NBA read-race handshake pattern from V2 reused in both crypto tests (extra RisingEdge after start so done<=0 propagates before polling).
-- verify_vphase3_result.json saved. overall_status=PASS, failed_checks=[]. Verify routes make through Docker (Windows-adapted, docker_make).
+- Phase V4 complete 2026-06-22. THE PATENT DIFFERENTIATOR — an on-chip self-observing side-channel monitor that extracts ML features in real time:
+  - vlsi/rtl/sca_monitor/power_proxy_sensor.sv — RO supply-droop power proxy. SIM_MODE models the measured sample = (sim_activity>>DROOP_SHIFT)+small LFSR dither (higher activity ⇒ higher reading); FPGA path (`ifndef VERILATOR) = real RO bank edge-counter, reports (RO_NOMINAL-count). One sample per SENSOR_WINDOW=8 cycles.
+  - vlsi/rtl/sca_monitor/timing_counter.sv — cycle-accurate op-duration counter (op_start..op_done); first duration latched as constant-time REFERENCE; later |dur-ref|>TOL ⇒ timing_variance (constant-time violation). Outputs timing_sample, timing_valid, timing_variance.
+  - vlsi/rtl/sca_monitor/feature_extractor_hw.sv — over FEATURE_WINDOW=32 samples emits 16×16-bit feature vector + feature_valid strobe + irq + AXI4-Lite regs (base BASE_SCA). FEATURE ORDER (documented contract for AI engine): [0]mean [1]var(>>VAR_SHIFT=12) [2]min [3]max [4]range [5]timing_last [6]timing_jitter [7]timing_violation [8..15]=8 Walsh-Hadamard sequency bins (mult-free spectral proxy, sign = ((k+1)*idx)>>log2(N/2) bit). Streaming sum+sumsq variance (= Welford, exact int). clamp16() saturates. AXI: 0x00-0x3C FEATURE[0..15], 0x40 STATUS{ready,viol}, 0x44 CTRL{enable,irq_en,clear@bit2}, 0x48 ID=0x5CA00001.
+  - vlsi/rtl/sca_monitor/sca_monitor.sv — top wiring the 3 blocks (sensor→extractor sample, timing→extractor), exposes sim_activity/op_start/op_done + features/feature_valid/irq + AXI. cocotb TOPLEVEL.
+  - vlsi/tb/sca_monitor/{test_sca_monitor.py,Makefile} — drives normal (steady 400) vs attack (periodic 100/900 square, period=8 samples) + jittered ops; checks steady features stable AND centroid L2 distance (separability=323) > threshold; AXI readback of all 16 regs == packed bus, ID+STATUS verified. Result: normal centroid flat (var~0, range3, WHT~0); attack lights WHT bin idx11 (=sequency4, matching the period) ≈199, range203, timing_jitter52.5, violation=1 — physically sensible.
+  - vlsi/Makefile — sim-sca now REAL (RUN_BLOCK_SIM,sca,$(SCA_TB)); only sim-top remains a skip (now labeled V5+).
+- AI-ENGINE CONTRACT documented in feature_extractor_hw header: 16-dim int Q16.0 vector is a compact superset of the SW 80/20/72-dim float semantics (moments+spectral+timing). Integration = thin SW scaling adapter OR retrain CNN-LSTM on the 16-dim HW set (recommended). Labeled honestly.
+- BUG FIXED: Verilator fatal WIDTHEXPAND/WIDTHTRUNC on `(x>0xFFFF)?16'hFFFF:x` ternary → added clamp16(logic[31:0])→logic[15:0] saturating function.
+- verify_vphase4_result.json saved. overall_status=PASS, failed_checks=[]. Verify Windows-adapted (docker_make → ztiot-vlsi:v0).
 
 Next step:
-- Phase V4 (user will supply prompt) — likely Secure Control FSM + AXI4-Lite fabric tying PUF/TRNG/AES/SHA together, and/or the SCA Monitor (power-proxy + timing counters + FFT-lite feature extractor → 16x16 feature vector to CNN-LSTM). Reuse: AXI4-Lite slave pattern (heartbeat/trng), aes_pkg/security_pkg, NBA-handshake test pattern, test-writes-own-JSON, generic tb Makefile. Add real sim-sca / sim-top recipes (currently skip stubs). For crypto integration, wrap aes256_core/sha256_core behind AXI4-Lite register shells at BASE_AES/BASE_SHA.
+- Phase V5 (user will supply prompt) — likely Secure Control FSM (boot/key-load/mode/lockdown using sec_state_e in security_pkg) + AXI4-Lite fabric/interconnect tying ALL blocks (PUF@0x1000, TRNG@0x2000, AES@0x3000, SHA@0x4000, CTRLFSM@0x5000, SCA@0x6000) into security_soc_top.sv, and/or wiring SCA features → (soft-core/host) AI engine. Reuse: AXI4-Lite slave pattern (heartbeat/trng/sca), NBA-handshake test, test-writes-own-JSON, RUN_BLOCK_SIM. Add real sim-top recipe + synth-yosys top (synth-yosys already checks for rtl/top/security_soc_top.sv). For crypto/PUF/TRNG integration wrap their functional cores behind AXI register shells at the BASE_* addresses.
 
 ## VLSI TRACK — PLANNED PHASES (prompts to be supplied by user)
 
@@ -82,7 +82,8 @@ Next step:
 - Phase V1 — VERIFIED PASS (2026-06-22): RTL structure + cocotb/Verilator build flow skeleton (security_pkg, tb_utils, heartbeat smoke block, auto-detect Makefile, real Verible lint). Build pattern proven; replicate per block.
 - Phase V2 — VERIFIED PASS (2026-06-22): RO-PUF + arbiter PUF + ring-osc TRNG (SIM_MODE seeded-variation methodology). uniqueness 47.2%, reliability 100%, TRNG balance 49.4%.
 - Phase V3 — VERIFIED PASS (2026-06-22): AES-256 (ref + first-order masked) + SHA-256 crypto cores + NIST KAT cocotb tests. aes_kat=5/5, sha_kat=4/4, masked≡unmasked.
-- Phase V4+ — Remaining SoC block RTL (Secure Control FSM, AXI4-Lite fabric, SCA Monitor) + cocotb tests. Prompts to be supplied.
+- Phase V4 — VERIFIED PASS (2026-06-22): SCA Monitor (power-proxy sensor + timing counter + HW feature extractor → 16×16 feature vector + AXI/IRQ). separability=323, steady stable, AXI readback OK. PATENT CORE.
+- Phase V5+ — Remaining SoC RTL (Secure Control FSM, AXI4-Lite fabric/top, AI-engine wiring) + cocotb tests. Prompts to be supplied.
 - Later — FPGA Synthesis + P&R (Nexys A7-50T): Vivado batch, bitstream, XADC, co-sim with CNN-LSTM. Then ASIC: Yosys + OpenLane + SKY130 → GDSII / Tiny Tapeout. Prompts to be supplied.
 
 ### Toolchain (confirmed V0)
@@ -108,3 +109,4 @@ Next step:
 - [Phase V1]: verified=YES, result_json=vlsi/reports/verify_vphase1_result.json, git_tag=vV1
 - [Phase V2]: verified=YES, result_json=vlsi/reports/verify_vphase2_result.json, git_tag=vV2
 - [Phase V3]: verified=YES, result_json=vlsi/reports/verify_vphase3_result.json, git_tag=vV3
+- [Phase V4]: verified=YES, result_json=vlsi/reports/verify_vphase4_result.json, git_tag=vV4

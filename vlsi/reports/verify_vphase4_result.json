@@ -1,0 +1,32 @@
+{
+  "phase": "V4",
+  "phase_name": "SCA Monitor RTL (patent core)",
+  "timestamp": "2026-06-22T13:03:09.910894Z",
+  "checks": {
+    "rtl_files": {
+      "status": "PASS",
+      "missing": []
+    },
+    "feature_count": {
+      "status": "PASS",
+      "expected": ">= 8 features",
+      "actual": 16
+    },
+    "feature_stability": {
+      "status": "PASS",
+      "expected": "steady input -> stable features"
+    },
+    "attack_separability": {
+      "status": "PASS",
+      "expected": "normal vs attack features separable (>0 margin)",
+      "actual": 323.218
+    }
+  },
+  "metrics": {
+    "feature_count": 16,
+    "separability_metric": 323.218
+  },
+  "overall_status": "PASS",
+  "note": "sim routed through Docker (ztiot-vlsi:v0); Verilator+cocotb not on Windows host",
+  "failed_checks": []
+}

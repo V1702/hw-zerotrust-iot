@@ -21,6 +21,7 @@ MISC_TB := $(PROJECT_ROOT)/vlsi/tb/misc
 PUF_TB  := $(PROJECT_ROOT)/vlsi/tb/puf
 TRNG_TB := $(PROJECT_ROOT)/vlsi/tb/trng
 CRYPTO_TB := $(PROJECT_ROOT)/vlsi/tb/crypto
+SCA_TB  := $(PROJECT_ROOT)/vlsi/tb/sca_monitor
 
 IN_DOCKER := $(wildcard /.dockerenv)
 
@@ -108,6 +109,10 @@ sim-puf:
 sim-trng:
 	$(call RUN_BLOCK_SIM,trng,$(TRNG_TB))
 
+# SCA Monitor (patent core) — test writes its own sim_sca.json {passed,metrics}.
+sim-sca:
+	$(call RUN_BLOCK_SIM,sca,$(SCA_TB))
+
 # Crypto cores — AES-256 (ref + masked) and SHA-256.  Two cocotb builds
 # (separate SIM_BUILD dirs) share tb/crypto/Makefile; each test writes its
 # own sim_aes256.json / sim_sha256.json {passed, metrics}.
@@ -133,12 +138,12 @@ sim-crypto:
 	  tail -n 8 $(SIM_DIR)/sim_crypto_aes.log; echo "---"; tail -n 8 $(SIM_DIR)/sim_crypto_sha.log; \
 	  test "$$AES_PASS" = "true" && test "$$SHA_PASS" = "true"
 
-# Remaining block sims — skip gracefully until their RTL exists (Phase V4+).
-sim-sca sim-top:
+# Remaining block sims — skip gracefully until their RTL exists (Phase V5+).
+sim-top:
 	@mkdir -p $(RPT_DIR)
-	@echo "[$@] RTL/testbench not present yet (Phase V4+) — skipping"
+	@echo "[$@] RTL/testbench not present yet (Phase V5+) — skipping"
 	@python3 -c "import json; json.dump({'target':'$@','passed':None, \
-	    'status':'skipped (Phase V4+ RTL not written)'}, \
+	    'status':'skipped (Phase V5+ RTL not written)'}, \
 	    open('$(RPT_DIR)/$(@:sim-%=sim_%).json','w'))"
 
 sim-all: sim-heartbeat sim-puf sim-trng sim-crypto sim-sca sim-top
@@ -172,6 +177,7 @@ clean:
 	@rm -rf $(MISC_TB)/sim_build $(MISC_TB)/dump.vcd $(MISC_TB)/results.xml
 	@rm -rf $(CRYPTO_TB)/sim_build_aes $(CRYPTO_TB)/sim_build_sha \
 	        $(CRYPTO_TB)/dump.vcd $(CRYPTO_TB)/results.xml
+	@rm -rf $(SCA_TB)/sim_build $(SCA_TB)/dump.vcd $(SCA_TB)/results.xml
 	@rm -f $(SIM_DIR)/*.log $(SIM_DIR)/*.vcd $(SIM_DIR)/*.fst \
 	       $(RPT_DIR)/sim_*.json $(RPT_DIR)/lint_report.txt \
 	       $(RPT_DIR)/synth_yosys.* $(RPT_DIR)/formal.log
