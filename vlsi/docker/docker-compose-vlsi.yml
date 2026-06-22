@@ -1,0 +1,13 @@
+services:
+  vlsi-sim:
+    build:
+      context: ../..
+      dockerfile: vlsi/docker/Dockerfile.vlsi
+    image: ztiot-vlsi:v0
+    volumes:
+      - ../..:/work
+    working_dir: /work
+    stdin_open: true
+    tty: true
+    environment:
+      - DISPLAY=${DISPLAY:-:0}

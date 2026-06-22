@@ -1,0 +1,62 @@
+{
+  "phase": "V0",
+  "phase_name": "VLSI Environment & Toolchain",
+  "timestamp": "2026-06-22T06:23:31.037961Z",
+  "checks": {
+    "tier1_vivado": {
+      "status": "PASS",
+      "purpose": "FPGA synthesis/impl (batch mode, native Windows)",
+      "actual": "F:\\2025.2\\Vivado\\bin\\vivado.BAT"
+    },
+    "tier1_verilator": {
+      "status": "PASS",
+      "purpose": "RTL simulation (cocotb backend)",
+      "actual": "found in Docker"
+    },
+    "tier1_gtkwave": {
+      "status": "PASS",
+      "purpose": "waveform viewer",
+      "actual": "found in Docker"
+    },
+    "tier1_cocotb": {
+      "status": "PASS",
+      "purpose": "python testbench framework",
+      "actual": "importable in Docker"
+    },
+    "tier2_yosys": {
+      "status": "PASS",
+      "purpose": "open synthesis",
+      "actual": "found in Docker"
+    },
+    "tier2_sby": {
+      "status": "WARN",
+      "purpose": "formal verification (SymbiYosys)",
+      "actual": "not found (optional \u2014 patent-grade rigor)"
+    },
+    "tier2_verible_verilog_lint": {
+      "status": "PASS",
+      "purpose": "RTL linting",
+      "actual": "found in Docker"
+    },
+    "tier2_iverilog": {
+      "status": "PASS",
+      "purpose": "alternative simulator",
+      "actual": "found in Docker"
+    },
+    "directory_structure": {
+      "status": "PASS",
+      "expected": "13 dirs",
+      "missing": []
+    },
+    "makefile_targets": {
+      "status": "PASS",
+      "missing_targets": []
+    }
+  },
+  "overall_status": "PASS",
+  "architecture": "hybrid \u2014 Vivado:native-Windows / sim-tools:Docker",
+  "failed_checks": [],
+  "warnings": [
+    "tier2_sby"
+  ]
+}

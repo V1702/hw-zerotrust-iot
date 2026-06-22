@@ -1,0 +1,8 @@
+# VLSI Python verification deps
+# Note: cocotb 1.8.1 (per original spec) does not exist on PyPI;
+# using >=1.8,<2.0 which resolves to 1.9.x on Python 3.12 (Ubuntu 24.04).
+cocotb>=1.8,<2.0
+cocotb-bus==0.2.1
+pytest==7.4.3
+numpy==1.26.2
+scipy==1.11.4

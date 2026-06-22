@@ -2,26 +2,83 @@
 # (auto-maintained by each session; newest state only)
 
 Completed:
-- [Phase 12 — Security Audit & Documentation (FINAL)] — verify PASS — key metrics: security_tests=20/20 blocked, all_phases_verified=12/12 PASS, completion_score=11/11, project_complete=True. git_tag=v12. PROJECT COMPLETE.
-- Phases 0-11: fully verified — condensed to VERIFIED-PHASES LEDGER below.
+- [Phase V0 — VLSI Environment & Toolchain] — verify PASS — key metrics: tier1_vivado=PASS(native F:\2025.2), tier1_verilator=PASS(Docker 5.020), tier1_gtkwave=PASS(Docker), tier1_cocotb=PASS(Docker 1.9.2), tier2_yosys=PASS(Docker 0.33), directory_structure=PASS(13 dirs), makefile_targets=PASS(6/6). warn: tier2_sby(optional). git_tag=vV0.
+- Phases 0–12 (SW track): all verified — see VERIFIED-PHASES LEDGER below.
 
 Current progress:
-- PROJECT COMPLETE (Phases 0-12 all verified) 2026-06-20. verify_phase12_FINAL.py overall_status=PASS, project_complete=True, score 11/11, exit 0; clean artifact verify_phase12_result.json (verifier forces UTF-8 stdout + self-writes JSON). Full repo suite: 284 passed, 0 failed.
-- 12.1 tests/security/test_penetration.py — 20 security tests, all PASS (attack blocked = PASS). 4 groups:
-    G1 Auth bypass (5): replay expired JWT denied, token forgery (tamper + foreign-key) denied, brute-force >3 locked, self-signed cert denied, wrong PUF/challenge denied.
-    G2 Authz bypass (4): device token → admin API 403, all HTTP methods on admin → 403, unauth → 401, sensor→actuator segment hop blocked (no ACCEPT + default DROP).
-    G3 Side-channel defense (4): SPA detected conf>0.95, DPA detected, TIMING burst detected (per-trace ~30% documented), FAULT detected CRITICAL + isolated to quarantine.
-    G4 Resilience (3): AI kill → /health stays 200 + contained failure, DB disconnect → SQLite fallback, broker restart → token survives.
-- 12.2 docs/security_audit_report.md — exec summary, STRIDE, attack surface, results, vulns+mitigations (V-01 key-wipe no-op fixed, V-02 added admin authz, V-03 verifier utf-8), NIST IR8259/IEC 62443 compliance, residual risks, recommendations.
-- 12.3 README.md — full: overview+ASCII architecture, prereqs+install, config ref, API table (all routes incl new admin), troubleshooting, patent-claim-support, phase status.
-- 12.4 docs/patent_technical_spec.md — 5 novelty claims w/ code evidence, prior-art differentiation table, implementation claims, measured benchmark evidence, system diagrams, claims-to-evidence index.
-- New code this phase (real security hardening, not test-gaming): gateway require_admin (scope=admin authz → 403 for device tokens) + gateway/api/routes/admin.py (registered in main.py). UTF-8 stdout guard added to verify_phase2-9.py (was crashing the 🎉/✅ banner under piped cp1252 in CHECK 4 — verification logic untouched). test_ai_defense.py now re-exports test_ai_inference/test_ai_response (import *, the documented test_zerotrust_policy pattern) so verify_phase6's core/ai_defense package-coverage gate (93.6%>=85%) reflects the Phase-7/8 files added after Phase 6.
-- HONESTY (patent/paper, see [[project-patent-research-goal]]): all detection real CNN-LSTM on held-out physics-synth traces; timing/cache weak single-trace recall documented as residual risk (not hidden); host-based simulation labelled throughout docs; no faked results. CHECK 4 genuinely re-runs all 12 verifiers (needs Docker up).
+- Phase V0 complete 2026-06-22. Docker image ztiot-vlsi:v0 built (Ubuntu 24.04, Verilator 5.020, GTKWave 3.3.116, Yosys 0.33, iverilog 12.0, cocotb 1.9.2, numpy 1.26.2, scipy 1.11.4, pytest 7.4.3). Hybrid architecture confirmed: Vivado 2025.2 runs natively on Windows (F:\2025.2\Vivado\bin\vivado.BAT); all sim/lint/formal tools run in Docker.
+- verify_vphase0_result.json saved to vlsi/reports/. overall_status=PASS, failed_checks=[], warnings=[tier2_sby].
 
 Next step:
-- PROJECT COMPLETE — all 12 build phases verified + tagged (v0..v12). No further build phase.
-- DEFERRED paper/patent hardening pass (now due): validate detector on a REAL captured SCA dataset (e.g. ASCAD/DPAv4) with baselines + ablations + significance tests; strengthen timing/cache detection (dedicated timing-domain head); silicon HIL on real ESP32+ATECC608A; promote software HSM to certified HSM/TPM. See docs/security_audit_report.md §7-8.
-- Docker services (postgres/influxdb/mosquitto/redis) left running; `docker compose down` when not needed (volumes persist). Note: verify_phase10/11 and verify_phase12_FINAL CHECK 4 require Docker up.
+- Phase V1 — RTL Implementation. Write Verilog for all SoC blocks: PUF (ring-osc), TRNG, AES-256-masked, SHA-256, SCA Monitor (power proxy + timing counters + FFT-lite), Secure Control FSM, AXI4-Lite bus, top-level. Testbenches (cocotb) for each block. User will supply Phase V1 prompt.
+
+## VLSI TRACK — PLANNED PHASES (prompts to be supplied by user)
+
+### Target Hardware
+- ESP32 dev board (physical)
+- FPGA: Digilent Nexys A7-50T (Xilinx Artix-7 XC7A50T — 50K LUT, 120 DSP48E1, 2.7 Mb BRAM)
+- ASIC path: OpenLane / SKY130 open PDK (or commercial Cadence/Synopsys flow)
+
+### Security SoC Architecture (patent differentiator — preserved verbatim from user)
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│                    SECURITY SoC (FPGA / ASIC top)                        │
+│                                                                          │
+│   ┌──────────┐   ┌──────────┐   ┌──────────┐   ┌──────────────────┐    │
+│   │  PUF     │   │  TRNG    │   │ AES-256  │   │  SHA-256         │    │
+│   │  (ident) │   │ (entropy)│   │ (masked) │   │  (hashing)       │    │
+│   └────┬─────┘   └────┬─────┘   └────┬─────┘   └────────┬─────────┘    │
+│        │              │              │                   │              │
+│        └──────────────┴──────┬───────┴───────────────────┘              │
+│                              │ AXI4-Lite bus                            │
+│              ┌───────────────┴──────────────┐                           │
+│              │     Secure Control FSM        │                           │
+│              │  (boot, key load, mode ctrl)  │                           │
+│              └───────────────┬──────────────┘                           │
+│                              │                                           │
+│   ┌──────────────────────────▼─────────────────────────────────┐       │
+│   │           SCA MONITOR  (the patent differentiator)          │       │
+│   │  ┌────────────┐  ┌────────────┐  ┌──────────────────────┐  │       │
+│   │  │ Power proxy│  │ Timing     │  │ Feature extractor    │  │       │
+│   │  │ sensor     │  │ counters   │  │ (FFT-lite / stats)   │  │       │
+│   │  └────────────┘  └────────────┘  └──────────┬───────────┘  │       │
+│   │                            feature vector ──►│ to AI engine │       │
+│   └──────────────────────────────────────────────────────────── ┘       │
+│                              │                                           │
+│              ┌───────────────▼──────────────┐                           │
+│              │  AXI / register interface     │                           │
+│              │  (to CPU / soft-core / host)  │                           │
+│              └───────────────────────────────┘                           │
+└─────────────────────────────────────────────────────────────────────────┘
+                              │
+            features cross to the AI inference engine
+            (mirrors Phase 6-7 CNN-LSTM from the SW track)
+```
+
+### SoC Block Decomposition
+| Block | Function | RTL language |
+|---|---|---|
+| PUF | Ring-oscillator or SRAM PUF — device unique identity | Verilog |
+| TRNG | True RNG (metastability or ring-osc entropy) | Verilog |
+| AES-256 (masked) | Hardware AES with power-analysis masking | Verilog |
+| SHA-256 | Pipelined hash engine | Verilog |
+| Secure Control FSM | Boot sequence, key loading, mode switching | Verilog |
+| AXI4-Lite bus | Standard interconnect — ties all blocks + SCA monitor | Verilog |
+| Power proxy sensor | Samples internal power rail switching activity (FPGA XADC) | Verilog |
+| Timing counters | High-res cycle counters measuring crypto op timing | Verilog |
+| Feature extractor | FFT-lite (Cooley-Tukey) + statistical moments in HW | Verilog |
+| AXI register interface | Exposes feature vector to CPU / soft-core / Zynq PS | Verilog |
+
+### Planned Phase Sequence
+- Phase V0 — VERIFIED PASS (2026-06-22): Toolchain setup. Docker ztiot-vlsi:v0 + Vivado 2025.2 native.
+- Phase V1 — RTL Implementation: Verilog for all SoC blocks + cocotb testbenches. Prompts to be supplied.
+- Phase V2 — FPGA Synthesis + P&R (Nexys A7-50T): Vivado batch, bitstream, XADC, co-sim with CNN-LSTM. Prompts to be supplied.
+- Phase V3 — ASIC Design: Yosys + OpenLane + SKY130 → GDSII / Tiny Tapeout. Prompts to be supplied.
+
+### Toolchain (confirmed V0)
+- Vivado 2025.2: F:\2025.2\Vivado\bin\vivado.BAT (Windows native — synth/impl/power)
+- Docker ztiot-vlsi:v0: Verilator 5.020, GTKWave 3.3.116, Yosys 0.33, iverilog 12.0, cocotb 1.9.2 (sim/lint/formal)
+- Makefile at vlsi/Makefile (run from vlsi/ dir): sim-*/lint/formal→Docker; synth-vivado/impl-vivado/power-vivado→native
 
 ## VERIFIED-PHASES LEDGER (trimmer uses this — do NOT delete)
 - [Phase 0]: verified=YES, result_json=verify_phase0_result.json, git_tag=v0
@@ -37,3 +94,4 @@ Next step:
 - [Phase 10]: verified=YES, result_json=verify_phase10_result.json, git_tag=v10
 - [Phase 11]: verified=YES, result_json=verify_phase11_result.json, git_tag=v11
 - [Phase 12]: verified=YES, result_json=verify_phase12_result.json, git_tag=v12
+- [Phase V0]: verified=YES, result_json=vlsi/reports/verify_vphase0_result.json, git_tag=vV0

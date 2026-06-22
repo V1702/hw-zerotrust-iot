@@ -1,0 +1,42 @@
+# Vivado Docker Image — Build Instructions
+# =========================================
+# Vivado is ~50 GB and requires an AMD/Xilinx account.
+# This Dockerfile cannot be auto-built — you must supply the installer.
+#
+# STEPS:
+#   1. Create a free account at https://www.xilinx.com/registration/create-account.html
+#   2. Download: Xilinx_Unified_2024.1_xxxx_Linux.bin  (~50 GB)
+#      URL: https://www.xilinx.com/support/download.html (Vivado ML Edition 2024.x)
+#   3. Place the .bin file in this directory.
+#   4. Build: docker build -t ztiot-vivado:2024.1 -f vlsi/docker/Dockerfile.vivado .
+#   5. Update docker-compose-vlsi.yml to use ztiot-vivado:2024.1 for synth-vivado target.
+
+FROM ubuntu:22.04
+
+ARG VIVADO_INSTALLER=Xilinx_Unified_2024.1_Linux.bin
+ARG VIVADO_INSTALL_CONFIG=vlsi/docker/vivado_install_config.txt
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y \
+    libx11-6 libxext6 libxrender1 libxtst6 libxi6 \
+    libc6-i386 libstdc++6 libncurses5 \
+    ocl-icd-libopencl1 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy installer (must be placed in build context root)
+COPY ${VIVADO_INSTALLER} /tmp/vivado_installer.bin
+RUN chmod +x /tmp/vivado_installer.bin
+
+# Install Vivado in batch mode
+# Create install config: https://docs.xilinx.com/r/en-US/ug973-vivado-release-notes-install-license
+COPY ${VIVADO_INSTALL_CONFIG} /tmp/vivado_install.txt
+RUN /tmp/vivado_installer.bin -- \
+    --agree XilinxEULA,3rdPartyEULA \
+    --batch Install \
+    --config /tmp/vivado_install.txt \
+    && rm /tmp/vivado_installer.bin
+
+ENV PATH="/tools/Xilinx/Vivado/2024.1/bin:$PATH"
+
+WORKDIR /work
