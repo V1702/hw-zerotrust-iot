@@ -1,0 +1,34 @@
+{
+  "phase": "V2",
+  "phase_name": "PUF + TRNG RTL",
+  "timestamp": "2026-06-22T07:37:40.276134Z",
+  "checks": {
+    "rtl_files": {
+      "status": "PASS",
+      "missing": []
+    },
+    "puf_uniqueness": {
+      "status": "PASS",
+      "expected": "40-60%",
+      "actual": "47.2%"
+    },
+    "puf_reliability": {
+      "status": "PASS",
+      "expected": ">90%",
+      "actual": "100.0%"
+    },
+    "trng_randomness": {
+      "status": "PASS",
+      "expected": "bit balance 48-52%",
+      "actual": "49.4%"
+    }
+  },
+  "metrics": {
+    "puf_uniqueness_pct": 47.22,
+    "puf_reliability_pct": 100.0,
+    "trng_bit_balance_pct": 49.37
+  },
+  "overall_status": "PASS",
+  "note": "sim routed through Docker (ztiot-vlsi:v0); Verilator+cocotb not on Windows host",
+  "failed_checks": []
+}

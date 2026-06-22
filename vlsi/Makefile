@@ -18,6 +18,8 @@ SIM_DIR := $(PROJECT_ROOT)/vlsi/sim
 RPT_DIR := $(PROJECT_ROOT)/vlsi/reports
 RTL_DIR := $(PROJECT_ROOT)/vlsi/rtl
 MISC_TB := $(PROJECT_ROOT)/vlsi/tb/misc
+PUF_TB  := $(PROJECT_ROOT)/vlsi/tb/puf
+TRNG_TB := $(PROJECT_ROOT)/vlsi/tb/trng
 
 IN_DOCKER := $(wildcard /.dockerenv)
 
@@ -86,12 +88,31 @@ sim-heartbeat:
 	  tail -n 6 $(SIM_DIR)/sim_heartbeat.log; \
 	  test "$$PASSED" = "true"
 
-# Block sims — skip gracefully until their RTL/testbenches exist (Phase V2+).
-sim-puf sim-trng sim-crypto sim-sca sim-top:
+# Block sims whose cocotb test writes its own sim_<block>.json (with metrics).
+# $(1)=block tag (json/log/wave name), $(2)=testbench dir.
+define RUN_BLOCK_SIM
+	@mkdir -p $(SIM_DIR) $(RPT_DIR)
+	@rm -f $(2)/dump.vcd
+	@if $(MAKE) -C $(2) SIM=verilator VERILATOR_TRACE=1 \
+	        > $(SIM_DIR)/sim_$(1).log 2>&1; then PASSED=true; else PASSED=false; fi; \
+	  if [ -f $(2)/dump.vcd ]; then cp $(2)/dump.vcd $(SIM_DIR)/$(1).vcd; fi; \
+	  echo "[sim-$(1)] passed=$$PASSED  (metrics -> vlsi/reports/sim_$(1).json)"; \
+	  tail -n 6 $(SIM_DIR)/sim_$(1).log; \
+	  test "$$PASSED" = "true"
+endef
+
+sim-puf:
+	$(call RUN_BLOCK_SIM,puf,$(PUF_TB))
+
+sim-trng:
+	$(call RUN_BLOCK_SIM,trng,$(TRNG_TB))
+
+# Remaining block sims — skip gracefully until their RTL exists (Phase V3+).
+sim-crypto sim-sca sim-top:
 	@mkdir -p $(RPT_DIR)
-	@echo "[$@] RTL/testbench not present yet (Phase V2+) — skipping"
+	@echo "[$@] RTL/testbench not present yet (Phase V3+) — skipping"
 	@python3 -c "import json; json.dump({'target':'$@','passed':None, \
-	    'status':'skipped (Phase V2+ RTL not written)'}, \
+	    'status':'skipped (Phase V3+ RTL not written)'}, \
 	    open('$(RPT_DIR)/$(@:sim-%=sim_%).json','w'))"
 
 sim-all: sim-heartbeat sim-puf sim-trng sim-crypto sim-sca sim-top

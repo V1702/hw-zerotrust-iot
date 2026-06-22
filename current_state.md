@@ -2,23 +2,21 @@
 # (auto-maintained by each session; newest state only)
 
 Completed:
-- [Phase V1 — RTL Structure & Build Flow] — verify PASS — key metrics: structure_files=PASS(5/5), lint_clean=PASS(real Verible v0.0-4080, 0 violations), smoke_test=PASS(heartbeat counts to 100 over AXI4-Lite, cocotb TESTS=1 PASS=1), waveform_dump=PASS(heartbeat.vcd). git_tag=vV1.
-- Phases 0–12 (SW track) + V0 (toolchain): all verified — see VERIFIED-PHASES LEDGER below.
+- [Phase V2 — PUF + TRNG RTL] — verify PASS — key metrics: rtl_files=PASS(5/5), puf_uniqueness=47.22%(∈[40,60]), puf_reliability=100%(>90), trng_bit_balance=49.37%(∈[48,52]); lint clean. git_tag=vV2.
+- Phases 0–12 (SW track) + V0 (toolchain) + V1 (RTL build flow): all verified — see VERIFIED-PHASES LEDGER below.
 
 Current progress:
-- Phase V1 complete 2026-06-22. SystemVerilog skeleton + cocotb/Verilator build flow validated end-to-end BEFORE crypto RTL:
-  - vlsi/rtl/security_pkg.sv — shared params/types (AXI4-Lite 32b, PUF 128b, AES-256/SHA-256, FEATURE_WIDTH=16 x FEATURE_COUNT=16, sec_state_e FSM enum, register-map base/offset constants).
-  - vlsi/tb/common/tb_utils.py — cocotb helpers: clock_gen(100MHz), reset_dut, axi_write, axi_read (AXI4-Lite master handshake, verified), assert_eq(PASS/FAIL log).
-  - vlsi/rtl/misc/heartbeat.sv — smoke block: saturating counter (TARGET=100) on minimal AXI4-Lite slave (RO COUNT@0x00, RW CTRL@0x04, RO ID@0x08=0x1B100000).
-  - vlsi/tb/misc/{test_heartbeat.py,Makefile} — cocotb classic flow; wave via VERILATOR_TRACE=1 → dump.vcd.
-  - vlsi/Makefile — REWRITTEN auto-detect: targets detect /.dockerenv; on Windows host they re-invoke inside ztiot-vlsi:v0, inside container run real Verilator/cocotb/Yosys. sim-heartbeat copies wave→vlsi/sim/heartbeat.vcd + writes vlsi/reports/sim_heartbeat.json{passed}. Vivado targets stay host-native.
-  - vlsi/.rules.verible_lint — real lint config (structural/safety rules on, cosmetic naming off).
-  - Docker image updated: REAL Verible v0.0-4080 installed (replaces stub; GitHub-API latest + stub fallback).
-- KEY MECHANISM LEARNED: cocotb 1.9.2 waves need VERILATOR_TRACE=1 (NOT WAVES=1) → adds --trace at compile (VM_TRACE=1), dumps dump.vcd in tb dir.
-- verify_vphase1_result.json saved. overall_status=PASS, failed_checks=[], warnings=[]. Verify routes make through Docker (Windows-adapted; Verilator/cocotb/make not on host).
+- Phase V2 complete 2026-06-22. First entropy/identity RTL blocks, SIM_MODE methodology (model structure faithfully + inject seeded variation; real ROs on FPGA via SIM_MODE=0 / `ifndef VERILATOR`):
+  - vlsi/rtl/puf/ro_puf.sv — RO-PUF (primary): M_RO=128 ring oscillators → per-RO window counters → disjoint pairwise compare → RESP_W=64 bits. SIM injects per-RO freq proxy on sim_freq bus; FPGA uses real inverter rings. start/done/response functional interface.
+  - vlsi/rtl/puf/arbiter_puf.sv — N=64 stage delay-race arbiter PUF; SIM_VARIATION seed → per-stage delay deltas, challenge crosses paths, arbiter = sign of accumulated delay.
+  - vlsi/rtl/trng/trng_ring_osc.sv — TRNG: TWO independent entropy streams (sim: 4 coprime maximal Fibonacci LFSRs 31/29/23/18; FPGA: 2 RO banks) → PARALLEL von Neumann debiaser (pairs the two independent streams) → 32-bit assembler → AXI4-Lite RANDOM/STATUS/CTRL + streaming rand_bit/rand_valid.
+  - vlsi/tb/puf/test_ro_puf.py — K=10 seeded "chips": uniqueness=avg pairwise Hamming, reliability=stability under ±40 freq noise. vlsi/tb/trng/test_trng.py — 10k bits: mono-bit balance, runs, no-stuck, AXI word read. Each writes sim_<block>.json{passed,metrics}.
+  - vlsi/Makefile — sim-puf/sim-trng now REAL recipes (RUN_BLOCK_SIM: test writes own metrics JSON, recipe copies wave + propagates pass). sim-crypto/sca/top still graceful skips.
+- TWO KEY BUGS FOUND+FIXED (documented for V3): (1) cocotb/Verilator NBA read race — `done` held high between runs read stale → every other measurement skipped; fix: extra RisingEdge after start so done<=0 propagates before polling. (2) rotate+XOR "LFSR" collapsed to fixed point (raw_bit constant → VN never output → hang); fix: proper maximal Fibonacci LFSRs. Also: single-stream VN biased (47.7%) because consecutive bits correlated → switched to parallel VN across 2 independent streams (49.4%).
+- verify_vphase2_result.json saved. overall_status=PASS, failed_checks=[]. Verify routes make through Docker (Windows-adapted).
 
 Next step:
-- Phase V2 (user will supply prompt) — first real crypto/identity RTL block(s). Per planned sequence: PUF (ring-osc) + TRNG, each as AXI4-Lite peripheral reusing security_pkg + tb_utils, with cocotb tests + waveform + sim_<block>.json. Add sim-puf/sim-trng real recipes (currently graceful-skip stubs in Makefile). Build pattern is proven by heartbeat; replicate it.
+- Phase V3 (user will supply prompt) — likely AES-256 (masked) + SHA-256 crypto engines as AXI4-Lite peripherals, reusing security_pkg + tb_utils. Add real sim-crypto recipe (currently skip stub). Patterns proven: AXI4-Lite slave (heartbeat/trng), generate SIM_MODE/`ifndef VERILATOR` split, per-element generate always_ff to avoid Verilator BLKLOOPINIT, test-writes-its-own-JSON. Verify against NIST KATs where applicable (mirror SW-track Phase 2/9 crypto validation).
 
 ## VLSI TRACK — PLANNED PHASES (prompts to be supplied by user)
 
@@ -80,7 +78,8 @@ Next step:
 ### Planned Phase Sequence (prompts supplied per-session; numbering is granular)
 - Phase V0 — VERIFIED PASS (2026-06-22): Toolchain setup. Docker ztiot-vlsi:v0 + Vivado 2025.2 native.
 - Phase V1 — VERIFIED PASS (2026-06-22): RTL structure + cocotb/Verilator build flow skeleton (security_pkg, tb_utils, heartbeat smoke block, auto-detect Makefile, real Verible lint). Build pattern proven; replicate per block.
-- Phase V2+ — Real SoC block RTL (PUF, TRNG, AES-256-masked, SHA-256, Secure Control FSM, AXI4-Lite fabric, SCA Monitor) + cocotb tests. Prompts to be supplied.
+- Phase V2 — VERIFIED PASS (2026-06-22): RO-PUF + arbiter PUF + ring-osc TRNG (SIM_MODE seeded-variation methodology). uniqueness 47.2%, reliability 100%, TRNG balance 49.4%.
+- Phase V3+ — Remaining SoC block RTL (AES-256-masked, SHA-256, Secure Control FSM, AXI4-Lite fabric, SCA Monitor) + cocotb tests. Prompts to be supplied.
 - Later — FPGA Synthesis + P&R (Nexys A7-50T): Vivado batch, bitstream, XADC, co-sim with CNN-LSTM. Then ASIC: Yosys + OpenLane + SKY130 → GDSII / Tiny Tapeout. Prompts to be supplied.
 
 ### Toolchain (confirmed V0)
@@ -104,3 +103,4 @@ Next step:
 - [Phase 12]: verified=YES, result_json=verify_phase12_result.json, git_tag=v12
 - [Phase V0]: verified=YES, result_json=vlsi/reports/verify_vphase0_result.json, git_tag=vV0
 - [Phase V1]: verified=YES, result_json=vlsi/reports/verify_vphase1_result.json, git_tag=vV1
+- [Phase V2]: verified=YES, result_json=vlsi/reports/verify_vphase2_result.json, git_tag=vV2
