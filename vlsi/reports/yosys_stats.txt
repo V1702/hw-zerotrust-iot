@@ -1,0 +1,29 @@
+
+4. Printing statistics.
+
+=== security_soc_top ===
+
+   Number of wires:              85412
+   Number of wire bits:         126644
+   Number of public wires:        1263
+   Number of public wire bits:   41540
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              93122
+     $_ANDNOT_                   18952
+     $_AND_                       1817
+     $_DFFE_PN0N_                    1
+     $_DFFE_PN0P_                 7942
+     $_DFFE_PN1P_                   16
+     $_DFF_PN0_                    143
+     $_DFF_PN1_                     79
+     $_MUX_                      28826
+     $_NAND_                      3611
+     $_NOR_                       3807
+     $_NOT_                       2538
+     $_ORNOT_                     3757
+     $_OR_                        7033
+     $_XNOR_                      5904
+     $_XOR_                       8696
+

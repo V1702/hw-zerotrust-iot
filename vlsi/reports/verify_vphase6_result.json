@@ -1,0 +1,33 @@
+{
+  "phase": "V6",
+  "phase_name": "Synthesis (Yosys + Vivado batch)",
+  "timestamp": "2026-06-22T18:00:29.362314Z",
+  "checks": {
+    "yosys_synthesis": {
+      "status": "PASS",
+      "expected": "synthesis completes, cells > 0",
+      "actual": 93122
+    },
+    "vivado_synthesis": {
+      "status": "PASS",
+      "expected": "utilization reported, LUTs > 0",
+      "actual": "14298 LUTs"
+    },
+    "synth_timing_estimate": {
+      "status": "WARN",
+      "note": "final timing judged after implementation (V7)",
+      "wns_ns": -24.932
+    },
+    "checkpoint_written": {
+      "status": "PASS",
+      "expected": "post_synth.dcp exists for impl stage"
+    }
+  },
+  "metrics": {
+    "yosys_cell_count": 93122,
+    "vivado_luts": 14298,
+    "vivado_ffs": 8348,
+    "vivado_wns_ns": -24.932
+  },
+  "overall_status": "PASS"
+}

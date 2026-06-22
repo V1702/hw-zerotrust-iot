@@ -11,6 +11,14 @@
 #   - Inside the container: they run the real Verilator/cocotb/Yosys recipes.
 
 SHELL        := bash
+# On a Windows host (outside the Linux container), gnuwin make would otherwise
+# fall back to cmd.exe for recipes (breaking `mkdir -p`, the docker delegation,
+# and the vivado.bat call). Point SHELL at git-bash via its space-free 8.3
+# short path so recipes run under bash. Inside the container OS is unset, so
+# the default `bash` above is kept.
+ifeq ($(OS),Windows_NT)
+SHELL := C:/PROGRA~1/Git/bin/bash.exe
+endif
 IMAGE        := ztiot-vlsi:v0
 PROJECT_ROOT := $(abspath ..)
 
@@ -27,7 +35,7 @@ TOP_TB  := $(PROJECT_ROOT)/vlsi/tb/top
 IN_DOCKER := $(wildcard /.dockerenv)
 
 # Targets that must run inside the Linux container.
-DOCKER_TARGETS := lint formal synth-yosys clean \
+DOCKER_TARGETS := lint formal synth-yosys tools-sv2v clean \
                   sim-heartbeat sim-puf sim-trng sim-crypto sim-sca sim-top sim-all
 
 .PHONY: help build $(DOCKER_TARGETS) synth-vivado impl-vivado power-vivado
@@ -50,9 +58,15 @@ build:
 	docker build -t $(IMAGE) -f docker/Dockerfile.vlsi $(PROJECT_ROOT)
 
 # ── Vivado targets — NATIVE Windows (never delegated to Docker) ────────────
+# Native Vivado 2025.2 launcher (git-bash runs the .bat directly). Override
+# with VIVADO=... if installed elsewhere.
+VIVADO ?= F:/2025.2/Vivado/bin/vivado.bat
+
 synth-vivado:
-	vivado -mode batch -source syn/vivado/synth.tcl \
-	    -log $(RPT_DIR)/vivado_synth.log -journal $(RPT_DIR)/vivado_synth.jou
+	@mkdir -p $(RPT_DIR)
+	$(VIVADO) -mode batch -source syn/vivado/synth.tcl \
+	    -log "$(RPT_DIR)/vivado_synth.log" -journal "$(RPT_DIR)/vivado_synth.jou"
+	@echo "[synth-vivado] done -> reports/vivado_synth.json, syn/vivado/post_synth.dcp"
 
 impl-vivado:
 	vivado -mode batch -source syn/vivado/impl.tcl \
@@ -67,7 +81,7 @@ ifeq ($(IN_DOCKER),)
 # HOST context: delegate every Docker target into the container.
 # ─────────────────────────────────────────────────────────────────────────
 $(DOCKER_TARGETS):
-	docker run --rm -v "$(PROJECT_ROOT):/work" -w /work $(IMAGE) \
+	MSYS_NO_PATHCONV=1 docker run --rm -v "$(PROJECT_ROOT):/work" -w /work $(IMAGE) \
 	    bash -lc "cd vlsi && make $@"
 
 else
@@ -166,19 +180,40 @@ SYNTH_SRCS := $(RTL_DIR)/security_pkg.sv $(RTL_DIR)/crypto/aes_pkg.sv \
               $(RTL_DIR)/sca_monitor/sca_monitor.sv \
               $(RTL_DIR)/control/secure_fsm.sv $(RTL_DIR)/bus/axi4lite_slave.sv \
               $(RTL_DIR)/top/security_soc_top.sv
+SV2V    := $(PROJECT_ROOT)/vlsi/tools/sv2v
+BUILD   := $(PROJECT_ROOT)/vlsi/build
+YS      := $(PROJECT_ROOT)/vlsi/syn/yosys/synth_generic.ys
+
+# Fetch the sv2v Verilog normaliser (one-time; needs network). Yosys 0.33's
+# Verilog frontend cannot parse this design's SystemVerilog (module-header
+# package imports + unpacked-array constant tables); sv2v converts it first.
+tools-sv2v:
+	@mkdir -p $(PROJECT_ROOT)/vlsi/tools
+	@if [ -x $(SV2V) ]; then echo "[tools-sv2v] already present"; exit 0; fi; \
+	  cd /tmp && \
+	  wget -q -O sv2v.zip https://github.com/zachjs/sv2v/releases/latest/download/sv2v-Linux.zip && \
+	  python3 -c "import zipfile; zipfile.ZipFile('sv2v.zip').extractall('.')" && \
+	  cp $$(find . -name sv2v -type f | head -1) $(SV2V) && chmod +x $(SV2V) && \
+	  echo "[tools-sv2v] installed $$($(SV2V) --version)"
+
+# Open-source synthesis — sv2v-normalise the RTL, then Yosys generic synth.
+# Writes reports/yosys_stats.txt + reports/yosys_synth.json {cell_count,...}.
 synth-yosys:
-	@mkdir -p $(RPT_DIR)
-	@if [ ! -f $(RTL_DIR)/top/security_soc_top.sv ]; then \
-	    echo "[synth-yosys] no synthesizable top yet — skip"; exit 0; fi; \
-	  if yosys -p 'read_verilog -sv -I$(RTL_DIR) $(SYNTH_SRCS); \
-	    hierarchy -top security_soc_top; synth -top security_soc_top -flatten; stat' \
-	    2>&1 | tee $(RPT_DIR)/synth_yosys.log; then \
-	    echo "[synth-yosys] OK"; \
-	  else \
-	    echo "[synth-yosys] NOTE: Yosys 0.33 cannot parse SV unpacked-array"; \
-	    echo "  localparams (AES/SHA tables); the SoC's supported synthesis path is"; \
-	    echo "  native Vivado (make synth-vivado). Yosys/OpenLane ASIC flow is V6+ work."; \
-	  fi
+	@mkdir -p $(RPT_DIR) $(BUILD) $(SIM_DIR)
+	@if [ ! -x $(SV2V) ]; then \
+	    echo "[synth-yosys] sv2v missing — run 'make tools-sv2v' first (needs network)"; \
+	    exit 1; fi
+	@echo "[synth-yosys] sv2v: normalising SystemVerilog -> $(BUILD)/soc_sv2v.v"
+	@$(SV2V) -I$(RTL_DIR) $(SYNTH_SRCS) > $(BUILD)/soc_sv2v.v
+	@cd $(PROJECT_ROOT)/vlsi && yosys -s $(YS) 2>&1 | tee $(SIM_DIR)/synth_yosys.log
+	@python3 -c "import re,json; \
+	    t=open('$(RPT_DIR)/yosys_stats.txt').read(); \
+	    m=re.search(r'Number of cells:\s*(\d+)', t); \
+	    cells=int(m.group(1)) if m else 0; \
+	    json.dump({'tool':'yosys','top':'security_soc_top','cell_count':cells, \
+	      'stats_file':'vlsi/reports/yosys_stats.txt'}, \
+	      open('$(RPT_DIR)/yosys_synth.json','w'), indent=2)"
+	@echo "[synth-yosys] done -> reports/yosys_synth.json"
 
 # Formal — skip until .sby specs exist.
 formal:

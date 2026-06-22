@@ -1,0 +1,6 @@
+{
+  "tool": "yosys",
+  "top": "security_soc_top",
+  "cell_count": 93122,
+  "stats_file": "vlsi/reports/yosys_stats.txt"
+}

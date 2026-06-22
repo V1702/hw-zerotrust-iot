@@ -59,6 +59,19 @@ desktop.ini
 # Docker
 .docker/
 
+# VLSI synthesis artifacts (heavy / transient — evidence JSON+rpt are kept)
+vlsi/tools/
+vlsi/build/
+*.dcp
+*.jou
+.Xil/
+vivado*.log
+vivado*.jou
+clockInfo.txt
+dfx_runtime.txt
+vivado_pid*.str
+*.pb
+
 # Gateway runtime artifacts
 gateway/db/*.sqlite
 config/mosquitto/certs/

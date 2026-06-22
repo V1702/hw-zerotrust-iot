@@ -1,0 +1,28 @@
+# =====================================================================
+# synth_generic.ys — Yosys OPEN-SOURCE generic synthesis of the Security SoC.
+#
+# Purpose: vendor-NEUTRAL area evidence (cell / gate counts) for the patent,
+# independent of the AMD/Xilinx Vivado flow (syn/vivado/synth.tcl).
+#
+# Input: build/soc_sv2v.v — the whole RTL (security_pkg first, all blocks,
+# security_soc_top last) flattened to Verilog-2005 by sv2v:
+#     sv2v -I rtl  rtl/security_pkg.sv rtl/crypto/aes_pkg.sv ... \
+#                  rtl/top/security_soc_top.sv  > build/soc_sv2v.v
+# (Yosys 0.33's Verilog frontend does not accept this design's SystemVerilog
+#  directly — module-header package imports + unpacked-array constant tables —
+#  so sv2v normalises it first; the Makefile synth-yosys target runs sv2v.)
+#
+# Run (from the vlsi/ directory):  yosys -s syn/yosys/synth_generic.ys
+# =====================================================================
+
+read_verilog build/soc_sv2v.v
+hierarchy -check -top security_soc_top
+
+# generic technology-independent synthesis (no target cell library)
+synth -top security_soc_top -flatten
+
+# area evidence — human-readable stat dump
+tee -o reports/yosys_stats.txt stat -top security_soc_top
+
+# machine-readable stat (cell counts) for verify_vphase6.py
+tee -o reports/yosys_stat.json stat -top security_soc_top -json
