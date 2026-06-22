@@ -22,6 +22,7 @@ PUF_TB  := $(PROJECT_ROOT)/vlsi/tb/puf
 TRNG_TB := $(PROJECT_ROOT)/vlsi/tb/trng
 CRYPTO_TB := $(PROJECT_ROOT)/vlsi/tb/crypto
 SCA_TB  := $(PROJECT_ROOT)/vlsi/tb/sca_monitor
+TOP_TB  := $(PROJECT_ROOT)/vlsi/tb/top
 
 IN_DOCKER := $(wildcard /.dockerenv)
 
@@ -138,13 +139,11 @@ sim-crypto:
 	  tail -n 8 $(SIM_DIR)/sim_crypto_aes.log; echo "---"; tail -n 8 $(SIM_DIR)/sim_crypto_sha.log; \
 	  test "$$AES_PASS" = "true" && test "$$SHA_PASS" = "true"
 
-# Remaining block sims — skip gracefully until their RTL exists (Phase V5+).
+# Security SoC top integration (Phase V5) — test writes its own sim_top.json
+# {passed, metrics:{integration_ok, aes_via_axi_ok, features_during_crypto,
+#  tamper_zeroize_ok}}.
 sim-top:
-	@mkdir -p $(RPT_DIR)
-	@echo "[$@] RTL/testbench not present yet (Phase V5+) — skipping"
-	@python3 -c "import json; json.dump({'target':'$@','passed':None, \
-	    'status':'skipped (Phase V5+ RTL not written)'}, \
-	    open('$(RPT_DIR)/$(@:sim-%=sim_%).json','w'))"
+	$(call RUN_BLOCK_SIM,top,$(TOP_TB))
 
 sim-all: sim-heartbeat sim-puf sim-trng sim-crypto sim-sca sim-top
 	@echo "[sim-all] complete — see vlsi/reports/sim_*.json"
@@ -157,13 +156,29 @@ lint:
 	  verible-verilog-lint --rules_config=$(PROJECT_ROOT)/vlsi/.rules.verible_lint \
 	    $$(find $(RTL_DIR) -name '*.sv') 2>&1 | tee $(RPT_DIR)/lint_report.txt
 
-# Open synthesis — skip until a synthesizable top exists.
+# Open synthesis — Yosys generic synth of the full Security SoC top.
+SYNTH_SRCS := $(RTL_DIR)/security_pkg.sv $(RTL_DIR)/crypto/aes_pkg.sv \
+              $(RTL_DIR)/puf/ro_puf.sv $(RTL_DIR)/trng/trng_ring_osc.sv \
+              $(RTL_DIR)/crypto/aes256_masked.sv $(RTL_DIR)/crypto/sha256_core.sv \
+              $(RTL_DIR)/sca_monitor/power_proxy_sensor.sv \
+              $(RTL_DIR)/sca_monitor/timing_counter.sv \
+              $(RTL_DIR)/sca_monitor/feature_extractor_hw.sv \
+              $(RTL_DIR)/sca_monitor/sca_monitor.sv \
+              $(RTL_DIR)/control/secure_fsm.sv $(RTL_DIR)/bus/axi4lite_slave.sv \
+              $(RTL_DIR)/top/security_soc_top.sv
 synth-yosys:
 	@mkdir -p $(RPT_DIR)
 	@if [ ! -f $(RTL_DIR)/top/security_soc_top.sv ]; then \
-	    echo "[synth-yosys] no synthesizable top yet (Phase V2+) — skip"; exit 0; fi; \
-	  yosys -p 'read_verilog -sv $(RTL_DIR)/security_pkg.sv $(RTL_DIR)/top/security_soc_top.sv; \
-	    synth -top security_soc_top; stat' 2>&1 | tee $(RPT_DIR)/synth_yosys.log
+	    echo "[synth-yosys] no synthesizable top yet — skip"; exit 0; fi; \
+	  if yosys -p 'read_verilog -sv -I$(RTL_DIR) $(SYNTH_SRCS); \
+	    hierarchy -top security_soc_top; synth -top security_soc_top -flatten; stat' \
+	    2>&1 | tee $(RPT_DIR)/synth_yosys.log; then \
+	    echo "[synth-yosys] OK"; \
+	  else \
+	    echo "[synth-yosys] NOTE: Yosys 0.33 cannot parse SV unpacked-array"; \
+	    echo "  localparams (AES/SHA tables); the SoC's supported synthesis path is"; \
+	    echo "  native Vivado (make synth-vivado). Yosys/OpenLane ASIC flow is V6+ work."; \
+	  fi
 
 # Formal — skip until .sby specs exist.
 formal:
@@ -178,6 +193,7 @@ clean:
 	@rm -rf $(CRYPTO_TB)/sim_build_aes $(CRYPTO_TB)/sim_build_sha \
 	        $(CRYPTO_TB)/dump.vcd $(CRYPTO_TB)/results.xml
 	@rm -rf $(SCA_TB)/sim_build $(SCA_TB)/dump.vcd $(SCA_TB)/results.xml
+	@rm -rf $(TOP_TB)/sim_build $(TOP_TB)/dump.vcd $(TOP_TB)/results.xml
 	@rm -f $(SIM_DIR)/*.log $(SIM_DIR)/*.vcd $(SIM_DIR)/*.fst \
 	       $(RPT_DIR)/sim_*.json $(RPT_DIR)/lint_report.txt \
 	       $(RPT_DIR)/synth_yosys.* $(RPT_DIR)/formal.log

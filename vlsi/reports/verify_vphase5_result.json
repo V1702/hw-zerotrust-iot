@@ -1,0 +1,41 @@
+{
+  "phase": "V5",
+  "phase_name": "Secure FSM + Top Integration",
+  "timestamp": "2026-06-22T16:42:23.455416Z",
+  "checks": {
+    "rtl_files": {
+      "status": "PASS",
+      "missing": []
+    },
+    "integration": {
+      "status": "PASS",
+      "expected": "SoC reaches IDLE after self-test"
+    },
+    "aes_via_axi": {
+      "status": "PASS",
+      "expected": "AES encrypt via AXI matches known vector"
+    },
+    "sca_during_crypto": {
+      "status": "PASS",
+      "expected": "SCA monitor produced features during crypto op"
+    },
+    "tamper_zeroize": {
+      "status": "PASS",
+      "expected": "tamper -> ALARM -> key registers zeroized"
+    }
+  },
+  "metrics": {
+    "integration_ok": true,
+    "aes_via_axi_ok": true,
+    "features_during_crypto": true,
+    "tamper_zeroize_ok": true,
+    "idle_state_reached": 4,
+    "self_test_pass": 1,
+    "keysum_before": 637015312,
+    "keysum_after": 0,
+    "baseline_power_mean": 51,
+    "crypto_power_mean": 101,
+    "feature_pulses_during_crypto": 10
+  },
+  "overall_status": "PASS"
+}

@@ -3,14 +3,14 @@
 #  Bugs fixed = vlsi/BUGS_FIXED.md. Verified phases = LEDGER below.)
 
 Completed:
-- [Phase V4 — SCA Monitor RTL (patent core)] — verify PASS — feature_count=16, separability=323.2, steady_stable=true, axi_readback_ok=true; lint clean. git_tag=vV4.
-- All earlier phases verified — SW track 0–12, VLSI V0–V3 — see LEDGER.
+- [Phase V5 — Secure FSM + Top Integration] — verify PASS — integration_ok=true, aes_via_axi_ok=true (FIPS-197 KAT via AXI), features_during_crypto=true (baseline_mean=51 vs crypto_mean=101), tamper_zeroize_ok=true (keysum 637015312→0); lint clean; sim-all 6/6 PASS. git_tag=vV5.
+- All earlier phases verified — SW track 0–12, VLSI V0–V4 — see LEDGER.
 
 Current progress:
-- V4 done 2026-06-22: on-chip SCA monitor = power_proxy_sensor + timing_counter + feature_extractor_hw, wired in sca_monitor.sv. Emits a 16×16-bit feature vector (mean/var/min/max/range + timing last/jitter/violation + 8 Walsh-Hadamard bins) over AXI4-Lite + IRQ. Feature ordering is documented in the extractor header as the AI-engine contract (16-dim int superset of the SW 80/20/72-dim features; integrate via adapter or retrain). sim-sca recipe is real.
+- V5 done 2026-06-22: secure_fsm.sv (RESET→SELF_TEST→PUF_ENROLL→KEY_DERIVE→IDLE→{CRYPTO_OP|MONITOR|KEY_ROTATE}→ALARM; ctrl_state_e in security_pkg; self-test verifies TRNG+PUF w/ watchdog; PUF-enroll latches identity on done EDGE — avoids held-done hazard; KEY_DERIVE folds PUF resp + TRNG into 256b device_key; tamper/fault/SCA-attack→ALARM zeroizes key regs + additive key_checksum→0, asserts countermeasure_enable; no deadlock — ALARM exits via clear_alarm→RESET). axi4lite_slave.sv: single host AXI4-Lite, addr[15:12] region decode (BASE_* map), per-block ctrl/status/data regs, command bits→1-cycle pulses, irq=(sca_attack|op_done). security_soc_top.sv: instantiates ro_puf+trng_ring_osc+aes256_masked(SECURE_SBOX=0 fast-sim)+sha256_core+sca_monitor(power_proxy+timing+feature_extractor)+secure_fsm+axi4lite_slave, single clock; TRNG rand→128b AES mask_in, AES activity→SCA monitor sim_activity+op markers, PUF resp→FSM key derive; exposes AXI4-Lite+IRQ+features. Block AXI ports of TRNG/SCA parked idle inside SoC (streaming/parallel datapath used). sim-top recipe real (RUN_BLOCK_SIM); test_soc_top.py drives only top AXI+tamper. synth-yosys now reads full source set but Yosys 0.33 can't parse SV unpacked-array localparams (AES/SHA tables) → recipe degrades gracefully; Vivado native is the supported synth path.
 
 Next step:
-- Phase V5 (prompt TBD) — Secure Control FSM (sec_state_e: boot/key-load/mode/lockdown) + AXI4-Lite fabric tying all blocks (BASE_* in security_pkg: PUF 0x1000, TRNG 0x2000, AES 0x3000, SHA 0x4000, CTRLFSM 0x5000, SCA 0x6000) into rtl/top/security_soc_top.sv; add real sim-top + synth-yosys top. Wrap functional cores behind AXI register shells. Reuse: AXI4-Lite slave pattern, NBA start/done handshake test, test-writes-own-JSON, RUN_BLOCK_SIM macro, docker_make verify.
+- Phase V6 — Synthesis/PnR. Run native Vivado synth on security_soc_top (make synth-vivado @ F:\2025.2; needs an XDC in vlsi/constraints with clk + AXI/IRQ/feature ports for Nexys A7-50T) → timing/area/util reports → power-vivado. Then ASIC path (OpenLane/SKY130) revisiting the Yosys SV-parse limitation (rewrite AES/SHA tables as case/ROM or use a SV-capable front-end like sv2v/slang). Reuse: top file list in vlsi/Makefile SYNTH_SRCS, docker_make verify pattern, test-writes-own-JSON.
 
 ## Reference
 - Bugs fixed (all phases): vlsi/BUGS_FIXED.md
@@ -62,3 +62,4 @@ Next step:
 - [Phase V2]: verified=YES, result_json=vlsi/reports/verify_vphase2_result.json, git_tag=vV2
 - [Phase V3]: verified=YES, result_json=vlsi/reports/verify_vphase3_result.json, git_tag=vV3
 - [Phase V4]: verified=YES, result_json=vlsi/reports/verify_vphase4_result.json, git_tag=vV4
+- [Phase V5]: verified=YES, result_json=vlsi/reports/verify_vphase5_result.json, git_tag=vV5
