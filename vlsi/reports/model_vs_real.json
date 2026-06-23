@@ -1,0 +1,9 @@
+{
+  "phase": "V8 (model validation)",
+  "n_encryptions": 4000,
+  "unmasked_match": true,
+  "masked_match": true,
+  "unmasked_mismatches": 0,
+  "masked_mismatches": 0,
+  "note": "aes_rt_model reproduces EVERY per-cycle working-state register of the real Verilator RTL sim, for both cores, across all 4000 encryptions \u2014 empirical proof the model is RTL-exact."
+}

@@ -5,13 +5,13 @@
 Completed:
 - [Phase V8 — Power analysis + SCA correlation] — verify PASS (overall_status
   PASS) — key metrics: unmasked_dynamic=116mW, masked_dynamic=377mW (V8.1);
-  TVLA max|t| unmasked=132.3 LEAKS vs masked=2.5 (<4.5 null) → 52x reduction
-  (V8.2); HW-feature AI accuracy=99.9% (V8.3); real-FPGA capture=WARN (no board).
-  NOTE: this Vivado install's xsim sim-kernel won't build on the host, so
-  switching activity / leakage traces come from an RT-FAITHFUL model
-  (sca/aes_rt_model.py, bit-exact vs NIST KAT) and a validated feature-extractor
-  model (sca/hw_feature_model.py, matches RTL V4/V5 centroids); power numbers are
-  real Vivado report_power. Detail → vlsi/ENG_NOTES.md. git_tag=vV8.
+  TVLA max|t| unmasked=125.2 LEAKS vs masked=1.58 (<4.5 null) → 79x reduction
+  (V8.2, from REAL RTL sim); HW-feature AI accuracy=99.9% (V8.3); real-FPGA
+  capture=WARN (no board). NOTE: V8.2 leakage traces now come from REAL Verilator
+  RTL sim (make sim-power; Docker re-enabled). sca/model_vs_real.py proves
+  aes_rt_model is bit-exact vs the RTL across all 4000 encryptions (every cycle,
+  both cores). xsim still broken; power = real Vivado report_power. Detail →
+  vlsi/ENG_NOTES.md. git_tag=vV8 (model TVLA), vV8-realsim (this upgrade).
 - Earlier phases — SW 0–12, VLSI V0–V7 — see LEDGER.
 
 Current progress:

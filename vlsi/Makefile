@@ -31,12 +31,14 @@ TRNG_TB := $(PROJECT_ROOT)/vlsi/tb/trng
 CRYPTO_TB := $(PROJECT_ROOT)/vlsi/tb/crypto
 SCA_TB  := $(PROJECT_ROOT)/vlsi/tb/sca_monitor
 TOP_TB  := $(PROJECT_ROOT)/vlsi/tb/top
+POWER_TB := $(PROJECT_ROOT)/vlsi/tb/power
 
 IN_DOCKER := $(wildcard /.dockerenv)
 
 # Targets that must run inside the Linux container.
 DOCKER_TARGETS := lint formal synth-yosys tools-sv2v clean \
-                  sim-heartbeat sim-puf sim-trng sim-crypto sim-sca sim-top sim-all
+                  sim-heartbeat sim-puf sim-trng sim-crypto sim-sca sim-top sim-all \
+                  sim-power
 
 .PHONY: help build $(DOCKER_TARGETS) synth-vivado impl-vivado power-vivado
 
@@ -175,6 +177,20 @@ sim-top:
 
 sim-all: sim-heartbeat sim-puf sim-trng sim-crypto sim-sca sim-top
 	@echo "[sim-all] complete — see vlsi/reports/sim_*.json"
+
+# Phase V8.2 real-RTL TVLA campaign — records the actual per-cycle AES working-
+# state register (Verilator) for fixed-vs-random plaintext, into
+# reports/saif/real_state_*.txt.  Host-side sca/tvla_real.py turns these into
+# the measured-RTL TVLA t-curve.  Override count with NFIX=/NRAND=.
+NFIX  ?= 2000
+NRAND ?= 2000
+sim-power:
+	@mkdir -p $(SIM_DIR) $(RPT_DIR)
+	@rm -rf $(POWER_TB)/sim_build
+	$(MAKE) -C $(POWER_TB) NFIX=$(NFIX) NRAND=$(NRAND) SEED=8 \
+	    > $(SIM_DIR)/sim_power.log 2>&1
+	@echo "[sim-power] real TVLA traces -> reports/saif/real_state_{unmasked,masked}.txt"
+	@tail -n 4 $(SIM_DIR)/sim_power.log
 
 # Lint — Verible on all SystemVerilog RTL (uses vlsi/.rules.verible_lint).
 lint:

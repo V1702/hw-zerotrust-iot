@@ -1,7 +1,7 @@
 {
   "phase": "V8",
   "phase_name": "Power Analysis + SCA Correlation",
-  "timestamp": "2026-06-23T10:38:45.505182Z",
+  "timestamp": "2026-06-23T11:13:50.788512Z",
   "checks": {
     "power_profiles_generated": {
       "status": "PASS",
@@ -10,7 +10,7 @@
     "masking_reduces_leakage": {
       "status": "PASS",
       "expected": "masked |t| < unmasked |t| (countermeasure works)",
-      "actual": "masked=2.5, unmasked=132.3"
+      "actual": "masked=1.6, unmasked=125.2"
     },
     "hw_ai_integration": {
       "status": "PASS",
@@ -25,8 +25,8 @@
   "metrics": {
     "unmasked_dynamic_mw": 116.0,
     "masked_dynamic_mw": 377.0,
-    "tvla_t_unmasked": 132.311,
-    "tvla_t_masked": 2.537,
+    "tvla_t_unmasked": 125.232,
+    "tvla_t_masked": 1.581,
     "hw_feature_ai_accuracy": 0.9992
   },
   "overall_status": "PASS"

@@ -119,3 +119,22 @@ cocotb) is also down. So a gate-level VCD/SAIF cannot be produced here. Vivado
 - V8.4 `hw_sim/fpga_sca_traces.json` — NOT produced (no board → WARN). On-board
   procedure documented in `sca/V8_4_fpga_capture_procedure.md`; no fabricated
   silicon data (honesty bar).
+
+### V8 Docker upgrade (Verilator/cocotb now available — real RTL sim)
+Docker (`ztiot-vlsi:v0`, Verilator 5.020 + cocotb 1.9.2) was turned on after the
+initial V8 pass, so V8.2 was re-grounded on REAL RTL simulation (xsim is still
+broken; Verilator is the working simulator):
+- `tb/power/aes_power_tb_top.sv` taps the internal working registers (u_ref.st,
+  u_masked.sm) to ports via hierarchical reference; `tb/power/test_aes_power.py`
+  (cocotb, `--public-flat-rw`) drives a 2000+2000 fixed-vs-random campaign and
+  records the actual per-cycle register -> reports/saif/real_state_*.txt.
+  `make sim-power` runs it.
+- `sca/tvla_real.py` -> tvla_proxy.json now from REAL sim: unmasked max|t|=125.2
+  LEAKS vs masked=1.58 (<4.5) -> 79x reduction. Matches the model (132/2.5).
+- `sca/model_vs_real.py` -> model_vs_real.json: aes_rt_model reproduces EVERY
+  per-cycle register of the real RTL for BOTH cores across all 4000 encryptions
+  (0 mismatches). This empirically proves the model is RTL-exact, which also
+  grounds V8.1's activity numbers and V8.3's feature extractor (the latter
+  already validated vs the real sim_sca V4/V5 centroids).
+V8.1 power stays native Vivado report_power (Docker has no Vivado). V8.4 real-
+FPGA capture remains the open real-silicon item (to do before Phase V9).

@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 -------------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version     : Vivado v.2025.2 (win64) Build 6299465 Fri Nov 14 19:35:11 GMT 2025
-| Date             : Tue Jun 23 16:10:08 2026
+| Date             : Tue Jun 23 16:45:13 2026
 | Host             : VISHI2005-Laptop running 64-bit major release  (build 9200)
 | Command          : report_power -file reports/power_unmasked.rpt
 | Design           : aes256_core
