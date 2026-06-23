@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 ---------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2025.2 (win64) Build 6299465 Fri Nov 14 19:35:11 GMT 2025
-| Date         : Mon Jun 22 23:44:04 2026
+| Date         : Tue Jun 23 10:58:23 2026
 | Host         : VISHI2005-Laptop running 64-bit major release  (build 9200)
 | Command      : report_utilization -file reports/vivado_utilization.rpt
 | Design       : security_soc_top
@@ -95,23 +95,23 @@ Warning! For any ECO changes, please run place_design if there are unplaced inst
 4. IO and GT Specific
 ---------------------
 
-+-----------------------------+------+-------+------------+-----------+--------+
-|          Site Type          | Used | Fixed | Prohibited | Available |  Util% |
-+-----------------------------+------+-------+------------+-----------+--------+
-| Bonded IOB                  |  363 |     0 |          0 |       210 | 172.86 |
-| Bonded IPADs                |    0 |     0 |          0 |         2 |   0.00 |
-| PHY_CONTROL                 |    0 |     0 |          0 |         6 |   0.00 |
-| PHASER_REF                  |    0 |     0 |          0 |         6 |   0.00 |
-| OUT_FIFO                    |    0 |     0 |          0 |        24 |   0.00 |
-| IN_FIFO                     |    0 |     0 |          0 |        24 |   0.00 |
-| IDELAYCTRL                  |    0 |     0 |          0 |         6 |   0.00 |
-| IBUFDS                      |    0 |     0 |          0 |       202 |   0.00 |
-| PHASER_OUT/PHASER_OUT_PHY   |    0 |     0 |          0 |        24 |   0.00 |
-| PHASER_IN/PHASER_IN_PHY     |    0 |     0 |          0 |        24 |   0.00 |
-| IDELAYE2/IDELAYE2_FINEDELAY |    0 |     0 |          0 |       300 |   0.00 |
-| ILOGIC                      |    0 |     0 |          0 |       210 |   0.00 |
-| OLOGIC                      |    0 |     0 |          0 |       210 |   0.00 |
-+-----------------------------+------+-------+------------+-----------+--------+
++-----------------------------+------+-------+------------+-----------+-------+
+|          Site Type          | Used | Fixed | Prohibited | Available | Util% |
++-----------------------------+------+-------+------------+-----------+-------+
+| Bonded IOB                  |    0 |     0 |          0 |       210 |  0.00 |
+| Bonded IPADs                |    0 |     0 |          0 |         2 |  0.00 |
+| PHY_CONTROL                 |    0 |     0 |          0 |         6 |  0.00 |
+| PHASER_REF                  |    0 |     0 |          0 |         6 |  0.00 |
+| OUT_FIFO                    |    0 |     0 |          0 |        24 |  0.00 |
+| IN_FIFO                     |    0 |     0 |          0 |        24 |  0.00 |
+| IDELAYCTRL                  |    0 |     0 |          0 |         6 |  0.00 |
+| IBUFDS                      |    0 |     0 |          0 |       202 |  0.00 |
+| PHASER_OUT/PHASER_OUT_PHY   |    0 |     0 |          0 |        24 |  0.00 |
+| PHASER_IN/PHASER_IN_PHY     |    0 |     0 |          0 |        24 |  0.00 |
+| IDELAYE2/IDELAYE2_FINEDELAY |    0 |     0 |          0 |       300 |  0.00 |
+| ILOGIC                      |    0 |     0 |          0 |       210 |  0.00 |
+| OLOGIC                      |    0 |     0 |          0 |       210 |  0.00 |
++-----------------------------+------+-------+------------+-----------+-------+
 
 
 5. Clocking
@@ -120,7 +120,7 @@ Warning! For any ECO changes, please run place_design if there are unplaced inst
 +------------+------+-------+------------+-----------+-------+
 |  Site Type | Used | Fixed | Prohibited | Available | Util% |
 +------------+------+-------+------------+-----------+-------+
-| BUFGCTRL   |    1 |     0 |          0 |        32 |  3.13 |
+| BUFGCTRL   |    0 |     0 |          0 |        32 |  0.00 |
 | BUFIO      |    0 |     0 |          0 |        24 |  0.00 |
 | MMCME2_ADV |    0 |     0 |          0 |         6 |  0.00 |
 | PLLE2_ADV  |    0 |     0 |          0 |         6 |  0.00 |
@@ -162,15 +162,12 @@ Warning! For any ECO changes, please run place_design if there are unplaced inst
 | CARRY4   | 1668 |          CarryLogic |
 | LUT5     | 1436 |                 LUT |
 | MUXF7    | 1134 |               MuxFx |
-| OBUF     |  299 |                  IO |
 | MUXF8    |  298 |               MuxFx |
 | LUT1     |  268 |                 LUT |
 | FDPE     |   83 |        Flop & Latch |
-| IBUF     |   64 |                  IO |
 | SRL16E   |    7 |  Distributed Memory |
 | FDRE     |    7 |        Flop & Latch |
 | DSP48E1  |    4 |    Block Arithmetic |
-| BUFG     |    1 |               Clock |
 +----------+------+---------------------+
 
 

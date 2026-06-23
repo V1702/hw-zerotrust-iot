@@ -1,0 +1,2277 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.2 (win64) Build 6299465 Fri Nov 14 19:35:11 GMT 2025
+| Date         : Tue Jun 23 11:24:23 2026
+| Host         : VISHI2005-Laptop running 64-bit major release  (build 9200)
+| Command      : report_timing_summary -file reports/vivado_impl_timing_summary.rpt -max_paths 10
+| Design       : security_soc_top
+| Device       : 7a100t-csg324
+| Speed File   : -1  PRODUCTION 1.23 2018-06-13
+| Design State : Physopt postRoute
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Timing Summary Report
+
+------------------------------------------------------------------------------------------------
+| Timer Settings
+| --------------
+------------------------------------------------------------------------------------------------
+
+  Enable Multi Corner Analysis               :  Yes
+  Enable Pessimism Removal                   :  Yes
+  Pessimism Removal Resolution               :  Nearest Common Node
+  Enable Input Delay Default Clock           :  No
+  Enable Preset / Clear Arcs                 :  No
+  Disable Flight Delays                      :  No
+  Ignore I/O Paths                           :  No
+  Timing Early Launch at Borrowing Latches   :  No
+  Borrow Time for Max Delay Exceptions       :  Yes
+  Merge Timing Exceptions                    :  Yes
+  Inter-SLR Compensation                     :  Conservative
+
+  Corner  Analyze    Analyze    
+  Name    Max Paths  Min Paths  
+  ------  ---------  ---------  
+  Slow    Yes        Yes        
+  Fast    Yes        Yes        
+
+
+------------------------------------------------------------------------------------------------
+| Report Methodology
+| ------------------
+------------------------------------------------------------------------------------------------
+
+No report available as report_methodology has not been run prior. Run report_methodology on the current design for the summary of methodology violations.
+
+
+
+check_timing report
+
+Table of Contents
+-----------------
+1. checking no_clock (0)
+2. checking constant_clock (0)
+3. checking pulse_width_clock (0)
+4. checking unconstrained_internal_endpoints (0)
+5. checking no_input_delay (0)
+6. checking no_output_delay (0)
+7. checking multiple_clock (0)
+8. checking generated_clocks (0)
+9. checking loops (0)
+10. checking partial_input_delay (0)
+11. checking partial_output_delay (0)
+12. checking latch_loops (0)
+
+1. checking no_clock (0)
+------------------------
+ There are 0 register/latch pins with no clock.
+
+
+2. checking constant_clock (0)
+------------------------------
+ There are 0 register/latch pins with constant_clock.
+
+
+3. checking pulse_width_clock (0)
+---------------------------------
+ There are 0 register/latch pins which need pulse_width check
+
+
+4. checking unconstrained_internal_endpoints (0)
+------------------------------------------------
+ There are 0 pins that are not constrained for maximum delay.
+
+ There are 0 pins that are not constrained for maximum delay due to constant clock.
+
+
+5. checking no_input_delay (0)
+------------------------------
+ There are 0 input ports with no input delay specified.
+
+ There are 0 input ports with no input delay but user has a false path constraint.
+
+
+6. checking no_output_delay (0)
+-------------------------------
+ There are 0 ports with no output delay specified.
+
+ There are 0 ports with no output delay but user has a false path constraint
+
+ There are 0 ports with no output delay but with a timing clock defined on it or propagating through it
+
+
+7. checking multiple_clock (0)
+------------------------------
+ There are 0 register/latch pins with multiple clocks.
+
+
+8. checking generated_clocks (0)
+--------------------------------
+ There are 0 generated clocks that are not connected to a clock source.
+
+
+9. checking loops (0)
+---------------------
+ There are 0 combinational loops in the design.
+
+
+10. checking partial_input_delay (0)
+------------------------------------
+ There are 0 input ports with partial input delay specified.
+
+
+11. checking partial_output_delay (0)
+-------------------------------------
+ There are 0 ports with partial output delay specified.
+
+
+12. checking latch_loops (0)
+----------------------------
+ There are 0 combinational latch loops in the design through latch input
+
+
+
+------------------------------------------------------------------------------------------------
+| Design Timing Summary
+| ---------------------
+------------------------------------------------------------------------------------------------
+
+    WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints     WPWS(ns)     TPWS(ns)  TPWS Failing Endpoints  TPWS Total Endpoints  
+    -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------  
+      2.196        0.000                      0                16793        0.032        0.000                      0                16793       18.020        0.000                       0                  8377  
+
+
+All user specified timing constraints are met.
+
+
+------------------------------------------------------------------------------------------------
+| Clock Summary
+| -------------
+------------------------------------------------------------------------------------------------
+
+Clock    Waveform(ns)       Period(ns)      Frequency(MHz)
+-----    ------------       ----------      --------------
+sys_clk  {0.000 19.000}     38.000          26.316          
+
+
+------------------------------------------------------------------------------------------------
+| Intra Clock Table
+| -----------------
+------------------------------------------------------------------------------------------------
+
+Clock             WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints     WPWS(ns)     TPWS(ns)  TPWS Failing Endpoints  TPWS Total Endpoints  
+-----             -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------  
+sys_clk             2.196        0.000                      0                16793        0.032        0.000                      0                16793       18.020        0.000                       0                  8377  
+
+
+------------------------------------------------------------------------------------------------
+| Inter Clock Table
+| -----------------
+------------------------------------------------------------------------------------------------
+
+From Clock    To Clock          WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints  
+----------    --------          -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------  
+
+
+------------------------------------------------------------------------------------------------
+| Other Path Groups Table
+| -----------------------
+------------------------------------------------------------------------------------------------
+
+Path Group    From Clock    To Clock          WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints  
+----------    ----------    --------          -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------  
+
+
+------------------------------------------------------------------------------------------------
+| Timing Details
+| --------------
+------------------------------------------------------------------------------------------------
+
+
+---------------------------------------------------------------------------------------------------
+From Clock:  sys_clk
+  To Clock:  sys_clk
+
+Setup :            0  Failing Endpoints,  Worst Slack        2.196ns,  Total Violation        0.000ns
+Hold  :            0  Failing Endpoints,  Worst Slack        0.032ns,  Total Violation        0.000ns
+PW    :            0  Failing Endpoints,  Worst Slack       18.020ns,  Total Violation        0.000ns
+---------------------------------------------------------------------------------------------------
+
+
+Max Delay Paths
+--------------------------------------------------------------------------------------
+Slack (MET) :             2.196ns  (required time - arrival time)
+  Source:                 u_aes/key_reg_reg[27]/C
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Destination:            u_aes/sm_reg[115]/D
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Path Group:             sys_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            38.000ns  (sys_clk rise@38.000ns - sys_clk rise@0.000ns)
+  Data Path Delay:        35.651ns  (logic 11.052ns (31.000%)  route 24.599ns (69.000%))
+  Logic Levels:           55  (LUT2=5 LUT3=2 LUT4=2 LUT5=4 LUT6=19 MUXF7=14 MUXF8=9)
+  Clock Path Skew:        -0.049ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    0.924ns = ( 38.924 - 38.000 ) 
+    Source Clock Delay      (SCD):    0.973ns
+    Clock Pessimism Removal (CPR):    0.000ns
+  Clock Uncertainty:      0.135ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.973     0.973    u_aes/clk
+    SLICE_X47Y66         FDCE                                         r  u_aes/key_reg_reg[27]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X47Y66         FDCE (Prop_fdce_C_Q)         0.456     1.429 r  u_aes/key_reg_reg[27]/Q
+                         net (fo=41, routed)          0.937     2.366    u_aes/key_reg_reg_n_0_[27]
+    SLICE_X47Y65         LUT6 (Prop_lut6_I3_O)        0.124     2.490 r  u_aes/g1_b2/O
+                         net (fo=1, routed)           0.000     2.490    u_aes/g1_b2_n_0
+    SLICE_X47Y65         MUXF7 (Prop_muxf7_I1_O)      0.245     2.735 r  u_aes/SBOX_inferred__51/g0_b0__3_i_17/O
+                         net (fo=1, routed)           0.000     2.735    u_aes/SBOX_inferred__51/g0_b0__3_i_17_n_0
+    SLICE_X47Y65         MUXF8 (Prop_muxf8_I0_O)      0.104     2.839 r  u_aes/SBOX_inferred__51/g0_b0__3_i_9/O
+                         net (fo=13, routed)          0.661     3.500    u_aes/sub_word_return[2]
+    SLICE_X43Y67         LUT5 (Prop_lut5_I2_O)        0.316     3.816 r  u_aes/g0_b0__3_i_3/O
+                         net (fo=32, routed)          1.319     5.135    u_aes/g0_b0__3_i_3_n_0
+    SLICE_X38Y71         LUT6 (Prop_lut6_I2_O)        0.124     5.259 r  u_aes/g3_b1__3/O
+                         net (fo=1, routed)           0.000     5.259    u_aes/g3_b1__3_n_0
+    SLICE_X38Y71         MUXF7 (Prop_muxf7_I1_O)      0.214     5.473 r  u_aes/SBOX_inferred__55/g0_b0__8_i_16/O
+                         net (fo=1, routed)           0.623     6.097    u_aes/SBOX_inferred__55/g0_b0__8_i_16_n_0
+    SLICE_X39Y71         LUT6 (Prop_lut6_I0_O)        0.297     6.394 r  u_aes/g0_b0__8_i_8/O
+                         net (fo=10, routed)          0.168     6.562    u_aes/g0_b0__8_i_8_n_0
+    SLICE_X39Y71         LUT4 (Prop_lut4_I2_O)        0.124     6.686 r  u_aes/g0_b0__8_i_2/O
+                         net (fo=34, routed)          1.141     7.827    u_aes/(null)[8].w246_out[1]
+    SLICE_X43Y72         LUT6 (Prop_lut6_I1_O)        0.124     7.951 r  u_aes/g2_b1__8/O
+                         net (fo=1, routed)           0.000     7.951    u_aes/g2_b1__8_n_0
+    SLICE_X43Y72         MUXF7 (Prop_muxf7_I0_O)      0.238     8.189 r  u_aes/SBOX_inferred__60/g0_b0__12_i_16/O
+                         net (fo=1, routed)           0.000     8.189    u_aes/SBOX_inferred__60/g0_b0__12_i_16_n_0
+    SLICE_X43Y72         MUXF8 (Prop_muxf8_I0_O)      0.104     8.293 r  u_aes/SBOX_inferred__60/g0_b0__12_i_8/O
+                         net (fo=13, routed)          0.330     8.623    u_aes/SBOX_inferred__60/g0_b0__12_i_8_n_0
+    SLICE_X44Y72         LUT3 (Prop_lut3_I1_O)        0.316     8.939 r  u_aes/g0_b0__12_i_2/O
+                         net (fo=34, routed)          1.144    10.083    u_aes/(null)[8].b237_out[9]
+    SLICE_X47Y72         LUT6 (Prop_lut6_I1_O)        0.124    10.207 r  u_aes/g2_b2__12/O
+                         net (fo=1, routed)           0.000    10.207    u_aes/g2_b2__12_n_0
+    SLICE_X47Y72         MUXF7 (Prop_muxf7_I1_O)      0.217    10.424 r  u_aes/SBOX_inferred__64/g0_b0__17_i_19/O
+                         net (fo=1, routed)           0.000    10.424    u_aes/SBOX_inferred__64/g0_b0__17_i_19_n_0
+    SLICE_X47Y72         MUXF8 (Prop_muxf8_I1_O)      0.094    10.518 r  u_aes/SBOX_inferred__64/g0_b0__17_i_9/O
+                         net (fo=8, routed)           0.541    11.059    u_aes/sub_word_return232_in[10]
+    SLICE_X50Y72         LUT3 (Prop_lut3_I1_O)        0.316    11.375 r  u_aes/g0_b0__17_i_3/O
+                         net (fo=32, routed)          0.899    12.275    u_aes/(null)[8].w225_out[10]
+    SLICE_X50Y70         LUT6 (Prop_lut6_I2_O)        0.124    12.399 r  u_aes/g3_b2__17/O
+                         net (fo=1, routed)           0.000    12.399    u_aes/g3_b2__17_n_0
+    SLICE_X50Y70         MUXF7 (Prop_muxf7_I1_O)      0.214    12.613 r  u_aes/SBOX_inferred__69/g0_b0__39_i_32/O
+                         net (fo=1, routed)           0.781    13.393    u_aes/SBOX_inferred__69/g0_b0__39_i_32_n_0
+    SLICE_X52Y70         LUT6 (Prop_lut6_I0_O)        0.297    13.690 r  u_aes/g0_b0__39_i_21/O
+                         net (fo=6, routed)           0.349    14.039    u_aes/g0_b0__39_i_21_n_0
+    SLICE_X54Y71         LUT5 (Prop_lut5_I0_O)        0.124    14.163 r  u_aes/g0_b0__39_i_9/O
+                         net (fo=5, routed)           0.413    14.576    u_aes/g0_b0__39_i_9_n_0
+    SLICE_X55Y70         LUT2 (Prop_lut2_I1_O)        0.124    14.700 r  u_aes/g3_b7__65_i_4/O
+                         net (fo=33, routed)          1.362    16.062    u_aes/(null)[8].b216_out[18]
+    SLICE_X57Y73         LUT6 (Prop_lut6_I3_O)        0.124    16.186 r  u_aes/g1_b5__65/O
+                         net (fo=1, routed)           0.000    16.186    u_aes/g1_b5__65_n_0
+    SLICE_X57Y73         MUXF7 (Prop_muxf7_I0_O)      0.212    16.398 r  u_aes/SBOX_inferred__73/g0_b0__23_i_31/O
+                         net (fo=1, routed)           0.000    16.398    u_aes/SBOX_inferred__73/g0_b0__23_i_31_n_0
+    SLICE_X57Y73         MUXF8 (Prop_muxf8_I1_O)      0.094    16.492 r  u_aes/SBOX_inferred__73/g0_b0__23_i_18/O
+                         net (fo=5, routed)           0.519    17.011    u_aes/sub_word_return211_in[21]
+    SLICE_X59Y73         LUT4 (Prop_lut4_I3_O)        0.316    17.327 r  u_aes/g0_b0__23_i_12/O
+                         net (fo=3, routed)           0.413    17.740    u_aes/g0_b0__23_i_12_n_0
+    SLICE_X59Y72         LUT2 (Prop_lut2_I1_O)        0.124    17.864 r  u_aes/g0_b0__23_i_6/O
+                         net (fo=33, routed)          1.001    18.865    u_aes/(null)[8].w204_out[21]
+    SLICE_X57Y65         LUT6 (Prop_lut6_I5_O)        0.124    18.989 r  u_aes/g1_b3__23/O
+                         net (fo=1, routed)           0.000    18.989    u_aes/g1_b3__23_n_0
+    SLICE_X57Y65         MUXF7 (Prop_muxf7_I1_O)      0.245    19.234 r  u_aes/SBOX_inferred__78/g0_b0__27_i_20/O
+                         net (fo=1, routed)           0.000    19.234    u_aes/SBOX_inferred__78/g0_b0__27_i_20_n_0
+    SLICE_X57Y65         MUXF8 (Prop_muxf8_I0_O)      0.104    19.338 r  u_aes/SBOX_inferred__78/g0_b0__27_i_10/O
+                         net (fo=6, routed)           0.656    19.993    u_aes/SBOX_inferred__78/g0_b0__27_i_10_n_0
+    SLICE_X56Y63         LUT2 (Prop_lut2_I0_O)        0.316    20.309 r  u_aes/g0_b0__27_i_4/O
+                         net (fo=32, routed)          1.235    21.545    u_aes/(null)[8].b195_out[27]
+    SLICE_X53Y62         LUT6 (Prop_lut6_I3_O)        0.124    21.669 r  u_aes/g1_b1__27/O
+                         net (fo=1, routed)           0.000    21.669    u_aes/g1_b1__27_n_0
+    SLICE_X53Y62         MUXF7 (Prop_muxf7_I1_O)      0.245    21.914 r  u_aes/SBOX_inferred__82/g0_b0__28_i_16/O
+                         net (fo=1, routed)           0.000    21.914    u_aes/SBOX_inferred__82/g0_b0__28_i_16_n_0
+    SLICE_X53Y62         MUXF8 (Prop_muxf8_I0_O)      0.104    22.018 r  u_aes/SBOX_inferred__82/g0_b0__28_i_8/O
+                         net (fo=7, routed)           0.474    22.491    u_aes/sub_word_return190_in[25]
+    SLICE_X51Y61         LUT2 (Prop_lut2_I1_O)        0.316    22.807 r  u_aes/g0_b0__28_i_2_replica/O
+                         net (fo=33, routed)          1.146    23.954    u_aes/(null)[8].w183_out[25]_repN
+    SLICE_X48Y59         LUT6 (Prop_lut6_I1_O)        0.124    24.078 r  u_aes/g1_b2__28/O
+                         net (fo=1, routed)           0.000    24.078    u_aes/g1_b2__28_n_0
+    SLICE_X48Y59         MUXF7 (Prop_muxf7_I1_O)      0.245    24.323 r  u_aes/SBOX_inferred__83/g0_b0__32_i_18/O
+                         net (fo=1, routed)           0.000    24.323    u_aes/SBOX_inferred__83/g0_b0__32_i_18_n_0
+    SLICE_X48Y59         MUXF8 (Prop_muxf8_I0_O)      0.104    24.427 r  u_aes/SBOX_inferred__83/g0_b0__32_i_9/O
+                         net (fo=5, routed)           0.454    24.881    u_aes/SBOX_inferred__83/g0_b0__32_i_9_n_0
+    SLICE_X44Y59         LUT6 (Prop_lut6_I5_O)        0.316    25.197 r  u_aes/g0_b0__32_i_3/O
+                         net (fo=32, routed)          1.043    26.240    u_aes/(null)[8].b174_out[2]
+    SLICE_X46Y58         LUT6 (Prop_lut6_I2_O)        0.124    26.364 r  u_aes/g3_b0__32/O
+                         net (fo=1, routed)           0.000    26.364    u_aes/g3_b0__32_n_0
+    SLICE_X46Y58         MUXF7 (Prop_muxf7_I1_O)      0.214    26.578 r  u_aes/SBOX_inferred__87/g0_b0__36_i_16/O
+                         net (fo=1, routed)           0.000    26.578    u_aes/SBOX_inferred__87/g0_b0__36_i_16_n_0
+    SLICE_X46Y58         MUXF8 (Prop_muxf8_I1_O)      0.088    26.666 r  u_aes/SBOX_inferred__87/g0_b0__36_i_7/O
+                         net (fo=5, routed)           0.520    27.186    u_aes/sub_word_return169_in[0]
+    SLICE_X47Y58         LUT6 (Prop_lut6_I5_O)        0.319    27.505 r  u_aes/g0_b0__36_i_1/O
+                         net (fo=32, routed)          1.069    28.574    u_aes/(null)[8].w162_out[0]
+    SLICE_X43Y56         LUT6 (Prop_lut6_I0_O)        0.124    28.698 r  u_aes/g3_b1__36/O
+                         net (fo=1, routed)           0.000    28.698    u_aes/g3_b1__36_n_0
+    SLICE_X43Y56         MUXF7 (Prop_muxf7_I1_O)      0.217    28.915 r  u_aes/SBOX_inferred__92/g3_b7__60_i_18/O
+                         net (fo=2, routed)           1.091    30.006    u_aes/SBOX_inferred__92/g3_b7__60_i_18_n_0
+    SLICE_X44Y54         LUT6 (Prop_lut6_I3_O)        0.299    30.305 r  u_aes/g3_b7__60_i_3_comp/O
+                         net (fo=33, routed)          1.089    31.394    u_aes/(null)[8].b153_out[9]
+    SLICE_X46Y52         LUT6 (Prop_lut6_I2_O)        0.124    31.518 r  u_aes/g2_b0__60/O
+                         net (fo=1, routed)           0.000    31.518    u_aes/g2_b0__60_n_0
+    SLICE_X46Y52         MUXF7 (Prop_muxf7_I0_O)      0.209    31.727 r  u_aes/SBOX_inferred__96/g0_b0__41_i_17/O
+                         net (fo=1, routed)           0.000    31.727    u_aes/SBOX_inferred__96/g0_b0__41_i_17_n_0
+    SLICE_X46Y52         MUXF8 (Prop_muxf8_I1_O)      0.088    31.815 r  u_aes/SBOX_inferred__96/g0_b0__41_i_7/O
+                         net (fo=5, routed)           0.334    32.149    u_aes/sub_word_return148_in[8]
+    SLICE_X47Y52         LUT2 (Prop_lut2_I1_O)        0.319    32.468 r  u_aes/g0_b0__41_i_1/O
+                         net (fo=32, routed)          1.358    33.826    u_aes/(null)[8].w141_out[8]
+    SLICE_X54Y50         LUT6 (Prop_lut6_I0_O)        0.124    33.950 r  u_aes/g0_b3__41/O
+                         net (fo=1, routed)           0.000    33.950    u_aes/g0_b3__41_n_0
+    SLICE_X54Y50         MUXF7 (Prop_muxf7_I0_O)      0.209    34.159 r  u_aes/SBOX_inferred__101/sm_reg[115]_i_9/O
+                         net (fo=1, routed)           0.597    34.756    u_aes/SBOX_inferred__101/sm_reg[115]_i_9_n_0
+    SLICE_X57Y49         LUT6 (Prop_lut6_I2_O)        0.297    35.053 f  u_aes/sm[115]_i_6/O
+                         net (fo=8, routed)           0.531    35.584    u_aes/sm[115]_i_6_n_0
+    SLICE_X61Y48         LUT5 (Prop_lut5_I0_O)        0.124    35.708 r  u_aes/sm[115]_i_8/O
+                         net (fo=1, routed)           0.000    35.708    u_aes/sm[115]_i_8_n_0
+    SLICE_X61Y48         MUXF7 (Prop_muxf7_I1_O)      0.217    35.925 r  u_aes/sm_reg[115]_i_4/O
+                         net (fo=1, routed)           0.400    36.325    u_aes/sm_reg[115]_i_4_n_0
+    SLICE_X59Y48         LUT5 (Prop_lut5_I3_O)        0.299    36.624 r  u_aes/sm[115]_i_1/O
+                         net (fo=1, routed)           0.000    36.624    u_aes/sm[115]_i_1_n_0
+    SLICE_X59Y48         FDCE                                         r  u_aes/sm_reg[115]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock sys_clk rise edge)   38.000    38.000 r  
+                                                      0.000    38.000 r  clk (IN)
+                         net (fo=8376, unset)         0.924    38.924    u_aes/clk
+    SLICE_X59Y48         FDCE                                         r  u_aes/sm_reg[115]/C
+                         clock pessimism              0.000    38.924    
+                         clock uncertainty           -0.135    38.789    
+    SLICE_X59Y48         FDCE (Setup_fdce_C_D)        0.031    38.820    u_aes/sm_reg[115]
+  -------------------------------------------------------------------
+                         required time                         38.820    
+                         arrival time                         -36.624    
+  -------------------------------------------------------------------
+                         slack                                  2.196    
+
+Slack (MET) :             2.207ns  (required time - arrival time)
+  Source:                 u_aes/key_reg_reg[27]/C
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Destination:            u_aes/sm_reg[116]/D
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Path Group:             sys_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            38.000ns  (sys_clk rise@38.000ns - sys_clk rise@0.000ns)
+  Data Path Delay:        35.686ns  (logic 10.718ns (30.034%)  route 24.968ns (69.966%))
+  Logic Levels:           56  (LUT2=4 LUT3=2 LUT4=4 LUT5=3 LUT6=21 MUXF7=12 MUXF8=10)
+  Clock Path Skew:        -0.049ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    0.924ns = ( 38.924 - 38.000 ) 
+    Source Clock Delay      (SCD):    0.973ns
+    Clock Pessimism Removal (CPR):    0.000ns
+  Clock Uncertainty:      0.135ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.973     0.973    u_aes/clk
+    SLICE_X47Y66         FDCE                                         r  u_aes/key_reg_reg[27]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X47Y66         FDCE (Prop_fdce_C_Q)         0.456     1.429 r  u_aes/key_reg_reg[27]/Q
+                         net (fo=41, routed)          0.937     2.366    u_aes/key_reg_reg_n_0_[27]
+    SLICE_X47Y65         LUT6 (Prop_lut6_I3_O)        0.124     2.490 r  u_aes/g1_b2/O
+                         net (fo=1, routed)           0.000     2.490    u_aes/g1_b2_n_0
+    SLICE_X47Y65         MUXF7 (Prop_muxf7_I1_O)      0.245     2.735 r  u_aes/SBOX_inferred__51/g0_b0__3_i_17/O
+                         net (fo=1, routed)           0.000     2.735    u_aes/SBOX_inferred__51/g0_b0__3_i_17_n_0
+    SLICE_X47Y65         MUXF8 (Prop_muxf8_I0_O)      0.104     2.839 r  u_aes/SBOX_inferred__51/g0_b0__3_i_9/O
+                         net (fo=13, routed)          0.661     3.500    u_aes/sub_word_return[2]
+    SLICE_X43Y67         LUT5 (Prop_lut5_I2_O)        0.316     3.816 r  u_aes/g0_b0__3_i_3/O
+                         net (fo=32, routed)          1.319     5.135    u_aes/g0_b0__3_i_3_n_0
+    SLICE_X38Y71         LUT6 (Prop_lut6_I2_O)        0.124     5.259 r  u_aes/g3_b1__3/O
+                         net (fo=1, routed)           0.000     5.259    u_aes/g3_b1__3_n_0
+    SLICE_X38Y71         MUXF7 (Prop_muxf7_I1_O)      0.214     5.473 r  u_aes/SBOX_inferred__55/g0_b0__8_i_16/O
+                         net (fo=1, routed)           0.623     6.097    u_aes/SBOX_inferred__55/g0_b0__8_i_16_n_0
+    SLICE_X39Y71         LUT6 (Prop_lut6_I0_O)        0.297     6.394 r  u_aes/g0_b0__8_i_8/O
+                         net (fo=10, routed)          0.168     6.562    u_aes/g0_b0__8_i_8_n_0
+    SLICE_X39Y71         LUT4 (Prop_lut4_I2_O)        0.124     6.686 r  u_aes/g0_b0__8_i_2/O
+                         net (fo=34, routed)          1.141     7.827    u_aes/(null)[8].w246_out[1]
+    SLICE_X43Y72         LUT6 (Prop_lut6_I1_O)        0.124     7.951 r  u_aes/g2_b1__8/O
+                         net (fo=1, routed)           0.000     7.951    u_aes/g2_b1__8_n_0
+    SLICE_X43Y72         MUXF7 (Prop_muxf7_I0_O)      0.238     8.189 r  u_aes/SBOX_inferred__60/g0_b0__12_i_16/O
+                         net (fo=1, routed)           0.000     8.189    u_aes/SBOX_inferred__60/g0_b0__12_i_16_n_0
+    SLICE_X43Y72         MUXF8 (Prop_muxf8_I0_O)      0.104     8.293 r  u_aes/SBOX_inferred__60/g0_b0__12_i_8/O
+                         net (fo=13, routed)          0.330     8.623    u_aes/SBOX_inferred__60/g0_b0__12_i_8_n_0
+    SLICE_X44Y72         LUT3 (Prop_lut3_I1_O)        0.316     8.939 r  u_aes/g0_b0__12_i_2/O
+                         net (fo=34, routed)          1.144    10.083    u_aes/(null)[8].b237_out[9]
+    SLICE_X47Y72         LUT6 (Prop_lut6_I1_O)        0.124    10.207 r  u_aes/g2_b2__12/O
+                         net (fo=1, routed)           0.000    10.207    u_aes/g2_b2__12_n_0
+    SLICE_X47Y72         MUXF7 (Prop_muxf7_I1_O)      0.217    10.424 r  u_aes/SBOX_inferred__64/g0_b0__17_i_19/O
+                         net (fo=1, routed)           0.000    10.424    u_aes/SBOX_inferred__64/g0_b0__17_i_19_n_0
+    SLICE_X47Y72         MUXF8 (Prop_muxf8_I1_O)      0.094    10.518 r  u_aes/SBOX_inferred__64/g0_b0__17_i_9/O
+                         net (fo=8, routed)           0.541    11.059    u_aes/sub_word_return232_in[10]
+    SLICE_X50Y72         LUT3 (Prop_lut3_I1_O)        0.316    11.375 r  u_aes/g0_b0__17_i_3/O
+                         net (fo=32, routed)          0.899    12.275    u_aes/(null)[8].w225_out[10]
+    SLICE_X50Y70         LUT6 (Prop_lut6_I2_O)        0.124    12.399 r  u_aes/g3_b2__17/O
+                         net (fo=1, routed)           0.000    12.399    u_aes/g3_b2__17_n_0
+    SLICE_X50Y70         MUXF7 (Prop_muxf7_I1_O)      0.214    12.613 r  u_aes/SBOX_inferred__69/g0_b0__39_i_32/O
+                         net (fo=1, routed)           0.781    13.393    u_aes/SBOX_inferred__69/g0_b0__39_i_32_n_0
+    SLICE_X52Y70         LUT6 (Prop_lut6_I0_O)        0.297    13.690 r  u_aes/g0_b0__39_i_21/O
+                         net (fo=6, routed)           0.349    14.039    u_aes/g0_b0__39_i_21_n_0
+    SLICE_X54Y71         LUT5 (Prop_lut5_I0_O)        0.124    14.163 r  u_aes/g0_b0__39_i_9/O
+                         net (fo=5, routed)           0.413    14.576    u_aes/g0_b0__39_i_9_n_0
+    SLICE_X55Y70         LUT2 (Prop_lut2_I1_O)        0.124    14.700 r  u_aes/g3_b7__65_i_4/O
+                         net (fo=33, routed)          1.362    16.062    u_aes/(null)[8].b216_out[18]
+    SLICE_X57Y73         LUT6 (Prop_lut6_I3_O)        0.124    16.186 r  u_aes/g1_b5__65/O
+                         net (fo=1, routed)           0.000    16.186    u_aes/g1_b5__65_n_0
+    SLICE_X57Y73         MUXF7 (Prop_muxf7_I0_O)      0.212    16.398 r  u_aes/SBOX_inferred__73/g0_b0__23_i_31/O
+                         net (fo=1, routed)           0.000    16.398    u_aes/SBOX_inferred__73/g0_b0__23_i_31_n_0
+    SLICE_X57Y73         MUXF8 (Prop_muxf8_I1_O)      0.094    16.492 r  u_aes/SBOX_inferred__73/g0_b0__23_i_18/O
+                         net (fo=5, routed)           0.519    17.011    u_aes/sub_word_return211_in[21]
+    SLICE_X59Y73         LUT4 (Prop_lut4_I3_O)        0.316    17.327 r  u_aes/g0_b0__23_i_12/O
+                         net (fo=3, routed)           0.413    17.740    u_aes/g0_b0__23_i_12_n_0
+    SLICE_X59Y72         LUT2 (Prop_lut2_I1_O)        0.124    17.864 r  u_aes/g0_b0__23_i_6/O
+                         net (fo=33, routed)          1.001    18.865    u_aes/(null)[8].w204_out[21]
+    SLICE_X57Y65         LUT6 (Prop_lut6_I5_O)        0.124    18.989 r  u_aes/g1_b3__23/O
+                         net (fo=1, routed)           0.000    18.989    u_aes/g1_b3__23_n_0
+    SLICE_X57Y65         MUXF7 (Prop_muxf7_I1_O)      0.245    19.234 r  u_aes/SBOX_inferred__78/g0_b0__27_i_20/O
+                         net (fo=1, routed)           0.000    19.234    u_aes/SBOX_inferred__78/g0_b0__27_i_20_n_0
+    SLICE_X57Y65         MUXF8 (Prop_muxf8_I0_O)      0.104    19.338 r  u_aes/SBOX_inferred__78/g0_b0__27_i_10/O
+                         net (fo=6, routed)           0.656    19.993    u_aes/SBOX_inferred__78/g0_b0__27_i_10_n_0
+    SLICE_X56Y63         LUT2 (Prop_lut2_I0_O)        0.316    20.309 r  u_aes/g0_b0__27_i_4/O
+                         net (fo=32, routed)          1.235    21.545    u_aes/(null)[8].b195_out[27]
+    SLICE_X53Y62         LUT6 (Prop_lut6_I3_O)        0.124    21.669 r  u_aes/g1_b1__27/O
+                         net (fo=1, routed)           0.000    21.669    u_aes/g1_b1__27_n_0
+    SLICE_X53Y62         MUXF7 (Prop_muxf7_I1_O)      0.245    21.914 r  u_aes/SBOX_inferred__82/g0_b0__28_i_16/O
+                         net (fo=1, routed)           0.000    21.914    u_aes/SBOX_inferred__82/g0_b0__28_i_16_n_0
+    SLICE_X53Y62         MUXF8 (Prop_muxf8_I0_O)      0.104    22.018 r  u_aes/SBOX_inferred__82/g0_b0__28_i_8/O
+                         net (fo=7, routed)           0.474    22.491    u_aes/sub_word_return190_in[25]
+    SLICE_X51Y61         LUT2 (Prop_lut2_I1_O)        0.316    22.807 r  u_aes/g0_b0__28_i_2_replica/O
+                         net (fo=33, routed)          1.146    23.954    u_aes/(null)[8].w183_out[25]_repN
+    SLICE_X48Y59         LUT6 (Prop_lut6_I1_O)        0.124    24.078 r  u_aes/g1_b2__28/O
+                         net (fo=1, routed)           0.000    24.078    u_aes/g1_b2__28_n_0
+    SLICE_X48Y59         MUXF7 (Prop_muxf7_I1_O)      0.245    24.323 r  u_aes/SBOX_inferred__83/g0_b0__32_i_18/O
+                         net (fo=1, routed)           0.000    24.323    u_aes/SBOX_inferred__83/g0_b0__32_i_18_n_0
+    SLICE_X48Y59         MUXF8 (Prop_muxf8_I0_O)      0.104    24.427 r  u_aes/SBOX_inferred__83/g0_b0__32_i_9/O
+                         net (fo=5, routed)           0.454    24.881    u_aes/SBOX_inferred__83/g0_b0__32_i_9_n_0
+    SLICE_X44Y59         LUT6 (Prop_lut6_I5_O)        0.316    25.197 r  u_aes/g0_b0__32_i_3/O
+                         net (fo=32, routed)          1.091    26.288    u_aes/(null)[8].b174_out[2]
+    SLICE_X45Y58         LUT6 (Prop_lut6_I2_O)        0.124    26.412 r  u_aes/g1_b3__32/O
+                         net (fo=1, routed)           0.000    26.412    u_aes/g1_b3__32_n_0
+    SLICE_X45Y58         MUXF7 (Prop_muxf7_I1_O)      0.245    26.657 r  u_aes/SBOX_inferred__87/g0_b0__36_i_28/O
+                         net (fo=1, routed)           0.000    26.657    u_aes/SBOX_inferred__87/g0_b0__36_i_28_n_0
+    SLICE_X45Y58         MUXF8 (Prop_muxf8_I0_O)      0.104    26.761 r  u_aes/SBOX_inferred__87/g0_b0__36_i_21/O
+                         net (fo=3, routed)           0.471    27.232    u_aes/sub_word_return169_in[3]
+    SLICE_X48Y57         LUT5 (Prop_lut5_I0_O)        0.316    27.548 r  u_aes/g0_b0__36_i_11/O
+                         net (fo=4, routed)           0.329    27.877    u_aes/g0_b0__36_i_11_n_0
+    SLICE_X44Y57         LUT4 (Prop_lut4_I3_O)        0.124    28.001 r  u_aes/g0_b0__36_i_4/O
+                         net (fo=33, routed)          0.963    28.965    u_aes/(null)[8].w162_out[3]
+    SLICE_X45Y54         LUT6 (Prop_lut6_I3_O)        0.124    29.089 r  u_aes/g0_b0__36/O
+                         net (fo=1, routed)           0.000    29.089    u_aes/g0_b0__36_n_0
+    SLICE_X45Y54         MUXF7 (Prop_muxf7_I0_O)      0.212    29.301 r  u_aes/SBOX_inferred__92/g3_b7__60_i_17/O
+                         net (fo=1, routed)           0.000    29.301    u_aes/SBOX_inferred__92/g3_b7__60_i_17_n_0
+    SLICE_X45Y54         MUXF8 (Prop_muxf8_I1_O)      0.094    29.395 r  u_aes/SBOX_inferred__92/g3_b7__60_i_9/O
+                         net (fo=4, routed)           0.372    29.766    u_aes/SBOX_inferred__92/g3_b7__60_i_9_n_0
+    SLICE_X44Y54         LUT6 (Prop_lut6_I2_O)        0.316    30.082 r  u_aes/g3_b7__60_i_2/O
+                         net (fo=33, routed)          1.108    31.191    u_aes/(null)[8].b153_out[8]
+    SLICE_X46Y54         LUT6 (Prop_lut6_I1_O)        0.124    31.315 r  u_aes/g0_b2__60/O
+                         net (fo=1, routed)           0.000    31.315    u_aes/g0_b2__60_n_0
+    SLICE_X46Y54         MUXF7 (Prop_muxf7_I0_O)      0.241    31.556 r  u_aes/SBOX_inferred__96/g0_b0__41_i_23/O
+                         net (fo=2, routed)           0.000    31.556    u_aes/SBOX_inferred__96/g0_b0__41_i_23_n_0
+    SLICE_X46Y54         MUXF8 (Prop_muxf8_I0_O)      0.098    31.654 r  u_aes/SBOX_inferred__96/g0_b0__41_i_12/O
+                         net (fo=4, routed)           0.468    32.122    u_aes/sub_word_return148_in[10]
+    SLICE_X46Y53         LUT4 (Prop_lut4_I0_O)        0.319    32.441 r  u_aes/g0_b0__41_i_3/O
+                         net (fo=32, routed)          1.075    33.515    u_aes/g0_b0__41_i_3_n_0
+    SLICE_X46Y51         LUT6 (Prop_lut6_I2_O)        0.124    33.639 r  u_aes/g2_b4__41/O
+                         net (fo=1, routed)           1.094    34.734    u_aes/g2_b4__41_n_0
+    SLICE_X54Y51         LUT6 (Prop_lut6_I1_O)        0.124    34.858 r  u_aes/SBOX_inferred__101/sm[116]_i_16/O
+                         net (fo=7, routed)           0.656    35.514    u_aes/SBOX_inferred__101/sm[116]_i_16_n_0
+    SLICE_X56Y50         LUT6 (Prop_lut6_I3_O)        0.124    35.638 f  u_aes/sm[116]_i_12/O
+                         net (fo=1, routed)           0.321    35.959    u_aes/sm[116]_i_12_n_0
+    SLICE_X54Y49         LUT6 (Prop_lut6_I4_O)        0.124    36.083 r  u_aes/sm[116]_i_5/O
+                         net (fo=1, routed)           0.452    36.535    u_aes/sm[116]_i_5_n_0
+    SLICE_X54Y49         LUT6 (Prop_lut6_I5_O)        0.124    36.659 r  u_aes/sm[116]_i_1/O
+                         net (fo=1, routed)           0.000    36.659    u_aes/sm[116]_i_1_n_0
+    SLICE_X54Y49         FDCE                                         r  u_aes/sm_reg[116]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock sys_clk rise edge)   38.000    38.000 r  
+                                                      0.000    38.000 r  clk (IN)
+                         net (fo=8376, unset)         0.924    38.924    u_aes/clk
+    SLICE_X54Y49         FDCE                                         r  u_aes/sm_reg[116]/C
+                         clock pessimism              0.000    38.924    
+                         clock uncertainty           -0.135    38.789    
+    SLICE_X54Y49         FDCE (Setup_fdce_C_D)        0.077    38.866    u_aes/sm_reg[116]
+  -------------------------------------------------------------------
+                         required time                         38.866    
+                         arrival time                         -36.659    
+  -------------------------------------------------------------------
+                         slack                                  2.207    
+
+Slack (MET) :             2.212ns  (required time - arrival time)
+  Source:                 u_aes/key_reg_reg[27]/C
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Destination:            u_aes/sm_reg[23]/D
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Path Group:             sys_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            38.000ns  (sys_clk rise@38.000ns - sys_clk rise@0.000ns)
+  Data Path Delay:        35.635ns  (logic 11.400ns (31.991%)  route 24.235ns (68.009%))
+  Logic Levels:           57  (LUT2=4 LUT3=2 LUT4=4 LUT5=3 LUT6=20 MUXF7=14 MUXF8=10)
+  Clock Path Skew:        -0.049ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    0.924ns = ( 38.924 - 38.000 ) 
+    Source Clock Delay      (SCD):    0.973ns
+    Clock Pessimism Removal (CPR):    0.000ns
+  Clock Uncertainty:      0.135ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.973     0.973    u_aes/clk
+    SLICE_X47Y66         FDCE                                         r  u_aes/key_reg_reg[27]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X47Y66         FDCE (Prop_fdce_C_Q)         0.456     1.429 r  u_aes/key_reg_reg[27]/Q
+                         net (fo=41, routed)          0.937     2.366    u_aes/key_reg_reg_n_0_[27]
+    SLICE_X47Y65         LUT6 (Prop_lut6_I3_O)        0.124     2.490 r  u_aes/g1_b2/O
+                         net (fo=1, routed)           0.000     2.490    u_aes/g1_b2_n_0
+    SLICE_X47Y65         MUXF7 (Prop_muxf7_I1_O)      0.245     2.735 r  u_aes/SBOX_inferred__51/g0_b0__3_i_17/O
+                         net (fo=1, routed)           0.000     2.735    u_aes/SBOX_inferred__51/g0_b0__3_i_17_n_0
+    SLICE_X47Y65         MUXF8 (Prop_muxf8_I0_O)      0.104     2.839 r  u_aes/SBOX_inferred__51/g0_b0__3_i_9/O
+                         net (fo=13, routed)          0.661     3.500    u_aes/sub_word_return[2]
+    SLICE_X43Y67         LUT5 (Prop_lut5_I2_O)        0.316     3.816 r  u_aes/g0_b0__3_i_3/O
+                         net (fo=32, routed)          1.319     5.135    u_aes/g0_b0__3_i_3_n_0
+    SLICE_X38Y71         LUT6 (Prop_lut6_I2_O)        0.124     5.259 r  u_aes/g3_b1__3/O
+                         net (fo=1, routed)           0.000     5.259    u_aes/g3_b1__3_n_0
+    SLICE_X38Y71         MUXF7 (Prop_muxf7_I1_O)      0.214     5.473 r  u_aes/SBOX_inferred__55/g0_b0__8_i_16/O
+                         net (fo=1, routed)           0.623     6.097    u_aes/SBOX_inferred__55/g0_b0__8_i_16_n_0
+    SLICE_X39Y71         LUT6 (Prop_lut6_I0_O)        0.297     6.394 r  u_aes/g0_b0__8_i_8/O
+                         net (fo=10, routed)          0.168     6.562    u_aes/g0_b0__8_i_8_n_0
+    SLICE_X39Y71         LUT4 (Prop_lut4_I2_O)        0.124     6.686 r  u_aes/g0_b0__8_i_2/O
+                         net (fo=34, routed)          1.141     7.827    u_aes/(null)[8].w246_out[1]
+    SLICE_X43Y72         LUT6 (Prop_lut6_I1_O)        0.124     7.951 r  u_aes/g2_b1__8/O
+                         net (fo=1, routed)           0.000     7.951    u_aes/g2_b1__8_n_0
+    SLICE_X43Y72         MUXF7 (Prop_muxf7_I0_O)      0.238     8.189 r  u_aes/SBOX_inferred__60/g0_b0__12_i_16/O
+                         net (fo=1, routed)           0.000     8.189    u_aes/SBOX_inferred__60/g0_b0__12_i_16_n_0
+    SLICE_X43Y72         MUXF8 (Prop_muxf8_I0_O)      0.104     8.293 r  u_aes/SBOX_inferred__60/g0_b0__12_i_8/O
+                         net (fo=13, routed)          0.330     8.623    u_aes/SBOX_inferred__60/g0_b0__12_i_8_n_0
+    SLICE_X44Y72         LUT3 (Prop_lut3_I1_O)        0.316     8.939 r  u_aes/g0_b0__12_i_2/O
+                         net (fo=34, routed)          1.144    10.083    u_aes/(null)[8].b237_out[9]
+    SLICE_X47Y72         LUT6 (Prop_lut6_I1_O)        0.124    10.207 r  u_aes/g2_b2__12/O
+                         net (fo=1, routed)           0.000    10.207    u_aes/g2_b2__12_n_0
+    SLICE_X47Y72         MUXF7 (Prop_muxf7_I1_O)      0.217    10.424 r  u_aes/SBOX_inferred__64/g0_b0__17_i_19/O
+                         net (fo=1, routed)           0.000    10.424    u_aes/SBOX_inferred__64/g0_b0__17_i_19_n_0
+    SLICE_X47Y72         MUXF8 (Prop_muxf8_I1_O)      0.094    10.518 r  u_aes/SBOX_inferred__64/g0_b0__17_i_9/O
+                         net (fo=8, routed)           0.541    11.059    u_aes/sub_word_return232_in[10]
+    SLICE_X50Y72         LUT3 (Prop_lut3_I1_O)        0.316    11.375 r  u_aes/g0_b0__17_i_3/O
+                         net (fo=32, routed)          0.899    12.275    u_aes/(null)[8].w225_out[10]
+    SLICE_X50Y70         LUT6 (Prop_lut6_I2_O)        0.124    12.399 r  u_aes/g3_b2__17/O
+                         net (fo=1, routed)           0.000    12.399    u_aes/g3_b2__17_n_0
+    SLICE_X50Y70         MUXF7 (Prop_muxf7_I1_O)      0.214    12.613 r  u_aes/SBOX_inferred__69/g0_b0__39_i_32/O
+                         net (fo=1, routed)           0.781    13.393    u_aes/SBOX_inferred__69/g0_b0__39_i_32_n_0
+    SLICE_X52Y70         LUT6 (Prop_lut6_I0_O)        0.297    13.690 r  u_aes/g0_b0__39_i_21/O
+                         net (fo=6, routed)           0.349    14.039    u_aes/g0_b0__39_i_21_n_0
+    SLICE_X54Y71         LUT5 (Prop_lut5_I0_O)        0.124    14.163 r  u_aes/g0_b0__39_i_9/O
+                         net (fo=5, routed)           0.413    14.576    u_aes/g0_b0__39_i_9_n_0
+    SLICE_X55Y70         LUT2 (Prop_lut2_I1_O)        0.124    14.700 r  u_aes/g3_b7__65_i_4/O
+                         net (fo=33, routed)          1.362    16.062    u_aes/(null)[8].b216_out[18]
+    SLICE_X57Y73         LUT6 (Prop_lut6_I3_O)        0.124    16.186 r  u_aes/g1_b5__65/O
+                         net (fo=1, routed)           0.000    16.186    u_aes/g1_b5__65_n_0
+    SLICE_X57Y73         MUXF7 (Prop_muxf7_I0_O)      0.212    16.398 r  u_aes/SBOX_inferred__73/g0_b0__23_i_31/O
+                         net (fo=1, routed)           0.000    16.398    u_aes/SBOX_inferred__73/g0_b0__23_i_31_n_0
+    SLICE_X57Y73         MUXF8 (Prop_muxf8_I1_O)      0.094    16.492 r  u_aes/SBOX_inferred__73/g0_b0__23_i_18/O
+                         net (fo=5, routed)           0.519    17.011    u_aes/sub_word_return211_in[21]
+    SLICE_X59Y73         LUT4 (Prop_lut4_I3_O)        0.316    17.327 r  u_aes/g0_b0__23_i_12/O
+                         net (fo=3, routed)           0.413    17.740    u_aes/g0_b0__23_i_12_n_0
+    SLICE_X59Y72         LUT2 (Prop_lut2_I1_O)        0.124    17.864 r  u_aes/g0_b0__23_i_6/O
+                         net (fo=33, routed)          1.001    18.865    u_aes/(null)[8].w204_out[21]
+    SLICE_X57Y65         LUT6 (Prop_lut6_I5_O)        0.124    18.989 r  u_aes/g1_b3__23/O
+                         net (fo=1, routed)           0.000    18.989    u_aes/g1_b3__23_n_0
+    SLICE_X57Y65         MUXF7 (Prop_muxf7_I1_O)      0.245    19.234 r  u_aes/SBOX_inferred__78/g0_b0__27_i_20/O
+                         net (fo=1, routed)           0.000    19.234    u_aes/SBOX_inferred__78/g0_b0__27_i_20_n_0
+    SLICE_X57Y65         MUXF8 (Prop_muxf8_I0_O)      0.104    19.338 r  u_aes/SBOX_inferred__78/g0_b0__27_i_10/O
+                         net (fo=6, routed)           0.656    19.993    u_aes/SBOX_inferred__78/g0_b0__27_i_10_n_0
+    SLICE_X56Y63         LUT2 (Prop_lut2_I0_O)        0.316    20.309 r  u_aes/g0_b0__27_i_4/O
+                         net (fo=32, routed)          1.235    21.545    u_aes/(null)[8].b195_out[27]
+    SLICE_X53Y62         LUT6 (Prop_lut6_I3_O)        0.124    21.669 r  u_aes/g1_b1__27/O
+                         net (fo=1, routed)           0.000    21.669    u_aes/g1_b1__27_n_0
+    SLICE_X53Y62         MUXF7 (Prop_muxf7_I1_O)      0.245    21.914 r  u_aes/SBOX_inferred__82/g0_b0__28_i_16/O
+                         net (fo=1, routed)           0.000    21.914    u_aes/SBOX_inferred__82/g0_b0__28_i_16_n_0
+    SLICE_X53Y62         MUXF8 (Prop_muxf8_I0_O)      0.104    22.018 r  u_aes/SBOX_inferred__82/g0_b0__28_i_8/O
+                         net (fo=7, routed)           0.474    22.491    u_aes/sub_word_return190_in[25]
+    SLICE_X51Y61         LUT2 (Prop_lut2_I1_O)        0.316    22.807 r  u_aes/g0_b0__28_i_2_replica/O
+                         net (fo=33, routed)          1.146    23.954    u_aes/(null)[8].w183_out[25]_repN
+    SLICE_X48Y59         LUT6 (Prop_lut6_I1_O)        0.124    24.078 r  u_aes/g1_b2__28/O
+                         net (fo=1, routed)           0.000    24.078    u_aes/g1_b2__28_n_0
+    SLICE_X48Y59         MUXF7 (Prop_muxf7_I1_O)      0.245    24.323 r  u_aes/SBOX_inferred__83/g0_b0__32_i_18/O
+                         net (fo=1, routed)           0.000    24.323    u_aes/SBOX_inferred__83/g0_b0__32_i_18_n_0
+    SLICE_X48Y59         MUXF8 (Prop_muxf8_I0_O)      0.104    24.427 r  u_aes/SBOX_inferred__83/g0_b0__32_i_9/O
+                         net (fo=5, routed)           0.454    24.881    u_aes/SBOX_inferred__83/g0_b0__32_i_9_n_0
+    SLICE_X44Y59         LUT6 (Prop_lut6_I5_O)        0.316    25.197 r  u_aes/g0_b0__32_i_3/O
+                         net (fo=32, routed)          1.091    26.288    u_aes/(null)[8].b174_out[2]
+    SLICE_X45Y58         LUT6 (Prop_lut6_I2_O)        0.124    26.412 r  u_aes/g1_b3__32/O
+                         net (fo=1, routed)           0.000    26.412    u_aes/g1_b3__32_n_0
+    SLICE_X45Y58         MUXF7 (Prop_muxf7_I1_O)      0.245    26.657 r  u_aes/SBOX_inferred__87/g0_b0__36_i_28/O
+                         net (fo=1, routed)           0.000    26.657    u_aes/SBOX_inferred__87/g0_b0__36_i_28_n_0
+    SLICE_X45Y58         MUXF8 (Prop_muxf8_I0_O)      0.104    26.761 r  u_aes/SBOX_inferred__87/g0_b0__36_i_21/O
+                         net (fo=3, routed)           0.471    27.232    u_aes/sub_word_return169_in[3]
+    SLICE_X48Y57         LUT5 (Prop_lut5_I0_O)        0.316    27.548 r  u_aes/g0_b0__36_i_11/O
+                         net (fo=4, routed)           0.329    27.877    u_aes/g0_b0__36_i_11_n_0
+    SLICE_X44Y57         LUT4 (Prop_lut4_I3_O)        0.124    28.001 r  u_aes/g0_b0__36_i_4/O
+                         net (fo=33, routed)          0.963    28.965    u_aes/(null)[8].w162_out[3]
+    SLICE_X45Y54         LUT6 (Prop_lut6_I3_O)        0.124    29.089 r  u_aes/g0_b0__36/O
+                         net (fo=1, routed)           0.000    29.089    u_aes/g0_b0__36_n_0
+    SLICE_X45Y54         MUXF7 (Prop_muxf7_I0_O)      0.212    29.301 r  u_aes/SBOX_inferred__92/g3_b7__60_i_17/O
+                         net (fo=1, routed)           0.000    29.301    u_aes/SBOX_inferred__92/g3_b7__60_i_17_n_0
+    SLICE_X45Y54         MUXF8 (Prop_muxf8_I1_O)      0.094    29.395 r  u_aes/SBOX_inferred__92/g3_b7__60_i_9/O
+                         net (fo=4, routed)           0.372    29.766    u_aes/SBOX_inferred__92/g3_b7__60_i_9_n_0
+    SLICE_X44Y54         LUT6 (Prop_lut6_I2_O)        0.316    30.082 r  u_aes/g3_b7__60_i_2/O
+                         net (fo=33, routed)          1.108    31.191    u_aes/(null)[8].b153_out[8]
+    SLICE_X46Y54         LUT6 (Prop_lut6_I1_O)        0.124    31.315 r  u_aes/g0_b2__60/O
+                         net (fo=1, routed)           0.000    31.315    u_aes/g0_b2__60_n_0
+    SLICE_X46Y54         MUXF7 (Prop_muxf7_I0_O)      0.241    31.556 r  u_aes/SBOX_inferred__96/g0_b0__41_i_23/O
+                         net (fo=2, routed)           0.000    31.556    u_aes/SBOX_inferred__96/g0_b0__41_i_23_n_0
+    SLICE_X46Y54         MUXF8 (Prop_muxf8_I0_O)      0.098    31.654 r  u_aes/SBOX_inferred__96/g0_b0__41_i_12/O
+                         net (fo=4, routed)           0.468    32.122    u_aes/sub_word_return148_in[10]
+    SLICE_X46Y53         LUT4 (Prop_lut4_I0_O)        0.319    32.441 r  u_aes/g0_b0__41_i_3/O
+                         net (fo=32, routed)          1.199    33.640    u_aes/g0_b0__41_i_3_n_0
+    SLICE_X51Y51         LUT6 (Prop_lut6_I2_O)        0.124    33.764 r  u_aes/g1_b7__41/O
+                         net (fo=2, routed)           0.000    33.764    u_aes/g1_b7__41_n_0
+    SLICE_X51Y51         MUXF7 (Prop_muxf7_I1_O)      0.245    34.009 r  u_aes/SBOX_inferred__101/sm_reg[119]_i_9/O
+                         net (fo=2, routed)           0.622    34.630    u_aes/SBOX_inferred__101/sm_reg[119]_i_9_n_0
+    SLICE_X56Y52         LUT6 (Prop_lut6_I4_O)        0.298    34.928 r  u_aes/sm[55]_i_12/O
+                         net (fo=4, routed)           0.752    35.680    u_aes/sm[55]_i_12_n_0
+    SLICE_X58Y54         LUT6 (Prop_lut6_I4_O)        0.124    35.804 r  u_aes/sm[23]_i_9/O
+                         net (fo=1, routed)           0.000    35.804    u_aes/sm[23]_i_9_n_0
+    SLICE_X58Y54         MUXF7 (Prop_muxf7_I1_O)      0.214    36.018 r  u_aes/sm_reg[23]_i_4/O
+                         net (fo=1, routed)           0.293    36.311    u_aes/sm_reg[23]_i_4_n_0
+    SLICE_X59Y55         LUT6 (Prop_lut6_I3_O)        0.297    36.608 r  u_aes/sm[23]_i_1/O
+                         net (fo=1, routed)           0.000    36.608    u_aes/sm[23]_i_1_n_0
+    SLICE_X59Y55         FDCE                                         r  u_aes/sm_reg[23]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock sys_clk rise edge)   38.000    38.000 r  
+                                                      0.000    38.000 r  clk (IN)
+                         net (fo=8376, unset)         0.924    38.924    u_aes/clk
+    SLICE_X59Y55         FDCE                                         r  u_aes/sm_reg[23]/C
+                         clock pessimism              0.000    38.924    
+                         clock uncertainty           -0.135    38.789    
+    SLICE_X59Y55         FDCE (Setup_fdce_C_D)        0.031    38.820    u_aes/sm_reg[23]
+  -------------------------------------------------------------------
+                         required time                         38.820    
+                         arrival time                         -36.608    
+  -------------------------------------------------------------------
+                         slack                                  2.212    
+
+Slack (MET) :             2.218ns  (required time - arrival time)
+  Source:                 u_aes/key_reg_reg[27]/C
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Destination:            u_aes/sm_reg[17]/D
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Path Group:             sys_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            38.000ns  (sys_clk rise@38.000ns - sys_clk rise@0.000ns)
+  Data Path Delay:        35.629ns  (logic 11.101ns (31.157%)  route 24.528ns (68.843%))
+  Logic Levels:           55  (LUT2=4 LUT3=2 LUT4=3 LUT5=2 LUT6=21 MUXF7=14 MUXF8=9)
+  Clock Path Skew:        -0.049ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    0.924ns = ( 38.924 - 38.000 ) 
+    Source Clock Delay      (SCD):    0.973ns
+    Clock Pessimism Removal (CPR):    0.000ns
+  Clock Uncertainty:      0.135ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.973     0.973    u_aes/clk
+    SLICE_X47Y66         FDCE                                         r  u_aes/key_reg_reg[27]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X47Y66         FDCE (Prop_fdce_C_Q)         0.456     1.429 r  u_aes/key_reg_reg[27]/Q
+                         net (fo=41, routed)          0.937     2.366    u_aes/key_reg_reg_n_0_[27]
+    SLICE_X47Y65         LUT6 (Prop_lut6_I3_O)        0.124     2.490 r  u_aes/g1_b2/O
+                         net (fo=1, routed)           0.000     2.490    u_aes/g1_b2_n_0
+    SLICE_X47Y65         MUXF7 (Prop_muxf7_I1_O)      0.245     2.735 r  u_aes/SBOX_inferred__51/g0_b0__3_i_17/O
+                         net (fo=1, routed)           0.000     2.735    u_aes/SBOX_inferred__51/g0_b0__3_i_17_n_0
+    SLICE_X47Y65         MUXF8 (Prop_muxf8_I0_O)      0.104     2.839 r  u_aes/SBOX_inferred__51/g0_b0__3_i_9/O
+                         net (fo=13, routed)          0.661     3.500    u_aes/sub_word_return[2]
+    SLICE_X43Y67         LUT5 (Prop_lut5_I2_O)        0.316     3.816 r  u_aes/g0_b0__3_i_3/O
+                         net (fo=32, routed)          1.319     5.135    u_aes/g0_b0__3_i_3_n_0
+    SLICE_X38Y71         LUT6 (Prop_lut6_I2_O)        0.124     5.259 r  u_aes/g3_b1__3/O
+                         net (fo=1, routed)           0.000     5.259    u_aes/g3_b1__3_n_0
+    SLICE_X38Y71         MUXF7 (Prop_muxf7_I1_O)      0.214     5.473 r  u_aes/SBOX_inferred__55/g0_b0__8_i_16/O
+                         net (fo=1, routed)           0.623     6.097    u_aes/SBOX_inferred__55/g0_b0__8_i_16_n_0
+    SLICE_X39Y71         LUT6 (Prop_lut6_I0_O)        0.297     6.394 r  u_aes/g0_b0__8_i_8/O
+                         net (fo=10, routed)          0.168     6.562    u_aes/g0_b0__8_i_8_n_0
+    SLICE_X39Y71         LUT4 (Prop_lut4_I2_O)        0.124     6.686 r  u_aes/g0_b0__8_i_2/O
+                         net (fo=34, routed)          1.141     7.827    u_aes/(null)[8].w246_out[1]
+    SLICE_X43Y72         LUT6 (Prop_lut6_I1_O)        0.124     7.951 r  u_aes/g2_b1__8/O
+                         net (fo=1, routed)           0.000     7.951    u_aes/g2_b1__8_n_0
+    SLICE_X43Y72         MUXF7 (Prop_muxf7_I0_O)      0.238     8.189 r  u_aes/SBOX_inferred__60/g0_b0__12_i_16/O
+                         net (fo=1, routed)           0.000     8.189    u_aes/SBOX_inferred__60/g0_b0__12_i_16_n_0
+    SLICE_X43Y72         MUXF8 (Prop_muxf8_I0_O)      0.104     8.293 r  u_aes/SBOX_inferred__60/g0_b0__12_i_8/O
+                         net (fo=13, routed)          0.330     8.623    u_aes/SBOX_inferred__60/g0_b0__12_i_8_n_0
+    SLICE_X44Y72         LUT3 (Prop_lut3_I1_O)        0.316     8.939 r  u_aes/g0_b0__12_i_2/O
+                         net (fo=34, routed)          1.144    10.083    u_aes/(null)[8].b237_out[9]
+    SLICE_X47Y72         LUT6 (Prop_lut6_I1_O)        0.124    10.207 r  u_aes/g2_b2__12/O
+                         net (fo=1, routed)           0.000    10.207    u_aes/g2_b2__12_n_0
+    SLICE_X47Y72         MUXF7 (Prop_muxf7_I1_O)      0.217    10.424 r  u_aes/SBOX_inferred__64/g0_b0__17_i_19/O
+                         net (fo=1, routed)           0.000    10.424    u_aes/SBOX_inferred__64/g0_b0__17_i_19_n_0
+    SLICE_X47Y72         MUXF8 (Prop_muxf8_I1_O)      0.094    10.518 r  u_aes/SBOX_inferred__64/g0_b0__17_i_9/O
+                         net (fo=8, routed)           0.541    11.059    u_aes/sub_word_return232_in[10]
+    SLICE_X50Y72         LUT3 (Prop_lut3_I1_O)        0.316    11.375 r  u_aes/g0_b0__17_i_3/O
+                         net (fo=32, routed)          0.899    12.275    u_aes/(null)[8].w225_out[10]
+    SLICE_X50Y70         LUT6 (Prop_lut6_I2_O)        0.124    12.399 r  u_aes/g3_b2__17/O
+                         net (fo=1, routed)           0.000    12.399    u_aes/g3_b2__17_n_0
+    SLICE_X50Y70         MUXF7 (Prop_muxf7_I1_O)      0.214    12.613 r  u_aes/SBOX_inferred__69/g0_b0__39_i_32/O
+                         net (fo=1, routed)           0.781    13.393    u_aes/SBOX_inferred__69/g0_b0__39_i_32_n_0
+    SLICE_X52Y70         LUT6 (Prop_lut6_I0_O)        0.297    13.690 r  u_aes/g0_b0__39_i_21/O
+                         net (fo=6, routed)           0.349    14.039    u_aes/g0_b0__39_i_21_n_0
+    SLICE_X54Y71         LUT5 (Prop_lut5_I0_O)        0.124    14.163 r  u_aes/g0_b0__39_i_9/O
+                         net (fo=5, routed)           0.413    14.576    u_aes/g0_b0__39_i_9_n_0
+    SLICE_X55Y70         LUT2 (Prop_lut2_I1_O)        0.124    14.700 r  u_aes/g3_b7__65_i_4/O
+                         net (fo=33, routed)          1.362    16.062    u_aes/(null)[8].b216_out[18]
+    SLICE_X57Y73         LUT6 (Prop_lut6_I3_O)        0.124    16.186 r  u_aes/g1_b5__65/O
+                         net (fo=1, routed)           0.000    16.186    u_aes/g1_b5__65_n_0
+    SLICE_X57Y73         MUXF7 (Prop_muxf7_I0_O)      0.212    16.398 r  u_aes/SBOX_inferred__73/g0_b0__23_i_31/O
+                         net (fo=1, routed)           0.000    16.398    u_aes/SBOX_inferred__73/g0_b0__23_i_31_n_0
+    SLICE_X57Y73         MUXF8 (Prop_muxf8_I1_O)      0.094    16.492 r  u_aes/SBOX_inferred__73/g0_b0__23_i_18/O
+                         net (fo=5, routed)           0.519    17.011    u_aes/sub_word_return211_in[21]
+    SLICE_X59Y73         LUT4 (Prop_lut4_I3_O)        0.316    17.327 r  u_aes/g0_b0__23_i_12/O
+                         net (fo=3, routed)           0.413    17.740    u_aes/g0_b0__23_i_12_n_0
+    SLICE_X59Y72         LUT2 (Prop_lut2_I1_O)        0.124    17.864 r  u_aes/g0_b0__23_i_6/O
+                         net (fo=33, routed)          1.001    18.865    u_aes/(null)[8].w204_out[21]
+    SLICE_X57Y65         LUT6 (Prop_lut6_I5_O)        0.124    18.989 r  u_aes/g1_b3__23/O
+                         net (fo=1, routed)           0.000    18.989    u_aes/g1_b3__23_n_0
+    SLICE_X57Y65         MUXF7 (Prop_muxf7_I1_O)      0.245    19.234 r  u_aes/SBOX_inferred__78/g0_b0__27_i_20/O
+                         net (fo=1, routed)           0.000    19.234    u_aes/SBOX_inferred__78/g0_b0__27_i_20_n_0
+    SLICE_X57Y65         MUXF8 (Prop_muxf8_I0_O)      0.104    19.338 r  u_aes/SBOX_inferred__78/g0_b0__27_i_10/O
+                         net (fo=6, routed)           0.656    19.993    u_aes/SBOX_inferred__78/g0_b0__27_i_10_n_0
+    SLICE_X56Y63         LUT2 (Prop_lut2_I0_O)        0.316    20.309 r  u_aes/g0_b0__27_i_4/O
+                         net (fo=32, routed)          1.235    21.545    u_aes/(null)[8].b195_out[27]
+    SLICE_X53Y62         LUT6 (Prop_lut6_I3_O)        0.124    21.669 r  u_aes/g1_b1__27/O
+                         net (fo=1, routed)           0.000    21.669    u_aes/g1_b1__27_n_0
+    SLICE_X53Y62         MUXF7 (Prop_muxf7_I1_O)      0.245    21.914 r  u_aes/SBOX_inferred__82/g0_b0__28_i_16/O
+                         net (fo=1, routed)           0.000    21.914    u_aes/SBOX_inferred__82/g0_b0__28_i_16_n_0
+    SLICE_X53Y62         MUXF8 (Prop_muxf8_I0_O)      0.104    22.018 r  u_aes/SBOX_inferred__82/g0_b0__28_i_8/O
+                         net (fo=7, routed)           0.474    22.491    u_aes/sub_word_return190_in[25]
+    SLICE_X51Y61         LUT2 (Prop_lut2_I1_O)        0.316    22.807 r  u_aes/g0_b0__28_i_2_replica/O
+                         net (fo=33, routed)          1.146    23.954    u_aes/(null)[8].w183_out[25]_repN
+    SLICE_X48Y59         LUT6 (Prop_lut6_I1_O)        0.124    24.078 r  u_aes/g1_b2__28/O
+                         net (fo=1, routed)           0.000    24.078    u_aes/g1_b2__28_n_0
+    SLICE_X48Y59         MUXF7 (Prop_muxf7_I1_O)      0.245    24.323 r  u_aes/SBOX_inferred__83/g0_b0__32_i_18/O
+                         net (fo=1, routed)           0.000    24.323    u_aes/SBOX_inferred__83/g0_b0__32_i_18_n_0
+    SLICE_X48Y59         MUXF8 (Prop_muxf8_I0_O)      0.104    24.427 r  u_aes/SBOX_inferred__83/g0_b0__32_i_9/O
+                         net (fo=5, routed)           0.454    24.881    u_aes/SBOX_inferred__83/g0_b0__32_i_9_n_0
+    SLICE_X44Y59         LUT6 (Prop_lut6_I5_O)        0.316    25.197 r  u_aes/g0_b0__32_i_3/O
+                         net (fo=32, routed)          1.043    26.240    u_aes/(null)[8].b174_out[2]
+    SLICE_X46Y58         LUT6 (Prop_lut6_I2_O)        0.124    26.364 r  u_aes/g3_b0__32/O
+                         net (fo=1, routed)           0.000    26.364    u_aes/g3_b0__32_n_0
+    SLICE_X46Y58         MUXF7 (Prop_muxf7_I1_O)      0.214    26.578 r  u_aes/SBOX_inferred__87/g0_b0__36_i_16/O
+                         net (fo=1, routed)           0.000    26.578    u_aes/SBOX_inferred__87/g0_b0__36_i_16_n_0
+    SLICE_X46Y58         MUXF8 (Prop_muxf8_I1_O)      0.088    26.666 r  u_aes/SBOX_inferred__87/g0_b0__36_i_7/O
+                         net (fo=5, routed)           0.520    27.186    u_aes/sub_word_return169_in[0]
+    SLICE_X47Y58         LUT6 (Prop_lut6_I5_O)        0.319    27.505 r  u_aes/g0_b0__36_i_1/O
+                         net (fo=32, routed)          1.069    28.574    u_aes/(null)[8].w162_out[0]
+    SLICE_X43Y56         LUT6 (Prop_lut6_I0_O)        0.124    28.698 r  u_aes/g3_b1__36/O
+                         net (fo=1, routed)           0.000    28.698    u_aes/g3_b1__36_n_0
+    SLICE_X43Y56         MUXF7 (Prop_muxf7_I1_O)      0.217    28.915 r  u_aes/SBOX_inferred__92/g3_b7__60_i_18/O
+                         net (fo=2, routed)           1.091    30.006    u_aes/SBOX_inferred__92/g3_b7__60_i_18_n_0
+    SLICE_X44Y54         LUT6 (Prop_lut6_I3_O)        0.299    30.305 r  u_aes/g3_b7__60_i_3_comp/O
+                         net (fo=33, routed)          1.118    31.423    u_aes/(null)[8].b153_out[9]
+    SLICE_X44Y52         LUT6 (Prop_lut6_I2_O)        0.124    31.547 r  u_aes/g1_b3__60/O
+                         net (fo=1, routed)           0.000    31.547    u_aes/g1_b3__60_n_0
+    SLICE_X44Y52         MUXF7 (Prop_muxf7_I1_O)      0.245    31.792 r  u_aes/SBOX_inferred__96/g0_b0__41_i_25/O
+                         net (fo=1, routed)           0.000    31.792    u_aes/SBOX_inferred__96/g0_b0__41_i_25_n_0
+    SLICE_X44Y52         MUXF8 (Prop_muxf8_I0_O)      0.104    31.896 r  u_aes/SBOX_inferred__96/g0_b0__41_i_13/O
+                         net (fo=4, routed)           0.322    32.218    u_aes/sub_word_return148_in[11]
+    SLICE_X45Y52         LUT4 (Prop_lut4_I0_O)        0.316    32.534 r  u_aes/g0_b0__41_i_4/O
+                         net (fo=33, routed)          1.222    33.756    u_aes/g0_b0__41_i_4_n_0
+    SLICE_X50Y50         LUT6 (Prop_lut6_I3_O)        0.124    33.880 r  u_aes/g2_b1__41/O
+                         net (fo=1, routed)           0.000    33.880    u_aes/g2_b1__41_n_0
+    SLICE_X50Y50         MUXF7 (Prop_muxf7_I0_O)      0.209    34.089 r  u_aes/SBOX_inferred__101/sm_reg[113]_i_21/O
+                         net (fo=1, routed)           0.454    34.543    u_aes/SBOX_inferred__101/sm_reg[113]_i_21_n_0
+    SLICE_X51Y50         LUT6 (Prop_lut6_I4_O)        0.297    34.840 r  u_aes/sm[113]_i_15/O
+                         net (fo=8, routed)           0.681    35.521    u_aes/sm[113]_i_15_n_0
+    SLICE_X52Y48         LUT6 (Prop_lut6_I2_O)        0.124    35.645 r  u_aes/sm[17]_i_9/O
+                         net (fo=1, routed)           0.000    35.645    u_aes/sm[17]_i_9_n_0
+    SLICE_X52Y48         MUXF7 (Prop_muxf7_I1_O)      0.217    35.862 r  u_aes/sm_reg[17]_i_4/O
+                         net (fo=1, routed)           0.441    36.303    u_aes/sm_reg[17]_i_4_n_0
+    SLICE_X52Y48         LUT6 (Prop_lut6_I3_O)        0.299    36.602 r  u_aes/sm[17]_i_1/O
+                         net (fo=1, routed)           0.000    36.602    u_aes/sm[17]_i_1_n_0
+    SLICE_X52Y48         FDCE                                         r  u_aes/sm_reg[17]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock sys_clk rise edge)   38.000    38.000 r  
+                                                      0.000    38.000 r  clk (IN)
+                         net (fo=8376, unset)         0.924    38.924    u_aes/clk
+    SLICE_X52Y48         FDCE                                         r  u_aes/sm_reg[17]/C
+                         clock pessimism              0.000    38.924    
+                         clock uncertainty           -0.135    38.789    
+    SLICE_X52Y48         FDCE (Setup_fdce_C_D)        0.031    38.820    u_aes/sm_reg[17]
+  -------------------------------------------------------------------
+                         required time                         38.820    
+                         arrival time                         -36.602    
+  -------------------------------------------------------------------
+                         slack                                  2.218    
+
+Slack (MET) :             2.223ns  (required time - arrival time)
+  Source:                 u_aes/key_reg_reg[8]/C
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Destination:            u_aes/sm_reg[35]/D
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Path Group:             sys_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            38.000ns  (sys_clk rise@38.000ns - sys_clk rise@0.000ns)
+  Data Path Delay:        35.624ns  (logic 10.164ns (28.531%)  route 25.460ns (71.469%))
+  Logic Levels:           52  (LUT2=3 LUT3=5 LUT5=2 LUT6=19 MUXF7=12 MUXF8=11)
+  Clock Path Skew:        -0.049ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    0.924ns = ( 38.924 - 38.000 ) 
+    Source Clock Delay      (SCD):    0.973ns
+    Clock Pessimism Removal (CPR):    0.000ns
+  Clock Uncertainty:      0.135ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.973     0.973    u_aes/clk
+    SLICE_X63Y74         FDCE                                         r  u_aes/key_reg_reg[8]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X63Y74         FDCE (Prop_fdce_C_Q)         0.456     1.429 r  u_aes/key_reg_reg[8]/Q
+                         net (fo=33, routed)          1.546     2.975    u_aes/(null)[8].b1_in[0]
+    SLICE_X64Y77         LUT6 (Prop_lut6_I0_O)        0.124     3.099 r  u_aes/g3_b2__1/O
+                         net (fo=2, routed)           0.000     3.099    u_aes/g3_b2__1_n_0
+    SLICE_X64Y77         MUXF7 (Prop_muxf7_I1_O)      0.217     3.316 r  u_aes/SBOX_inferred__53/g0_b0__5_i_18/O
+                         net (fo=3, routed)           0.000     3.316    u_aes/SBOX_inferred__53/g0_b0__5_i_18_n_0
+    SLICE_X64Y77         MUXF8 (Prop_muxf8_I1_O)      0.094     3.410 r  u_aes/SBOX_inferred__53/g0_b0__5_i_9/O
+                         net (fo=4, routed)           0.453     3.863    u_aes/sub_word_return[18]
+    SLICE_X64Y76         LUT5 (Prop_lut5_I2_O)        0.316     4.179 r  u_aes/g0_b0__5_i_3/O
+                         net (fo=33, routed)          1.230     5.409    u_aes/g0_b0__5_i_3_n_0
+    SLICE_X64Y74         LUT6 (Prop_lut6_I2_O)        0.124     5.533 r  u_aes/g3_b0__5/O
+                         net (fo=2, routed)           0.000     5.533    u_aes/g3_b0__5_n_0
+    SLICE_X64Y74         MUXF7 (Prop_muxf7_I1_O)      0.217     5.750 r  u_aes/SBOX_inferred__57/g0_b0__10_i_15/O
+                         net (fo=4, routed)           0.000     5.750    u_aes/SBOX_inferred__57/g0_b0__10_i_15_n_0
+    SLICE_X64Y74         MUXF8 (Prop_muxf8_I1_O)      0.094     5.844 r  u_aes/SBOX_inferred__57/g0_b0__10_i_7/O
+                         net (fo=3, routed)           0.461     6.304    u_aes/sub_word_return253_in[16]
+    SLICE_X64Y73         LUT5 (Prop_lut5_I3_O)        0.316     6.620 r  u_aes/g0_b0__10_i_1/O
+                         net (fo=34, routed)          1.300     7.920    u_aes/g0_b0__10_i_1_n_0
+    SLICE_X66Y71         LUT6 (Prop_lut6_I0_O)        0.124     8.044 r  u_aes/g0_b5__10/O
+                         net (fo=1, routed)           0.000     8.044    u_aes/g0_b5__10_n_0
+    SLICE_X66Y71         MUXF7 (Prop_muxf7_I0_O)      0.241     8.285 r  u_aes/SBOX_inferred__62/g0_b0__14_i_24/O
+                         net (fo=1, routed)           0.000     8.285    u_aes/SBOX_inferred__62/g0_b0__14_i_24_n_0
+    SLICE_X66Y71         MUXF8 (Prop_muxf8_I0_O)      0.098     8.383 r  u_aes/SBOX_inferred__62/g0_b0__14_i_12/O
+                         net (fo=12, routed)          0.444     8.827    u_aes/SBOX_inferred__62/g0_b0__14_i_12_n_0
+    SLICE_X67Y69         LUT3 (Prop_lut3_I1_O)        0.319     9.146 r  u_aes/g0_b0__14_i_6/O
+                         net (fo=32, routed)          1.117    10.263    u_aes/(null)[8].b237_out[29]
+    SLICE_X63Y69         LUT6 (Prop_lut6_I5_O)        0.124    10.387 r  u_aes/g1_b1__14/O
+                         net (fo=1, routed)           0.000    10.387    u_aes/g1_b1__14_n_0
+    SLICE_X63Y69         MUXF7 (Prop_muxf7_I0_O)      0.238    10.625 r  u_aes/SBOX_inferred__66/g0_b0__15_i_16/O
+                         net (fo=1, routed)           0.000    10.625    u_aes/SBOX_inferred__66/g0_b0__15_i_16_n_0
+    SLICE_X63Y69         MUXF8 (Prop_muxf8_I0_O)      0.104    10.729 r  u_aes/SBOX_inferred__66/g0_b0__15_i_8/O
+                         net (fo=10, routed)          0.443    11.172    u_aes/sub_word_return232_in[25]
+    SLICE_X63Y68         LUT3 (Prop_lut3_I1_O)        0.316    11.488 r  u_aes/g0_b0__15_i_2/O
+                         net (fo=32, routed)          1.391    12.878    u_aes/(null)[8].w225_out[25]
+    SLICE_X60Y64         LUT6 (Prop_lut6_I1_O)        0.124    13.002 r  u_aes/g0_b2__15/O
+                         net (fo=1, routed)           0.000    13.002    u_aes/g0_b2__15_n_0
+    SLICE_X60Y64         MUXF7 (Prop_muxf7_I1_O)      0.214    13.216 r  u_aes/SBOX_inferred__67/g3_b7__59_i_20/O
+                         net (fo=1, routed)           0.000    13.216    u_aes/SBOX_inferred__67/g3_b7__59_i_20_n_0
+    SLICE_X60Y64         MUXF8 (Prop_muxf8_I1_O)      0.088    13.304 r  u_aes/SBOX_inferred__67/g3_b7__59_i_10/O
+                         net (fo=7, routed)           0.751    14.056    u_aes/SBOX_inferred__67/g3_b7__59_i_10_n_0
+    SLICE_X54Y64         LUT3 (Prop_lut3_I2_O)        0.319    14.375 r  u_aes/g3_b7__59_i_4/O
+                         net (fo=33, routed)          1.169    15.544    u_aes/(null)[8].b216_out[2]
+    SLICE_X56Y64         LUT6 (Prop_lut6_I3_O)        0.124    15.668 r  u_aes/g2_b3__59/O
+                         net (fo=1, routed)           0.000    15.668    u_aes/g2_b3__59_n_0
+    SLICE_X56Y64         MUXF7 (Prop_muxf7_I0_O)      0.241    15.909 r  u_aes/SBOX_inferred__71/g0_b0__21_i_27/O
+                         net (fo=1, routed)           0.000    15.909    u_aes/SBOX_inferred__71/g0_b0__21_i_27_n_0
+    SLICE_X56Y64         MUXF8 (Prop_muxf8_I0_O)      0.098    16.007 r  u_aes/SBOX_inferred__71/g0_b0__21_i_18/O
+                         net (fo=5, routed)           0.676    16.682    u_aes/sub_word_return211_in[3]
+    SLICE_X57Y62         LUT3 (Prop_lut3_I2_O)        0.319    17.001 r  u_aes/g0_b0__21_i_4_comp/O
+                         net (fo=32, routed)          1.152    18.153    u_aes/(null)[8].w204_out[3]
+    SLICE_X55Y60         LUT6 (Prop_lut6_I3_O)        0.124    18.277 r  u_aes/g3_b4__21/O
+                         net (fo=1, routed)           0.000    18.277    u_aes/g3_b4__21_n_0
+    SLICE_X55Y60         MUXF7 (Prop_muxf7_I1_O)      0.217    18.494 r  u_aes/SBOX_inferred__76/g0_b0__25_i_23/O
+                         net (fo=1, routed)           0.000    18.494    u_aes/SBOX_inferred__76/g0_b0__25_i_23_n_0
+    SLICE_X55Y60         MUXF8 (Prop_muxf8_I1_O)      0.094    18.588 r  u_aes/SBOX_inferred__76/g0_b0__25_i_11/O
+                         net (fo=7, routed)           0.539    19.127    u_aes/SBOX_inferred__76/g0_b0__25_i_11_n_0
+    SLICE_X54Y60         LUT2 (Prop_lut2_I1_O)        0.316    19.443 r  u_aes/g0_b0__25_i_5/O
+                         net (fo=33, routed)          1.151    20.594    u_aes/(null)[8].b195_out[12]
+    SLICE_X58Y61         LUT6 (Prop_lut6_I4_O)        0.124    20.718 r  u_aes/g3_b0__25/O
+                         net (fo=1, routed)           0.000    20.718    u_aes/g3_b0__25_n_0
+    SLICE_X58Y61         MUXF7 (Prop_muxf7_I1_O)      0.247    20.965 r  u_aes/SBOX_inferred__80/g0_b0__30_i_14/O
+                         net (fo=1, routed)           0.000    20.965    u_aes/SBOX_inferred__80/g0_b0__30_i_14_n_0
+    SLICE_X58Y61         MUXF8 (Prop_muxf8_I0_O)      0.098    21.063 r  u_aes/SBOX_inferred__80/g0_b0__30_i_7/O
+                         net (fo=4, routed)           0.457    21.520    u_aes/sub_word_return190_in[8]
+    SLICE_X60Y61         LUT2 (Prop_lut2_I1_O)        0.319    21.839 r  u_aes/g0_b0__30_i_1/O
+                         net (fo=33, routed)          1.254    23.094    u_aes/(null)[8].w183_out[8]
+    SLICE_X60Y62         LUT6 (Prop_lut6_I0_O)        0.124    23.218 r  u_aes/g3_b2__30/O
+                         net (fo=1, routed)           0.000    23.218    u_aes/g3_b2__30_n_0
+    SLICE_X60Y62         MUXF7 (Prop_muxf7_I1_O)      0.214    23.432 r  u_aes/SBOX_inferred__85/g0_b0__34_i_19/O
+                         net (fo=1, routed)           0.000    23.432    u_aes/SBOX_inferred__85/g0_b0__34_i_19_n_0
+    SLICE_X60Y62         MUXF8 (Prop_muxf8_I1_O)      0.088    23.520 r  u_aes/SBOX_inferred__85/g0_b0__34_i_9/O
+                         net (fo=8, routed)           0.590    24.110    u_aes/SBOX_inferred__85/g0_b0__34_i_9_n_0
+    SLICE_X59Y62         LUT6 (Prop_lut6_I0_O)        0.319    24.429 r  u_aes/g0_b0__34_i_3/O
+                         net (fo=34, routed)          1.143    25.572    u_aes/g0_b0__34_i_3_n_0
+    SLICE_X60Y59         LUT6 (Prop_lut6_I2_O)        0.124    25.696 r  u_aes/g0_b1__34/O
+                         net (fo=1, routed)           0.000    25.696    u_aes/g0_b1__34_n_0
+    SLICE_X60Y59         MUXF7 (Prop_muxf7_I0_O)      0.241    25.937 r  u_aes/SBOX_inferred__89/g0_b0__38_i_16/O
+                         net (fo=1, routed)           0.000    25.937    u_aes/SBOX_inferred__89/g0_b0__38_i_16_n_0
+    SLICE_X60Y59         MUXF8 (Prop_muxf8_I0_O)      0.098    26.035 r  u_aes/SBOX_inferred__89/g0_b0__38_i_8/O
+                         net (fo=3, routed)           0.562    26.598    u_aes/sub_word_return169_in[17]
+    SLICE_X59Y58         LUT6 (Prop_lut6_I0_O)        0.319    26.917 r  u_aes/g0_b0__38_i_2/O
+                         net (fo=33, routed)          1.311    28.228    u_aes/g0_b0__38_i_2_n_0
+    SLICE_X57Y56         LUT6 (Prop_lut6_I1_O)        0.124    28.352 r  u_aes/g1_b1__38/O
+                         net (fo=1, routed)           0.000    28.352    u_aes/g1_b1__38_n_0
+    SLICE_X57Y56         MUXF7 (Prop_muxf7_I1_O)      0.245    28.597 r  u_aes/SBOX_inferred__94/g3_b7__61_i_25/O
+                         net (fo=1, routed)           0.000    28.597    u_aes/SBOX_inferred__94/g3_b7__61_i_25_n_0
+    SLICE_X57Y56         MUXF8 (Prop_muxf8_I0_O)      0.104    28.701 r  u_aes/SBOX_inferred__94/g3_b7__61_i_16/O
+                         net (fo=5, routed)           0.653    29.353    u_aes/SBOX_inferred__94/g3_b7__61_i_16_n_0
+    SLICE_X53Y52         LUT2 (Prop_lut2_I0_O)        0.316    29.669 r  u_aes/g3_b7__61_i_5/O
+                         net (fo=35, routed)          1.250    30.920    u_aes/(null)[8].b153_out[25]
+    SLICE_X50Y53         LUT6 (Prop_lut6_I4_O)        0.124    31.044 r  u_aes/g2_b3__61/O
+                         net (fo=2, routed)           1.036    32.079    u_aes/g2_b3__61_n_0
+    SLICE_X47Y52         LUT6 (Prop_lut6_I2_O)        0.124    32.203 r  u_aes/g3_b7__62_i_5_comp/O
+                         net (fo=33, routed)          1.100    33.303    u_aes/g3_b7__62_i_5_n_0
+    SLICE_X48Y48         LUT6 (Prop_lut6_I4_O)        0.124    33.427 r  u_aes/g0_b3__62/O
+                         net (fo=1, routed)           0.809    34.236    u_aes/g0_b3__62_n_0
+    SLICE_X45Y48         LUT6 (Prop_lut6_I5_O)        0.124    34.360 r  u_aes/SBOX_inferred__99/sm[99]_i_16/O
+                         net (fo=3, routed)           0.668    35.028    u_aes/SBOX_inferred__99/sm[99]_i_16_n_0
+    SLICE_X45Y48         LUT3 (Prop_lut3_I0_O)        0.124    35.152 r  u_aes/sm[35]_i_10/O
+                         net (fo=3, routed)           0.509    35.661    u_aes/sm[35]_i_10_n_0
+    SLICE_X39Y44         LUT6 (Prop_lut6_I1_O)        0.124    35.785 r  u_aes/sm[35]_i_7/O
+                         net (fo=1, routed)           0.000    35.785    u_aes/sm[35]_i_7_n_0
+    SLICE_X39Y44         MUXF7 (Prop_muxf7_I1_O)      0.217    36.002 r  u_aes/sm_reg[35]_i_3/O
+                         net (fo=1, routed)           0.296    36.298    u_aes/sm_reg[35]_i_3_n_0
+    SLICE_X39Y43         LUT6 (Prop_lut6_I1_O)        0.299    36.597 r  u_aes/sm[35]_i_1/O
+                         net (fo=1, routed)           0.000    36.597    u_aes/sm[35]_i_1_n_0
+    SLICE_X39Y43         FDCE                                         r  u_aes/sm_reg[35]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock sys_clk rise edge)   38.000    38.000 r  
+                                                      0.000    38.000 r  clk (IN)
+                         net (fo=8376, unset)         0.924    38.924    u_aes/clk
+    SLICE_X39Y43         FDCE                                         r  u_aes/sm_reg[35]/C
+                         clock pessimism              0.000    38.924    
+                         clock uncertainty           -0.135    38.789    
+    SLICE_X39Y43         FDCE (Setup_fdce_C_D)        0.031    38.820    u_aes/sm_reg[35]
+  -------------------------------------------------------------------
+                         required time                         38.820    
+                         arrival time                         -36.597    
+  -------------------------------------------------------------------
+                         slack                                  2.223    
+
+Slack (MET) :             2.227ns  (required time - arrival time)
+  Source:                 u_aes/key_reg_reg[8]/C
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Destination:            u_aes/sm_reg[38]/D
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Path Group:             sys_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            38.000ns  (sys_clk rise@38.000ns - sys_clk rise@0.000ns)
+  Data Path Delay:        35.621ns  (logic 10.288ns (28.882%)  route 25.333ns (71.118%))
+  Logic Levels:           53  (LUT2=3 LUT3=4 LUT5=2 LUT6=21 MUXF7=12 MUXF8=11)
+  Clock Path Skew:        -0.049ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    0.924ns = ( 38.924 - 38.000 ) 
+    Source Clock Delay      (SCD):    0.973ns
+    Clock Pessimism Removal (CPR):    0.000ns
+  Clock Uncertainty:      0.135ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.973     0.973    u_aes/clk
+    SLICE_X63Y74         FDCE                                         r  u_aes/key_reg_reg[8]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X63Y74         FDCE (Prop_fdce_C_Q)         0.456     1.429 r  u_aes/key_reg_reg[8]/Q
+                         net (fo=33, routed)          1.546     2.975    u_aes/(null)[8].b1_in[0]
+    SLICE_X64Y77         LUT6 (Prop_lut6_I0_O)        0.124     3.099 r  u_aes/g3_b2__1/O
+                         net (fo=2, routed)           0.000     3.099    u_aes/g3_b2__1_n_0
+    SLICE_X64Y77         MUXF7 (Prop_muxf7_I1_O)      0.217     3.316 r  u_aes/SBOX_inferred__53/g0_b0__5_i_18/O
+                         net (fo=3, routed)           0.000     3.316    u_aes/SBOX_inferred__53/g0_b0__5_i_18_n_0
+    SLICE_X64Y77         MUXF8 (Prop_muxf8_I1_O)      0.094     3.410 r  u_aes/SBOX_inferred__53/g0_b0__5_i_9/O
+                         net (fo=4, routed)           0.453     3.863    u_aes/sub_word_return[18]
+    SLICE_X64Y76         LUT5 (Prop_lut5_I2_O)        0.316     4.179 r  u_aes/g0_b0__5_i_3/O
+                         net (fo=33, routed)          1.230     5.409    u_aes/g0_b0__5_i_3_n_0
+    SLICE_X64Y74         LUT6 (Prop_lut6_I2_O)        0.124     5.533 r  u_aes/g3_b0__5/O
+                         net (fo=2, routed)           0.000     5.533    u_aes/g3_b0__5_n_0
+    SLICE_X64Y74         MUXF7 (Prop_muxf7_I1_O)      0.217     5.750 r  u_aes/SBOX_inferred__57/g0_b0__10_i_15/O
+                         net (fo=4, routed)           0.000     5.750    u_aes/SBOX_inferred__57/g0_b0__10_i_15_n_0
+    SLICE_X64Y74         MUXF8 (Prop_muxf8_I1_O)      0.094     5.844 r  u_aes/SBOX_inferred__57/g0_b0__10_i_7/O
+                         net (fo=3, routed)           0.461     6.304    u_aes/sub_word_return253_in[16]
+    SLICE_X64Y73         LUT5 (Prop_lut5_I3_O)        0.316     6.620 r  u_aes/g0_b0__10_i_1/O
+                         net (fo=34, routed)          1.300     7.920    u_aes/g0_b0__10_i_1_n_0
+    SLICE_X66Y71         LUT6 (Prop_lut6_I0_O)        0.124     8.044 r  u_aes/g0_b5__10/O
+                         net (fo=1, routed)           0.000     8.044    u_aes/g0_b5__10_n_0
+    SLICE_X66Y71         MUXF7 (Prop_muxf7_I0_O)      0.241     8.285 r  u_aes/SBOX_inferred__62/g0_b0__14_i_24/O
+                         net (fo=1, routed)           0.000     8.285    u_aes/SBOX_inferred__62/g0_b0__14_i_24_n_0
+    SLICE_X66Y71         MUXF8 (Prop_muxf8_I0_O)      0.098     8.383 r  u_aes/SBOX_inferred__62/g0_b0__14_i_12/O
+                         net (fo=12, routed)          0.444     8.827    u_aes/SBOX_inferred__62/g0_b0__14_i_12_n_0
+    SLICE_X67Y69         LUT3 (Prop_lut3_I1_O)        0.319     9.146 r  u_aes/g0_b0__14_i_6/O
+                         net (fo=32, routed)          1.117    10.263    u_aes/(null)[8].b237_out[29]
+    SLICE_X63Y69         LUT6 (Prop_lut6_I5_O)        0.124    10.387 r  u_aes/g1_b1__14/O
+                         net (fo=1, routed)           0.000    10.387    u_aes/g1_b1__14_n_0
+    SLICE_X63Y69         MUXF7 (Prop_muxf7_I0_O)      0.238    10.625 r  u_aes/SBOX_inferred__66/g0_b0__15_i_16/O
+                         net (fo=1, routed)           0.000    10.625    u_aes/SBOX_inferred__66/g0_b0__15_i_16_n_0
+    SLICE_X63Y69         MUXF8 (Prop_muxf8_I0_O)      0.104    10.729 r  u_aes/SBOX_inferred__66/g0_b0__15_i_8/O
+                         net (fo=10, routed)          0.443    11.172    u_aes/sub_word_return232_in[25]
+    SLICE_X63Y68         LUT3 (Prop_lut3_I1_O)        0.316    11.488 r  u_aes/g0_b0__15_i_2/O
+                         net (fo=32, routed)          1.391    12.878    u_aes/(null)[8].w225_out[25]
+    SLICE_X60Y64         LUT6 (Prop_lut6_I1_O)        0.124    13.002 r  u_aes/g0_b2__15/O
+                         net (fo=1, routed)           0.000    13.002    u_aes/g0_b2__15_n_0
+    SLICE_X60Y64         MUXF7 (Prop_muxf7_I1_O)      0.214    13.216 r  u_aes/SBOX_inferred__67/g3_b7__59_i_20/O
+                         net (fo=1, routed)           0.000    13.216    u_aes/SBOX_inferred__67/g3_b7__59_i_20_n_0
+    SLICE_X60Y64         MUXF8 (Prop_muxf8_I1_O)      0.088    13.304 r  u_aes/SBOX_inferred__67/g3_b7__59_i_10/O
+                         net (fo=7, routed)           0.751    14.056    u_aes/SBOX_inferred__67/g3_b7__59_i_10_n_0
+    SLICE_X54Y64         LUT3 (Prop_lut3_I2_O)        0.319    14.375 r  u_aes/g3_b7__59_i_4/O
+                         net (fo=33, routed)          1.169    15.544    u_aes/(null)[8].b216_out[2]
+    SLICE_X56Y64         LUT6 (Prop_lut6_I3_O)        0.124    15.668 r  u_aes/g2_b3__59/O
+                         net (fo=1, routed)           0.000    15.668    u_aes/g2_b3__59_n_0
+    SLICE_X56Y64         MUXF7 (Prop_muxf7_I0_O)      0.241    15.909 r  u_aes/SBOX_inferred__71/g0_b0__21_i_27/O
+                         net (fo=1, routed)           0.000    15.909    u_aes/SBOX_inferred__71/g0_b0__21_i_27_n_0
+    SLICE_X56Y64         MUXF8 (Prop_muxf8_I0_O)      0.098    16.007 r  u_aes/SBOX_inferred__71/g0_b0__21_i_18/O
+                         net (fo=5, routed)           0.676    16.682    u_aes/sub_word_return211_in[3]
+    SLICE_X57Y62         LUT3 (Prop_lut3_I2_O)        0.319    17.001 r  u_aes/g0_b0__21_i_4_comp/O
+                         net (fo=32, routed)          1.152    18.153    u_aes/(null)[8].w204_out[3]
+    SLICE_X55Y60         LUT6 (Prop_lut6_I3_O)        0.124    18.277 r  u_aes/g3_b4__21/O
+                         net (fo=1, routed)           0.000    18.277    u_aes/g3_b4__21_n_0
+    SLICE_X55Y60         MUXF7 (Prop_muxf7_I1_O)      0.217    18.494 r  u_aes/SBOX_inferred__76/g0_b0__25_i_23/O
+                         net (fo=1, routed)           0.000    18.494    u_aes/SBOX_inferred__76/g0_b0__25_i_23_n_0
+    SLICE_X55Y60         MUXF8 (Prop_muxf8_I1_O)      0.094    18.588 r  u_aes/SBOX_inferred__76/g0_b0__25_i_11/O
+                         net (fo=7, routed)           0.539    19.127    u_aes/SBOX_inferred__76/g0_b0__25_i_11_n_0
+    SLICE_X54Y60         LUT2 (Prop_lut2_I1_O)        0.316    19.443 r  u_aes/g0_b0__25_i_5/O
+                         net (fo=33, routed)          1.151    20.594    u_aes/(null)[8].b195_out[12]
+    SLICE_X58Y61         LUT6 (Prop_lut6_I4_O)        0.124    20.718 r  u_aes/g3_b0__25/O
+                         net (fo=1, routed)           0.000    20.718    u_aes/g3_b0__25_n_0
+    SLICE_X58Y61         MUXF7 (Prop_muxf7_I1_O)      0.247    20.965 r  u_aes/SBOX_inferred__80/g0_b0__30_i_14/O
+                         net (fo=1, routed)           0.000    20.965    u_aes/SBOX_inferred__80/g0_b0__30_i_14_n_0
+    SLICE_X58Y61         MUXF8 (Prop_muxf8_I0_O)      0.098    21.063 r  u_aes/SBOX_inferred__80/g0_b0__30_i_7/O
+                         net (fo=4, routed)           0.457    21.520    u_aes/sub_word_return190_in[8]
+    SLICE_X60Y61         LUT2 (Prop_lut2_I1_O)        0.319    21.839 r  u_aes/g0_b0__30_i_1/O
+                         net (fo=33, routed)          1.254    23.094    u_aes/(null)[8].w183_out[8]
+    SLICE_X60Y62         LUT6 (Prop_lut6_I0_O)        0.124    23.218 r  u_aes/g3_b2__30/O
+                         net (fo=1, routed)           0.000    23.218    u_aes/g3_b2__30_n_0
+    SLICE_X60Y62         MUXF7 (Prop_muxf7_I1_O)      0.214    23.432 r  u_aes/SBOX_inferred__85/g0_b0__34_i_19/O
+                         net (fo=1, routed)           0.000    23.432    u_aes/SBOX_inferred__85/g0_b0__34_i_19_n_0
+    SLICE_X60Y62         MUXF8 (Prop_muxf8_I1_O)      0.088    23.520 r  u_aes/SBOX_inferred__85/g0_b0__34_i_9/O
+                         net (fo=8, routed)           0.590    24.110    u_aes/SBOX_inferred__85/g0_b0__34_i_9_n_0
+    SLICE_X59Y62         LUT6 (Prop_lut6_I0_O)        0.319    24.429 r  u_aes/g0_b0__34_i_3/O
+                         net (fo=34, routed)          1.143    25.572    u_aes/g0_b0__34_i_3_n_0
+    SLICE_X60Y59         LUT6 (Prop_lut6_I2_O)        0.124    25.696 r  u_aes/g0_b1__34/O
+                         net (fo=1, routed)           0.000    25.696    u_aes/g0_b1__34_n_0
+    SLICE_X60Y59         MUXF7 (Prop_muxf7_I0_O)      0.241    25.937 r  u_aes/SBOX_inferred__89/g0_b0__38_i_16/O
+                         net (fo=1, routed)           0.000    25.937    u_aes/SBOX_inferred__89/g0_b0__38_i_16_n_0
+    SLICE_X60Y59         MUXF8 (Prop_muxf8_I0_O)      0.098    26.035 r  u_aes/SBOX_inferred__89/g0_b0__38_i_8/O
+                         net (fo=3, routed)           0.562    26.598    u_aes/sub_word_return169_in[17]
+    SLICE_X59Y58         LUT6 (Prop_lut6_I0_O)        0.319    26.917 r  u_aes/g0_b0__38_i_2/O
+                         net (fo=33, routed)          1.311    28.228    u_aes/g0_b0__38_i_2_n_0
+    SLICE_X57Y56         LUT6 (Prop_lut6_I1_O)        0.124    28.352 r  u_aes/g1_b1__38/O
+                         net (fo=1, routed)           0.000    28.352    u_aes/g1_b1__38_n_0
+    SLICE_X57Y56         MUXF7 (Prop_muxf7_I1_O)      0.245    28.597 r  u_aes/SBOX_inferred__94/g3_b7__61_i_25/O
+                         net (fo=1, routed)           0.000    28.597    u_aes/SBOX_inferred__94/g3_b7__61_i_25_n_0
+    SLICE_X57Y56         MUXF8 (Prop_muxf8_I0_O)      0.104    28.701 r  u_aes/SBOX_inferred__94/g3_b7__61_i_16/O
+                         net (fo=5, routed)           0.653    29.353    u_aes/SBOX_inferred__94/g3_b7__61_i_16_n_0
+    SLICE_X53Y52         LUT2 (Prop_lut2_I0_O)        0.316    29.669 r  u_aes/g3_b7__61_i_5/O
+                         net (fo=35, routed)          1.331    31.001    u_aes/(null)[8].b153_out[25]
+    SLICE_X51Y53         LUT6 (Prop_lut6_I4_O)        0.124    31.125 r  u_aes/g1_b5__61/O
+                         net (fo=2, routed)           0.316    31.441    u_aes/g1_b5__61_n_0
+    SLICE_X49Y53         LUT6 (Prop_lut6_I5_O)        0.124    31.565 r  u_aes/SBOX_inferred__98/g3_b7__62_i_12_comp/O
+                         net (fo=1, routed)           0.692    32.257    u_aes/sub_word_return148_in[29]_repN
+    SLICE_X51Y52         LUT6 (Prop_lut6_I5_O)        0.124    32.381 r  u_aes/g3_b7__62_i_6_comp/O
+                         net (fo=33, routed)          1.069    33.450    u_aes/g3_b7__62_i_6_n_0
+    SLICE_X45Y50         LUT6 (Prop_lut6_I5_O)        0.124    33.574 r  u_aes/g3_b6__62/O
+                         net (fo=2, routed)           0.648    34.222    u_aes/g3_b6__62_n_0
+    SLICE_X40Y50         LUT6 (Prop_lut6_I0_O)        0.124    34.346 r  u_aes/SBOX_inferred__99/sm[102]_i_25/O
+                         net (fo=1, routed)           0.310    34.656    u_aes/SBOX_inferred__99/sm[102]_i_25_n_0
+    SLICE_X42Y50         LUT6 (Prop_lut6_I1_O)        0.124    34.780 r  u_aes/sm[102]_i_11/O
+                         net (fo=4, routed)           0.694    35.474    u_aes/sm[102]_i_11_n_0
+    SLICE_X40Y49         LUT6 (Prop_lut6_I0_O)        0.124    35.598 r  u_aes/sm[38]_i_8/O
+                         net (fo=1, routed)           0.000    35.598    u_aes/sm[38]_i_8_n_0
+    SLICE_X40Y49         MUXF7 (Prop_muxf7_I1_O)      0.217    35.815 r  u_aes/sm_reg[38]_i_3/O
+                         net (fo=1, routed)           0.480    36.295    u_aes/sm_reg[38]_i_3_n_0
+    SLICE_X39Y49         LUT6 (Prop_lut6_I2_O)        0.299    36.594 r  u_aes/sm[38]_i_1/O
+                         net (fo=1, routed)           0.000    36.594    u_aes/sm[38]_i_1_n_0
+    SLICE_X39Y49         FDCE                                         r  u_aes/sm_reg[38]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock sys_clk rise edge)   38.000    38.000 r  
+                                                      0.000    38.000 r  clk (IN)
+                         net (fo=8376, unset)         0.924    38.924    u_aes/clk
+    SLICE_X39Y49         FDCE                                         r  u_aes/sm_reg[38]/C
+                         clock pessimism              0.000    38.924    
+                         clock uncertainty           -0.135    38.789    
+    SLICE_X39Y49         FDCE (Setup_fdce_C_D)        0.032    38.821    u_aes/sm_reg[38]
+  -------------------------------------------------------------------
+                         required time                         38.821    
+                         arrival time                         -36.594    
+  -------------------------------------------------------------------
+                         slack                                  2.227    
+
+Slack (MET) :             2.230ns  (required time - arrival time)
+  Source:                 u_aes/key_reg_reg_rep[1]/C
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Destination:            u_aes/sm_reg[24]/D
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Path Group:             sys_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            38.000ns  (sys_clk rise@38.000ns - sys_clk rise@0.000ns)
+  Data Path Delay:        35.663ns  (logic 11.596ns (32.516%)  route 24.067ns (67.484%))
+  Logic Levels:           56  (LUT2=5 LUT3=2 LUT4=4 LUT5=3 LUT6=16 MUXF7=14 MUXF8=12)
+  Clock Path Skew:        -0.049ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    0.924ns = ( 38.924 - 38.000 ) 
+    Source Clock Delay      (SCD):    0.973ns
+    Clock Pessimism Removal (CPR):    0.000ns
+  Clock Uncertainty:      0.135ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.973     0.973    u_aes/clk
+    SLICE_X47Y77         FDCE                                         r  u_aes/key_reg_reg_rep[1]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X47Y77         FDCE (Prop_fdce_C_Q)         0.456     1.429 r  u_aes/key_reg_reg_rep[1]/Q
+                         net (fo=32, routed)          1.211     2.640    u_aes/key_reg_reg_rep_n_0_[1]
+    SLICE_X44Y76         LUT6 (Prop_lut6_I1_O)        0.124     2.764 r  u_aes/g0_b4__0__0/O
+                         net (fo=1, routed)           0.000     2.764    u_aes/g0_b4__0__0_n_0
+    SLICE_X44Y76         MUXF7 (Prop_muxf7_I0_O)      0.238     3.002 r  u_aes/SBOX_inferred__52/g0_b0__4_i_21/O
+                         net (fo=5, routed)           0.000     3.002    u_aes/SBOX_inferred__52/g0_b0__4_i_21_n_0
+    SLICE_X44Y76         MUXF8 (Prop_muxf8_I0_O)      0.104     3.106 r  u_aes/SBOX_inferred__52/g0_b0__4_i_11/O
+                         net (fo=4, routed)           0.483     3.589    u_aes/sub_word_return[12]
+    SLICE_X51Y76         LUT5 (Prop_lut5_I2_O)        0.316     3.905 r  u_aes/g0_b0__4_i_5/O
+                         net (fo=34, routed)          1.126     5.031    u_aes/(null)[8].b0_in[4]
+    SLICE_X49Y75         LUT6 (Prop_lut6_I4_O)        0.124     5.155 r  u_aes/g1_b3__4/O
+                         net (fo=2, routed)           0.000     5.155    u_aes/g1_b3__4_n_0
+    SLICE_X49Y75         MUXF7 (Prop_muxf7_I0_O)      0.212     5.367 r  u_aes/SBOX_inferred__56/g0_b0__9_i_21/O
+                         net (fo=4, routed)           0.000     5.367    u_aes/SBOX_inferred__56/g0_b0__9_i_21_n_0
+    SLICE_X49Y75         MUXF8 (Prop_muxf8_I1_O)      0.094     5.461 r  u_aes/SBOX_inferred__56/g0_b0__9_i_10/O
+                         net (fo=5, routed)           0.794     6.255    u_aes/sub_word_return253_in[11]
+    SLICE_X55Y74         LUT5 (Prop_lut5_I1_O)        0.316     6.571 r  u_aes/g0_b0__9_i_4/O
+                         net (fo=33, routed)          0.959     7.530    u_aes/(null)[8].w246_out[11]
+    SLICE_X54Y76         LUT6 (Prop_lut6_I3_O)        0.124     7.654 r  u_aes/g2_b0__9/O
+                         net (fo=1, routed)           0.000     7.654    u_aes/g2_b0__9_n_0
+    SLICE_X54Y76         MUXF7 (Prop_muxf7_I1_O)      0.247     7.901 r  u_aes/SBOX_inferred__61/g0_b0__13_i_14/O
+                         net (fo=1, routed)           0.000     7.901    u_aes/SBOX_inferred__61/g0_b0__13_i_14_n_0
+    SLICE_X54Y76         MUXF8 (Prop_muxf8_I0_O)      0.098     7.999 r  u_aes/SBOX_inferred__61/g0_b0__13_i_7/O
+                         net (fo=9, routed)           0.326     8.325    u_aes/SBOX_inferred__61/g0_b0__13_i_7_n_0
+    SLICE_X57Y76         LUT3 (Prop_lut3_I1_O)        0.319     8.644 r  u_aes/g0_b0__13_i_1/O
+                         net (fo=36, routed)          1.260     9.904    u_aes/(null)[8].b237_out[16]
+    SLICE_X59Y74         LUT6 (Prop_lut6_I0_O)        0.124    10.028 r  u_aes/g0_b3__13/O
+                         net (fo=1, routed)           0.000    10.028    u_aes/g0_b3__13_n_0
+    SLICE_X59Y74         MUXF7 (Prop_muxf7_I0_O)      0.238    10.266 r  u_aes/SBOX_inferred__65/g0_b0__18_i_20/O
+                         net (fo=1, routed)           0.000    10.266    u_aes/SBOX_inferred__65/g0_b0__18_i_20_n_0
+    SLICE_X59Y74         MUXF8 (Prop_muxf8_I0_O)      0.104    10.370 r  u_aes/SBOX_inferred__65/g0_b0__18_i_10/O
+                         net (fo=6, routed)           0.540    10.910    u_aes/sub_word_return232_in[19]
+    SLICE_X61Y73         LUT3 (Prop_lut3_I1_O)        0.316    11.226 r  u_aes/g0_b0__18_i_4/O
+                         net (fo=36, routed)          1.352    12.578    u_aes/(null)[8].w225_out[19]
+    SLICE_X67Y71         LUT6 (Prop_lut6_I3_O)        0.124    12.702 r  u_aes/g1_b4__18/O
+                         net (fo=1, routed)           0.000    12.702    u_aes/g1_b4__18_n_0
+    SLICE_X67Y71         MUXF7 (Prop_muxf7_I1_O)      0.245    12.947 r  u_aes/SBOX_inferred__70/g3_b7__66_i_28/O
+                         net (fo=1, routed)           0.000    12.947    u_aes/SBOX_inferred__70/g3_b7__66_i_28_n_0
+    SLICE_X67Y71         MUXF8 (Prop_muxf8_I0_O)      0.104    13.051 r  u_aes/SBOX_inferred__70/g3_b7__66_i_23/O
+                         net (fo=6, routed)           0.784    13.835    u_aes/SBOX_inferred__70/g3_b7__66_i_23_n_0
+    SLICE_X68Y67         LUT4 (Prop_lut4_I0_O)        0.316    14.151 r  u_aes/g3_b7__66_i_12/O
+                         net (fo=2, routed)           0.316    14.467    u_aes/g3_b7__66_i_12_n_0
+    SLICE_X68Y68         LUT4 (Prop_lut4_I3_O)        0.124    14.591 r  u_aes/g3_b7__66_i_6/O
+                         net (fo=33, routed)          0.920    15.510    u_aes/g3_b7__66_i_6_n_0
+    SLICE_X69Y67         LUT6 (Prop_lut6_I5_O)        0.124    15.634 r  u_aes/g1_b5__66/O
+                         net (fo=1, routed)           0.000    15.634    u_aes/g1_b5__66_n_0
+    SLICE_X69Y67         MUXF7 (Prop_muxf7_I0_O)      0.238    15.872 r  u_aes/SBOX_inferred__74/g0_b0__20_i_32/O
+                         net (fo=1, routed)           0.000    15.872    u_aes/SBOX_inferred__74/g0_b0__20_i_32_n_0
+    SLICE_X69Y67         MUXF8 (Prop_muxf8_I0_O)      0.104    15.976 r  u_aes/SBOX_inferred__74/g0_b0__20_i_19/O
+                         net (fo=5, routed)           0.596    16.572    u_aes/sub_word_return211_in[29]
+    SLICE_X70Y65         LUT4 (Prop_lut4_I3_O)        0.316    16.888 r  u_aes/g0_b0__20_i_12/O
+                         net (fo=3, routed)           0.485    17.374    u_aes/g0_b0__20_i_12_n_0
+    SLICE_X70Y65         LUT4 (Prop_lut4_I3_O)        0.124    17.498 r  u_aes/g0_b0__20_i_6/O
+                         net (fo=33, routed)          0.649    18.147    u_aes/g0_b0__20_i_6_n_0
+    SLICE_X65Y65         LUT6 (Prop_lut6_I5_O)        0.124    18.271 r  u_aes/g0_b0__20/O
+                         net (fo=1, routed)           0.000    18.271    u_aes/g0_b0__20_n_0
+    SLICE_X65Y65         MUXF7 (Prop_muxf7_I1_O)      0.245    18.516 r  u_aes/SBOX_inferred__75/g0_b0__24_i_14/O
+                         net (fo=1, routed)           0.000    18.516    u_aes/SBOX_inferred__75/g0_b0__24_i_14_n_0
+    SLICE_X65Y65         MUXF8 (Prop_muxf8_I0_O)      0.104    18.620 r  u_aes/SBOX_inferred__75/g0_b0__24_i_7/O
+                         net (fo=4, routed)           0.434    19.054    u_aes/SBOX_inferred__75/g0_b0__24_i_7_n_0
+    SLICE_X65Y63         LUT2 (Prop_lut2_I1_O)        0.316    19.370 r  u_aes/g0_b0__24_i_1/O
+                         net (fo=33, routed)          1.315    20.686    u_aes/(null)[8].b195_out[0]
+    SLICE_X68Y62         LUT6 (Prop_lut6_I0_O)        0.124    20.810 r  u_aes/g1_b4__24/O
+                         net (fo=1, routed)           0.000    20.810    u_aes/g1_b4__24_n_0
+    SLICE_X68Y62         MUXF7 (Prop_muxf7_I1_O)      0.245    21.055 r  u_aes/SBOX_inferred__79/g0_b0__29_i_22/O
+                         net (fo=1, routed)           0.000    21.055    u_aes/SBOX_inferred__79/g0_b0__29_i_22_n_0
+    SLICE_X68Y62         MUXF8 (Prop_muxf8_I0_O)      0.104    21.159 r  u_aes/SBOX_inferred__79/g0_b0__29_i_11/O
+                         net (fo=8, routed)           0.606    21.765    u_aes/sub_word_return190_in[4]
+    SLICE_X67Y62         LUT2 (Prop_lut2_I1_O)        0.345    22.110 r  u_aes/g0_b0__29_i_5/O
+                         net (fo=33, routed)          0.981    23.091    u_aes/(null)[8].w183_out[4]
+    SLICE_X66Y60         LUT6 (Prop_lut6_I4_O)        0.327    23.418 r  u_aes/g0_b0__29/O
+                         net (fo=1, routed)           0.000    23.418    u_aes/g0_b0__29_n_0
+    SLICE_X66Y60         MUXF7 (Prop_muxf7_I0_O)      0.241    23.659 r  u_aes/SBOX_inferred__84/g0_b0__33_i_14/O
+                         net (fo=1, routed)           0.000    23.659    u_aes/SBOX_inferred__84/g0_b0__33_i_14_n_0
+    SLICE_X66Y60         MUXF8 (Prop_muxf8_I0_O)      0.098    23.757 r  u_aes/SBOX_inferred__84/g0_b0__33_i_7/O
+                         net (fo=6, routed)           0.471    24.228    u_aes/SBOX_inferred__84/g0_b0__33_i_7_n_0
+    SLICE_X68Y60         LUT2 (Prop_lut2_I0_O)        0.319    24.547 r  u_aes/g0_b0__33_i_1/O
+                         net (fo=36, routed)          1.044    25.590    u_aes/(null)[8].b174_out[8]
+    SLICE_X71Y62         LUT6 (Prop_lut6_I0_O)        0.124    25.714 r  u_aes/g1_b4__33/O
+                         net (fo=1, routed)           0.000    25.714    u_aes/g1_b4__33_n_0
+    SLICE_X71Y62         MUXF7 (Prop_muxf7_I1_O)      0.245    25.959 r  u_aes/SBOX_inferred__88/g0_b0__37_i_22/O
+                         net (fo=1, routed)           0.000    25.959    u_aes/SBOX_inferred__88/g0_b0__37_i_22_n_0
+    SLICE_X71Y62         MUXF8 (Prop_muxf8_I0_O)      0.104    26.063 r  u_aes/SBOX_inferred__88/g0_b0__37_i_11/O
+                         net (fo=6, routed)           0.466    26.529    u_aes/sub_word_return169_in[12]
+    SLICE_X70Y61         LUT6 (Prop_lut6_I5_O)        0.316    26.845 r  u_aes/g0_b0__37_i_5/O
+                         net (fo=32, routed)          1.304    28.149    u_aes/(null)[8].w162_out[12]
+    SLICE_X71Y58         LUT6 (Prop_lut6_I4_O)        0.124    28.273 r  u_aes/g3_b1__37/O
+                         net (fo=1, routed)           0.000    28.273    u_aes/g3_b1__37_n_0
+    SLICE_X71Y58         MUXF7 (Prop_muxf7_I1_O)      0.217    28.490 r  u_aes/SBOX_inferred__93/g0_b0__39_i_20/O
+                         net (fo=1, routed)           0.000    28.490    u_aes/SBOX_inferred__93/g0_b0__39_i_20_n_0
+    SLICE_X71Y58         MUXF8 (Prop_muxf8_I1_O)      0.094    28.584 r  u_aes/SBOX_inferred__93/g0_b0__39_i_8/O
+                         net (fo=5, routed)           0.459    29.043    u_aes/SBOX_inferred__93/g0_b0__39_i_8_n_0
+    SLICE_X68Y58         LUT2 (Prop_lut2_I1_O)        0.316    29.359 r  u_aes/g0_b0__39_i_2/O
+                         net (fo=32, routed)          1.128    30.487    u_aes/(null)[8].b153_out[17]
+    SLICE_X67Y57         LUT6 (Prop_lut6_I1_O)        0.124    30.611 r  u_aes/g0_b2__39/O
+                         net (fo=1, routed)           0.000    30.611    u_aes/g0_b2__39_n_0
+    SLICE_X67Y57         MUXF7 (Prop_muxf7_I1_O)      0.245    30.856 r  u_aes/SBOX_inferred__97/g0_b0__42_i_18/O
+                         net (fo=1, routed)           0.000    30.856    u_aes/SBOX_inferred__97/g0_b0__42_i_18_n_0
+    SLICE_X67Y57         MUXF8 (Prop_muxf8_I0_O)      0.104    30.960 r  u_aes/SBOX_inferred__97/g0_b0__42_i_9/O
+                         net (fo=5, routed)           0.521    31.481    u_aes/sub_word_return148_in[18]
+    SLICE_X63Y57         LUT2 (Prop_lut2_I1_O)        0.316    31.797 r  u_aes/g0_b0__42_i_3/O
+                         net (fo=32, routed)          1.183    32.980    u_aes/(null)[8].w141_out[18]
+    SLICE_X62Y54         LUT6 (Prop_lut6_I2_O)        0.124    33.104 r  u_aes/g1_b0__42/O
+                         net (fo=1, routed)           0.000    33.104    u_aes/g1_b0__42_n_0
+    SLICE_X62Y54         MUXF7 (Prop_muxf7_I1_O)      0.214    33.318 r  u_aes/SBOX_inferred__102/sm_reg[120]_i_15/O
+                         net (fo=1, routed)           0.662    33.980    u_aes/SBOX_inferred__102/sm_reg[120]_i_15_n_0
+    SLICE_X62Y52         LUT6 (Prop_lut6_I1_O)        0.297    34.277 r  u_aes/sm[120]_i_8/O
+                         net (fo=8, routed)           1.272    35.549    u_aes/sm[120]_i_8_n_0
+    SLICE_X51Y44         LUT5 (Prop_lut5_I2_O)        0.124    35.673 r  u_aes/sm[24]_i_8/O
+                         net (fo=1, routed)           0.000    35.673    u_aes/sm[24]_i_8_n_0
+    SLICE_X51Y44         MUXF7 (Prop_muxf7_I1_O)      0.245    35.918 r  u_aes/sm_reg[24]_i_3/O
+                         net (fo=1, routed)           0.420    36.338    u_aes/sm_reg[24]_i_3_n_0
+    SLICE_X50Y43         LUT6 (Prop_lut6_I2_O)        0.298    36.636 r  u_aes/sm[24]_i_1/O
+                         net (fo=1, routed)           0.000    36.636    u_aes/sm[24]_i_1_n_0
+    SLICE_X50Y43         FDCE                                         r  u_aes/sm_reg[24]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock sys_clk rise edge)   38.000    38.000 r  
+                                                      0.000    38.000 r  clk (IN)
+                         net (fo=8376, unset)         0.924    38.924    u_aes/clk
+    SLICE_X50Y43         FDCE                                         r  u_aes/sm_reg[24]/C
+                         clock pessimism              0.000    38.924    
+                         clock uncertainty           -0.135    38.789    
+    SLICE_X50Y43         FDCE (Setup_fdce_C_D)        0.077    38.866    u_aes/sm_reg[24]
+  -------------------------------------------------------------------
+                         required time                         38.866    
+                         arrival time                         -36.636    
+  -------------------------------------------------------------------
+                         slack                                  2.230    
+
+Slack (MET) :             2.239ns  (required time - arrival time)
+  Source:                 u_aes/key_reg_reg[27]/C
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Destination:            u_aes/sm_reg[114]/D
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Path Group:             sys_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            38.000ns  (sys_clk rise@38.000ns - sys_clk rise@0.000ns)
+  Data Path Delay:        35.606ns  (logic 10.451ns (29.352%)  route 25.155ns (70.648%))
+  Logic Levels:           54  (LUT2=4 LUT3=2 LUT4=4 LUT5=3 LUT6=20 MUXF7=12 MUXF8=9)
+  Clock Path Skew:        -0.049ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    0.924ns = ( 38.924 - 38.000 ) 
+    Source Clock Delay      (SCD):    0.973ns
+    Clock Pessimism Removal (CPR):    0.000ns
+  Clock Uncertainty:      0.135ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.973     0.973    u_aes/clk
+    SLICE_X47Y66         FDCE                                         r  u_aes/key_reg_reg[27]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X47Y66         FDCE (Prop_fdce_C_Q)         0.456     1.429 r  u_aes/key_reg_reg[27]/Q
+                         net (fo=41, routed)          0.937     2.366    u_aes/key_reg_reg_n_0_[27]
+    SLICE_X47Y65         LUT6 (Prop_lut6_I3_O)        0.124     2.490 r  u_aes/g1_b2/O
+                         net (fo=1, routed)           0.000     2.490    u_aes/g1_b2_n_0
+    SLICE_X47Y65         MUXF7 (Prop_muxf7_I1_O)      0.245     2.735 r  u_aes/SBOX_inferred__51/g0_b0__3_i_17/O
+                         net (fo=1, routed)           0.000     2.735    u_aes/SBOX_inferred__51/g0_b0__3_i_17_n_0
+    SLICE_X47Y65         MUXF8 (Prop_muxf8_I0_O)      0.104     2.839 r  u_aes/SBOX_inferred__51/g0_b0__3_i_9/O
+                         net (fo=13, routed)          0.661     3.500    u_aes/sub_word_return[2]
+    SLICE_X43Y67         LUT5 (Prop_lut5_I2_O)        0.316     3.816 r  u_aes/g0_b0__3_i_3/O
+                         net (fo=32, routed)          1.319     5.135    u_aes/g0_b0__3_i_3_n_0
+    SLICE_X38Y71         LUT6 (Prop_lut6_I2_O)        0.124     5.259 r  u_aes/g3_b1__3/O
+                         net (fo=1, routed)           0.000     5.259    u_aes/g3_b1__3_n_0
+    SLICE_X38Y71         MUXF7 (Prop_muxf7_I1_O)      0.214     5.473 r  u_aes/SBOX_inferred__55/g0_b0__8_i_16/O
+                         net (fo=1, routed)           0.623     6.097    u_aes/SBOX_inferred__55/g0_b0__8_i_16_n_0
+    SLICE_X39Y71         LUT6 (Prop_lut6_I0_O)        0.297     6.394 r  u_aes/g0_b0__8_i_8/O
+                         net (fo=10, routed)          0.168     6.562    u_aes/g0_b0__8_i_8_n_0
+    SLICE_X39Y71         LUT4 (Prop_lut4_I2_O)        0.124     6.686 r  u_aes/g0_b0__8_i_2/O
+                         net (fo=34, routed)          1.141     7.827    u_aes/(null)[8].w246_out[1]
+    SLICE_X43Y72         LUT6 (Prop_lut6_I1_O)        0.124     7.951 r  u_aes/g2_b1__8/O
+                         net (fo=1, routed)           0.000     7.951    u_aes/g2_b1__8_n_0
+    SLICE_X43Y72         MUXF7 (Prop_muxf7_I0_O)      0.238     8.189 r  u_aes/SBOX_inferred__60/g0_b0__12_i_16/O
+                         net (fo=1, routed)           0.000     8.189    u_aes/SBOX_inferred__60/g0_b0__12_i_16_n_0
+    SLICE_X43Y72         MUXF8 (Prop_muxf8_I0_O)      0.104     8.293 r  u_aes/SBOX_inferred__60/g0_b0__12_i_8/O
+                         net (fo=13, routed)          0.330     8.623    u_aes/SBOX_inferred__60/g0_b0__12_i_8_n_0
+    SLICE_X44Y72         LUT3 (Prop_lut3_I1_O)        0.316     8.939 r  u_aes/g0_b0__12_i_2/O
+                         net (fo=34, routed)          1.144    10.083    u_aes/(null)[8].b237_out[9]
+    SLICE_X47Y72         LUT6 (Prop_lut6_I1_O)        0.124    10.207 r  u_aes/g2_b2__12/O
+                         net (fo=1, routed)           0.000    10.207    u_aes/g2_b2__12_n_0
+    SLICE_X47Y72         MUXF7 (Prop_muxf7_I1_O)      0.217    10.424 r  u_aes/SBOX_inferred__64/g0_b0__17_i_19/O
+                         net (fo=1, routed)           0.000    10.424    u_aes/SBOX_inferred__64/g0_b0__17_i_19_n_0
+    SLICE_X47Y72         MUXF8 (Prop_muxf8_I1_O)      0.094    10.518 r  u_aes/SBOX_inferred__64/g0_b0__17_i_9/O
+                         net (fo=8, routed)           0.541    11.059    u_aes/sub_word_return232_in[10]
+    SLICE_X50Y72         LUT3 (Prop_lut3_I1_O)        0.316    11.375 r  u_aes/g0_b0__17_i_3/O
+                         net (fo=32, routed)          0.899    12.275    u_aes/(null)[8].w225_out[10]
+    SLICE_X50Y70         LUT6 (Prop_lut6_I2_O)        0.124    12.399 r  u_aes/g3_b2__17/O
+                         net (fo=1, routed)           0.000    12.399    u_aes/g3_b2__17_n_0
+    SLICE_X50Y70         MUXF7 (Prop_muxf7_I1_O)      0.214    12.613 r  u_aes/SBOX_inferred__69/g0_b0__39_i_32/O
+                         net (fo=1, routed)           0.781    13.393    u_aes/SBOX_inferred__69/g0_b0__39_i_32_n_0
+    SLICE_X52Y70         LUT6 (Prop_lut6_I0_O)        0.297    13.690 r  u_aes/g0_b0__39_i_21/O
+                         net (fo=6, routed)           0.349    14.039    u_aes/g0_b0__39_i_21_n_0
+    SLICE_X54Y71         LUT5 (Prop_lut5_I0_O)        0.124    14.163 r  u_aes/g0_b0__39_i_9/O
+                         net (fo=5, routed)           0.413    14.576    u_aes/g0_b0__39_i_9_n_0
+    SLICE_X55Y70         LUT2 (Prop_lut2_I1_O)        0.124    14.700 r  u_aes/g3_b7__65_i_4/O
+                         net (fo=33, routed)          1.362    16.062    u_aes/(null)[8].b216_out[18]
+    SLICE_X57Y73         LUT6 (Prop_lut6_I3_O)        0.124    16.186 r  u_aes/g1_b5__65/O
+                         net (fo=1, routed)           0.000    16.186    u_aes/g1_b5__65_n_0
+    SLICE_X57Y73         MUXF7 (Prop_muxf7_I0_O)      0.212    16.398 r  u_aes/SBOX_inferred__73/g0_b0__23_i_31/O
+                         net (fo=1, routed)           0.000    16.398    u_aes/SBOX_inferred__73/g0_b0__23_i_31_n_0
+    SLICE_X57Y73         MUXF8 (Prop_muxf8_I1_O)      0.094    16.492 r  u_aes/SBOX_inferred__73/g0_b0__23_i_18/O
+                         net (fo=5, routed)           0.519    17.011    u_aes/sub_word_return211_in[21]
+    SLICE_X59Y73         LUT4 (Prop_lut4_I3_O)        0.316    17.327 r  u_aes/g0_b0__23_i_12/O
+                         net (fo=3, routed)           0.413    17.740    u_aes/g0_b0__23_i_12_n_0
+    SLICE_X59Y72         LUT2 (Prop_lut2_I1_O)        0.124    17.864 r  u_aes/g0_b0__23_i_6/O
+                         net (fo=33, routed)          1.001    18.865    u_aes/(null)[8].w204_out[21]
+    SLICE_X57Y65         LUT6 (Prop_lut6_I5_O)        0.124    18.989 r  u_aes/g1_b3__23/O
+                         net (fo=1, routed)           0.000    18.989    u_aes/g1_b3__23_n_0
+    SLICE_X57Y65         MUXF7 (Prop_muxf7_I1_O)      0.245    19.234 r  u_aes/SBOX_inferred__78/g0_b0__27_i_20/O
+                         net (fo=1, routed)           0.000    19.234    u_aes/SBOX_inferred__78/g0_b0__27_i_20_n_0
+    SLICE_X57Y65         MUXF8 (Prop_muxf8_I0_O)      0.104    19.338 r  u_aes/SBOX_inferred__78/g0_b0__27_i_10/O
+                         net (fo=6, routed)           0.656    19.993    u_aes/SBOX_inferred__78/g0_b0__27_i_10_n_0
+    SLICE_X56Y63         LUT2 (Prop_lut2_I0_O)        0.316    20.309 r  u_aes/g0_b0__27_i_4/O
+                         net (fo=32, routed)          1.235    21.545    u_aes/(null)[8].b195_out[27]
+    SLICE_X53Y62         LUT6 (Prop_lut6_I3_O)        0.124    21.669 r  u_aes/g1_b1__27/O
+                         net (fo=1, routed)           0.000    21.669    u_aes/g1_b1__27_n_0
+    SLICE_X53Y62         MUXF7 (Prop_muxf7_I1_O)      0.245    21.914 r  u_aes/SBOX_inferred__82/g0_b0__28_i_16/O
+                         net (fo=1, routed)           0.000    21.914    u_aes/SBOX_inferred__82/g0_b0__28_i_16_n_0
+    SLICE_X53Y62         MUXF8 (Prop_muxf8_I0_O)      0.104    22.018 r  u_aes/SBOX_inferred__82/g0_b0__28_i_8/O
+                         net (fo=7, routed)           0.474    22.491    u_aes/sub_word_return190_in[25]
+    SLICE_X51Y61         LUT2 (Prop_lut2_I1_O)        0.316    22.807 r  u_aes/g0_b0__28_i_2_replica/O
+                         net (fo=33, routed)          1.146    23.954    u_aes/(null)[8].w183_out[25]_repN
+    SLICE_X48Y59         LUT6 (Prop_lut6_I1_O)        0.124    24.078 r  u_aes/g1_b2__28/O
+                         net (fo=1, routed)           0.000    24.078    u_aes/g1_b2__28_n_0
+    SLICE_X48Y59         MUXF7 (Prop_muxf7_I1_O)      0.245    24.323 r  u_aes/SBOX_inferred__83/g0_b0__32_i_18/O
+                         net (fo=1, routed)           0.000    24.323    u_aes/SBOX_inferred__83/g0_b0__32_i_18_n_0
+    SLICE_X48Y59         MUXF8 (Prop_muxf8_I0_O)      0.104    24.427 r  u_aes/SBOX_inferred__83/g0_b0__32_i_9/O
+                         net (fo=5, routed)           0.454    24.881    u_aes/SBOX_inferred__83/g0_b0__32_i_9_n_0
+    SLICE_X44Y59         LUT6 (Prop_lut6_I5_O)        0.316    25.197 r  u_aes/g0_b0__32_i_3/O
+                         net (fo=32, routed)          1.043    26.240    u_aes/(null)[8].b174_out[2]
+    SLICE_X46Y58         LUT6 (Prop_lut6_I2_O)        0.124    26.364 r  u_aes/g3_b0__32/O
+                         net (fo=1, routed)           0.000    26.364    u_aes/g3_b0__32_n_0
+    SLICE_X46Y58         MUXF7 (Prop_muxf7_I1_O)      0.214    26.578 r  u_aes/SBOX_inferred__87/g0_b0__36_i_16/O
+                         net (fo=1, routed)           0.000    26.578    u_aes/SBOX_inferred__87/g0_b0__36_i_16_n_0
+    SLICE_X46Y58         MUXF8 (Prop_muxf8_I1_O)      0.088    26.666 r  u_aes/SBOX_inferred__87/g0_b0__36_i_7/O
+                         net (fo=5, routed)           0.520    27.186    u_aes/sub_word_return169_in[0]
+    SLICE_X47Y58         LUT6 (Prop_lut6_I5_O)        0.319    27.505 r  u_aes/g0_b0__36_i_1/O
+                         net (fo=32, routed)          1.069    28.574    u_aes/(null)[8].w162_out[0]
+    SLICE_X43Y56         LUT6 (Prop_lut6_I0_O)        0.124    28.698 r  u_aes/g3_b1__36/O
+                         net (fo=1, routed)           0.000    28.698    u_aes/g3_b1__36_n_0
+    SLICE_X43Y56         MUXF7 (Prop_muxf7_I1_O)      0.217    28.915 r  u_aes/SBOX_inferred__92/g3_b7__60_i_18/O
+                         net (fo=2, routed)           1.091    30.006    u_aes/SBOX_inferred__92/g3_b7__60_i_18_n_0
+    SLICE_X44Y54         LUT6 (Prop_lut6_I3_O)        0.299    30.305 r  u_aes/g3_b7__60_i_3_comp/O
+                         net (fo=33, routed)          1.118    31.423    u_aes/(null)[8].b153_out[9]
+    SLICE_X44Y52         LUT6 (Prop_lut6_I2_O)        0.124    31.547 r  u_aes/g1_b3__60/O
+                         net (fo=1, routed)           0.000    31.547    u_aes/g1_b3__60_n_0
+    SLICE_X44Y52         MUXF7 (Prop_muxf7_I1_O)      0.245    31.792 r  u_aes/SBOX_inferred__96/g0_b0__41_i_25/O
+                         net (fo=1, routed)           0.000    31.792    u_aes/SBOX_inferred__96/g0_b0__41_i_25_n_0
+    SLICE_X44Y52         MUXF8 (Prop_muxf8_I0_O)      0.104    31.896 r  u_aes/SBOX_inferred__96/g0_b0__41_i_13/O
+                         net (fo=4, routed)           0.322    32.218    u_aes/sub_word_return148_in[11]
+    SLICE_X45Y52         LUT4 (Prop_lut4_I0_O)        0.316    32.534 r  u_aes/g0_b0__41_i_4/O
+                         net (fo=33, routed)          1.243    33.777    u_aes/g0_b0__41_i_4_n_0
+    SLICE_X54Y51         LUT6 (Prop_lut6_I3_O)        0.124    33.901 r  u_aes/g3_b2__41/O
+                         net (fo=1, routed)           0.662    34.563    u_aes/g3_b2__41_n_0
+    SLICE_X57Y50         LUT6 (Prop_lut6_I0_O)        0.124    34.687 r  u_aes/SBOX_inferred__101/sm[114]_i_14/O
+                         net (fo=1, routed)           0.456    35.143    u_aes/SBOX_inferred__101/sm[114]_i_14_n_0
+    SLICE_X59Y49         LUT5 (Prop_lut5_I2_O)        0.124    35.267 r  u_aes/sm[114]_i_10/O
+                         net (fo=8, routed)           0.524    35.791    u_aes/sm[114]_i_10_n_0
+    SLICE_X59Y50         LUT4 (Prop_lut4_I2_O)        0.124    35.915 r  u_aes/sm[114]_i_5/O
+                         net (fo=1, routed)           0.540    36.455    u_aes/sm[114]_i_5_n_0
+    SLICE_X61Y49         LUT6 (Prop_lut6_I5_O)        0.124    36.579 r  u_aes/sm[114]_i_1/O
+                         net (fo=1, routed)           0.000    36.579    u_aes/sm[114]_i_1_n_0
+    SLICE_X61Y49         FDCE                                         r  u_aes/sm_reg[114]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock sys_clk rise edge)   38.000    38.000 r  
+                                                      0.000    38.000 r  clk (IN)
+                         net (fo=8376, unset)         0.924    38.924    u_aes/clk
+    SLICE_X61Y49         FDCE                                         r  u_aes/sm_reg[114]/C
+                         clock pessimism              0.000    38.924    
+                         clock uncertainty           -0.135    38.789    
+    SLICE_X61Y49         FDCE (Setup_fdce_C_D)        0.029    38.818    u_aes/sm_reg[114]
+  -------------------------------------------------------------------
+                         required time                         38.818    
+                         arrival time                         -36.579    
+  -------------------------------------------------------------------
+                         slack                                  2.239    
+
+Slack (MET) :             2.252ns  (required time - arrival time)
+  Source:                 u_aes/key_reg_reg[19]/C
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Destination:            u_aes/sm_reg[73]/D
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Path Group:             sys_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            38.000ns  (sys_clk rise@38.000ns - sys_clk rise@0.000ns)
+  Data Path Delay:        35.645ns  (logic 10.482ns (29.406%)  route 25.163ns (70.594%))
+  Logic Levels:           53  (LUT2=3 LUT3=3 LUT4=2 LUT5=3 LUT6=20 MUXF7=12 MUXF8=10)
+  Clock Path Skew:        -0.049ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    0.924ns = ( 38.924 - 38.000 ) 
+    Source Clock Delay      (SCD):    0.973ns
+    Clock Pessimism Removal (CPR):    0.000ns
+  Clock Uncertainty:      0.135ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.973     0.973    u_aes/clk
+    SLICE_X60Y69         FDCE                                         r  u_aes/key_reg_reg[19]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X60Y69         FDCE (Prop_fdce_C_Q)         0.518     1.491 r  u_aes/key_reg_reg[19]/Q
+                         net (fo=38, routed)          1.408     2.899    u_aes/(null)[8].b[3]
+    SLICE_X61Y69         LUT6 (Prop_lut6_I3_O)        0.124     3.023 r  u_aes/g1_b1__2/O
+                         net (fo=1, routed)           0.000     3.023    u_aes/g1_b1__2_n_0
+    SLICE_X61Y69         MUXF7 (Prop_muxf7_I1_O)      0.245     3.268 r  u_aes/SBOX_inferred__54/g0_b0__6_i_15/O
+                         net (fo=1, routed)           0.000     3.268    u_aes/SBOX_inferred__54/g0_b0__6_i_15_n_0
+    SLICE_X61Y69         MUXF8 (Prop_muxf8_I0_O)      0.104     3.372 r  u_aes/SBOX_inferred__54/g0_b0__6_i_8/O
+                         net (fo=12, routed)          0.776     4.148    u_aes/sub_word_return[25]
+    SLICE_X59Y69         LUT5 (Prop_lut5_I2_O)        0.316     4.464 r  u_aes/g0_b0__6_i_2/O
+                         net (fo=32, routed)          0.832     5.296    u_aes/g0_b0__6_i_2_n_0
+    SLICE_X58Y69         LUT6 (Prop_lut6_I1_O)        0.124     5.420 r  u_aes/g1_b2__6/O
+                         net (fo=1, routed)           0.000     5.420    u_aes/g1_b2__6_n_0
+    SLICE_X58Y69         MUXF7 (Prop_muxf7_I0_O)      0.209     5.629 r  u_aes/SBOX_inferred__58/g0_b0__7_i_18/O
+                         net (fo=1, routed)           0.699     6.328    u_aes/SBOX_inferred__58/g0_b0__7_i_18_n_0
+    SLICE_X57Y69         LUT6 (Prop_lut6_I0_O)        0.297     6.625 r  u_aes/g0_b0__7_i_9/O
+                         net (fo=10, routed)          0.321     6.946    u_aes/g0_b0__7_i_9_n_0
+    SLICE_X54Y69         LUT4 (Prop_lut4_I2_O)        0.124     7.070 r  u_aes/g0_b0__7_i_3/O
+                         net (fo=34, routed)          1.237     8.307    u_aes/(null)[8].w246_out[26]
+    SLICE_X51Y69         LUT6 (Prop_lut6_I2_O)        0.124     8.431 r  u_aes/g2_b2__7/O
+                         net (fo=1, routed)           0.000     8.431    u_aes/g2_b2__7_n_0
+    SLICE_X51Y69         MUXF7 (Prop_muxf7_I1_O)      0.245     8.676 r  u_aes/SBOX_inferred__59/g0_b0__11_i_18/O
+                         net (fo=1, routed)           0.000     8.676    u_aes/SBOX_inferred__59/g0_b0__11_i_18_n_0
+    SLICE_X51Y69         MUXF8 (Prop_muxf8_I0_O)      0.104     8.780 r  u_aes/SBOX_inferred__59/g0_b0__11_i_9/O
+                         net (fo=9, routed)           0.571     9.351    u_aes/SBOX_inferred__59/g0_b0__11_i_9_n_0
+    SLICE_X51Y67         LUT3 (Prop_lut3_I1_O)        0.316     9.667 r  u_aes/g0_b0__11_i_3/O
+                         net (fo=33, routed)          1.069    10.736    u_aes/(null)[8].b237_out[2]
+    SLICE_X53Y66         LUT6 (Prop_lut6_I2_O)        0.124    10.860 r  u_aes/g2_b3__11/O
+                         net (fo=1, routed)           0.000    10.860    u_aes/g2_b3__11_n_0
+    SLICE_X53Y66         MUXF7 (Prop_muxf7_I0_O)      0.212    11.072 r  u_aes/SBOX_inferred__63/g0_b0__16_i_21/O
+                         net (fo=1, routed)           0.000    11.072    u_aes/SBOX_inferred__63/g0_b0__16_i_21_n_0
+    SLICE_X53Y66         MUXF8 (Prop_muxf8_I1_O)      0.094    11.166 r  u_aes/SBOX_inferred__63/g0_b0__16_i_10/O
+                         net (fo=7, routed)           0.596    11.762    u_aes/sub_word_return232_in[3]
+    SLICE_X49Y67         LUT3 (Prop_lut3_I1_O)        0.316    12.078 r  u_aes/g0_b0__16_i_4/O
+                         net (fo=32, routed)          1.096    13.174    u_aes/(null)[8].w225_out[3]
+    SLICE_X49Y69         LUT6 (Prop_lut6_I3_O)        0.124    13.298 r  u_aes/g3_b3__16/O
+                         net (fo=1, routed)           0.000    13.298    u_aes/g3_b3__16_n_0
+    SLICE_X49Y69         MUXF7 (Prop_muxf7_I1_O)      0.245    13.543 r  u_aes/SBOX_inferred__68/g0_b0__19_i_28/O
+                         net (fo=3, routed)           0.000    13.543    u_aes/SBOX_inferred__68/g0_b0__19_i_28_n_0
+    SLICE_X49Y69         MUXF8 (Prop_muxf8_I0_O)      0.104    13.647 r  u_aes/SBOX_inferred__68/g0_b0__19_i_17/O
+                         net (fo=2, routed)           1.023    14.669    u_aes/SBOX_inferred__68/g0_b0__19_i_17_n_0
+    SLICE_X45Y70         LUT5 (Prop_lut5_I4_O)        0.316    14.985 r  u_aes/g0_b0__19_i_4_comp/O
+                         net (fo=33, routed)          1.202    16.187    u_aes/g0_b0__19_i_4_n_0
+    SLICE_X47Y67         LUT6 (Prop_lut6_I3_O)        0.124    16.311 r  u_aes/g2_b3__19/O
+                         net (fo=1, routed)           0.000    16.311    u_aes/g2_b3__19_n_0
+    SLICE_X47Y67         MUXF7 (Prop_muxf7_I1_O)      0.245    16.556 r  u_aes/SBOX_inferred__72/g0_b0__22_i_17/O
+                         net (fo=1, routed)           0.000    16.556    u_aes/SBOX_inferred__72/g0_b0__22_i_17_n_0
+    SLICE_X47Y67         MUXF8 (Prop_muxf8_I0_O)      0.104    16.660 r  u_aes/SBOX_inferred__72/g0_b0__22_i_10/O
+                         net (fo=9, routed)           0.504    17.164    u_aes/sub_word_return211_in[11]
+    SLICE_X47Y66         LUT3 (Prop_lut3_I1_O)        0.316    17.480 r  u_aes/g0_b0__22_i_4/O
+                         net (fo=33, routed)          1.282    18.763    u_aes/g0_b0__22_i_4_n_0
+    SLICE_X43Y65         LUT6 (Prop_lut6_I3_O)        0.124    18.887 r  u_aes/g3_b1__22/O
+                         net (fo=1, routed)           0.000    18.887    u_aes/g3_b1__22_n_0
+    SLICE_X43Y65         MUXF7 (Prop_muxf7_I0_O)      0.238    19.125 r  u_aes/SBOX_inferred__77/g0_b0__26_i_16/O
+                         net (fo=1, routed)           0.000    19.125    u_aes/SBOX_inferred__77/g0_b0__26_i_16_n_0
+    SLICE_X43Y65         MUXF8 (Prop_muxf8_I0_O)      0.104    19.229 r  u_aes/SBOX_inferred__77/g0_b0__26_i_8/O
+                         net (fo=5, routed)           0.669    19.898    u_aes/SBOX_inferred__77/g0_b0__26_i_8_n_0
+    SLICE_X44Y64         LUT2 (Prop_lut2_I1_O)        0.316    20.214 r  u_aes/g0_b0__26_i_2/O
+                         net (fo=33, routed)          1.219    21.433    u_aes/(null)[8].b195_out[17]
+    SLICE_X47Y62         LUT6 (Prop_lut6_I1_O)        0.124    21.557 r  u_aes/g0_b1__26/O
+                         net (fo=1, routed)           0.000    21.557    u_aes/g0_b1__26_n_0
+    SLICE_X47Y62         MUXF7 (Prop_muxf7_I1_O)      0.245    21.802 r  u_aes/SBOX_inferred__81/g0_b0__31_i_16/O
+                         net (fo=1, routed)           0.000    21.802    u_aes/SBOX_inferred__81/g0_b0__31_i_16_n_0
+    SLICE_X47Y62         MUXF8 (Prop_muxf8_I0_O)      0.104    21.906 r  u_aes/SBOX_inferred__81/g0_b0__31_i_8/O
+                         net (fo=4, routed)           0.326    22.232    u_aes/sub_word_return190_in[17]
+    SLICE_X46Y63         LUT2 (Prop_lut2_I1_O)        0.316    22.548 r  u_aes/g0_b0__31_i_2/O
+                         net (fo=33, routed)          1.231    23.779    u_aes/(null)[8].w183_out[17]
+    SLICE_X42Y61         LUT6 (Prop_lut6_I1_O)        0.124    23.903 r  u_aes/g0_b2__31/O
+                         net (fo=1, routed)           0.000    23.903    u_aes/g0_b2__31_n_0
+    SLICE_X42Y61         MUXF7 (Prop_muxf7_I0_O)      0.241    24.144 r  u_aes/SBOX_inferred__86/g0_b0__35_i_18/O
+                         net (fo=1, routed)           0.000    24.144    u_aes/SBOX_inferred__86/g0_b0__35_i_18_n_0
+    SLICE_X42Y61         MUXF8 (Prop_muxf8_I0_O)      0.098    24.242 r  u_aes/SBOX_inferred__86/g0_b0__35_i_9/O
+                         net (fo=6, routed)           0.462    24.704    u_aes/SBOX_inferred__86/g0_b0__35_i_9_n_0
+    SLICE_X42Y60         LUT6 (Prop_lut6_I5_O)        0.319    25.023 r  u_aes/g0_b0__35_i_3/O
+                         net (fo=32, routed)          1.232    26.255    u_aes/(null)[8].b174_out[26]
+    SLICE_X40Y57         LUT6 (Prop_lut6_I2_O)        0.124    26.379 r  u_aes/g0_b3__35/O
+                         net (fo=1, routed)           0.000    26.379    u_aes/g0_b3__35_n_0
+    SLICE_X40Y57         MUXF7 (Prop_muxf7_I1_O)      0.245    26.624 r  u_aes/SBOX_inferred__90/g3_b7__64_i_20/O
+                         net (fo=1, routed)           0.000    26.624    u_aes/SBOX_inferred__90/g3_b7__64_i_20_n_0
+    SLICE_X40Y57         MUXF8 (Prop_muxf8_I0_O)      0.104    26.728 r  u_aes/SBOX_inferred__90/g3_b7__64_i_10/O
+                         net (fo=3, routed)           0.449    27.178    u_aes/sub_word_return169_in[27]
+    SLICE_X39Y57         LUT5 (Prop_lut5_I4_O)        0.316    27.494 r  u_aes/g3_b7__64_i_4/O
+                         net (fo=32, routed)          1.413    28.907    u_aes/(null)[8].w162_out[27]
+    SLICE_X39Y53         LUT6 (Prop_lut6_I3_O)        0.124    29.031 r  u_aes/g3_b4__64/O
+                         net (fo=1, routed)           0.665    29.696    u_aes/g3_b4__64_n_0
+    SLICE_X39Y53         LUT6 (Prop_lut6_I0_O)        0.124    29.820 r  u_aes/SBOX_inferred__91/g0_b0__63_i_13/O
+                         net (fo=4, routed)           0.363    30.183    u_aes/SBOX_inferred__91/g0_b0__63_i_13_n_0
+    SLICE_X38Y53         LUT4 (Prop_lut4_I0_O)        0.124    30.307 r  u_aes/g0_b0__63_i_5/O
+                         net (fo=33, routed)          0.909    31.215    u_aes/g0_b0__63_i_5_n_0
+    SLICE_X34Y53         LUT6 (Prop_lut6_I4_O)        0.124    31.339 r  u_aes/g0_b2__63/O
+                         net (fo=1, routed)           0.000    31.339    u_aes/g0_b2__63_n_0
+    SLICE_X34Y53         MUXF7 (Prop_muxf7_I0_O)      0.241    31.580 r  u_aes/SBOX_inferred__95/g0_b0__40_i_18/O
+                         net (fo=1, routed)           0.000    31.580    u_aes/SBOX_inferred__95/g0_b0__40_i_18_n_0
+    SLICE_X34Y53         MUXF8 (Prop_muxf8_I0_O)      0.098    31.678 r  u_aes/SBOX_inferred__95/g0_b0__40_i_9/O
+                         net (fo=4, routed)           0.465    32.143    u_aes/sub_word_return148_in[2]
+    SLICE_X33Y52         LUT2 (Prop_lut2_I0_O)        0.319    32.462 r  u_aes/g0_b0__40_i_3/O
+                         net (fo=33, routed)          1.185    33.647    u_aes/(null)[8].w141_out[2]
+    SLICE_X32Y52         LUT6 (Prop_lut6_I2_O)        0.124    33.771 r  u_aes/g1_b1__40/O
+                         net (fo=1, routed)           0.447    34.218    u_aes/g1_b1__40_n_0
+    SLICE_X31Y55         LUT6 (Prop_lut6_I0_O)        0.124    34.342 r  u_aes/SBOX_inferred__100/sm[105]_i_15/O
+                         net (fo=2, routed)           0.430    34.772    u_aes/SBOX_inferred__100/sm[105]_i_15_n_0
+    SLICE_X32Y55         LUT6 (Prop_lut6_I2_O)        0.124    34.896 r  u_aes/sm[105]_i_8_comp/O
+                         net (fo=7, routed)           0.441    35.337    u_aes/sm[105]_i_8_n_0
+    SLICE_X31Y56         LUT6 (Prop_lut6_I1_O)        0.124    35.461 r  u_aes/sm[73]_i_9/O
+                         net (fo=1, routed)           0.000    35.461    u_aes/sm[73]_i_9_n_0
+    SLICE_X31Y56         MUXF7 (Prop_muxf7_I1_O)      0.217    35.678 r  u_aes/sm_reg[73]_i_4/O
+                         net (fo=1, routed)           0.642    36.319    u_aes/sm_reg[73]_i_4_n_0
+    SLICE_X30Y56         LUT6 (Prop_lut6_I4_O)        0.299    36.618 r  u_aes/sm[73]_i_1/O
+                         net (fo=1, routed)           0.000    36.618    u_aes/sm[73]_i_1_n_0
+    SLICE_X30Y56         FDCE                                         r  u_aes/sm_reg[73]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock sys_clk rise edge)   38.000    38.000 r  
+                                                      0.000    38.000 r  clk (IN)
+                         net (fo=8376, unset)         0.924    38.924    u_aes/clk
+    SLICE_X30Y56         FDCE                                         r  u_aes/sm_reg[73]/C
+                         clock pessimism              0.000    38.924    
+                         clock uncertainty           -0.135    38.789    
+    SLICE_X30Y56         FDCE (Setup_fdce_C_D)        0.081    38.870    u_aes/sm_reg[73]
+  -------------------------------------------------------------------
+                         required time                         38.870    
+                         arrival time                         -36.618    
+  -------------------------------------------------------------------
+                         slack                                  2.252    
+
+Slack (MET) :             2.254ns  (required time - arrival time)
+  Source:                 u_aes/key_reg_reg[8]/C
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Destination:            u_aes/sm_reg[2]/D
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Path Group:             sys_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            38.000ns  (sys_clk rise@38.000ns - sys_clk rise@0.000ns)
+  Data Path Delay:        35.594ns  (logic 10.315ns (28.980%)  route 25.279ns (71.020%))
+  Logic Levels:           53  (LUT2=3 LUT3=4 LUT5=3 LUT6=20 MUXF7=12 MUXF8=11)
+  Clock Path Skew:        -0.049ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    0.924ns = ( 38.924 - 38.000 ) 
+    Source Clock Delay      (SCD):    0.973ns
+    Clock Pessimism Removal (CPR):    0.000ns
+  Clock Uncertainty:      0.135ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.973     0.973    u_aes/clk
+    SLICE_X63Y74         FDCE                                         r  u_aes/key_reg_reg[8]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X63Y74         FDCE (Prop_fdce_C_Q)         0.456     1.429 r  u_aes/key_reg_reg[8]/Q
+                         net (fo=33, routed)          1.546     2.975    u_aes/(null)[8].b1_in[0]
+    SLICE_X64Y77         LUT6 (Prop_lut6_I0_O)        0.124     3.099 r  u_aes/g3_b2__1/O
+                         net (fo=2, routed)           0.000     3.099    u_aes/g3_b2__1_n_0
+    SLICE_X64Y77         MUXF7 (Prop_muxf7_I1_O)      0.217     3.316 r  u_aes/SBOX_inferred__53/g0_b0__5_i_18/O
+                         net (fo=3, routed)           0.000     3.316    u_aes/SBOX_inferred__53/g0_b0__5_i_18_n_0
+    SLICE_X64Y77         MUXF8 (Prop_muxf8_I1_O)      0.094     3.410 r  u_aes/SBOX_inferred__53/g0_b0__5_i_9/O
+                         net (fo=4, routed)           0.453     3.863    u_aes/sub_word_return[18]
+    SLICE_X64Y76         LUT5 (Prop_lut5_I2_O)        0.316     4.179 r  u_aes/g0_b0__5_i_3/O
+                         net (fo=33, routed)          1.230     5.409    u_aes/g0_b0__5_i_3_n_0
+    SLICE_X64Y74         LUT6 (Prop_lut6_I2_O)        0.124     5.533 r  u_aes/g3_b0__5/O
+                         net (fo=2, routed)           0.000     5.533    u_aes/g3_b0__5_n_0
+    SLICE_X64Y74         MUXF7 (Prop_muxf7_I1_O)      0.217     5.750 r  u_aes/SBOX_inferred__57/g0_b0__10_i_15/O
+                         net (fo=4, routed)           0.000     5.750    u_aes/SBOX_inferred__57/g0_b0__10_i_15_n_0
+    SLICE_X64Y74         MUXF8 (Prop_muxf8_I1_O)      0.094     5.844 r  u_aes/SBOX_inferred__57/g0_b0__10_i_7/O
+                         net (fo=3, routed)           0.461     6.304    u_aes/sub_word_return253_in[16]
+    SLICE_X64Y73         LUT5 (Prop_lut5_I3_O)        0.316     6.620 r  u_aes/g0_b0__10_i_1/O
+                         net (fo=34, routed)          1.300     7.920    u_aes/g0_b0__10_i_1_n_0
+    SLICE_X66Y71         LUT6 (Prop_lut6_I0_O)        0.124     8.044 r  u_aes/g0_b5__10/O
+                         net (fo=1, routed)           0.000     8.044    u_aes/g0_b5__10_n_0
+    SLICE_X66Y71         MUXF7 (Prop_muxf7_I0_O)      0.241     8.285 r  u_aes/SBOX_inferred__62/g0_b0__14_i_24/O
+                         net (fo=1, routed)           0.000     8.285    u_aes/SBOX_inferred__62/g0_b0__14_i_24_n_0
+    SLICE_X66Y71         MUXF8 (Prop_muxf8_I0_O)      0.098     8.383 r  u_aes/SBOX_inferred__62/g0_b0__14_i_12/O
+                         net (fo=12, routed)          0.444     8.827    u_aes/SBOX_inferred__62/g0_b0__14_i_12_n_0
+    SLICE_X67Y69         LUT3 (Prop_lut3_I1_O)        0.319     9.146 r  u_aes/g0_b0__14_i_6/O
+                         net (fo=32, routed)          1.117    10.263    u_aes/(null)[8].b237_out[29]
+    SLICE_X63Y69         LUT6 (Prop_lut6_I5_O)        0.124    10.387 r  u_aes/g1_b1__14/O
+                         net (fo=1, routed)           0.000    10.387    u_aes/g1_b1__14_n_0
+    SLICE_X63Y69         MUXF7 (Prop_muxf7_I0_O)      0.238    10.625 r  u_aes/SBOX_inferred__66/g0_b0__15_i_16/O
+                         net (fo=1, routed)           0.000    10.625    u_aes/SBOX_inferred__66/g0_b0__15_i_16_n_0
+    SLICE_X63Y69         MUXF8 (Prop_muxf8_I0_O)      0.104    10.729 r  u_aes/SBOX_inferred__66/g0_b0__15_i_8/O
+                         net (fo=10, routed)          0.443    11.172    u_aes/sub_word_return232_in[25]
+    SLICE_X63Y68         LUT3 (Prop_lut3_I1_O)        0.316    11.488 r  u_aes/g0_b0__15_i_2/O
+                         net (fo=32, routed)          1.391    12.878    u_aes/(null)[8].w225_out[25]
+    SLICE_X60Y64         LUT6 (Prop_lut6_I1_O)        0.124    13.002 r  u_aes/g0_b2__15/O
+                         net (fo=1, routed)           0.000    13.002    u_aes/g0_b2__15_n_0
+    SLICE_X60Y64         MUXF7 (Prop_muxf7_I1_O)      0.214    13.216 r  u_aes/SBOX_inferred__67/g3_b7__59_i_20/O
+                         net (fo=1, routed)           0.000    13.216    u_aes/SBOX_inferred__67/g3_b7__59_i_20_n_0
+    SLICE_X60Y64         MUXF8 (Prop_muxf8_I1_O)      0.088    13.304 r  u_aes/SBOX_inferred__67/g3_b7__59_i_10/O
+                         net (fo=7, routed)           0.751    14.056    u_aes/SBOX_inferred__67/g3_b7__59_i_10_n_0
+    SLICE_X54Y64         LUT3 (Prop_lut3_I2_O)        0.319    14.375 r  u_aes/g3_b7__59_i_4/O
+                         net (fo=33, routed)          1.169    15.544    u_aes/(null)[8].b216_out[2]
+    SLICE_X56Y64         LUT6 (Prop_lut6_I3_O)        0.124    15.668 r  u_aes/g2_b3__59/O
+                         net (fo=1, routed)           0.000    15.668    u_aes/g2_b3__59_n_0
+    SLICE_X56Y64         MUXF7 (Prop_muxf7_I0_O)      0.241    15.909 r  u_aes/SBOX_inferred__71/g0_b0__21_i_27/O
+                         net (fo=1, routed)           0.000    15.909    u_aes/SBOX_inferred__71/g0_b0__21_i_27_n_0
+    SLICE_X56Y64         MUXF8 (Prop_muxf8_I0_O)      0.098    16.007 r  u_aes/SBOX_inferred__71/g0_b0__21_i_18/O
+                         net (fo=5, routed)           0.676    16.682    u_aes/sub_word_return211_in[3]
+    SLICE_X57Y62         LUT3 (Prop_lut3_I2_O)        0.319    17.001 r  u_aes/g0_b0__21_i_4_comp/O
+                         net (fo=32, routed)          1.152    18.153    u_aes/(null)[8].w204_out[3]
+    SLICE_X55Y60         LUT6 (Prop_lut6_I3_O)        0.124    18.277 r  u_aes/g3_b4__21/O
+                         net (fo=1, routed)           0.000    18.277    u_aes/g3_b4__21_n_0
+    SLICE_X55Y60         MUXF7 (Prop_muxf7_I1_O)      0.217    18.494 r  u_aes/SBOX_inferred__76/g0_b0__25_i_23/O
+                         net (fo=1, routed)           0.000    18.494    u_aes/SBOX_inferred__76/g0_b0__25_i_23_n_0
+    SLICE_X55Y60         MUXF8 (Prop_muxf8_I1_O)      0.094    18.588 r  u_aes/SBOX_inferred__76/g0_b0__25_i_11/O
+                         net (fo=7, routed)           0.539    19.127    u_aes/SBOX_inferred__76/g0_b0__25_i_11_n_0
+    SLICE_X54Y60         LUT2 (Prop_lut2_I1_O)        0.316    19.443 r  u_aes/g0_b0__25_i_5/O
+                         net (fo=33, routed)          1.151    20.594    u_aes/(null)[8].b195_out[12]
+    SLICE_X58Y61         LUT6 (Prop_lut6_I4_O)        0.124    20.718 r  u_aes/g3_b0__25/O
+                         net (fo=1, routed)           0.000    20.718    u_aes/g3_b0__25_n_0
+    SLICE_X58Y61         MUXF7 (Prop_muxf7_I1_O)      0.247    20.965 r  u_aes/SBOX_inferred__80/g0_b0__30_i_14/O
+                         net (fo=1, routed)           0.000    20.965    u_aes/SBOX_inferred__80/g0_b0__30_i_14_n_0
+    SLICE_X58Y61         MUXF8 (Prop_muxf8_I0_O)      0.098    21.063 r  u_aes/SBOX_inferred__80/g0_b0__30_i_7/O
+                         net (fo=4, routed)           0.457    21.520    u_aes/sub_word_return190_in[8]
+    SLICE_X60Y61         LUT2 (Prop_lut2_I1_O)        0.319    21.839 r  u_aes/g0_b0__30_i_1/O
+                         net (fo=33, routed)          1.254    23.094    u_aes/(null)[8].w183_out[8]
+    SLICE_X60Y62         LUT6 (Prop_lut6_I0_O)        0.124    23.218 r  u_aes/g3_b2__30/O
+                         net (fo=1, routed)           0.000    23.218    u_aes/g3_b2__30_n_0
+    SLICE_X60Y62         MUXF7 (Prop_muxf7_I1_O)      0.214    23.432 r  u_aes/SBOX_inferred__85/g0_b0__34_i_19/O
+                         net (fo=1, routed)           0.000    23.432    u_aes/SBOX_inferred__85/g0_b0__34_i_19_n_0
+    SLICE_X60Y62         MUXF8 (Prop_muxf8_I1_O)      0.088    23.520 r  u_aes/SBOX_inferred__85/g0_b0__34_i_9/O
+                         net (fo=8, routed)           0.590    24.110    u_aes/SBOX_inferred__85/g0_b0__34_i_9_n_0
+    SLICE_X59Y62         LUT6 (Prop_lut6_I0_O)        0.319    24.429 r  u_aes/g0_b0__34_i_3/O
+                         net (fo=34, routed)          1.143    25.572    u_aes/g0_b0__34_i_3_n_0
+    SLICE_X60Y59         LUT6 (Prop_lut6_I2_O)        0.124    25.696 r  u_aes/g0_b1__34/O
+                         net (fo=1, routed)           0.000    25.696    u_aes/g0_b1__34_n_0
+    SLICE_X60Y59         MUXF7 (Prop_muxf7_I0_O)      0.241    25.937 r  u_aes/SBOX_inferred__89/g0_b0__38_i_16/O
+                         net (fo=1, routed)           0.000    25.937    u_aes/SBOX_inferred__89/g0_b0__38_i_16_n_0
+    SLICE_X60Y59         MUXF8 (Prop_muxf8_I0_O)      0.098    26.035 r  u_aes/SBOX_inferred__89/g0_b0__38_i_8/O
+                         net (fo=3, routed)           0.562    26.598    u_aes/sub_word_return169_in[17]
+    SLICE_X59Y58         LUT6 (Prop_lut6_I0_O)        0.319    26.917 r  u_aes/g0_b0__38_i_2/O
+                         net (fo=33, routed)          1.311    28.228    u_aes/g0_b0__38_i_2_n_0
+    SLICE_X57Y56         LUT6 (Prop_lut6_I1_O)        0.124    28.352 r  u_aes/g1_b1__38/O
+                         net (fo=1, routed)           0.000    28.352    u_aes/g1_b1__38_n_0
+    SLICE_X57Y56         MUXF7 (Prop_muxf7_I1_O)      0.245    28.597 r  u_aes/SBOX_inferred__94/g3_b7__61_i_25/O
+                         net (fo=1, routed)           0.000    28.597    u_aes/SBOX_inferred__94/g3_b7__61_i_25_n_0
+    SLICE_X57Y56         MUXF8 (Prop_muxf8_I0_O)      0.104    28.701 r  u_aes/SBOX_inferred__94/g3_b7__61_i_16/O
+                         net (fo=5, routed)           0.653    29.353    u_aes/SBOX_inferred__94/g3_b7__61_i_16_n_0
+    SLICE_X53Y52         LUT2 (Prop_lut2_I0_O)        0.316    29.669 r  u_aes/g3_b7__61_i_5/O
+                         net (fo=35, routed)          1.160    30.829    u_aes/(null)[8].b153_out[25]
+    SLICE_X49Y53         LUT6 (Prop_lut6_I4_O)        0.124    30.953 r  u_aes/g1_b0__61/O
+                         net (fo=2, routed)           0.489    31.442    u_aes/g1_b0__61_n_0
+    SLICE_X48Y52         LUT6 (Prop_lut6_I5_O)        0.124    31.566 r  u_aes/SBOX_inferred__98/g3_b7__62_i_8_comp/O
+                         net (fo=1, routed)           0.594    32.160    u_aes/sub_word_return148_in[24]_repN
+    SLICE_X49Y52         LUT6 (Prop_lut6_I5_O)        0.124    32.284 r  u_aes/g3_b7__62_i_2_comp/O
+                         net (fo=33, routed)          1.239    33.523    u_aes/g3_b7__62_i_2_n_0
+    SLICE_X47Y49         LUT6 (Prop_lut6_I1_O)        0.124    33.647 r  u_aes/g3_b2__62/O
+                         net (fo=1, routed)           0.000    33.647    u_aes/g3_b2__62_n_0
+    SLICE_X47Y49         MUXF7 (Prop_muxf7_I1_O)      0.245    33.892 r  u_aes/SBOX_inferred__99/sm_reg[98]_i_20/O
+                         net (fo=1, routed)           0.474    34.367    u_aes/SBOX_inferred__99/sm_reg[98]_i_20_n_0
+    SLICE_X46Y48         LUT6 (Prop_lut6_I1_O)        0.298    34.665 r  u_aes/sm[98]_i_13/O
+                         net (fo=3, routed)           0.327    34.992    u_aes/sm[98]_i_13_n_0
+    SLICE_X43Y48         LUT6 (Prop_lut6_I1_O)        0.124    35.116 r  u_aes/sm[34]_i_13/O
+                         net (fo=4, routed)           0.617    35.733    u_aes/sm[34]_i_13_n_0
+    SLICE_X37Y49         LUT5 (Prop_lut5_I1_O)        0.124    35.857 r  u_aes/sm[2]_i_6/O
+                         net (fo=1, routed)           0.586    36.443    u_aes/sm[2]_i_6_n_0
+    SLICE_X35Y49         LUT6 (Prop_lut6_I5_O)        0.124    36.567 r  u_aes/sm[2]_i_1/O
+                         net (fo=1, routed)           0.000    36.567    u_aes/sm[2]_i_1_n_0
+    SLICE_X35Y49         FDCE                                         r  u_aes/sm_reg[2]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock sys_clk rise edge)   38.000    38.000 r  
+                                                      0.000    38.000 r  clk (IN)
+                         net (fo=8376, unset)         0.924    38.924    u_aes/clk
+    SLICE_X35Y49         FDCE                                         r  u_aes/sm_reg[2]/C
+                         clock pessimism              0.000    38.924    
+                         clock uncertainty           -0.135    38.789    
+    SLICE_X35Y49         FDCE (Setup_fdce_C_D)        0.032    38.821    u_aes/sm_reg[2]
+  -------------------------------------------------------------------
+                         required time                         38.821    
+                         arrival time                         -36.567    
+  -------------------------------------------------------------------
+                         slack                                  2.254    
+
+
+
+
+
+Min Delay Paths
+--------------------------------------------------------------------------------------
+Slack (MET) :             0.032ns  (arrival time - required time)
+  Source:                 u_sha/w_reg[2][1]/C
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Destination:            u_sha/w_reg[1][1]/D
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Path Group:             sys_clk
+  Path Type:              Hold (Min at Fast Process Corner)
+  Requirement:            0.000ns  (sys_clk rise@0.000ns - sys_clk rise@0.000ns)
+  Data Path Delay:        0.273ns  (logic 0.186ns (68.106%)  route 0.087ns (31.894%))
+  Logic Levels:           1  (LUT4=1)
+  Clock Path Skew:        0.022ns (DCD - SCD - CPR)
+    Destination Clock Delay (DCD):    0.432ns
+    Source Clock Delay      (SCD):    0.410ns
+    Clock Pessimism Removal (CPR):    -0.000ns
+  Clock Uncertainty:      0.100ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.000ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.410     0.410    u_sha/clk
+    SLICE_X81Y6          FDCE                                         r  u_sha/w_reg[2][1]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X81Y6          FDCE (Prop_fdce_C_Q)         0.141     0.551 r  u_sha/w_reg[2][1]/Q
+                         net (fo=1, routed)           0.087     0.638    u_sha/w_reg[2]_13[1]
+    SLICE_X80Y6          LUT4 (Prop_lut4_I3_O)        0.045     0.683 r  u_sha/w[1][1]_i_1/O
+                         net (fo=1, routed)           0.000     0.683    u_sha/w[1][1]_i_1_n_0
+    SLICE_X80Y6          FDCE                                         r  u_sha/w_reg[1][1]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.432     0.432    u_sha/clk
+    SLICE_X80Y6          FDCE                                         r  u_sha/w_reg[1][1]/C
+                         clock pessimism              0.000     0.432    
+                         clock uncertainty            0.100     0.532    
+    SLICE_X80Y6          FDCE (Hold_fdce_C_D)         0.120     0.652    u_sha/w_reg[1][1]
+  -------------------------------------------------------------------
+                         required time                         -0.652    
+                         arrival time                           0.683    
+  -------------------------------------------------------------------
+                         slack                                  0.032    
+
+Slack (MET) :             0.032ns  (arrival time - required time)
+  Source:                 u_trng/g_sim_entropy.lfsr0_reg[8]/C
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Destination:            u_trng/g_sim_entropy.lfsr0_reg[9]/D
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Path Group:             sys_clk
+  Path Type:              Hold (Min at Fast Process Corner)
+  Requirement:            0.000ns  (sys_clk rise@0.000ns - sys_clk rise@0.000ns)
+  Data Path Delay:        0.199ns  (logic 0.141ns (70.682%)  route 0.058ns (29.318%))
+  Logic Levels:           0  
+  Clock Path Skew:        0.022ns (DCD - SCD - CPR)
+    Destination Clock Delay (DCD):    0.432ns
+    Source Clock Delay      (SCD):    0.410ns
+    Clock Pessimism Removal (CPR):    -0.000ns
+  Clock Uncertainty:      0.100ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.000ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.410     0.410    u_trng/clk
+    SLICE_X33Y2          FDCE                                         r  u_trng/g_sim_entropy.lfsr0_reg[8]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X33Y2          FDCE (Prop_fdce_C_Q)         0.141     0.551 r  u_trng/g_sim_entropy.lfsr0_reg[8]/Q
+                         net (fo=1, routed)           0.058     0.610    u_trng/g_sim_entropy.lfsr0_reg_n_0_[8]
+    SLICE_X32Y2          FDCE                                         r  u_trng/g_sim_entropy.lfsr0_reg[9]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.432     0.432    u_trng/clk
+    SLICE_X32Y2          FDCE                                         r  u_trng/g_sim_entropy.lfsr0_reg[9]/C
+                         clock pessimism              0.000     0.432    
+                         clock uncertainty            0.100     0.532    
+    SLICE_X32Y2          FDCE (Hold_fdce_C_D)         0.046     0.578    u_trng/g_sim_entropy.lfsr0_reg[9]
+  -------------------------------------------------------------------
+                         required time                         -0.578    
+                         arrival time                           0.610    
+  -------------------------------------------------------------------
+                         slack                                  0.032    
+
+Slack (MET) :             0.042ns  (arrival time - required time)
+  Source:                 u_sha/w_reg[8][9]/C
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Destination:            u_sha/w_reg[7][9]/D
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Path Group:             sys_clk
+  Path Type:              Hold (Min at Fast Process Corner)
+  Requirement:            0.000ns  (sys_clk rise@0.000ns - sys_clk rise@0.000ns)
+  Data Path Delay:        0.284ns  (logic 0.186ns (65.453%)  route 0.098ns (34.547%))
+  Logic Levels:           1  (LUT4=1)
+  Clock Path Skew:        0.022ns (DCD - SCD - CPR)
+    Destination Clock Delay (DCD):    0.432ns
+    Source Clock Delay      (SCD):    0.410ns
+    Clock Pessimism Removal (CPR):    -0.000ns
+  Clock Uncertainty:      0.100ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.000ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.410     0.410    u_sha/clk
+    SLICE_X75Y0          FDCE                                         r  u_sha/w_reg[8][9]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X75Y0          FDCE (Prop_fdce_C_Q)         0.141     0.551 r  u_sha/w_reg[8][9]/Q
+                         net (fo=1, routed)           0.098     0.649    u_sha/w_reg[8]_7[9]
+    SLICE_X76Y0          LUT4 (Prop_lut4_I3_O)        0.045     0.694 r  u_sha/w[7][9]_i_1/O
+                         net (fo=1, routed)           0.000     0.694    u_sha/w[7][9]_i_1_n_0
+    SLICE_X76Y0          FDCE                                         r  u_sha/w_reg[7][9]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.432     0.432    u_sha/clk
+    SLICE_X76Y0          FDCE                                         r  u_sha/w_reg[7][9]/C
+                         clock pessimism              0.000     0.432    
+                         clock uncertainty            0.100     0.532    
+    SLICE_X76Y0          FDCE (Hold_fdce_C_D)         0.121     0.653    u_sha/w_reg[7][9]
+  -------------------------------------------------------------------
+                         required time                         -0.653    
+                         arrival time                           0.694    
+  -------------------------------------------------------------------
+                         slack                                  0.042    
+
+Slack (MET) :             0.044ns  (arrival time - required time)
+  Source:                 u_trng/g_sim_entropy.lfsr3_reg[2]/C
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Destination:            u_trng/g_sim_entropy.lfsr3_reg[4]_srl2__u_trng_g_sim_entropy.lfsr1_reg_p_0/D
+                            (rising edge-triggered cell SRL16E clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Path Group:             sys_clk
+  Path Type:              Hold (Min at Fast Process Corner)
+  Requirement:            0.000ns  (sys_clk rise@0.000ns - sys_clk rise@0.000ns)
+  Data Path Delay:        0.295ns  (logic 0.128ns (43.372%)  route 0.167ns (56.628%))
+  Logic Levels:           0  
+  Clock Path Skew:        0.022ns (DCD - SCD - CPR)
+    Destination Clock Delay (DCD):    0.432ns
+    Source Clock Delay      (SCD):    0.410ns
+    Clock Pessimism Removal (CPR):    -0.000ns
+  Clock Uncertainty:      0.100ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.000ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.410     0.410    u_trng/clk
+    SLICE_X32Y0          FDCE                                         r  u_trng/g_sim_entropy.lfsr3_reg[2]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X32Y0          FDCE (Prop_fdce_C_Q)         0.128     0.538 r  u_trng/g_sim_entropy.lfsr3_reg[2]/Q
+                         net (fo=1, routed)           0.167     0.705    u_trng/g_sim_entropy.lfsr3_reg_n_0_[2]
+    SLICE_X30Y1          SRL16E                                       r  u_trng/g_sim_entropy.lfsr3_reg[4]_srl2__u_trng_g_sim_entropy.lfsr1_reg_p_0/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.432     0.432    u_trng/clk
+    SLICE_X30Y1          SRL16E                                       r  u_trng/g_sim_entropy.lfsr3_reg[4]_srl2__u_trng_g_sim_entropy.lfsr1_reg_p_0/CLK
+                         clock pessimism              0.000     0.432    
+                         clock uncertainty            0.100     0.532    
+    SLICE_X30Y1          SRL16E (Hold_srl16e_CLK_D)
+                                                      0.130     0.662    u_trng/g_sim_entropy.lfsr3_reg[4]_srl2__u_trng_g_sim_entropy.lfsr1_reg_p_0
+  -------------------------------------------------------------------
+                         required time                         -0.662    
+                         arrival time                           0.705    
+  -------------------------------------------------------------------
+                         slack                                  0.044    
+
+Slack (MET) :             0.044ns  (arrival time - required time)
+  Source:                 u_trng/g_sim_entropy.lfsr1_reg[26]/C
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Destination:            u_trng/g_sim_entropy.lfsr1_reg[0]/D
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Path Group:             sys_clk
+  Path Type:              Hold (Min at Fast Process Corner)
+  Requirement:            0.000ns  (sys_clk rise@0.000ns - sys_clk rise@0.000ns)
+  Data Path Delay:        0.257ns  (logic 0.186ns (72.481%)  route 0.071ns (27.519%))
+  Logic Levels:           1  (LUT2=1)
+  Clock Path Skew:        0.022ns (DCD - SCD - CPR)
+    Destination Clock Delay (DCD):    0.432ns
+    Source Clock Delay      (SCD):    0.410ns
+    Clock Pessimism Removal (CPR):    -0.000ns
+  Clock Uncertainty:      0.100ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.000ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.410     0.410    u_trng/clk
+    SLICE_X33Y3          FDCE                                         r  u_trng/g_sim_entropy.lfsr1_reg[26]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X33Y3          FDCE (Prop_fdce_C_Q)         0.141     0.551 r  u_trng/g_sim_entropy.lfsr1_reg[26]/Q
+                         net (fo=2, routed)           0.071     0.622    u_trng/g_sim_entropy.lfsr1_reg_n_0_[26]
+    SLICE_X32Y3          LUT2 (Prop_lut2_I0_O)        0.045     0.667 r  u_trng/g_sim_entropy.lfsr1[0]_i_1/O
+                         net (fo=1, routed)           0.000     0.667    u_trng/g_sim_entropy.lfsr1[0]_i_1_n_0
+    SLICE_X32Y3          FDCE                                         r  u_trng/g_sim_entropy.lfsr1_reg[0]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.432     0.432    u_trng/clk
+    SLICE_X32Y3          FDCE                                         r  u_trng/g_sim_entropy.lfsr1_reg[0]/C
+                         clock pessimism              0.000     0.432    
+                         clock uncertainty            0.100     0.532    
+    SLICE_X32Y3          FDCE (Hold_fdce_C_D)         0.091     0.623    u_trng/g_sim_entropy.lfsr1_reg[0]
+  -------------------------------------------------------------------
+                         required time                         -0.623    
+                         arrival time                           0.667    
+  -------------------------------------------------------------------
+                         slack                                  0.044    
+
+Slack (MET) :             0.046ns  (arrival time - required time)
+  Source:                 u_sha/w_reg[13][4]/C
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Destination:            u_sha/w_reg[12][4]/D
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Path Group:             sys_clk
+  Path Type:              Hold (Min at Fast Process Corner)
+  Requirement:            0.000ns  (sys_clk rise@0.000ns - sys_clk rise@0.000ns)
+  Data Path Delay:        0.259ns  (logic 0.209ns (80.663%)  route 0.050ns (19.337%))
+  Logic Levels:           1  (LUT4=1)
+  Clock Path Skew:        0.022ns (DCD - SCD - CPR)
+    Destination Clock Delay (DCD):    0.432ns
+    Source Clock Delay      (SCD):    0.410ns
+    Clock Pessimism Removal (CPR):    -0.000ns
+  Clock Uncertainty:      0.100ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.000ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.410     0.410    u_sha/clk
+    SLICE_X70Y4          FDCE                                         r  u_sha/w_reg[13][4]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X70Y4          FDCE (Prop_fdce_C_Q)         0.164     0.574 r  u_sha/w_reg[13][4]/Q
+                         net (fo=1, routed)           0.050     0.624    u_sha/w_reg[13]_2[4]
+    SLICE_X71Y4          LUT4 (Prop_lut4_I3_O)        0.045     0.669 r  u_sha/w[12][4]_i_1/O
+                         net (fo=1, routed)           0.000     0.669    u_sha/w[12][4]_i_1_n_0
+    SLICE_X71Y4          FDCE                                         r  u_sha/w_reg[12][4]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.432     0.432    u_sha/clk
+    SLICE_X71Y4          FDCE                                         r  u_sha/w_reg[12][4]/C
+                         clock pessimism              0.000     0.432    
+                         clock uncertainty            0.100     0.532    
+    SLICE_X71Y4          FDCE (Hold_fdce_C_D)         0.092     0.624    u_sha/w_reg[12][4]
+  -------------------------------------------------------------------
+                         required time                         -0.624    
+                         arrival time                           0.669    
+  -------------------------------------------------------------------
+                         slack                                  0.046    
+
+Slack (MET) :             0.046ns  (arrival time - required time)
+  Source:                 u_axi/sha_blk_reg_reg[14][27]/C
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Destination:            u_sha/w_reg[1][27]/D
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Path Group:             sys_clk
+  Path Type:              Hold (Min at Fast Process Corner)
+  Requirement:            0.000ns  (sys_clk rise@0.000ns - sys_clk rise@0.000ns)
+  Data Path Delay:        0.287ns  (logic 0.186ns (64.702%)  route 0.101ns (35.298%))
+  Logic Levels:           1  (LUT4=1)
+  Clock Path Skew:        0.022ns (DCD - SCD - CPR)
+    Destination Clock Delay (DCD):    0.432ns
+    Source Clock Delay      (SCD):    0.410ns
+    Clock Pessimism Removal (CPR):    -0.000ns
+  Clock Uncertainty:      0.100ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.000ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.410     0.410    u_axi/clk
+    SLICE_X77Y18         FDCE                                         r  u_axi/sha_blk_reg_reg[14][27]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X77Y18         FDCE (Prop_fdce_C_Q)         0.141     0.551 r  u_axi/sha_blk_reg_reg[14][27]/Q
+                         net (fo=2, routed)           0.101     0.653    u_sha/sha_block[475]
+    SLICE_X76Y18         LUT4 (Prop_lut4_I1_O)        0.045     0.698 r  u_sha/w[1][27]_i_1/O
+                         net (fo=1, routed)           0.000     0.698    u_sha/w[1][27]_i_1_n_0
+    SLICE_X76Y18         FDCE                                         r  u_sha/w_reg[1][27]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.432     0.432    u_sha/clk
+    SLICE_X76Y18         FDCE                                         r  u_sha/w_reg[1][27]/C
+                         clock pessimism              0.000     0.432    
+                         clock uncertainty            0.100     0.532    
+    SLICE_X76Y18         FDCE (Hold_fdce_C_D)         0.120     0.652    u_sha/w_reg[1][27]
+  -------------------------------------------------------------------
+                         required time                         -0.652    
+                         arrival time                           0.698    
+  -------------------------------------------------------------------
+                         slack                                  0.046    
+
+Slack (MET) :             0.047ns  (arrival time - required time)
+  Source:                 u_axi/sha_blk_reg_reg[10][9]/C
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Destination:            u_sha/w_reg[5][9]/D
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Path Group:             sys_clk
+  Path Type:              Hold (Min at Fast Process Corner)
+  Requirement:            0.000ns  (sys_clk rise@0.000ns - sys_clk rise@0.000ns)
+  Data Path Delay:        0.289ns  (logic 0.186ns (64.293%)  route 0.103ns (35.707%))
+  Logic Levels:           1  (LUT4=1)
+  Clock Path Skew:        0.022ns (DCD - SCD - CPR)
+    Destination Clock Delay (DCD):    0.432ns
+    Source Clock Delay      (SCD):    0.410ns
+    Clock Pessimism Removal (CPR):    -0.000ns
+  Clock Uncertainty:      0.100ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.000ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.410     0.410    u_axi/clk
+    SLICE_X77Y0          FDCE                                         r  u_axi/sha_blk_reg_reg[10][9]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X77Y0          FDCE (Prop_fdce_C_Q)         0.141     0.551 r  u_axi/sha_blk_reg_reg[10][9]/Q
+                         net (fo=2, routed)           0.103     0.654    u_sha/sha_block[329]
+    SLICE_X76Y0          LUT4 (Prop_lut4_I1_O)        0.045     0.699 r  u_sha/w[5][9]_i_1/O
+                         net (fo=1, routed)           0.000     0.699    u_sha/w[5][9]_i_1_n_0
+    SLICE_X76Y0          FDCE                                         r  u_sha/w_reg[5][9]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.432     0.432    u_sha/clk
+    SLICE_X76Y0          FDCE                                         r  u_sha/w_reg[5][9]/C
+                         clock pessimism              0.000     0.432    
+                         clock uncertainty            0.100     0.532    
+    SLICE_X76Y0          FDCE (Hold_fdce_C_D)         0.121     0.653    u_sha/w_reg[5][9]
+  -------------------------------------------------------------------
+                         required time                         -0.653    
+                         arrival time                           0.699    
+  -------------------------------------------------------------------
+                         slack                                  0.047    
+
+Slack (MET) :             0.047ns  (arrival time - required time)
+  Source:                 u_trng/g_sim_entropy.lfsr1_reg[5]/C
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Destination:            u_trng/g_sim_entropy.lfsr1_reg[7]_srl2__u_trng_g_sim_entropy.lfsr1_reg_p_0/D
+                            (rising edge-triggered cell SRL16E clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Path Group:             sys_clk
+  Path Type:              Hold (Min at Fast Process Corner)
+  Requirement:            0.000ns  (sys_clk rise@0.000ns - sys_clk rise@0.000ns)
+  Data Path Delay:        0.231ns  (logic 0.128ns (55.495%)  route 0.103ns (44.505%))
+  Logic Levels:           0  
+  Clock Path Skew:        0.022ns (DCD - SCD - CPR)
+    Destination Clock Delay (DCD):    0.432ns
+    Source Clock Delay      (SCD):    0.410ns
+    Clock Pessimism Removal (CPR):    -0.000ns
+  Clock Uncertainty:      0.100ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.000ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.410     0.410    u_trng/clk
+    SLICE_X32Y2          FDCE                                         r  u_trng/g_sim_entropy.lfsr1_reg[5]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X32Y2          FDCE (Prop_fdce_C_Q)         0.128     0.538 r  u_trng/g_sim_entropy.lfsr1_reg[5]/Q
+                         net (fo=1, routed)           0.103     0.641    u_trng/g_sim_entropy.lfsr1_reg_n_0_[5]
+    SLICE_X30Y1          SRL16E                                       r  u_trng/g_sim_entropy.lfsr1_reg[7]_srl2__u_trng_g_sim_entropy.lfsr1_reg_p_0/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.432     0.432    u_trng/clk
+    SLICE_X30Y1          SRL16E                                       r  u_trng/g_sim_entropy.lfsr1_reg[7]_srl2__u_trng_g_sim_entropy.lfsr1_reg_p_0/CLK
+                         clock pessimism              0.000     0.432    
+                         clock uncertainty            0.100     0.532    
+    SLICE_X30Y1          SRL16E (Hold_srl16e_CLK_D)
+                                                      0.062     0.594    u_trng/g_sim_entropy.lfsr1_reg[7]_srl2__u_trng_g_sim_entropy.lfsr1_reg_p_0
+  -------------------------------------------------------------------
+                         required time                         -0.594    
+                         arrival time                           0.641    
+  -------------------------------------------------------------------
+                         slack                                  0.047    
+
+Slack (MET) :             0.054ns  (arrival time - required time)
+  Source:                 u_axi/sha_blk_reg_reg[14][6]/C
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Destination:            u_sha/w_reg[1][6]/D
+                            (rising edge-triggered cell FDCE clocked by sys_clk  {rise@0.000ns fall@19.000ns period=38.000ns})
+  Path Group:             sys_clk
+  Path Type:              Hold (Min at Fast Process Corner)
+  Requirement:            0.000ns  (sys_clk rise@0.000ns - sys_clk rise@0.000ns)
+  Data Path Delay:        0.296ns  (logic 0.186ns (62.917%)  route 0.110ns (37.083%))
+  Logic Levels:           1  (LUT4=1)
+  Clock Path Skew:        0.022ns (DCD - SCD - CPR)
+    Destination Clock Delay (DCD):    0.432ns
+    Source Clock Delay      (SCD):    0.410ns
+    Clock Pessimism Removal (CPR):    -0.000ns
+  Clock Uncertainty:      0.100ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.000ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.410     0.410    u_axi/clk
+    SLICE_X75Y3          FDCE                                         r  u_axi/sha_blk_reg_reg[14][6]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X75Y3          FDCE (Prop_fdce_C_Q)         0.141     0.551 r  u_axi/sha_blk_reg_reg[14][6]/Q
+                         net (fo=2, routed)           0.110     0.661    u_sha/sha_block[454]
+    SLICE_X76Y2          LUT4 (Prop_lut4_I1_O)        0.045     0.706 r  u_sha/w[1][6]_i_1/O
+                         net (fo=1, routed)           0.000     0.706    u_sha/w[1][6]_i_1_n_0
+    SLICE_X76Y2          FDCE                                         r  u_sha/w_reg[1][6]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock sys_clk rise edge)    0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=8376, unset)         0.432     0.432    u_sha/clk
+    SLICE_X76Y2          FDCE                                         r  u_sha/w_reg[1][6]/C
+                         clock pessimism              0.000     0.432    
+                         clock uncertainty            0.100     0.532    
+    SLICE_X76Y2          FDCE (Hold_fdce_C_D)         0.120     0.652    u_sha/w_reg[1][6]
+  -------------------------------------------------------------------
+                         required time                         -0.652    
+                         arrival time                           0.706    
+  -------------------------------------------------------------------
+                         slack                                  0.054    
+
+
+
+
+
+Pulse Width Checks
+--------------------------------------------------------------------------------------
+Clock Name:         sys_clk
+Waveform(ns):       { 0.000 19.000 }
+Period(ns):         38.000
+Sources:            { clk }
+
+Check Type        Corner  Lib Pin     Reference Pin  Required(ns)  Actual(ns)  Slack(ns)  Location      Pin
+Min Period        n/a     FDCE/C      n/a            1.000         38.000      37.000     SLICE_X38Y13  aes_active_reg/C
+Min Period        n/a     FDCE/C      n/a            1.000         38.000      37.000     SLICE_X9Y13   aes_done_q_reg/C
+Min Period        n/a     FDCE/C      n/a            1.000         38.000      37.000     SLICE_X27Y4   sca_feature_ready_reg/C
+Min Period        n/a     FDCE/C      n/a            1.000         38.000      37.000     SLICE_X30Y6   trng_bitcnt_reg[0]/C
+Min Period        n/a     FDCE/C      n/a            1.000         38.000      37.000     SLICE_X30Y6   trng_bitcnt_reg[1]/C
+Min Period        n/a     FDCE/C      n/a            1.000         38.000      37.000     SLICE_X30Y6   trng_bitcnt_reg[2]/C
+Min Period        n/a     FDCE/C      n/a            1.000         38.000      37.000     SLICE_X30Y6   trng_bitcnt_reg[3]/C
+Min Period        n/a     FDCE/C      n/a            1.000         38.000      37.000     SLICE_X30Y6   trng_bitcnt_reg[4]/C
+Min Period        n/a     FDCE/C      n/a            1.000         38.000      37.000     SLICE_X33Y8   trng_mask_reg[0]/C
+Min Period        n/a     FDCE/C      n/a            1.000         38.000      37.000     SLICE_X19Y29  trng_mask_reg[100]/C
+Low Pulse Width   Slow    SRL16E/CLK  n/a            0.980         19.000      18.020     SLICE_X30Y2   u_trng/g_sim_entropy.lfsr0_reg[11]_srl2__u_trng_g_sim_entropy.lfsr1_reg_p_0/CLK
+Low Pulse Width   Fast    SRL16E/CLK  n/a            0.980         19.000      18.020     SLICE_X30Y2   u_trng/g_sim_entropy.lfsr0_reg[11]_srl2__u_trng_g_sim_entropy.lfsr1_reg_p_0/CLK
+Low Pulse Width   Slow    SRL16E/CLK  n/a            0.980         19.000      18.020     SLICE_X30Y1   u_trng/g_sim_entropy.lfsr0_reg[24]_srl2__u_trng_g_sim_entropy.lfsr1_reg_p_0/CLK
+Low Pulse Width   Fast    SRL16E/CLK  n/a            0.980         19.000      18.020     SLICE_X30Y1   u_trng/g_sim_entropy.lfsr0_reg[24]_srl2__u_trng_g_sim_entropy.lfsr1_reg_p_0/CLK
+Low Pulse Width   Slow    SRL16E/CLK  n/a            0.980         19.000      18.020     SLICE_X30Y2   u_trng/g_sim_entropy.lfsr0_reg[2]_srl2__u_trng_g_sim_entropy.lfsr1_reg_p_0/CLK
+Low Pulse Width   Fast    SRL16E/CLK  n/a            0.980         19.000      18.020     SLICE_X30Y2   u_trng/g_sim_entropy.lfsr0_reg[2]_srl2__u_trng_g_sim_entropy.lfsr1_reg_p_0/CLK
+Low Pulse Width   Slow    SRL16E/CLK  n/a            0.980         19.000      18.020     SLICE_X30Y2   u_trng/g_sim_entropy.lfsr1_reg[22]_srl3__u_trng_g_sim_entropy.lfsr1_reg_p_1/CLK
+Low Pulse Width   Fast    SRL16E/CLK  n/a            0.980         19.000      18.020     SLICE_X30Y2   u_trng/g_sim_entropy.lfsr1_reg[22]_srl3__u_trng_g_sim_entropy.lfsr1_reg_p_1/CLK
+Low Pulse Width   Slow    SRL16E/CLK  n/a            0.980         19.000      18.020     SLICE_X30Y1   u_trng/g_sim_entropy.lfsr1_reg[7]_srl2__u_trng_g_sim_entropy.lfsr1_reg_p_0/CLK
+Low Pulse Width   Fast    SRL16E/CLK  n/a            0.980         19.000      18.020     SLICE_X30Y1   u_trng/g_sim_entropy.lfsr1_reg[7]_srl2__u_trng_g_sim_entropy.lfsr1_reg_p_0/CLK
+High Pulse Width  Slow    SRL16E/CLK  n/a            0.980         19.000      18.020     SLICE_X30Y2   u_trng/g_sim_entropy.lfsr0_reg[11]_srl2__u_trng_g_sim_entropy.lfsr1_reg_p_0/CLK
+High Pulse Width  Fast    SRL16E/CLK  n/a            0.980         19.000      18.020     SLICE_X30Y2   u_trng/g_sim_entropy.lfsr0_reg[11]_srl2__u_trng_g_sim_entropy.lfsr1_reg_p_0/CLK
+High Pulse Width  Slow    SRL16E/CLK  n/a            0.980         19.000      18.020     SLICE_X30Y1   u_trng/g_sim_entropy.lfsr0_reg[24]_srl2__u_trng_g_sim_entropy.lfsr1_reg_p_0/CLK
+High Pulse Width  Fast    SRL16E/CLK  n/a            0.980         19.000      18.020     SLICE_X30Y1   u_trng/g_sim_entropy.lfsr0_reg[24]_srl2__u_trng_g_sim_entropy.lfsr1_reg_p_0/CLK
+High Pulse Width  Slow    SRL16E/CLK  n/a            0.980         19.000      18.020     SLICE_X30Y2   u_trng/g_sim_entropy.lfsr0_reg[2]_srl2__u_trng_g_sim_entropy.lfsr1_reg_p_0/CLK
+High Pulse Width  Fast    SRL16E/CLK  n/a            0.980         19.000      18.020     SLICE_X30Y2   u_trng/g_sim_entropy.lfsr0_reg[2]_srl2__u_trng_g_sim_entropy.lfsr1_reg_p_0/CLK
+High Pulse Width  Slow    SRL16E/CLK  n/a            0.980         19.000      18.020     SLICE_X30Y2   u_trng/g_sim_entropy.lfsr1_reg[22]_srl3__u_trng_g_sim_entropy.lfsr1_reg_p_1/CLK
+High Pulse Width  Fast    SRL16E/CLK  n/a            0.980         19.000      18.020     SLICE_X30Y2   u_trng/g_sim_entropy.lfsr1_reg[22]_srl3__u_trng_g_sim_entropy.lfsr1_reg_p_1/CLK
+High Pulse Width  Slow    SRL16E/CLK  n/a            0.980         19.000      18.020     SLICE_X30Y1   u_trng/g_sim_entropy.lfsr1_reg[7]_srl2__u_trng_g_sim_entropy.lfsr1_reg_p_0/CLK
+High Pulse Width  Fast    SRL16E/CLK  n/a            0.980         19.000      18.020     SLICE_X30Y1   u_trng/g_sim_entropy.lfsr1_reg[7]_srl2__u_trng_g_sim_entropy.lfsr1_reg_p_0/CLK
+
+
+

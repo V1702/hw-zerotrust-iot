@@ -49,7 +49,16 @@ read_xdc $XDC
 # ---- synthesis ----
 # -include_dirs resolves the `include "security_pkg.sv" / "crypto/aes_pkg.sv"
 # preprocessor directives used throughout the RTL.
-synth_design -top $TOP -part $PART -include_dirs $RTL -flatten_hierarchy rebuilt
+#
+# -mode out_of_context: the SoC top exposes ~300 I/O (full AXI4-Lite + the
+# 188-bit `features` vector + control), which exceeds the csg324 package's
+# ~210 user pins — so an IN-context place & route is physically impossible
+# without committing to a board pinout. We synthesize/implement the SoC as a
+# core (OOC): no I/O buffers are inserted, ports stay internal, and Phase V7
+# can place & route + close timing on the real logic. This also yields a
+# purer core Fmax (no IBUF/OBUF delay inflation). See vlsi/ENG_NOTES.md.
+synth_design -top $TOP -part $PART -include_dirs $RTL -flatten_hierarchy rebuilt \
+             -mode out_of_context
 
 # ---- reports ----
 report_utilization     -file $RPT/vivado_utilization.rpt

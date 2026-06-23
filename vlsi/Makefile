@@ -68,13 +68,20 @@ synth-vivado:
 	    -log "$(RPT_DIR)/vivado_synth.log" -journal "$(RPT_DIR)/vivado_synth.jou"
 	@echo "[synth-vivado] done -> reports/vivado_synth.json, syn/vivado/post_synth.dcp"
 
+# Implementation (place & route + timing closure). Routes at the 10 ns target,
+# then reports at the achieved Fmax (WNS >= 0). See syn/vivado/impl.tcl header.
 impl-vivado:
-	vivado -mode batch -source syn/vivado/impl.tcl \
-	    -log $(RPT_DIR)/vivado_impl.log -journal $(RPT_DIR)/vivado_impl.jou
+	@mkdir -p $(RPT_DIR)
+	$(VIVADO) -mode batch -source syn/vivado/impl.tcl \
+	    -log "$(RPT_DIR)/vivado_impl.log" -journal "$(RPT_DIR)/vivado_impl.jou"
+	@echo "[impl-vivado] done -> reports/vivado_impl.json, syn/vivado/post_route.dcp"
 
+# Power analysis on the routed checkpoint (depends on impl-vivado output).
 power-vivado:
-	vivado -mode batch -source syn/vivado/power.tcl \
-	    -log $(RPT_DIR)/vivado_power.log -journal $(RPT_DIR)/vivado_power.jou
+	@mkdir -p $(RPT_DIR)
+	$(VIVADO) -mode batch -source syn/vivado/power.tcl \
+	    -log "$(RPT_DIR)/vivado_power.log" -journal "$(RPT_DIR)/vivado_power.jou"
+	@echo "[power-vivado] done -> reports/vivado_power.json, reports/vivado_power.rpt"
 
 ifeq ($(IN_DOCKER),)
 # ─────────────────────────────────────────────────────────────────────────
