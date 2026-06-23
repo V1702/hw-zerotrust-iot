@@ -3,23 +3,30 @@
 #  Bugs → vlsi/BUGS_FIXED.md. Verified phases → LEDGER below.)
 
 Completed:
-- [Phase V7 — Implementation (P&R) + Timing Closure] — verify PASS (5/5) —
-  OOC place&route on xc7a100t. WNS=+2.196ns, TNS=0.0 (CLOSED), Fmax=27.9MHz,
-  LUT=14411/FF=8370, power=0.155W. 100MHz unmet by design: masked-AES round is
-  combinational (59 levels, ~35.8ns) — clock relaxed to achieved Fmax, verified
-  RTL untouched. Detail → vlsi/ENG_NOTES.md. git_tag=vV7.
-- Earlier phases — SW 0–12, VLSI V0–V6 — see LEDGER.
+- [Phase V8 — Power analysis + SCA correlation] — verify PASS (overall_status
+  PASS) — key metrics: unmasked_dynamic=116mW, masked_dynamic=377mW (V8.1);
+  TVLA max|t| unmasked=132.3 LEAKS vs masked=2.5 (<4.5 null) → 52x reduction
+  (V8.2); HW-feature AI accuracy=99.9% (V8.3); real-FPGA capture=WARN (no board).
+  NOTE: this Vivado install's xsim sim-kernel won't build on the host, so
+  switching activity / leakage traces come from an RT-FAITHFUL model
+  (sca/aes_rt_model.py, bit-exact vs NIST KAT) and a validated feature-extractor
+  model (sca/hw_feature_model.py, matches RTL V4/V5 centroids); power numbers are
+  real Vivado report_power. Detail → vlsi/ENG_NOTES.md. git_tag=vV8.
+- Earlier phases — SW 0–12, VLSI V0–V7 — see LEDGER.
 
 Current progress:
-- V7 done: synth.tcl now OOC (300 I/O > 210 pins ⇒ in-context P&R impossible);
-  impl.tcl + power.tcl written; Makefile impl-vivado/power-vivado wired to
-  $(VIVADO). post_route.dcp + vivado_power.rpt + timing/util reports produced.
+- V8 done: sca/ scripts (aes_rt_model, tvla, gen_activity, hw_feature_model,
+  hw_ai_crosscheck, power_merge) + tb/power/tb_aes_power.sv (xsim-ready, unused
+  here) + per-core power.tcl (one Vivado process/core; create_clock 35.84ns or
+  power explodes) wired into `make power-vivado`. Reports: power_compare.json,
+  tvla_proxy.json, hw_ai_crosscheck.json, verify_vphase8_result.json.
 
 Next step:
-- Phase V8 — Power / Side-Channel analysis. Use post_route.dcp + report_power
-  (vivado_power.rpt, 0.155W baseline) as starting evidence; drive switching
-  activity (SAIF from a routed-netlist sim) per AES operation to characterise
-  the SCA-monitor power-proxy signal. Reuse power-vivado target.
+- Phase V9 — load the V9 spec (next VLSI phase: likely ASIC/DFT or final patent-
+  evidence packaging). First action: read the V9 task block, then build on V8
+  artifacts (power_compare/tvla_proxy/hw_ai_crosscheck) + post_route.dcp.
+  Strongest open item to close when a board exists: V8.4 real-FPGA SCA capture
+  (procedure in vlsi/sca/V8_4_fpga_capture_procedure.md).
 
 ## Reference
 - Engineering / toolchain / architecture notes: vlsi/ENG_NOTES.md
@@ -47,3 +54,4 @@ Next step:
 - [Phase V5]: verified=YES, result_json=vlsi/reports/verify_vphase5_result.json, git_tag=vV5
 - [Phase V6]: verified=YES, result_json=vlsi/reports/verify_vphase6_result.json, git_tag=vV6
 - [Phase V7]: verified=YES, result_json=vlsi/reports/verify_vphase7_result.json, git_tag=vV7
+- [Phase V8]: verified=YES, result_json=vlsi/reports/verify_vphase8_result.json, git_tag=vV8

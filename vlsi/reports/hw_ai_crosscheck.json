@@ -1,0 +1,34 @@
+{
+  "phase": "V8.3",
+  "task": "HW SCA-monitor 16-dim features -> retrained AI defense head",
+  "n_samples": 12800,
+  "n_features": 16,
+  "n_classes": 8,
+  "class_names": [
+    "NO_ATTACK",
+    "SPA",
+    "DPA",
+    "TIMING",
+    "EM",
+    "FAULT",
+    "CACHE",
+    "COMBINED"
+  ],
+  "model": "keras-mlp(16->64->32->8)",
+  "hw_feature_accuracy": 0.9992,
+  "hw_feature_macro_f1": 0.9992,
+  "randomforest_baseline_accuracy": 0.998,
+  "per_class_recall": {
+    "NO_ATTACK": 1.0,
+    "SPA": 1.0,
+    "DPA": 1.0,
+    "TIMING": 1.0,
+    "EM": 0.994,
+    "FAULT": 1.0,
+    "CACHE": 1.0,
+    "COMBINED": 1.0
+  },
+  "feature_extractor": "hw_feature_model (RTL-faithful; validated vs V4/V5 sim_sca centroids)",
+  "saved_model": "vlsi/reports/hw_feature_head.keras",
+  "note": "Activity regimes synthetic (labelled); NO_ATTACK includes the real AES HD victim stream (bit-exact RTL). Retrain per feature_extractor_hw.sv integration option (b)."
+}

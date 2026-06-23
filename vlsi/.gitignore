@@ -26,3 +26,15 @@ syn/vivado/*.str
 syn/vivado/.Xil/
 *.jou
 *.backup.log
+
+# Transient run logs (Phase V8 power / verify drivers write progress here)
+reports/*.out
+
+# xsim build junk (xsim host-sim is broken in this install; TB kept for board)
+xsim.dir/
+*.pb
+xelab.*
+xvlog.*
+xsim.jou
+xsim.log
+.Xil/

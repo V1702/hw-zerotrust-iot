@@ -39,3 +39,16 @@ current_state.md.
   case default, always_comb/ff styles, no tabs.
 - start/done handshake in tests: pulse start, then one extra `RisingEdge`
   before polling `done` (avoids the held-`done` NBA race).
+
+## Phase V8 — Power analysis + SCA correlation
+- **xsim simulation kernel won't build on host**: `xelab -debug typical` →
+  `[XSIM 43-3409] Failed to compile generated C file xsim_1.c`, even for a
+  trivial empty module; no host gcc/clang configured. Not fixable here →
+  pivoted to an RT-faithful Python model (validated bit-exact vs NIST KAT).
+- **xsim `$urandom(seed)` unsupported** ("urandom system task is not
+  supported") → replaced the TB PRNG with a self-contained 64-bit LCG.
+- **xelab timescale error**: packages have no `timescale` while modules do →
+  pass `-timescale 1ns/1ps` to xelab (moot after the pivot).
+- **report_power exploded to 407 W**: OOC synth with NO clock defined → Vivado
+  assumes an absurd default frequency. Fix: `create_clock -period 35.84` (the
+  V7 Fmax period) before report_power so dynamic power scales by real Fclk.

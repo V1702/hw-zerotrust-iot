@@ -1,0 +1,33 @@
+{
+  "phase": "V8",
+  "phase_name": "Power Analysis + SCA Correlation",
+  "timestamp": "2026-06-23T10:38:45.505182Z",
+  "checks": {
+    "power_profiles_generated": {
+      "status": "PASS",
+      "expected": "both power profiles measured"
+    },
+    "masking_reduces_leakage": {
+      "status": "PASS",
+      "expected": "masked |t| < unmasked |t| (countermeasure works)",
+      "actual": "masked=2.5, unmasked=132.3"
+    },
+    "hw_ai_integration": {
+      "status": "PASS",
+      "expected": "AI distinguishes attacks on HW features >= 85%",
+      "actual": "99.9%"
+    },
+    "real_fpga_capture": {
+      "status": "WARN",
+      "note": "run on real FPGA if board available (optional)"
+    }
+  },
+  "metrics": {
+    "unmasked_dynamic_mw": 116.0,
+    "masked_dynamic_mw": 377.0,
+    "tvla_t_unmasked": 132.311,
+    "tvla_t_masked": 2.537,
+    "hw_feature_ai_accuracy": 0.9992
+  },
+  "overall_status": "PASS"
+}

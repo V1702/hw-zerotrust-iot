@@ -1,0 +1,9 @@
+{
+  "source": "aes_rt_model (RT-faithful, bit-exact vs NIST KAT)",
+  "unmasked_toggle_per_cycle": 0.501,
+  "unmasked_static_prob": 0.5002,
+  "masked_toggle_per_cycle": 0.4995,
+  "masked_static_prob": 0.5001,
+  "vivado_toggle_rate_pct": 50.0,
+  "vivado_static_probability": 0.5
+}

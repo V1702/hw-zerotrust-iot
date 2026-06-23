@@ -1,0 +1,11 @@
+{
+  "core": "aes256_core",
+  "tag": "unmasked",
+  "part": "xc7a100t-1csg324",
+  "clock_ns": 35.84,
+  "toggle_rate_pct": 50.0,
+  "static_probability": 0.5,
+  "dynamic_mw": 116.000,
+  "total_mw": 200.000,
+  "static_mw": 84.000
+}

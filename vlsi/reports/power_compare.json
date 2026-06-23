@@ -1,0 +1,13 @@
+{
+  "phase": "V8.1",
+  "tool": "vivado report_power (per-core OOC synth, switching-activity-informed)",
+  "part": "xc7a100t-1csg324",
+  "clock_ns": 35.84,
+  "activity_source": "aes_rt_model (bit-exact vs NIST KAT); toggle_rate=50.0% static_prob=0.5",
+  "unmasked_dynamic_mw": 116.0,
+  "masked_dynamic_mw": 377.0,
+  "unmasked_total_mw": 200.0,
+  "masked_total_mw": 462.0,
+  "masking_dynamic_overhead_pct": 225.0,
+  "note": "identical activity on both cores; masked delta = countermeasure logic cost (extra mask registers + table-recompute S-box). The leakage benefit is in tvla_proxy.json."
+}

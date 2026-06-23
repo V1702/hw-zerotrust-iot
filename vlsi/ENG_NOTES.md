@@ -84,3 +84,38 @@ FPGA synth + P&R on Nexys A7 (Vivado, XADC, CNN-LSTM co-sim) → ASIC
 └─────────────────────────────────────────────────────────────────────────┘
         features cross to the AI inference engine (Phase 6-7 CNN-LSTM)
 ```
+
+## Phase V8 — Power analysis + SCA correlation (side-channel evidence)
+**Simulator limitation (important):** this Vivado install's **xsim does not run
+on the host** — xelab fails to compile the generated simulation-bridge C file
+(`xsim_1.c`) even for a trivial empty module (`[XSIM 43-3409] Failed to compile
+generated C file`); no host gcc/clang is shipped/configured. Docker (Verilator/
+cocotb) is also down. So a gate-level VCD/SAIF cannot be produced here. Vivado
+**synthesis / P&R / report_power are unaffected** and used directly.
+
+**Methodology (xsim-free, all honestly labelled):**
+- `sca/aes_rt_model.py` — register-transfer-FAITHFUL model of both AES cores
+  (exact st/sm/cmask/mgen recurrence + 128-bit fresh-mask LFSR). Proven faithful
+  by `selftest()`: reproduces every NIST AES-256 KAT ciphertext for both cores —
+  the same check the RTL passes in tb/crypto/test_aes256.py.
+- `sca/hw_feature_model.py` — faithful model of feature_extractor_hw +
+  power_proxy_sensor + timing_counter. Validated: reproduces the **RTL V4/V5
+  sim_sca centroids** (normal mean=101, attack mean=126, lit WHT bin4≈199.5 vs
+  RTL 199.3) within a couple LSB.
+
+**Results:**
+- V8.1 `power_compare.json` — Vivado `report_power` on each core, OOC synth,
+  clock set to the V7 Fmax period (35.84 ns — MUST set a clock or power explodes
+  to hundreds of W), identical model-measured switching activity (toggle≈50%,
+  static_prob 0.5) on both. masked dynamic > unmasked (countermeasure logic cost).
+- V8.2 `tvla_proxy.json` — TVLA fixed-vs-random Welch t on the AES working-
+  register Hamming-distance proxy: **unmasked max|t|≈132 (leaks), masked≈2.5
+  (< 4.5 null band) → ~52× reduction.** Masking must use a FRESH random mask per
+  encryption (driven in the model) or it leaks.
+- V8.3 `hw_ai_crosscheck.json` — 8-class HW-feature dataset (synthetic activity
+  regimes; NO_ATTACK includes the real AES HD victim stream) → retrained AI head
+  (Keras MLP 16→64→32→8, the RTL-recommended option (b)): **acc≈99.9%**, RF
+  baseline 99.8%. Classes are highly separable by design (synthetic) — labelled.
+- V8.4 `hw_sim/fpga_sca_traces.json` — NOT produced (no board → WARN). On-board
+  procedure documented in `sca/V8_4_fpga_capture_procedure.md`; no fabricated
+  silicon data (honesty bar).

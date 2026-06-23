@@ -76,12 +76,19 @@ impl-vivado:
 	    -log "$(RPT_DIR)/vivado_impl.log" -journal "$(RPT_DIR)/vivado_impl.jou"
 	@echo "[impl-vivado] done -> reports/vivado_impl.json, syn/vivado/post_route.dcp"
 
-# Power analysis on the routed checkpoint (depends on impl-vivado output).
+# Phase V8.1 power comparison: aes256_core (unmasked) vs aes256_masked.
+# One Vivado process PER core (re-synth after close_design trips a Vivado
+# path-with-spaces bug), each with switching activity from the RT-faithful
+# model (sca/gen_activity.py); power_merge.py -> reports/power_compare.json.
 power-vivado:
 	@mkdir -p $(RPT_DIR)
-	$(VIVADO) -mode batch -source syn/vivado/power.tcl \
-	    -log "$(RPT_DIR)/vivado_power.log" -journal "$(RPT_DIR)/vivado_power.jou"
-	@echo "[power-vivado] done -> reports/vivado_power.json, reports/vivado_power.rpt"
+	cd sca && python gen_activity.py
+	$(VIVADO) -mode batch -source syn/vivado/power.tcl -tclargs unmasked \
+	    -log "$(RPT_DIR)/vivado_power_u.log" -journal "$(RPT_DIR)/vivado_power_u.jou"
+	$(VIVADO) -mode batch -source syn/vivado/power.tcl -tclargs masked \
+	    -log "$(RPT_DIR)/vivado_power_m.log" -journal "$(RPT_DIR)/vivado_power_m.jou"
+	cd sca && python power_merge.py
+	@echo "[power-vivado] done -> reports/power_compare.json"
 
 ifeq ($(IN_DOCKER),)
 # ─────────────────────────────────────────────────────────────────────────
