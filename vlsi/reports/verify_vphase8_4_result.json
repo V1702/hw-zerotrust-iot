@@ -1,0 +1,43 @@
+{
+  "phase": "V8.4",
+  "phase_name": "Real-FPGA Power-Side-Channel Capture (Nexys A7-100T)",
+  "timestamp": "2026-06-25T18:28:05.002781Z",
+  "checks": {
+    "fpga_traces_present": {
+      "status": "PASS",
+      "expected": ">= 400 traces per group",
+      "actual": "unprotected: 512/512, pt_masked: 512/511"
+    },
+    "board_labeled_real_silicon": {
+      "status": "PASS",
+      "expected": "board = real Nexys A7-100T silicon",
+      "actual": "Nexys A7-50T (xc7a50t-1csg324)"
+    },
+    "unprotected_leakage_detected": {
+      "status": "PASS",
+      "expected": "|t| > 4.5 \u2014 real silicon leakage detected (unprotected AES)",
+      "actual": "|t| = 5.829  LEAKS"
+    },
+    "pt_masked_leakage_suppressed": {
+      "status": "PASS",
+      "expected": "|t| < 4.5 \u2014 PT masking suppresses leakage on real silicon",
+      "actual": "|t| = 3.272  OK"
+    },
+    "masking_effective": {
+      "status": "WARN",
+      "expected": "reduction_factor >= 2x",
+      "actual": "1.78x"
+    }
+  },
+  "metrics": {
+    "board": "Nexys A7-50T (xc7a50t-1csg324)",
+    "n_unprotected_fixed": 512,
+    "n_unprotected_random": 512,
+    "n_pt_masked_fixed": 512,
+    "n_pt_masked_random": 511,
+    "max_abs_t_unprotected": 5.829,
+    "max_abs_t_pt_masked": 3.272,
+    "reduction_factor": 1.78
+  },
+  "overall_status": "PASS"
+}

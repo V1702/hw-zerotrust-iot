@@ -15,7 +15,7 @@ connect_hw_server -allow_non_jtag
 # Lower the JTAG TCK to 2.5 MHz: the Digilent default (~30 MHz) is faster than
 # the 25 MHz debug-hub clock, which corrupts ILA readback. TCK << hub clock.
 current_hw_target [lindex [get_hw_targets] 0]
-catch { set_property PARAM.FREQUENCY_HZ 2500000 [current_hw_target] }
+catch { set_property PARAM.FREQUENCY_HZ 1000000 [current_hw_target] }
 open_hw_target
 set dev [lindex [get_hw_devices xc7a*] 0]
 current_hw_device $dev

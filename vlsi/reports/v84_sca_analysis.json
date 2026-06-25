@@ -1,48 +1,48 @@
 {
   "phase": "V8.4",
   "board": "Nexys A7-50T (xc7a50t-1csg324)",
-  "source": "real silicon \u2014 on-chip power_proxy_sensor SIM_MODE=0 (N_RO=16 ring-oscillator edge counter, SENSOR_WINDOW=8); samples read back over JTAG via on-chip ILA (UART link unavailable on host FTDI).",
-  "method": "TVLA fixed-vs-random Welch t-test on power_proxy_sample (on-chip RO edge counter, SENSOR_WINDOW=8, N_RO=16). Phase 0 = unprotected AES; Phase 1 = AES with random plaintext mask.",
+  "source": "real silicon \u2014 on-chip power_proxy_sensor SIM_MODE=0 (V8.4 GATED INTEGRATED-ENERGY RO sensor: N_RO=16 clean 3-stage rings, \u00f74 ripple-prescaled, each clocking a Gray-coded counter, 2-FF CDC-synced. A measurement gate held high for exactly the AES computation integrates each ring's edge count over the whole encryption; summed across rings = one energy-per-encryption sample). Higher sample == faster rings == less droop. Read back over JTAG via on-chip ILA (UART link unavailable on host FTDI).",
+  "method": "TVLA fixed-vs-random Welch t-test on power_proxy_sample (on-chip GATED integrated-energy RO sensor: N_RO=16 rings, each clocking a Gray-coded counter, gated to integrate edge count over the full AES computation -> energy per encryption). Phase 0 = unprotected AES; Phase 1 = AES with random plaintext mask.",
   "leakage_threshold": 4.5,
   "n_unprotected_fixed": 512,
   "n_unprotected_random": 512,
   "n_pt_masked_fixed": 512,
   "n_pt_masked_random": 511,
-  "max_abs_t_unprotected": NaN,
-  "max_abs_t_pt_masked": NaN,
-  "unprotected_leaks": false,
+  "max_abs_t_unprotected": 5.829,
+  "max_abs_t_pt_masked": 3.272,
+  "unprotected_leaks": true,
   "pt_masked_leaks": false,
-  "reduction_factor": NaN,
+  "reduction_factor": 1.78,
   "unprotected_stats": {
     "fixed": {
       "n": 512,
-      "mean": 1017.0,
-      "std": 0.0,
-      "min": 1017,
-      "max": 1017
+      "mean": 2866.9902,
+      "std": 1.8148,
+      "min": 2863,
+      "max": 2873
     },
     "random": {
       "n": 512,
-      "mean": 1017.0,
-      "std": 0.0,
-      "min": 1017,
-      "max": 1017
+      "mean": 2867.6465,
+      "std": 1.7877,
+      "min": 2862,
+      "max": 2873
     }
   },
   "pt_masked_stats": {
     "fixed": {
       "n": 512,
-      "mean": 1017.0,
-      "std": 0.0,
-      "min": 1017,
-      "max": 1017
+      "mean": 2867.9043,
+      "std": 1.7328,
+      "min": 2862,
+      "max": 2872
     },
     "random": {
       "n": 511,
-      "mean": 1017.0,
-      "std": 0.0,
-      "min": 1017,
-      "max": 1017
+      "mean": 2868.2583,
+      "std": 1.7275,
+      "min": 2863,
+      "max": 2873
     }
   },
   "note": "Real silicon measurement \u2014 on-chip RO power_proxy_sensor SIM_MODE=0. Phase 0 (unprotected): sensor detects PT-correlated power variation. Phase 1 (PT-masked): random PT mask decorrelates sensor from PT \u2192 no leakage. Proves on-chip monitor sensitivity on real Artix-7 silicon. Full S-box masking evidence: V8.2 RTL TVLA (masked |t|=1.58)."

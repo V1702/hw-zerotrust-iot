@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 ---------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2025.2 (win64) Build 6299465 Fri Nov 14 19:35:11 GMT 2025
-| Date         : Thu Jun 25 17:58:54 2026
+| Date         : Thu Jun 25 23:44:58 2026
 | Host         : VISHI2005-Laptop running 64-bit major release  (build 9200)
 | Command      : report_timing_summary -file reports/v84_timing_synth.rpt -max_paths 10
 | Design       : v84_fpga_top
@@ -49,10 +49,10 @@ check_timing report
 
 Table of Contents
 -----------------
-1. checking no_clock (0)
+1. checking no_clock (352)
 2. checking constant_clock (0)
 3. checking pulse_width_clock (0)
-4. checking unconstrained_internal_endpoints (0)
+4. checking unconstrained_internal_endpoints (544)
 5. checking no_input_delay (2)
 6. checking no_output_delay (4)
 7. checking multiple_clock (0)
@@ -62,9 +62,115 @@ Table of Contents
 11. checking partial_output_delay (0)
 12. checking latch_loops (0)
 
-1. checking no_clock (0)
-------------------------
- There are 0 register/latch pins with no clock.
+1. checking no_clock (352)
+--------------------------
+ There are 16 register/latch pins with no clock driven by root clock pin: gate_cnt_reg[0]/Q (HIGH)
+
+ There are 16 register/latch pins with no clock driven by root clock pin: gate_cnt_reg[1]/Q (HIGH)
+
+ There are 16 register/latch pins with no clock driven by root clock pin: gate_cnt_reg[2]/Q (HIGH)
+
+ There are 16 register/latch pins with no clock driven by root clock pin: gate_cnt_reg[3]/Q (HIGH)
+
+ There are 16 register/latch pins with no clock driven by root clock pin: gate_cnt_reg[4]/Q (HIGH)
+
+ There are 16 register/latch pins with no clock driven by root clock pin: gate_cnt_reg[5]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[0].g_pre[1].ripple_reg[1]/Q (HIGH)
+
+ There are 14 register/latch pins with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[0].g_pre[2].ripple_reg[2]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[0].ripple_reg[0]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[10].g_pre[1].ripple_reg[1]/Q (HIGH)
+
+ There are 14 register/latch pins with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[10].g_pre[2].ripple_reg[2]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[10].ripple_reg[0]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[11].g_pre[1].ripple_reg[1]/Q (HIGH)
+
+ There are 14 register/latch pins with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[11].g_pre[2].ripple_reg[2]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[11].ripple_reg[0]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[12].g_pre[1].ripple_reg[1]/Q (HIGH)
+
+ There are 14 register/latch pins with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[12].g_pre[2].ripple_reg[2]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[12].ripple_reg[0]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[13].g_pre[1].ripple_reg[1]/Q (HIGH)
+
+ There are 14 register/latch pins with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[13].g_pre[2].ripple_reg[2]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[13].ripple_reg[0]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[14].g_pre[1].ripple_reg[1]/Q (HIGH)
+
+ There are 14 register/latch pins with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[14].g_pre[2].ripple_reg[2]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[14].ripple_reg[0]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[15].g_pre[1].ripple_reg[1]/Q (HIGH)
+
+ There are 14 register/latch pins with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[15].g_pre[2].ripple_reg[2]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[15].ripple_reg[0]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[1].g_pre[1].ripple_reg[1]/Q (HIGH)
+
+ There are 14 register/latch pins with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[1].g_pre[2].ripple_reg[2]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[1].ripple_reg[0]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[2].g_pre[1].ripple_reg[1]/Q (HIGH)
+
+ There are 14 register/latch pins with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[2].g_pre[2].ripple_reg[2]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[2].ripple_reg[0]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[3].g_pre[1].ripple_reg[1]/Q (HIGH)
+
+ There are 14 register/latch pins with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[3].g_pre[2].ripple_reg[2]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[3].ripple_reg[0]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[4].g_pre[1].ripple_reg[1]/Q (HIGH)
+
+ There are 14 register/latch pins with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[4].g_pre[2].ripple_reg[2]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[4].ripple_reg[0]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[5].g_pre[1].ripple_reg[1]/Q (HIGH)
+
+ There are 14 register/latch pins with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[5].g_pre[2].ripple_reg[2]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[5].ripple_reg[0]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[6].g_pre[1].ripple_reg[1]/Q (HIGH)
+
+ There are 14 register/latch pins with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[6].g_pre[2].ripple_reg[2]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[6].ripple_reg[0]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[7].g_pre[1].ripple_reg[1]/Q (HIGH)
+
+ There are 14 register/latch pins with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[7].g_pre[2].ripple_reg[2]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[7].ripple_reg[0]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[8].g_pre[1].ripple_reg[1]/Q (HIGH)
+
+ There are 14 register/latch pins with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[8].g_pre[2].ripple_reg[2]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[8].ripple_reg[0]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[9].g_pre[1].ripple_reg[1]/Q (HIGH)
+
+ There are 14 register/latch pins with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[9].g_pre[2].ripple_reg[2]/Q (HIGH)
+
+ There is 1 register/latch pin with no clock driven by root clock pin: u_proxy/g_fpga.g_ring[9].ripple_reg[0]/Q (HIGH)
 
 
 2. checking constant_clock (0)
@@ -77,9 +183,9 @@ Table of Contents
  There are 0 register/latch pins which need pulse_width check
 
 
-4. checking unconstrained_internal_endpoints (0)
-------------------------------------------------
- There are 0 pins that are not constrained for maximum delay.
+4. checking unconstrained_internal_endpoints (544)
+--------------------------------------------------
+ There are 544 pins that are not constrained for maximum delay. (HIGH)
 
  There are 0 pins that are not constrained for maximum delay due to constant clock.
 
@@ -138,7 +244,7 @@ Table of Contents
 
     WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints     WPWS(ns)     TPWS(ns)  TPWS Failing Endpoints  TPWS Total Endpoints  
     -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------  
-      8.591        0.000                      0                 2037       -0.066      -17.725                    495                 2037        4.500        0.000                       0                   717  
+      8.591        0.000                      0                 3353       -0.066      -31.319                    785                 3353        4.500        0.000                       0                  1364  
 
 
 Timing constraints are not met.
@@ -163,7 +269,7 @@ clk_100m   {0.000 5.000}      10.000          100.000
 Clock             WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints     WPWS(ns)     TPWS(ns)  TPWS Failing Endpoints  TPWS Total Endpoints  
 -----             -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------  
 clk_100m            8.591        0.000                      0                    2        0.139        0.000                      0                    2        4.500        0.000                       0                     3  
-  clk_25m          11.124        0.000                      0                 1349       -0.066      -17.725                    495                 1349       19.500        0.000                       0                   714  
+  clk_25m          11.124        0.000                      0                 2018       -0.066      -31.319                    785                 2018       19.500        0.000                       0                  1361  
 
 
 ------------------------------------------------------------------------------------------------
@@ -182,7 +288,7 @@ From Clock    To Clock          WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS
 
 Path Group         From Clock         To Clock               WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints  
 ----------         ----------         --------               -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------  
-**async_default**  clk_25m            clk_25m                 37.222        0.000                      0                  686        0.504        0.000                      0                  686  
+**async_default**  clk_25m            clk_25m                 37.222        0.000                      0                 1333        0.504        0.000                      0                 1333  
 
 
 ------------------------------------------------------------------------------------------------
@@ -238,7 +344,7 @@ Slack (MET) :             8.591ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.456     3.425 r  div_cnt_reg[0]/Q
                          net (fo=2, unplaced)         0.481     3.906    div_cnt__0[0]
                          LUT2 (Prop_lut2_I0_O)        0.321     4.227 r  div_cnt[1]_i_1/O
-                         net (fo=1, unplaced)         0.000     4.227    div_cnt[1]_i_1_n_0
+                         net (fo=1, unplaced)         0.000     4.227    p_0_in__0[1]
                          FDCE                                         r  div_cnt_reg[1]/D
   -------------------------------------------------------------------    -------------------
 
@@ -295,7 +401,7 @@ Slack (MET) :             8.776ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.456     3.425 f  div_cnt_reg[0]/Q
                          net (fo=2, unplaced)         0.322     3.747    div_cnt__0[0]
                          LUT1 (Prop_lut1_I0_O)        0.295     4.042 r  div_cnt[0]_i_1/O
-                         net (fo=1, unplaced)         0.000     4.042    div_cnt[0]_i_1_n_0
+                         net (fo=1, unplaced)         0.000     4.042    p_0_in__0[0]
                          FDCE                                         r  div_cnt_reg[0]/D
   -------------------------------------------------------------------    -------------------
 
@@ -353,7 +459,7 @@ Slack (MET) :             0.139ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.141     0.875 f  div_cnt_reg[0]/Q
                          net (fo=2, unplaced)         0.136     1.011    div_cnt__0[0]
                          LUT1 (Prop_lut1_I0_O)        0.098     1.109 r  div_cnt[0]_i_1/O
-                         net (fo=1, unplaced)         0.000     1.109    div_cnt[0]_i_1_n_0
+                         net (fo=1, unplaced)         0.000     1.109    p_0_in__0[0]
                          FDCE                                         r  div_cnt_reg[0]/D
   -------------------------------------------------------------------    -------------------
 
@@ -404,7 +510,7 @@ Slack (MET) :             0.142ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.141     0.875 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.136     1.011    div_cnt[1]
                          LUT2 (Prop_lut2_I1_O)        0.101     1.112 r  div_cnt[1]_i_1/O
-                         net (fo=1, unplaced)         0.000     1.112    div_cnt[1]_i_1_n_0
+                         net (fo=1, unplaced)         0.000     1.112    p_0_in__0[1]
                          FDCE                                         r  div_cnt_reg[1]/D
   -------------------------------------------------------------------    -------------------
 
@@ -456,7 +562,7 @@ From Clock:  clk_25m
   To Clock:  clk_25m
 
 Setup :            0  Failing Endpoints,  Worst Slack       11.124ns,  Total Violation        0.000ns
-Hold  :          495  Failing Endpoints,  Worst Slack       -0.066ns,  Total Violation      -17.725ns
+Hold  :          785  Failing Endpoints,  Worst Slack       -0.066ns,  Total Violation      -31.319ns
 PW    :            0  Failing Endpoints,  Worst Slack       19.500ns,  Total Violation        0.000ns
 ---------------------------------------------------------------------------------------------------
 
@@ -496,7 +602,7 @@ Slack (MET) :             11.124ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.456     3.425 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.800     4.224    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.271     4.495 r  u_bufg/O
-                         net (fo=714, unplaced)       0.584     5.079    u_aes/clk_25m
+                         net (fo=1361, unplaced)      0.584     5.079    u_aes/clk_25m
                          FDCE                                         r  u_aes/key_reg_reg_rep[0]/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.456     5.535 f  u_aes/key_reg_reg_rep[0]/Q
@@ -604,7 +710,7 @@ Slack (MET) :             11.124ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.367    43.075 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.760    43.835    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.232    44.067 r  u_bufg/O
-                         net (fo=714, unplaced)       0.439    44.506    u_aes/clk_25m
+                         net (fo=1361, unplaced)      0.439    44.506    u_aes/clk_25m
                          FDCE                                         r  u_aes/st_reg_rep[30]/C
                          clock pessimism              0.429    44.934    
                          clock uncertainty           -0.235    44.699    
@@ -648,7 +754,7 @@ Slack (MET) :             11.142ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.456     3.425 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.800     4.224    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.271     4.495 r  u_bufg/O
-                         net (fo=714, unplaced)       0.584     5.079    u_aes/clk_25m
+                         net (fo=1361, unplaced)      0.584     5.079    u_aes/clk_25m
                          FDCE                                         r  u_aes/key_reg_reg_rep[0]/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.456     5.535 f  u_aes/key_reg_reg_rep[0]/Q
@@ -756,7 +862,7 @@ Slack (MET) :             11.142ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.367    43.075 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.760    43.835    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.232    44.067 r  u_bufg/O
-                         net (fo=714, unplaced)       0.439    44.506    u_aes/clk_25m
+                         net (fo=1361, unplaced)      0.439    44.506    u_aes/clk_25m
                          FDCE                                         r  u_aes/st_reg_rep[126]/C
                          clock pessimism              0.429    44.934    
                          clock uncertainty           -0.235    44.699    
@@ -800,7 +906,7 @@ Slack (MET) :             11.142ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.456     3.425 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.800     4.224    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.271     4.495 r  u_bufg/O
-                         net (fo=714, unplaced)       0.584     5.079    u_aes/clk_25m
+                         net (fo=1361, unplaced)      0.584     5.079    u_aes/clk_25m
                          FDCE                                         r  u_aes/key_reg_reg_rep[0]/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.456     5.535 f  u_aes/key_reg_reg_rep[0]/Q
@@ -908,7 +1014,7 @@ Slack (MET) :             11.142ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.367    43.075 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.760    43.835    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.232    44.067 r  u_bufg/O
-                         net (fo=714, unplaced)       0.439    44.506    u_aes/clk_25m
+                         net (fo=1361, unplaced)      0.439    44.506    u_aes/clk_25m
                          FDCE                                         r  u_aes/st_reg_rep[94]/C
                          clock pessimism              0.429    44.934    
                          clock uncertainty           -0.235    44.699    
@@ -952,7 +1058,7 @@ Slack (MET) :             11.144ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.456     3.425 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.800     4.224    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.271     4.495 r  u_bufg/O
-                         net (fo=714, unplaced)       0.584     5.079    u_aes/clk_25m
+                         net (fo=1361, unplaced)      0.584     5.079    u_aes/clk_25m
                          FDCE                                         r  u_aes/key_reg_reg_rep[0]/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.456     5.535 f  u_aes/key_reg_reg_rep[0]/Q
@@ -1062,7 +1168,7 @@ Slack (MET) :             11.144ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.367    43.075 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.760    43.835    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.232    44.067 r  u_bufg/O
-                         net (fo=714, unplaced)       0.439    44.506    u_aes/clk_25m
+                         net (fo=1361, unplaced)      0.439    44.506    u_aes/clk_25m
                          FDCE                                         r  u_aes/st_reg_rep[29]/C
                          clock pessimism              0.429    44.934    
                          clock uncertainty           -0.235    44.699    
@@ -1106,7 +1212,7 @@ Slack (MET) :             11.144ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.456     3.425 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.800     4.224    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.271     4.495 r  u_bufg/O
-                         net (fo=714, unplaced)       0.584     5.079    u_aes/clk_25m
+                         net (fo=1361, unplaced)      0.584     5.079    u_aes/clk_25m
                          FDCE                                         r  u_aes/key_reg_reg_rep[0]/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.456     5.535 f  u_aes/key_reg_reg_rep[0]/Q
@@ -1216,7 +1322,7 @@ Slack (MET) :             11.144ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.367    43.075 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.760    43.835    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.232    44.067 r  u_bufg/O
-                         net (fo=714, unplaced)       0.439    44.506    u_aes/clk_25m
+                         net (fo=1361, unplaced)      0.439    44.506    u_aes/clk_25m
                          FDCE                                         r  u_aes/st_reg_rep[61]/C
                          clock pessimism              0.429    44.934    
                          clock uncertainty           -0.235    44.699    
@@ -1260,7 +1366,7 @@ Slack (MET) :             11.154ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.456     3.425 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.800     4.224    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.271     4.495 r  u_bufg/O
-                         net (fo=714, unplaced)       0.584     5.079    u_aes/clk_25m
+                         net (fo=1361, unplaced)      0.584     5.079    u_aes/clk_25m
                          FDCE                                         r  u_aes/key_reg_reg_rep[0]/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.456     5.535 f  u_aes/key_reg_reg_rep[0]/Q
@@ -1368,7 +1474,7 @@ Slack (MET) :             11.154ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.367    43.075 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.760    43.835    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.232    44.067 r  u_bufg/O
-                         net (fo=714, unplaced)       0.439    44.506    u_aes/clk_25m
+                         net (fo=1361, unplaced)      0.439    44.506    u_aes/clk_25m
                          FDCE                                         r  u_aes/st_reg_rep[62]/C
                          clock pessimism              0.429    44.934    
                          clock uncertainty           -0.235    44.699    
@@ -1412,7 +1518,7 @@ Slack (MET) :             11.165ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.456     3.425 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.800     4.224    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.271     4.495 r  u_bufg/O
-                         net (fo=714, unplaced)       0.584     5.079    u_aes/clk_25m
+                         net (fo=1361, unplaced)      0.584     5.079    u_aes/clk_25m
                          FDCE                                         r  u_aes/key_reg_reg_rep[0]/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.456     5.535 f  u_aes/key_reg_reg_rep[0]/Q
@@ -1522,7 +1628,7 @@ Slack (MET) :             11.165ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.367    43.075 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.760    43.835    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.232    44.067 r  u_bufg/O
-                         net (fo=714, unplaced)       0.439    44.506    u_aes/clk_25m
+                         net (fo=1361, unplaced)      0.439    44.506    u_aes/clk_25m
                          FDCE                                         r  u_aes/st_reg_rep[25]/C
                          clock pessimism              0.429    44.934    
                          clock uncertainty           -0.235    44.699    
@@ -1566,7 +1672,7 @@ Slack (MET) :             11.165ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.456     3.425 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.800     4.224    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.271     4.495 r  u_bufg/O
-                         net (fo=714, unplaced)       0.584     5.079    u_aes/clk_25m
+                         net (fo=1361, unplaced)      0.584     5.079    u_aes/clk_25m
                          FDCE                                         r  u_aes/key_reg_reg_rep[0]/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.456     5.535 f  u_aes/key_reg_reg_rep[0]/Q
@@ -1676,7 +1782,7 @@ Slack (MET) :             11.165ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.367    43.075 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.760    43.835    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.232    44.067 r  u_bufg/O
-                         net (fo=714, unplaced)       0.439    44.506    u_aes/clk_25m
+                         net (fo=1361, unplaced)      0.439    44.506    u_aes/clk_25m
                          FDCE                                         r  u_aes/st_reg_rep[24]/C
                          clock pessimism              0.429    44.934    
                          clock uncertainty           -0.235    44.699    
@@ -1720,7 +1826,7 @@ Slack (MET) :             11.165ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.456     3.425 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.800     4.224    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.271     4.495 r  u_bufg/O
-                         net (fo=714, unplaced)       0.584     5.079    u_aes/clk_25m
+                         net (fo=1361, unplaced)      0.584     5.079    u_aes/clk_25m
                          FDCE                                         r  u_aes/key_reg_reg_rep[0]/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.456     5.535 f  u_aes/key_reg_reg_rep[0]/Q
@@ -1830,7 +1936,7 @@ Slack (MET) :             11.165ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.367    43.075 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.760    43.835    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.232    44.067 r  u_bufg/O
-                         net (fo=714, unplaced)       0.439    44.506    u_aes/clk_25m
+                         net (fo=1361, unplaced)      0.439    44.506    u_aes/clk_25m
                          FDCE                                         r  u_aes/st_reg_rep[88]/C
                          clock pessimism              0.429    44.934    
                          clock uncertainty           -0.235    44.699    
@@ -1874,7 +1980,7 @@ Slack (MET) :             11.167ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.456     3.425 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.800     4.224    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.271     4.495 r  u_bufg/O
-                         net (fo=714, unplaced)       0.584     5.079    u_aes/clk_25m
+                         net (fo=1361, unplaced)      0.584     5.079    u_aes/clk_25m
                          FDCE                                         r  u_aes/key_reg_reg_rep[0]/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.456     5.535 f  u_aes/key_reg_reg_rep[0]/Q
@@ -1984,7 +2090,7 @@ Slack (MET) :             11.167ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.367    43.075 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.760    43.835    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.232    44.067 r  u_bufg/O
-                         net (fo=714, unplaced)       0.439    44.506    u_aes/clk_25m
+                         net (fo=1361, unplaced)      0.439    44.506    u_aes/clk_25m
                          FDCE                                         r  u_aes/st_reg_rep[124]/C
                          clock pessimism              0.429    44.934    
                          clock uncertainty           -0.235    44.699    
@@ -2034,13 +2140,13 @@ Slack (VIOLATED) :        -0.066ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.141     0.875 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.337     1.212    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.080     1.292 r  u_bufg/O
-                         net (fo=714, unplaced)       0.114     1.406    clk_25m
+                         net (fo=1361, unplaced)      0.114     1.406    clk_25m
                          FDCE                                         r  dbg_group_reg/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.141     1.547 r  dbg_group_reg/Q
                          net (fo=1, unplaced)         0.131     1.678    u_proxy/dbg_group_reg_0
                          LUT3 (Prop_lut3_I2_O)        0.098     1.776 r  u_proxy/dbg_group_i_1/O
-                         net (fo=1, unplaced)         0.000     1.776    u_proxy_n_36
+                         net (fo=1, unplaced)         0.000     1.776    u_proxy_n_38
                          FDCE                                         r  dbg_group_reg/D
   -------------------------------------------------------------------    -------------------
 
@@ -2054,7 +2160,7 @@ Slack (VIOLATED) :        -0.066ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.175     1.262 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.355     1.617    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.097     1.714 r  u_bufg/O
-                         net (fo=714, unplaced)       0.259     1.973    clk_25m
+                         net (fo=1361, unplaced)      0.259     1.973    clk_25m
                          FDCE                                         r  dbg_group_reg/C
                          clock pessimism             -0.422     1.551    
                          clock uncertainty            0.200     1.751    
@@ -2098,13 +2204,13 @@ Slack (VIOLATED) :        -0.066ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.141     0.875 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.337     1.212    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.080     1.292 r  u_bufg/O
-                         net (fo=714, unplaced)       0.114     1.406    clk_25m
+                         net (fo=1361, unplaced)      0.114     1.406    clk_25m
                          FDCE                                         r  dbg_sample_reg[0]/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.141     1.547 r  dbg_sample_reg[0]/Q
                          net (fo=1, unplaced)         0.131     1.678    u_proxy/dbg_sample_reg[15][0]
                          LUT3 (Prop_lut3_I2_O)        0.098     1.776 r  u_proxy/dbg_sample[0]_i_1/O
-                         net (fo=1, unplaced)         0.000     1.776    u_proxy_n_52
+                         net (fo=1, unplaced)         0.000     1.776    u_proxy_n_54
                          FDCE                                         r  dbg_sample_reg[0]/D
   -------------------------------------------------------------------    -------------------
 
@@ -2118,7 +2224,7 @@ Slack (VIOLATED) :        -0.066ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.175     1.262 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.355     1.617    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.097     1.714 r  u_bufg/O
-                         net (fo=714, unplaced)       0.259     1.973    clk_25m
+                         net (fo=1361, unplaced)      0.259     1.973    clk_25m
                          FDCE                                         r  dbg_sample_reg[0]/C
                          clock pessimism             -0.422     1.551    
                          clock uncertainty            0.200     1.751    
@@ -2162,13 +2268,13 @@ Slack (VIOLATED) :        -0.066ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.141     0.875 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.337     1.212    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.080     1.292 r  u_bufg/O
-                         net (fo=714, unplaced)       0.114     1.406    clk_25m
+                         net (fo=1361, unplaced)      0.114     1.406    clk_25m
                          FDCE                                         r  dbg_sample_reg[10]/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.141     1.547 r  dbg_sample_reg[10]/Q
                          net (fo=1, unplaced)         0.131     1.678    u_proxy/dbg_sample_reg[15][10]
                          LUT3 (Prop_lut3_I2_O)        0.098     1.776 r  u_proxy/dbg_sample[10]_i_1/O
-                         net (fo=1, unplaced)         0.000     1.776    u_proxy_n_42
+                         net (fo=1, unplaced)         0.000     1.776    u_proxy_n_44
                          FDCE                                         r  dbg_sample_reg[10]/D
   -------------------------------------------------------------------    -------------------
 
@@ -2182,7 +2288,7 @@ Slack (VIOLATED) :        -0.066ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.175     1.262 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.355     1.617    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.097     1.714 r  u_bufg/O
-                         net (fo=714, unplaced)       0.259     1.973    clk_25m
+                         net (fo=1361, unplaced)      0.259     1.973    clk_25m
                          FDCE                                         r  dbg_sample_reg[10]/C
                          clock pessimism             -0.422     1.551    
                          clock uncertainty            0.200     1.751    
@@ -2226,13 +2332,13 @@ Slack (VIOLATED) :        -0.066ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.141     0.875 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.337     1.212    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.080     1.292 r  u_bufg/O
-                         net (fo=714, unplaced)       0.114     1.406    clk_25m
+                         net (fo=1361, unplaced)      0.114     1.406    clk_25m
                          FDCE                                         r  dbg_sample_reg[12]/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.141     1.547 r  dbg_sample_reg[12]/Q
                          net (fo=1, unplaced)         0.131     1.678    u_proxy/dbg_sample_reg[15][12]
                          LUT3 (Prop_lut3_I2_O)        0.098     1.776 r  u_proxy/dbg_sample[12]_i_1/O
-                         net (fo=1, unplaced)         0.000     1.776    u_proxy_n_40
+                         net (fo=1, unplaced)         0.000     1.776    u_proxy_n_42
                          FDCE                                         r  dbg_sample_reg[12]/D
   -------------------------------------------------------------------    -------------------
 
@@ -2246,7 +2352,7 @@ Slack (VIOLATED) :        -0.066ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.175     1.262 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.355     1.617    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.097     1.714 r  u_bufg/O
-                         net (fo=714, unplaced)       0.259     1.973    clk_25m
+                         net (fo=1361, unplaced)      0.259     1.973    clk_25m
                          FDCE                                         r  dbg_sample_reg[12]/C
                          clock pessimism             -0.422     1.551    
                          clock uncertainty            0.200     1.751    
@@ -2290,13 +2396,13 @@ Slack (VIOLATED) :        -0.066ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.141     0.875 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.337     1.212    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.080     1.292 r  u_bufg/O
-                         net (fo=714, unplaced)       0.114     1.406    clk_25m
+                         net (fo=1361, unplaced)      0.114     1.406    clk_25m
                          FDCE                                         r  dbg_sample_reg[14]/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.141     1.547 r  dbg_sample_reg[14]/Q
                          net (fo=1, unplaced)         0.131     1.678    u_proxy/dbg_sample_reg[15][14]
                          LUT3 (Prop_lut3_I2_O)        0.098     1.776 r  u_proxy/dbg_sample[14]_i_1/O
-                         net (fo=1, unplaced)         0.000     1.776    u_proxy_n_38
+                         net (fo=1, unplaced)         0.000     1.776    u_proxy_n_40
                          FDCE                                         r  dbg_sample_reg[14]/D
   -------------------------------------------------------------------    -------------------
 
@@ -2310,7 +2416,7 @@ Slack (VIOLATED) :        -0.066ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.175     1.262 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.355     1.617    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.097     1.714 r  u_bufg/O
-                         net (fo=714, unplaced)       0.259     1.973    clk_25m
+                         net (fo=1361, unplaced)      0.259     1.973    clk_25m
                          FDCE                                         r  dbg_sample_reg[14]/C
                          clock pessimism             -0.422     1.551    
                          clock uncertainty            0.200     1.751    
@@ -2354,13 +2460,13 @@ Slack (VIOLATED) :        -0.066ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.141     0.875 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.337     1.212    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.080     1.292 r  u_bufg/O
-                         net (fo=714, unplaced)       0.114     1.406    clk_25m
+                         net (fo=1361, unplaced)      0.114     1.406    clk_25m
                          FDCE                                         r  dbg_sample_reg[2]/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.141     1.547 r  dbg_sample_reg[2]/Q
                          net (fo=1, unplaced)         0.131     1.678    u_proxy/dbg_sample_reg[15][2]
                          LUT3 (Prop_lut3_I2_O)        0.098     1.776 r  u_proxy/dbg_sample[2]_i_1/O
-                         net (fo=1, unplaced)         0.000     1.776    u_proxy_n_50
+                         net (fo=1, unplaced)         0.000     1.776    u_proxy_n_52
                          FDCE                                         r  dbg_sample_reg[2]/D
   -------------------------------------------------------------------    -------------------
 
@@ -2374,7 +2480,7 @@ Slack (VIOLATED) :        -0.066ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.175     1.262 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.355     1.617    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.097     1.714 r  u_bufg/O
-                         net (fo=714, unplaced)       0.259     1.973    clk_25m
+                         net (fo=1361, unplaced)      0.259     1.973    clk_25m
                          FDCE                                         r  dbg_sample_reg[2]/C
                          clock pessimism             -0.422     1.551    
                          clock uncertainty            0.200     1.751    
@@ -2418,13 +2524,13 @@ Slack (VIOLATED) :        -0.066ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.141     0.875 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.337     1.212    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.080     1.292 r  u_bufg/O
-                         net (fo=714, unplaced)       0.114     1.406    clk_25m
+                         net (fo=1361, unplaced)      0.114     1.406    clk_25m
                          FDCE                                         r  dbg_sample_reg[4]/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.141     1.547 r  dbg_sample_reg[4]/Q
                          net (fo=1, unplaced)         0.131     1.678    u_proxy/dbg_sample_reg[15][4]
                          LUT3 (Prop_lut3_I2_O)        0.098     1.776 r  u_proxy/dbg_sample[4]_i_1/O
-                         net (fo=1, unplaced)         0.000     1.776    u_proxy_n_48
+                         net (fo=1, unplaced)         0.000     1.776    u_proxy_n_50
                          FDCE                                         r  dbg_sample_reg[4]/D
   -------------------------------------------------------------------    -------------------
 
@@ -2438,7 +2544,7 @@ Slack (VIOLATED) :        -0.066ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.175     1.262 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.355     1.617    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.097     1.714 r  u_bufg/O
-                         net (fo=714, unplaced)       0.259     1.973    clk_25m
+                         net (fo=1361, unplaced)      0.259     1.973    clk_25m
                          FDCE                                         r  dbg_sample_reg[4]/C
                          clock pessimism             -0.422     1.551    
                          clock uncertainty            0.200     1.751    
@@ -2482,13 +2588,13 @@ Slack (VIOLATED) :        -0.066ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.141     0.875 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.337     1.212    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.080     1.292 r  u_bufg/O
-                         net (fo=714, unplaced)       0.114     1.406    clk_25m
+                         net (fo=1361, unplaced)      0.114     1.406    clk_25m
                          FDCE                                         r  dbg_sample_reg[6]/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.141     1.547 r  dbg_sample_reg[6]/Q
                          net (fo=1, unplaced)         0.131     1.678    u_proxy/dbg_sample_reg[15][6]
                          LUT3 (Prop_lut3_I2_O)        0.098     1.776 r  u_proxy/dbg_sample[6]_i_1/O
-                         net (fo=1, unplaced)         0.000     1.776    u_proxy_n_46
+                         net (fo=1, unplaced)         0.000     1.776    u_proxy_n_48
                          FDCE                                         r  dbg_sample_reg[6]/D
   -------------------------------------------------------------------    -------------------
 
@@ -2502,7 +2608,7 @@ Slack (VIOLATED) :        -0.066ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.175     1.262 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.355     1.617    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.097     1.714 r  u_bufg/O
-                         net (fo=714, unplaced)       0.259     1.973    clk_25m
+                         net (fo=1361, unplaced)      0.259     1.973    clk_25m
                          FDCE                                         r  dbg_sample_reg[6]/C
                          clock pessimism             -0.422     1.551    
                          clock uncertainty            0.200     1.751    
@@ -2546,13 +2652,13 @@ Slack (VIOLATED) :        -0.066ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.141     0.875 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.337     1.212    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.080     1.292 r  u_bufg/O
-                         net (fo=714, unplaced)       0.114     1.406    clk_25m
+                         net (fo=1361, unplaced)      0.114     1.406    clk_25m
                          FDCE                                         r  dbg_sample_reg[8]/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.141     1.547 r  dbg_sample_reg[8]/Q
                          net (fo=1, unplaced)         0.131     1.678    u_proxy/dbg_sample_reg[15][8]
                          LUT3 (Prop_lut3_I2_O)        0.098     1.776 r  u_proxy/dbg_sample[8]_i_1/O
-                         net (fo=1, unplaced)         0.000     1.776    u_proxy_n_44
+                         net (fo=1, unplaced)         0.000     1.776    u_proxy_n_46
                          FDCE                                         r  dbg_sample_reg[8]/D
   -------------------------------------------------------------------    -------------------
 
@@ -2566,7 +2672,7 @@ Slack (VIOLATED) :        -0.066ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.175     1.262 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.355     1.617    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.097     1.714 r  u_bufg/O
-                         net (fo=714, unplaced)       0.259     1.973    clk_25m
+                         net (fo=1361, unplaced)      0.259     1.973    clk_25m
                          FDCE                                         r  dbg_sample_reg[8]/C
                          clock pessimism             -0.422     1.551    
                          clock uncertainty            0.200     1.751    
@@ -2610,7 +2716,7 @@ Slack (VIOLATED) :        -0.066ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.141     0.875 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.337     1.212    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.080     1.292 r  u_bufg/O
-                         net (fo=714, unplaced)       0.114     1.406    u_uart/clk_25m
+                         net (fo=1361, unplaced)      0.114     1.406    u_uart/CLK
                          FDPE                                         r  u_uart/shift_reg[1]/C
   -------------------------------------------------------------------    -------------------
                          FDPE (Prop_fdpe_C_Q)         0.141     1.547 r  u_uart/shift_reg[1]/Q
@@ -2630,7 +2736,7 @@ Slack (VIOLATED) :        -0.066ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.175     1.262 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.355     1.617    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.097     1.714 r  u_bufg/O
-                         net (fo=714, unplaced)       0.259     1.973    u_uart/clk_25m
+                         net (fo=1361, unplaced)      0.259     1.973    u_uart/CLK
                          FDPE                                         r  u_uart/shift_reg[0]/C
                          clock pessimism             -0.422     1.551    
                          clock uncertainty            0.200     1.751    
@@ -2731,13 +2837,13 @@ Slack (MET) :             37.222ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.456     3.425 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.800     4.224    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.271     4.495 r  u_bufg/O
-                         net (fo=714, unplaced)       0.584     5.079    clk_25m
+                         net (fo=1361, unplaced)      0.584     5.079    clk_25m
                          FDCE                                         r  rst_n_reg/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.456     5.535 r  rst_n_reg/Q
-                         net (fo=2, unplaced)         0.322     5.857    u_aes/rst_n
-                         LUT1 (Prop_lut1_I0_O)        0.295     6.152 f  u_aes/FSM_onehot_state[2]_i_2/O
-                         net (fo=686, unplaced)       0.916     7.068    u_aes_n_0
+                         net (fo=2, unplaced)         0.322     5.857    u_proxy/rst_n
+                         LUT1 (Prop_lut1_I0_O)        0.295     6.152 f  u_proxy/FSM_onehot_state[2]_i_2/O
+                         net (fo=1605, unplaced)      0.916     7.068    u_proxy_n_17
                          FDCE                                         f  FSM_onehot_state_reg[1]/CLR
   -------------------------------------------------------------------    -------------------
 
@@ -2751,7 +2857,7 @@ Slack (MET) :             37.222ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.367    43.075 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.760    43.835    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.232    44.067 r  u_bufg/O
-                         net (fo=714, unplaced)       0.439    44.506    clk_25m
+                         net (fo=1361, unplaced)      0.439    44.506    clk_25m
                          FDCE                                         r  FSM_onehot_state_reg[1]/C
                          clock pessimism              0.429    44.934    
                          clock uncertainty           -0.235    44.699    
@@ -2795,13 +2901,13 @@ Slack (MET) :             37.222ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.456     3.425 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.800     4.224    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.271     4.495 r  u_bufg/O
-                         net (fo=714, unplaced)       0.584     5.079    clk_25m
+                         net (fo=1361, unplaced)      0.584     5.079    clk_25m
                          FDCE                                         r  rst_n_reg/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.456     5.535 r  rst_n_reg/Q
-                         net (fo=2, unplaced)         0.322     5.857    u_aes/rst_n
-                         LUT1 (Prop_lut1_I0_O)        0.295     6.152 f  u_aes/FSM_onehot_state[2]_i_2/O
-                         net (fo=686, unplaced)       0.916     7.068    u_aes_n_0
+                         net (fo=2, unplaced)         0.322     5.857    u_proxy/rst_n
+                         LUT1 (Prop_lut1_I0_O)        0.295     6.152 f  u_proxy/FSM_onehot_state[2]_i_2/O
+                         net (fo=1605, unplaced)      0.916     7.068    u_proxy_n_17
                          FDCE                                         f  FSM_onehot_state_reg[2]/CLR
   -------------------------------------------------------------------    -------------------
 
@@ -2815,7 +2921,7 @@ Slack (MET) :             37.222ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.367    43.075 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.760    43.835    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.232    44.067 r  u_bufg/O
-                         net (fo=714, unplaced)       0.439    44.506    clk_25m
+                         net (fo=1361, unplaced)      0.439    44.506    clk_25m
                          FDCE                                         r  FSM_onehot_state_reg[2]/C
                          clock pessimism              0.429    44.934    
                          clock uncertainty           -0.235    44.699    
@@ -2859,13 +2965,13 @@ Slack (MET) :             37.222ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.456     3.425 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.800     4.224    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.271     4.495 r  u_bufg/O
-                         net (fo=714, unplaced)       0.584     5.079    clk_25m
+                         net (fo=1361, unplaced)      0.584     5.079    clk_25m
                          FDCE                                         r  rst_n_reg/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.456     5.535 r  rst_n_reg/Q
-                         net (fo=2, unplaced)         0.322     5.857    u_aes/rst_n
-                         LUT1 (Prop_lut1_I0_O)        0.295     6.152 f  u_aes/FSM_onehot_state[2]_i_2/O
-                         net (fo=686, unplaced)       0.916     7.068    u_aes_n_0
+                         net (fo=2, unplaced)         0.322     5.857    u_proxy/rst_n
+                         LUT1 (Prop_lut1_I0_O)        0.295     6.152 f  u_proxy/FSM_onehot_state[2]_i_2/O
+                         net (fo=1605, unplaced)      0.916     7.068    u_proxy_n_17
                          FDCE                                         f  FSM_onehot_state_reg[3]/CLR
   -------------------------------------------------------------------    -------------------
 
@@ -2879,7 +2985,7 @@ Slack (MET) :             37.222ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.367    43.075 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.760    43.835    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.232    44.067 r  u_bufg/O
-                         net (fo=714, unplaced)       0.439    44.506    clk_25m
+                         net (fo=1361, unplaced)      0.439    44.506    clk_25m
                          FDCE                                         r  FSM_onehot_state_reg[3]/C
                          clock pessimism              0.429    44.934    
                          clock uncertainty           -0.235    44.699    
@@ -2923,13 +3029,13 @@ Slack (MET) :             37.222ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.456     3.425 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.800     4.224    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.271     4.495 r  u_bufg/O
-                         net (fo=714, unplaced)       0.584     5.079    clk_25m
+                         net (fo=1361, unplaced)      0.584     5.079    clk_25m
                          FDCE                                         r  rst_n_reg/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.456     5.535 r  rst_n_reg/Q
-                         net (fo=2, unplaced)         0.322     5.857    u_aes/rst_n
-                         LUT1 (Prop_lut1_I0_O)        0.295     6.152 f  u_aes/FSM_onehot_state[2]_i_2/O
-                         net (fo=686, unplaced)       0.916     7.068    u_aes_n_0
+                         net (fo=2, unplaced)         0.322     5.857    u_proxy/rst_n
+                         LUT1 (Prop_lut1_I0_O)        0.295     6.152 f  u_proxy/FSM_onehot_state[2]_i_2/O
+                         net (fo=1605, unplaced)      0.916     7.068    u_proxy_n_17
                          FDCE                                         f  FSM_onehot_state_reg[4]/CLR
   -------------------------------------------------------------------    -------------------
 
@@ -2943,7 +3049,7 @@ Slack (MET) :             37.222ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.367    43.075 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.760    43.835    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.232    44.067 r  u_bufg/O
-                         net (fo=714, unplaced)       0.439    44.506    clk_25m
+                         net (fo=1361, unplaced)      0.439    44.506    clk_25m
                          FDCE                                         r  FSM_onehot_state_reg[4]/C
                          clock pessimism              0.429    44.934    
                          clock uncertainty           -0.235    44.699    
@@ -2987,13 +3093,13 @@ Slack (MET) :             37.222ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.456     3.425 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.800     4.224    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.271     4.495 r  u_bufg/O
-                         net (fo=714, unplaced)       0.584     5.079    clk_25m
+                         net (fo=1361, unplaced)      0.584     5.079    clk_25m
                          FDCE                                         r  rst_n_reg/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.456     5.535 r  rst_n_reg/Q
-                         net (fo=2, unplaced)         0.322     5.857    u_aes/rst_n
-                         LUT1 (Prop_lut1_I0_O)        0.295     6.152 f  u_aes/FSM_onehot_state[2]_i_2/O
-                         net (fo=686, unplaced)       0.916     7.068    u_aes_n_0
+                         net (fo=2, unplaced)         0.322     5.857    u_proxy/rst_n
+                         LUT1 (Prop_lut1_I0_O)        0.295     6.152 f  u_proxy/FSM_onehot_state[2]_i_2/O
+                         net (fo=1605, unplaced)      0.916     7.068    u_proxy_n_17
                          FDCE                                         f  FSM_onehot_state_reg[5]/CLR
   -------------------------------------------------------------------    -------------------
 
@@ -3007,7 +3113,7 @@ Slack (MET) :             37.222ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.367    43.075 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.760    43.835    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.232    44.067 r  u_bufg/O
-                         net (fo=714, unplaced)       0.439    44.506    clk_25m
+                         net (fo=1361, unplaced)      0.439    44.506    clk_25m
                          FDCE                                         r  FSM_onehot_state_reg[5]/C
                          clock pessimism              0.429    44.934    
                          clock uncertainty           -0.235    44.699    
@@ -3051,13 +3157,13 @@ Slack (MET) :             37.222ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.456     3.425 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.800     4.224    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.271     4.495 r  u_bufg/O
-                         net (fo=714, unplaced)       0.584     5.079    clk_25m
+                         net (fo=1361, unplaced)      0.584     5.079    clk_25m
                          FDCE                                         r  rst_n_reg/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.456     5.535 r  rst_n_reg/Q
-                         net (fo=2, unplaced)         0.322     5.857    u_aes/rst_n
-                         LUT1 (Prop_lut1_I0_O)        0.295     6.152 f  u_aes/FSM_onehot_state[2]_i_2/O
-                         net (fo=686, unplaced)       0.916     7.068    u_aes_n_0
+                         net (fo=2, unplaced)         0.322     5.857    u_proxy/rst_n
+                         LUT1 (Prop_lut1_I0_O)        0.295     6.152 f  u_proxy/FSM_onehot_state[2]_i_2/O
+                         net (fo=1605, unplaced)      0.916     7.068    u_proxy_n_17
                          FDCE                                         f  FSM_onehot_state_reg[6]/CLR
   -------------------------------------------------------------------    -------------------
 
@@ -3071,7 +3177,7 @@ Slack (MET) :             37.222ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.367    43.075 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.760    43.835    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.232    44.067 r  u_bufg/O
-                         net (fo=714, unplaced)       0.439    44.506    clk_25m
+                         net (fo=1361, unplaced)      0.439    44.506    clk_25m
                          FDCE                                         r  FSM_onehot_state_reg[6]/C
                          clock pessimism              0.429    44.934    
                          clock uncertainty           -0.235    44.699    
@@ -3115,13 +3221,13 @@ Slack (MET) :             37.222ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.456     3.425 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.800     4.224    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.271     4.495 r  u_bufg/O
-                         net (fo=714, unplaced)       0.584     5.079    clk_25m
+                         net (fo=1361, unplaced)      0.584     5.079    clk_25m
                          FDCE                                         r  rst_n_reg/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.456     5.535 r  rst_n_reg/Q
-                         net (fo=2, unplaced)         0.322     5.857    u_aes/rst_n
-                         LUT1 (Prop_lut1_I0_O)        0.295     6.152 f  u_aes/FSM_onehot_state[2]_i_2/O
-                         net (fo=686, unplaced)       0.916     7.068    u_aes_n_0
+                         net (fo=2, unplaced)         0.322     5.857    u_proxy/rst_n
+                         LUT1 (Prop_lut1_I0_O)        0.295     6.152 f  u_proxy/FSM_onehot_state[2]_i_2/O
+                         net (fo=1605, unplaced)      0.916     7.068    u_proxy_n_17
                          FDCE                                         f  FSM_onehot_state_reg[7]/CLR
   -------------------------------------------------------------------    -------------------
 
@@ -3135,7 +3241,7 @@ Slack (MET) :             37.222ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.367    43.075 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.760    43.835    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.232    44.067 r  u_bufg/O
-                         net (fo=714, unplaced)       0.439    44.506    clk_25m
+                         net (fo=1361, unplaced)      0.439    44.506    clk_25m
                          FDCE                                         r  FSM_onehot_state_reg[7]/C
                          clock pessimism              0.429    44.934    
                          clock uncertainty           -0.235    44.699    
@@ -3179,13 +3285,13 @@ Slack (MET) :             37.222ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.456     3.425 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.800     4.224    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.271     4.495 r  u_bufg/O
-                         net (fo=714, unplaced)       0.584     5.079    clk_25m
+                         net (fo=1361, unplaced)      0.584     5.079    clk_25m
                          FDCE                                         r  rst_n_reg/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.456     5.535 r  rst_n_reg/Q
-                         net (fo=2, unplaced)         0.322     5.857    u_aes/rst_n
-                         LUT1 (Prop_lut1_I0_O)        0.295     6.152 f  u_aes/FSM_onehot_state[2]_i_2/O
-                         net (fo=686, unplaced)       0.916     7.068    u_aes_n_0
+                         net (fo=2, unplaced)         0.322     5.857    u_proxy/rst_n
+                         LUT1 (Prop_lut1_I0_O)        0.295     6.152 f  u_proxy/FSM_onehot_state[2]_i_2/O
+                         net (fo=1605, unplaced)      0.916     7.068    u_proxy_n_17
                          FDCE                                         f  FSM_onehot_state_reg[8]/CLR
   -------------------------------------------------------------------    -------------------
 
@@ -3199,7 +3305,7 @@ Slack (MET) :             37.222ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.367    43.075 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.760    43.835    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.232    44.067 r  u_bufg/O
-                         net (fo=714, unplaced)       0.439    44.506    clk_25m
+                         net (fo=1361, unplaced)      0.439    44.506    clk_25m
                          FDCE                                         r  FSM_onehot_state_reg[8]/C
                          clock pessimism              0.429    44.934    
                          clock uncertainty           -0.235    44.699    
@@ -3243,13 +3349,13 @@ Slack (MET) :             37.222ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.456     3.425 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.800     4.224    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.271     4.495 r  u_bufg/O
-                         net (fo=714, unplaced)       0.584     5.079    clk_25m
+                         net (fo=1361, unplaced)      0.584     5.079    clk_25m
                          FDCE                                         r  rst_n_reg/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.456     5.535 r  rst_n_reg/Q
-                         net (fo=2, unplaced)         0.322     5.857    u_aes/rst_n
-                         LUT1 (Prop_lut1_I0_O)        0.295     6.152 f  u_aes/FSM_onehot_state[2]_i_2/O
-                         net (fo=686, unplaced)       0.916     7.068    u_aes_n_0
+                         net (fo=2, unplaced)         0.322     5.857    u_proxy/rst_n
+                         LUT1 (Prop_lut1_I0_O)        0.295     6.152 f  u_proxy/FSM_onehot_state[2]_i_2/O
+                         net (fo=1605, unplaced)      0.916     7.068    u_proxy_n_17
                          FDCE                                         f  aes_start_reg/CLR
   -------------------------------------------------------------------    -------------------
 
@@ -3263,7 +3369,7 @@ Slack (MET) :             37.222ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.367    43.075 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.760    43.835    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.232    44.067 r  u_bufg/O
-                         net (fo=714, unplaced)       0.439    44.506    clk_25m
+                         net (fo=1361, unplaced)      0.439    44.506    clk_25m
                          FDCE                                         r  aes_start_reg/C
                          clock pessimism              0.429    44.934    
                          clock uncertainty           -0.235    44.699    
@@ -3307,13 +3413,13 @@ Slack (MET) :             37.222ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.456     3.425 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.800     4.224    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.271     4.495 r  u_bufg/O
-                         net (fo=714, unplaced)       0.584     5.079    clk_25m
+                         net (fo=1361, unplaced)      0.584     5.079    clk_25m
                          FDCE                                         r  rst_n_reg/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.456     5.535 r  rst_n_reg/Q
-                         net (fo=2, unplaced)         0.322     5.857    u_aes/rst_n
-                         LUT1 (Prop_lut1_I0_O)        0.295     6.152 f  u_aes/FSM_onehot_state[2]_i_2/O
-                         net (fo=686, unplaced)       0.916     7.068    u_aes_n_0
+                         net (fo=2, unplaced)         0.322     5.857    u_proxy/rst_n
+                         LUT1 (Prop_lut1_I0_O)        0.295     6.152 f  u_proxy/FSM_onehot_state[2]_i_2/O
+                         net (fo=1605, unplaced)      0.916     7.068    u_proxy_n_17
                          FDCE                                         f  btn_q_reg/CLR
   -------------------------------------------------------------------    -------------------
 
@@ -3327,7 +3433,7 @@ Slack (MET) :             37.222ns  (required time - arrival time)
                          FDCE (Prop_fdce_C_Q)         0.367    43.075 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.760    43.835    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.232    44.067 r  u_bufg/O
-                         net (fo=714, unplaced)       0.439    44.506    clk_25m
+                         net (fo=1361, unplaced)      0.439    44.506    clk_25m
                          FDCE                                         r  btn_q_reg/C
                          clock pessimism              0.429    44.934    
                          clock uncertainty           -0.235    44.699    
@@ -3347,7 +3453,7 @@ Min Delay Paths
 Slack (MET) :             0.504ns  (arrival time - required time)
   Source:                 rst_n_reg/C
                             (rising edge-triggered cell FDCE clocked by clk_25m  {rise@0.000ns fall@20.000ns period=40.000ns})
-  Destination:            u_proxy/g_fpga.edge_cnt_reg[0]/CLR
+  Destination:            u_proxy/g_fpga.power_proxy_sample_reg[0]/CLR
                             (removal check against rising-edge clock clk_25m  {rise@0.000ns fall@20.000ns period=40.000ns})
   Path Group:             **async_default**
   Path Type:              Removal (Min at Fast Process Corner)
@@ -3377,14 +3483,14 @@ Slack (MET) :             0.504ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.141     0.875 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.337     1.212    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.080     1.292 r  u_bufg/O
-                         net (fo=714, unplaced)       0.114     1.406    clk_25m
+                         net (fo=1361, unplaced)      0.114     1.406    clk_25m
                          FDCE                                         r  rst_n_reg/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.141     1.547 r  rst_n_reg/Q
-                         net (fo=2, unplaced)         0.136     1.683    u_aes/rst_n
-                         LUT1 (Prop_lut1_I0_O)        0.098     1.781 f  u_aes/FSM_onehot_state[2]_i_2/O
-                         net (fo=686, unplaced)       0.386     2.167    u_proxy/g_fpga.edge_cnt_reg[15]_0
-                         FDCE                                         f  u_proxy/g_fpga.edge_cnt_reg[0]/CLR
+                         net (fo=2, unplaced)         0.136     1.683    u_proxy/rst_n
+                         LUT1 (Prop_lut1_I0_O)        0.098     1.781 f  u_proxy/FSM_onehot_state[2]_i_2/O
+                         net (fo=1605, unplaced)      0.386     2.167    u_proxy/rst_n_reg
+                         FDCE                                         f  u_proxy/g_fpga.power_proxy_sample_reg[0]/CLR
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_25m rise edge)    0.000     0.000 r  
@@ -3397,11 +3503,11 @@ Slack (MET) :             0.504ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.175     1.262 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.355     1.617    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.097     1.714 r  u_bufg/O
-                         net (fo=714, unplaced)       0.259     1.973    u_proxy/clk_25m
-                         FDCE                                         r  u_proxy/g_fpga.edge_cnt_reg[0]/C
+                         net (fo=1361, unplaced)      0.259     1.973    u_proxy/CLK
+                         FDCE                                         r  u_proxy/g_fpga.power_proxy_sample_reg[0]/C
                          clock pessimism             -0.422     1.551    
                          clock uncertainty            0.200     1.751    
-                         FDCE (Remov_fdce_C_CLR)     -0.088     1.663    u_proxy/g_fpga.edge_cnt_reg[0]
+                         FDCE (Remov_fdce_C_CLR)     -0.088     1.663    u_proxy/g_fpga.power_proxy_sample_reg[0]
   -------------------------------------------------------------------
                          required time                         -1.663    
                          arrival time                           2.167    
@@ -3411,7 +3517,7 @@ Slack (MET) :             0.504ns  (arrival time - required time)
 Slack (MET) :             0.504ns  (arrival time - required time)
   Source:                 rst_n_reg/C
                             (rising edge-triggered cell FDCE clocked by clk_25m  {rise@0.000ns fall@20.000ns period=40.000ns})
-  Destination:            u_proxy/g_fpga.edge_cnt_reg[10]/CLR
+  Destination:            u_proxy/g_fpga.power_proxy_sample_reg[10]/CLR
                             (removal check against rising-edge clock clk_25m  {rise@0.000ns fall@20.000ns period=40.000ns})
   Path Group:             **async_default**
   Path Type:              Removal (Min at Fast Process Corner)
@@ -3441,14 +3547,14 @@ Slack (MET) :             0.504ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.141     0.875 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.337     1.212    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.080     1.292 r  u_bufg/O
-                         net (fo=714, unplaced)       0.114     1.406    clk_25m
+                         net (fo=1361, unplaced)      0.114     1.406    clk_25m
                          FDCE                                         r  rst_n_reg/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.141     1.547 r  rst_n_reg/Q
-                         net (fo=2, unplaced)         0.136     1.683    u_aes/rst_n
-                         LUT1 (Prop_lut1_I0_O)        0.098     1.781 f  u_aes/FSM_onehot_state[2]_i_2/O
-                         net (fo=686, unplaced)       0.386     2.167    u_proxy/g_fpga.edge_cnt_reg[15]_0
-                         FDCE                                         f  u_proxy/g_fpga.edge_cnt_reg[10]/CLR
+                         net (fo=2, unplaced)         0.136     1.683    u_proxy/rst_n
+                         LUT1 (Prop_lut1_I0_O)        0.098     1.781 f  u_proxy/FSM_onehot_state[2]_i_2/O
+                         net (fo=1605, unplaced)      0.386     2.167    u_proxy/rst_n_reg
+                         FDCE                                         f  u_proxy/g_fpga.power_proxy_sample_reg[10]/CLR
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_25m rise edge)    0.000     0.000 r  
@@ -3461,11 +3567,11 @@ Slack (MET) :             0.504ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.175     1.262 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.355     1.617    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.097     1.714 r  u_bufg/O
-                         net (fo=714, unplaced)       0.259     1.973    u_proxy/clk_25m
-                         FDCE                                         r  u_proxy/g_fpga.edge_cnt_reg[10]/C
+                         net (fo=1361, unplaced)      0.259     1.973    u_proxy/CLK
+                         FDCE                                         r  u_proxy/g_fpga.power_proxy_sample_reg[10]/C
                          clock pessimism             -0.422     1.551    
                          clock uncertainty            0.200     1.751    
-                         FDCE (Remov_fdce_C_CLR)     -0.088     1.663    u_proxy/g_fpga.edge_cnt_reg[10]
+                         FDCE (Remov_fdce_C_CLR)     -0.088     1.663    u_proxy/g_fpga.power_proxy_sample_reg[10]
   -------------------------------------------------------------------
                          required time                         -1.663    
                          arrival time                           2.167    
@@ -3475,7 +3581,7 @@ Slack (MET) :             0.504ns  (arrival time - required time)
 Slack (MET) :             0.504ns  (arrival time - required time)
   Source:                 rst_n_reg/C
                             (rising edge-triggered cell FDCE clocked by clk_25m  {rise@0.000ns fall@20.000ns period=40.000ns})
-  Destination:            u_proxy/g_fpga.edge_cnt_reg[11]/CLR
+  Destination:            u_proxy/g_fpga.power_proxy_sample_reg[11]/CLR
                             (removal check against rising-edge clock clk_25m  {rise@0.000ns fall@20.000ns period=40.000ns})
   Path Group:             **async_default**
   Path Type:              Removal (Min at Fast Process Corner)
@@ -3505,14 +3611,14 @@ Slack (MET) :             0.504ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.141     0.875 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.337     1.212    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.080     1.292 r  u_bufg/O
-                         net (fo=714, unplaced)       0.114     1.406    clk_25m
+                         net (fo=1361, unplaced)      0.114     1.406    clk_25m
                          FDCE                                         r  rst_n_reg/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.141     1.547 r  rst_n_reg/Q
-                         net (fo=2, unplaced)         0.136     1.683    u_aes/rst_n
-                         LUT1 (Prop_lut1_I0_O)        0.098     1.781 f  u_aes/FSM_onehot_state[2]_i_2/O
-                         net (fo=686, unplaced)       0.386     2.167    u_proxy/g_fpga.edge_cnt_reg[15]_0
-                         FDCE                                         f  u_proxy/g_fpga.edge_cnt_reg[11]/CLR
+                         net (fo=2, unplaced)         0.136     1.683    u_proxy/rst_n
+                         LUT1 (Prop_lut1_I0_O)        0.098     1.781 f  u_proxy/FSM_onehot_state[2]_i_2/O
+                         net (fo=1605, unplaced)      0.386     2.167    u_proxy/rst_n_reg
+                         FDCE                                         f  u_proxy/g_fpga.power_proxy_sample_reg[11]/CLR
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_25m rise edge)    0.000     0.000 r  
@@ -3525,11 +3631,11 @@ Slack (MET) :             0.504ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.175     1.262 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.355     1.617    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.097     1.714 r  u_bufg/O
-                         net (fo=714, unplaced)       0.259     1.973    u_proxy/clk_25m
-                         FDCE                                         r  u_proxy/g_fpga.edge_cnt_reg[11]/C
+                         net (fo=1361, unplaced)      0.259     1.973    u_proxy/CLK
+                         FDCE                                         r  u_proxy/g_fpga.power_proxy_sample_reg[11]/C
                          clock pessimism             -0.422     1.551    
                          clock uncertainty            0.200     1.751    
-                         FDCE (Remov_fdce_C_CLR)     -0.088     1.663    u_proxy/g_fpga.edge_cnt_reg[11]
+                         FDCE (Remov_fdce_C_CLR)     -0.088     1.663    u_proxy/g_fpga.power_proxy_sample_reg[11]
   -------------------------------------------------------------------
                          required time                         -1.663    
                          arrival time                           2.167    
@@ -3539,7 +3645,7 @@ Slack (MET) :             0.504ns  (arrival time - required time)
 Slack (MET) :             0.504ns  (arrival time - required time)
   Source:                 rst_n_reg/C
                             (rising edge-triggered cell FDCE clocked by clk_25m  {rise@0.000ns fall@20.000ns period=40.000ns})
-  Destination:            u_proxy/g_fpga.edge_cnt_reg[12]/CLR
+  Destination:            u_proxy/g_fpga.power_proxy_sample_reg[12]/CLR
                             (removal check against rising-edge clock clk_25m  {rise@0.000ns fall@20.000ns period=40.000ns})
   Path Group:             **async_default**
   Path Type:              Removal (Min at Fast Process Corner)
@@ -3569,14 +3675,14 @@ Slack (MET) :             0.504ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.141     0.875 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.337     1.212    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.080     1.292 r  u_bufg/O
-                         net (fo=714, unplaced)       0.114     1.406    clk_25m
+                         net (fo=1361, unplaced)      0.114     1.406    clk_25m
                          FDCE                                         r  rst_n_reg/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.141     1.547 r  rst_n_reg/Q
-                         net (fo=2, unplaced)         0.136     1.683    u_aes/rst_n
-                         LUT1 (Prop_lut1_I0_O)        0.098     1.781 f  u_aes/FSM_onehot_state[2]_i_2/O
-                         net (fo=686, unplaced)       0.386     2.167    u_proxy/g_fpga.edge_cnt_reg[15]_0
-                         FDCE                                         f  u_proxy/g_fpga.edge_cnt_reg[12]/CLR
+                         net (fo=2, unplaced)         0.136     1.683    u_proxy/rst_n
+                         LUT1 (Prop_lut1_I0_O)        0.098     1.781 f  u_proxy/FSM_onehot_state[2]_i_2/O
+                         net (fo=1605, unplaced)      0.386     2.167    u_proxy/rst_n_reg
+                         FDCE                                         f  u_proxy/g_fpga.power_proxy_sample_reg[12]/CLR
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_25m rise edge)    0.000     0.000 r  
@@ -3589,11 +3695,11 @@ Slack (MET) :             0.504ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.175     1.262 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.355     1.617    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.097     1.714 r  u_bufg/O
-                         net (fo=714, unplaced)       0.259     1.973    u_proxy/clk_25m
-                         FDCE                                         r  u_proxy/g_fpga.edge_cnt_reg[12]/C
+                         net (fo=1361, unplaced)      0.259     1.973    u_proxy/CLK
+                         FDCE                                         r  u_proxy/g_fpga.power_proxy_sample_reg[12]/C
                          clock pessimism             -0.422     1.551    
                          clock uncertainty            0.200     1.751    
-                         FDCE (Remov_fdce_C_CLR)     -0.088     1.663    u_proxy/g_fpga.edge_cnt_reg[12]
+                         FDCE (Remov_fdce_C_CLR)     -0.088     1.663    u_proxy/g_fpga.power_proxy_sample_reg[12]
   -------------------------------------------------------------------
                          required time                         -1.663    
                          arrival time                           2.167    
@@ -3603,7 +3709,7 @@ Slack (MET) :             0.504ns  (arrival time - required time)
 Slack (MET) :             0.504ns  (arrival time - required time)
   Source:                 rst_n_reg/C
                             (rising edge-triggered cell FDCE clocked by clk_25m  {rise@0.000ns fall@20.000ns period=40.000ns})
-  Destination:            u_proxy/g_fpga.edge_cnt_reg[13]/CLR
+  Destination:            u_proxy/g_fpga.power_proxy_sample_reg[13]/CLR
                             (removal check against rising-edge clock clk_25m  {rise@0.000ns fall@20.000ns period=40.000ns})
   Path Group:             **async_default**
   Path Type:              Removal (Min at Fast Process Corner)
@@ -3633,14 +3739,14 @@ Slack (MET) :             0.504ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.141     0.875 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.337     1.212    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.080     1.292 r  u_bufg/O
-                         net (fo=714, unplaced)       0.114     1.406    clk_25m
+                         net (fo=1361, unplaced)      0.114     1.406    clk_25m
                          FDCE                                         r  rst_n_reg/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.141     1.547 r  rst_n_reg/Q
-                         net (fo=2, unplaced)         0.136     1.683    u_aes/rst_n
-                         LUT1 (Prop_lut1_I0_O)        0.098     1.781 f  u_aes/FSM_onehot_state[2]_i_2/O
-                         net (fo=686, unplaced)       0.386     2.167    u_proxy/g_fpga.edge_cnt_reg[15]_0
-                         FDCE                                         f  u_proxy/g_fpga.edge_cnt_reg[13]/CLR
+                         net (fo=2, unplaced)         0.136     1.683    u_proxy/rst_n
+                         LUT1 (Prop_lut1_I0_O)        0.098     1.781 f  u_proxy/FSM_onehot_state[2]_i_2/O
+                         net (fo=1605, unplaced)      0.386     2.167    u_proxy/rst_n_reg
+                         FDCE                                         f  u_proxy/g_fpga.power_proxy_sample_reg[13]/CLR
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_25m rise edge)    0.000     0.000 r  
@@ -3653,11 +3759,11 @@ Slack (MET) :             0.504ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.175     1.262 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.355     1.617    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.097     1.714 r  u_bufg/O
-                         net (fo=714, unplaced)       0.259     1.973    u_proxy/clk_25m
-                         FDCE                                         r  u_proxy/g_fpga.edge_cnt_reg[13]/C
+                         net (fo=1361, unplaced)      0.259     1.973    u_proxy/CLK
+                         FDCE                                         r  u_proxy/g_fpga.power_proxy_sample_reg[13]/C
                          clock pessimism             -0.422     1.551    
                          clock uncertainty            0.200     1.751    
-                         FDCE (Remov_fdce_C_CLR)     -0.088     1.663    u_proxy/g_fpga.edge_cnt_reg[13]
+                         FDCE (Remov_fdce_C_CLR)     -0.088     1.663    u_proxy/g_fpga.power_proxy_sample_reg[13]
   -------------------------------------------------------------------
                          required time                         -1.663    
                          arrival time                           2.167    
@@ -3667,7 +3773,7 @@ Slack (MET) :             0.504ns  (arrival time - required time)
 Slack (MET) :             0.504ns  (arrival time - required time)
   Source:                 rst_n_reg/C
                             (rising edge-triggered cell FDCE clocked by clk_25m  {rise@0.000ns fall@20.000ns period=40.000ns})
-  Destination:            u_proxy/g_fpga.edge_cnt_reg[14]/CLR
+  Destination:            u_proxy/g_fpga.power_proxy_sample_reg[14]/CLR
                             (removal check against rising-edge clock clk_25m  {rise@0.000ns fall@20.000ns period=40.000ns})
   Path Group:             **async_default**
   Path Type:              Removal (Min at Fast Process Corner)
@@ -3697,14 +3803,14 @@ Slack (MET) :             0.504ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.141     0.875 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.337     1.212    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.080     1.292 r  u_bufg/O
-                         net (fo=714, unplaced)       0.114     1.406    clk_25m
+                         net (fo=1361, unplaced)      0.114     1.406    clk_25m
                          FDCE                                         r  rst_n_reg/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.141     1.547 r  rst_n_reg/Q
-                         net (fo=2, unplaced)         0.136     1.683    u_aes/rst_n
-                         LUT1 (Prop_lut1_I0_O)        0.098     1.781 f  u_aes/FSM_onehot_state[2]_i_2/O
-                         net (fo=686, unplaced)       0.386     2.167    u_proxy/g_fpga.edge_cnt_reg[15]_0
-                         FDCE                                         f  u_proxy/g_fpga.edge_cnt_reg[14]/CLR
+                         net (fo=2, unplaced)         0.136     1.683    u_proxy/rst_n
+                         LUT1 (Prop_lut1_I0_O)        0.098     1.781 f  u_proxy/FSM_onehot_state[2]_i_2/O
+                         net (fo=1605, unplaced)      0.386     2.167    u_proxy/rst_n_reg
+                         FDCE                                         f  u_proxy/g_fpga.power_proxy_sample_reg[14]/CLR
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_25m rise edge)    0.000     0.000 r  
@@ -3717,11 +3823,11 @@ Slack (MET) :             0.504ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.175     1.262 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.355     1.617    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.097     1.714 r  u_bufg/O
-                         net (fo=714, unplaced)       0.259     1.973    u_proxy/clk_25m
-                         FDCE                                         r  u_proxy/g_fpga.edge_cnt_reg[14]/C
+                         net (fo=1361, unplaced)      0.259     1.973    u_proxy/CLK
+                         FDCE                                         r  u_proxy/g_fpga.power_proxy_sample_reg[14]/C
                          clock pessimism             -0.422     1.551    
                          clock uncertainty            0.200     1.751    
-                         FDCE (Remov_fdce_C_CLR)     -0.088     1.663    u_proxy/g_fpga.edge_cnt_reg[14]
+                         FDCE (Remov_fdce_C_CLR)     -0.088     1.663    u_proxy/g_fpga.power_proxy_sample_reg[14]
   -------------------------------------------------------------------
                          required time                         -1.663    
                          arrival time                           2.167    
@@ -3731,7 +3837,7 @@ Slack (MET) :             0.504ns  (arrival time - required time)
 Slack (MET) :             0.504ns  (arrival time - required time)
   Source:                 rst_n_reg/C
                             (rising edge-triggered cell FDCE clocked by clk_25m  {rise@0.000ns fall@20.000ns period=40.000ns})
-  Destination:            u_proxy/g_fpga.edge_cnt_reg[15]/CLR
+  Destination:            u_proxy/g_fpga.power_proxy_sample_reg[15]/CLR
                             (removal check against rising-edge clock clk_25m  {rise@0.000ns fall@20.000ns period=40.000ns})
   Path Group:             **async_default**
   Path Type:              Removal (Min at Fast Process Corner)
@@ -3761,14 +3867,14 @@ Slack (MET) :             0.504ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.141     0.875 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.337     1.212    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.080     1.292 r  u_bufg/O
-                         net (fo=714, unplaced)       0.114     1.406    clk_25m
+                         net (fo=1361, unplaced)      0.114     1.406    clk_25m
                          FDCE                                         r  rst_n_reg/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.141     1.547 r  rst_n_reg/Q
-                         net (fo=2, unplaced)         0.136     1.683    u_aes/rst_n
-                         LUT1 (Prop_lut1_I0_O)        0.098     1.781 f  u_aes/FSM_onehot_state[2]_i_2/O
-                         net (fo=686, unplaced)       0.386     2.167    u_proxy/g_fpga.edge_cnt_reg[15]_0
-                         FDCE                                         f  u_proxy/g_fpga.edge_cnt_reg[15]/CLR
+                         net (fo=2, unplaced)         0.136     1.683    u_proxy/rst_n
+                         LUT1 (Prop_lut1_I0_O)        0.098     1.781 f  u_proxy/FSM_onehot_state[2]_i_2/O
+                         net (fo=1605, unplaced)      0.386     2.167    u_proxy/rst_n_reg
+                         FDCE                                         f  u_proxy/g_fpga.power_proxy_sample_reg[15]/CLR
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_25m rise edge)    0.000     0.000 r  
@@ -3781,11 +3887,11 @@ Slack (MET) :             0.504ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.175     1.262 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.355     1.617    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.097     1.714 r  u_bufg/O
-                         net (fo=714, unplaced)       0.259     1.973    u_proxy/clk_25m
-                         FDCE                                         r  u_proxy/g_fpga.edge_cnt_reg[15]/C
+                         net (fo=1361, unplaced)      0.259     1.973    u_proxy/CLK
+                         FDCE                                         r  u_proxy/g_fpga.power_proxy_sample_reg[15]/C
                          clock pessimism             -0.422     1.551    
                          clock uncertainty            0.200     1.751    
-                         FDCE (Remov_fdce_C_CLR)     -0.088     1.663    u_proxy/g_fpga.edge_cnt_reg[15]
+                         FDCE (Remov_fdce_C_CLR)     -0.088     1.663    u_proxy/g_fpga.power_proxy_sample_reg[15]
   -------------------------------------------------------------------
                          required time                         -1.663    
                          arrival time                           2.167    
@@ -3795,7 +3901,7 @@ Slack (MET) :             0.504ns  (arrival time - required time)
 Slack (MET) :             0.504ns  (arrival time - required time)
   Source:                 rst_n_reg/C
                             (rising edge-triggered cell FDCE clocked by clk_25m  {rise@0.000ns fall@20.000ns period=40.000ns})
-  Destination:            u_proxy/g_fpga.edge_cnt_reg[1]/CLR
+  Destination:            u_proxy/g_fpga.power_proxy_sample_reg[1]/CLR
                             (removal check against rising-edge clock clk_25m  {rise@0.000ns fall@20.000ns period=40.000ns})
   Path Group:             **async_default**
   Path Type:              Removal (Min at Fast Process Corner)
@@ -3825,14 +3931,14 @@ Slack (MET) :             0.504ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.141     0.875 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.337     1.212    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.080     1.292 r  u_bufg/O
-                         net (fo=714, unplaced)       0.114     1.406    clk_25m
+                         net (fo=1361, unplaced)      0.114     1.406    clk_25m
                          FDCE                                         r  rst_n_reg/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.141     1.547 r  rst_n_reg/Q
-                         net (fo=2, unplaced)         0.136     1.683    u_aes/rst_n
-                         LUT1 (Prop_lut1_I0_O)        0.098     1.781 f  u_aes/FSM_onehot_state[2]_i_2/O
-                         net (fo=686, unplaced)       0.386     2.167    u_proxy/g_fpga.edge_cnt_reg[15]_0
-                         FDCE                                         f  u_proxy/g_fpga.edge_cnt_reg[1]/CLR
+                         net (fo=2, unplaced)         0.136     1.683    u_proxy/rst_n
+                         LUT1 (Prop_lut1_I0_O)        0.098     1.781 f  u_proxy/FSM_onehot_state[2]_i_2/O
+                         net (fo=1605, unplaced)      0.386     2.167    u_proxy/rst_n_reg
+                         FDCE                                         f  u_proxy/g_fpga.power_proxy_sample_reg[1]/CLR
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_25m rise edge)    0.000     0.000 r  
@@ -3845,11 +3951,11 @@ Slack (MET) :             0.504ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.175     1.262 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.355     1.617    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.097     1.714 r  u_bufg/O
-                         net (fo=714, unplaced)       0.259     1.973    u_proxy/clk_25m
-                         FDCE                                         r  u_proxy/g_fpga.edge_cnt_reg[1]/C
+                         net (fo=1361, unplaced)      0.259     1.973    u_proxy/CLK
+                         FDCE                                         r  u_proxy/g_fpga.power_proxy_sample_reg[1]/C
                          clock pessimism             -0.422     1.551    
                          clock uncertainty            0.200     1.751    
-                         FDCE (Remov_fdce_C_CLR)     -0.088     1.663    u_proxy/g_fpga.edge_cnt_reg[1]
+                         FDCE (Remov_fdce_C_CLR)     -0.088     1.663    u_proxy/g_fpga.power_proxy_sample_reg[1]
   -------------------------------------------------------------------
                          required time                         -1.663    
                          arrival time                           2.167    
@@ -3859,7 +3965,7 @@ Slack (MET) :             0.504ns  (arrival time - required time)
 Slack (MET) :             0.504ns  (arrival time - required time)
   Source:                 rst_n_reg/C
                             (rising edge-triggered cell FDCE clocked by clk_25m  {rise@0.000ns fall@20.000ns period=40.000ns})
-  Destination:            u_proxy/g_fpga.edge_cnt_reg[2]/CLR
+  Destination:            u_proxy/g_fpga.power_proxy_sample_reg[2]/CLR
                             (removal check against rising-edge clock clk_25m  {rise@0.000ns fall@20.000ns period=40.000ns})
   Path Group:             **async_default**
   Path Type:              Removal (Min at Fast Process Corner)
@@ -3889,14 +3995,14 @@ Slack (MET) :             0.504ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.141     0.875 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.337     1.212    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.080     1.292 r  u_bufg/O
-                         net (fo=714, unplaced)       0.114     1.406    clk_25m
+                         net (fo=1361, unplaced)      0.114     1.406    clk_25m
                          FDCE                                         r  rst_n_reg/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.141     1.547 r  rst_n_reg/Q
-                         net (fo=2, unplaced)         0.136     1.683    u_aes/rst_n
-                         LUT1 (Prop_lut1_I0_O)        0.098     1.781 f  u_aes/FSM_onehot_state[2]_i_2/O
-                         net (fo=686, unplaced)       0.386     2.167    u_proxy/g_fpga.edge_cnt_reg[15]_0
-                         FDCE                                         f  u_proxy/g_fpga.edge_cnt_reg[2]/CLR
+                         net (fo=2, unplaced)         0.136     1.683    u_proxy/rst_n
+                         LUT1 (Prop_lut1_I0_O)        0.098     1.781 f  u_proxy/FSM_onehot_state[2]_i_2/O
+                         net (fo=1605, unplaced)      0.386     2.167    u_proxy/rst_n_reg
+                         FDCE                                         f  u_proxy/g_fpga.power_proxy_sample_reg[2]/CLR
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_25m rise edge)    0.000     0.000 r  
@@ -3909,11 +4015,11 @@ Slack (MET) :             0.504ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.175     1.262 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.355     1.617    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.097     1.714 r  u_bufg/O
-                         net (fo=714, unplaced)       0.259     1.973    u_proxy/clk_25m
-                         FDCE                                         r  u_proxy/g_fpga.edge_cnt_reg[2]/C
+                         net (fo=1361, unplaced)      0.259     1.973    u_proxy/CLK
+                         FDCE                                         r  u_proxy/g_fpga.power_proxy_sample_reg[2]/C
                          clock pessimism             -0.422     1.551    
                          clock uncertainty            0.200     1.751    
-                         FDCE (Remov_fdce_C_CLR)     -0.088     1.663    u_proxy/g_fpga.edge_cnt_reg[2]
+                         FDCE (Remov_fdce_C_CLR)     -0.088     1.663    u_proxy/g_fpga.power_proxy_sample_reg[2]
   -------------------------------------------------------------------
                          required time                         -1.663    
                          arrival time                           2.167    
@@ -3923,7 +4029,7 @@ Slack (MET) :             0.504ns  (arrival time - required time)
 Slack (MET) :             0.504ns  (arrival time - required time)
   Source:                 rst_n_reg/C
                             (rising edge-triggered cell FDCE clocked by clk_25m  {rise@0.000ns fall@20.000ns period=40.000ns})
-  Destination:            u_proxy/g_fpga.edge_cnt_reg[3]/CLR
+  Destination:            u_proxy/g_fpga.power_proxy_sample_reg[3]/CLR
                             (removal check against rising-edge clock clk_25m  {rise@0.000ns fall@20.000ns period=40.000ns})
   Path Group:             **async_default**
   Path Type:              Removal (Min at Fast Process Corner)
@@ -3953,14 +4059,14 @@ Slack (MET) :             0.504ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.141     0.875 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.337     1.212    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.080     1.292 r  u_bufg/O
-                         net (fo=714, unplaced)       0.114     1.406    clk_25m
+                         net (fo=1361, unplaced)      0.114     1.406    clk_25m
                          FDCE                                         r  rst_n_reg/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_fdce_C_Q)         0.141     1.547 r  rst_n_reg/Q
-                         net (fo=2, unplaced)         0.136     1.683    u_aes/rst_n
-                         LUT1 (Prop_lut1_I0_O)        0.098     1.781 f  u_aes/FSM_onehot_state[2]_i_2/O
-                         net (fo=686, unplaced)       0.386     2.167    u_proxy/g_fpga.edge_cnt_reg[15]_0
-                         FDCE                                         f  u_proxy/g_fpga.edge_cnt_reg[3]/CLR
+                         net (fo=2, unplaced)         0.136     1.683    u_proxy/rst_n
+                         LUT1 (Prop_lut1_I0_O)        0.098     1.781 f  u_proxy/FSM_onehot_state[2]_i_2/O
+                         net (fo=1605, unplaced)      0.386     2.167    u_proxy/rst_n_reg
+                         FDCE                                         f  u_proxy/g_fpga.power_proxy_sample_reg[3]/CLR
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_25m rise edge)    0.000     0.000 r  
@@ -3973,11 +4079,11 @@ Slack (MET) :             0.504ns  (arrival time - required time)
                          FDCE (Prop_fdce_C_Q)         0.175     1.262 r  div_cnt_reg[1]/Q
                          net (fo=2, unplaced)         0.355     1.617    div_cnt[1]
                          BUFG (Prop_bufg_I_O)         0.097     1.714 r  u_bufg/O
-                         net (fo=714, unplaced)       0.259     1.973    u_proxy/clk_25m
-                         FDCE                                         r  u_proxy/g_fpga.edge_cnt_reg[3]/C
+                         net (fo=1361, unplaced)      0.259     1.973    u_proxy/CLK
+                         FDCE                                         r  u_proxy/g_fpga.power_proxy_sample_reg[3]/C
                          clock pessimism             -0.422     1.551    
                          clock uncertainty            0.200     1.751    
-                         FDCE (Remov_fdce_C_CLR)     -0.088     1.663    u_proxy/g_fpga.edge_cnt_reg[3]
+                         FDCE (Remov_fdce_C_CLR)     -0.088     1.663    u_proxy/g_fpga.power_proxy_sample_reg[3]
   -------------------------------------------------------------------
                          required time                         -1.663    
                          arrival time                           2.167    

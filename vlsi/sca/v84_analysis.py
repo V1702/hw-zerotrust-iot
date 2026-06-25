@@ -77,7 +77,9 @@ def main():
         "board":  d.get("board", "Nexys A7-100T"),
         "source": d.get("source", "real silicon RO power_proxy_sensor SIM_MODE=0"),
         "method": ("TVLA fixed-vs-random Welch t-test on power_proxy_sample "
-                   "(on-chip RO edge counter, SENSOR_WINDOW=8, N_RO=16). "
+                   "(on-chip GATED integrated-energy RO sensor: N_RO=16 rings, "
+                   "each clocking a Gray-coded counter, gated to integrate edge "
+                   "count over the full AES computation -> energy per encryption). "
                    "Phase 0 = unprotected AES; Phase 1 = AES with random plaintext mask."),
         "leakage_threshold": THRESHOLD,
         "n_unprotected_fixed":   len(uf),

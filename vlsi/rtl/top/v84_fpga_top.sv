@@ -139,9 +139,14 @@ module v84_fpga_top
   endfunction
   wire [7:0] ct_xor = xor16b(ct);
 
-  // ── On-chip power proxy sensor (SIM_MODE=0: real RO edge counter) ─────
+  // ── On-chip power proxy sensor (SIM_MODE=0: gated RO energy counter) ───
+  // `meas_gate` is held high for exactly the AES computation so the sensor
+  // integrates ring-oscillator edges (∝ supply droop ∝ switching energy)
+  // over the whole encryption — far more sensitive than a free-running
+  // window that mostly samples idle cycles.  Driven from the FSM below.
   logic [15:0] pp_sample;
   logic        pp_valid;
+  logic        meas_gate;
 
   power_proxy_sensor #(
     .SIM_MODE     (1'b0),
@@ -153,7 +158,7 @@ module v84_fpga_top
   ) u_proxy (
     .clk                (clk_25m),
     .rst_n              (rst_n),
-    .enable             (1'b1),
+    .enable             (meas_gate),
     .sim_activity       (16'd0),
     .power_proxy_sample (pp_sample),
     .sample_valid       (pp_valid)
@@ -195,6 +200,11 @@ module v84_fpga_top
 
   logic [7:0] warmup_cnt;
   logic       btn_q;
+  // Fixed-width measurement-gate counter: AES-256 here is 14 rounds + setup
+  // (~16 cycles); 24 covers it with margin.  Triggered at aes_start so it
+  // spans the real computation regardless of the core's held-`done` handshake.
+  localparam int unsigned GATE_LEN = 24;
+  logic [5:0] gate_cnt;
 
   always_ff @(posedge clk_25m or negedge rst_n) begin
     if (!rst_n) begin
@@ -209,6 +219,7 @@ module v84_fpga_top
       tx_idx        <= 3'd0;
       warmup_cnt    <= 8'd0;
       btn_q         <= 1'b0;
+      gate_cnt      <= 6'd0;
       dbg_sample    <= 16'd0;
       dbg_phase     <= 1'b0;
       dbg_group     <= 1'b0;
@@ -221,6 +232,7 @@ module v84_fpga_top
       tx_valid      <= 1'b0;
       dbg_strobe    <= 1'b0;
       btn_q         <= btn_start;
+      if (gate_cnt != 6'd0) gate_cnt <= gate_cnt - 6'd1;  // S_START reloads it
 
       case (state)
 
@@ -243,6 +255,7 @@ module v84_fpga_top
           aes_start     <= 1'b1;
           lfsr_pt_adv   <= 1'b1;   // advance for next random PT
           lfsr_mask_adv <= 1'b1;   // advance for next mask (phase 1)
+          gate_cnt      <= 6'(GATE_LEN);  // open measurement gate over the AES compute
           state         <= S_WAIT_DONE;
         end
 
@@ -306,6 +319,12 @@ module v84_fpga_top
       endcase
     end
   end
+
+  // Measurement gate: a fixed GATE_LEN-cycle pulse opened at aes_start so the
+  // power_proxy_sensor integrates ring edges over the full AES computation.
+  // (A level decode of S_WAIT_DONE would be ~1 cycle: the core holds `done`
+  // high until the next start, so S_WAIT_DONE exits immediately.)
+  assign meas_gate = (gate_cnt != 6'd0);
 
   assign led[0] = (state != S_IDLE && state != S_DONE);
   assign led[1] = phase_sel;

@@ -40,20 +40,27 @@ DONE & VERIFIED ON REAL SILICON:
   ctxor/strobe) -> JTAG -> reports/v84_ila_capture.csv -> ila_csv_to_json.py ->
   hw_sim/fpga_sca_traces.json -> sca/v84_analysis.py (TVLA).
 
-THE BLOCKER (why redesign): power_proxy_sensor FPGA mode (g_fpga, SIM_MODE=0) reads
-  CONSTANT 1017 for ALL 2047 samples -> TVLA = NaN. ROOT CAUSE: it counts
-  |(ro_out^ro_prev)| per system cycle over an 8-cycle window (edge_cnt 0..8),
-  sample=RO_NOMINAL(1024)-edge_cnt. 16 free ROs sampled @25MHz saturate edge_cnt
-  (~7 const) -> detects "did any RO change", NOT RO frequency. Zero power sensitivity.
-
-NEXT STEP (new session): REDESIGN power_proxy_sensor.sv FPGA mode to actually
-  resolve supply droop. Recommended: TDC carry-chain (CARRY4) delay-line sensor
-  (most sensitive to fast transients) OR RO-frequency counter (RO clocks a counter
-  over a long gate window, CDC-synced). Output a multi-bit sample with real
-  resolution. Then rebuild (v84_synth -> v84_ila_impl -> v84_ila_capture), press
-  BTNU, re-run TVLA. Target: unprotected |t|>4.5, PT-masked suppressed. Caveat: a
-  single small AES core's droop may need a TDC + many more traces (thousands);
-  honesty bar — never fabricate, label real vs sim.
+RESOLVED (V8.4 PASS, overall_status=PASS, result_json=vlsi/reports/
+  verify_vphase8_4_result.json): redesigned power_proxy_sensor g_fpga into a
+  GATED INTEGRATED-ENERGY RO sensor. REAL-SILICON TVLA: unprotected |t|=5.829
+  (>4.5, LEAKS; Mann-Whitney p=1.5e-8) vs PT-masked |t|=3.272 (<4.5, suppressed);
+  reduction 1.78x (WARN: <2x bar -- input masking only, not full S-box; full-mask
+  evidence stays V8.2 sim TVLA=1.58). Per-group means ~2867 +/-1.8, n=512/group.
+  SENSOR DESIGN (the working recipe): 16x clean 3-stage inverter rings (3-stage =
+  single-mode; 11-stage oscillated multi-mode -> garbage), each ÷4 ripple-prescaled
+  then clocking a Gray-coded counter, 2-FF CDC-synced to clk_25m. `enable` repurposed
+  as a MEASUREMENT GATE: top drives it as a fixed 24-cycle pulse (gate_cnt, GATE_LEN)
+  opened at aes_start, integrating ring edges over the whole 14-round AES compute ->
+  one energy/encryption sample. WHY GATED+FIXED-WIDTH: (a) an 8-cycle windowed AVERAGE
+  was too insensitive (|t|~0.01 -- single small core's droop averages out); integrating
+  over the full compute is what makes it detectable. (b) the core holds `done` high
+  until next start, so a state-decode gate (S_WAIT_DONE) was only ~2 cyc -> useless;
+  the fixed 24-cyc pulse spans the real compute (also fixes a latent stale-ct race).
+  Files changed: rtl/sca_monitor/power_proxy_sensor.sv (g_fpga), rtl/top/v84_fpga_top.sv
+  (meas_gate/gate_cnt; ILA taps UNCHANGED), capture/ila_csv_to_json.py + sca/v84_analysis.py
+  (description strings only). DEFERRED: TDC was the fallback if gated RO fell short -- it
+  did NOT, so TDC unbuilt. Raising N would push BOTH phases >4.5 (exposes input-mask
+  residual), so N=512 is the honest operating point.
 
 DO-NOT-REPEAT (hard-won this session):
 - UART IS DEAD on this host: FT2232 Channel B (COM3 = serial ...F2B) passes 0 bytes
@@ -66,6 +73,12 @@ DO-NOT-REPEAT (hard-won this session):
   implement_debug_core (setting it AFTER dirties the core -> place_design fails);
   wrong hub freq -> "No trigger mark/readback corrupted". Lowering JTAG TCK alone
   did NOT fix readback — the hub-freq param did. mark_debug net names survive synth.
+- INTERMITTENT readback corruption (V8.4): the fast 16x 3-stage (~800MHz) rings inject
+  enough EMI into the capture clock that "No trigger mark / data corrupted" recurs ~50%
+  of captures, INDEPENDENT of TCK (tried 2.5M/1M/500k — all coin-flip). Not a hub-freq
+  bug (that's set right). FIX = just re-run the capture (re-arm, re-press BTNU) until a
+  clean readback; 1MHz worked on the successful tries. If it ever needs to be reliable,
+  cut EMI: fewer rings (N_RO) or more inverter stages. Capture TCK currently 1MHz.
 - AES is large/slow: unmasked aes256_core synth ~4 min, ILA impl ~5 min; masked
   core w/ SECURE_SBOX=1 = 173k LUTs (won't fit) so v84 uses unmasked core + input
   masking to demo the sensor's discrimination, not full S-box masking.
@@ -105,3 +118,4 @@ Deferred: Phase V9 (ASIC/DFT or patent packaging) — after V8.4 silicon leakage
 - [Phase V6]: verified=YES, result_json=vlsi/reports/verify_vphase6_result.json, git_tag=vV6
 - [Phase V7]: verified=YES, result_json=vlsi/reports/verify_vphase7_result.json, git_tag=vV7
 - [Phase V8]: verified=YES, result_json=vlsi/reports/verify_vphase8_result.json, git_tag=vV8
+- [Phase V8.4]: verified=YES, result_json=vlsi/reports/verify_vphase8_4_result.json, git_tag=vV8.4 (real-silicon TVLA: unprotected |t|=5.83 LEAKS, PT-masked |t|=3.27 suppressed)

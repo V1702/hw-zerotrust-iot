@@ -97,9 +97,14 @@ def main():
     result = {
         "board":  "Nexys A7-50T (xc7a50t-1csg324)",
         "source": ("real silicon — on-chip power_proxy_sensor SIM_MODE=0 "
-                   "(N_RO=16 ring-oscillator edge counter, SENSOR_WINDOW=8); "
-                   "samples read back over JTAG via on-chip ILA (UART link "
-                   "unavailable on host FTDI)."),
+                   "(V8.4 GATED INTEGRATED-ENERGY RO sensor: N_RO=16 clean "
+                   "3-stage rings, ÷4 ripple-prescaled, each clocking a "
+                   "Gray-coded counter, 2-FF CDC-synced. A measurement gate "
+                   "held high for exactly the AES computation integrates each "
+                   "ring's edge count over the whole encryption; summed across "
+                   "rings = one energy-per-encryption sample). Higher sample == "
+                   "faster rings == less droop. Read back over JTAG via on-chip "
+                   "ILA (UART link unavailable on host FTDI)."),
         "key":    "000102030405060708090a0b0c0d0e0f"
                   "101112131415161718191a1b1c1d1e1f",
         "pt_fixed": "00112233445566778899aabbccddeeff",
