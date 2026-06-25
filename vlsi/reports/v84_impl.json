@@ -1,0 +1,10 @@
+{
+  "top": "v84_fpga_top",
+  "part": "xc7a50t-1csg324",
+  "clk_mhz": 25,
+  "wns_ns": 0.519,
+  "whs_ns": 0.018,
+  "timing_ok": true,
+  "bitfile": "syn/vivado/v84_security_soc.bit",
+  "note": "V8.4 board-level design; clk_25m (div-by-4 of 100MHz); SIM_MODE=0 RO power proxy"
+}

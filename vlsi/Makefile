@@ -40,7 +40,8 @@ DOCKER_TARGETS := lint formal synth-yosys tools-sv2v clean \
                   sim-heartbeat sim-puf sim-trng sim-crypto sim-sca sim-top sim-all \
                   sim-power
 
-.PHONY: help build $(DOCKER_TARGETS) synth-vivado impl-vivado power-vivado
+.PHONY: help build $(DOCKER_TARGETS) synth-vivado impl-vivado power-vivado \
+        synth-v84 impl-v84 program-v84
 
 help:
 	@echo "VLSI Makefile targets (run from vlsi/ directory):"
@@ -55,6 +56,12 @@ help:
 	@echo "    clean         — remove generated sim/report files"
 	@echo "  NATIVE Vivado 2025.2 (Windows host):"
 	@echo "    synth-vivado / impl-vivado / power-vivado"
+	@echo "  PHASE V8.4 — real FPGA SCA capture (Nexys A7-100T):"
+	@echo "    synth-v84   — synthesise v84_fpga_top (AES+RO+UART wrapper)"
+	@echo "    impl-v84    — P&R + generate bitstream"
+	@echo "    program-v84 — program board via Vivado hw_manager"
+	@echo "    (then) python vlsi/capture/fpga_v84_capture.py --port COMx"
+	@echo "    (then) python vlsi/verify_vphase8_4.py"
 
 build:
 	docker build -t $(IMAGE) -f docker/Dockerfile.vlsi $(PROJECT_ROOT)
@@ -91,6 +98,28 @@ power-vivado:
 	    -log "$(RPT_DIR)/vivado_power_m.log" -journal "$(RPT_DIR)/vivado_power_m.jou"
 	cd sca && python power_merge.py
 	@echo "[power-vivado] done -> reports/power_compare.json"
+
+# ── Phase V8.4: real-FPGA SCA capture ────────────────────────────────
+# synth-v84  : synthesise v84_fpga_top (AES × 2 + power_proxy SIM_MODE=0 + UART)
+# impl-v84   : place, route, write bitstream  syn/vivado/v84_security_soc.bit
+# program-v84: program the connected Nexys A7-100T via Vivado hw_manager
+synth-v84:
+	@mkdir -p $(RPT_DIR)
+	$(VIVADO) -mode batch -source syn/vivado/v84_synth.tcl \
+	    -log "$(RPT_DIR)/v84_synth.log" -journal "$(RPT_DIR)/v84_synth.jou"
+	@echo "[synth-v84] done -> syn/vivado/v84_post_synth.dcp"
+
+impl-v84:
+	@mkdir -p $(RPT_DIR)
+	$(VIVADO) -mode batch -source syn/vivado/v84_impl.tcl \
+	    -log "$(RPT_DIR)/v84_impl.log" -journal "$(RPT_DIR)/v84_impl.jou"
+	@echo "[impl-v84] done -> syn/vivado/v84_security_soc.bit"
+
+program-v84:
+	@mkdir -p $(RPT_DIR)
+	$(VIVADO) -mode batch -source syn/vivado/v84_impl.tcl -tclargs program \
+	    -log "$(RPT_DIR)/v84_prog.log" -journal "$(RPT_DIR)/v84_prog.jou"
+	@echo "[program-v84] Nexys A7 programmed — press BTNU to start campaign"
 
 ifeq ($(IN_DOCKER),)
 # ─────────────────────────────────────────────────────────────────────────

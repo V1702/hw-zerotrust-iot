@@ -21,12 +21,62 @@ Current progress:
   power explodes) wired into `make power-vivado`. Reports: power_compare.json,
   tvla_proxy.json, hw_ai_crosscheck.json, verify_vphase8_result.json.
 
-Next step:
-- Phase V9 — load the V9 spec (next VLSI phase: likely ASIC/DFT or final patent-
-  evidence packaging). First action: read the V9 task block, then build on V8
-  artifacts (power_compare/tvla_proxy/hw_ai_crosscheck) + post_route.dcp.
-  Strongest open item to close when a board exists: V8.4 real-FPGA SCA capture
-  (procedure in vlsi/sca/V8_4_fpga_capture_procedure.md).
+=== PHASE V8.4 — REAL FPGA SCA CAPTURE (IN PROGRESS, board now available) ===
+BOARD: Nexys A7-50T = xc7a50t-1csg324 (NOT the 100T the docs assumed; confirmed
+  by JTAG IDCODE). Same csg324 pinout. clk=E3(100MHz), rst=C12(CPU_RESETN, act-low),
+  BTNU=M18, LEDs H17/K15/J13/N14. Vivado F:/2025.2/Vivado/bin/vivado.bat (native Win).
+
+DONE & VERIFIED ON REAL SILICON:
+- v84_fpga_top runs on the board: 1x aes256_core(unmasked) + 2 LFSRs (PT + mask)
+  + power_proxy_sensor(SIM_MODE=0 RO) + on-chip ILA. Campaign on BTNU press:
+  phase0=unprotected, phase1=PT-masked (PT^random mask); 512 fixed + 512 random
+  per phase = 2048 strobes (1/encryption). Synth/P&R/timing-closed @ 25 MHz
+  (clk_25m = 100MHz/4 via BUFG on div_cnt[1]; AES crit path ~39.5ns so ~25MHz is
+  ~Fmax — CANNOT run at 100MHz). WNS+, WHS+.
+- AES-256 PROVEN CORRECT ON SILICON: captured ct_xor(byte-XOR of ciphertext)=0xb9
+  (185) for the fixed NIST vector (key=000102..1f, PT=00112233..ff) = byte-XOR of
+  FIPS-197 KAT ct 8ea2b7ca516745bfeafc49904b496089. Random group = 228 distinct ct.
+- Capture pipeline works end-to-end: ILA (mark_debug taps dbg_sample/phase/group/
+  ctxor/strobe) -> JTAG -> reports/v84_ila_capture.csv -> ila_csv_to_json.py ->
+  hw_sim/fpga_sca_traces.json -> sca/v84_analysis.py (TVLA).
+
+THE BLOCKER (why redesign): power_proxy_sensor FPGA mode (g_fpga, SIM_MODE=0) reads
+  CONSTANT 1017 for ALL 2047 samples -> TVLA = NaN. ROOT CAUSE: it counts
+  |(ro_out^ro_prev)| per system cycle over an 8-cycle window (edge_cnt 0..8),
+  sample=RO_NOMINAL(1024)-edge_cnt. 16 free ROs sampled @25MHz saturate edge_cnt
+  (~7 const) -> detects "did any RO change", NOT RO frequency. Zero power sensitivity.
+
+NEXT STEP (new session): REDESIGN power_proxy_sensor.sv FPGA mode to actually
+  resolve supply droop. Recommended: TDC carry-chain (CARRY4) delay-line sensor
+  (most sensitive to fast transients) OR RO-frequency counter (RO clocks a counter
+  over a long gate window, CDC-synced). Output a multi-bit sample with real
+  resolution. Then rebuild (v84_synth -> v84_ila_impl -> v84_ila_capture), press
+  BTNU, re-run TVLA. Target: unprotected |t|>4.5, PT-masked suppressed. Caveat: a
+  single small AES core's droop may need a TDC + many more traces (thousands);
+  honesty bar — never fabricate, label real vs sim.
+
+DO-NOT-REPEAT (hard-won this session):
+- UART IS DEAD on this host: FT2232 Channel B (COM3 = serial ...F2B) passes 0 bytes
+  BOTH directions (verified: 2 host stacks, USB replug, sw re-enum, transparent
+  pin-loopback all failed; JTAG Channel A works perfectly). Pins C4(FPGA-TX)/
+  D4(FPGA-RX) are correct; the FTDI UART just won't move data here. USE JTAG/ILA
+  for ALL data off the board. Do not retry UART.
+- ILA gotchas: ALL_PROBE_SAME_MU_CNT must be 2-16 (not 1). CONTROL.TRIGGER_MODE is
+  read-only (don't set). dbg_hub C_CLK_INPUT_FREQ_HZ=25000000 MUST be set BEFORE
+  implement_debug_core (setting it AFTER dirties the core -> place_design fails);
+  wrong hub freq -> "No trigger mark/readback corrupted". Lowering JTAG TCK alone
+  did NOT fix readback — the hub-freq param did. mark_debug net names survive synth.
+- AES is large/slow: unmasked aes256_core synth ~4 min, ILA impl ~5 min; masked
+  core w/ SECURE_SBOX=1 = 173k LUTs (won't fit) so v84 uses unmasked core + input
+  masking to demo the sensor's discrimination, not full S-box masking.
+
+KEY FILES (read ONLY these for the redesign): vlsi/rtl/sca_monitor/power_proxy_sensor.sv
+  (THE file to change — g_fpga block); vlsi/rtl/top/v84_fpga_top.sv (instance +
+  campaign FSM + ILA taps); vlsi/constraints/nexys_a7_v84.xdc; vlsi/syn/vivado/
+  {v84_synth,v84_ila_impl,v84_ila_capture}.tcl; vlsi/capture/ila_csv_to_json.py;
+  vlsi/sca/v84_analysis.py; vlsi/verify_vphase8_4.py.
+
+Deferred: Phase V9 (ASIC/DFT or patent packaging) — after V8.4 silicon leakage.
 
 ## Reference
 - Engineering / toolchain / architecture notes: vlsi/ENG_NOTES.md
