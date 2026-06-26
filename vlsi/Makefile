@@ -20,6 +20,7 @@ ifeq ($(OS),Windows_NT)
 SHELL := C:/PROGRA~1/Git/bin/bash.exe
 endif
 IMAGE        := ztiot-vlsi:v0
+FORMAL_IMAGE := ztiot-vlsi:v9
 PROJECT_ROOT := $(abspath ..)
 
 SIM_DIR := $(PROJECT_ROOT)/vlsi/sim
@@ -35,13 +36,15 @@ POWER_TB := $(PROJECT_ROOT)/vlsi/tb/power
 
 IN_DOCKER := $(wildcard /.dockerenv)
 
-# Targets that must run inside the Linux container.
-DOCKER_TARGETS := lint formal synth-yosys tools-sv2v clean \
+# Targets that must run inside the Linux container (ztiot-vlsi:v0).
+# `formal` is handled by its own rule below — it needs the ztiot-vlsi:v9 image
+# (Yosys + SymbiYosys + z3 + sv2v), not the base v0 image.
+DOCKER_TARGETS := lint synth-yosys tools-sv2v clean \
                   sim-heartbeat sim-puf sim-trng sim-crypto sim-sca sim-top sim-all \
                   sim-power
 
-.PHONY: help build $(DOCKER_TARGETS) synth-vivado impl-vivado power-vivado \
-        synth-v84 impl-v84 program-v84
+.PHONY: help build build-formal formal $(DOCKER_TARGETS) synth-vivado impl-vivado \
+        power-vivado synth-v84 impl-v84 program-v84
 
 help:
 	@echo "VLSI Makefile targets (run from vlsi/ directory):"
@@ -65,6 +68,11 @@ help:
 
 build:
 	docker build -t $(IMAGE) -f docker/Dockerfile.vlsi $(PROJECT_ROOT)
+
+# Formal-verification image: base v0 + SymbiYosys + z3 + sv2v (Phase V9).
+build-formal:
+	cd $(PROJECT_ROOT)/vlsi && MSYS_NO_PATHCONV=1 docker build -t $(FORMAL_IMAGE) \
+	    -f docker/Dockerfile.formal .
 
 # ── Vivado targets — NATIVE Windows (never delegated to Docker) ────────────
 # Native Vivado 2025.2 launcher (git-bash runs the .bat directly). Override
@@ -128,6 +136,11 @@ ifeq ($(IN_DOCKER),)
 $(DOCKER_TARGETS):
 	MSYS_NO_PATHCONV=1 docker run --rm -v "$(PROJECT_ROOT):/work" -w /work $(IMAGE) \
 	    bash -lc "cd vlsi && make $@"
+
+# formal runs in the dedicated v9 image (sby + z3 + sv2v)
+formal:
+	MSYS_NO_PATHCONV=1 docker run --rm -v "$(PROJECT_ROOT):/work" -w /work $(FORMAL_IMAGE) \
+	    bash -lc "cd vlsi && make formal"
 
 else
 # ─────────────────────────────────────────────────────────────────────────
@@ -237,7 +250,8 @@ SYNTH_SRCS := $(RTL_DIR)/security_pkg.sv $(RTL_DIR)/crypto/aes_pkg.sv \
               $(RTL_DIR)/sca_monitor/timing_counter.sv \
               $(RTL_DIR)/sca_monitor/feature_extractor_hw.sv \
               $(RTL_DIR)/sca_monitor/sca_monitor.sv \
-              $(RTL_DIR)/control/secure_fsm.sv $(RTL_DIR)/bus/axi4lite_slave.sv \
+              $(RTL_DIR)/control/secure_fsm.sv $(RTL_DIR)/control/entropy_gate.sv \
+              $(RTL_DIR)/bus/axi4lite_slave.sv \
               $(RTL_DIR)/top/security_soc_top.sv
 SV2V    := $(PROJECT_ROOT)/vlsi/tools/sv2v
 BUILD   := $(PROJECT_ROOT)/vlsi/build
@@ -274,13 +288,12 @@ synth-yosys:
 	      open('$(RPT_DIR)/yosys_synth.json','w'), indent=2)"
 	@echo "[synth-yosys] done -> reports/yosys_synth.json"
 
-# Formal — skip until .sby specs exist.
+# Formal — Phase V9: prove the SoC security properties (P1..P5).
+# Driver sv2v-normalises the RTL, runs SymbiYosys (abc pdr + z3) and the P2
+# cone-of-influence proof, and writes reports/formal_results.json.
 formal:
 	@mkdir -p $(RPT_DIR)
-	@count=$$(find $(PROJECT_ROOT)/vlsi/formal -name '*.sby' 2>/dev/null | wc -l); \
-	  if [ "$$count" -eq 0 ]; then echo "[formal] no .sby specs yet (Phase V2+) — skip"; exit 0; fi; \
-	  for f in $$(find $(PROJECT_ROOT)/vlsi/formal -name '*.sby'); do sby -f $$f; done \
-	    2>&1 | tee $(RPT_DIR)/formal.log
+	@bash $(PROJECT_ROOT)/vlsi/formal/run_formal.sh
 
 clean:
 	@rm -rf $(MISC_TB)/sim_build $(MISC_TB)/dump.vcd $(MISC_TB)/results.xml

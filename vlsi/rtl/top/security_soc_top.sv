@@ -197,10 +197,24 @@ module security_soc_top
   logic [AES_BLOCK_WIDTH-1:0] aes_pt, aes_ct;
   logic                       aes_start, aes_done;
 
+  // Phase V9 entropy-crypto interlock: a masked AES op may only start once the
+  // TRNG mask is valid (a zero mask collapses masking to identity).  Formally
+  // proved as property P4.  Transparent in practice — the FSM passes SELF_TEST
+  // (needs trng_ok) before crypto, so mask_valid is high by the time AES starts.
+  logic mask_valid, aes_start_gated;
+  entropy_gate u_entropy_gate (
+    .clk        (clk),
+    .rst_n      (rst_n),
+    .trng_ok    (trng_ok),
+    .start_req  (aes_start),
+    .mask_valid (mask_valid),
+    .start_gated(aes_start_gated)
+  );
+
   aes256_masked #(.SECURE_SBOX(1'b0)) u_aes (
     .clk        (clk),
     .rst_n      (rst_n),
-    .start      (aes_start),
+    .start      (aes_start_gated),
     .key        (aes_key),
     .plaintext  (aes_pt),
     .mask_in    (trng_mask),
@@ -215,8 +229,8 @@ module security_soc_top
       aes_active <= 1'b0; aes_done_q <= 1'b0;
     end else begin
       aes_done_q <= aes_done;
-      if (aes_start)     aes_active <= 1'b1;
-      else if (aes_done) aes_active <= 1'b0;
+      if (aes_start_gated) aes_active <= 1'b1;
+      else if (aes_done)   aes_active <= 1'b0;
     end
   end
   wire aes_done_rise = aes_done & ~aes_done_q;
@@ -246,7 +260,7 @@ module security_soc_top
   localparam logic [15:0] ACT_CRYPTO = 16'd600;
   localparam logic [15:0] ACT_IDLE   = 16'd200;
   wire [15:0] sca_activity = aes_active ? ACT_CRYPTO : ACT_IDLE;
-  wire        sca_op_start = aes_start;        // op begins
+  wire        sca_op_start = aes_start_gated;  // op begins (gated on valid entropy)
   wire        sca_op_done  = aes_done_rise;    // op ends (1-cycle pulse)
 
   logic sca_irq;

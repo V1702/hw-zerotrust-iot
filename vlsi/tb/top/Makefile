@@ -18,6 +18,7 @@ VERILOG_SOURCES := $(RTL)/security_pkg.sv \
                    $(RTL)/sca_monitor/feature_extractor_hw.sv \
                    $(RTL)/sca_monitor/sca_monitor.sv \
                    $(RTL)/control/secure_fsm.sv \
+                   $(RTL)/control/entropy_gate.sv \
                    $(RTL)/bus/axi4lite_slave.sv \
                    $(RTL)/top/security_soc_top.sv
 VERILOG_INCLUDE_DIRS := $(RTL)

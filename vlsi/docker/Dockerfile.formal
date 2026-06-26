@@ -1,0 +1,42 @@
+# =====================================================================
+# Dockerfile.formal — formal-verification toolchain layer (Phase V9).
+#
+# Adds SymbiYosys (sby), the z3 SMT solver, and the sv2v SystemVerilog
+# normaliser on top of the base VLSI image (which already has Yosys 0.33
+# + yosys-smtbmc). Used by `make formal` to prove the SoC security
+# properties in vlsi/formal/*.sby.
+#
+#   build:  docker build -t ztiot-vlsi:v9 -f docker/Dockerfile.formal .
+#   (run from the vlsi/ directory; base image ztiot-vlsi:v0 must exist)
+# =====================================================================
+FROM ztiot-vlsi:v0
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# --- SMT solver for yosys-smtbmc (z3 is packaged for Ubuntu 24.04) ---
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends z3 \
+    && rm -rf /var/lib/apt/lists/*
+
+# --- sby Python dependency (CLI uses click); installed into the venv ---
+RUN pip install --no-cache-dir click
+
+# --- SymbiYosys (sby) from source, pinned for Yosys 0.33 compatibility ---
+# yosys-0.33 (Sep 2023); use a contemporaneous sby commit to avoid requiring
+# a newer Yosys ABI. make install drops `sby` + its python libs under
+# /usr/local.
+RUN git clone --branch yosys-0.33 --depth 1 https://github.com/YosysHQ/sby.git /opt/sby \
+    && cd /opt/sby \
+    && make install PREFIX=/usr/local
+
+# --- sv2v: normalise SystemVerilog (module-header pkg imports, unpacked
+#     const tables) into plain Verilog that the Yosys frontend can read ---
+RUN cd /tmp \
+    && wget -q -O sv2v.zip https://github.com/zachjs/sv2v/releases/download/v0.0.13/sv2v-Linux.zip \
+    && python3 -c "import zipfile; zipfile.ZipFile('sv2v.zip').extractall('.')" \
+    && cp "$(find . -name sv2v -type f | head -1)" /usr/local/bin/sv2v \
+    && chmod +x /usr/local/bin/sv2v \
+    && rm -rf /tmp/sv2v*
+
+# sanity: tools resolve
+RUN which sby && which z3 && which sv2v && which yosys && which yosys-smtbmc

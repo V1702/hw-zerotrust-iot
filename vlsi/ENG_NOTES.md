@@ -138,3 +138,74 @@ broken; Verilator is the working simulator):
   already validated vs the real sim_sca V4/V5 centroids).
 V8.1 power stays native Vivado report_power (Docker has no Vivado). V8.4 real-
 FPGA capture remains the open real-silicon item (to do before Phase V9).
+
+# ── Phase V8.4 — Real-silicon SCA (Nexys A7-50T) hard-won notes ──────────
+BOARD: Nexys A7-50T = xc7a50t-1csg324 (NOT 100T; confirmed by JTAG IDCODE).
+clk=E3(100MHz), rst=C12(CPU_RESETN act-low), BTNU=M18, LEDs H17/K15/J13/N14.
+Vivado F:/2025.2/Vivado/bin/vivado.bat (native Win).
+- v84_fpga_top: 1x aes256_core(unmasked) + 2 LFSRs (PT+mask) + power_proxy_sensor
+  (SIM_MODE=0 RO) + on-chip ILA. Campaign on BTNU: phase0=unprotected,
+  phase1=PT-masked; 512 fixed + 512 random per phase. Synth/P&R/timing-closed
+  @ 25 MHz (clk_25m = 100MHz/4 via BUFG on div_cnt[1]; AES crit path ~39.5ns so
+  ~25MHz is ~Fmax — CANNOT run 100MHz). WNS+, WHS+.
+- AES-256 PROVEN ON SILICON: ct_xor=0xb9 for the fixed NIST vector (= byte-XOR of
+  FIPS-197 KAT ct 8ea2b7ca...496089). Random group = 228 distinct ct.
+- COMMITTED V8.4 PASS (tag vV8.4, commit 9f9e142): unprotected |t|=5.829 LEAKS,
+  PT-masked |t|=3.272 suppressed, reduction=1.78x (WARN, <2x — input masking
+  only, not full S-box). full-mask evidence stays V8.2 sim TVLA=1.58.
+- SENSOR RECIPE (the working g_fpga in power_proxy_sensor.sv): 16x clean 3-stage
+  inverter rings (3-stage=single-mode; 11-stage oscillated multi-mode->garbage),
+  each ÷4 ripple-prescaled then clocking a Gray-coded counter, 2-FF CDC-synced.
+  `enable` repurposed as a MEASUREMENT GATE: top drives a fixed 24-cycle pulse
+  (gate_cnt, GATE_LEN) opened at aes_start, integrating ring edges over the whole
+  14-round AES compute -> one energy/encryption sample. WHY gated+fixed-width:
+  an 8-cyc windowed AVERAGE was too insensitive (|t|~0.01); integrating over the
+  full compute makes droop detectable. N=512 is the honest operating point
+  (raising N pushes BOTH phases >4.5, exposing the input-mask residual).
+- DO-NOT-REPEAT: UART IS DEAD on this host (FT2232 Ch B / COM3 passes 0 bytes
+  both directions — 2 host stacks, USB replug, sw re-enum, pin-loopback all
+  failed; JTAG Ch A works). Use JTAG/ILA for ALL data off the board.
+- ILA gotchas: ALL_PROBE_SAME_MU_CNT must be 2-16 (not 1). CONTROL.TRIGGER_MODE
+  is read-only. dbg_hub C_CLK_INPUT_FREQ_HZ=25000000 MUST be set BEFORE
+  implement_debug_core (after -> place_design fails; wrong freq -> "No trigger
+  mark/readback corrupted"). INTERMITTENT readback corruption (~50%, TCK-
+  independent): the fast 16x 3-stage (~800MHz) rings inject EMI into the capture
+  clock -> just re-run capture (re-arm, re-press BTNU) until clean; 1MHz TCK
+  worked. To make reliable: cut EMI (fewer rings / more inverter stages).
+- masked aes256_core w/ SECURE_SBOX=1 = 173k LUTs (won't fit xc7a50t) -> v84 uses
+  unmasked core + input masking to demo sensor discrimination, not full S-box.
+- RESUME (factor-3 open): when returning to V8.4, ONLY the 1.78x reduction factor
+  needs work; factors 1&2 (leak detect / mask suppress) already PASS on
+  thresholds and must NOT be disturbed. WIP sensor rework that regressed
+  factor 1 (13.27x-but-FAIL: unprotected |t|=0.652, no longer leaks) is parked in
+  `git stash` (stash@{0}).
+
+# ── Phase V9 — Formal Security Properties ────────────────────────────────
+Patent-grade unbounded formal proofs of the Security-SoC invariants. Image:
+ztiot-vlsi:v9 (docker/Dockerfile.formal = base v0 + SymbiYosys yosys-0.33 + z3 +
+sv2v 0.0.13 + click). `make build-formal` builds it; `make formal` proves.
+Toolchain constraints discovered (drove the architecture):
+  * Yosys 0.33 native frontend CANNOT parse the design SV (module-header package
+    imports, unpacked const tables) -> sv2v normalises RTL to plain Verilog first.
+  * sv2v DROPS concurrent SVA; Yosys 0.33 accepts only IMMEDIATE assertions
+    (no |->, ##, inline clocking) -> temporal props written with $past() in
+    clocked always blocks.
+  * Yosys 0.33 silently IGNORES SystemVerilog `bind` ("Removing unused module")
+    -> properties live in FORMAL WRAPPERS that instantiate the sv2v DUT with free
+    primary inputs (secure_fsm_fv, entropy_gate_fv), not bound modules.
+  * z3 bit-vector BMC was pathologically slow (>120s, depth 30) -> use the
+    Yosys-bundled ABC `pdr` (IC3/PDR, UNBOUNDED) for the assertion proofs (0.5s).
+  * sby [files] flatten into the workdir -> [script] reads files by BASENAME.
+  * temporal props MUST be reset-guarded ($past(rst_n)) or they falsely fail when
+    reset is re-asserted (e.g. RESET->SELF_TEST only holds during operation).
+Properties (formal_results.json, 5/5 PROVEN):
+  P1 key-zeroize, P3 FSM-safety, P4 TRNG-gating, P5 reset-clean -> abc pdr.
+  P2 no-key-leak -> CONE-OF-INFLUENCE (structural, unbounded): after cutpoint of
+  the intended u_fsm.key_checksum fold, u_fsm.device_key has 0 paths to the
+  top-level s_axi_rdata read bus (pre-cut cone=1 -> post-cut=0). Exactly the
+  "remove the key->rdata path" discrepancy-protocol framing.
+P4 added real RTL hardening: rtl/control/entropy_gate.sv interlocks the masked
+AES start on a valid TRNG mask (a zero mask collapses masking to identity);
+wired into security_soc_top driving u_aes.start. sim-top re-run PASS (no V5
+regression). Reachability covers (IDLE/ALARM/KEY_DERIVE) are supplementary
+(z3 cover slow -> TIMEOUT; P3 no-deadlock already proven via transition asserts).

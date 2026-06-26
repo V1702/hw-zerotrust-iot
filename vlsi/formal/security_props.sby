@@ -1,0 +1,80 @@
+# =====================================================================
+# security_props.sby — SymbiYosys formal proof of the Security-SoC safety
+# properties (Phase V9).
+#
+# Engines: Yosys-bundled ABC `pdr` (IC3/PDR, UNBOUNDED safety proof) for the
+# assertion tasks; smtbmc/z3 for the reachability covers.  (z3 bit-vector BMC
+# was pathologically slow on this design, so ABC-PDR is used for the proofs.)
+#
+# DUTs are sv2v-normalised first (see run_formal.sh) because Yosys 0.33 cannot
+# parse the module-header package imports; the properties live in formal
+# wrappers (Yosys 0.33 ignores `bind` and accepts only immediate assertions).
+#
+#   p1     prove  P1 key-zeroize        (top secure_fsm_fv,   fsm_dut.v)
+#   p3     prove  P3 FSM safety         (top secure_fsm_fv,   fsm_dut.v)
+#   p5     prove  P5 reset-clean        (top secure_fsm_fv,   fsm_dut.v)
+#   p4     prove  P4 TRNG gating        (top entropy_gate_fv, entropy_gate_dut.v)
+#   cover  cover  P3 reachability       (IDLE / ALARM / KEY_DERIVE reachable)
+#
+# P2 (no key leak) is proved separately by cone-of-influence in run_formal.sh.
+# =====================================================================
+
+[tasks]
+p1
+p3
+p5
+p4
+cover
+
+[options]
+p1:    mode prove
+p3:    mode prove
+p5:    mode prove
+p4:    mode prove
+cover: mode cover
+cover: depth 14
+cover: timeout 150
+
+[engines]
+p1:    abc pdr
+p3:    abc pdr
+p5:    abc pdr
+p4:    abc pdr
+cover: smtbmc z3
+
+[script]
+p1:    read_verilog -formal -sv -DPROP_P1 secure_fsm_props.sv
+p1:    read_verilog fsm_dut.v
+p1:    hierarchy -top secure_fsm_fv
+p1:    prep -top secure_fsm_fv -flatten
+p1:    async2sync
+
+p3:    read_verilog -formal -sv -DPROP_P3 secure_fsm_props.sv
+p3:    read_verilog fsm_dut.v
+p3:    hierarchy -top secure_fsm_fv
+p3:    prep -top secure_fsm_fv -flatten
+p3:    async2sync
+
+p5:    read_verilog -formal -sv -DPROP_P5 secure_fsm_props.sv
+p5:    read_verilog fsm_dut.v
+p5:    hierarchy -top secure_fsm_fv
+p5:    prep -top secure_fsm_fv -flatten
+p5:    async2sync
+
+cover: read_verilog -formal -sv -DPROP_P3 secure_fsm_props.sv
+cover: read_verilog fsm_dut.v
+cover: hierarchy -top secure_fsm_fv
+cover: prep -top secure_fsm_fv -flatten
+cover: async2sync
+
+p4:    read_verilog -formal -sv -DPROP_P4 soc_props.sv
+p4:    read_verilog entropy_gate_dut.v
+p4:    hierarchy -top entropy_gate_fv
+p4:    prep -top entropy_gate_fv -flatten
+p4:    async2sync
+
+[files]
+build/fsm_dut.v
+build/entropy_gate_dut.v
+formal/secure_fsm_props.sv
+formal/soc_props.sv

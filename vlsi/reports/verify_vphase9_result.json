@@ -1,0 +1,47 @@
+{
+  "phase": "V9",
+  "phase_name": "Formal Security Properties",
+  "timestamp": "2026-06-26T08:02:16.608309Z",
+  "checks": {
+    "formal_files": {
+      "status": "PASS",
+      "missing": []
+    },
+    "critical_properties": {
+      "status": "PASS",
+      "expected": "P1(key zeroize), P2(no key leak), P5(reset clean) proven",
+      "actual": {
+        "P1": "PASS",
+        "P2": "PASS",
+        "P5": "PASS"
+      }
+    },
+    "all_properties": {
+      "status": "PASS",
+      "actual": "5/5 proven"
+    }
+  },
+  "metrics": {
+    "properties": {
+      "P1": "PASS",
+      "P2": "PASS",
+      "P3": "PASS",
+      "P4": "PASS",
+      "P5": "PASS"
+    },
+    "methods": {
+      "P1": "abc pdr (unbounded IC3) \u2014 ALARM zeroizes device_key/checksum",
+      "P2": "cone-of-influence (structural, unbounded) \u2014 no device_key path to AXI read bus except checksum fold",
+      "P3": "abc pdr (unbounded IC3) \u2014 legal states, deterministic transitions, tamper escalation, ALARM lockout",
+      "P4": "abc pdr (unbounded IC3) \u2014 masked AES start gated on valid TRNG mask",
+      "P5": "abc pdr (unbounded IC3) \u2014 reset clears all key/secret registers"
+    },
+    "p2_cone": {
+      "device_key_in_read_cone_before_cut": 1,
+      "device_key_in_read_cone_after_cut": 0
+    },
+    "reachability": "supplementary, not completed (TIMEOUT) \u2014 P3 no-deadlock proven via transition assertions",
+    "properties_proven": "5/5"
+  },
+  "overall_status": "PASS"
+}
