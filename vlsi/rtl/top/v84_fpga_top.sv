@@ -104,30 +104,61 @@ module v84_fpga_top
     else if (lfsr_mask_adv) lfsr_mask <= {lfsr_mask[126:0], lfsr_mask_fb};
   end
 
+  // ── LFSR C: TVLA fixed/random SELECTION (interleaved per encryption) ──
+  // Independent PRNG (distinct seed) that randomly assigns EACH encryption to
+  // the fixed or random class.  Interleaving fixed & random in time makes slow
+  // drift (board self-heating shifting ring frequency) a COMMON-MODE effect
+  // that cancels in the fixed-vs-random t-test, instead of biasing it — the
+  // standard TVLA requirement (ISO 17825 / TCHES).  ~512 of each class per
+  // phase (binomial over 1024).  Independent of lfsr_pt so the class label is
+  // uncorrelated with the data.
+  logic [15:0] sel_lfsr;
+  logic        sel_adv;
+  wire         sel_fb = sel_lfsr[15] ^ sel_lfsr[13] ^ sel_lfsr[12] ^ sel_lfsr[10];
+  always_ff @(posedge clk_25m or negedge rst_n) begin
+    if (!rst_n)        sel_lfsr <= 16'hC0DE;
+    else if (sel_adv)  sel_lfsr <= {sel_lfsr[14:0], sel_fb};
+  end
+
   // ── Campaign counters ─────────────────────────────────────────────────
   logic        phase_sel;   // 0=unprotected, 1=pt-masked
-  logic [9:0]  enc_id;      // 0 .. N_ENC-1
-  wire         group = (enc_id >= 10'(N_FIXED));   // 0=fixed, 1=random
+  logic [9:0]  enc_id;      // 0 .. N_ENC-1 (campaign length only; not class)
+  logic        grp_sel;     // THIS encryption's class: 0=fixed, 1=random
+  wire         group = grp_sel;   // latched per-encryption so base_pt==dbg_group
 
   // base plaintext (before optional masking)
   wire [AES_BLOCK_WIDTH-1:0] base_pt = group ? lfsr_pt : PT_FIXED;
   // actual AES input: phase 0 direct, phase 1 XOR with fresh mask
   wire [AES_BLOCK_WIDTH-1:0] actual_pt = phase_sel ? (base_pt ^ lfsr_mask) : base_pt;
 
-  // ── AES-256 core (unmasked iterative, ~10K LUTs, fits xc7a100t) ──────
+  // ── AES-256 core ARRAY (signal amplification) ────────────────────────
+  // N_CORES identical cores all encrypt the SAME plaintext in lockstep, so
+  // their data-dependent switching (and supply droop) ADD COHERENTLY -> ~N x
+  // the leakage signal at the on-chip sensor, lifting a single small core's
+  // sub-threshold droop above the RO sensor's noise floor.  (* dont_touch *)
+  // stops Vivado from merging the identical cores into one.  ct/done come from
+  // core 0 (all cores produce the identical ciphertext -> KAT ct_xor unchanged).
+  localparam int unsigned N_CORES = 5;
   logic         aes_start;
   (* keep *) logic [AES_BLOCK_WIDTH-1:0] ct;  // (* keep *): prevents optimisation
   logic         aes_done;
 
-  aes256_core u_aes (
-    .clk        (clk_25m),
-    .rst_n      (rst_n),
-    .start      (aes_start),
-    .key        (AES_KEY),
-    .plaintext  (actual_pt),
-    .ciphertext (ct),
-    .done       (aes_done)
-  );
+  logic [AES_BLOCK_WIDTH-1:0] ct_arr   [N_CORES];
+  logic                       done_arr [N_CORES];
+  for (genvar c = 0; c < N_CORES; c++) begin : g_core
+    (* dont_touch = "true" *)
+    aes256_core u_aes (
+      .clk        (clk_25m),
+      .rst_n      (rst_n),
+      .start      (aes_start),
+      .key        (AES_KEY),
+      .plaintext  (actual_pt),
+      .ciphertext (ct_arr[c]),
+      .done       (done_arr[c])
+    );
+  end
+  assign ct       = ct_arr[0];
+  assign aes_done = done_arr[0];
 
   // Ciphertext XOR checksum — included in UART frame to keep AES in netlist
   // and allow the host to verify KAT on the fixed-PT / phase-0 group.
@@ -220,6 +251,8 @@ module v84_fpga_top
       warmup_cnt    <= 8'd0;
       btn_q         <= 1'b0;
       gate_cnt      <= 6'd0;
+      grp_sel       <= 1'b0;
+      sel_adv       <= 1'b0;
       dbg_sample    <= 16'd0;
       dbg_phase     <= 1'b0;
       dbg_group     <= 1'b0;
@@ -231,6 +264,7 @@ module v84_fpga_top
       lfsr_mask_adv <= 1'b0;
       tx_valid      <= 1'b0;
       dbg_strobe    <= 1'b0;
+      sel_adv       <= 1'b0;
       btn_q         <= btn_start;
       if (gate_cnt != 6'd0) gate_cnt <= gate_cnt - 6'd1;  // S_START reloads it
 
@@ -255,6 +289,8 @@ module v84_fpga_top
           aes_start     <= 1'b1;
           lfsr_pt_adv   <= 1'b1;   // advance for next random PT
           lfsr_mask_adv <= 1'b1;   // advance for next mask (phase 1)
+          sel_adv       <= 1'b1;   // advance the class-selection PRNG
+          grp_sel       <= sel_lfsr[0];   // latch THIS encryption's class (held through encryption)
           gate_cnt      <= 6'(GATE_LEN);  // open measurement gate over the AES compute
           state         <= S_WAIT_DONE;
         end
