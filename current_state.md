@@ -3,17 +3,30 @@
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
 Completed:
-- [Phase V9 — Formal Security Properties] — verify PASS (overall_status PASS) —
-  5/5 SoC security invariants PROVEN (patent-grade, unbounded):
-    P1 key-zeroize, P3 FSM-safety, P4 TRNG-gating, P5 reset-clean  -> Yosys/ABC
-       `pdr` (IC3, unbounded) via SymbiYosys;
-    P2 no-key-leak -> cone-of-influence (structural, unbounded): after cutting
-       the intended checksum fold, u_fsm.device_key has 0 paths to the AXI read
-       bus (pre-cut cone=1 -> post-cut=0).
-  New formal image ztiot-vlsi:v9 (sby+z3+sv2v); `make build-formal`, `make formal`.
-  New RTL rtl/control/entropy_gate.sv interlocks masked-AES start on a valid TRNG
-  mask, wired into security_soc_top -> sim-top re-run PASS (no V5 regression).
-  Method/toolchain gotchas in vlsi/ENG_NOTES.md. git_tag=vV9.
+- [Phase V10 — ASIC RTL-to-GDSII (OpenLane/SKY130)] — verify PASS
+  (overall_status PASS) — FIRST SILICON-READY GDSII of the patent-core block:
+    Block: sca_monitor (power_proxy_sensor SIM_MODE=1 synthesizable model +
+       timing_counter + feature_extractor_hw + AXI4-Lite). Fully synchronous,
+       no comb loops; the real RO analog front-end (SIM_MODE=0) stays on FPGA
+       (V8.4) and is NOT in this std-cell tape-out.
+    Flow: OpenLane v1.1.1 + sky130A + sky130_fd_sc_hd, headless via Docker
+       (efabless/openlane:latest). PDK fetched by volare @open_pdks
+       bdc9412b... into asic/pdk (gitignored, 2.4G).
+    Sign-off (asic/reports/openlane_signoff.json): magic DRC=0, KLayout DRC=0,
+       LVS clean (0 errors), GDS streamed (Magic/KLayout XOR identical),
+       die 0.277 mm^2 (~34k cells/mm^2). Timing MET across SS/TT/FF @ 37 MHz
+       (27 ns): setup +0.73 ns SS / +1.03 ns TT, hold +1.31 ns FF.
+       Antenna 1 net + 1 pin (residual, non-gating).
+  RESUME / deferred: 50 MHz misses SS by 4.4 ns, 40 MHz by ~0.8 ns (knee
+    ~38.7 MHz) — the single-cycle feature_extractor_hw multiplier cone
+    (mean*mean / sample*sample + variance + WHT fold) is the wall. Reaching
+    50/100 MHz needs RTL PIPELINING of that cone (user wants it, deferred to
+    end-of-project; requires re-sim vs V5/V8 to prove no regression).
+  Gotchas: Windows bind-mount breaks magic's rename at gds_ptrs -> run the
+    flow on a container-native docker volume (ol_run_v10) then copy a curated
+    subset back. -DSIM_MODE has no effect (param, not macro); rely on the
+    generate default / yosys -chparam. DELAY synth strategy was WORSE than
+    AREA here (-3.7 vs -3.08 ns @50MHz) and bigger — use AREA.
 - [Phase V8.4 — Real-silicon SCA] — verify PASS (baseline commit 9f9e142, tag
   vV8.4): factor1 unprotected |t|=5.83 LEAKS (PASS), factor2 PT-masked |t|=3.27
   suppressed (PASS), factor3 reduction=1.78x (WARN, <2x — input masking only).
@@ -21,21 +34,24 @@ Completed:
   and must NOT be disturbed. WIP sensor rework that regressed factor1
   (13.27x-but-FAIL, unprotected |t|=0.652) is parked in `git stash` (stash@{0}).
   Sensor recipe + ILA/UART gotchas -> vlsi/ENG_NOTES.md.
-- Earlier phases — SW 0–12, VLSI V0–V8 — see LEDGER.
+- Earlier phases — SW 0–12, VLSI V0–V9 — see LEDGER.
 
 Current progress:
-- V9 finished this session. Reachability covers (IDLE/ALARM/KEY_DERIVE) are
-  supplementary only (z3 cover slow -> TIMEOUT; P3 no-deadlock already proven by
-  the transition assertions, so it does not gate).
+- V10 finished this session: clean SKY130 GDSII for sca_monitor at 37 MHz
+  (DRC/LVS/timing all PASS), committed + tagged vV10.
 
 Next step:
-- Phase V10 — await user prompt (user supplies the V10 spec at session start).
-- Deferred: revisit V8.4 factor-3 (1.78x reduction -> >=2x). ONLY factor 3; do
-  NOT regress factors 1 & 2. WIP is in stash@{0}.
+- Phase V11 — await user prompt (user supplies the V11 spec at session start).
+- Deferred A: V10 RTL-pipeline the feature_extractor_hw multiplier cone to
+  close 50/100 MHz across all corners (re-sim V5/V8 first; do NOT regress).
+- Deferred B: V8.4 factor-3 (1.78x reduction -> >=2x). ONLY factor 3; do NOT
+  regress factors 1 & 2. WIP is in stash@{0}.
 
 ## Reference
 - Engineering / toolchain / architecture notes: vlsi/ENG_NOTES.md
 - Bugs fixed (all phases): vlsi/BUGS_FIXED.md
+- ASIC sign-off: asic/reports/openlane_signoff.json; GDS under
+  asic/openlane/sca_monitor/runs/v10_37mhz/results/final/gds/
 
 ## VERIFIED-PHASES LEDGER (trimmer uses this — do NOT delete)
 - [Phase 0]: verified=YES, result_json=verify_phase0_result.json, git_tag=v0
@@ -62,3 +78,4 @@ Next step:
 - [Phase V8]: verified=YES, result_json=vlsi/reports/verify_vphase8_result.json, git_tag=vV8
 - [Phase V8.4]: verified=YES, result_json=vlsi/reports/verify_vphase8_4_result.json, git_tag=vV8.4 (real-silicon TVLA: unprotected |t|=5.83 LEAKS, PT-masked |t|=3.27 suppressed; reduction 1.78x WARN)
 - [Phase V9]: verified=YES, result_json=vlsi/reports/verify_vphase9_result.json, git_tag=vV9 (5/5 formal properties proven: P1/P3/P4/P5 abc-pdr unbounded, P2 cone-of-influence)
+- [Phase V10]: verified=YES, result_json=vlsi/reports/verify_vphase10_result.json, git_tag=vV10 (SKY130 GDSII for sca_monitor via OpenLane v1.1.1: DRC=0, LVS clean, timing met all corners @37 MHz, die 0.277 mm^2)

@@ -1,0 +1,28 @@
+{
+  "phase": "V10",
+  "phase_name": "ASIC GDSII (OpenLane/SKY130)",
+  "timestamp": "2026-06-26T19:16:22.825619Z",
+  "checks": {
+    "drc_clean": {
+      "status": "PASS",
+      "expected": "0 DRC violations",
+      "actual": 0
+    },
+    "lvs_clean": {
+      "status": "PASS",
+      "expected": "LVS clean"
+    },
+    "timing_met": {
+      "status": "PASS",
+      "expected": "timing closed"
+    },
+    "gdsii_generated": {
+      "status": "PASS",
+      "expected": "GDSII file exists"
+    }
+  },
+  "metrics": {
+    "drc_violations": 0
+  },
+  "overall_status": "PASS"
+}

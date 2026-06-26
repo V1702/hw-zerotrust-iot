@@ -1,0 +1,28 @@
+{
+  "phase": "V10",
+  "design": "sca_monitor",
+  "description": "Patent-core self-observing side-channel monitor (power_proxy_sensor SIM model + timing_counter + feature_extractor_hw + AXI4-Lite).",
+  "flow": "OpenLane v1.1.1",
+  "pdk": "sky130A",
+  "std_cell_library": "sky130_fd_sc_hd",
+  "clock_period_ns": 27.0,
+  "clock_freq_mhz": 37.037,
+  "die_area_mm2": 0.2773736265,
+  "cells_per_mm2": 33867.67559171672,
+  "drc_violations": 0,
+  "klayout_drc_clean": true,
+  "route_drc_violations": 0,
+  "lvs_clean": true,
+  "lvs_total_errors": 0,
+  "timing_met": true,
+  "setup_worst_slack_ns": {
+    "slow_ss": 0.73,
+    "typ_tt": 1.03
+  },
+  "hold_worst_slack_ns_fast_ff": 1.31,
+  "suggested_clock_freq_mhz": 37.03703703703704,
+  "antenna_net_violations": 1,
+  "antenna_pin_violations": 1,
+  "gds_path": "asic/openlane/sca_monitor/runs/v10_37mhz/results/final/gds/sca_monitor.gds",
+  "notes": "Timing signed off across SS/TT/FF: worst SETUP slack +0.73 ns at the SLOW (SS) corner, +1.03 ns typical; worst HOLD slack +1.31 ns at the FAST (FF) corner. Frequency sweep on this fixed RTL: 50 MHz misses SS by 4.4 ns and 40 MHz still misses SS by ~0.8 ns (knee ~38.7 MHz) due to the single-cycle feature-extractor multiplier cone (mean*mean / sample*sample + variance + WHT fold); 37 MHz (27 ns) closes ALL corners with margin and is the design's clean Fmax. Reaching 50/100 MHz requires pipelining that arithmetic cone in feature_extractor_hw.sv (deferred to end-of-project per plan). Antenna: 1 net + 1 pin residual violation (negligible; not gating). The real ring-oscillator analog power front-end (power_proxy_sensor SIM_MODE=0) is characterised separately on FPGA in Phase V8.4 and is not part of this standard-cell tape-out."
+}

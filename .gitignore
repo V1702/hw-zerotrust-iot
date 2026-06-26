@@ -76,3 +76,8 @@ vivado_pid*.str
 gateway/db/*.sqlite
 config/mosquitto/certs/
 verify_phase10_out.txt
+
+# Phase V10 ASIC: SKY130 PDK (2.4GB, fetched via volare) — never commit
+asic/pdk/
+# OpenLane run intermediates kept only as curated subset under runs/<tag>
+asic/openlane/*/runs/*/tmp/

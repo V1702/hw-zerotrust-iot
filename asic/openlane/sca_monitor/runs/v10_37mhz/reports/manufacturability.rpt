@@ -1,0 +1,19 @@
+Design Name: sca_monitor
+Run Directory: /run/sca_monitor/runs/v10_37mhz
+----------------------------------------
+
+Magic DRC Summary:
+Source: /run/sca_monitor/runs/v10_37mhz/reports/signoff/drc.rpt
+Total Magic DRC violations is 0
+----------------------------------------
+
+LVS Summary:
+Source: /run/sca_monitor/runs/v10_37mhz/logs/signoff/45-sca_monitor.lef.lvs.log
+Number of nets: 9462                       |Number of nets: 9462                       
+Design is LVS clean.
+----------------------------------------
+
+Antenna Summary:
+Source: /run/sca_monitor/runs/v10_37mhz/logs/signoff/48-arc.log
+Pin violations: 1
+Net violations: 1

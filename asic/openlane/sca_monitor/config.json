@@ -1,0 +1,49 @@
+{
+  "//": "================================================================",
+  "//1": "Phase V10 — ASIC RTL-to-GDSII sign-off config (OpenLane v1.1.1).",
+  "//2": "DESIGN: sca_monitor — the patent-core self-observing side-channel",
+  "//3": "monitor (power_proxy_sensor SIM_MODE=1 synthesizable model +",
+  "//4": "timing_counter + feature_extractor_hw + AXI4-Lite). Fully",
+  "//5": "synchronous, no combinational loops (the real ring-oscillator",
+  "//6": "analog front-end, SIM_MODE=0, is characterised separately on",
+  "//7": "FPGA in Phase V8.4 and not part of this standard-cell tape-out).",
+  "//8": "PDK sky130A, std-cell sky130_fd_sc_hd. Target 50 MHz (20 ns).",
+  "//9": "================================================================",
+
+  "DESIGN_NAME": "sca_monitor",
+  "VERILOG_FILES": "dir::src/sca_monitor_flat.v",
+
+  "PDK": "sky130A",
+  "STD_CELL_LIBRARY": "sky130_fd_sc_hd",
+
+  "CLOCK_PORT": "clk",
+  "CLOCK_NET": "clk",
+  "//clk": "27 ns = 37 MHz. Closes setup across ALL SS/TT/FF corners w/ margin",
+  "//clk2": "(OpenLane suggested knee ~38.7 MHz @ 25 ns -> 27 ns gives headroom).",
+  "//clk3": "50 MHz misses the SS corner by 4.4 ns on the feature-extractor",
+  "//clk4": "multiplier cone; reaching 50/100 MHz needs RTL pipelining (deferred).",
+  "CLOCK_PERIOD": 27,
+
+  "SYNTH_PARAMETERS": ["SIM_MODE=1'b1"],
+  "SYNTH_STRATEGY": "AREA 0",
+  "SYNTH_SIZING": 1,
+
+  "FP_SIZING": "relative",
+  "FP_CORE_UTIL": 35,
+  "PL_TARGET_DENSITY": 0.45,
+
+  "FP_PDN_VOFFSET": 5,
+  "FP_PDN_HOFFSET": 5,
+  "FP_PDN_MULTILAYER": 1,
+
+  "RUN_KLAYOUT_DRC": 1,
+  "RUN_MAGIC_DRC": 1,
+  "RUN_LVS": 1,
+  "QUIT_ON_LVS_ERROR": 0,
+  "QUIT_ON_MAGIC_DRC": 0,
+  "QUIT_ON_TR_DRC": 0,
+
+  "GRT_REPAIR_ANTENNAS": 1,
+  "RUN_HEURISTIC_DIODE_INSERTION": 1,
+  "DIODE_ON_PORTS": "both"
+}
