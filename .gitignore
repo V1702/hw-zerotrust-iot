@@ -81,3 +81,7 @@ verify_phase10_out.txt
 asic/pdk/
 # OpenLane run intermediates kept only as curated subset under runs/<tag>
 asic/openlane/*/runs/*/tmp/
+
+# cocotb HF sim outputs
+vlsi/tb/sca_monitor/results_hf.xml
+vlsi/tb/sca_monitor/sim_build_hf/

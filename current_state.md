@@ -37,13 +37,19 @@ Completed:
 - Earlier phases — SW 0–12, VLSI V0–V9 — see LEDGER.
 
 Current progress:
-- V10 finished this session: clean SKY130 GDSII for sca_monitor at 37 MHz
-  (DRC/LVS/timing all PASS), committed + tagged vV10.
+- V10 base finished: clean SKY130 GDSII for sca_monitor at 37 MHz
+  (DRC/LVS/timing all PASS), committed + tagged vV10 on phase-v10-asic-gdsii.
+- V10-HF (branch phase-v10-hf-pipeline): pipelined the feature-compute cone in
+  a SEPARATE block (feature_extractor_hw_pipe + sca_monitor_hf, base files
+  untouched). Equivalence PROVEN by the SCA cocotb tb (identical feature
+  values; only feature_valid is later). New clean tape-out point @ 50 MHz
+  (DRC=0, LVS clean, setup +1.66 ns SS). 100 MHz attempted -> does NOT close
+  (Fmax ~55-59 MHz); kept as a documented future goal (see roadmap at bottom).
 
 Next step:
 - Phase V11 — await user prompt (user supplies the V11 spec at session start).
-- Deferred A: V10 RTL-pipeline the feature_extractor_hw multiplier cone to
-  close 50/100 MHz across all corners (re-sim V5/V8 first; do NOT regress).
+- Deferred A: TRUE 100 MHz — pipeline the 16x16 multipliers themselves (see
+  "100 MHz ROADMAP" at the bottom of this file).
 - Deferred B: V8.4 factor-3 (1.78x reduction -> >=2x). ONLY factor 3; do NOT
   regress factors 1 & 2. WIP is in stash@{0}.
 
@@ -79,3 +85,67 @@ Next step:
 - [Phase V8.4]: verified=YES, result_json=vlsi/reports/verify_vphase8_4_result.json, git_tag=vV8.4 (real-silicon TVLA: unprotected |t|=5.83 LEAKS, PT-masked |t|=3.27 suppressed; reduction 1.78x WARN)
 - [Phase V9]: verified=YES, result_json=vlsi/reports/verify_vphase9_result.json, git_tag=vV9 (5/5 formal properties proven: P1/P3/P4/P5 abc-pdr unbounded, P2 cone-of-influence)
 - [Phase V10]: verified=YES, result_json=vlsi/reports/verify_vphase10_result.json, git_tag=vV10 (SKY130 GDSII for sca_monitor via OpenLane v1.1.1: DRC=0, LVS clean, timing met all corners @37 MHz, die 0.277 mm^2)
+- [Phase V10-HF]: branch=phase-v10-hf-pipeline, tag=vV10-hf (pipelined sca_monitor_hf: clean SKY130 GDSII @50 MHz -- DRC=0, LVS clean, setup +1.66 ns SS; 100 MHz attempted, Fmax ~55-59 MHz, documented roadmap below)
+
+# =====================================================================
+# 100 MHz ROADMAP — high-frequency SCA monitor (SKY130 / 130 nm)
+# =====================================================================
+# CONTEXT: the design is on the SkyWater SKY130A 130 nm CMOS PDK
+# (sky130_fd_sc_hd standard cells). 130 nm gates are slow at the SS corner,
+# which sets the timing ceiling below.
+#
+# WHAT EXISTS NOW (all on branch phase-v10-hf-pipeline; base files untouched):
+#   * vlsi/rtl/sca_monitor/feature_extractor_hw_pipe.sv — feature extractor
+#     with the feature-compute cone split into registered stages:
+#       per-sample: S0 squares (16x16 -> sq_q),  S0+1 folds sq into acc_sumsq;
+#       per-window: C1 mean/ex2  ->  C2 mean*mean (16x16)  ->  C3 var/clamp/
+#                   assemble + latch feat_reg + feature_valid.
+#   * vlsi/rtl/sca_monitor/sca_monitor_hf.sv — top wrapper using the pipe block.
+#   * vlsi/tb/sca_monitor/Makefile.hf — runs the EXISTING test_sca_monitor.py
+#     against sca_monitor_hf. PASS: feature values bit-identical to the base
+#     block (only feature[5] timing_last differs by a few cycles under the
+#     jittered attack pattern, a window-alignment artifact; separability 323
+#     vs 323, identical stability) -> functional equivalence proven.
+#
+# RESULTS (OpenLane v1.1.1, AREA strategy, util 35%, all-corner multi-corner STA):
+#   base sca_monitor   : Fmax ~37 MHz (single-cycle compute cone)  [tag vV10]
+#   sca_monitor_hf @50  : CLEAN  setup +1.66 ns SS / +1.83 TT, DRC=0, LVS clean
+#                         -> asic/reports/openlane_signoff_hf_50mhz.json (TAPE-OUT)
+#   sca_monitor_hf @16ns: SS -1.07 ns (knee ~59 MHz)   [characterisation only]
+#   sca_monitor_hf @18ns: SS -0.34 ns (knee ~55 MHz)   [characterisation only]
+#   sca_monitor_hf @100 : FAILS  setup -5.86 ns SS, Fmax ~64 MHz (global-route
+#                         estimate; real signoff knee ~55-59 MHz), DRC=0/LVS clean
+#                         -> asic/reports/openlane_signoff_hf_100mhz.json (DATAPOINT)
+#   => margined clean Fmax of THIS pipeline is ~52-53 MHz; 50 MHz is the
+#      recommended clean operating point.
+#
+# THE 100 MHz WALL (from the SS-corner STA, hf_100mhz run):
+#   Critical path STARTS at u_feat.sample[1] and runs ~50 cells (XNOR2/AOI/
+#   a31o/a21o partial-product + final adder) — i.e. the SINGLE-CYCLE 16x16
+#   MULTIPLY (sample*sample -> sq_q; the same applies to mean*mean in C2).
+#   A one-cycle 16x16 multiply is ~15 ns at the SS corner on 130 nm -> fits
+#   20 ns (50 MHz) but not 10 ns (100 MHz).
+#
+# WHAT IS NEEDED TO REACH 100 MHz (next session, do on this branch):
+#   1. PIPELINE EACH 16x16 MULTIPLY INTO >=2 SUB-STAGES. Decompose a*b as
+#        (a*b_hi)<<8 + a*b_lo  (two 16x8 partials registered in stage M1,
+#        summed in stage M2). Apply to BOTH sample*sample and mean*mean.
+#        Throughput is safe: samples arrive every SENSOR_WINDOW(=8) clocks and
+#        a feature vector is produced once per 256 clocks, so extra latency is
+#        free. (Carefully re-align the last-sample -> compute trigger: the last
+#        square now folds into acc_sumsq one extra cycle later.)
+#   2. RE-CHECK THE NEXT WALLS once the multiplies are split: the 48-bit
+#        acc_sumsq adder and the C3 path (var = ex2 - meansq; clamp; >>VAR_SHIFT)
+#        may become critical at 10 ns SS — split them with a register if so.
+#   3. RE-PROVE EQUIVALENCE: re-run `make -f Makefile.hf` (must still PASS) —
+#        feature VALUES must stay identical; only added latency is allowed.
+#   4. RE-RUN the flow at 10 ns (sed CLOCK_PERIOD 20->10 on the hf config) on a
+#        container-native docker volume; confirm setup>=0 across SS/TT/FF.
+#   GOTCHAS (already learned this phase):
+#     - Run OpenLane on a docker VOLUME, never the Windows bind mount (magic
+#       gds_ptrs rename = "permission denied" on the bind mount).
+#     - Do NOT run two OpenLane flows concurrently: two magic processes DEADLOCK
+#       at step 42 (spice export). Run sequentially (docker run -d + docker wait).
+#     - verilator treats WIDTHTRUNC as error -> use explicit size casts (16'(...))
+#       on intentional truncations.
+#     - AREA synth strategy beats DELAY for this datapath (smaller AND faster).

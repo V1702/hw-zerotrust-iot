@@ -1,0 +1,46 @@
+{
+  "target": "sim-sca",
+  "passed": true,
+  "metrics": {
+    "feature_count": 16,
+    "separability_metric": 323.102,
+    "steady_features_stable": true,
+    "axi_readback_ok": true,
+    "normal_centroid": [
+      101,
+      0,
+      100,
+      103,
+      3,
+      50,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "attack_centroid": [
+      126,
+      2,
+      25,
+      228,
+      203,
+      55,
+      52.5,
+      1,
+      0,
+      0,
+      0,
+      199.3,
+      0,
+      0,
+      0,
+      0
+    ]
+  }
+}
