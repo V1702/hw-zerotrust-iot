@@ -45,11 +45,25 @@ Current progress:
   values; only feature_valid is later). New clean tape-out point @ 50 MHz
   (DRC=0, LVS clean, setup +1.66 ns SS). 100 MHz attempted -> does NOT close
   (Fmax ~55-59 MHz); kept as a documented future goal (see roadmap at bottom).
+- V10-HF2 (same branch): DEEP-pipelined block for the 100 MHz roadmap, in NEW
+  files (feature_extractor_hw_pipe2 + sca_monitor_hf2; hf/base untouched). Splits
+  BOTH single-cycle 16x16 multiplies (sample*sample, mean*mean) into 16x8 partial
+  +combine sub-stages, +1 last_seen->c1 align, C3 var-subtract registered.
+  EQUIVALENCE proven BIT-IDENTICAL: new phase-decoupled tb test_sca_equiv.py
+  drives identical deterministic stimulus and compares feature vectors in
+  emission order -> base == hf == hf2, 0 word-diffs over 12 windows x 16 feats
+  (the old separability test couples stimulus phase to capture latency, so its
+  273-vs-323 gap was a tb artifact, NOT a bug). sv2v flat netlist + OpenLane
+  config (CLOCK_PERIOD 10) staged at asic/openlane/sca_monitor_hf2/. P&R @100 MHz
+  is the next step (NOT yet run).
 
 Next step:
 - Phase V11 — await user prompt (user supplies the V11 spec at session start).
-- Deferred A: TRUE 100 MHz — pipeline the 16x16 multipliers themselves (see
-  "100 MHz ROADMAP" at the bottom of this file).
+- Deferred A: TRUE 100 MHz — RTL DONE (sca_monitor_hf2, multipliers pipelined,
+  equivalence bit-identical). REMAINING: run OpenLane @10 ns on a docker volume
+  (config staged at asic/openlane/sca_monitor_hf2/, flat netlist regenerated);
+  if SS setup<0, split the next wall (48-bit acc_sumsq add -> carry-save, or
+  finer 8x8 multiply). See "100 MHz ROADMAP" at the bottom of this file.
 - Deferred B: V8.4 factor-3 (1.78x reduction -> >=2x). ONLY factor 3; do NOT
   regress factors 1 & 2. WIP is in stash@{0}.
 

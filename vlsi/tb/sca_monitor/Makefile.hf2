@@ -1,0 +1,30 @@
+# cocotb Makefile — SCA Monitor DEEP-PIPELINED (100 MHz) variant.
+# Reuses test_sca_monitor.py UNCHANGED against sca_monitor_hf2 -> proves the
+# deep-pipelined feature extractor (feature_extractor_hw_pipe2) is functionally
+# equivalent (same feature values, AXI readback) to the base block and to the
+# 50 MHz sca_monitor_hf. Isolated sim_build so it never touches the base/hf
+# flow artifacts.
+TOPLEVEL_LANG   ?= verilog
+SIM             ?= verilator
+VERILATOR_TRACE ?= 0
+
+THIS_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
+PROJ     := $(abspath $(THIS_DIR)../../..)
+RTL      := $(PROJ)/vlsi/rtl
+
+VERILOG_SOURCES := $(RTL)/security_pkg.sv \
+                   $(RTL)/sca_monitor/power_proxy_sensor.sv \
+                   $(RTL)/sca_monitor/timing_counter.sv \
+                   $(RTL)/sca_monitor/feature_extractor_hw_pipe2.sv \
+                   $(RTL)/sca_monitor/sca_monitor_hf2.sv
+VERILOG_INCLUDE_DIRS := $(RTL)
+
+TOPLEVEL := sca_monitor_hf2
+MODULE   := test_sca_monitor
+
+SIM_BUILD           := sim_build_hf2
+COCOTB_RESULTS_FILE := results_hf2.xml
+
+export PYTHONPATH := $(PROJ)/vlsi/tb/common:$(THIS_DIR):$(PYTHONPATH)
+
+include $(shell cocotb-config --makefiles)/Makefile.sim
