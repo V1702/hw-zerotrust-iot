@@ -5,17 +5,21 @@
 // PURPOSE: feature_extractor_hw_pipe closes 50 MHz but NOT 100 MHz: the
 // SS-corner critical path is a SINGLE-CYCLE 16x16 multiply (sample*sample
 // -> sq_q, and mean*mean -> m_meansq), ~15 ns on 130 nm — fits 20 ns but
-// blows 10 ns.  This variant splits EACH 16x16 multiply into two registered
-// sub-stages (16x8 partial products + a combining add), and additionally
-// registers the C3 variance subtract, so the longest combinational arc is a
-// 16x8 multiply or a 32/48-bit add — short enough to close 100 MHz — while
-// producing BIT-IDENTICAL feature values.
+// blows 10 ns.  This variant splits EACH 16x16 SQUARE into THREE registered
+// 8x8 sub-products + a combining add, and additionally registers the C3
+// variance subtract, so the longest combinational arc is an 8x8 multiply or a
+// 32/48-bit add — short enough to push Fmax well past the single-cycle wall —
+// while producing BIT-IDENTICAL feature values.  (An earlier 2x 16x8 split was
+// insufficient: each 16x8 still carries a full carry-propagate adder, so the
+// cone barely shrank, ~64 -> ~65.6 MHz.  The 8x8 sub-products have 16-bit CPAs
+// and far fewer partial-product rows, so each multiply is roughly halved.)
 //
 // FUNCTIONAL EQUIVALENCE (vs feature_extractor_hw[_pipe].sv):
 //   * Same FEATURE_VECTOR contract (16 x 16-bit, same definitions/order),
 //     same AXI4-Lite register map, same magic ID.
 //   * a*a is computed exactly: a = {a_hi,a_lo} (8-bit halves) ->
-//     a*a = (a*a_hi)<<8 + a*a_lo  (two 16x8 partials).  No rounding.
+//     a*a = a_hi^2<<16 + 2*a_hi*a_lo<<8 + a_lo^2 = hh<<16 + hl<<9 + ll
+//     (three 8x8 products, exact; no rounding).
 //   * ONLY DIFFERENCE: `feature_valid` pulses a few MORE cycles later than the
 //     50 MHz pipe (deeper pipeline).  Throughput is unchanged (one vector per
 //     FEATURE_WINDOW samples; compute finishes long before the next window).
@@ -23,7 +27,7 @@
 //     it passes unmodified — this is the equivalence proof.
 //
 // PIPELINE (samples arrive every SENSOR_WINDOW>=8 clocks -> ample slack):
-//   per-sample:  M0 square partials (sample*sample[hi]/[lo], 16x8) ->
+//   per-sample:  M0 square sub-products (hh/hl/ll, three 8x8) ->
 //                M1 combine -> sq_q  ->  fold sq_q into acc_sumsq (48-bit).
 //   per-window:  C1 mean/ex2 + snapshot/reset  ->  C2a mean*mean partials ->
 //                C2b combine -> m_meansq  ->  C3a var = ex2 - meansq (clamp>=0)
@@ -91,9 +95,9 @@ module feature_extractor_hw_pipe2
   logic [15:0]        t_last, t_min, t_max;
   logic               t_seen, t_viol;
 
-  // ---- per-sample square pipeline (16x16 split into 16x8 partials) ----
-  logic [23:0] sq_pp_hi, sq_pp_lo;  // sample*sample[15:8] , sample*sample[7:0]
-  logic        sqm_v;               // partials valid (M0 strobe)
+  // ---- per-sample square pipeline (16x16 split into three 8x8 sub-products) ----
+  logic [15:0] sq_pp_hh, sq_pp_hl, sq_pp_ll; // a_hi^2 , a_hi*a_lo , a_lo^2
+  logic        sqm_v;               // sub-products valid (M0 strobe)
   logic [31:0] sq_q;                // combined square (M1)
   logic        sq_v;                // fold-square strobe (one cycle after M1)
 
@@ -105,7 +109,7 @@ module feature_extractor_hw_pipe2
   // ---- compute pipeline registers ----
   logic [15:0]        m_mean;             // mean = sum/N  (<=16 bits)
   logic [31:0]        m_ex2;              // E[x^2] = sumsq/N
-  logic [23:0]        msq_pp_hi, msq_pp_lo; // mean*mean[15:8] , mean*mean[7:0]
+  logic [15:0]        msq_pp_hh, msq_pp_hl, msq_pp_ll; // mean^2 8x8 sub-products
   logic [31:0]        m_meansq;           // mean*mean (combined, C2b)
   logic [31:0]        var32_r;            // ex2 - meansq, clamped >=0 (C3a)
   logic [15:0]        s_min, s_max;       // snapshot of min/max/timing
@@ -139,11 +143,11 @@ module feature_extractor_hw_pipe2
       acc_min <= 16'hFFFF; acc_max <= '0;
       for (kk = 0; kk < NUM_WHT; kk++) acc_wht[kk] <= '0;
       t_last <= '0; t_min <= 16'hFFFF; t_max <= '0; t_seen <= 1'b0; t_viol <= 1'b0;
-      sq_pp_hi <= '0; sq_pp_lo <= '0; sqm_v <= 1'b0;
+      sq_pp_hh <= '0; sq_pp_hl <= '0; sq_pp_ll <= '0; sqm_v <= 1'b0;
       sq_q <= '0; sq_v <= 1'b0; last_seen <= 1'b0; last_seen2 <= 1'b0;
       c1_v <= 1'b0; c2_v <= 1'b0; c2b_v <= 1'b0; c3_v <= 1'b0; c3b_v <= 1'b0;
       m_mean <= '0; m_ex2 <= '0;
-      msq_pp_hi <= '0; msq_pp_lo <= '0; m_meansq <= '0; var32_r <= '0;
+      msq_pp_hh <= '0; msq_pp_hl <= '0; msq_pp_ll <= '0; m_meansq <= '0; var32_r <= '0;
       s_min <= '0; s_max <= '0; s_tlast <= '0; s_tjit <= '0; s_tviol <= 1'b0;
       for (kk = 0; kk < NUM_WHT; kk++) m_whtabs[kk] <= '0;
       feature_ready <= 1'b0; feature_valid <= 1'b0;
@@ -175,17 +179,20 @@ module feature_extractor_hw_pipe2
         for (kk = 0; kk < NUM_WHT; kk++)
           acc_wht[kk] <= acc_wht[kk] + (wht_sign(4'(kk), scnt)
                           ? -$signed({16'b0, sample}) :  $signed({16'b0, sample}));
-        // 16x16 square as two 16x8 partials (registered): a*a_hi , a*a_lo
-        sq_pp_hi  <= 24'(sample * sample[15:8]);
-        sq_pp_lo  <= 24'(sample * sample[7:0]);
+        // 16x16 square as three 8x8 sub-products (registered):
+        //   a^2 = a_hi^2<<16 + 2*a_hi*a_lo<<8 + a_lo^2  (a_hi=sample[15:8], a_lo=sample[7:0])
+        sq_pp_hh  <= 16'(sample[15:8] * sample[15:8]);
+        sq_pp_hl  <= 16'(sample[15:8] * sample[7:0]);
+        sq_pp_ll  <= 16'(sample[7:0]  * sample[7:0]);
         sqm_v     <= 1'b1;
         scnt      <= scnt + SCW'(1);
         if (is_last) last_seen <= 1'b1;       // last square launched this cycle
       end
 
       // ================= per-sample stage M1 =================
-      // combine the partials into the 32-bit square: (a*a_hi)<<8 + a*a_lo
-      if (sqm_v) sq_q <= 32'({sq_pp_hi, 8'b0}) + 32'({8'b0, sq_pp_lo});
+      // combine sub-products into the 32-bit square: hh<<16 + hl<<9 + ll
+      // (hl<<9 carries the 2x factor on the a_hi*a_lo cross term)
+      if (sqm_v) sq_q <= 32'({sq_pp_hh, 16'b0}) + 32'({sq_pp_hl, 9'b0}) + 32'(sq_pp_ll);
       sq_v <= sqm_v;
 
       // ================= per-sample fold =================
@@ -220,13 +227,14 @@ module feature_extractor_hw_pipe2
       // ============ compute C2a : mean-square partials ============
       c2_v <= c1_v;
       if (c2_v) begin
-        msq_pp_hi <= 24'(m_mean * m_mean[15:8]);   // m_mean valid from C1
-        msq_pp_lo <= 24'(m_mean * m_mean[7:0]);
+        msq_pp_hh <= 16'(m_mean[15:8] * m_mean[15:8]);  // m_mean valid from C1
+        msq_pp_hl <= 16'(m_mean[15:8] * m_mean[7:0]);
+        msq_pp_ll <= 16'(m_mean[7:0]  * m_mean[7:0]);
       end
 
       // ============ compute C2b : combine -> m_meansq ============
       c2b_v <= c2_v;
-      if (c2b_v) m_meansq <= 32'({msq_pp_hi, 8'b0}) + 32'({8'b0, msq_pp_lo});
+      if (c2b_v) m_meansq <= 32'({msq_pp_hh, 16'b0}) + 32'({msq_pp_hl, 9'b0}) + 32'(msq_pp_ll);
 
       // ============ compute C3a : variance subtract (clamp >=0) ============
       c3_v <= c2b_v;

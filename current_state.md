@@ -47,23 +47,33 @@ Current progress:
   (Fmax ~55-59 MHz); kept as a documented future goal (see roadmap at bottom).
 - V10-HF2 (same branch): DEEP-pipelined block for the 100 MHz roadmap, in NEW
   files (feature_extractor_hw_pipe2 + sca_monitor_hf2; hf/base untouched). Splits
-  BOTH single-cycle 16x16 multiplies (sample*sample, mean*mean) into 16x8 partial
-  +combine sub-stages, +1 last_seen->c1 align, C3 var-subtract registered.
+  each single-cycle 16x16 SQUARE (sample^2 and mean^2) into registered partial
+  sub-products + combine, +1 last_seen->c1 align, C3 var-subtract registered.
   EQUIVALENCE proven BIT-IDENTICAL: new phase-decoupled tb test_sca_equiv.py
   drives identical deterministic stimulus and compares feature vectors in
   emission order -> base == hf == hf2, 0 word-diffs over 12 windows x 16 feats
   (the old separability test couples stimulus phase to capture latency, so its
-  273-vs-323 gap was a tb artifact, NOT a bug). sv2v flat netlist + OpenLane
-  config (CLOCK_PERIOD 10) staged at asic/openlane/sca_monitor_hf2/. P&R @100 MHz
-  is the next step (NOT yet run).
+  273-vs-323 gap was a tb artifact, NOT a bug).
+  P&R @100 MHz RAN (OpenLane, docker volume) -> does NOT close, but DRC=0 / XOR=0
+  / LVS clean / route DRC=0 every time. Fmax progression of the multiply-split
+  experiment: 16x16 single-cycle ~64 -> 2x 16x8 partials ~65.6 -> 3x 8x8 sub-
+  products ~68.8 MHz (asic/reports/openlane_signoff_hf2_100mhz.json). CURRENT
+  RTL = the 8x8 version. KEY RESULT: after 8x8, the SOLE remaining SS violator
+  (-4.69 ns @10ns) is the per-sample 8x8 square multiply itself (~14.5 ns SS);
+  EVERY other path (48-bit acc_sumsq accumulate, 8x WHT adds, combine, variance)
+  already MEETS 10 ns. Splitting smaller (4x4) hits diminishing returns. DECIDED
+  (user): next session do the MULTICYCLE-MULTIPLY approach (give the square 2
+  clocks) -- detailed recipe in the "100 MHz ROADMAP" at the bottom.
 
 Next step:
 - Phase V11 — await user prompt (user supplies the V11 spec at session start).
-- Deferred A: TRUE 100 MHz — RTL DONE (sca_monitor_hf2, multipliers pipelined,
-  equivalence bit-identical). REMAINING: run OpenLane @10 ns on a docker volume
-  (config staged at asic/openlane/sca_monitor_hf2/, flat netlist regenerated);
-  if SS setup<0, split the next wall (48-bit acc_sumsq add -> carry-save, or
-  finer 8x8 multiply). See "100 MHz ROADMAP" at the bottom of this file.
+- Deferred A: TRUE 100 MHz — multiply-split approach PLATEAUED at Fmax ~68.8 MHz
+  (8x8 sub-products; sole wall = the per-sample square multiply, ~14.5 ns SS).
+  NEXT SESSION (user-approved): MULTICYCLE-MULTIPLY — give the square a 2-clock
+  budget via held operand + delayed-enable capture + a custom set_multicycle_path
+  SDC, exploiting the 8:1 sample throughput margin. Step-by-step recipe in the
+  "100 MHz ROADMAP" at the bottom of this file. DO this on sca_monitor_hf2 (the
+  8x8 RTL + signoff JSON are committed as the characterised datapoint).
 - Deferred B: V8.4 factor-3 (1.78x reduction -> >=2x). ONLY factor 3; do NOT
   regress factors 1 & 2. WIP is in stash@{0}.
 
@@ -104,62 +114,88 @@ Next step:
 # =====================================================================
 # 100 MHz ROADMAP — high-frequency SCA monitor (SKY130 / 130 nm)
 # =====================================================================
-# CONTEXT: the design is on the SkyWater SKY130A 130 nm CMOS PDK
-# (sky130_fd_sc_hd standard cells). 130 nm gates are slow at the SS corner,
-# which sets the timing ceiling below.
+# CONTEXT: SkyWater SKY130A 130 nm (sky130_fd_sc_hd). 130 nm gates are slow at
+# the SS corner -> that sets the ceiling. Flow: sv2v-flatten SV RTL -> OpenLane
+# v1.1.1 (efabless/openlane:latest) on a docker VOLUME (NOT the Windows bind
+# mount) -> read reports/signoff. PDK_ROOT = asic/pdk/volare/sky130/versions/
+# bdc9412b3e468c102d01b7cf6337be06ec6e9c9a (contains sky130A).
 #
-# WHAT EXISTS NOW (all on branch phase-v10-hf-pipeline; base files untouched):
-#   * vlsi/rtl/sca_monitor/feature_extractor_hw_pipe.sv — feature extractor
-#     with the feature-compute cone split into registered stages:
-#       per-sample: S0 squares (16x16 -> sq_q),  S0+1 folds sq into acc_sumsq;
-#       per-window: C1 mean/ex2  ->  C2 mean*mean (16x16)  ->  C3 var/clamp/
-#                   assemble + latch feat_reg + feature_valid.
-#   * vlsi/rtl/sca_monitor/sca_monitor_hf.sv — top wrapper using the pipe block.
-#   * vlsi/tb/sca_monitor/Makefile.hf — runs the EXISTING test_sca_monitor.py
-#     against sca_monitor_hf. PASS: feature values bit-identical to the base
-#     block (only feature[5] timing_last differs by a few cycles under the
-#     jittered attack pattern, a window-alignment artifact; separability 323
-#     vs 323, identical stability) -> functional equivalence proven.
+# CLEAN TAPE-OUTS (signed off — do NOT regress):
+#   base sca_monitor : 37 MHz, SS +0.73 ns  [tag vV10]
+#   sca_monitor_hf   : 50 MHz, SS +1.66 ns  [tag vV10-hf]   (single-cycle mults)
 #
-# RESULTS (OpenLane v1.1.1, AREA strategy, util 35%, all-corner multi-corner STA):
-#   base sca_monitor   : Fmax ~37 MHz (single-cycle compute cone)  [tag vV10]
-#   sca_monitor_hf @50  : CLEAN  setup +1.66 ns SS / +1.83 TT, DRC=0, LVS clean
-#                         -> asic/reports/openlane_signoff_hf_50mhz.json (TAPE-OUT)
-#   sca_monitor_hf @16ns: SS -1.07 ns (knee ~59 MHz)   [characterisation only]
-#   sca_monitor_hf @18ns: SS -0.34 ns (knee ~55 MHz)   [characterisation only]
-#   sca_monitor_hf @100 : FAILS  setup -5.86 ns SS, Fmax ~64 MHz (global-route
-#                         estimate; real signoff knee ~55-59 MHz), DRC=0/LVS clean
-#                         -> asic/reports/openlane_signoff_hf_100mhz.json (DATAPOINT)
-#   => margined clean Fmax of THIS pipeline is ~52-53 MHz; 50 MHz is the
-#      recommended clean operating point.
+# 100 MHz EXPERIMENT — sca_monitor_hf2 (= feature_extractor_hw_pipe2 +
+#   sca_monitor_hf2). Proven BIT-IDENTICAL to base/hf by the phase-decoupled tb
+#   vlsi/tb/sca_monitor/test_sca_equiv.py (`make -f Makefile.hf2 MODULE=
+#   test_sca_equiv`; diff vlsi/reports/equiv_*.json -> 0 word-diffs / 12 windows
+#   x 16 feats). The OLD separability test is latency-phase-coupled -> NOT a
+#   valid equivalence check; use test_sca_equiv.py.
+#   Multiply-split sweep (all: DRC=0, KLayout XOR=0, LVS clean, route DRC=0, hold met):
+#     structure                        suggested Fmax   SS setup @10ns
+#     single-cycle 16x16                 ~64.2 MHz         -5.86
+#     2x registered 16x8 partials        ~65.6 MHz         -5.46
+#     3x registered 8x8 sub-products     ~68.8 MHz         -4.69   <- CURRENT RTL
+#       (a^2 = a_hi^2<<16 + 2*a_hi*a_lo<<8 + a_lo^2 = hh<<16 + hl<<9 + ll)
+#   -> asic/reports/openlane_signoff_hf2_100mhz.json (current = 8x8 datapoint).
 #
-# THE 100 MHz WALL (from the SS-corner STA, hf_100mhz run):
-#   Critical path STARTS at u_feat.sample[1] and runs ~50 cells (XNOR2/AOI/
-#   a31o/a21o partial-product + final adder) — i.e. the SINGLE-CYCLE 16x16
-#   MULTIPLY (sample*sample -> sq_q; the same applies to mean*mean in C2).
-#   A one-cycle 16x16 multiply is ~15 ns at the SS corner on 130 nm -> fits
-#   20 ns (50 MHz) but not 10 ns (100 MHz).
+# REMAINING WALL (8x8 run, SS): the SOLE violated path launches from
+#   u_feat.sample[*] into the 8x8 square sub-product register (~14.5 ns SS).
+#   EVERYTHING ELSE meets 10 ns (48-bit acc_sumsq accumulate, 8x 32-bit WHT
+#   adds, the combine add, mean>>/variance). On 130nm SS even an 8x8 multiply is
+#   ~14.5 ns -> splitting smaller (4x4) hits diminishing returns (combine tree
+#   becomes the wall). The split approach PLATEAUS ~68.8 MHz.
 #
-# WHAT IS NEEDED TO REACH 100 MHz (next session, do on this branch):
-#   1. PIPELINE EACH 16x16 MULTIPLY INTO >=2 SUB-STAGES. Decompose a*b as
-#        (a*b_hi)<<8 + a*b_lo  (two 16x8 partials registered in stage M1,
-#        summed in stage M2). Apply to BOTH sample*sample and mean*mean.
-#        Throughput is safe: samples arrive every SENSOR_WINDOW(=8) clocks and
-#        a feature vector is produced once per 256 clocks, so extra latency is
-#        free. (Carefully re-align the last-sample -> compute trigger: the last
-#        square now folds into acc_sumsq one extra cycle later.)
-#   2. RE-CHECK THE NEXT WALLS once the multiplies are split: the 48-bit
-#        acc_sumsq adder and the C3 path (var = ex2 - meansq; clamp; >>VAR_SHIFT)
-#        may become critical at 10 ns SS — split them with a register if so.
-#   3. RE-PROVE EQUIVALENCE: re-run `make -f Makefile.hf` (must still PASS) —
-#        feature VALUES must stay identical; only added latency is allowed.
-#   4. RE-RUN the flow at 10 ns (sed CLOCK_PERIOD 20->10 on the hf config) on a
-#        container-native docker volume; confirm setup>=0 across SS/TT/FF.
-#   GOTCHAS (already learned this phase):
-#     - Run OpenLane on a docker VOLUME, never the Windows bind mount (magic
-#       gds_ptrs rename = "permission denied" on the bind mount).
-#     - Do NOT run two OpenLane flows concurrently: two magic processes DEADLOCK
-#       at step 42 (spice export). Run sequentially (docker run -d + docker wait).
-#     - verilator treats WIDTHTRUNC as error -> use explicit size casts (16'(...))
-#       on intentional truncations.
-#     - AREA synth strategy beats DELAY for this datapath (smaller AND faster).
+# NEXT SESSION — MULTICYCLE-MULTIPLY (user-approved). Give the per-sample square
+# a 2-CLOCK (20 ns) budget while the 100 MHz / 10 ns clock governs everything
+# else (already meets). A fresh sample arrives only every SENSOR_WINDOW=8 clocks
+# so 2-cycle multiply latency is free. Do it on sca_monitor_hf2.
+#   1. RTL (feature_extractor_hw_pipe2.sv):
+#      a. Hold operand: at do_sample, sample_h <= sample (stable >=8 clk -> a
+#         2-cycle path is legal). Square = COMBINATIONAL sample_h*sample_h (a
+#         single 16x16 is fine now; the 8x8 split is then unnecessary).
+#      b. CRUX: capture sq_q with a CLOCK-ENABLE that fires 2 cycles after
+#         do_sample (do_sample -> sq_d1 -> sq_en); sq_q updates ONLY on sq_en, so
+#         it never latches the not-yet-settled multiply at the +1 edge. Fold sq_q
+#         into acc_sumsq the next cycle.
+#      c. Push the last_seen->c1 alignment by the added latency (one more delay
+#         stage than the current 8x8 pipe) so c1 fires only after the final
+#         square has folded. Re-derive per the pipe2 alignment comment.
+#      d. mean^2 (C2) already MEETS 10 ns -> leave as-is or also multicycle it
+#         (per-window, huge margin). Simplest: one combinational 16x16 + same
+#         2-cycle enable treatment, or keep 8x8.
+#   2. CUSTOM SDC (new asic/openlane/sca_monitor_hf2/src/hf2.sdc): copy OpenLane
+#      BASE_SDC essentials (create_clock -period 10 [get_ports clk]; input/output
+#      delays; clock uncertainty) THEN add:
+#         set_multicycle_path 2 -setup -from [get_cells {*sample_h*}] -to [get_cells {*sq_q*}]
+#         set_multicycle_path 1 -hold  -from [get_cells {*sample_h*}] -to [get_cells {*sq_q*}]
+#      FIRST grep the gl netlist for the real reg names (\u_feat.sample_h[..],
+#      \u_feat.sq_q[..]) and adjust the get_cells patterns. Wire into config.json:
+#      "PNR_SDC_FILE":"dir::src/hf2.sdc", "SIGNOFF_SDC_FILE":"dir::src/hf2.sdc".
+#   3. RE-PROVE equivalence (test_sca_equiv -> 0 diffs) + contract test
+#      (`make -f Makefile.hf2`, separability>20).
+#   4. RE-FLATTEN (sv2v) -> sca_monitor_hf2_flat.v.
+#   5. RE-RUN OpenLane @10 ns on the volume. CONFIRM the STA shows sample_h->sq_q
+#      given ~20 ns (2-cycle) AND setup>=0 SS/TT, hold>=0 FF. If multicycle not
+#      honored -> fix get_cells patterns / SDC wiring.
+#   6. If closes: signoff JSON (timing_met true), update this file + ENG_NOTES,
+#      commit + tag vV10-hf2-100. RISKS: get_cells name match; OpenROAD multicycle
+#      in multi-corner signoff; the sq_en enable path itself becoming a new wall.
+#
+# REPRO COMMANDS (verified this session):
+#   equiv  : docker run --rm -v "<proj>:/work" -w /work/vlsi/tb/sca_monitor \
+#              ztiot-vlsi:v0 make -f Makefile.hf2 MODULE=test_sca_equiv
+#   flatten: docker run --rm -v "<proj>:/work" -w /work ztiot-vlsi:v0 bash -c \
+#              'vlsi/tools/sv2v -Ivlsi/rtl vlsi/rtl/security_pkg.sv \
+#               vlsi/rtl/sca_monitor/{power_proxy_sensor,timing_counter,\
+#               feature_extractor_hw_pipe2,sca_monitor_hf2}.sv \
+#               > asic/openlane/sca_monitor_hf2/src/sca_monitor_hf2_flat.v'
+#   P&R    : docker run --rm --name ol_hf2_100 -v ol_hf2:/work -v "<proj>:/host" \
+#              efabless/openlane:latest bash -lc 'export PDK_ROOT=/host/asic/pdk/\
+#              volare/sky130/versions/bdc9412b...; mkdir -p /work/designs/\
+#              sca_monitor_hf2; cp config.json+src into it; flow.tcl -design \
+#              /work/designs/sca_monitor_hf2 -tag hf2_100mhz -overwrite; copy \
+#              reports/ logs/ results/final back to /host run dir'  (~6-8 min)
+#   GOTCHAS: docker VOLUME not bind-mount (magic gds_ptrs rename fails); ONE flow
+#     at a time (two magic procs deadlock at spice export); verilator WIDTHTRUNC=
+#     error -> explicit size casts (16'(...)); AREA synth strategy beats DELAY.
+#     OpenLane image is Nix-based: flow.tcl on PATH via `bash -lc` (login shell).

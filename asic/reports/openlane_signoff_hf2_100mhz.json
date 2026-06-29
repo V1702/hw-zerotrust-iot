@@ -1,0 +1,31 @@
+{
+  "phase": "V10",
+  "design": "sca_monitor_hf2",
+  "description": "DEEP-pipelined SCA monitor (feature_extractor_hw_pipe2: each single-cycle 16x16 SQUARE split into THREE registered 8x8 sub-products + a combine stage, C3 variance subtract registered) at a 100 MHz (10 ns) target. ATTEMPT / DATAPOINT -- timing does NOT close at 100 MHz on SKY130 130nm. Functionally equivalent to sca_monitor / sca_monitor_hf: proven BIT-IDENTICAL by test_sca_equiv.py (base == hf == hf2, 0 word-diffs over 12 windows x 16 features).",
+  "build_status": "TIMING_NOT_MET_AT_100MHZ -- the per-sample 8x8 square multiply is the SOLE remaining SS violator (~14.5 ns); all other paths (48-bit acc_sumsq accumulate, 8x WHT adds, combine, variance) MEET 10 ns. Fmax progression: 16x16 ~64 -> 16x8 ~65.6 -> 8x8 ~68.8 MHz.",
+  "flow": "OpenLane v1.1.1",
+  "pdk": "sky130A",
+  "std_cell_library": "sky130_fd_sc_hd",
+  "clock_period_ns": 10.0,
+  "clock_freq_mhz": 100.0,
+  "die_area_mm2": 0.29342099450000003,
+  "cells_per_mm2": 34731.666073744425,
+  "drc_violations": 0,
+  "klayout_drc_clean": true,
+  "klayout_xor_differences": 0,
+  "route_drc_violations": 0,
+  "lvs_clean": true,
+  "lvs_total_errors": 0,
+  "timing_met": false,
+  "setup_worst_slack_ns": {
+    "slow_ss": -4.69,
+    "typ_tt": -4.53
+  },
+  "hold_worst_slack_ns_fast_ff": 0.01,
+  "suggested_clock_freq_mhz": 68.82312456985547,
+  "suggested_clock_period_ns": 14.53,
+  "antenna_net_violations": 4,
+  "antenna_pin_violations": 4,
+  "gds_path": "asic/openlane/sca_monitor_hf2/runs/hf2_100mhz/results/final/gds/sca_monitor_hf2.gds",
+  "notes": "100 MHz (10 ns) does NOT close: setup -4.69 ns SS / -4.53 ns TT-rcx. DRC=0, KLayout XOR=0, LVS clean, route DRC=0, hold +0.01 ns FF -- the LAYOUT is perfect; only setup timing fails. The SOLE violated path launches from u_feat.sample[*] into the 8x8 square sub-product register (~14.5 ns at SS); EVERY other path (the 48-bit acc_sumsq accumulate, the 8x 32-bit WHT adds, the combine add, the mean/variance path) now meets 10 ns. PROGRESSION of the multiply-split experiment: single-cycle 16x16 -> Fmax ~64 MHz; 2x registered 16x8 partial-products -> ~65.6 MHz (the per-16x8 CPA still dominates); 3x registered 8x8 sub-products (a^2 = a_hi^2<<16 + 2*a_hi*a_lo<<8 + a_lo^2) -> ~68.8 MHz. CONCLUSION: on 130nm SS even an 8x8 multiply is ~14.5 ns, so successively splitting into smaller multiplies hits diminishing returns; breaking 100 MHz requires a fundamentally different multiply strategy (a MULTICYCLE-path multiply -- give the square 2 clocks via a held operand + delayed-enable capture + set_multicycle_path, exploiting the 8:1 sample throughput margin -- or an internally carry-save/retimed multiplier). 50 MHz (sca_monitor_hf, +1.66 ns SS) remains the clean tape-out; this 8x8 run is the current best characterised 100 MHz-target datapoint."
+}

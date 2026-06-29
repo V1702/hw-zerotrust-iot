@@ -324,8 +324,9 @@ module feature_extractor_hw_pipe2 (
 	reg [15:0] t_max;
 	reg t_seen;
 	reg t_viol;
-	reg [23:0] sq_pp_hi;
-	reg [23:0] sq_pp_lo;
+	reg [15:0] sq_pp_hh;
+	reg [15:0] sq_pp_hl;
+	reg [15:0] sq_pp_ll;
 	reg sqm_v;
 	reg [31:0] sq_q;
 	reg sq_v;
@@ -338,8 +339,9 @@ module feature_extractor_hw_pipe2 (
 	reg last_seen2;
 	reg [15:0] m_mean;
 	reg [31:0] m_ex2;
-	reg [23:0] msq_pp_hi;
-	reg [23:0] msq_pp_lo;
+	reg [15:0] msq_pp_hh;
+	reg [15:0] msq_pp_hl;
+	reg [15:0] msq_pp_ll;
 	reg [31:0] m_meansq;
 	reg [31:0] var32_r;
 	reg [15:0] s_min;
@@ -378,9 +380,9 @@ module feature_extractor_hw_pipe2 (
 		input reg signed [3:0] inp;
 		sv2v_cast_4_signed = inp;
 	endfunction
-	function automatic [23:0] sv2v_cast_24;
-		input reg [23:0] inp;
-		sv2v_cast_24 = inp;
+	function automatic [15:0] sv2v_cast_16;
+		input reg [15:0] inp;
+		sv2v_cast_16 = inp;
 	endfunction
 	function automatic signed [SCW - 1:0] sv2v_cast_14961_signed;
 		input reg signed [SCW - 1:0] inp;
@@ -389,10 +391,6 @@ module feature_extractor_hw_pipe2 (
 	function automatic [31:0] sv2v_cast_32;
 		input reg [31:0] inp;
 		sv2v_cast_32 = inp;
-	endfunction
-	function automatic [15:0] sv2v_cast_16;
-		input reg [15:0] inp;
-		sv2v_cast_16 = inp;
 	endfunction
 	always @(posedge clk or negedge rst_n)
 		if (!rst_n) begin
@@ -408,8 +406,9 @@ module feature_extractor_hw_pipe2 (
 			t_max <= 1'sb0;
 			t_seen <= 1'b0;
 			t_viol <= 1'b0;
-			sq_pp_hi <= 1'sb0;
-			sq_pp_lo <= 1'sb0;
+			sq_pp_hh <= 1'sb0;
+			sq_pp_hl <= 1'sb0;
+			sq_pp_ll <= 1'sb0;
 			sqm_v <= 1'b0;
 			sq_q <= 1'sb0;
 			sq_v <= 1'b0;
@@ -422,8 +421,9 @@ module feature_extractor_hw_pipe2 (
 			c3b_v <= 1'b0;
 			m_mean <= 1'sb0;
 			m_ex2 <= 1'sb0;
-			msq_pp_hi <= 1'sb0;
-			msq_pp_lo <= 1'sb0;
+			msq_pp_hh <= 1'sb0;
+			msq_pp_hl <= 1'sb0;
+			msq_pp_ll <= 1'sb0;
 			m_meansq <= 1'sb0;
 			var32_r <= 1'sb0;
 			s_min <= 1'sb0;
@@ -466,15 +466,16 @@ module feature_extractor_hw_pipe2 (
 				end
 				for (kk = 0; kk < NUM_WHT; kk = kk + 1)
 					acc_wht[kk] <= acc_wht[kk] + (wht_sign(sv2v_cast_4_signed(kk), scnt) ? -$signed({16'b0000000000000000, sample}) : $signed({16'b0000000000000000, sample}));
-				sq_pp_hi <= sv2v_cast_24(sample * sample[15:8]);
-				sq_pp_lo <= sv2v_cast_24(sample * sample[7:0]);
+				sq_pp_hh <= sv2v_cast_16(sample[15:8] * sample[15:8]);
+				sq_pp_hl <= sv2v_cast_16(sample[15:8] * sample[7:0]);
+				sq_pp_ll <= sv2v_cast_16(sample[7:0] * sample[7:0]);
 				sqm_v <= 1'b1;
 				scnt <= scnt + sv2v_cast_14961_signed(1);
 				if (is_last)
 					last_seen <= 1'b1;
 			end
 			if (sqm_v)
-				sq_q <= sv2v_cast_32({sq_pp_hi, 8'b00000000}) + sv2v_cast_32({8'b00000000, sq_pp_lo});
+				sq_q <= (sv2v_cast_32({sq_pp_hh, 16'b0000000000000000}) + sv2v_cast_32({sq_pp_hl, 9'b000000000})) + sv2v_cast_32(sq_pp_ll);
 			sq_v <= sqm_v;
 			if (sq_v)
 				acc_sumsq <= acc_sumsq + {16'b0000000000000000, sq_q};
@@ -504,12 +505,13 @@ module feature_extractor_hw_pipe2 (
 			end
 			c2_v <= c1_v;
 			if (c2_v) begin
-				msq_pp_hi <= sv2v_cast_24(m_mean * m_mean[15:8]);
-				msq_pp_lo <= sv2v_cast_24(m_mean * m_mean[7:0]);
+				msq_pp_hh <= sv2v_cast_16(m_mean[15:8] * m_mean[15:8]);
+				msq_pp_hl <= sv2v_cast_16(m_mean[15:8] * m_mean[7:0]);
+				msq_pp_ll <= sv2v_cast_16(m_mean[7:0] * m_mean[7:0]);
 			end
 			c2b_v <= c2_v;
 			if (c2b_v)
-				m_meansq <= sv2v_cast_32({msq_pp_hi, 8'b00000000}) + sv2v_cast_32({8'b00000000, msq_pp_lo});
+				m_meansq <= (sv2v_cast_32({msq_pp_hh, 16'b0000000000000000}) + sv2v_cast_32({msq_pp_hl, 9'b000000000})) + sv2v_cast_32(msq_pp_ll);
 			c3_v <= c2b_v;
 			if (c3_v)
 				var32_r <= (m_ex2 > m_meansq ? m_ex2 - m_meansq : 32'd0);
