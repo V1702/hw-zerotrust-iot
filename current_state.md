@@ -74,12 +74,17 @@ Current progress:
   documented path to this; full why/gotchas in vlsi/ENG_NOTES.md.
 
 Next step:
-- Phase V11 — await user prompt (user supplies the V11 spec at session start).
-- Deferred A: TRUE 100 MHz — RESOLVED 2026-06-30 (broad datapath multicycle, all
-  corners MET; committed + tagged vV10-hf2-100). No open work. See progress above
-  + vlsi/ENG_NOTES.md for the full recipe/gotchas.
-- Deferred B: V8.4 factor-3 (1.78x reduction -> >=2x). ONLY factor 3; do NOT
-  regress factors 1 & 2. WIP is in stash@{0}.
+- Deferred B (Part 2): V8.4 factor-3 (1.78x -> >=2x). Needs FPGA board. WIP stash@{0}.
+  Factors 1 & 2 must NOT regress.
+- All other parts DONE (see LEDGER below for tags).
+
+Part 3 (Tiny Tapeout) — DONE 2026-06-30, tag vV10-TT:
+  asic/tinytapeout/ — self-contained TT wrapper (tt_um_ztiot_sca_monitor.v):
+  7-bit samples, 16-sample window, 4 WHT bins, 16-feature vector; lint clean
+  (Verilator), sim 11/11 PASS (iverilog). Submission steps: asic/tinytapeout/
+  SUBMISSION_STEPS.md. Action item: fork TT template on GitHub, rename module
+  to tt_um_<github_username>_sca_monitor, push -> GitHub Actions hardens it.
+  Submit at app.tinytapeout.com when shuttle is open.
 
 ## Reference
 - Engineering / toolchain / architecture notes: vlsi/ENG_NOTES.md
@@ -115,6 +120,7 @@ Next step:
 - [Phase V10]: verified=YES, result_json=vlsi/reports/verify_vphase10_result.json, git_tag=vV10 (SKY130 GDSII for sca_monitor via OpenLane v1.1.1: DRC=0, LVS clean, timing met all corners @37 MHz, die 0.277 mm^2)
 - [Phase V10-HF]: branch=phase-v10-hf-pipeline, tag=vV10-hf (pipelined sca_monitor_hf: clean SKY130 GDSII @50 MHz -- DRC=0, LVS clean, setup +1.66 ns SS; 100 MHz attempted, Fmax ~55-59 MHz, documented roadmap below)
 - [Phase V10-HF2-100]: branch=phase-v10-hf-pipeline, tag=vV10-hf2-100 (sca_monitor_hf2 SIGNS OFF @100 MHz via broad datapath multicycle, SDC-only on frozen+equiv-proven RTL: all corners MET -- SS setup +0.74 ns, hold +0.106 FF; DRC=0, XOR=0, route DRC=0, LVS match-unique; die 0.293 mm^2; signoff asic/reports/openlane_signoff_hf2_100mhz_mcp.json)
+- [Phase V10-TT]: branch=phase-v10-hf-pipeline, tag=vV10-TT (Tiny Tapeout submission package: tt_um_ztiot_sca_monitor.v self-contained Verilog, 7-bit/16-sample/4-WHT-bin demo; lint clean + sim 11/11 PASS; asic/tinytapeout/SUBMISSION_STEPS.md)
 
 
 # =====================================================================
