@@ -1,0 +1,88 @@
+# Tiny Tapeout project info — ZTIoT SCA Monitor
+# See https://tinytapeout.com for submission instructions.
+
+project:
+  title:       "ZTIoT SCA Monitor — Power-Proxy Side-Channel Feature Extractor"
+  author:      "Rajanikanth Setti"
+  discord:     ""          # optional: Discord handle
+  description: >
+    On-chip power-proxy sensing and Walsh-Hadamard Transform (WHT) feature
+    extraction for AI-based side-channel attack detection, as part of a
+    Hardware Zero-Trust IoT security system. Samples a 7-bit power-proxy
+    measurement, accumulates 16 samples per feature window, and outputs a
+    16-element feature vector (mean, range, min, max, 4 WHT spectral
+    magnitudes). A CNN-LSTM classifier in the full system reads this vector
+    to detect AES-256 side-channel attacks and trigger zero-trust
+    countermeasures (key revocation, network isolation, HSM key-wipe).
+    Full silicon-grade version signed off at 100 MHz on SKY130A 130 nm
+    (DRC=0, LVS clean, all-corner timing met — tag vV10-hf2-100).
+  language:    "Verilog"
+  clock_hz:    50_000_000
+
+# How many tiles does your design use?
+# (one tile = 160 x 100 um on SKY130A in standard TT slot)
+tiles: "1x1"
+
+# Pin usage documentation
+pins:
+  ui:
+    - name: "sample[0]"
+      description: "Power-proxy sample bit 0 (LSB)"
+    - name: "sample[1]"
+      description: "Power-proxy sample bit 1"
+    - name: "sample[2]"
+      description: "Power-proxy sample bit 2"
+    - name: "sample[3]"
+      description: "Power-proxy sample bit 3"
+    - name: "sample[4]"
+      description: "Power-proxy sample bit 4"
+    - name: "sample[5]"
+      description: "Power-proxy sample bit 5"
+    - name: "sample[6]"
+      description: "Power-proxy sample bit 6 (MSB of 7-bit sample)"
+    - name: "sample_valid"
+      description: "Strobe: pulse HIGH for one clock to submit the sample"
+
+  uo:
+    - name: "feat_out[0]"
+      description: "Selected feature byte bit 0 (LSB)"
+    - name: "feat_out[1]"
+      description: "Selected feature byte bit 1"
+    - name: "feat_out[2]"
+      description: "Selected feature byte bit 2"
+    - name: "feat_out[3]"
+      description: "Selected feature byte bit 3"
+    - name: "feat_out[4]"
+      description: "Selected feature byte bit 4"
+    - name: "feat_out[5]"
+      description: "Selected feature byte bit 5"
+    - name: "feat_out[6]"
+      description: "Selected feature byte bit 6"
+    - name: "feat_out[7]"
+      description: "Selected feature byte bit 7 (MSB)"
+
+  uio:
+    - name: "feature_valid"
+      description: "[OUTPUT] Pulses HIGH for one clock when a new 16-feature vector is ready"
+    - name: "irq"
+      description: "[OUTPUT] Latched version of feature_valid; cleared by irq_clr"
+    - name: "spare_out2"
+      description: "[OUTPUT] Driven LOW (unused)"
+    - name: "spare_out3"
+      description: "[OUTPUT] Driven LOW (unused)"
+    - name: "feat_sel[0]"
+      description: "[INPUT] Feature select bit 0 — picks which of 16 features appears on uo_out"
+    - name: "feat_sel[1]"
+      description: "[INPUT] Feature select bit 1"
+    - name: "feat_sel[2]"
+      description: "[INPUT] Feature select bit 2"
+    - name: "irq_clr / feat_sel[3]"
+      description: "[INPUT] feat_sel[3] for feature mux; pulse HIGH to also clear IRQ latch"
+
+# Documentation pointers
+documentation:
+  datasheet:   "docs/info.md"
+  github:      ""           # fill in after forking the TT template
+
+# Shuttle target (update when submitting)
+shuttle: "tt10"            # or tt11/chipIgnite — check tinytapeout.com for open shuttles
