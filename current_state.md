@@ -73,9 +73,21 @@ Current progress:
   The earlier 8x8 plateau (~68.8) + square-only MCP (~64.5) datapoints are the
   documented path to this; full why/gotchas in vlsi/ENG_NOTES.md.
 
+FINAL-CHECK / DEPLOYMENT FREEZE (2026-06-30, tag deploy-final-2026-06-30 on main):
+- Pre-deployment round-up done on everything EXCEPT V8.4 factor-3. Unit suite 248/248
+  PASS (full 284 collect clean; integration/HIL need Docker = env, not regression).
+- Fixed broken patent-spec evidence path openlane_signoff_hf.json -> _hf_50mhz.json (3x);
+  added VLSI/silicon track (Claims 6-8 + V0-V10 table) to README, honesty-labelled.
+- .gitignore now ignores regenerable OpenLane run intermediates (reports/ results/ logs/);
+  curated GDS/netlist/STA-DRC-LVS-XOR summaries stay tracked -> working tree CLEAN.
+- main fast-forwarded to final state (== phase-v10-hf-pipeline). "Finalize locally only"
+  chosen: NO remote/push (patent: avoid public disclosure pre-filing).
+
 Next step:
 - Deferred B (Part 2): V8.4 factor-3 (1.78x -> >=2x). Needs FPGA board. WIP stash@{0}.
   Factors 1 & 2 must NOT regress.
+- Optional outward steps deferred (user must initiate): push to PRIVATE remote, or Tiny
+  Tapeout fork/submit (asic/tinytapeout/SUBMISSION_STEPS.md) when shuttle opens.
 - All other parts DONE (see LEDGER below for tags).
 
 Part 3 (Tiny Tapeout) — DONE 2026-06-30, tag vV10-TT:
