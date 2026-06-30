@@ -84,4 +84,5 @@ asic/openlane/*/runs/*/tmp/
 
 # cocotb HF sim outputs
 vlsi/tb/sca_monitor/results_hf.xml
+vlsi/tb/sca_monitor/results_hf2.xml
 vlsi/tb/sca_monitor/sim_build_hf/

@@ -209,3 +209,40 @@ AES start on a valid TRNG mask (a zero mask collapses masking to identity);
 wired into security_soc_top driving u_aes.start. sim-top re-run PASS (no V5
 regression). Reachability covers (IDLE/ALARM/KEY_DERIVE) are supplementary
 (z3 cover slow -> TIMEOUT; P3 no-deadlock already proven via transition asserts).
+
+## V10-HF2 — TRUE 100 MHz SCA monitor via BROAD DATAPATH MULTICYCLE (2026-06-30)
+RESULT: sca_monitor_hf2 SIGNS OFF at 100 MHz (10 ns) on SKY130 130nm. All corners
+MET: SS setup +0.74 ns (real flop->flop _15718_->_15748_), TT +5.16, FF +5.99;
+hold positive every corner (FF +0.106, worst-any +0.0073). DRC=0, KLayout XOR=0,
+route DRC=0 (TritonRoute 286->23->0), LVS match-unique. Die 0.293 mm^2, 8628 synth
+cells. Run dir runs/hf2_100mhz_mcp; signoff asic/reports/openlane_signoff_hf2_100mhz_mcp.json.
+APPROACH (SDC-ONLY; RTL frozen, equivalence already proven bit-identical):
+  (A) per-sample 16x16 SQUARE = 2-clock multicycle (sample_h hold -> comb sq_comb
+      -> sq_q capture on +2 enable sq_en). (B) the WHOLE low-rate datapath (896
+      flops: acc_*, m_*, msq_pp, var32_r, s_*, timing t_*/timing_variance) given a
+      uniform 2-clk setup budget via set_multicycle_path -to (1-hold pair). Safe
+      because every one of those registers captures only every 8 (per-sample) or
+      256 (per-window) clk, so a 20 ns STA assertion is TRUE silicon behaviour.
+WHY IT TOOK THE BROAD MCP (and the square-only MCP did NOT): the earlier 8x8
+multiply-split's claim "the square is the SOLE SS violator" was an ARTIFACT -- the
+slow square MASKED a family of ~11-16 ns single-cycle arithmetic cones (acc_wht,
+m_whtabs, timing_variance, acc_sum, msq_pp, acc_sumsq, var32_r, acc_min, m_meansq).
+Multicycling only the square (prior session) exposed them -> still missed (-5.72 SS).
+The uniform broad budget closes the worst real arc (~15.72 ns < 20 ns) everywhere.
+Progression: 16x16 ~64 -> 8x8 ~68.8 -> square-only MCP ~64.5 (wall exposed) ->
+broad datapath MCP = 100 MHz MET.
+KEY GOTCHAS (verified this session):
+  * SELECTORS: post-synth ABC renames flop CELLS to numeric (_NNNN_); only NETS
+    keep readable names. Target registers by the net their Q pin drives:
+    get_cells -of [get_pins -of [get_nets {*NAME*}] -filter {direction==output}].
+    Implemented as proc ztiot_ff_by_net in hf2.sdc; KEEP the per-group
+    `puts [llength]` match-count guard (it is the only signal a selector hit 0).
+  * feat_reg matches 0 flops -- EXPECTED, not a bug: it folds into the
+    combinational `features` output packing and is NOT a timing violator.
+  * metrics.csv `wns` = -13.13 is a SYNTHESIS-stage rst_n RECOVERY-check artifact
+    (pre-CTS wireload), resolved by CTS/placement; trust spef_wns (=0.0) and the
+    multi_corner signoff STA, NOT the synth-stage wns.
+  * E3 fast-verify selectors on the SYNTHESIS netlist with standalone `sta`
+    (liberty-only link) in ~30s BEFORE committing to the ~8 min P&R.
+  * Both PNR_SDC_FILE and SIGNOFF_SDC_FILE -> src/hf2.sdc; guards confirmed firing
+    in synthesis AND all 3 signoff multi-corner STA corners.
