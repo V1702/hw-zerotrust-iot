@@ -79,8 +79,14 @@ verify_phase10_out.txt
 
 # Phase V10 ASIC: SKY130 PDK (2.4GB, fetched via volare) — never commit
 asic/pdk/
-# OpenLane run intermediates kept only as curated subset under runs/<tag>
+# OpenLane run intermediates kept only as curated subset under runs/<tag>.
+# Curated artifacts (final GDS, gate netlist, STA summaries, DRC/LVS/XOR reports,
+# metrics.csv) are already tracked and force-added; everything else under
+# reports/ results/ logs/ tmp/ is regenerable and intentionally ignored.
 asic/openlane/*/runs/*/tmp/
+asic/openlane/*/runs/*/logs/
+asic/openlane/*/runs/*/reports/
+asic/openlane/*/runs/*/results/
 
 # cocotb HF sim outputs
 vlsi/tb/sca_monitor/results_hf.xml

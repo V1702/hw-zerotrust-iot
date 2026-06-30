@@ -2,9 +2,9 @@
 
 A full-stack hardware-security platform that combines **zero-trust architecture** for IoT devices (ESP32 + ATECC608A class) with a **CNN-LSTM AI detector** that identifies side-channel attacks (power/timing/EM/fault) in real time and drives automated countermeasures.
 
-> **Status:** Phases 0–12 complete and self-verified. Full test suite: **248 passing**. Model test accuracy **0.9981** (macro-F1 0.9981).
+> **Status:** Software phases 0–12 complete and self-verified (full unit suite **248 passing**, model test accuracy **0.9981**). VLSI/silicon track V0–V10 complete: the SCA Monitor IP is signed off through a full ASIC flow (OpenLane v1.1.1 + SkyWater SKY130A 130 nm) at **37 / 50 / 100 MHz**, formally proven (5/5 invariants), and validated by **real-silicon TVLA on a physical Xilinx Artix-7 FPGA**. See §7 and `docs/patent_technical_spec.md`.
 >
-> **Honesty note:** this is a host-based simulation. The cryptography (AES-256-GCM, RSA, EC-P256, RS256 JWT, TLS 1.3 mTLS, X.509 CA), the trained AI model, the FastAPI gateway, and the Dockerised PostgreSQL/InfluxDB/Mosquitto/Redis services are **real**. Side-channel traces are **physics-based synthetic** signals; the device firmware is **host-compiled** (no physical ESP32/ATECC608A or hardware side-channel rig). See `docs/security_audit_report.md` §7 for residual risks.
+> **Honesty note:** the software layer is a host-based simulation. The cryptography (AES-256-GCM, RSA, EC-P256, RS256 JWT, TLS 1.3 mTLS, X.509 CA), the trained AI model, the FastAPI gateway, and the Dockerised PostgreSQL/InfluxDB/Mosquitto/Redis services are **real**. Software-layer side-channel traces are **physics-based synthetic** signals; the device firmware is **host-compiled** (no physical ESP32/ATECC608A or hardware side-channel rig). The **VLSI layer is not synthetic** — it is real RTL signed off through a physical ASIC flow, with TVLA leakage measured on a real Artix-7 FPGA. Synthetic vs. measured vs. formally-proven evidence is labelled throughout. See `docs/security_audit_report.md` §7 for residual risks.
 
 ---
 
@@ -168,8 +168,13 @@ This implementation provides reduction-to-practice evidence for the claims detai
 | Sub-100 ms automated countermeasure incl. HSM key-wipe | `ResponseEngine.handle_attack` + `KeyManager.wipe_device_keys`; measured ~0.3–4 ms |
 | 80-dim hybrid feature front-end (FFT+DWT+stats) for CNN-LSTM | `core/sidechannel/feature_extractor.py`, `models/training_data/generate_dataset.py` |
 | Real-time edge inference (TFLite) within latency budget | `core/ai_defense/inference_engine.py`; benchmark `e2e_detection_s ≈ 0.005` |
+| **Silicon-ready SCA Monitor IP (Claim 6)** — 3-point frequency-verified ASIC tape-out ladder | SKY130A GDSII at 37/50/100 MHz; `asic/reports/openlane_signoff*.json`; tags `vV10`, `vV10-hf`, `vV10-hf2-100` |
+| **Formal security proofs (Claim 7)** — 5 unbounded invariants on the Security SoC | SymbiYosys + ABC-PDR; `vlsi/reports/verify_vphase9_result.json`; tag `vV9` |
+| **Real-silicon TVLA (Claim 8)** — on-chip leakage detection + masking suppression | Artix-7 measurement: unprotected \|t\|=5.83 LEAKS, PT-masked \|t\|=3.27 suppressed; tag `vV8.4` |
 
-**Performance evidence (measured, `benchmark_results.json`):** startup 3.8 s · enrollment 0.005 s · auth 37 ms · end-to-end detection 0.005 s · 120 concurrent devices · 18,312 MQTT msg/s (over live mTLS broker). HIL: 3 simulated devices, real TLS 1.3 mutual auth (avg 57.8 ms), SPA detected at conf 1.0 in 4.4 ms.
+**Software performance evidence (measured, `benchmark_results.json`):** startup 3.8 s · enrollment 0.005 s · auth 37 ms · end-to-end detection 0.005 s · 120 concurrent devices · 18,312 MQTT msg/s (over live mTLS broker). HIL: 3 simulated devices, real TLS 1.3 mutual auth (avg 57.8 ms), SPA detected at conf 1.0 in 4.4 ms.
+
+**Silicon evidence (real, not synthetic):** SCA Monitor IP signed off on SKY130A 130 nm — every tape-out point (37/50/100 MHz) passes Magic DRC=0, KLayout XOR=0, route DRC=0, LVS match-unique, hold positive all corners; 100 MHz closed via broad datapath multicycle-path SDC (die 0.293 mm²). Real-silicon TVLA measured on a physical Artix-7 (ILA-over-JTAG). Full recipe/gotchas in `vlsi/ENG_NOTES.md`.
 
 ---
 
@@ -196,6 +201,23 @@ Each phase ships a `verify_phaseN.py` self-check; the final aggregate is `verify
 ```bash
 python verify_phase12_FINAL.py   # aggregate: re-runs all verifiers + security suite
 ```
+
+### VLSI / silicon track (V0–V10)
+
+RTL → FPGA → real-silicon SCA → formal proofs → ASIC GDSII. Each phase has a `vlsi/reports/verify_vphaseN_result.json` self-check.
+
+| Phase | Title | Status |
+|---|---|---|
+| V0–V3 | Toolchain, RTL flow, PUF+TRNG, masked AES-256 + SHA-256 cores | ✅ vV0–vV3 |
+| V4 | **SCA Monitor (patent core)** — power-proxy sensor + timing counters + WHT feature extractor + AXI4-Lite | ✅ vV4 |
+| V5–V7 | Secure-control FSM / Security SoC, FPGA P&R + timing closure | ✅ vV5–vV7 |
+| V8 | Power + SCA TVLA from Verilator RTL sim | ✅ vV8 |
+| V8.4 | **Real-silicon SCA** (Artix-7): unprotected \|t\|=5.83 LEAKS, PT-masked \|t\|=3.27 suppressed | ✅ vV8.4¹ |
+| V9 | **Formal verification** — 5/5 SoC invariants proven unbounded (SymbiYosys + ABC-PDR) | ✅ vV9 |
+| V10 | **ASIC RTL-to-GDSII** (OpenLane/SKY130A) — signed off 37 / 50 / 100 MHz | ✅ vV10 · vV10-hf · vV10-hf2-100 |
+| V10-TT | Tiny Tapeout submission package (lint clean, sim 11/11) | ✅ vV10-TT |
+
+¹ V8.4 factor-3 (masking-reduction ≥2×, currently 1.78×) remains open — requires the FPGA board; factors 1 & 2 pass and must not regress.
 
 ---
 

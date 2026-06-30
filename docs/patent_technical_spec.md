@@ -52,7 +52,7 @@ A hardware IP block implementing a power-proxy ring-oscillator sensor, timing co
 | `sca_monitor_hf2` (deep-pipelined + MCP) | vV10-hf2-100 | **100 MHz** | **+0.74 ns** | 0.293 mm² | Broad datapath multicycle SDC |
 
 Every tape-out point satisfies: Magic DRC=0, KLayout XOR=0, TritonRoute route DRC=0, LVS match-unique, hold positive all corners. The 100 MHz result uses a **broad datapath multicycle-path (MCP) SDC strategy** (not RTL changes) that exploits the ≥8:1 throughput margin of the monitoring datapath — a timing closure technique applicable to any low-rate sensor pipeline that is novel in this context.
-- **Evidence:** `asic/reports/openlane_signoff.json` (37 MHz), `asic/reports/openlane_signoff_hf.json` (50 MHz), `asic/reports/openlane_signoff_hf2_100mhz_mcp.json` (100 MHz); GDS files under `asic/openlane/*/runs/*/results/final/gds/`; tags `vV10`, `vV10-hf`, `vV10-hf2-100` on branch `phase-v10-hf-pipeline`.
+- **Evidence:** `asic/reports/openlane_signoff.json` (37 MHz), `asic/reports/openlane_signoff_hf_50mhz.json` (50 MHz), `asic/reports/openlane_signoff_hf2_100mhz_mcp.json` (100 MHz); GDS files under `asic/openlane/*/runs/*/results/final/gds/`; tags `vV10`, `vV10-hf`, `vV10-hf2-100` on branch `phase-v10-hf-pipeline`.
 
 ### Claim 7 — Formal unbounded proof of 5 security invariants on the Security SoC
 Five security properties of the `security_soc_top` RTL are **formally proven correct for all possible inputs and all reachable states** (unbounded, no depth limit):
@@ -144,7 +144,7 @@ Measured on the reduction-to-practice; see `benchmark_results.json`, `hw_sim/hil
 | Feature equivalence (base = hf = hf2) | 0 word-diffs / 12 windows × 16 features | `test_sca_equiv.py` |
 | WHT separability (V4 RTL, 2000 traces) | 323 (bin 4, lit. vs. unlit. AES) | `sim_sca_monitor.json` |
 | Timing closure — 37 MHz SKY130A SS | +0.73 ns setup, +1.31 ns hold FF | `openlane_signoff.json` |
-| Timing closure — 50 MHz SKY130A SS | +1.66 ns setup | `openlane_signoff_hf.json` |
+| Timing closure — 50 MHz SKY130A SS | +1.66 ns setup | `openlane_signoff_hf_50mhz.json` |
 | Timing closure — 100 MHz SKY130A SS | **+0.74 ns setup**, +0.106 ns hold FF | `openlane_signoff_hf2_100mhz_mcp.json` |
 | Physical — Magic DRC / KLayout XOR | 0 / 0 (all three tape-outs) | signoff reports |
 | Physical — LVS | Circuits match uniquely (0 errors) | signoff reports |
@@ -245,7 +245,7 @@ Measured on the reduction-to-practice; see `benchmark_results.json`, `hw_sim/hil
 | Real-silicon TVLA (Nexys A7-50T) | Complete, factors 1&2 PASS | `verify_vphase8_4_result.json`, tag vV8.4 |
 | Formal security proofs (SoC) | Complete, 5/5 unbounded | `formal_results.json`, tag vV9 |
 | ASIC sign-off 37 MHz, SKY130A | Complete, DRC/LVS/timing PASS | `openlane_signoff.json`, tag vV10 |
-| ASIC sign-off 50 MHz, SKY130A | Complete, DRC/LVS/timing PASS | `openlane_signoff_hf.json`, tag vV10-hf |
+| ASIC sign-off 50 MHz, SKY130A | Complete, DRC/LVS/timing PASS | `openlane_signoff_hf_50mhz.json`, tag vV10-hf |
 | ASIC sign-off 100 MHz, SKY130A | **Complete, all corners MET** | `openlane_signoff_hf2_100mhz_mcp.json`, tag vV10-hf2-100 |
 | Physical shuttle submission | Planned (Tiny Tapeout / efabless) | — |
 | Real-silicon SCA — factor 3 (≥2× reduction) | Open (1.78× currently) | Requires larger FPGA for full S-box masking |
