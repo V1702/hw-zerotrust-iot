@@ -85,12 +85,26 @@ FINAL-CHECK / DEPLOYMENT FREEZE (2026-06-30, tag deploy-final-2026-06-30 on main
 - main fast-forwarded to final state (== phase-v10-hf-pipeline). "Finalize locally only"
   chosen: NO remote/push (patent: avoid public disclosure pre-filing).
 
-Next step:
-- Deferred B (Part 2): V8.4 factor-3 (1.78x -> >=2x). Needs FPGA board. WIP stash@{0}.
-  Factors 1 & 2 must NOT regress.
-- Optional outward steps deferred (user must initiate): push to PRIVATE remote, or Tiny
-  Tapeout fork/submit (asic/tinytapeout/SUBMISSION_STEPS.md) when shuttle opens.
-- All other parts DONE (see LEDGER below for tags).
+PATH FORWARD (ordered, agreed 2026-06-30 — deployment frozen, work paused here):
+  STEP 1 (next session) — AGGRESSIVE REAL-WORLD ATTACK TESTING of the CNN-LSTM detector.
+    Goal: stress the model beyond the existing 20 red-team penetration tests
+    (tests/security/test_penetration.py). Scope to define at kickoff:
+      (a) real / externally-sourced power traces (vs the physics-synthetic dataset) —
+          honesty bar: label real-vs-synth; do NOT imply silicon-validated accuracy;
+      (b) adversarial / evasion inputs against the detector (perturbed traces, gradient
+          or transfer attacks, label-flip / poisoning, out-of-distribution attack types);
+      (c) robustness metrics: per-class detection under attack, false-negative rate,
+          confidence calibration, burst-detection holding. Reproducible (seeds, pinned deps).
+    Likely uses the live Docker gateway/inference path (bring stack back up: docker compose
+    up -d; wait postgres healthy; python gateway/db/migrate.py). NEW work goes on a fresh
+    branch; must NOT regress verify_phase12_FINAL (11/11) or any tag.
+  STEP 2 (after Step 1) — V8.4 factor-3 (1.78x -> >=2x masking reduction). Needs FPGA board.
+    WIP parked in git stash@{0}. Factors 1 & 2 (|t|=5.83 LEAKS / |t|=3.27 suppressed) pass
+    on thresholds and must NOT regress. Sensor recipe + ILA/UART gotchas -> vlsi/ENG_NOTES.md.
+  OPTIONAL outward steps (user must initiate, NOT auto): push to PRIVATE remote (no remote
+    configured; avoid PUBLIC push pre-patent-filing), or Tiny Tapeout fork/submit
+    (asic/tinytapeout/SUBMISSION_STEPS.md) when a shuttle opens.
+- All other parts DONE + frozen (see LEDGER below for tags; freeze tag deploy-final-2026-06-30).
 
 Part 3 (Tiny Tapeout) — DONE 2026-06-30, tag vV10-TT:
   asic/tinytapeout/ — self-contained TT wrapper (tt_um_ztiot_sca_monitor.v):
