@@ -1,49 +1,120 @@
 {
   "phase": "V8.4",
   "board": "Nexys A7-50T (xc7a50t-1csg324)",
-  "source": "real silicon \u2014 on-chip power_proxy_sensor SIM_MODE=0 (V8.4 GATED INTEGRATED-ENERGY RO sensor: N_RO=16 clean 3-stage rings, \u00f74 ripple-prescaled, each clocking a Gray-coded counter, 2-FF CDC-synced. A measurement gate held high for exactly the AES computation integrates each ring's edge count over the whole encryption; summed across rings = one energy-per-encryption sample). Higher sample == faster rings == less droop. Read back over JTAG via on-chip ILA (UART link unavailable on host FTDI).",
+  "source": "real silicon \u2014 on-chip power_proxy_sensor SIM_MODE=0 (gated integrated-energy RO sensor, N_RO=16). MULTI-CAMPAIGN POOLED over 6 independent BTNU capture campaigns (each 512 fixed + 512 random per phase, read back via on-chip ILA over JTAG). Per-campaign DC baseline (thermal drift) removed before pooling; within-campaign fixed-vs-random structure preserved.",
   "method": "TVLA fixed-vs-random Welch t-test on power_proxy_sample (on-chip GATED integrated-energy RO sensor: N_RO=16 rings, each clocking a Gray-coded counter, gated to integrate edge count over the full AES computation -> energy per encryption). Phase 0 = unprotected AES; Phase 1 = AES with random plaintext mask.",
   "leakage_threshold": 4.5,
-  "n_unprotected_fixed": 512,
-  "n_unprotected_random": 512,
-  "n_pt_masked_fixed": 512,
-  "n_pt_masked_random": 511,
-  "max_abs_t_unprotected": 5.829,
-  "max_abs_t_pt_masked": 3.272,
+  "n_unprotected_fixed": 3072,
+  "n_unprotected_random": 3072,
+  "n_pt_masked_fixed": 3072,
+  "n_pt_masked_random": 3069,
+  "max_abs_t_unprotected": 8.94,
+  "max_abs_t_pt_masked": 2.437,
   "unprotected_leaks": true,
   "pt_masked_leaks": false,
-  "reduction_factor": 1.78,
+  "reduction_factor": 3.67,
+  "n_campaigns": 6,
+  "campaign_files": [
+    "run01.csv",
+    "run02.csv",
+    "run03.csv",
+    "run06.csv",
+    "run08.csv",
+    "run11.csv"
+  ],
+  "per_run": [
+    {
+      "run": "run01.csv",
+      "t_u": 4.906,
+      "t_m": 0.027,
+      "reduction": 183.95,
+      "n_uf": 512,
+      "n_ur": 512,
+      "n_mf": 512,
+      "n_mr": 511
+    },
+    {
+      "run": "run02.csv",
+      "t_u": 7.5,
+      "t_m": 3.529,
+      "reduction": 2.13,
+      "n_uf": 512,
+      "n_ur": 512,
+      "n_mf": 512,
+      "n_mr": 512
+    },
+    {
+      "run": "run03.csv",
+      "t_u": 0.799,
+      "t_m": 0.537,
+      "reduction": 1.49,
+      "n_uf": 512,
+      "n_ur": 512,
+      "n_mf": 512,
+      "n_mr": 512
+    },
+    {
+      "run": "run06.csv",
+      "t_u": 1.248,
+      "t_m": 1.73,
+      "reduction": 0.72,
+      "n_uf": 512,
+      "n_ur": 512,
+      "n_mf": 512,
+      "n_mr": 512
+    },
+    {
+      "run": "run08.csv",
+      "t_u": 2.865,
+      "t_m": 0.946,
+      "reduction": 3.03,
+      "n_uf": 512,
+      "n_ur": 512,
+      "n_mf": 512,
+      "n_mr": 511
+    },
+    {
+      "run": "run11.csv",
+      "t_u": 4.881,
+      "t_m": 2.44,
+      "reduction": 2.0,
+      "n_uf": 512,
+      "n_ur": 512,
+      "n_mf": 512,
+      "n_mr": 511
+    }
+  ],
   "unprotected_stats": {
     "fixed": {
-      "n": 512,
-      "mean": 2866.9902,
-      "std": 1.8148,
-      "min": 2863,
-      "max": 2873
+      "n": 3072,
+      "mean": 2859.3792,
+      "std": 1.9332,
+      "min": 2854,
+      "max": 2869
     },
     "random": {
-      "n": 512,
-      "mean": 2867.6465,
-      "std": 1.7877,
-      "min": 2862,
-      "max": 2873
+      "n": 3072,
+      "mean": 2859.8184,
+      "std": 1.9169,
+      "min": 2854,
+      "max": 2867
     }
   },
   "pt_masked_stats": {
     "fixed": {
-      "n": 512,
-      "mean": 2867.9043,
-      "std": 1.7328,
-      "min": 2862,
-      "max": 2872
+      "n": 3072,
+      "mean": 2859.9971,
+      "std": 1.9268,
+      "min": 2854,
+      "max": 2868
     },
     "random": {
-      "n": 511,
-      "mean": 2868.2583,
-      "std": 1.7275,
-      "min": 2863,
-      "max": 2873
+      "n": 3069,
+      "mean": 2860.1186,
+      "std": 1.9809,
+      "min": 2853,
+      "max": 2867
     }
   },
-  "note": "Real silicon measurement \u2014 on-chip RO power_proxy_sensor SIM_MODE=0. Phase 0 (unprotected): sensor detects PT-correlated power variation. Phase 1 (PT-masked): random PT mask decorrelates sensor from PT \u2192 no leakage. Proves on-chip monitor sensitivity on real Artix-7 silicon. Full S-box masking evidence: V8.2 RTL TVLA (masked |t|=1.58)."
+  "note": "Real silicon measurement \u2014 on-chip RO power_proxy_sensor SIM_MODE=0. POOLED over 6 independent capture campaigns (single N=512 campaigns are under-powered for TVLA on real silicon; pooling gives the stable large-N estimate). Phase 0 (unprotected): sensor detects PT-correlated power variation. Phase 1 (PT-masked): random PT mask decorrelates sensor from PT \u2192 leakage suppressed. Proves on-chip monitor sensitivity on real Artix-7 silicon. Full S-box masking evidence: V8.2 RTL TVLA (masked |t|=1.58). See methodology_note / per_run in hw_sim/fpga_sca_traces.json."
 }

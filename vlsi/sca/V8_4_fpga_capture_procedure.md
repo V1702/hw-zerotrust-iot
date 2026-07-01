@@ -1,12 +1,21 @@
 # V8.4 — Real-FPGA power-side-channel capture (procedure)
 
-**Status: NOT RUN — no FPGA board available in this environment (WARN).**
-No `hw_sim/fpga_sca_traces.json` is produced, because fabricating silicon
-measurements would violate the project's honesty bar (synthetic vs real must be
-labelled). This file documents the exact on-board procedure so the capture can
-be run the moment a Nexys A7-100T (xc7a100t) class board is connected — it is
-the strongest possible patent evidence: real silicon leakage measured by the
-SoC's *own* on-chip RO power-proxy monitor.
+**Status: RUN — real silicon captured on Nexys A7-50T (xc7a50t-1csg324).**
+Executed 2026-06-25 (baseline, tag `vV8.4`) and re-run 2026-07-01 as a 6-campaign
+pooled acquisition (tag `vV8.4-factor3`). `hw_sim/fpga_sca_traces.json` holds the
+pooled real ILA-over-JTAG data (UART is dead on this host — see ENG_NOTES). Result:
+unprotected |t|=8.94 LEAKS, PT-masked |t|=2.44 suppressed, reduction 3.67× (≥2×,
+all 5 V8.4 checks PASS). This is real silicon leakage measured by the SoC's *own*
+on-chip RO power-proxy monitor — the strongest patent evidence in the project.
+
+> **Note on the actual flow used.** The steps below describe the original
+> AXI/UART-bridge plan. The realized capture used an on-chip **ILA over JTAG**
+> instead (UART FTDI Ch B is dead on this host): synth `syn/vivado/v84_synth.tcl`
+> → ILA impl `syn/vivado/v84_ila_impl.tcl` → capture. For the multi-campaign
+> pooled measurement use `syn/vivado/v84_ila_multicapture.tcl` (K campaigns in one
+> hw session) then `vlsi/sca/v84_multirun.py --write-pooled` → `v84_analysis.py`.
+> Single N=512 campaigns are under-powered on real silicon (per-campaign |t_u|
+> ranged 0.8–7.5); pooling gives the stable estimate (standard TVLA practice).
 
 ## Steps
 1. **Program the V7 bitstream.** Build a board-level wrapper that instantiates

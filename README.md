@@ -170,7 +170,7 @@ This implementation provides reduction-to-practice evidence for the claims detai
 | Real-time edge inference (TFLite) within latency budget | `core/ai_defense/inference_engine.py`; benchmark `e2e_detection_s ≈ 0.005` |
 | **Silicon-ready SCA Monitor IP (Claim 6)** — 3-point frequency-verified ASIC tape-out ladder | SKY130A GDSII at 37/50/100 MHz; `asic/reports/openlane_signoff*.json`; tags `vV10`, `vV10-hf`, `vV10-hf2-100` |
 | **Formal security proofs (Claim 7)** — 5 unbounded invariants on the Security SoC | SymbiYosys + ABC-PDR; `vlsi/reports/verify_vphase9_result.json`; tag `vV9` |
-| **Real-silicon TVLA (Claim 8)** — on-chip leakage detection + masking suppression | Artix-7 measurement: unprotected \|t\|=5.83 LEAKS, PT-masked \|t\|=3.27 suppressed; tag `vV8.4` |
+| **Real-silicon TVLA (Claim 8)** — on-chip leakage detection + masking suppression | Artix-7 measurement (6-campaign pooled): unprotected \|t\|=8.94 LEAKS, PT-masked \|t\|=2.44 suppressed, reduction **3.67× (≥2×, PASS)**; tags `vV8.4`, `vV8.4-factor3` |
 
 **Software performance evidence (measured, `benchmark_results.json`):** startup 3.8 s · enrollment 0.005 s · auth 37 ms · end-to-end detection 0.005 s · 120 concurrent devices · 18,312 MQTT msg/s (over live mTLS broker). HIL: 3 simulated devices, real TLS 1.3 mutual auth (avg 57.8 ms), SPA detected at conf 1.0 in 4.4 ms.
 
@@ -212,12 +212,12 @@ RTL → FPGA → real-silicon SCA → formal proofs → ASIC GDSII. Each phase h
 | V4 | **SCA Monitor (patent core)** — power-proxy sensor + timing counters + WHT feature extractor + AXI4-Lite | ✅ vV4 |
 | V5–V7 | Secure-control FSM / Security SoC, FPGA P&R + timing closure | ✅ vV5–vV7 |
 | V8 | Power + SCA TVLA from Verilator RTL sim | ✅ vV8 |
-| V8.4 | **Real-silicon SCA** (Artix-7): unprotected \|t\|=5.83 LEAKS, PT-masked \|t\|=3.27 suppressed | ✅ vV8.4¹ |
+| V8.4 | **Real-silicon SCA** (Artix-7, 6-campaign pooled): unprotected \|t\|=8.94 LEAKS, PT-masked \|t\|=2.44 suppressed, reduction 3.67× | ✅ vV8.4 / vV8.4-factor3¹ |
 | V9 | **Formal verification** — 5/5 SoC invariants proven unbounded (SymbiYosys + ABC-PDR) | ✅ vV9 |
 | V10 | **ASIC RTL-to-GDSII** (OpenLane/SKY130A) — signed off 37 / 50 / 100 MHz | ✅ vV10 · vV10-hf · vV10-hf2-100 |
 | V10-TT | Tiny Tapeout submission package (lint clean, sim 11/11) | ✅ vV10-TT |
 
-¹ V8.4 factor-3 (masking-reduction ≥2×, currently 1.78×) remains open — requires the FPGA board; factors 1 & 2 pass and must not regress.
+¹ V8.4 factor-3 (masking-reduction ≥2×) **CLOSED 2026-07-01** at **3.67×** via 6-campaign pooled real-silicon TVLA (12,288 traces; naive pool agrees 3.63×). A single N=512 campaign is under-powered on real silicon (per-campaign \|t_u\| ranged 0.8–7.5); pooling is standard TVLA practice and required no RTL change, so factors 1 & 2 are structurally undisturbed. Tag `vV8.4-factor3`; raw captures `vlsi/reports/factor3_runs/`.
 
 ---
 

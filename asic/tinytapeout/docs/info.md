@@ -70,9 +70,10 @@ Power waveform samples ──► WHT Feature Extractor ──► 16-element feat
 
 AES-256 encryption creates a **characteristic power pattern** across a computation window. The WHT decomposes this pattern into frequency components (sequency bins). Unprotected AES shows strong activity in certain bins; masked or idle operation has a different spectral signature. The 4 WHT features capture this difference in just 4 bytes — enough for a lightweight classifier.
 
-**Real-silicon evidence:** On a Nexys A7-50T FPGA running at 25 MHz with N=512 traces:
-- Unprotected AES-256: max|t| = **5.83** (LEAKS, threshold 4.5)
-- PT-masked AES-256: max|t| = **3.27** (suppressed)
+**Real-silicon evidence:** On a Nexys A7-50T FPGA at 25 MHz, pooled over 6 independent capture campaigns (12,288 traces):
+- Unprotected AES-256: max|t| = **8.94** (LEAKS, threshold 4.5)
+- PT-masked AES-256: max|t| = **2.44** (suppressed)
+- Reduction ratio: **3.67×** (≥2×, masking measurably effective)
 
 ---
 
