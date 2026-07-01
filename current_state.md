@@ -19,18 +19,28 @@ on main; prior deploy-final-2026-06-30 retained). ONLY Step 1 (ML attack-testing
 - Local-only: NO git remote/push (patent — avoid public disclosure pre-filing).
 
 PATH FORWARD — ONLY REMAINING WORK:
-  STEP 1 — AGGRESSIVE REAL-WORLD ATTACK TESTING of the CNN-LSTM detector.
-    Goal: stress the model beyond the existing 20 red-team penetration tests
-    (tests/security/test_penetration.py). Scope to define at kickoff:
-      (a) real / externally-sourced power traces (vs the physics-synthetic dataset) —
-          honesty bar: label real-vs-synth; do NOT imply silicon-validated accuracy;
-      (b) adversarial / evasion inputs (perturbed traces, gradient or transfer attacks,
-          label-flip / poisoning, out-of-distribution attack types);
-      (c) robustness metrics: per-class detection under attack, false-negative rate,
-          confidence calibration, burst-detection holding. Reproducible (seeds, pinned deps).
-    Likely uses the live Docker gateway/inference path (docker compose up -d; wait postgres
-    healthy; python gateway/db/migrate.py). NEW work on a FRESH branch; must NOT regress
-    verify_phase12_FINAL (11/11) or any tag.
+  STEP 1 — ML DETECTOR ROBUSTNESS HARDENING to industrial grade. NEXT SESSION, FRESH branch.
+    PLAN AGREED (not started): EVALUATE FIRST, THEN harden — don't disturb what works.
+    Target model: zerotrust_ai_v1 (models/trained/) — CNN-LSTM, input [100,80] = 64 FFT +
+      8 DWT + 8 stats, 8 classes NO_ATTACK/SPA/DPA/TIMING/EM/FAULT/CACHE/COMBINED; TF2.21
+      Keras (.h5/.keras/.tflite); 0.998 synth held-out acc (optimistic — same generator).
+    GOAL: robust >98% INCLUDING under attack / distribution shift; keep v1 + 11/11 intact.
+    Phase A — EVALUATE (measure gaps, no retrain):
+      * Adversarial robustness via IBM ART (adversarial-robustness-toolbox; wrap v1 as
+        KerasClassifier). Evasion FGSM/PGD/C&W/DeepFool + black-box HopSkipJump @ several eps;
+        poisoning (backdoor / clean-label). Beyond the 20 red-team tests in
+        tests/security/test_penetration.py.
+      * Real-SCA domain-shift / OOD: ASCAD / ChipWhisperer real traces pushed through
+        core/sidechannel feature_extractor. HONESTY: cross-domain, DPA/NO_ATTACK subset only,
+        NOT 8-class silicon-validated. (opt libs: lascar / SCALib.)
+      * Metrics: evasion success rate, per-class detection under attack, FN rate, confidence
+        calibration, burst-detection holding.
+    Phase B — HARDEN (retrain): adversarial training (PGD examples + heavier augmentation)
+      -> zerotrust_ai_v2 ALONGSIDE v1 (v1 tagged evidence untouched). v2 must beat Phase-A
+      metrics AND still PASS verify_phase12_FINAL (11/11) + not regress test_penetration.py
+      before it replaces v1 anywhere.
+    Reproducible: seeds + pinned deps. May use live Docker gateway/inference
+    (docker compose up -d; wait postgres healthy; python gateway/db/migrate.py).
   STEP 2 — V8.4 factor-3 — DONE 2026-07-01 (see LEDGER + vV8.4-factor3 + ENG_NOTES).
   OPTIONAL outward steps (user-initiated, NOT auto): push to PRIVATE remote (none configured;
     avoid PUBLIC push pre-patent-filing); Tiny Tapeout fork/submit — fork the TT template,
