@@ -174,11 +174,28 @@ Vivado F:/2025.2/Vivado/bin/vivado.bat (native Win).
   worked. To make reliable: cut EMI (fewer rings / more inverter stages).
 - masked aes256_core w/ SECURE_SBOX=1 = 173k LUTs (won't fit xc7a50t) -> v84 uses
   unmasked core + input masking to demo sensor discrimination, not full S-box.
-- RESUME (factor-3 open): when returning to V8.4, ONLY the 1.78x reduction factor
-  needs work; factors 1&2 (leak detect / mask suppress) already PASS on
-  thresholds and must NOT be disturbed. WIP sensor rework that regressed
-  factor 1 (13.27x-but-FAIL: unprotected |t|=0.652, no longer leaks) is parked in
-  `git stash` (stash@{0}).
+- FACTOR-3 SOLVED (2026-07-01, branch phase-v8.4-factor3): reduction 1.78x -> 3.67x
+  (>=2x -> masking_effective PASS), with ZERO RTL change (factors 1&2 provably
+  undisturbed). ROOT CAUSE was measurement UNDER-SAMPLING, not the countermeasure:
+  a single N=512 campaign gives ONE Welch t per phase, which fluctuates wildly on
+  real silicon (thermal drift + sampling). Captured 6 clean campaigns this session
+  (each BTNU press = 512 fixed + 512 random/phase, ILA/JTAG): per-run |t_u| ranged
+  0.799..7.500 and factor-1 (|t_u|>4.5) held in only 3/6 SINGLE campaigns -> the
+  committed 1.78x was one unlucky draw. POOLING all 6 (per-capture DC-drift removed;
+  naive pool agrees 3.63x) gives the stable large-N TVLA: |t_u|=8.94 (>>4.5),
+  |t_m|=2.44 (<4.5), reduction=3.67x. The N-independent effect-size ratio
+  delta_u/delta_m=3.65 is the physical masking measure. Fix is METHODOLOGICAL and
+  is standard TVLA practice (use enough traces). Tools: vlsi/sca/v84_multirun.py
+  (pool + per-run table + both pooling modes), syn/vivado/v84_ila_multicapture.tcl
+  (K captures in one hw session, per-run corruption-catch + hw_server reconnect).
+  Raw per-campaign CSVs: vlsi/reports/factor3_runs/run{01,02,03,06,08,11}.csv.
+  GOTCHA: ILA readback corruption gets WORSE as the board warms (rings speed up ->
+  more capture-clock EMI); batch 1 (cold) got 3/4 clean, later batches ~1/5. A
+  FRESH vivado launch recovers cleaner than in-loop hw_server reconnect. Runs
+  04,05,07,09,10 were corrupted+auto-skipped.
+- SUPERSEDED WIP: earlier sensor rework that regressed factor 1 (13.27x-but-FAIL:
+  unprotected |t|=0.652) is still parked in `git stash` (stash@{0}); NOT needed now
+  that factor-3 is solved by pooling. Can be dropped.
 
 # ── Phase V9 — Formal Security Properties ────────────────────────────────
 Patent-grade unbounded formal proofs of the Security-SoC invariants. Image:

@@ -91,6 +91,9 @@ def main():
         "unprotected_leaks":     bool(abs_u > THRESHOLD),
         "pt_masked_leaks":       bool(abs_m > THRESHOLD),
         "reduction_factor":      rf,
+        "n_campaigns":           d.get("n_campaigns", 1),
+        "campaign_files":        d.get("campaign_files", []),
+        "per_run":               d.get("per_run", []),
         "unprotected_stats": {
             "fixed":  summary_stats(uf),
             "random": summary_stats(ur),
@@ -99,11 +102,15 @@ def main():
             "fixed":  summary_stats(mf),
             "random": summary_stats(mr),
         },
-        "note": ("Real silicon measurement — on-chip RO power_proxy_sensor SIM_MODE=0. "
-                 "Phase 0 (unprotected): sensor detects PT-correlated power variation. "
-                 "Phase 1 (PT-masked): random PT mask decorrelates sensor from PT → no leakage. "
-                 "Proves on-chip monitor sensitivity on real Artix-7 silicon. "
-                 "Full S-box masking evidence: V8.2 RTL TVLA (masked |t|=1.58)."),
+        "note": (
+            f"Real silicon measurement — on-chip RO power_proxy_sensor SIM_MODE=0. "
+            f"{'POOLED over ' + str(d.get('n_campaigns')) + ' independent capture campaigns (single N=512 campaigns are under-powered for TVLA on real silicon; pooling gives the stable large-N estimate). ' if d.get('n_campaigns', 1) > 1 else ''}"
+            "Phase 0 (unprotected): sensor detects PT-correlated power variation. "
+            "Phase 1 (PT-masked): random PT mask decorrelates sensor from PT → leakage suppressed. "
+            "Proves on-chip monitor sensitivity on real Artix-7 silicon. "
+            "Full S-box masking evidence: V8.2 RTL TVLA (masked |t|=1.58).")
+        + (" See methodology_note / per_run in hw_sim/fpga_sca_traces.json."
+           if d.get("n_campaigns", 1) > 1 else ""),
     }
 
     REPORTS.mkdir(parents=True, exist_ok=True)
