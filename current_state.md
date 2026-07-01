@@ -80,10 +80,16 @@ Current progress:
   documented path to this; full why/gotchas in vlsi/ENG_NOTES.md.
 
 FINAL-CHECK / DEPLOYMENT FREEZE (2026-06-30, tag deploy-final-2026-06-30 on main):
-- Pre-deployment round-up done on everything EXCEPT V8.4 factor-3. FULL REGRESSION
-  GREEN with Docker stack up: verify_phase12_FINAL.py overall PASS, project_complete,
-  score 11/11, all 12 phases PASS, zero critical vulns, docs complete (2026-06-30).
-  (Unit-only baseline was 248/248; this is the full integration/HIL/security run.)
+- V8.4 factor-3 NOW DONE too (2026-07-01, tag vV8.4-factor3) -> the ENTIRE project
+  is complete; only Step-1 aggressive ML attack-testing remains as NEW forward work.
+- FULL REGRESSION RE-CONFIRMED GREEN 2026-07-01 (Docker stack up) after the factor-3 +
+  doc changes: verify_phase12_FINAL.py overall PASS, project_complete, score 11/11,
+  all 12 phases PASS, security audit clean; plus 268/268 offline (248 unit + 20
+  security). V8.4 verify all 5 checks PASS (reduction 3.67x). Evidence artifacts
+  refreshed (only timestamps + re-measured perf; no status regressions).
+  (Original 2026-06-30 run: same 11/11 green; unit-only baseline was 248/248.)
+- All 3 GDSII tape-outs (37/50/100 MHz) + gate-level netlists + signoff JSONs remain
+  git-tracked and on disk (factor-3 touched NO asic/ files -> silicon data preserved).
 - Fixed broken patent-spec evidence path openlane_signoff_hf.json -> _hf_50mhz.json (3x);
   added VLSI/silicon track (Claims 6-8 + V0-V10 table) to README, honesty-labelled.
 - .gitignore now ignores regenerable OpenLane run intermediates (reports/ results/ logs/);
