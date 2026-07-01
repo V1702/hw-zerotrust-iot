@@ -1,7 +1,7 @@
 {
   "phase": "V8.4",
   "phase_name": "Real-FPGA Power-Side-Channel Capture (Nexys A7-100T)",
-  "timestamp": "2026-07-01T06:12:45.587445Z",
+  "timestamp": "2026-07-01T07:38:45.645161Z",
   "checks": {
     "fpga_traces_present": {
       "status": "PASS",
