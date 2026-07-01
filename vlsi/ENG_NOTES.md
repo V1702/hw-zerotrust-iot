@@ -263,6 +263,29 @@ wired into security_soc_top driving u_aes.start. sim-top re-run PASS (no V5
 regression). Reachability covers (IDLE/ALARM/KEY_DERIVE) are supplementary
 (z3 cover slow -> TIMEOUT; P3 no-deadlock already proven via transition asserts).
 
+## Phase V10 — base ASIC RTL-to-GDSII (OpenLane v1.1.1 / SKY130A) — recipe + gotchas
+FIRST silicon-ready GDSII of the patent-core block. Block = sca_monitor
+(power_proxy_sensor SIM_MODE=1 SYNTHESIZABLE model + timing_counter +
+feature_extractor_hw + AXI4-Lite); fully synchronous, no comb loops. The real RO
+analog front-end (SIM_MODE=0) stays on FPGA (V8.4) and is NOT in this std-cell
+tape-out. Flow: OpenLane v1.1.1 + sky130A + sky130_fd_sc_hd, headless via Docker
+(efabless/openlane:latest); PDK via volare @open_pdks bdc9412b... into asic/pdk
+(gitignored, 2.4G). Sign-off (asic/reports/openlane_signoff.json): magic DRC=0,
+KLayout DRC=0, LVS 0 errors, Magic/KLayout XOR identical, die 0.277 mm^2 (~34k
+cells/mm^2), timing MET SS/TT/FF @37 MHz (27 ns): setup +0.73 SS/+1.03 TT, hold
++1.31 FF; antenna 1 net + 1 pin (residual, non-gating). Tag vV10.
+GOTCHAS (base V10; not repeated in the HF/HF2 notes):
+- Windows bind-mount BREAKS magic's rename at gds_ptrs -> run the flow on a
+  CONTAINER-NATIVE docker volume (ol_run_v10) then copy a curated subset back.
+- `-DSIM_MODE` has NO effect (it is a param, not a macro); rely on the generate
+  default / `yosys -chparam`.
+- DELAY synth strategy was WORSE than AREA here (-3.7 vs -3.08 ns @50 MHz) and
+  bigger -> use AREA.
+- Base single-cycle feature_extractor_hw multiplier cone (mean*mean / sample*sample
+  + variance + WHT fold) is the timing wall: 50 MHz missed SS by 4.4 ns, knee
+  ~38.7 MHz. Solved later by pipelining (hf, 50 MHz) then broad datapath MCP
+  (hf2, 100 MHz) -- see below.
+
 ## V10-HF2 — TRUE 100 MHz SCA monitor via BROAD DATAPATH MULTICYCLE (2026-06-30)
 RESULT: sca_monitor_hf2 SIGNS OFF at 100 MHz (10 ns) on SKY130 130nm. All corners
 MET: SS setup +0.74 ns (real flop->flop _15718_->_15748_), TT +5.16, FF +5.99;
