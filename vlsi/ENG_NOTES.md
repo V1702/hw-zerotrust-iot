@@ -85,6 +85,42 @@ FPGA synth + P&R on Nexys A7 (Vivado, XADC, CNN-LSTM co-sim) → ASIC
         features cross to the AI inference engine (Phase 6-7 CNN-LSTM)
 ```
 
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                    SECURITY SoC (FPGA / ASIC top)                        │
+│                                                                          │
+│   ┌──────────┐   ┌──────────┐   ┌──────────┐   ┌──────────────────┐    │
+│   │  PUF     │   │  TRNG    │   │ AES-256  │   │  SHA-256         │    │
+│   │  (ident) │   │ (entropy)│   │ (masked) │   │  (hashing)       │    │
+│   └────┬─────┘   └────┬─────┘   └────┬─────┘   └────────┬─────────┘    │
+│        │              │              │                  │              │
+│        └──────────────┴──────┬───────┴──────────────────┘              │
+│                              │ AXI4-Lite bus                           │
+│              ┌───────────────┴──────────────┐                          │
+│              │     Secure Control FSM        │                          │
+│              │  (boot, key load, mode ctrl)  │                          │
+│              └───────────────┬──────────────┘                          │
+│                              │                                          │
+│   ┌──────────────────────────▼─────────────────────────────────┐      │
+│   │           SCA MONITOR  (the patent differentiator)          │      │
+│   │  ┌────────────┐  ┌────────────┐  ┌──────────────────────┐  │      │
+│   │  │ Power proxy│  │ Timing     │  │ Feature extractor    │  │      │
+│   │  │ sensor     │  │ counters   │  │ (FFT-lite / stats)   │  │      │
+│   │  └────────────┘  └────────────┘  └──────────┬───────────┘  │      │
+│   │                            feature vector ──►│ to AI engine │      │
+│   └──────────────────────────────────────────────────────────  ┘      │
+│                              │                                          │
+│              ┌───────────────▼──────────────┐                          │
+│              │  AXI / register interface     │                          │
+│              │  (to CPU / soft-core / host)  │                          │
+│              └───────────────────────────────┘                          │
+└─────────────────────────────────────────────────────────────────────────┘
+                              │
+            features cross to the AI inference engine
+            (Phase 6-7 of the main Master Plan)
+
+
+
 ## Phase V8 — Power analysis + SCA correlation (side-channel evidence)
 **Simulator limitation (important):** this Vivado install's **xsim does not run
 on the host** — xelab fails to compile the generated simulation-bridge C file
