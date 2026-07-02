@@ -3,7 +3,8 @@
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
 PROJECT STATUS: COMPLETE — deployment/patent-ready (freeze tag deploy-final-2026-07-01
-on main; prior deploy-final-2026-06-30 retained). ONLY Step 1 (ML attack-testing) remains.
+on main; prior deploy-final-2026-06-30 retained). Step 1 (ML attack-testing) IN PROGRESS:
+A.1 offline adversarial eval DONE (branch phase-ml-hardening-eval); A.2/A.3 + Phase-B remain.
 - ALL phases verified + tagged — see LEDGER. SW 0–12 + VLSI V0–V10. Silicon: clean SKY130
   GDSII tape-out ladder base 37 MHz [vV10] -> hf 50 MHz [vV10-hf] -> hf2 100 MHz
   [vV10-hf2-100] (DRC=0 / KLayout XOR=0 / LVS clean, all corners MET — do NOT regress);
@@ -19,26 +20,32 @@ on main; prior deploy-final-2026-06-30 retained). ONLY Step 1 (ML attack-testing
 - Local-only: NO git remote/push (patent — avoid public disclosure pre-filing).
 
 PATH FORWARD — ONLY REMAINING WORK:
-  STEP 1 — ML DETECTOR ROBUSTNESS HARDENING to industrial grade. NEXT SESSION, FRESH branch.
-    PLAN AGREED (not started): EVALUATE FIRST, THEN harden — don't disturb what works.
+  STEP 1 — ML DETECTOR ROBUSTNESS HARDENING. EVALUATE FIRST, THEN harden — don't disturb v1.
     Target model: zerotrust_ai_v1 (models/trained/) — CNN-LSTM, input [100,80] = 64 FFT +
       8 DWT + 8 stats, 8 classes NO_ATTACK/SPA/DPA/TIMING/EM/FAULT/CACHE/COMBINED; TF2.21
-      Keras (.h5/.keras/.tflite); 0.998 synth held-out acc (optimistic — same generator).
-    GOAL: robust >98% INCLUDING under attack / distribution shift; keep v1 + 11/11 intact.
-    Phase A — EVALUATE (measure gaps, no retrain):
-      * Adversarial robustness via IBM ART (adversarial-robustness-toolbox; wrap v1 as
-        KerasClassifier). Evasion FGSM/PGD/C&W/DeepFool + black-box HopSkipJump @ several eps;
-        poisoning (backdoor / clean-label). Beyond the 20 red-team tests in
-        tests/security/test_penetration.py.
-      * Real-SCA domain-shift / OOD: ASCAD / ChipWhisperer real traces pushed through
-        core/sidechannel feature_extractor. HONESTY: cross-domain, DPA/NO_ATTACK subset only,
-        NOT 8-class silicon-validated. (opt libs: lascar / SCALib.)
-      * Metrics: evasion success rate, per-class detection under attack, FN rate, confidence
-        calibration, burst-detection holding.
-    Phase B — HARDEN (retrain): adversarial training (PGD examples + heavier augmentation)
-      -> zerotrust_ai_v2 ALONGSIDE v1 (v1 tagged evidence untouched). v2 must beat Phase-A
-      metrics AND still PASS verify_phase12_FINAL (11/11) + not regress test_penetration.py
-      before it replaces v1 anywhere.
+      Keras .h5. NOTE the 0.998 headline is BAG-mode (100 iid traces/decision); DEPLOYED
+      single-trace tiled acc = 0.807 (weak on TIMING 0.38 / CACHE 0.08). Detail -> ENG_NOTES.
+    A.1 — OFFLINE ADVERSARIAL EVAL — DONE 2026-07-02 (branch phase-ml-hardening-eval, evaluate-
+      only, v1 untouched). IBM ART 1.19.1; wrapper Input(80)->RepeatVector(100)->v1 is a
+      FAITHFUL surrogate (agreement=1.0 vs InferenceEngine). Findings: PGD Linf eps=0.1 ->
+      33% evasion / 22% attacks hidden as NO_ATTACK; eps=0.3 -> 62%. Targeted hide-as-NO_ATTACK
+      40% @eps=0.2. Black-box HopSkipJump 100% (median L2~1.58 -> NOT gradient-masking).
+      Model is adversarially confident-but-wrong (clean ECE 0.18 -> 0.29 under PGD). POSITIVE:
+      sliding-window burst defense HOLDS under attack (28/30 DPA alerts). C&W did not converge
+      on CPU (annotated, not a robustness claim); poisoning deferred to B (needs retrain).
+      Artifacts: models/robustness/{art_wrapper,evaluate_robustness}.py, verify_ml_robustness.py,
+      reports/robustness_v1_offline.json (+2 PNG). Reproducible: seeds + requirements-dev pin.
+    A.2 — REAL-TRACE OOD (NEXT): ASCAD / ChipWhisperer real traces through core/sidechannel
+      feature_extractor. Needed to prove real-world efficacy for paper/patent. Requires network
+      download. HONESTY: cross-domain, DPA/NO_ATTACK subset only, NOT 8-class silicon-validated.
+      (opt libs: lascar / SCALib.)
+    A.3 — UNSEEN-ATTACK GENERALISATION (LATER): custom-simulated attack OR a side-channel lib
+      not yet used, to test detection of attack types v1 was NOT trained on (zero-day /
+      operational readiness for real-world deployment).
+    Phase B — HARDEN (retrain): adversarial training (PGD examples + heavier augmentation) +
+      confidence calibration -> zerotrust_ai_v2 ALONGSIDE v1 (v1 tagged evidence untouched).
+      v2 must beat A.1 metrics AND still PASS verify_phase12_FINAL (11/11) + not regress
+      test_penetration.py before it replaces v1 anywhere. Also cover poisoning + a GPU C&W.
     Reproducible: seeds + pinned deps. May use live Docker gateway/inference
     (docker compose up -d; wait postgres healthy; python gateway/db/migrate.py).
   STEP 2 — V8.4 factor-3 — DONE 2026-07-01 (see LEDGER + vV8.4-factor3 + ENG_NOTES).

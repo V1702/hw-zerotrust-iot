@@ -322,3 +322,50 @@ KEY GOTCHAS (verified this session):
     (liberty-only link) in ~30s BEFORE committing to the ~8 min P&R.
   * Both PNR_SDC_FILE and SIGNOFF_SDC_FILE -> src/hf2.sdc; guards confirmed firing
     in synthesis AND all 3 signoff multi-corner STA corners.
+
+# ── STEP 1 / Phase A.1 — Offline adversarial-robustness eval of zerotrust_ai_v1 ──
+(2026-07-02, branch phase-ml-hardening-eval; EVALUATE-ONLY — no retrain, v1 untouched,
+ 11/11 scorecard intact. IBM ART 1.19.1 / TF 2.21 / numpy 2.4.2 / py3.13. Full metrics
+ -> models/robustness/reports/robustness_v1_offline.json; harness verify_ml_robustness.py.)
+
+WHAT WAS BUILT
+  * models/robustness/art_wrapper.py — loads v1.h5 and wraps it as
+    Input(80)->RepeatVector(100)->v1 so ART attacks the 80-dim FEATURE vector exactly as
+    deployed (InferenceEngine tiles ONE vector across the 100-step window). Verified faithful:
+    wrapper argmax == InferenceEngine argmax on every sample (agreement = 1.0). ART estimator
+    is TensorFlowV2Classifier (Keras-3 friendly; KerasClassifier is deprecated on TF2.21).
+  * evaluate_robustness.py — batteries: baseline/faithfulness, FGSM+PGD Linf eps sweep,
+    targeted PGD->NO_ATTACK, DeepFool + C&W L2 radius, HopSkipJump black-box, calibration (ECE)
+    clean vs adv, sliding-window burst holding. Reseeded held-out set (seed 20260702 != train
+    1337) from the SAME generators + batch_power_features used by tests/security.
+
+KEY FINDINGS (the deliverable; these MOTIVATE Phase B — they are not a pass/fail)
+  * Baseline honesty: 0.998 headline is BAG-mode (100 iid traces/decision, reproduced 0.98-
+    0.997). DEPLOYED single-trace tiled acc = 0.807; per-class recall weak on TIMING (0.38)
+    and CACHE (0.08) — consistent with the documented per-trace timing limitation.
+  * Evasion (white-box, feature space): PGD Linf eps=0.05->0.1->0.2->0.3 = 12%/33%/54%/62%
+    evasion; FN (attack->NO_ATTACK) 7%/22%/31%/40%. Targeted hide-as-NO_ATTACK = 40% @eps=0.2.
+  * Black-box HopSkipJump (decision-based, no grads) = 100% evasion, median L2 ~1.58 -> the low
+    robustness is REAL, not gradient masking. DeepFool 100% but its median L2 (~52) is inflated
+    by overshoot + heterogeneous per-feature scales; trust HSJ's radius, not DeepFool's.
+  * Calibration: model is confidently wrong — clean ECE 0.18, rises to 0.29 under PGD; mean
+    confidence on WRONG adv preds still 0.89. (Phase B: PGD adv-training + calibration.)
+  * POSITIVE: the statistical sliding-window defense (enable_sliding_window(10,3)) STILL flags a
+    30-trace DPA burst under per-trace PGD (28/30 alerts) — campaign-level detection survives
+    even when single-trace evasion works. This is a genuine strength to keep.
+
+GOTCHAS (hard-won this session)
+  * The wrapper's UNROLLED 100-step LSTM makes every gradient step expensive on CPU
+    (~7 ms/sample/iter PGD; ~24 s/sample for C&W). A naive full sweep blew the 10-min shell cap
+    twice. Fixes that worked: batch_size=256 on gradient attacks, capped sample counts
+    (SWEEP_CAP=300), trimmed iters, and PER-BATTERY CHECKPOINTING (.partial.json) with
+    run() RESUME so re-invoking finishes the remaining batteries. Background bash jobs did NOT
+    reliably die at the timeout -> two overlapping runs corrupted the shared log; run heavy evals
+    FOREGROUND or ensure the prior PID is dead before relaunching.
+  * ART C&W-L2 would NOT converge on this heterogeneously-scaled 80-dim feature space with a
+    per-feature tanh clip-box (0% even at initial_const=1.0). Reported as NOT_CONVERGED (a
+    C&W/setup limit, NOT robustness); DeepFool + HopSkipJump already prove evadability. A GPU /
+    longer-budget C&W is a Phase-B refinement. Logic baked into min_perturbation() so a rerun
+    reproduces the honest annotation.
+  * Poisoning (backdoor/clean-label) is training-time -> deferred to Phase B (evaluate-only A
+    does not retrain). Deferral is explicit in the report, not hidden.

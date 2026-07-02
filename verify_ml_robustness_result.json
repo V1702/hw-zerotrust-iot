@@ -1,0 +1,28 @@
+{
+  "harness_status": "PASS",
+  "checks": {
+    "all_batteries_present": {
+      "status": "PASS",
+      "missing": []
+    },
+    "wrapper_faithful_to_engine": {
+      "status": "PASS",
+      "agreement": 1.0,
+      "expected": ">=0.999"
+    },
+    "bag_mode_reproduces_claim": {
+      "status": "PASS",
+      "bag_mode_accuracy": 0.9825,
+      "expected": ">=0.98 (headline 0.998)"
+    },
+    "eps_sweep_ran": {
+      "status": "PASS",
+      "n_eps": 5
+    },
+    "report_written": {
+      "status": "PASS",
+      "path": "models\\robustness\\reports\\robustness_v1_offline.json"
+    }
+  },
+  "report_ref": "models\\robustness\\reports\\robustness_v1_offline.json"
+}
