@@ -6,8 +6,11 @@ PROJECT STATUS: COMPLETE — deployment/patent-ready (freeze tag deploy-final-20
 on main; prior deploy-final-2026-06-30 retained). Step 1 (ML attack-testing) IN PROGRESS:
 A.1 adversarial + A.2 real-trace OOD + A.3 unseen-attack + A.4 deployment-readiness eval ALL
 DONE (branch phase-ml-hardening-eval, evaluate-only, v1 untouched); Phase-B (harden->v2) is next.
-A.4 gathered the full training/deployment metric suite -> Phase-B punch list. PENDING (needs
-Docker, user starts stack): live gateway->DB->inference->action path + verify_phase12 11/11.
+A.4 gathered the full training/deployment metric suite -> Phase-B punch list. LIVE-STACK VALIDATED
+2026-07-03 (Docker up): verify_phase12_FINAL 11/11 PROJECT COMPLETE (exit 0), e2e+penetration
+25 passed/0 failed, detect->action fires (SPA->key-rotate<200ms; CRITICAL->isolate<100ms->HSM wipe->
+alert). HANDOFF for next session -> PHASE_B_TRAINING_BRIEF.md (self-contained: gates + punch list +
+data inventory; DO NOT re-run A.1-A.4). v1.h5 now git-tracked (was gitignored) to preserve baseline.
 - ALL phases verified + tagged — see LEDGER. SW 0–12 + VLSI V0–V10. Silicon: clean SKY130
   GDSII tape-out ladder base 37 MHz [vV10] -> hf 50 MHz [vV10-hf] -> hf2 100 MHz
   [vV10-hf2-100] (DRC=0 / KLayout XOR=0 / LVS clean, all corners MET — do NOT regress);
