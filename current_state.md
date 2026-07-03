@@ -4,7 +4,8 @@
 
 PROJECT STATUS: COMPLETE — deployment/patent-ready (freeze tag deploy-final-2026-07-01
 on main; prior deploy-final-2026-06-30 retained). Step 1 (ML attack-testing) IN PROGRESS:
-A.1 offline adversarial eval DONE (branch phase-ml-hardening-eval); A.2/A.3 + Phase-B remain.
+A.1 adversarial + A.2 real-trace OOD + A.3 unseen-attack eval ALL DONE (branch
+phase-ml-hardening-eval, evaluate-only, v1 untouched); only Phase-B (harden->v2) remains.
 - ALL phases verified + tagged — see LEDGER. SW 0–12 + VLSI V0–V10. Silicon: clean SKY130
   GDSII tape-out ladder base 37 MHz [vV10] -> hf 50 MHz [vV10-hf] -> hf2 100 MHz
   [vV10-hf2-100] (DRC=0 / KLayout XOR=0 / LVS clean, all corners MET — do NOT regress);
@@ -35,13 +36,23 @@ PATH FORWARD — ONLY REMAINING WORK:
       on CPU (annotated, not a robustness claim); poisoning deferred to B (needs retrain).
       Artifacts: models/robustness/{art_wrapper,evaluate_robustness}.py, verify_ml_robustness.py,
       reports/robustness_v1_offline.json (+2 PNG). Reproducible: seeds + requirements-dev pin.
-    A.2 — REAL-TRACE OOD (NEXT): ASCAD / ChipWhisperer real traces through core/sidechannel
-      feature_extractor. Needed to prove real-world efficacy for paper/patent. Requires network
-      download. HONESTY: cross-domain, DPA/NO_ATTACK subset only, NOT 8-class silicon-validated.
-      (opt libs: lascar / SCALib.)
-    A.3 — UNSEEN-ATTACK GENERALISATION (LATER): custom-simulated attack OR a side-channel lib
-      not yet used, to test detection of attack types v1 was NOT trained on (zero-day /
-      operational readiness for real-world deployment).
+    A.2 — REAL-TRACE OOD — DONE 2026-07-03 (real ASCAD v1 fixed-key, 2000x700 ATMega AES power
+      traces auto-fetched ~27MB; resample->batch_power_features->InferenceEngine). RAW regime:
+      benign specificity 0.0 / FP=1.0 + DPA exact 0.0 (real scale mean -11.5 vs train 1.6 ->
+      total collapse = honest worst case). DOMAIN-MATCHED (z-score->mean1.6/std0.18): benign
+      specificity 1.0 / FP=0.0, ECE 0.0006, DPA any-attack recall 0.92 / exact DPA 0.875 ->
+      DPA signature TRANSFERS onto real silicon after scale-match. HONESTY: cross-domain, 2-class
+      NO_ATTACK/DPA subset, DPA=real+gen_dpa superimposed, NOT 8-class silicon-validated.
+    A.3 — UNSEEN-ATTACK GENERALISATION — DONE 2026-07-03 (4 seeded novel attacks OUTSIDE 8 classes).
+      OPEN-SET recall P(argmax!=NO_ATTACK): clock_freqscaling 1.00 (->EM), template_repetition 0.61
+      (->DPA), thermal_trojan_ramp 0.00, voltage_glitch_novel 0.003; mean 0.40. v1 is BLIND +
+      confidently-NO_ATTACK on slow/smooth anomalies (ramp/sag 100%/99.7%) -> motivates Phase-B
+      OOD/open-set detector. Sliding-window fires on the 2 detectable, 0/120 on the 2 blind.
+    A.2/A.3 DELIVERABLES (evaluate-only, v1 untouched; branch phase-ml-hardening-eval, mirrors A.1):
+      models/robustness/{fetch_real_traces,real_trace_ood,unseen_attacks,evaluate_ood}.py +
+      verify_ml_ood.py -> reports/robustness_v1_ood.json (+2 PNG + ood_evidence.npz);
+      verify_ml_ood_result.json HARNESS PASS 5/5 (batch==single agreement 1.0). data/real_traces/
+      gitignored. No new runtime dep (stdlib urllib + h5py). Detail -> vlsi/ENG_NOTES.md.
     Phase B — HARDEN (retrain): adversarial training (PGD examples + heavier augmentation) +
       confidence calibration -> zerotrust_ai_v2 ALONGSIDE v1 (v1 tagged evidence untouched).
       v2 must beat A.1 metrics AND still PASS verify_phase12_FINAL (11/11) + not regress

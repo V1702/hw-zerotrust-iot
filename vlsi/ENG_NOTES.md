@@ -369,3 +369,60 @@ GOTCHAS (hard-won this session)
     reproduces the honest annotation.
   * Poisoning (backdoor/clean-label) is training-time -> deferred to Phase B (evaluate-only A
     does not retrain). Deferral is explicit in the report, not hidden.
+
+# ── STEP 1 / Phase A.2 + A.3 — Real-trace OOD & unseen-attack (zero-day) eval ──
+(2026-07-03, branch phase-ml-hardening-eval; EVALUATE-ONLY — v1/core/verified artifacts
+ untouched. TF 2.21 / numpy / py3.13. Metrics -> models/robustness/reports/robustness_v1_ood.json
+ (+ ood_pred_distributions.png, unseen_open_set_recall.png, ood_evidence.npz). Harness
+ verify_ml_ood.py -> verify_ml_ood_result.json HARNESS PASS 5/5. Runs ~146 s on CPU.)
+
+WHAT WAS BUILT
+  * fetch_real_traces.py — stdlib-urllib downloader (NO new heavy dep). Primary source =
+    canonical ASCAD v1 fixed-key desync0.h5 (ANSSI ATMega8515 AES power traces), mirrored as a
+    plain ~27 MB HDF5 on HuggingFace (zarczynski/ASCAD) -> Profiling_traces/traces = 2000x700.
+    Robust reader picks the largest 2-D 'traces' dataset; --traces <local .h5/.npy/.npz> fallback
+    + printed manual instructions on offline. Cache -> data/real_traces/ (gitignored). Note: the
+    full ANSSI ASCAD_data.zip (4.4 GB) is documented-only, NOT auto-fetched.
+  * real_trace_ood.py (A.2) — resample real 700->2000 (np.interp); TWO regimes:
+      RAW (length-norm only; real device scale mean -11.5 left intact) and
+      DOMAIN-MATCHED (per-trace z-score -> rescale to synthetic benign moments mean 1.6004 /
+      std 0.1765 computed live from gen_normal). TWO cohorts: NO_ATTACK=benign real (specificity /
+      real-silicon FP), DPA=benign+gen_dpa Hamming-weight leakage superimposed (signature transfer).
+  * unseen_attacks.py (A.3) — 4 deterministic seeded novel attacks on _base(1.6,0.35), OUTSIDE the
+    8 classes: clock_freqscaling (freq-sweep chirp), thermal_trojan_ramp (monotonic DC drift),
+    template_repetition (identical repeated micro-op bursts), voltage_glitch_novel (smooth brown-out
+    sag, not gen_fault's sharp spike-pair). Metric = OPEN-SET recall P(argmax!=NO_ATTACK).
+  * evaluate_ood.py — driver mirroring evaluate_robustness.py: a Predictor routes every cohort
+    through the REAL InferenceEngine (predict_batch single-tiled + bag-mode via keras +
+    sliding-window bursts). Per-battery .partial.json checkpoint/resume. verify_ml_ood.py asserts
+    HARNESS soundness only (data loaded, batteries present, metrics in [0,1], batch==single
+    agreement 1.0, report written) — never fails on model fragility.
+
+KEY FINDINGS (deliverable; MOTIVATE Phase B — not pass/fail)
+  * A.2 RAW: real ASCAD raw scale (mean -11.5, len 700) is wildly OOD vs train (1.6) -> benign
+    specificity 0.0 (FP=1.0, all flagged, bag->FAULT); DPA any-attack 1.0 but exact DPA 0.0
+    (->CACHE). Honest worst case: without scale-matching v1 is unusable on raw real silicon.
+  * A.2 DOMAIN-MATCHED: after z-score+rescale, benign specificity 1.0 (FP=0.0), real-silicon
+    ECE 0.0006 (well-calibrated on real benign!); DPA any-attack recall 0.9195 / exact DPA 0.875
+    -> the learned DPA Hamming-weight signature TRANSFERS onto the real ATMega substrate. Bag-mode
+    on DPA collapses to CACHE (a quirk) though single-trace exact DPA is strong. => v1 shape-
+    generalises; the gap is DOMAIN SCALE, fixable by an input normaliser / adv-train in Phase B.
+  * A.3 open-set recall (mean 0.40): clock_freqscaling 1.00 (->EM, sw 118/120), template_repetition
+    0.61 (->DPA, sw 115/120) — periodic/tonal novelties get caught by an existing class. BUT
+    thermal_trojan_ramp 0.00 and voltage_glitch_novel 0.003 are BLIND and CONFIDENTLY NO_ATTACK
+    (100% / 99.7%), sliding-window 0/120 -> slow/smooth DC morphologies are invisible to a closed-
+    set FFT/DWT/stat classifier. Sharpest Phase-B driver: an OOD/energy or reconstruction detector
+    for low-frequency drift + smooth sag.
+
+GOTCHAS
+  * Real traces are int8-scale (range ~[-66,46]); batch_power_features peak-normalises FFT and
+    log1p-DWT but the 8 raw stat dims (mean/std/rms/peak) carry the scale -> RAW regime is
+    dominated by scale mismatch. The DOMAIN-MATCHED regime is what isolates true shape transfer;
+    always report BOTH so the scale-vs-shape story is honest.
+  * InferenceEngine.predict emits a per-call DEBUG 'latency >10ms' line; 8 cohorts x120 sliding-
+    window single predicts => ~1k log lines. Cosmetic (loguru DEBUG), not an error; grep progress
+    on the [i/2]/'done in'/Saved markers, not on 'error' (TF oneDNN banner contains 'round-off
+    errors' and false-matches).
+  * ASCAD auto-download is ~27 MB over a home link (~1 MB/s here); fetch streams with a 300 s
+    urllib timeout + .part atomic rename, and a curl-with-short-timeout WILL truncate it (hit a
+    4.3 MB truncated .h5 first -> h5py 'truncated file' OSError). Re-run resumes from cache.
