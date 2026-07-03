@@ -426,3 +426,54 @@ GOTCHAS
   * ASCAD auto-download is ~27 MB over a home link (~1 MB/s here); fetch streams with a 300 s
     urllib timeout + .part atomic rename, and a curl-with-short-timeout WILL truncate it (hit a
     4.3 MB truncated .h5 first -> h5py 'truncated file' OSError). Re-run resumes from cache.
+
+# ── STEP 1 / Phase A.4 — Deployment-readiness metric suite (training punch-list) ──
+(2026-07-03, branch phase-ml-hardening-eval; EVALUATE-ONLY. Consolidated report ->
+ models/robustness/reports/deployment_readiness_v1.json (+ readiness_confusion/threshold/
+ robustness.png). Harness verify_deployment_readiness.py PASS 4/4. ~162 s CPU. Built so the
+ Phase-B (Fable) session trains v2 against concrete, ranked weaknesses.)
+
+WHY / SCOPE (user directive: "get every possible metric necessary for training", deployable,
+all scenarios, wider real coverage — try DPAv4/ChipWhisperer, fallback ASCAD).
+  * Real-dataset hunt outcome: DPAv4 registration-gated (no direct link); AES_HD/AES_HD_Ext TU
+    Delft host aisylabdatasets.ewi.tudelft.nl returns 404 (dead); ChipWhisperer public raw has
+    only a glitch-outcome map, no clean AES power array. => fell back to the ASCAD FAMILY (same
+    ATMega8515 mirror zarczynski/ASCAD): fixed desync0/50/100 (real capture MISALIGNMENT — the
+    #1 deployment break) + variable-key (opt-in, 289 MB). Honest: all public real SCA is power-
+    AES; EM/TIMING/CACHE/FAULT stay synthetic-only. UNAVAILABLE dict is written into the report.
+
+WHAT WAS BUILT
+  * fetch_real_traces.py extended: named SOURCES + DEFAULT_POOL/READINESS_SET, fetch_named/
+    load_named/source_device, UNAVAILABLE registry documenting the gated/dead datasets.
+  * deployment_readiness.py — 8 batteries via evaluate_ood.Predictor (deployed engine): closed-set
+    (confusion + per-class P/R/F1 + ROC/PR-AUC ovr + calibration ECE/MCE/Brier + binary attack ROC/
+    PR), decision-mode sweep (single/bag-N/sliding-window), threshold->operating point, real ASCAD
+    desync sweep (RAW+DOMAIN-MATCHED specificity + DPA-transfer recall), noise/length sweeps,
+    latency/throughput/size, prior-evidence pull (A.1/A.2/A.3), weakness_map (ranked punch list).
+    Checkpoint/resume step() driver (saved the run after the battery-2 bug below). sklearn 1.6.1.
+
+KEY NUMBERS (deliverable)
+  * Closed-set (synthetic, optimistic): single-trace acc 0.807, macro-F1 0.765. attack-vs-benign
+    ROC-AUC 0.936 / PR-AUC 0.992 (binary detection is STRONG). ROC-AUC ovr-macro 0.939. ECE 0.181
+    (overconfident). Weakest classes: CACHE recall 0.08, TIMING 0.38 (DPA 0.998, others strong).
+  * Decision modes: bag-mode N=1/10/100 = 0.809/0.978/0.991 -> aggregation recovers the 0.998
+    headline; single-trace is the weak deployed mode. Recommended op point (max-F1 on p_attack=
+    1-P(NO_ATTACK)): thr 0.05 -> F1 0.957, TPR 0.917, FPR 0.0.
+  * Real silicon (ASCAD, domain-matched): benign specificity 1.0 at desync0/50/100 (MISALIGNMENT-
+    ROBUST — important for the paper), DPA any-attack recall 0.921/0.893/0.894 (graceful decay).
+  * SLOs: latency p50 2.1 ms / p95-p99 3.0 ms (target 10 ms), model 4.93 MB.
+  * PHASE-B PUNCH LIST (7 ranked): [high] raw real-scale OOD on desync0/50/100 benign_spec 0.0
+    (needs an input normaliser / scale-adaptation), CACHE recall 0.08, zero-day open-set 0.40
+    (blind on thermal_trojan_ramp/voltage_glitch), [med] noise acc 0.125 @sigma0.4, TIMING 0.38.
+
+BAG-MODE BUG FIXED (Predictor.bag_accuracy)
+  * First run crashed battery 2: fed bags of shape (n, bag_size, 80) to a model whose input is
+    FIXED (100, 80) -> "expected (None,100,80), found (32,1,80)". The model always consumes a
+    100-step window; a "bag of N distinct traces" must be cycle-filled to 100 steps (np.resize).
+    N=1 then reproduces the deployed single-trace tiling, N=100 is the full i.i.d. bag. Checkpoint
+    meant only battery 2+ re-ran.
+
+PENDING (needs Docker — user starts the stack)
+  * The LIVE deployment path (gateway -> postgres -> inference -> action/alert trigger) and the
+    verify_phase12 11/11 regression are OUT OF SCOPE of A.4 (which scores the model directly).
+    Run them once `docker compose up -d` is healthy to close the true end-to-end deployability loop.

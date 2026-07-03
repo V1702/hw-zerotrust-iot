@@ -92,6 +92,30 @@ class Predictor:
             out["bag_recall_want_class"] = round(float(np.mean(bp == want_class)), 4)
         return out
 
+    def bag_accuracy(self, X: np.ndarray, y: np.ndarray, bag_size: int,
+                     n_bags_per_class: int = 40, seed: int = 4242) -> float:
+        """Labelled bag-mode accuracy from ``bag_size`` distinct i.i.d. same-class traces.
+
+        The model consumes a FIXED 100-step window, so a bag of N distinct traces is
+        cycle-filled to 100 steps (``np.resize``). N=1 reproduces the deployed
+        single-trace tiling; N=100 is the full i.i.d. bag (the 0.998-headline mode).
+        """
+        import numpy as _np
+        from core.ai_defense.inference_engine import SEQ_LEN
+        km = self._keras()
+        rng = _np.random.default_rng(seed)
+        bags, labels = [], []
+        for c in _np.unique(y):
+            pool = X[y == c]
+            if len(pool) == 0:
+                continue
+            for _ in range(n_bags_per_class):
+                seq = pool[rng.integers(0, len(pool), size=bag_size)]      # (N,80)
+                bags.append(_np.resize(seq, (SEQ_LEN, seq.shape[1])))       # cycle -> (100,80)
+                labels.append(int(c))
+        pred = km.predict(_np.stack(bags).astype("float32"), verbose=0).argmax(1)
+        return float(_np.mean(pred == _np.array(labels)))
+
     def sliding_window_alerts(self, feats: np.ndarray, window: int = 10,
                               threshold: int = 3, burst: int = 120) -> dict:
         """Feed an ordered burst through the deployed sliding-window alerting."""

@@ -4,8 +4,10 @@
 
 PROJECT STATUS: COMPLETE — deployment/patent-ready (freeze tag deploy-final-2026-07-01
 on main; prior deploy-final-2026-06-30 retained). Step 1 (ML attack-testing) IN PROGRESS:
-A.1 adversarial + A.2 real-trace OOD + A.3 unseen-attack eval ALL DONE (branch
-phase-ml-hardening-eval, evaluate-only, v1 untouched); only Phase-B (harden->v2) remains.
+A.1 adversarial + A.2 real-trace OOD + A.3 unseen-attack + A.4 deployment-readiness eval ALL
+DONE (branch phase-ml-hardening-eval, evaluate-only, v1 untouched); Phase-B (harden->v2) is next.
+A.4 gathered the full training/deployment metric suite -> Phase-B punch list. PENDING (needs
+Docker, user starts stack): live gateway->DB->inference->action path + verify_phase12 11/11.
 - ALL phases verified + tagged — see LEDGER. SW 0–12 + VLSI V0–V10. Silicon: clean SKY130
   GDSII tape-out ladder base 37 MHz [vV10] -> hf 50 MHz [vV10-hf] -> hf2 100 MHz
   [vV10-hf2-100] (DRC=0 / KLayout XOR=0 / LVS clean, all corners MET — do NOT regress);
@@ -53,6 +55,18 @@ PATH FORWARD — ONLY REMAINING WORK:
       verify_ml_ood.py -> reports/robustness_v1_ood.json (+2 PNG + ood_evidence.npz);
       verify_ml_ood_result.json HARNESS PASS 5/5 (batch==single agreement 1.0). data/real_traces/
       gitignored. No new runtime dep (stdlib urllib + h5py). Detail -> vlsi/ENG_NOTES.md.
+    A.4 — DEPLOYMENT-READINESS METRIC SUITE — DONE 2026-07-03 (evaluate-only; the training punch-list
+      for Phase-B). deployment_readiness.py + verify_deployment_readiness.py -> reports/
+      deployment_readiness_v1.json (+3 PNG) HARNESS PASS 4/4. Real coverage expanded to ASCAD family
+      (fixed desync0/50/100 = capture MISALIGNMENT; variable-key opt-in). DPAv4 (registration-gated),
+      AES_HD (TU Delft host 404), ChipWhisperer (no clean AES array) all UNAVAILABLE -> documented,
+      ASCAD fallback per user OK. HEADLINES: single-trace acc 0.807 / macro-F1 0.765; attack-vs-benign
+      ROC-AUC 0.936 / PR-AUC 0.992; bag-mode N=1->10->100 = 0.81->0.98->0.99; recommended op point
+      thr0.05 F1 0.957 TPR 0.917 FPR 0.0; ECE 0.181 (overconfident). Real-silicon benign specificity
+      1.0 across desync0/50/100 (misalignment-robust), DPA recall 0.92/0.89/0.89. SLOs p50 2.1ms /
+      p99 3.0ms / 4.9MB. Phase-B PUNCH LIST (7, ranked): raw-real scale OOD (needs input normaliser);
+      CACHE recall 0.08 + TIMING 0.38 (weakest classes); zero-day open-set 0.40 (blind on slow/smooth);
+      noise acc 0.13 @sigma0.4; overconfidence. Detail -> vlsi/ENG_NOTES.md.
     Phase B — HARDEN (retrain): adversarial training (PGD examples + heavier augmentation) +
       confidence calibration -> zerotrust_ai_v2 ALONGSIDE v1 (v1 tagged evidence untouched).
       v2 must beat A.1 metrics AND still PASS verify_phase12_FINAL (11/11) + not regress

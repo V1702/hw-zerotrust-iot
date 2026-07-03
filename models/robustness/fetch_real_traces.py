@@ -35,25 +35,77 @@ import numpy as np
 
 CACHE_DIR = Path("data/real_traces")
 
-# Prioritised sources. Each: (name, url, filename, kind). ``kind`` selects the
-# reader below. Keep the auto-fetched payloads small; the multi-GB raw ASCAD zip
-# is intentionally NOT here (it is listed in MANUAL_INSTRUCTIONS instead).
+# Prioritised sources. Each: (name, url, filename, kind, device, note). ``kind``
+# selects the reader below. Keep auto-fetched payloads reasonable; the multi-GB raw
+# ASCAD zip is intentionally NOT here (listed in MANUAL_INSTRUCTIONS instead).
+#
+# The ASCAD FAMILY (same ATMega8515 device) gives real deployment breadth cheaply:
+#   * desync0   — aligned baseline,
+#   * desync50/100 — random trace MISALIGNMENT (the classic real-world SCA-detector
+#     failure mode: capture jitter / trigger drift),
+#   * variable-key — key/data generalisation (larger, opt-in).
 SOURCES = [
     {
-        "name": "ASCAD_v1_fixed_desync0",
+        "name": "ASCAD_fixed_desync0",
         "url": "https://huggingface.co/datasets/zarczynski/ASCAD/resolve/main/v1/fixed/desync0.h5",
-        "filename": "ASCAD_v1_fixed_desync0.h5",
-        "kind": "h5",
-        "note": "ANSSI ASCAD v1 fixed-key, ATMega8515 AES, 700 samples/trace (~27 MB).",
+        "filename": "ASCAD_v1_fixed_desync0.h5", "kind": "h5",
+        "device": "ATMega8515 (8-bit MCU), SW-AES, ALIGNED",
+        "note": "ANSSI ASCAD v1 fixed-key desync0, 700 samples/trace (~27 MB).",
+    },
+    {
+        "name": "ASCAD_fixed_desync50",
+        "url": "https://huggingface.co/datasets/zarczynski/ASCAD/resolve/main/v1/fixed/desync50.h5",
+        "filename": "ASCAD_v1_fixed_desync50.h5", "kind": "h5",
+        "device": "ATMega8515, SW-AES, MISALIGNED (desync=50)",
+        "note": "ASCAD v1 fixed-key with 50-sample random desync (~27 MB).",
+    },
+    {
+        "name": "ASCAD_fixed_desync100",
+        "url": "https://huggingface.co/datasets/zarczynski/ASCAD/resolve/main/v1/fixed/desync100.h5",
+        "filename": "ASCAD_v1_fixed_desync100.h5", "kind": "h5",
+        "device": "ATMega8515, SW-AES, MISALIGNED (desync=100)",
+        "note": "ASCAD v1 fixed-key with 100-sample random desync (~27 MB).",
+    },
+    {
+        "name": "ASCAD_variable_desync0",
+        "url": "https://huggingface.co/datasets/zarczynski/ASCAD/resolve/main/v1/variable/desync0.h5",
+        "filename": "ASCAD_v1_variable_desync0.h5", "kind": "h5",
+        "device": "ATMega8515, SW-AES, VARIABLE-KEY",
+        "note": "ASCAD v1 variable-key desync0 (~289 MB, opt-in via fetch_named).",
     },
     {
         "name": "chipwhisperer_husky_demo",
         "url": "https://raw.githubusercontent.com/newaetech/chipwhisperer-jupyter/main/demos/data/husky_glitch_data.npz",
-        "filename": "husky_glitch_data.npz",
-        "kind": "npz",
-        "note": "ChipWhisperer-Husky captured demo array (secondary, small).",
+        "filename": "husky_glitch_data.npz", "kind": "npz",
+        "device": "ChipWhisperer-Husky capture (glitch map, secondary)",
+        "note": "Small ChipWhisperer-Husky captured array (secondary fallback).",
     },
 ]
+
+# The default auto-fetch pool: the small, reliable ASCAD-family sets (NOT the 289 MB
+# variable-key, which is opt-in). ``ensure_cached`` fetches the first reachable of these.
+DEFAULT_POOL = ["ASCAD_fixed_desync0", "ASCAD_fixed_desync50",
+                "ASCAD_fixed_desync100", "chipwhisperer_husky_demo"]
+
+# Deployment-breadth sets used by the readiness sweep (real device + misalignment).
+READINESS_SET = ["ASCAD_fixed_desync0", "ASCAD_fixed_desync50", "ASCAD_fixed_desync100"]
+
+# Real datasets we WANTED for wider cross-device coverage but that are not
+# auto-fetchable in this environment (documented honestly, not silently dropped):
+#   * DPAv4 / DPAv4.2 (Atmel smartcard, masked AES) — dpacontest.org, registration-
+#     gated academic agreement, no direct programmatic download link.
+#   * AES_HD / AES_HD_Ext (Xilinx Virtex-5 FPGA, HW-AES) — the TU Delft host
+#     (aisylabdatasets.ewi.tudelft.nl) now returns 404; links dead at eval time.
+#   * ChipWhisperer captured AES power traces — only a glitch-outcome map is on the
+#     public raw GitHub; no clean labelled AES power-trace array found.
+# If you obtain any of these, point the readiness sweep at it via --extra <path>.
+UNAVAILABLE = {
+    "DPAv4": "registration-gated (dpacontest.org); no direct download.",
+    "AES_HD": "TU Delft host 404 at eval time (links dead).",
+    "ChipWhisperer_AES": "no public clean AES power-trace array found.",
+}
+
+_BY_NAME = {s["name"]: s for s in SOURCES}
 
 MANUAL_INSTRUCTIONS = """\
 ================================================================================
@@ -111,23 +163,52 @@ def _download(url: str, dest: Path, timeout: float = 300.0) -> bool:
         return False
 
 
-def ensure_cached(cache_dir: Path = CACHE_DIR) -> Path | None:
-    """Return a cached real-trace file, downloading the first reachable source."""
+def ensure_cached(cache_dir: Path = CACHE_DIR,
+                  pool: list[str] | None = None) -> Path | None:
+    """Return a cached real-trace file, downloading the first reachable pool source."""
     cache_dir.mkdir(parents=True, exist_ok=True)
-    # already have something?
-    for src in SOURCES:
-        p = cache_dir / src["filename"]
+    names = pool or DEFAULT_POOL
+    # already have one of the pool cached?
+    for name in names:
+        p = cache_dir / _BY_NAME[name]["filename"]
         if p.exists() and p.stat().st_size > 1024:
             print(f"cache hit: {p} ({p.stat().st_size/1e6:.1f} MB)")
             return p
-    # else fetch in priority order
-    for src in SOURCES:
+    # else fetch in pool order
+    for name in names:
+        src = _BY_NAME[name]
         p = cache_dir / src["filename"]
         print(f"fetching {src['name']}: {src['note']}")
         if _download(src["url"], p):
             print(f"  saved {p} ({p.stat().st_size/1e6:.1f} MB)")
             return p
     return None
+
+
+def fetch_named(name: str, cache_dir: Path = CACHE_DIR) -> Path | None:
+    """Ensure ONE named source (from SOURCES) is cached; return its path or None."""
+    if name not in _BY_NAME:
+        raise KeyError(f"unknown source '{name}'; known: {list(_BY_NAME)}")
+    src = _BY_NAME[name]
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    p = cache_dir / src["filename"]
+    if p.exists() and p.stat().st_size > 1024:
+        return p
+    print(f"fetching {src['name']}: {src['note']}")
+    return p if _download(src["url"], p) else None
+
+
+def load_named(name: str, max_traces: int = 2000,
+               cache_dir: Path = CACHE_DIR) -> np.ndarray | None:
+    """Fetch+load one named ASCAD-family source as a (B,n) batch, or None if offline."""
+    p = fetch_named(name, cache_dir)
+    if p is None:
+        return None
+    return load_real_traces(str(p), max_traces=max_traces, cache_dir=cache_dir)
+
+
+def source_device(name: str) -> str:
+    return _BY_NAME.get(name, {}).get("device", "unknown")
 
 
 # --------------------------------------------------------------------------- #
