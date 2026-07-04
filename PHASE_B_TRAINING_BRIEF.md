@@ -7,6 +7,14 @@
 > Just **train v2 against the ranked punch list until the acceptance gates pass.**
 >
 > Branch: `phase-ml-hardening-eval`. Local-only, NO push (pre-patent). Prepared 2026-07-03.
+>
+> **STATUS 2026-07-04 — v2 TRAINED, 7/8 gates PASS.** `zerotrust_ai_v2.{h5,tflite}` finalized
+> (ckpt `_v2e_ep10` @ T=0.7). `verify_v2_gates.py`: G1 0.765→0.973, G2 ECE→0.038, G4 RAW-real
+> 0.0→1.0, G5 open-set 0.40→0.957, G6 noise→0.846, G7 no-regression (pytest 284, phase12 11/11),
+> G8 honesty — all PASS. **OPEN:** G3 PGD eps=0.1 = 0.1133 vs ≤0.10 (miss 0.0133), 100%
+> NO_ATTACK↔TIMING benign false-alarm flips (attack-hiding PASSES 0.043; all attack classes 0.000
+> evadable) — accuracy-robustness tradeoff, **to be solved exactly in a fresh session** (see
+> ENG_NOTES Phase-B / current_state.md OPEN ITEM). Adoption stays GATE-ONLY (pipeline on v1).
 
 ---
 

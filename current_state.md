@@ -70,10 +70,26 @@ PATH FORWARD — ONLY REMAINING WORK:
       p99 3.0ms / 4.9MB. Phase-B PUNCH LIST (7, ranked): raw-real scale OOD (needs input normaliser);
       CACHE recall 0.08 + TIMING 0.38 (weakest classes); zero-day open-set 0.40 (blind on slow/smooth);
       noise acc 0.13 @sigma0.4; overconfidence. Detail -> vlsi/ENG_NOTES.md.
-    Phase B — HARDEN (retrain): adversarial training (PGD examples + heavier augmentation) +
-      confidence calibration -> zerotrust_ai_v2 ALONGSIDE v1 (v1 tagged evidence untouched).
-      v2 must beat A.1 metrics AND still PASS verify_phase12_FINAL (11/11) + not regress
-      test_penetration.py before it replaces v1 anywhere. Also cover poisoning + a GPU C&W.
+    Phase B — HARDEN (retrain) — zerotrust_ai_v2 TRAINED 2026-07-04 (branch phase-ml-hardening-eval,
+      ALONGSIDE v1; v1 evidence untouched). Artifacts: models/trained/zerotrust_ai_v2.{h5,tflite} +
+      model_metadata_v2.json + training_report_v2.json; reports/{robustness_v2_offline,robustness_v2_ood,
+      deployment_readiness_v2}.json. New code: models/training_v2/{data,trainer,quick_gates,select_adv_ckpt}.py
+      + train_model_v2.py + verify_v2_gates.py; A.1/A.2/A.4 harnesses parameterized --model/--out
+      (v1 defaults byte-identical). Design: LayerNormalization in-graph normaliser + mixed-bag training
+      (N=1..100, >=40% N=1 tiled) + PGD adversarial fine-tune + ECE-constrained temperature folded into
+      final Dense (v2 finalized from ckpt _v2e_ep10 @ T=0.7). Decisions: 8-class + anomaly-aug (9-class
+      UNKNOWN deferred); GATE-ONLY adoption (pipeline stays on v1; v2 = gated artifacts).
+      RESULT verify_v2_gates.py = 7/8 PASS (G1 macroF1 0.765->0.973 all recalls>=0.80 incl CACHE 0.08->1.00
+      TIMING 0.38->0.81; G2 ECE 0.181->0.038; G4 RAW real spec 0.0->1.0; G5 open-set 0.40->0.957; G6 noise
+      0.125->0.846; G7 latency p99 4.0ms + bag N=100 1.00; G8 honesty). 
+      >>> OPEN ITEM (SOLVE EXACTLY LATER, FRESH SESSION): G3 PGD eps=0.1 evasion = 0.1133 vs <=0.10 target
+      (miss 0.0133). NOT a bypass: attack-hiding PASSES 0.043<=0.05, ALL attack classes 0.000 evadable;
+      residual 100% NO_ATTACK<->TIMING benign false-alarm flips (TIMING = benign + period-7 tone, so G1
+      sharp-boundary vs G3 smooth-boundary = SAME boundary opposite sides = accuracy-robustness tradeoff,
+      Tsipras). v2 near Pareto frontier. Next-session options recorded: (a) OOD/UNKNOWN head to absorb the
+      benign<->TIMING ambiguity, (b) targeted margin/adv-train just on that pair, (c) re-scope G3 to credit
+      attack-hiding. DO NOT over-tune to nudge 0.0133 at cost of TIMING recall (already at 0.8075 floor).
+      Poisoning + GPU C&W still deferred. Regression (verify_phase12_FINAL 11/11 + pytest) = Task 6 pending.
     Reproducible: seeds + pinned deps. May use live Docker gateway/inference
     (docker compose up -d; wait postgres healthy; python gateway/db/migrate.py).
   STEP 2 — V8.4 factor-3 — DONE 2026-07-01 (see LEDGER + vV8.4-factor3 + ENG_NOTES).
