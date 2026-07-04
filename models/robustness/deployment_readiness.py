@@ -252,12 +252,12 @@ def operating_conditions(pred, seed) -> dict:
 # --------------------------------------------------------------------------- #
 # 6. latency / throughput / size
 # --------------------------------------------------------------------------- #
-def latency_throughput(pred, X) -> dict:
+def latency_throughput(pred, X, model: str = DEFAULT_MODEL) -> dict:
     eng = pred._engine()
     eng.reset_stats()
     _ = eng.predict_batch(X[:512], batch_size=64)
     stats = eng.get_throughput_stats()
-    size_mb = round(Path(DEFAULT_MODEL).stat().st_size / 1e6, 3) if Path(DEFAULT_MODEL).exists() else None
+    size_mb = round(Path(model).stat().st_size / 1e6, 3) if Path(model).exists() else None
     return {"throughput": stats, "model_size_mb": size_mb,
             "latency_target_ms": eng.LATENCY_TARGET_MS,
             "note": "batched deployed InferenceEngine path on CPU; per-sample latency."}
@@ -266,10 +266,11 @@ def latency_throughput(pred, X) -> dict:
 # --------------------------------------------------------------------------- #
 # 7. prior evidence (A.1 / A.2 / A.3)
 # --------------------------------------------------------------------------- #
-def prior_evidence() -> dict:
+def prior_evidence(offline_report: str = "robustness_v1_offline.json",
+                   ood_report: str = "robustness_v1_ood.json") -> dict:
     out = {}
-    off = REPORT_DIR / "robustness_v1_offline.json"
-    ood = REPORT_DIR / "robustness_v1_ood.json"
+    off = REPORT_DIR / offline_report
+    ood = REPORT_DIR / ood_report
     if off.exists():
         j = json.loads(off.read_text(encoding="utf-8"))
         pgd = j.get("evasion_whitebox", {}).get("pgd", {})
@@ -329,7 +330,7 @@ def weakness_map(report) -> dict:
 # --------------------------------------------------------------------------- #
 # plots
 # --------------------------------------------------------------------------- #
-def _plots(report, out_dir):
+def _plots(report, out_dir, prefix: str = ""):
     try:
         import matplotlib
         matplotlib.use("Agg")
@@ -353,7 +354,7 @@ def _plots(report, out_dir):
             for j in range(8):
                 ax.text(j, i, f"{cmn[i,j]:.2f}", ha="center", va="center",
                         color="w" if cmn[i, j] < 0.6 else "k", fontsize=6)
-        fig.colorbar(im, fraction=0.046); p = out_dir / "readiness_confusion.png"
+        fig.colorbar(im, fraction=0.046); p = out_dir / f"{prefix}readiness_confusion.png"
         fig.tight_layout(); fig.savefig(p, dpi=120); plt.close(fig); made.append(str(p))
     except Exception:  # noqa: BLE001
         pass
@@ -367,7 +368,7 @@ def _plots(report, out_dir):
             ax.plot(t, [r[k] for r in cur], marker=".", label=lab)
         ax.set_xlabel("attack-probability threshold"); ax.set_ylabel("rate")
         ax.set_title("Attack-vs-benign operating curve"); ax.legend(); ax.grid(True, alpha=0.3)
-        p = out_dir / "readiness_threshold.png"
+        p = out_dir / f"{prefix}readiness_threshold.png"
         fig.tight_layout(); fig.savefig(p, dpi=120); plt.close(fig); made.append(str(p))
     except Exception:  # noqa: BLE001
         pass
@@ -395,7 +396,7 @@ def _plots(report, out_dir):
             a2.set_xlabel("ASCAD desync (misalignment)"); a2.set_ylabel("rate")
             a2.set_title("Real-silicon misalignment (domain-matched)")
             a2.legend(); a2.grid(True, alpha=0.3); a2.set_ylim(0, 1.05)
-        p = out_dir / "readiness_robustness.png"
+        p = out_dir / f"{prefix}readiness_robustness.png"
         fig.tight_layout(); fig.savefig(p, dpi=120); plt.close(fig); made.append(str(p))
     except Exception:  # noqa: BLE001
         pass
@@ -406,7 +407,10 @@ def _plots(report, out_dir):
 # driver
 # --------------------------------------------------------------------------- #
 def run(per_class: int = 400, seed: int = EVAL_SEED,
-        out_path: str = str(OUT_PATH)) -> dict:
+        out_path: str = str(OUT_PATH), model: str = DEFAULT_MODEL,
+        plot_prefix: str = "",
+        prior_offline: str = "robustness_v1_offline.json",
+        prior_ood: str = "robustness_v1_ood.json") -> dict:
     import tensorflow as tf
     from models.robustness.art_wrapper import make_eval_set
     from models.robustness.fetch_real_traces import UNAVAILABLE
@@ -414,7 +418,7 @@ def run(per_class: int = 400, seed: int = EVAL_SEED,
     np.random.seed(seed); tf.random.set_seed(seed)
     t0 = time.time()
     X, y = make_eval_set(per_class=per_class, seed=seed)
-    pred = Predictor(DEFAULT_MODEL)
+    pred = Predictor(model)
 
     out_dir = Path(out_path).parent
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -443,7 +447,7 @@ def run(per_class: int = 400, seed: int = EVAL_SEED,
             "Real vs synthetic never blurred; every battery labels its data source.",
         ],
         "unavailable_real_datasets": UNAVAILABLE,
-        "config": {"eval_per_class": per_class, "eval_seed": seed, "model": DEFAULT_MODEL},
+        "config": {"eval_per_class": per_class, "eval_seed": seed, "model": model},
         "versions": {"tensorflow": tf.__version__, "numpy": np.__version__,
                      "python": platform.python_version()},
     }
@@ -463,9 +467,9 @@ def run(per_class: int = 400, seed: int = EVAL_SEED,
         ("operating_conditions", "noise + trace-length sweeps",
          lambda: operating_conditions(pred, seed)),
         ("latency_throughput", "deployment SLOs",
-         lambda: latency_throughput(pred, X)),
+         lambda: latency_throughput(pred, X, model)),
         ("prior_evidence", "A.1/A.2/A.3 headline pull",
-         lambda: prior_evidence()),
+         lambda: prior_evidence(prior_offline, prior_ood)),
     ]
 
     def step(i, key, name, fn):
@@ -482,7 +486,7 @@ def run(per_class: int = 400, seed: int = EVAL_SEED,
 
     report["weakness_map"] = weakness_map(report)
     report["elapsed_s"] = round(time.time() - t0, 1)
-    report["plots"] = _plots(report, out_dir)
+    report["plots"] = _plots(report, out_dir, plot_prefix)
     Path(out_path).write_text(json.dumps(report, indent=2), encoding="utf-8")
     ckpt.unlink(missing_ok=True)
     print(f"\nSaved {out_path} ({report['elapsed_s']}s)")
@@ -494,5 +498,16 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--per-class", type=int, default=400)
     ap.add_argument("--seed", type=int, default=EVAL_SEED)
+    ap.add_argument("--model", default=DEFAULT_MODEL,
+                    help="model to evaluate (default: frozen v1)")
+    ap.add_argument("--out", default=str(OUT_PATH))
+    ap.add_argument("--plot-prefix", default="",
+                    help="filename prefix for plots so non-v1 runs don't overwrite v1 PNGs")
+    ap.add_argument("--prior-offline", default="robustness_v1_offline.json",
+                    help="A.1 report filename (in reports/) to pull prior evidence from")
+    ap.add_argument("--prior-ood", default="robustness_v1_ood.json",
+                    help="A.2/A.3 report filename (in reports/) to pull prior evidence from")
     args = ap.parse_args()
-    run(per_class=args.per_class, seed=args.seed)
+    run(per_class=args.per_class, seed=args.seed, out_path=args.out,
+        model=args.model, plot_prefix=args.plot_prefix,
+        prior_offline=args.prior_offline, prior_ood=args.prior_ood)

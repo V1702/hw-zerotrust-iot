@@ -137,7 +137,7 @@ class Predictor:
 # --------------------------------------------------------------------------- #
 # plots
 # --------------------------------------------------------------------------- #
-def _plots(report, out_dir):
+def _plots(report, out_dir, prefix: str = ""):
     try:
         import matplotlib
         matplotlib.use("Agg")
@@ -160,7 +160,7 @@ def _plots(report, out_dir):
         ax.set_ylabel("prediction fraction")
         ax.set_title("A.2 real-trace OOD: v1 predicted-class distribution per cohort")
         ax.legend(fontsize=8); ax.grid(True, axis="y", alpha=0.3)
-        p = out_dir / "ood_pred_distributions.png"
+        p = out_dir / f"{prefix}ood_pred_distributions.png"
         fig.tight_layout(); fig.savefig(p, dpi=120); plt.close(fig); made.append(str(p))
     except Exception:  # noqa: BLE001
         pass
@@ -178,14 +178,14 @@ def _plots(report, out_dir):
         ax.set_title("A.3 unseen-attack (zero-day) detection")
         ax.set_xticklabels(names, rotation=30, ha="right"); ax.legend()
         ax.grid(True, axis="y", alpha=0.3)
-        p = out_dir / "unseen_open_set_recall.png"
+        p = out_dir / f"{prefix}unseen_open_set_recall.png"
         fig.tight_layout(); fig.savefig(p, dpi=120); plt.close(fig); made.append(str(p))
     except Exception:  # noqa: BLE001
         pass
     return made
 
 
-def _save_evidence(report, real_raw, out_dir):
+def _save_evidence(report, real_raw, out_dir, fname: str = "ood_evidence.npz"):
     """A SMALL curated derived-feature subset kept as tracked evidence."""
     try:
         from models.robustness.real_trace_ood import build_cohorts
@@ -195,7 +195,7 @@ def _save_evidence(report, real_raw, out_dir):
         dm = cohorts["domain_matched"]
         novel = batch_power_features(gen_clock_freqscaling(
             64, 2000, np.random.default_rng(EVAL_SEED + 100)))
-        p = out_dir / "ood_evidence.npz"
+        p = out_dir / fname
         np.savez_compressed(
             p,
             benign_domain_matched_feats=batch_power_features(dm["NO_ATTACK"]),
@@ -212,7 +212,9 @@ def _save_evidence(report, real_raw, out_dir):
 # driver
 # --------------------------------------------------------------------------- #
 def run(traces: str | None = None, seed: int = EVAL_SEED,
-        max_traces: int = 2000, out_path: str = str(OUT_PATH)) -> dict:
+        max_traces: int = 2000, out_path: str = str(OUT_PATH),
+        model: str = DEFAULT_MODEL, plot_prefix: str = "",
+        evidence_fname: str = "ood_evidence.npz") -> dict:
     import tensorflow as tf
     from models.robustness.fetch_real_traces import load_real_traces
     from models.robustness import real_trace_ood, unseen_attacks
@@ -222,7 +224,7 @@ def run(traces: str | None = None, seed: int = EVAL_SEED,
     t0 = time.time()
 
     real_raw = load_real_traces(traces, max_traces=max_traces)
-    pred = Predictor(DEFAULT_MODEL)
+    pred = Predictor(model)
 
     out_dir = Path(out_path).parent
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -256,7 +258,7 @@ def run(traces: str | None = None, seed: int = EVAL_SEED,
             "Real and synthetic are never blurred; every regime/cohort is labelled.",
         ],
         "config": {
-            "eval_seed": seed, "model": DEFAULT_MODEL,
+            "eval_seed": seed, "model": model,
             "trace_source": traces or "auto (data/real_traces cache)",
             "max_traces": max_traces,
         },
@@ -288,8 +290,8 @@ def run(traces: str | None = None, seed: int = EVAL_SEED,
          lambda: unseen_attacks.battery(pred, seed))
 
     report["elapsed_s"] = round(time.time() - t0, 1)
-    report["plots"] = _plots(report, out_dir)
-    report["evidence_npz"] = _save_evidence(report, real_raw, out_dir)
+    report["plots"] = _plots(report, out_dir, plot_prefix)
+    report["evidence_npz"] = _save_evidence(report, real_raw, out_dir, evidence_fname)
     Path(out_path).write_text(json.dumps(report, indent=2), encoding="utf-8")
     ckpt.unlink(missing_ok=True)
     print(f"\nSaved {out_path} ({report['elapsed_s']}s)")
@@ -303,5 +305,14 @@ if __name__ == "__main__":
                     help="local real-trace file (.h5/.npy/.npz); default auto-download")
     ap.add_argument("--seed", type=int, default=EVAL_SEED)
     ap.add_argument("--max-traces", type=int, default=2000)
+    ap.add_argument("--model", default=DEFAULT_MODEL,
+                    help="model to evaluate (default: frozen v1)")
+    ap.add_argument("--out", default=str(OUT_PATH))
+    ap.add_argument("--plot-prefix", default="",
+                    help="filename prefix for plots so non-v1 runs don't overwrite v1 PNGs")
+    ap.add_argument("--evidence-fname", default="ood_evidence.npz",
+                    help="evidence npz filename (use a v2 name for non-v1 runs)")
     args = ap.parse_args()
-    run(traces=args.traces, seed=args.seed, max_traces=args.max_traces)
+    run(traces=args.traces, seed=args.seed, max_traces=args.max_traces,
+        out_path=args.out, model=args.model, plot_prefix=args.plot_prefix,
+        evidence_fname=args.evidence_fname)

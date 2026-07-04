@@ -100,7 +100,7 @@ def _l2(adv, x):
 # --------------------------------------------------------------------------- #
 # batteries
 # --------------------------------------------------------------------------- #
-def baseline(clf, X, y):
+def baseline(clf, X, y, model_path: str = W.DEFAULT_MODEL):
     """Faithfulness vs deployed engine + bag-mode 0.998 reproduction."""
     from core.ai_defense.inference_engine import InferenceEngine
     probs = clf.predict(X)
@@ -108,14 +108,14 @@ def baseline(clf, X, y):
 
     # agreement with the REAL deployed inference path on a subset (per-call is slow)
     sub = np.arange(min(100, len(X)))
-    eng = InferenceEngine("models/trained/zerotrust_ai_v1.h5", use_tflite=False)
+    eng = InferenceEngine(model_path, use_tflite=False)
     eng.load_model()
     eng_pred = np.array([eng.predict(X[i]).class_id for i in sub])
     agreement = float(np.mean(eng_pred == single_pred[sub]))
 
     # bag-mode: 100 i.i.d. same-class draws per decision (matches training metric)
     import tensorflow as tf
-    kmodel = tf.keras.models.load_model("models/trained/zerotrust_ai_v1.h5")
+    kmodel = tf.keras.models.load_model(model_path)
     rng = np.random.default_rng(7)
     bags, blabels = [], []
     for c in range(8):
@@ -279,7 +279,8 @@ def calibration_under_attack(clf, X, y, correct_mask, eps=0.1):
     }
 
 
-def sliding_window_holding(X, y, eps=0.1, burst=30, window=10, threshold=3):
+def sliding_window_holding(X, y, eps=0.1, burst=30, window=10, threshold=3,
+                           model_path: str = W.DEFAULT_MODEL):
     """Does campaign-level (sliding-window) detection survive per-trace PGD?
 
     Uses the REAL InferenceEngine sliding-window alerting on an adversarial burst
@@ -287,7 +288,7 @@ def sliding_window_holding(X, y, eps=0.1, burst=30, window=10, threshold=3):
     """
     from core.ai_defense.inference_engine import InferenceEngine
     from art.attacks.evasion import ProjectedGradientDescent
-    clf, _ = W.build_art_classifier(clip_values=W.feature_clip_values(X))
+    clf, _ = W.build_art_classifier(model_path, clip_values=W.feature_clip_values(X))
     dpa = W.ATTACK_CLASSES.index("DPA")
     Xd = X[y == dpa][:burst]
     pgd = ProjectedGradientDescent(estimator=clf, eps=eps, eps_step=eps / 4,
@@ -296,7 +297,7 @@ def sliding_window_holding(X, y, eps=0.1, burst=30, window=10, threshold=3):
     adv = pgd.generate(x=Xd)
 
     def run(seq):
-        eng = InferenceEngine("models/trained/zerotrust_ai_v1.h5", use_tflite=False)
+        eng = InferenceEngine(model_path, use_tflite=False)
         eng.load_model(); eng.enable_sliding_window(window, threshold)
         alerts = [bool(eng.predict(v).window_alert) for v in seq]
         return sum(alerts), len(alerts)
@@ -316,7 +317,7 @@ def sliding_window_holding(X, y, eps=0.1, burst=30, window=10, threshold=3):
 # --------------------------------------------------------------------------- #
 # plots
 # --------------------------------------------------------------------------- #
-def _plots(report, out_dir):
+def _plots(report, out_dir, prefix: str = ""):
     try:
         import matplotlib
         matplotlib.use("Agg")
@@ -335,7 +336,7 @@ def _plots(report, out_dir):
             marker="s", linestyle="--", label="PGD FN->NO_ATTACK")
     ax.set_xlabel("eps (Linf, feature units)"); ax.set_ylabel("rate")
     ax.set_title("v1 evasion success vs perturbation budget"); ax.legend(); ax.grid(True)
-    p = out_dir / "evasion_vs_eps.png"; fig.tight_layout(); fig.savefig(p, dpi=120); plt.close(fig)
+    p = out_dir / f"{prefix}evasion_vs_eps.png"; fig.tight_layout(); fig.savefig(p, dpi=120); plt.close(fig)
     made.append(str(p))
     # reliability clean vs adv
     fig, ax = plt.subplots(figsize=(6, 4))
@@ -348,7 +349,7 @@ def _plots(report, out_dir):
                     marker="o", label=lab)
     ax.set_xlabel("confidence"); ax.set_ylabel("accuracy")
     ax.set_title("Reliability: clean vs adversarial"); ax.legend(); ax.grid(True)
-    p = out_dir / "reliability.png"; fig.tight_layout(); fig.savefig(p, dpi=120); plt.close(fig)
+    p = out_dir / f"{prefix}reliability.png"; fig.tight_layout(); fig.savefig(p, dpi=120); plt.close(fig)
     made.append(str(p))
     return made
 
@@ -357,7 +358,8 @@ def _plots(report, out_dir):
 # driver
 # --------------------------------------------------------------------------- #
 def run(per_class: int = 400, seed: int = W.EVAL_SEED,
-        out_path: str = "models/robustness/reports/robustness_v1_offline.json") -> dict:
+        out_path: str = "models/robustness/reports/robustness_v1_offline.json",
+        model: str = W.DEFAULT_MODEL, plot_prefix: str = "") -> dict:
     import art
     import tensorflow as tf
     np.random.seed(seed)
@@ -367,7 +369,7 @@ def run(per_class: int = 400, seed: int = W.EVAL_SEED,
     X, y = W.make_eval_set(per_class=per_class, seed=seed)
     feat_std = X.std(axis=0) + 1e-9
     clip = W.feature_clip_values(X)
-    clf, _ = W.build_art_classifier(clip_values=clip)
+    clf, _ = W.build_art_classifier(model, clip_values=clip)
 
     clean_pred = clf.predict(X).argmax(1)
     correct_mask = clean_pred == y
@@ -401,7 +403,7 @@ def run(per_class: int = 400, seed: int = W.EVAL_SEED,
             "Attacks target the DEPLOYED single-trace tiled path (wrapper==InferenceEngine, agreement below).",
         ],
         "config": {
-            "eval_per_class": per_class, "eval_seed": seed,
+            "eval_per_class": per_class, "eval_seed": seed, "model": model,
             "eps_grid_linf": EPS_GRID, "attack_target": "80-dim feature vector (tiled to 100)",
             "correctly_classified_single_trace": int(correct_mask.sum()),
         },
@@ -428,7 +430,7 @@ def run(per_class: int = 400, seed: int = W.EVAL_SEED,
         ckpt.write_text(json.dumps(report, indent=2), encoding="utf-8")
         print(f"      done in {time.time() - ts:.1f}s (checkpointed)", flush=True)
 
-    step(1, "baseline", "baseline / faithfulness", lambda: baseline(clf, X, y))
+    step(1, "baseline", "baseline / faithfulness", lambda: baseline(clf, X, y, model))
     step(2, "evasion_whitebox", "FGSM + PGD eps sweep",
          lambda: fgsm_pgd_sweep(clf, X, y, correct_mask, feat_std))
     step(3, "targeted_hide_as_no_attack", "targeted evasion -> NO_ATTACK",
@@ -440,14 +442,14 @@ def run(per_class: int = 400, seed: int = W.EVAL_SEED,
     step(6, "calibration_under_attack", "calibration under attack",
          lambda: calibration_under_attack(clf, X, y, correct_mask))
     step(7, "sliding_window_holding", "sliding-window burst holding",
-         lambda: sliding_window_holding(X, y))
+         lambda: sliding_window_holding(X, y, model_path=model))
 
     report["poisoning_note"] = (
         "Poisoning (backdoor / clean-label) is a TRAINING-time attack; it requires "
         "retraining a poisoned model and is therefore deferred to Phase B (evaluate-"
         "only Phase A does not retrain). Deferral is explicit, not hidden.")
     report["elapsed_s"] = round(time.time() - t0, 1)
-    report["plots"] = _plots(report, out_dir)
+    report["plots"] = _plots(report, out_dir, plot_prefix)
     Path(out_path).write_text(json.dumps(report, indent=2), encoding="utf-8")
     ckpt.unlink(missing_ok=True)
     print(f"\nSaved {out_path} ({report['elapsed_s']}s)")
@@ -459,5 +461,11 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--per-class", type=int, default=400)
     ap.add_argument("--seed", type=int, default=W.EVAL_SEED)
+    ap.add_argument("--model", default=W.DEFAULT_MODEL,
+                    help="model to evaluate (default: frozen v1)")
+    ap.add_argument("--out", default="models/robustness/reports/robustness_v1_offline.json")
+    ap.add_argument("--plot-prefix", default="",
+                    help="filename prefix for plots so non-v1 runs don't overwrite v1 PNGs")
     args = ap.parse_args()
-    run(per_class=args.per_class, seed=args.seed)
+    run(per_class=args.per_class, seed=args.seed, out_path=args.out,
+        model=args.model, plot_prefix=args.plot_prefix)
