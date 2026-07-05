@@ -1,0 +1,45 @@
+{
+  "model_name": "zerotrust_ai_v3",
+  "version": "v3",
+  "architecture": "CNN-LSTM hybrid + in-graph per-step LayerNormalization input normaliser + 9th open-set UNKNOWN head",
+  "input_shape": [
+    100,
+    80
+  ],
+  "num_classes": 9,
+  "class_names": [
+    "NO_ATTACK",
+    "SPA",
+    "DPA",
+    "TIMING",
+    "EM",
+    "FAULT",
+    "CACHE",
+    "COMBINED",
+    "UNKNOWN"
+  ],
+  "feature_layout": "80-dim power features (64 FFT + 8 DWT + 8 stats)",
+  "training_config": {
+    "optimizer": "Adam(lr=1e-3, weight_decay=1e-5)",
+    "loss": "categorical_crossentropy(label_smoothing=0.05)",
+    "batch_size": 256,
+    "stage1_epochs_run": 30,
+    "stage2_adv_epochs": 12,
+    "adversarial_training": "PGD Linf eps in {0.1,0.15,0.15,0.2,0.25}, 10 steps, adv_fraction 0.9, tiled feat-80 wrapper, class-balanced over 9 classes",
+    "augmentation": "v2 domain randomization + anomaly families + mixed-bag + UNKNOWN faint-tone family (amp [0.06, 0.1], pool frac 0.5)",
+    "oversample": {
+      "CACHE": 2.0,
+      "TIMING": 3.5,
+      "NO_ATTACK": 1.2,
+      "UNKNOWN": 0.4
+    },
+    "calibration": "temperature T=0.575 folded into final Dense",
+    "train_seed": 20260705,
+    "lstm_unroll": true
+  },
+  "files": {
+    "keras": "zerotrust_ai_v3.h5",
+    "tflite": "zerotrust_ai_v3.tflite"
+  },
+  "baseline_models": "zerotrust_ai_v1 + v2 (frozen; see model_metadata*.json)"
+}

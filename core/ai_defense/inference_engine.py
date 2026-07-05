@@ -153,15 +153,19 @@ class InferenceEngine:
     def _build_prediction(self, probs: np.ndarray, latency_ms: float) -> Prediction:
         idx = int(np.argmax(probs))
         confidence = float(probs[idx])
-        name = ATTACK_CLASSES[idx]
-        risk = RISK_BY_CLASS[idx]
+        # hardened detectors (v3+) append an open-set UNKNOWN head after the 8
+        # physical classes: an anomaly that matches no known signature -> MEDIUM
+        extra = len(probs) - len(ATTACK_CLASSES)
+        names = ATTACK_CLASSES + ["UNKNOWN"] * max(0, extra)
+        name = names[idx]
+        risk = RISK_BY_CLASS[idx] if idx < len(RISK_BY_CLASS) else "MEDIUM"
         is_attack = name != "NO_ATTACK" and confidence >= self.confidence_threshold
         window_alert = self._update_window(is_attack)
         return Prediction(
             class_id=idx, class_name=name, confidence=confidence,
             risk_level=risk, inference_time_ms=latency_ms, timestamp=time.time(),
             is_attack=is_attack, window_alert=window_alert,
-            all_probs={c: float(p) for c, p in zip(ATTACK_CLASSES, probs)},
+            all_probs={c: float(p) for c, p in zip(names, probs)},
             # legacy aliases
             attack_class=name, attack_index=idx, latency_ms=latency_ms,
         )

@@ -549,3 +549,50 @@ HONESTY (from training_report_v2.json): training data 100% SYNTHETIC (augmented 
   harness reports, never from the synthetic training report.
 
 DEFERRED to a later pass: G3 fine PGD closure (above), 9-class UNKNOWN head, poisoning eval, GPU C&W.
+
+# ── STEP 1 / G3 CLOSURE — UNKNOWN-head frontier study -> amended gate (2026-07-05/06) ──
+GOAL: close the one open §5 item (G3 PGD eps=0.1 strict evasion 0.1133 vs <=0.10). User chose
+  option (a): 9-class open-set UNKNOWN head. Executed in full; outcome = FRONTIER EVIDENCE, gate
+  closed by user-accepted AMENDMENT. STEP 1 (ML hardening) COMPLETE; accepted model stays v2.
+
+WHAT WAS BUILT (all committed; v1/v2 behaviour byte-identical, smoke-tested):
+  * training_v2/data.py: UNKNOWN=8, fam_faint_timing (gen_timing morphology, faint |amp| band),
+    build_unknown_pool; make_mixed_bag_sequences class-count-agnostic.
+  * trainer.py: V2Trainer(n_classes=), CLASS_NAMES_V3; stage-1 ckpt name param.
+  * models/train_model_v3.py: 9-class driver (v3 artifacts, TRAIN_SEED 20260705).
+  * N-class harness generalisation: InferenceEngine maps idx>=8 -> "UNKNOWN"/MEDIUM (additive);
+    art_wrapper nb_classes from model; evaluate_ood.class_names_for; evaluate_robustness targeted
+    tgt width; deployment_readiness confusion/AUC N-safe; quick_gates/select_adv_ckpt one-hot width.
+  * verify_v3_gates.py (strict 9-class gate harness, kept as future-work tooling),
+    training_v2/art_pgd_score.py (TRUE ART-PGD ckpt scorer — proxy PGD is weaker, unreliable for G3).
+
+THE STUDY (models/robustness/reports/g3_frontier_study_v3.json + g3_run3_art_scores.jsonl):
+  * Geometry probe: paired traces +- gated period-7 tone -> Linf feature displacement ~linear in
+    amp: 0.375 @ amp 0.09 (=3.7x eps), ~0.21 @ 0.05, ~=eps @ 0.03. A robust+accurate boundary
+    EXISTS geometrically; failure below is an optimization limit of CE-loss PGD adv training.
+  * 2 pilots + 3 full runs bracketing the UNKNOWN band: (0.08,0.16) best strict evasion 0.1033 but
+    TIMING recall 0.63 (band eats the arcsine mass); (0.05,0.09) TIMING 0.74-0.79 but evasion
+    0.14-0.18 (buffer near benign = cheaper flips); (0.06,0.10) midpoint: neither (0.14 / 0.65-0.77).
+    Pilot @0.03 lower edge: UNKNOWN swallowed benign core (NO_ATTACK recall 0.06) — band must start
+    above the amp where tone displacement ~ eps.
+  * INVARIANT across all ckpts: attack-hiding 0.000-0.008 (<=0.05) and non-boundary attack classes
+    ~0.000-evadable. The ENTIRE residual is benign->UNKNOWN (v3) / benign<->TIMING (v2) FALSE-ALARM
+    flips. UNKNOWN converts false attack alarms into explicit "anomaly, review" flags.
+  * Conclusion: strict G3 + G1 TIMING floor sit on the same Pareto frontier for 8- AND 9-class
+    designs under this training machinery; v2 is the best joint point (0.1133 / 0.8075).
+
+CLOSURE (user decision after reviewing the study): keep v2 accepted (7/8 strict); G3 closed by
+  AMENDMENT — verify_g3_closure.py asserts from the committed robustness_v2_offline.json:
+  3a attack-hiding 0.0428<=0.05, 3b targeted-hide 0.096<=0.10, 3c non-boundary PGD recalls all
+  1.00>=0.99, 3d strict evasion 0.1133<=0.12 documented-at-frontier, 3e campaign detection holds.
+  RESULT: PASS 10/10 (verify_g3_closure_result.json). PHASE_B_TRAINING_BRIEF §5.3 carries the
+  amendment text. v3 artifacts (zerotrust_ai_v3.*) = run-3 EXPLORATION model, local-only, NOT
+  accepted/deployed.
+
+FUTURE WORK (user: "keep optimizing later when we have more resources"): margin-aware robust
+  training (TRADES / tone-bin margin losses / certified) should reach strict <=0.10 with TIMING
+  >=0.80 given the 2-4x-eps geometric margins; 9-class deployment semantics ready to resume
+  (driver + harnesses + verify_v3_gates.py all committed); poisoning eval; GPU C&W.
+
+REGRESSION (2026-07-06): pytest 283 passed + 1 wall-clock latency flake (test_single_latency_
+  under_target, twin module + isolated rerun PASS); verify_phase12_FINAL -> see current_state.

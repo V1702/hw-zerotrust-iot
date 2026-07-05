@@ -24,6 +24,15 @@ from models.robustness.evaluate_robustness import _ece
 # class order == InferenceEngine.ATTACK_CLASSES (index == model output)
 ATTACK_CLASSES = ["NO_ATTACK", "SPA", "DPA", "TIMING", "EM", "FAULT",
                   "CACHE", "COMBINED"]
+
+
+def class_names_for(n_out: int) -> list:
+    """Class names for a model with ``n_out`` outputs. Hardened v3+ models
+    append an open-set UNKNOWN head; v1/v2 return ATTACK_CLASSES unchanged
+    (report JSONs for 8-class models stay byte-identical)."""
+    return ATTACK_CLASSES + ["UNKNOWN"] * max(0, n_out - len(ATTACK_CLASSES))
+
+
 DEFAULT_MODEL = "models/trained/zerotrust_ai_v1.h5"
 EVAL_SEED = 20260702
 REPORT_DIR = Path("models/robustness/reports")
@@ -67,7 +76,8 @@ class Predictor:
     def distribution(self, feats: np.ndarray) -> dict:
         """Deployed single-trace tiled path over a (B,80) batch -> full 8-class probs."""
         preds = self._engine().predict_batch(np.asarray(feats, np.float32), batch_size=64)
-        probs = np.array([[p.all_probs[c] for c in ATTACK_CLASSES] for p in preds],
+        names = class_names_for(len(preds[0].all_probs))
+        probs = np.array([[p.all_probs[c] for c in names] for p in preds],
                          dtype=np.float64)
         class_ids = np.array([p.class_id for p in preds], dtype=np.int64)
         conf = np.array([p.confidence for p in preds], dtype=np.float64)
@@ -80,13 +90,15 @@ class Predictor:
         rng = np.random.default_rng(seed)
         idx = rng.integers(0, len(feats), size=(n_bags, bag_size))
         bags = feats[idx].astype("float32")                 # (n_bags,100,80)
-        bp = km.predict(bags, verbose=0).argmax(1)
-        counts = {ATTACK_CLASSES[c]: int((bp == c).sum()) for c in range(8)}
+        bprobs = km.predict(bags, verbose=0)
+        names = class_names_for(bprobs.shape[1])
+        bp = bprobs.argmax(1)
+        counts = {names[c]: int((bp == c).sum()) for c in range(len(names))}
         out = {
             "n_bags": n_bags, "bag_size": bag_size,
             "bag_prediction_counts": counts,
             "bag_attack_rate": round(float(np.mean(bp >= 1)), 4),
-            "dominant_bag_class": ATTACK_CLASSES[int(np.bincount(bp, minlength=8).argmax())],
+            "dominant_bag_class": names[int(np.bincount(bp, minlength=len(names)).argmax())],
         }
         if want_class is not None:
             out["bag_recall_want_class"] = round(float(np.mean(bp == want_class)), 4)

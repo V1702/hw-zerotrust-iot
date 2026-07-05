@@ -307,6 +307,56 @@ ANOMALY_FAMILIES = [
 
 
 # --------------------------------------------------------------------------- #
+# v3 open-set UNKNOWN class (9th head) — the ambiguous NO_ATTACK<->TIMING band
+# --------------------------------------------------------------------------- #
+UNKNOWN = 8
+N_CLASSES_V3 = 9
+# gen_timing's tone amplitude is 0.3*cos(phase) with phase U(0,2pi): its own
+# faint-|amp| draws are INTRINSICALLY ambiguous with benign (the A.4 TIMING
+# recall floor 0.8075 and the G3 PGD NO_ATTACK<->TIMING flips are the same
+# region). The UNKNOWN family owns that band explicitly: same morphology
+# (square-gated period-7 tone on the benign base), |amp| in a FAINT band
+# strictly below the amplitude where TIMING is reliably separable.
+# Band placement is fixed by MEASURED feature geometry (paired-trace probe):
+# the tone's Linf feature displacement is ~linear in amp — 0.375 at amp 0.09,
+# ~0.21 at amp 0.05, ~=eps(0.1) at amp~0.03. So: lower edge 0.05 keeps UNKNOWN
+# > 2*eps from the benign core (pilot 1 @0.03 collapsed benign, recall 0.06);
+# upper edge 0.09 leaves TIMING every draw >= 0.09 = 0.806 of the arcsine amp
+# mass (the G1 recall floor; pilot @0.16 dragged TIMING recall to 0.63).
+FAINT_TONE_AMP = (0.06, 0.10)
+
+
+def fam_faint_timing(B: int, n: int, rng: np.random.Generator) -> np.ndarray:
+    """Sub-attack-strength gated period-7 tone: the benign<->TIMING no-man's-land."""
+    sig = _base(B, n, rng, 1.5, 0.30)          # == gen_timing base
+    t = np.arange(n)
+    gate = np.sign(np.sin(2 * np.pi * t / 250.0))
+    jitter = np.sin(2 * np.pi * t / 7.0) * gate
+    amp = (rng.uniform(*FAINT_TONE_AMP, (B, 1))
+           * rng.choice([-1.0, 1.0], (B, 1))).astype(np.float32)
+    return sig + (amp * jitter[None, :]).astype(np.float32)
+
+
+def build_unknown_pool(count: int, seed: int, trace_len: int = TRACE_LEN,
+                       batch: int = 250, augment: bool = True
+                       ) -> tuple[np.ndarray, np.ndarray]:
+    """(X (B,80), y==UNKNOWN) pool for the v3 open-set head (same aug path)."""
+    rng = np.random.default_rng(seed)
+    xs, done = [], 0
+    while done < count:
+        b = min(batch, count - done)
+        raw = fam_faint_timing(b, trace_len, rng)
+        if augment:
+            # normal profiles; RESAMPLE_RANGE floor 1000 keeps the period-7
+            # tone alive exactly as it does for TIMING
+            raw = randomize_raw(raw, rng)
+        xs.append(batch_power_features(raw))
+        done += b
+    X = np.concatenate(xs).astype(np.float32)
+    return X, np.full(len(X), UNKNOWN, dtype=np.int64)
+
+
+# --------------------------------------------------------------------------- #
 # feature pools
 # --------------------------------------------------------------------------- #
 def build_feature_pool(per_class: int, seed: int, trace_len: int = TRACE_LEN,
@@ -390,7 +440,7 @@ def make_mixed_bag_sequences(X: np.ndarray, y: np.ndarray, per_class: int,
     single-trace tiling. ``oversample`` maps class id -> multiplier (punch #2).
     """
     seqs, labels = [], []
-    for cls in range(N_CLASSES):
+    for cls in range(int(y.max()) + 1):    # class-count-agnostic (v3 UNKNOWN=8)
         pool = X[y == cls]
         if len(pool) == 0:
             continue

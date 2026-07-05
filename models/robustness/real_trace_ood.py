@@ -112,20 +112,21 @@ def build_cohorts(real_raw: np.ndarray, seed: int) -> tuple[dict, dict]:
 # --------------------------------------------------------------------------- #
 def _cohort_metrics(pred, feats: np.ndarray, want_class: int, cohort: str) -> dict:
     """Full 8-class distribution + specificity / recall for one cohort."""
-    from models.robustness.evaluate_ood import ATTACK_CLASSES  # class-name list
+    from models.robustness.evaluate_ood import class_names_for  # class names
     from models.robustness.evaluate_robustness import _ece     # reuse A.1 calibration
 
     dist = pred.distribution(feats)
     y = dist["class_ids"]
     conf = dist["confidences"]
-    counts = {ATTACK_CLASSES[c]: int((y == c).sum()) for c in range(8)}
+    names = class_names_for(dist["probs"].shape[1])
+    counts = {names[c]: int((y == c).sum()) for c in range(len(names))}
     frac = {k: round(v / len(y), 4) for k, v in counts.items()}
     ece, _ = _ece(conf, y == want_class)               # real-silicon calibration
 
     out = {
         "cohort": cohort,
         "n": int(len(y)),
-        "want_class": ATTACK_CLASSES[want_class],
+        "want_class": names[want_class],
         "prediction_counts": counts,
         "prediction_fractions": frac,
         "mean_confidence": round(float(conf.mean()), 4),

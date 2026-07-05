@@ -101,11 +101,12 @@ NOVEL_GENERATORS = {
 # battery
 # --------------------------------------------------------------------------- #
 def _open_set_metrics(pred, feats: np.ndarray, name: str) -> dict:
-    from models.robustness.evaluate_ood import ATTACK_CLASSES
+    from models.robustness.evaluate_ood import class_names_for
     dist = pred.distribution(feats)
     y = dist["class_ids"]
     conf = dist["confidences"]
-    counts = {ATTACK_CLASSES[c]: int((y == c).sum()) for c in range(8)}
+    names = class_names_for(dist["probs"].shape[1])
+    counts = {names[c]: int((y == c).sum()) for c in range(len(names))}
     detected = y >= 1
     conf_blind = (y == 0) & (conf >= 0.5)              # blind AND confident = worst
     return {
@@ -115,7 +116,7 @@ def _open_set_metrics(pred, feats: np.ndarray, name: str) -> dict:
         "missed_as_no_attack_rate": round(float(np.mean(y == 0)), 4),
         "confidently_no_attack_rate": round(float(conf_blind.mean()), 4),
         "collapse_to_class_counts": counts,
-        "dominant_prediction": ATTACK_CLASSES[int(np.bincount(y, minlength=8).argmax())],
+        "dominant_prediction": names[int(np.bincount(y, minlength=len(names)).argmax())],
         "mean_confidence": round(float(conf.mean()), 4),
         "mean_no_attack_prob": round(float(dist["probs"][:, 0].mean()), 4),
         "bag_mode_pred": pred.bag_vote(feats, want_class=None),

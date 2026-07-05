@@ -3,7 +3,16 @@
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
 PROJECT STATUS: COMPLETE — deployment/patent-ready (freeze tag deploy-final-2026-07-01
-on main; prior deploy-final-2026-06-30 retained). Step 1 (ML attack-testing) IN PROGRESS:
+on main; prior deploy-final-2026-06-30 retained). STEP 1 (ML hardening) COMPLETE 2026-07-06:
+G3 CLOSED BY AMENDMENT after the UNKNOWN-head frontier study — verify_g3_closure.py PASS 10/10
+(3a attack-hiding 0.0428<=0.05, 3b targeted-hide 0.096<=0.10, 3c non-boundary PGD recalls 1.00,
+3d strict evasion 0.1133<=0.12 documented-at-frontier, 3e campaign detection holds). Accepted
+model = zerotrust_ai_v2 (7/8 strict + amended G3; gate-only, pipeline on v1). Evidence:
+models/robustness/reports/g3_frontier_study_v3.json (+g3_run3_art_scores.jsonl); detail ->
+vlsi/ENG_NOTES.md "G3 CLOSURE". v3 = 9-class UNKNOWN exploration (code committed, model
+local-only, NOT accepted). FUTURE WORK (user): margin-aware robust training for strict <=0.10,
+9-class deployment semantics, poisoning eval, GPU C&W. Historical trail:
+Step 1 (ML attack-testing) history:
 A.1 adversarial + A.2 real-trace OOD + A.3 unseen-attack + A.4 deployment-readiness eval ALL
 DONE (branch phase-ml-hardening-eval, evaluate-only, v1 untouched); Phase-B (harden->v2) is next.
 A.4 gathered the full training/deployment metric suite -> Phase-B punch list. LIVE-STACK VALIDATED
@@ -70,6 +79,7 @@ PATH FORWARD — ONLY REMAINING WORK:
       p99 3.0ms / 4.9MB. Phase-B PUNCH LIST (7, ranked): raw-real scale OOD (needs input normaliser);
       CACHE recall 0.08 + TIMING 0.38 (weakest classes); zero-day open-set 0.40 (blind on slow/smooth);
       noise acc 0.13 @sigma0.4; overconfidence. Detail -> vlsi/ENG_NOTES.md.
+      
     Phase B — HARDEN (retrain) — zerotrust_ai_v2 TRAINED 2026-07-04 (branch phase-ml-hardening-eval,
       ALONGSIDE v1; v1 evidence untouched). Artifacts: models/trained/zerotrust_ai_v2.{h5,tflite} +
       model_metadata_v2.json + training_report_v2.json; reports/{robustness_v2_offline,robustness_v2_ood,
@@ -92,11 +102,7 @@ PATH FORWARD — ONLY REMAINING WORK:
       Poisoning + GPU C&W still deferred. Regression (verify_phase12_FINAL 11/11 + pytest) = Task 6 pending.
     Reproducible: seeds + pinned deps. May use live Docker gateway/inference
     (docker compose up -d; wait postgres healthy; python gateway/db/migrate.py).
-  STEP 2 — V8.4 factor-3 — DONE 2026-07-01 (see LEDGER + vV8.4-factor3 + ENG_NOTES).
-  OPTIONAL outward steps (user-initiated, NOT auto): push to PRIVATE remote (none configured;
-    avoid PUBLIC push pre-patent-filing); Tiny Tapeout fork/submit — fork the TT template,
-    rename module to tt_um_<github_username>_sca_monitor, submit at app.tinytapeout.com when a
-    shuttle opens (asic/tinytapeout/SUBMISSION_STEPS.md).
+  .
 
 ## Reference
 - Engineering / toolchain / architecture / all per-phase detail + gotchas: vlsi/ENG_NOTES.md

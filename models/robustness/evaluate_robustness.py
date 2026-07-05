@@ -171,7 +171,7 @@ def targeted_evasion(clf, X, y, eps=0.2):
     from art.attacks.evasion import ProjectedGradientDescent
     atk = y >= 1
     Xa, ya = X[atk][:TARGET_CAP], y[atk][:TARGET_CAP]
-    tgt = np.zeros((len(Xa), 8), dtype=np.float32); tgt[:, 0] = 1.0
+    tgt = np.zeros((len(Xa), clf.nb_classes), dtype=np.float32); tgt[:, 0] = 1.0
     pgd = ProjectedGradientDescent(estimator=clf, eps=eps, eps_step=eps / 4,
                                    max_iter=15, norm=np.inf, targeted=True,
                                    batch_size=ATTACK_BATCH, verbose=False)

@@ -50,7 +50,8 @@ def score_ckpt(path: str, seed: int = PROXY_SEED) -> dict:
     lo, hi = feature_clip_values(X)
     idx = np.where(pred == y)[0][:200]
     Xc_, yc_ = X[idx], y[idx]
-    y1h = np.eye(8, dtype=np.float32)[yc_]
+    n_out = int(model.output_shape[-1])    # 9 for v3+ (UNKNOWN head)
+    y1h = np.eye(n_out, dtype=np.float32)[yc_]
     loss_fn = tf.keras.losses.CategoricalCrossentropy()
     eps, alpha = 0.1, 0.025
     adv = tf.constant(Xc_ + rng.uniform(-eps, eps, Xc_.shape).astype(np.float32))

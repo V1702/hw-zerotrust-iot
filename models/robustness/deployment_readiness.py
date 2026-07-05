@@ -65,18 +65,26 @@ def _auc_block(y: np.ndarray, probs: np.ndarray) -> dict:
     from sklearn.metrics import roc_auc_score, average_precision_score
     out = {}
     try:
-        out["roc_auc_ovr_macro"] = round(float(
-            roc_auc_score(y, probs, multi_class="ovr", average="macro")), 4)
+        # per-class one-vs-rest (== sklearn multi_class="ovr"), computed
+        # manually so models with an extra UNKNOWN output (no true samples in
+        # the closed-set eval) still yield the 8-class OvR averages
+        present = [c for c in range(probs.shape[1]) if (y == c).any()]
+        aucs = np.array([roc_auc_score((y == c).astype(int), probs[:, c])
+                         for c in present])
+        sup = np.array([(y == c).sum() for c in present], dtype=float)
+        out["roc_auc_ovr_macro"] = round(float(aucs.mean()), 4)
         out["roc_auc_ovr_weighted"] = round(float(
-            roc_auc_score(y, probs, multi_class="ovr", average="weighted")), 4)
+            np.average(aucs, weights=sup)), 4)
     except ValueError as exc:
         out["roc_auc_note"] = f"skipped: {exc}"
     onehot = np.eye(probs.shape[1])[y]
+    from models.robustness.evaluate_ood import class_names_for
+    names = class_names_for(probs.shape[1])
     per_class = {}
     for c in range(probs.shape[1]):
         if onehot[:, c].sum() == 0:
             continue
-        per_class[ATTACK_CLASSES[c]] = round(float(
+        per_class[names[c]] = round(float(
             average_precision_score(onehot[:, c], probs[:, c])), 4)
     out["pr_auc_per_class"] = per_class
     out["pr_auc_macro"] = round(float(np.mean(list(per_class.values()))), 4)
@@ -108,7 +116,9 @@ def closed_set_classification(pred, X, y) -> dict:
                                      "recall": round(float(r[c]), 4),
                                      "f1": round(float(f1[c]), 4),
                                      "support": int(sup[c])} for c in range(8)}
-    cm = confusion_matrix(y, yp, labels=list(range(8)))
+    from models.robustness.evaluate_ood import class_names_for
+    n_out = probs.shape[1]                 # 9 for v3+ (UNKNOWN head), 8 for v1/v2
+    cm = confusion_matrix(y, yp, labels=list(range(n_out)))
     macro_f1 = round(float(np.mean(f1)), 4)
     weighted_f1 = round(float(np.average(f1, weights=sup)), 4)
     return {
@@ -116,7 +126,7 @@ def closed_set_classification(pred, X, y) -> dict:
         "macro_f1": macro_f1, "weighted_f1": weighted_f1,
         "per_class": per_class,
         "confusion_matrix": cm.tolist(),
-        "confusion_labels": ATTACK_CLASSES,
+        "confusion_labels": class_names_for(n_out),
         "auc": _auc_block(y, probs),
         "binary_attack_detection": _binary_attack_curves(y, probs),
         "calibration": _calibration(probs, y),
@@ -342,16 +352,19 @@ def _plots(report, out_dir, prefix: str = ""):
     # confusion matrix heatmap
     try:
         cm = np.array(report["closed_set_classification"]["confusion_matrix"], float)
+        labels = report["closed_set_classification"].get("confusion_labels",
+                                                         ATTACK_CLASSES)
+        k = len(labels)
         cmn = cm / cm.sum(1, keepdims=True).clip(min=1)
         fig, ax = plt.subplots(figsize=(6.5, 5.5))
         im = ax.imshow(cmn, cmap="magma", vmin=0, vmax=1)
-        ax.set_xticks(range(8)); ax.set_yticks(range(8))
-        ax.set_xticklabels(ATTACK_CLASSES, rotation=45, ha="right", fontsize=8)
-        ax.set_yticklabels(ATTACK_CLASSES, fontsize=8)
+        ax.set_xticks(range(k)); ax.set_yticks(range(k))
+        ax.set_xticklabels(labels, rotation=45, ha="right", fontsize=8)
+        ax.set_yticklabels(labels, fontsize=8)
         ax.set_xlabel("predicted"); ax.set_ylabel("true")
         ax.set_title("v1 single-trace confusion (row-normalised)")
-        for i in range(8):
-            for j in range(8):
+        for i in range(k):
+            for j in range(k):
                 ax.text(j, i, f"{cmn[i,j]:.2f}", ha="center", va="center",
                         color="w" if cmn[i, j] < 0.6 else "k", fontsize=6)
         fig.colorbar(im, fraction=0.046); p = out_dir / f"{prefix}readiness_confusion.png"

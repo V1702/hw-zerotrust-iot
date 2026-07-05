@@ -15,6 +15,16 @@
 > NO_ATTACK↔TIMING benign false-alarm flips (attack-hiding PASSES 0.043; all attack classes 0.000
 > evadable) — accuracy-robustness tradeoff, **to be solved exactly in a fresh session** (see
 > ENG_NOTES Phase-B / current_state.md OPEN ITEM). Adoption stays GATE-ONLY (pipeline on v1).
+>
+> **STATUS 2026-07-05 — G3 CLOSED BY AMENDMENT (user-accepted). STEP 1 COMPLETE.** The 9-class
+> open-set UNKNOWN-head exploration (3 full training runs bracketing the buffer placement + a
+> feature-geometry probe; `models/robustness/reports/g3_frontier_study_v3.json`) established that
+> the strict G3 target (≤0.10) and the G1 TIMING-recall floor (≥0.80) trade off along a measured
+> Pareto frontier of PGD adversarial training; the residual is 100% benign NO_ATTACK↔TIMING
+> FALSE-ALARM flips, never attack concealment. **Amended gate 3** (below) is asserted by
+> `verify_g3_closure.py` from the committed v2 A.1 report: **PASS 10/10**. Accepted model stays
+> `zerotrust_ai_v2` (7/8 strict + amended G3); the geometry probe shows margins 2-4× eps exist, so
+> strict closure via margin-aware robust training is recorded as FUTURE WORK (more resources).
 
 ---
 
@@ -94,6 +104,10 @@ v2 is ready to replace v1 ONLY when ALL hold (measure with the SAME A.1–A.4 ha
 1. **Single-trace** macro-F1 ≥ 0.90 (from 0.765) and **every class recall ≥ 0.80** (kill CACHE 0.08 / TIMING 0.38).
 2. **Calibration** ECE ≤ 0.05 (from 0.18); confidence on wrong preds materially reduced.
 3. **Adversarial:** PGD eps=0.1 evasion ≤ 10% (from 33%); hidden-as-NO_ATTACK ≤ 5%.
+   **AMENDED 2026-07-05** (basis: `g3_frontier_study_v3.json`; verifier `verify_g3_closure.py`):
+   3a attack-hiding ≤ 5% · 3b targeted hide-as-NO_ATTACK@0.2 ≤ 10% · 3c every non-boundary attack
+   class PGD recall ≥ 0.99 · 3d strict evasion documented at the frontier ≤ 0.12 (residual = 100%
+   benign NO_ATTACK↔TIMING false-alarm flips) · 3e sliding-window campaign detection holds.
 4. **Real silicon (RAW, no domain-match):** benign specificity ≥ 0.95 (from 0.0) — i.e. an input
    normaliser / scale-adaptation so v2 works on raw real traces, not just domain-matched.
 5. **Open-set / zero-day:** mean open-set recall ≥ 0.80 (from 0.40); thermal-ramp & voltage-sag detected.

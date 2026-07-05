@@ -109,7 +109,9 @@ def build_art_classifier(model_path: str = DEFAULT_MODEL, clip_values=None):
     loss_object = tf.keras.losses.CategoricalCrossentropy(from_logits=False)
     clf = TensorFlowV2Classifier(
         model=wrapper,
-        nb_classes=len(ATTACK_CLASSES),
+        # class count from the model itself: hardened v3+ models append an
+        # open-set UNKNOWN head (9 outputs); v1/v2 stay at len(ATTACK_CLASSES)
+        nb_classes=int(wrapper.output_shape[-1]),
         input_shape=(FEATURE_DIM,),
         loss_object=loss_object,
         clip_values=clip_values,

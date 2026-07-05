@@ -1,0 +1,69 @@
+{
+  "g3_amended_pass": true,
+  "amendment_basis": "models\\robustness\\reports\\g3_frontier_study_v3.json",
+  "strict_evasion_documented": 0.1133,
+  "residual_composition": "100% benign NO_ATTACK<->TIMING false-alarm flips (see study + ENG_NOTES); no attack concealment",
+  "accepted_model": "zerotrust_ai_v2 (gate-only adoption; pipeline on v1)",
+  "checks": [
+    {
+      "name": "3a attack-hiding under PGD eps=0.1",
+      "value": 0.0428,
+      "target": "<= 0.05",
+      "status": "PASS"
+    },
+    {
+      "name": "3b targeted hide-as-NO_ATTACK @ eps=0.2",
+      "value": 0.096,
+      "target": "<= 0.1",
+      "status": "PASS"
+    },
+    {
+      "name": "3c PGD recall [SPA]",
+      "value": 1.0,
+      "target": ">= 0.99",
+      "status": "PASS"
+    },
+    {
+      "name": "3c PGD recall [DPA]",
+      "value": 1.0,
+      "target": ">= 0.99",
+      "status": "PASS"
+    },
+    {
+      "name": "3c PGD recall [EM]",
+      "value": 1.0,
+      "target": ">= 0.99",
+      "status": "PASS"
+    },
+    {
+      "name": "3c PGD recall [FAULT]",
+      "value": 1.0,
+      "target": ">= 0.99",
+      "status": "PASS"
+    },
+    {
+      "name": "3c PGD recall [CACHE]",
+      "value": 1.0,
+      "target": ">= 0.99",
+      "status": "PASS"
+    },
+    {
+      "name": "3c PGD recall [COMBINED]",
+      "value": 1.0,
+      "target": ">= 0.99",
+      "status": "PASS"
+    },
+    {
+      "name": "3d strict evasion at documented frontier",
+      "value": 0.1133,
+      "target": "<= 0.12",
+      "status": "PASS"
+    },
+    {
+      "name": "3e campaign detection under attack",
+      "value": true,
+      "target": "== True",
+      "status": "PASS"
+    }
+  ]
+}

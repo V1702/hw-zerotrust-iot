@@ -35,6 +35,7 @@ from models.training_v2.data import SEQ_LEN, FEATURE_DIM, N_CLASSES
 
 CLASS_NAMES = ["NO_ATTACK", "SPA", "DPA", "TIMING", "EM", "FAULT",
                "CACHE", "COMBINED"]
+CLASS_NAMES_V3 = CLASS_NAMES + ["UNKNOWN"]   # v3 open-set head (index 8)
 
 
 def _import_tf():
@@ -101,26 +102,29 @@ def build_feat80_wrapper(model):
 # trainer
 # --------------------------------------------------------------------------- #
 class V2Trainer:
-    def __init__(self, model_dir: str = "models/trained"):
+    def __init__(self, model_dir: str = "models/trained",
+                 n_classes: int = N_CLASSES):
         self.model_dir = Path(model_dir)
+        self.n_classes = n_classes           # 9 for v3 (UNKNOWN head)
         self.model = None
         self.history: dict = {}
         self.temperature: float = 1.0
 
     # ------------------------------- stage 1 ------------------------------- #
     def fit_clean(self, Xtr, ytr, Xva, yva, epochs=30, batch_size=256,
-                  class_weight: dict | None = None, patience=8):
+                  class_weight: dict | None = None, patience=8,
+                  ckpt_name: str = "_v2_stage1.keras"):
         tf = _import_tf()
         if self.model is None:
-            self.model = build_model_v2()
-        ytr_1h = np.eye(N_CLASSES, dtype=np.float32)[ytr]
-        yva_1h = np.eye(N_CLASSES, dtype=np.float32)[yva]
+            self.model = build_model_v2(num_classes=self.n_classes)
+        ytr_1h = np.eye(self.n_classes, dtype=np.float32)[ytr]
+        yva_1h = np.eye(self.n_classes, dtype=np.float32)[yva]
         sw = None
         if class_weight:
             sw = np.asarray([class_weight.get(int(c), 1.0) for c in ytr],
                             dtype=np.float32)
         self.model_dir.mkdir(parents=True, exist_ok=True)
-        ckpt = self.model_dir / "_v2_stage1.keras"
+        ckpt = self.model_dir / ckpt_name
         cbs = [
             tf.keras.callbacks.EarlyStopping(patience=patience, monitor="val_accuracy",
                                              restore_best_weights=True),
@@ -194,16 +198,17 @@ class V2Trainer:
             opt.apply_gradients(zip(g, self.model.trainable_variables))
             return l
 
-        yf_1h = np.eye(N_CLASSES, dtype=np.float32)[yf]
-        ybag_1h = np.eye(N_CLASSES, dtype=np.float32)[ybag]
-        yva_1h = np.eye(N_CLASSES, dtype=np.float32)[yva]
+        yf_1h = np.eye(self.n_classes, dtype=np.float32)[yf]
+        ybag_1h = np.eye(self.n_classes, dtype=np.float32)[ybag]
+        yva_1h = np.eye(self.n_classes, dtype=np.float32)[yva]
         n_flat, n_bag = len(yf), len(ybag)
         rng = np.random.default_rng(0)
         # class-balanced flat batches: PGD steps that starve a class collapse
         # its boundary (esp. the tight NO_ATTACK<->TIMING pair). Draw batch_size
         # indices evenly across the 8 classes every step.
-        by_cls = [np.where(yf == c)[0] for c in range(N_CLASSES)]
-        per_cls = max(1, batch_size // N_CLASSES)
+        by_cls = [np.where(yf == c)[0] for c in range(self.n_classes)
+                  if (yf == c).any()]
+        per_cls = max(1, batch_size // len(by_cls))
         log = {"adv_loss": [], "bag_loss": [], "val_acc": []}
         for ep in range(epochs):
             t0 = time.time()
@@ -254,7 +259,7 @@ class V2Trainer:
         """
         probs = self.model.predict(Xva, batch_size=512, verbose=0)
         logp = np.log(np.clip(probs, 1e-12, 1.0))
-        onehot = np.eye(N_CLASSES)[yva]
+        onehot = np.eye(self.n_classes)[yva]
         correct = probs.argmax(1) == np.asarray(yva)
         grid = t_grid if t_grid is not None else np.linspace(0.15, 5.0, 195)
 

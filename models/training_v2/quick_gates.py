@@ -90,7 +90,8 @@ def run(model_path: str, seed: int = PROXY_SEED, per_class: int = 150) -> dict:
     correct = pred == y
     idx = np.where(correct)[0][:200]
     Xc, yc = X[idx], y[idx]
-    y1h = np.eye(8, dtype=np.float32)[yc]
+    n_out = int(model.output_shape[-1])    # 9 for v3+ (UNKNOWN head)
+    y1h = np.eye(n_out, dtype=np.float32)[yc]
     loss_fn = tf.keras.losses.CategoricalCrossentropy()
     eps, alpha, steps = 0.1, 0.025, 10
     adv = tf.constant(Xc + rng.uniform(-eps, eps, Xc.shape).astype(np.float32))
