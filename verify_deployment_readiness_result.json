@@ -1,0 +1,23 @@
+{
+  "harness_status": "PASS",
+  "checks": {
+    "all_batteries_present": {
+      "status": "PASS",
+      "missing": []
+    },
+    "metrics_wellformed": {
+      "status": "PASS",
+      "out_of_range": []
+    },
+    "real_dataset_scored": {
+      "status": "PASS",
+      "n_real_datasets": 3,
+      "expected": ">=1"
+    },
+    "report_written": {
+      "status": "PASS",
+      "path": "models\\robustness\\reports\\deployment_readiness_v1.json"
+    }
+  },
+  "report_ref": "models\\robustness\\reports\\deployment_readiness_v1.json"
+}

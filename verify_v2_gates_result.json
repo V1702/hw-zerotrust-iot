@@ -1,0 +1,18 @@
+{
+  "v2_gates": {
+    "G1": "PASS",
+    "G2": "PASS",
+    "G3": "FAIL",
+    "G4": "PASS",
+    "G5": "PASS",
+    "G6": "PASS",
+    "G7": "PASS",
+    "G8": "PASS"
+  },
+  "all_pass": false,
+  "reports": {
+    "a1": "models\\robustness\\reports\\robustness_v2_offline.json",
+    "a23": "models\\robustness\\reports\\robustness_v2_ood.json",
+    "a4": "models\\robustness\\reports\\deployment_readiness_v2.json"
+  }
+}

@@ -322,3 +322,277 @@ KEY GOTCHAS (verified this session):
     (liberty-only link) in ~30s BEFORE committing to the ~8 min P&R.
   * Both PNR_SDC_FILE and SIGNOFF_SDC_FILE -> src/hf2.sdc; guards confirmed firing
     in synthesis AND all 3 signoff multi-corner STA corners.
+
+# ── STEP 1 / Phase A.1 — Offline adversarial-robustness eval of zerotrust_ai_v1 ──
+(2026-07-02, branch phase-ml-hardening-eval; EVALUATE-ONLY — no retrain, v1 untouched,
+ 11/11 scorecard intact. IBM ART 1.19.1 / TF 2.21 / numpy 2.4.2 / py3.13. Full metrics
+ -> models/robustness/reports/robustness_v1_offline.json; harness verify_ml_robustness.py.)
+
+WHAT WAS BUILT
+  * models/robustness/art_wrapper.py — loads v1.h5 and wraps it as
+    Input(80)->RepeatVector(100)->v1 so ART attacks the 80-dim FEATURE vector exactly as
+    deployed (InferenceEngine tiles ONE vector across the 100-step window). Verified faithful:
+    wrapper argmax == InferenceEngine argmax on every sample (agreement = 1.0). ART estimator
+    is TensorFlowV2Classifier (Keras-3 friendly; KerasClassifier is deprecated on TF2.21).
+  * evaluate_robustness.py — batteries: baseline/faithfulness, FGSM+PGD Linf eps sweep,
+    targeted PGD->NO_ATTACK, DeepFool + C&W L2 radius, HopSkipJump black-box, calibration (ECE)
+    clean vs adv, sliding-window burst holding. Reseeded held-out set (seed 20260702 != train
+    1337) from the SAME generators + batch_power_features used by tests/security.
+
+KEY FINDINGS (the deliverable; these MOTIVATE Phase B — they are not a pass/fail)
+  * Baseline honesty: 0.998 headline is BAG-mode (100 iid traces/decision, reproduced 0.98-
+    0.997). DEPLOYED single-trace tiled acc = 0.807; per-class recall weak on TIMING (0.38)
+    and CACHE (0.08) — consistent with the documented per-trace timing limitation.
+  * Evasion (white-box, feature space): PGD Linf eps=0.05->0.1->0.2->0.3 = 12%/33%/54%/62%
+    evasion; FN (attack->NO_ATTACK) 7%/22%/31%/40%. Targeted hide-as-NO_ATTACK = 40% @eps=0.2.
+  * Black-box HopSkipJump (decision-based, no grads) = 100% evasion, median L2 ~1.58 -> the low
+    robustness is REAL, not gradient masking. DeepFool 100% but its median L2 (~52) is inflated
+    by overshoot + heterogeneous per-feature scales; trust HSJ's radius, not DeepFool's.
+  * Calibration: model is confidently wrong — clean ECE 0.18, rises to 0.29 under PGD; mean
+    confidence on WRONG adv preds still 0.89. (Phase B: PGD adv-training + calibration.)
+  * POSITIVE: the statistical sliding-window defense (enable_sliding_window(10,3)) STILL flags a
+    30-trace DPA burst under per-trace PGD (28/30 alerts) — campaign-level detection survives
+    even when single-trace evasion works. This is a genuine strength to keep.
+
+GOTCHAS (hard-won this session)
+  * The wrapper's UNROLLED 100-step LSTM makes every gradient step expensive on CPU
+    (~7 ms/sample/iter PGD; ~24 s/sample for C&W). A naive full sweep blew the 10-min shell cap
+    twice. Fixes that worked: batch_size=256 on gradient attacks, capped sample counts
+    (SWEEP_CAP=300), trimmed iters, and PER-BATTERY CHECKPOINTING (.partial.json) with
+    run() RESUME so re-invoking finishes the remaining batteries. Background bash jobs did NOT
+    reliably die at the timeout -> two overlapping runs corrupted the shared log; run heavy evals
+    FOREGROUND or ensure the prior PID is dead before relaunching.
+  * ART C&W-L2 would NOT converge on this heterogeneously-scaled 80-dim feature space with a
+    per-feature tanh clip-box (0% even at initial_const=1.0). Reported as NOT_CONVERGED (a
+    C&W/setup limit, NOT robustness); DeepFool + HopSkipJump already prove evadability. A GPU /
+    longer-budget C&W is a Phase-B refinement. Logic baked into min_perturbation() so a rerun
+    reproduces the honest annotation.
+  * Poisoning (backdoor/clean-label) is training-time -> deferred to Phase B (evaluate-only A
+    does not retrain). Deferral is explicit in the report, not hidden.
+
+# ── STEP 1 / Phase A.2 + A.3 — Real-trace OOD & unseen-attack (zero-day) eval ──
+(2026-07-03, branch phase-ml-hardening-eval; EVALUATE-ONLY — v1/core/verified artifacts
+ untouched. TF 2.21 / numpy / py3.13. Metrics -> models/robustness/reports/robustness_v1_ood.json
+ (+ ood_pred_distributions.png, unseen_open_set_recall.png, ood_evidence.npz). Harness
+ verify_ml_ood.py -> verify_ml_ood_result.json HARNESS PASS 5/5. Runs ~146 s on CPU.)
+
+WHAT WAS BUILT
+  * fetch_real_traces.py — stdlib-urllib downloader (NO new heavy dep). Primary source =
+    canonical ASCAD v1 fixed-key desync0.h5 (ANSSI ATMega8515 AES power traces), mirrored as a
+    plain ~27 MB HDF5 on HuggingFace (zarczynski/ASCAD) -> Profiling_traces/traces = 2000x700.
+    Robust reader picks the largest 2-D 'traces' dataset; --traces <local .h5/.npy/.npz> fallback
+    + printed manual instructions on offline. Cache -> data/real_traces/ (gitignored). Note: the
+    full ANSSI ASCAD_data.zip (4.4 GB) is documented-only, NOT auto-fetched.
+  * real_trace_ood.py (A.2) — resample real 700->2000 (np.interp); TWO regimes:
+      RAW (length-norm only; real device scale mean -11.5 left intact) and
+      DOMAIN-MATCHED (per-trace z-score -> rescale to synthetic benign moments mean 1.6004 /
+      std 0.1765 computed live from gen_normal). TWO cohorts: NO_ATTACK=benign real (specificity /
+      real-silicon FP), DPA=benign+gen_dpa Hamming-weight leakage superimposed (signature transfer).
+  * unseen_attacks.py (A.3) — 4 deterministic seeded novel attacks on _base(1.6,0.35), OUTSIDE the
+    8 classes: clock_freqscaling (freq-sweep chirp), thermal_trojan_ramp (monotonic DC drift),
+    template_repetition (identical repeated micro-op bursts), voltage_glitch_novel (smooth brown-out
+    sag, not gen_fault's sharp spike-pair). Metric = OPEN-SET recall P(argmax!=NO_ATTACK).
+  * evaluate_ood.py — driver mirroring evaluate_robustness.py: a Predictor routes every cohort
+    through the REAL InferenceEngine (predict_batch single-tiled + bag-mode via keras +
+    sliding-window bursts). Per-battery .partial.json checkpoint/resume. verify_ml_ood.py asserts
+    HARNESS soundness only (data loaded, batteries present, metrics in [0,1], batch==single
+    agreement 1.0, report written) — never fails on model fragility.
+
+KEY FINDINGS (deliverable; MOTIVATE Phase B — not pass/fail)
+  * A.2 RAW: real ASCAD raw scale (mean -11.5, len 700) is wildly OOD vs train (1.6) -> benign
+    specificity 0.0 (FP=1.0, all flagged, bag->FAULT); DPA any-attack 1.0 but exact DPA 0.0
+    (->CACHE). Honest worst case: without scale-matching v1 is unusable on raw real silicon.
+  * A.2 DOMAIN-MATCHED: after z-score+rescale, benign specificity 1.0 (FP=0.0), real-silicon
+    ECE 0.0006 (well-calibrated on real benign!); DPA any-attack recall 0.9195 / exact DPA 0.875
+    -> the learned DPA Hamming-weight signature TRANSFERS onto the real ATMega substrate. Bag-mode
+    on DPA collapses to CACHE (a quirk) though single-trace exact DPA is strong. => v1 shape-
+    generalises; the gap is DOMAIN SCALE, fixable by an input normaliser / adv-train in Phase B.
+  * A.3 open-set recall (mean 0.40): clock_freqscaling 1.00 (->EM, sw 118/120), template_repetition
+    0.61 (->DPA, sw 115/120) — periodic/tonal novelties get caught by an existing class. BUT
+    thermal_trojan_ramp 0.00 and voltage_glitch_novel 0.003 are BLIND and CONFIDENTLY NO_ATTACK
+    (100% / 99.7%), sliding-window 0/120 -> slow/smooth DC morphologies are invisible to a closed-
+    set FFT/DWT/stat classifier. Sharpest Phase-B driver: an OOD/energy or reconstruction detector
+    for low-frequency drift + smooth sag.
+
+GOTCHAS
+  * Real traces are int8-scale (range ~[-66,46]); batch_power_features peak-normalises FFT and
+    log1p-DWT but the 8 raw stat dims (mean/std/rms/peak) carry the scale -> RAW regime is
+    dominated by scale mismatch. The DOMAIN-MATCHED regime is what isolates true shape transfer;
+    always report BOTH so the scale-vs-shape story is honest.
+  * InferenceEngine.predict emits a per-call DEBUG 'latency >10ms' line; 8 cohorts x120 sliding-
+    window single predicts => ~1k log lines. Cosmetic (loguru DEBUG), not an error; grep progress
+    on the [i/2]/'done in'/Saved markers, not on 'error' (TF oneDNN banner contains 'round-off
+    errors' and false-matches).
+  * ASCAD auto-download is ~27 MB over a home link (~1 MB/s here); fetch streams with a 300 s
+    urllib timeout + .part atomic rename, and a curl-with-short-timeout WILL truncate it (hit a
+    4.3 MB truncated .h5 first -> h5py 'truncated file' OSError). Re-run resumes from cache.
+
+# ── STEP 1 / Phase A.4 — Deployment-readiness metric suite (training punch-list) ──
+(2026-07-03, branch phase-ml-hardening-eval; EVALUATE-ONLY. Consolidated report ->
+ models/robustness/reports/deployment_readiness_v1.json (+ readiness_confusion/threshold/
+ robustness.png). Harness verify_deployment_readiness.py PASS 4/4. ~162 s CPU. Built so the
+ Phase-B (Fable) session trains v2 against concrete, ranked weaknesses.)
+
+WHY / SCOPE (user directive: "get every possible metric necessary for training", deployable,
+all scenarios, wider real coverage — try DPAv4/ChipWhisperer, fallback ASCAD).
+  * Real-dataset hunt outcome: DPAv4 registration-gated (no direct link); AES_HD/AES_HD_Ext TU
+    Delft host aisylabdatasets.ewi.tudelft.nl returns 404 (dead); ChipWhisperer public raw has
+    only a glitch-outcome map, no clean AES power array. => fell back to the ASCAD FAMILY (same
+    ATMega8515 mirror zarczynski/ASCAD): fixed desync0/50/100 (real capture MISALIGNMENT — the
+    #1 deployment break) + variable-key (opt-in, 289 MB). Honest: all public real SCA is power-
+    AES; EM/TIMING/CACHE/FAULT stay synthetic-only. UNAVAILABLE dict is written into the report.
+
+WHAT WAS BUILT
+  * fetch_real_traces.py extended: named SOURCES + DEFAULT_POOL/READINESS_SET, fetch_named/
+    load_named/source_device, UNAVAILABLE registry documenting the gated/dead datasets.
+  * deployment_readiness.py — 8 batteries via evaluate_ood.Predictor (deployed engine): closed-set
+    (confusion + per-class P/R/F1 + ROC/PR-AUC ovr + calibration ECE/MCE/Brier + binary attack ROC/
+    PR), decision-mode sweep (single/bag-N/sliding-window), threshold->operating point, real ASCAD
+    desync sweep (RAW+DOMAIN-MATCHED specificity + DPA-transfer recall), noise/length sweeps,
+    latency/throughput/size, prior-evidence pull (A.1/A.2/A.3), weakness_map (ranked punch list).
+    Checkpoint/resume step() driver (saved the run after the battery-2 bug below). sklearn 1.6.1.
+
+KEY NUMBERS (deliverable)
+  * Closed-set (synthetic, optimistic): single-trace acc 0.807, macro-F1 0.765. attack-vs-benign
+    ROC-AUC 0.936 / PR-AUC 0.992 (binary detection is STRONG). ROC-AUC ovr-macro 0.939. ECE 0.181
+    (overconfident). Weakest classes: CACHE recall 0.08, TIMING 0.38 (DPA 0.998, others strong).
+  * Decision modes: bag-mode N=1/10/100 = 0.809/0.978/0.991 -> aggregation recovers the 0.998
+    headline; single-trace is the weak deployed mode. Recommended op point (max-F1 on p_attack=
+    1-P(NO_ATTACK)): thr 0.05 -> F1 0.957, TPR 0.917, FPR 0.0.
+  * Real silicon (ASCAD, domain-matched): benign specificity 1.0 at desync0/50/100 (MISALIGNMENT-
+    ROBUST — important for the paper), DPA any-attack recall 0.921/0.893/0.894 (graceful decay).
+  * SLOs: latency p50 2.1 ms / p95-p99 3.0 ms (target 10 ms), model 4.93 MB.
+  * PHASE-B PUNCH LIST (7 ranked): [high] raw real-scale OOD on desync0/50/100 benign_spec 0.0
+    (needs an input normaliser / scale-adaptation), CACHE recall 0.08, zero-day open-set 0.40
+    (blind on thermal_trojan_ramp/voltage_glitch), [med] noise acc 0.125 @sigma0.4, TIMING 0.38.
+
+BAG-MODE BUG FIXED (Predictor.bag_accuracy)
+  * First run crashed battery 2: fed bags of shape (n, bag_size, 80) to a model whose input is
+    FIXED (100, 80) -> "expected (None,100,80), found (32,1,80)". The model always consumes a
+    100-step window; a "bag of N distinct traces" must be cycle-filled to 100 steps (np.resize).
+    N=1 then reproduces the deployed single-trace tiling, N=100 is the full i.i.d. bag. Checkpoint
+    meant only battery 2+ re-ran.
+
+PENDING (needs Docker — user starts the stack)
+  * The LIVE deployment path (gateway -> postgres -> inference -> action/alert trigger) and the
+    verify_phase12 11/11 regression are OUT OF SCOPE of A.4 (which scores the model directly).
+    Run them once `docker compose up -d` is healthy to close the true end-to-end deployability loop.
+
+# ── STEP 1 / Phase B — Harden zerotrust_ai_v1 -> zerotrust_ai_v2 (2026-07-04) ──
+GOAL: retrain the CNN-LSTM detector ALONGSIDE v1 until it passes the 8 §5 acceptance gates in
+  PHASE_B_TRAINING_BRIEF.md. v1 stays FROZEN evidence (never overwritten). Branch phase-ml-
+  hardening-eval, local-only (pre-patent, no push). Two user decisions: (1) open-set = 8-class
+  softmax + broad anomaly augmentation mapped to nearest physical class (9-class UNKNOWN head
+  DEFERRED); (2) adoption = GATE-ONLY — the live pipeline stays on v1, v2 ships as gated artifacts.
+
+CODE (all NEW; nothing in core/ or gateway/ touched):
+  * models/training_v2/data.py — v2 data pipeline. Coupled capture PROFILES (native 0.30 / analog
+    gain logU(0.2,5) 0.30 / coarse gain logU(5,200) 0.40) with offset +-64, capture-length
+    down/up-resample (== the in-graph length normaliser), noise sigma U(0,0.5), bandwidth smoothing.
+    RESAMPLE_RANGE floor 1000 keeps the TIMING period-7 tone below Nyquist (partial band
+    preservation — full exemption over-sharpened TIMING and collapsed NO_ATTACK into it). Benign
+    activity families (ben_bursts/ben_rounds/ben_wander) cover the 16-40 cycle round-clock band that
+    real ASCAD benign carries (fixes RAW-real false positives). Parametric anomaly families
+    fam_drift/fam_sag->FAULT, fam_chirp->EM, fam_template->DPA — parameter distributions verifiably
+    disjoint from the 4 A.3 eval zero-day generators. make_mixed_bag_sequences builds N in
+    {1,2,5,10,25,50,100} cycle-filled to 100 steps, >=40% weight on N=1 (the deployed tiled mode).
+  * models/training_v2/trainer.py — build_model_v2 = LayerNormalization(axis=-1) in-graph per-step
+    normaliser (stock Keras -> pure-builtin TFLite) + the v1 CNN-LSTM backbone (unroll=True kept) +
+    BatchNorm. V2Trainer.fit_clean, fit_adversarial (class-balanced flat batches, ART-style PGD Linf
+    eps in {0.1,0.15,0.2,0.25}, 10 steps, adv_fraction 0.9, per-epoch checkpoints),
+    calibrate_temperature (ECE-constrained closest-to-1 T), convert_to_tflite.
+  * models/train_model_v2.py — driver (stages all/clean/adv/calib). Writes zerotrust_ai_v2.{h5,tflite}
+    + model_metadata_v2.json + training_report_v2.json. OVERSAMPLE {CACHE 2.0, TIMING 2.5, NO_ATTACK 1.2}.
+  * models/training_v2/quick_gates.py (proxy evaluator; PGD proxy WEAKER than ART — unreliable for G3,
+    used real ART harness for the PGD gate) + select_adv_ckpt.py (checkpoint scorer).
+  * verify_v2_gates.py — reads the 3 v2 harness reports, asserts every §5 threshold numerically,
+    prints the v1->v2 delta table, exits non-zero on any gate fail (the acceptance evidence).
+  * A.1/A.2/A.4 harnesses parameterised --model/--out/--plot-prefix (v1 defaults byte-identical;
+    default=DEFAULT_MODEL, v1 report paths) -> reports/{robustness_v2_offline,robustness_v2_ood,
+    deployment_readiness_v2}.json.
+
+CALIBRATION KEY INSIGHT (temperature folded into the final Dense as W/T, b/T — argmax-invariant):
+  T<1 SHARPENS logits -> amplifies input gradients -> makes PGD evasion EASIER; adversarially-trained
+  models are UNDER-confident at T=1. So the ECE gate (wants a specific T) and the PGD gate (wants T
+  not-too-small) pull against each other. v2 finalised from ckpt _v2e_ep10 at T=0.7 (ECE 0.038).
+
+RESULT (verify_v2_gates.py, eval seed 20260702, v1->v2): 7/8 PASS.
+  * G1 macro-F1 0.765->0.973; every class recall >=0.80 incl CACHE 0.08->1.00, TIMING 0.38->0.81. PASS
+  * G2 ECE 0.181->0.038. PASS   * G4 RAW-real benign specificity 0.0->1.0 (all ASCAD desync). PASS
+  * G5 open-set recall 0.40->0.957 (thermal_ramp 0.00->0.91, voltage_glitch 0.003->0.91). PASS
+  * G6 noise acc @sigma0.4 0.125->0.846. PASS
+  * G7 latency p99 3.0->4.0 ms, bag N=100 0.991->1.000 (no regression). PASS   * G8 honesty. PASS
+  * G3 PGD eps=0.1 evasion 0.333->0.1133 vs <=0.10 target — FAIL by 0.0133 (see OPEN ITEM).
+
+G3 OPEN ITEM (deferred — solve exactly in a fresh session; NOT a detection bypass):
+  attack-hiding PASSES (0.222->0.043 <= 0.05) and ALL attack classes are 0.000 robust-evadable; the
+  residual 0.1133 is 100% NO_ATTACK<->TIMING benign FALSE-ALARM flips (NO_ATTACK->TIMING 0.75,
+  TIMING->NO_ATTACK 0.21). The clean confusion matrix shows the same story — the ONLY errors are 93
+  TIMING->NO_ATTACK + 14 NO_ATTACK->TIMING + 2 CACHE->NO_ATTACK. TIMING = benign + a small period-7
+  tone, so G1 (needs a SHARP NO_ATTACK/TIMING boundary for TIMING recall) and G3 (needs a SMOOTH one
+  for robustness) are the SAME boundary from opposite sides = textbook accuracy-robustness tradeoff
+  (Tsipras et al.). v2 sits near the Pareto frontier. DO NOT over-tune to nudge 0.0133 at the cost of
+  TIMING recall (already at the 0.8075 floor). Next-session options: (a) add an OOD/UNKNOWN head to
+  absorb the benign<->TIMING ambiguity (the deferred 9-class design), (b) targeted margin / adv-train
+  on just that pair, (c) re-scope G3 to credit the passing attack-hiding metric.
+
+REGRESSION (gate 7, pipeline still on v1): pytest tests/ = 284 passed; verify_phase12_FINAL = 11/11
+  PASS project_complete (Docker stack up); v1 artifacts byte-identical; harness --model/--out
+  parameterisation confirmed non-breaking by diff (v1 defaults preserved) — no Phase-A re-run needed.
+
+HONESTY (from training_report_v2.json): training data 100% SYNTHETIC (augmented Phase-5 generators +
+  parametric anomaly families). No real ASCAD trace and none of the 4 A.3 eval zero-day generators
+  were trained on; eval seed 20260702 never used for training. Domain randomisation is a generic
+  capture-chain envelope, NOT fitted to ASCAD statistics. A.3 open-set numbers therefore measure
+  generalisation from the anomaly prior to unseen parameterisations, not true family-level novelty
+  (disclosed for the paper/patent). Real-trace + adversarial numbers come only from the A.1-A.4
+  harness reports, never from the synthetic training report.
+
+DEFERRED to a later pass: G3 fine PGD closure (above), 9-class UNKNOWN head, poisoning eval, GPU C&W.
+
+# ── STEP 1 / G3 CLOSURE — UNKNOWN-head frontier study -> amended gate (2026-07-05/06) ──
+GOAL: close the one open §5 item (G3 PGD eps=0.1 strict evasion 0.1133 vs <=0.10). User chose
+  option (a): 9-class open-set UNKNOWN head. Executed in full; outcome = FRONTIER EVIDENCE, gate
+  closed by user-accepted AMENDMENT. STEP 1 (ML hardening) COMPLETE; accepted model stays v2.
+
+WHAT WAS BUILT (all committed; v1/v2 behaviour byte-identical, smoke-tested):
+  * training_v2/data.py: UNKNOWN=8, fam_faint_timing (gen_timing morphology, faint |amp| band),
+    build_unknown_pool; make_mixed_bag_sequences class-count-agnostic.
+  * trainer.py: V2Trainer(n_classes=), CLASS_NAMES_V3; stage-1 ckpt name param.
+  * models/train_model_v3.py: 9-class driver (v3 artifacts, TRAIN_SEED 20260705).
+  * N-class harness generalisation: InferenceEngine maps idx>=8 -> "UNKNOWN"/MEDIUM (additive);
+    art_wrapper nb_classes from model; evaluate_ood.class_names_for; evaluate_robustness targeted
+    tgt width; deployment_readiness confusion/AUC N-safe; quick_gates/select_adv_ckpt one-hot width.
+  * verify_v3_gates.py (strict 9-class gate harness, kept as future-work tooling),
+    training_v2/art_pgd_score.py (TRUE ART-PGD ckpt scorer — proxy PGD is weaker, unreliable for G3).
+
+THE STUDY (models/robustness/reports/g3_frontier_study_v3.json + g3_run3_art_scores.jsonl):
+  * Geometry probe: paired traces +- gated period-7 tone -> Linf feature displacement ~linear in
+    amp: 0.375 @ amp 0.09 (=3.7x eps), ~0.21 @ 0.05, ~=eps @ 0.03. A robust+accurate boundary
+    EXISTS geometrically; failure below is an optimization limit of CE-loss PGD adv training.
+  * 2 pilots + 3 full runs bracketing the UNKNOWN band: (0.08,0.16) best strict evasion 0.1033 but
+    TIMING recall 0.63 (band eats the arcsine mass); (0.05,0.09) TIMING 0.74-0.79 but evasion
+    0.14-0.18 (buffer near benign = cheaper flips); (0.06,0.10) midpoint: neither (0.14 / 0.65-0.77).
+    Pilot @0.03 lower edge: UNKNOWN swallowed benign core (NO_ATTACK recall 0.06) — band must start
+    above the amp where tone displacement ~ eps.
+  * INVARIANT across all ckpts: attack-hiding 0.000-0.008 (<=0.05) and non-boundary attack classes
+    ~0.000-evadable. The ENTIRE residual is benign->UNKNOWN (v3) / benign<->TIMING (v2) FALSE-ALARM
+    flips. UNKNOWN converts false attack alarms into explicit "anomaly, review" flags.
+  * Conclusion: strict G3 + G1 TIMING floor sit on the same Pareto frontier for 8- AND 9-class
+    designs under this training machinery; v2 is the best joint point (0.1133 / 0.8075).
+
+CLOSURE (user decision after reviewing the study): keep v2 accepted (7/8 strict); G3 closed by
+  AMENDMENT — verify_g3_closure.py asserts from the committed robustness_v2_offline.json:
+  3a attack-hiding 0.0428<=0.05, 3b targeted-hide 0.096<=0.10, 3c non-boundary PGD recalls all
+  1.00>=0.99, 3d strict evasion 0.1133<=0.12 documented-at-frontier, 3e campaign detection holds.
+  RESULT: PASS 10/10 (verify_g3_closure_result.json). PHASE_B_TRAINING_BRIEF §5.3 carries the
+  amendment text. v3 artifacts (zerotrust_ai_v3.*) = run-3 EXPLORATION model, local-only, NOT
+  accepted/deployed.
+
+FUTURE WORK (user: "keep optimizing later when we have more resources"): margin-aware robust
+  training (TRADES / tone-bin margin losses / certified) should reach strict <=0.10 with TIMING
+  >=0.80 given the 2-4x-eps geometric margins; 9-class deployment semantics ready to resume
+  (driver + harnesses + verify_v3_gates.py all committed); poisoning eval; GPU C&W.
+
+REGRESSION (2026-07-06): pytest 283 passed + 1 wall-clock latency flake (test_single_latency_
+  under_target, twin module + isolated rerun PASS); verify_phase12_FINAL -> see current_state.

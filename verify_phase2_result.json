@@ -1,7 +1,7 @@
 {
   "phase": "2",
   "phase_name": "HSM + PUF Core",
-  "timestamp": "2026-07-01T07:39:17.964659Z",
+  "timestamp": "2026-07-05T19:15:00.300515Z",
   "checks": {
     "hsm_files_exist": {
       "status": "PASS",
@@ -11,7 +11,7 @@
     "key_generation": {
       "status": "PASS",
       "expected": "< 500ms",
-      "actual": "0.34ms"
+      "actual": "0.53ms"
     },
     "encrypt_decrypt": {
       "status": "PASS",
@@ -35,7 +35,7 @@
     }
   },
   "metrics": {
-    "key_generation_ms": 0.34,
+    "key_generation_ms": 0.53,
     "puf_uniqueness_pct": 50.07,
     "puf_reliability_pct": 100.0,
     "test_coverage_pct": 92.5

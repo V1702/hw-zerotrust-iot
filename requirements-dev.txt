@@ -6,3 +6,6 @@ flake8==6.1.0
 pre-commit==3.5.0
 httpx==0.25.2
 faker==20.1.0
+# STEP 1 / Phase A.1 — offline adversarial-robustness evaluation of zerotrust_ai_v1.
+# numpy-2 / TF-2.21 compatible. Dev/eval only — NOT a production runtime dependency.
+adversarial-robustness-toolbox==1.19.1

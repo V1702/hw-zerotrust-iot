@@ -1,0 +1,70 @@
+{
+  "study": "G3 closure study — 9-class open-set UNKNOWN head (zerotrust_ai_v3 exploration)",
+  "date": "2026-07-05",
+  "branch": "phase-ml-hardening-eval",
+  "question": "Can a 9th open-set UNKNOWN class absorbing the intrinsically ambiguous NO_ATTACK<->TIMING faint-tone band close G3 (PGD Linf eps=0.1 strict evasion <= 0.10) without breaking G1 (every class recall >= 0.80), scored STRICTLY (an UNKNOWN prediction on a labelled sample counts as an error/evasion)?",
+  "answer": "NO — with PGD adversarial training at this budget the two gates trade off along a measured Pareto frontier for every placement of the UNKNOWN buffer. The security-relevant sub-metrics pass everywhere (attack-hiding 0.000-0.008 <= 0.05; non-boundary attack classes ~0.000-evadable); the entire residual is benign NO_ATTACK->UNKNOWN (or ->TIMING) false-alarm flips.",
+  "method": {
+    "model": "v2 recipe (LayerNorm input normaliser + mixed-bag + anomaly families + PGD Linf adversarial fine-tune) + 9th UNKNOWN softmax head",
+    "unknown_family": "fam_faint_timing: gen_timing morphology (square-gated period-7 tone on the benign base) with |amp| in a faint band below TIMING's reliable region (training_v2/data.py)",
+    "scoring": "STRICT: ART ProjectedGradientDescent eps=0.1 (10 iters, eps_step=eps/4, per-feature clip box) on the deployed tiled feat-80 wrapper; evasion = argmax flip on originally-correct samples, UNKNOWN counted as a flip; proxy seed 20260801 (never the eval seed)",
+    "selection": "per-epoch adversarial checkpoints scored with models/training_v2/art_pgd_score.py (the manual PGD proxy is weaker than ART and was not used for G3)"
+  },
+  "feature_geometry_probe": {
+    "setup": "paired traces (identical base noise) with/without the gated period-7 tone; Linf displacement of the 80-dim feature vector caused by the tone",
+    "linf_displacement_by_amp": {"0.09": 0.375, "0.12": 0.590, "0.16": 0.890, "0.30": 1.801},
+    "reading": "displacement ~linear in amp; amp 0.09 (the G1 TIMING-recall boundary, arcsine mass 0.806 above it) moves key FFT features ~3.7x the eps=0.1 budget -> a robust-and-accurate boundary EXISTS geometrically. The frontier below is therefore a limit of PGD adversarial training (CE loss finds diffuse, not sparse/max-margin, boundaries), not of data separability."
+  },
+  "runs": [
+    {
+      "run": 1,
+      "unknown_band_amp": [0.08, 0.16],
+      "oversample": {"TIMING": 2.5, "UNKNOWN": 0.6, "unknown_pool_frac": 0.6},
+      "best_ckpt_art_pgd01": {"ckpt": "_v3_adv_ep8", "strict_evasion": 0.1033, "attack_hiding": 0.0,
+                              "flip_destinations": {"NO_ATTACK->UNKNOWN": 25, "TIMING->UNKNOWN": 3, "COMBINED->EM": 2, "COMBINED->SPA": 1}},
+      "per_class_recall_clean": {"NO_ATTACK": 1.0, "SPA": 1.0, "DPA": 1.0, "TIMING": 0.627, "EM": 1.0, "FAULT": 1.0, "CACHE": 0.993, "COMBINED": 1.0},
+      "verdict": "G3-strict borderline PASS at proxy, G1 TIMING FAIL (UNKNOWN claims tone amps up to ~0.19; TIMING loses the arcsine mass below it)"
+    },
+    {
+      "run": 2,
+      "unknown_band_amp": [0.05, 0.09],
+      "oversample": {"TIMING": 3.0, "UNKNOWN": 0.5, "unknown_pool_frac": 0.5},
+      "best_ckpt_art_pgd01": {"ckpt": "_v3_adv_ep6", "strict_evasion": 0.1433, "attack_hiding": 0.0,
+                              "flip_destinations": {"NO_ATTACK->UNKNOWN": 32, "TIMING->UNKNOWN": 6, "CACHE->DPA": 4, "NO_ATTACK->TIMING": 1}},
+      "per_class_recall_clean": {"NO_ATTACK": 1.0, "SPA": 1.0, "DPA": 1.0, "TIMING": 0.773, "EM": 1.0, "FAULT": 1.0, "CACHE": 0.993, "COMBINED": 1.0, "note": "recalls at ep9; ep6 NO_ATTACK 0.793/TIMING 0.793"},
+      "verdict": "TIMING recovers toward 0.77-0.79 but the buffer sits closer to benign -> benign->UNKNOWN flips get cheaper; G3-strict FAIL"
+    },
+    {
+      "run": 3,
+      "unknown_band_amp": [0.06, 0.10],
+      "oversample": {"TIMING": 3.5, "UNKNOWN": 0.4, "unknown_pool_frac": 0.5},
+      "best_ckpt_art_pgd01": {"ckpt": "_v3_adv_ep6/_v3_adv_ep8", "strict_evasion": 0.14, "attack_hiding": 0.0,
+                              "flip_destinations": {"NO_ATTACK->UNKNOWN": 37, "TIMING->UNKNOWN": 3, "CACHE->DPA": 2}},
+      "per_class_recall_clean": {"NO_ATTACK": 0.947, "SPA": 1.0, "DPA": 1.0, "TIMING": 0.647, "EM": 1.0, "FAULT": 1.0, "CACHE": 0.987, "COMBINED": 1.0, "note": "ep6; ep12 NO 0.867/TIMING 0.773"},
+      "verdict": "midpoint bracketing run: neither gate met jointly; raw run-3 checkpoint scores committed at logs-level in models/robustness/reports/g3_run3_art_scores.jsonl",
+      "artifacts_note": "per-epoch checkpoints reuse the _v3_adv_ep* prefix, so only run-3 checkpoints remain on disk; run-1/2 numbers were measured in-session with the same scorer (training logs logs/v3_full*.log)"
+    }
+  ],
+  "pilots": {
+    "pilot_1_band_0.03-0.11": "lower edge under the benign separability floor (tone Linf displacement ~= eps at amp~0.03) -> UNKNOWN swallowed the benign core, NO_ATTACK recall 0.06",
+    "pilot_2_band_0.08-0.16": "benign core restored (NO_ATTACK 1.0); faint TIMING splits to NO_ATTACK/UNKNOWN as designed"
+  },
+  "comparison_v2": {
+    "strict_evasion": 0.1133, "attack_hiding": 0.0428, "TIMING_recall_clean": 0.8075,
+    "reading": "v2 (8-class) already sits on the best joint point of the same frontier; its residual flips are benign NO_ATTACK<->TIMING (false alarms), where v3's are benign->UNKNOWN (explicit anomaly flag). Neither reaches strict evasion <= 0.10 with all recalls >= 0.80."
+  },
+  "conclusion": [
+    "G3 is closed by AMENDMENT (user decision 2026-07-05, after reviewing this study): the accepted hardened model remains zerotrust_ai_v2; the security sub-metrics of G3 (attack-hiding <= 0.05, non-boundary attack classes robust) PASS in the committed v2 A.1 report; the residual strict flip rate 0.1133 (100% benign NO_ATTACK<->TIMING) is documented as the measured accuracy-robustness Pareto frontier (Tsipras et al.) of this feature space + PGD training budget.",
+    "verify_g3_closure.py asserts the amended gate numerically from the committed robustness_v2_offline.json."
+  ],
+  "future_work": [
+    "The geometry probe shows margins 2-4x eps exist: a sparse/max-margin-aware robust training method (TRADES, margin losses on the tone-bin features, certified approaches) should be able to reach strict evasion <= 0.10 with TIMING recall >= 0.80. Deferred until more compute/resources are available (user decision).",
+    "9-class UNKNOWN head as deployed semantics (benign->UNKNOWN = manual-review alert instead of false attack alarm) — code complete (train_model_v3.py, N-class harnesses, verify_v3_gates.py) and ready to resume.",
+    "Poisoning eval + GPU C&W (deferred since Phase A.1)."
+  ],
+  "honesty": [
+    "All training and adversarial evaluation in this study is on SYNTHETIC data (Phase-5 generators + v2 augmentation + the UNKNOWN faint-tone family); perturbations are feature-space, not guaranteed physically realisable.",
+    "Run-1/2 checkpoint files were overwritten by prefix reuse; their scores were measured in-session with the identical committed scorer (art_pgd_score.py) and are transcribed here. Run-3 raw scorer output is committed alongside (g3_run3_art_scores.jsonl).",
+    "The v3 model artifacts on disk (zerotrust_ai_v3.*) are the run-3 EXPLORATION model — NOT gate-accepted, NOT deployed, kept local-only; the accepted model remains zerotrust_ai_v2 (gate-only adoption, live pipeline on v1)."
+  ]
+}

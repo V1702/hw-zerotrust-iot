@@ -34,6 +34,10 @@ models/trained/*.pb
 models/trained/saved_model/
 models/training_data/raw/
 models/training_data/processed/
+# Phase A.2 real-trace downloads (ASCAD/ChipWhisperer; multi-MB, regenerable via
+# models/robustness/fetch_real_traces.py). Derived-feature evidence stays tracked
+# under models/robustness/reports/ood_evidence.npz.
+data/real_traces/
 
 # Test artifacts
 .pytest_cache/

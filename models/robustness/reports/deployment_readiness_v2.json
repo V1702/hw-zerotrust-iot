@@ -1,0 +1,577 @@
+{
+  "phase": "A.4",
+  "phase_name": "Deployment-readiness metric suite for zerotrust_ai_v1",
+  "timestamp": "2026-07-03T21:13:48.639439+00:00",
+  "goal": "MEASURE every deployment/training-relevant metric (evaluate-only); v1 untouched.",
+  "honesty": [
+    "Synthetic batteries use the generators v1 trained on -> optimistic upper bound.",
+    "Real batteries = cross-domain ASCAD (ATMega power), 2-class NO_ATTACK/DPA subset.",
+    "All PUBLIC real SCA datasets are power-AES; EM/TIMING/CACHE/FAULT are synthetic-only here (real captured traces for those are not publicly available).",
+    "Real vs synthetic never blurred; every battery labels its data source."
+  ],
+  "unavailable_real_datasets": {
+    "DPAv4": "registration-gated (dpacontest.org); no direct download.",
+    "AES_HD": "TU Delft host 404 at eval time (links dead).",
+    "ChipWhisperer_AES": "no public clean AES power-trace array found."
+  },
+  "config": {
+    "eval_per_class": 400,
+    "eval_seed": 20260702,
+    "model": "models/trained/zerotrust_ai_v2.h5"
+  },
+  "versions": {
+    "tensorflow": "2.21.0",
+    "numpy": "2.4.2",
+    "python": "3.13.14"
+  },
+  "closed_set_classification": {
+    "single_trace_accuracy": 0.9734,
+    "macro_f1": 0.9732,
+    "weighted_f1": 0.9732,
+    "per_class": {
+      "NO_ATTACK": {
+        "precision": 0.8358,
+        "recall": 0.98,
+        "f1": 0.9022,
+        "support": 400
+      },
+      "SPA": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 400
+      },
+      "DPA": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 400
+      },
+      "TIMING": {
+        "precision": 0.9758,
+        "recall": 0.8075,
+        "f1": 0.8837,
+        "support": 400
+      },
+      "EM": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 400
+      },
+      "FAULT": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 400
+      },
+      "CACHE": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 400
+      },
+      "COMBINED": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 400
+      }
+    },
+    "confusion_matrix": [
+      [
+        392,
+        0,
+        0,
+        8,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        400,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        400,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        77,
+        0,
+        0,
+        323,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        400,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        400,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        400,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        400
+      ]
+    ],
+    "confusion_labels": [
+      "NO_ATTACK",
+      "SPA",
+      "DPA",
+      "TIMING",
+      "EM",
+      "FAULT",
+      "CACHE",
+      "COMBINED"
+    ],
+    "auc": {
+      "roc_auc_ovr_macro": 0.9963,
+      "roc_auc_ovr_weighted": 0.9963,
+      "pr_auc_per_class": {
+        "NO_ATTACK": 0.8027,
+        "SPA": 1.0,
+        "DPA": 1.0,
+        "TIMING": 0.9376,
+        "EM": 1.0,
+        "FAULT": 1.0,
+        "CACHE": 1.0,
+        "COMBINED": 1.0
+      },
+      "pr_auc_macro": 0.9675
+    },
+    "binary_attack_detection": {
+      "attack_roc_auc": 0.9853,
+      "attack_pr_auc": 0.9981,
+      "prevalence_attack": 0.875
+    },
+    "calibration": {
+      "ece": 0.0378,
+      "mce": 0.2578,
+      "brier": 0.0545,
+      "reliability_curve": [
+        {
+          "bin": [
+            0.4,
+            0.5
+          ],
+          "n": 4,
+          "avg_conf": 0.4922,
+          "accuracy": 0.75
+        },
+        {
+          "bin": [
+            0.5,
+            0.6
+          ],
+          "n": 80,
+          "avg_conf": 0.5649,
+          "accuracy": 0.6875
+        },
+        {
+          "bin": [
+            0.6,
+            0.7
+          ],
+          "n": 402,
+          "avg_conf": 0.651,
+          "accuracy": 0.8632
+        },
+        {
+          "bin": [
+            0.7,
+            0.8
+          ],
+          "n": 19,
+          "avg_conf": 0.7381,
+          "accuracy": 0.7895
+        },
+        {
+          "bin": [
+            0.8,
+            0.9
+          ],
+          "n": 9,
+          "avg_conf": 0.8507,
+          "accuracy": 1.0
+        },
+        {
+          "bin": [
+            0.9,
+            1.0
+          ],
+          "n": 2686,
+          "avg_conf": 0.9916,
+          "accuracy": 1.0
+        }
+      ]
+    },
+    "n_eval": 3200
+  },
+  "elapsed_s": 262.1,
+  "decision_mode_sweep": {
+    "single_trace_accuracy": 0.9734,
+    "bag_accuracy_by_N": {
+      "1": 0.9719,
+      "5": 1.0,
+      "10": 1.0,
+      "25": 1.0,
+      "50": 1.0,
+      "100": 1.0
+    },
+    "sliding_window_grid": {
+      "w10_t3": {
+        "attack_alerts": 118,
+        "benign_false_alerts": 0,
+        "burst": 120
+      },
+      "w10_t5": {
+        "attack_alerts": 116,
+        "benign_false_alerts": 0,
+        "burst": 120
+      },
+      "w20_t5": {
+        "attack_alerts": 116,
+        "benign_false_alerts": 0,
+        "burst": 120
+      },
+      "w20_t8": {
+        "attack_alerts": 113,
+        "benign_false_alerts": 0,
+        "burst": 120
+      }
+    },
+    "note": "bag-N trades N traces/decision for accuracy; sliding-window trades detection latency for fewer false alarms."
+  },
+  "threshold_sweep": {
+    "curve": [
+      {
+        "threshold": 0.05,
+        "tpr": 1.0,
+        "fpr": 1.0,
+        "precision": 0.875,
+        "f1": 0.9333
+      },
+      {
+        "threshold": 0.1,
+        "tpr": 1.0,
+        "fpr": 1.0,
+        "precision": 0.875,
+        "f1": 0.9333
+      },
+      {
+        "threshold": 0.15,
+        "tpr": 1.0,
+        "fpr": 1.0,
+        "precision": 0.875,
+        "f1": 0.9333
+      },
+      {
+        "threshold": 0.2,
+        "tpr": 1.0,
+        "fpr": 1.0,
+        "precision": 0.875,
+        "f1": 0.9333
+      },
+      {
+        "threshold": 0.25,
+        "tpr": 1.0,
+        "fpr": 1.0,
+        "precision": 0.875,
+        "f1": 0.9333
+      },
+      {
+        "threshold": 0.3,
+        "tpr": 0.9993,
+        "fpr": 0.9925,
+        "precision": 0.8757,
+        "f1": 0.9334
+      },
+      {
+        "threshold": 0.35,
+        "tpr": 0.9843,
+        "fpr": 0.5525,
+        "precision": 0.9258,
+        "f1": 0.9541
+      },
+      {
+        "threshold": 0.4,
+        "tpr": 0.9796,
+        "fpr": 0.1425,
+        "precision": 0.9796,
+        "f1": 0.9796
+      },
+      {
+        "threshold": 0.45,
+        "tpr": 0.9761,
+        "fpr": 0.0425,
+        "precision": 0.9938,
+        "f1": 0.9849
+      },
+      {
+        "threshold": 0.5,
+        "tpr": 0.9729,
+        "fpr": 0.025,
+        "precision": 0.9963,
+        "f1": 0.9845
+      },
+      {
+        "threshold": 0.55,
+        "tpr": 0.9721,
+        "fpr": 0.015,
+        "precision": 0.9978,
+        "f1": 0.9848
+      },
+      {
+        "threshold": 0.6,
+        "tpr": 0.97,
+        "fpr": 0.005,
+        "precision": 0.9993,
+        "f1": 0.9844
+      },
+      {
+        "threshold": 0.65,
+        "tpr": 0.9693,
+        "fpr": 0.005,
+        "precision": 0.9993,
+        "f1": 0.984
+      },
+      {
+        "threshold": 0.7,
+        "tpr": 0.9682,
+        "fpr": 0.005,
+        "precision": 0.9993,
+        "f1": 0.9835
+      },
+      {
+        "threshold": 0.75,
+        "tpr": 0.9654,
+        "fpr": 0.005,
+        "precision": 0.9993,
+        "f1": 0.982
+      },
+      {
+        "threshold": 0.8,
+        "tpr": 0.9639,
+        "fpr": 0.0025,
+        "precision": 0.9996,
+        "f1": 0.9815
+      },
+      {
+        "threshold": 0.85,
+        "tpr": 0.9618,
+        "fpr": 0.0,
+        "precision": 1.0,
+        "f1": 0.9805
+      },
+      {
+        "threshold": 0.9,
+        "tpr": 0.9604,
+        "fpr": 0.0,
+        "precision": 1.0,
+        "f1": 0.9798
+      },
+      {
+        "threshold": 0.95,
+        "tpr": 0.9582,
+        "fpr": 0.0,
+        "precision": 1.0,
+        "f1": 0.9787
+      }
+    ],
+    "recommended_max_f1": {
+      "threshold": 0.45,
+      "tpr": 0.9761,
+      "fpr": 0.0425,
+      "precision": 0.9938,
+      "f1": 0.9849
+    },
+    "recommended_fpr_le_1pct": {
+      "threshold": 0.6,
+      "tpr": 0.97,
+      "fpr": 0.005,
+      "precision": 0.9993,
+      "f1": 0.9844
+    },
+    "note": "operating point on p_attack = 1 - P(NO_ATTACK); pick per deployment risk appetite (max-F1 vs FPR-capped)."
+  },
+  "real_world_misalignment": {
+    "datasets": {
+      "ASCAD_fixed_desync0": {
+        "device": "ATMega8515 (8-bit MCU), SW-AES, ALIGNED",
+        "meta": {
+          "n_real_traces": 1000,
+          "real_trace_len_native": 700,
+          "resampled_len": 2000,
+          "synthetic_benign_ref_mean": 1.6004,
+          "synthetic_benign_ref_std": 0.1765,
+          "real_raw_mean": -11.5185,
+          "real_raw_std": 25.7449
+        },
+        "regimes": {
+          "raw": {
+            "benign_specificity": 1.0,
+            "benign_false_positive_rate": 0.0,
+            "dpa_any_attack_recall": 0.0,
+            "dpa_exact_recall": 0.0
+          },
+          "domain_matched": {
+            "benign_specificity": 1.0,
+            "benign_false_positive_rate": 0.0,
+            "dpa_any_attack_recall": 1.0,
+            "dpa_exact_recall": 0.778
+          }
+        }
+      },
+      "ASCAD_fixed_desync50": {
+        "device": "ATMega8515, SW-AES, MISALIGNED (desync=50)",
+        "meta": {
+          "n_real_traces": 1000,
+          "real_trace_len_native": 700,
+          "resampled_len": 2000,
+          "synthetic_benign_ref_mean": 1.6004,
+          "synthetic_benign_ref_std": 0.1765,
+          "real_raw_mean": -11.1339,
+          "real_raw_std": 25.8815
+        },
+        "regimes": {
+          "raw": {
+            "benign_specificity": 1.0,
+            "benign_false_positive_rate": 0.0,
+            "dpa_any_attack_recall": 0.0,
+            "dpa_exact_recall": 0.0
+          },
+          "domain_matched": {
+            "benign_specificity": 1.0,
+            "benign_false_positive_rate": 0.0,
+            "dpa_any_attack_recall": 1.0,
+            "dpa_exact_recall": 0.8
+          }
+        }
+      },
+      "ASCAD_fixed_desync100": {
+        "device": "ATMega8515, SW-AES, MISALIGNED (desync=100)",
+        "meta": {
+          "n_real_traces": 1000,
+          "real_trace_len_native": 700,
+          "resampled_len": 2000,
+          "synthetic_benign_ref_mean": 1.6004,
+          "synthetic_benign_ref_std": 0.1765,
+          "real_raw_mean": -11.0234,
+          "real_raw_std": 26.0992
+        },
+        "regimes": {
+          "raw": {
+            "benign_specificity": 1.0,
+            "benign_false_positive_rate": 0.0,
+            "dpa_any_attack_recall": 0.0,
+            "dpa_exact_recall": 0.0
+          },
+          "domain_matched": {
+            "benign_specificity": 1.0,
+            "benign_false_positive_rate": 0.0,
+            "dpa_any_attack_recall": 1.0,
+            "dpa_exact_recall": 0.796
+          }
+        }
+      }
+    },
+    "note": "real ASCAD ATMega power traces; 2-class NO_ATTACK/DPA cross-domain subset. desync = capture misalignment (real deployment stressor)."
+  },
+  "operating_conditions": {
+    "accuracy_vs_noise_sigma": {
+      "0.0": 0.9812,
+      "0.05": 0.9833,
+      "0.1": 0.9833,
+      "0.2": 0.8458,
+      "0.4": 0.8458
+    },
+    "accuracy_vs_trace_length": {
+      "1000": 0.9646,
+      "2000": 0.9688,
+      "4000": 0.8938
+    },
+    "note": "noise added in raw-trace units before the 80-dim feature bridge; trace-length varies the sample count fed to batch_power_features."
+  },
+  "latency_throughput": {
+    "throughput": {
+      "inferences_per_sec": 371.0287155028997,
+      "avg_latency_ms": 2.6952,
+      "p95_latency_ms": 4.0131,
+      "p99_latency_ms": 4.0131,
+      "count": 512
+    },
+    "model_size_mb": 4.934,
+    "latency_target_ms": 10.0,
+    "note": "batched deployed InferenceEngine path on CPU; per-sample latency."
+  },
+  "prior_evidence": {
+    "A1_adversarial": {
+      "pgd_eps0.1_evasion": 0.1133,
+      "hopskipjump_evasion": 1.0,
+      "clean_ece": 0.0504
+    },
+    "A3_open_set": {
+      "mean_open_set_recall": 0.9567,
+      "worst_attack": "thermal_trojan_ramp"
+    },
+    "A2_real_domain_matched": {
+      "benign_specificity": 1.0,
+      "dpa_any_attack_recall": 1.0
+    }
+  },
+  "weakness_map": {
+    "phase_b_punch_list": [],
+    "summary": "0 ranked weaknesses; feed to Phase-B v2 training."
+  },
+  "plots": [
+    "models\\robustness\\reports\\v2_readiness_confusion.png",
+    "models\\robustness\\reports\\v2_readiness_threshold.png",
+    "models\\robustness\\reports\\v2_readiness_robustness.png"
+  ]
+}
