@@ -67,6 +67,10 @@ class InferenceEngine:
         self._inp = None            # cached input detail
         self._out = None            # cached output detail
         self._backend = None        # "tflite" | "keras"
+        # feature dim is model-driven (read from the loaded model input shape on
+        # load); 80 for v1/v2/v3, 88 for v4 (feature_version=2). Default keeps
+        # pre-load calls (e.g. _to_sequence in tests) backward-compatible.
+        self.feature_dim = FEATURE_DIM
         self._latencies: deque[float] = deque(maxlen=self.MAX_STAT_SAMPLES)
         self._count = 0
         # sliding-window alerting
@@ -103,14 +107,16 @@ class InferenceEngine:
         self._interp.allocate_tensors()
         self._inp = self._interp.get_input_details()[0]
         self._out = self._interp.get_output_details()[0]
+        self.feature_dim = int(self._inp["shape"][-1])
         self._backend = "tflite"
 
     def _load_keras(self, tf, path):
         self._model = tf.keras.models.load_model(path)
+        self.feature_dim = int(self._model.input_shape[-1])
         self._backend = "keras"
 
     def _warmup(self, n: int = 10):
-        dummy = np.zeros(FEATURE_DIM, dtype=np.float32)
+        dummy = np.zeros(self.feature_dim, dtype=np.float32)
         seq = self._to_sequence(dummy)
         for _ in range(n):
             self._forward(seq)
@@ -120,12 +126,12 @@ class InferenceEngine:
         return self._model is not None or self._interp is not None
 
     # --------------------------- preprocessing ----------------------------- #
-    @staticmethod
-    def _to_sequence(features: np.ndarray) -> np.ndarray:
+    def _to_sequence(self, features: np.ndarray) -> np.ndarray:
         x = np.asarray(features, dtype=np.float32)
         if x.ndim == 1:
             x = np.tile(x, (SEQ_LEN, 1))
-        return np.ascontiguousarray(x.reshape(1, SEQ_LEN, FEATURE_DIM), dtype=np.float32)
+        return np.ascontiguousarray(
+            x.reshape(1, SEQ_LEN, self.feature_dim), dtype=np.float32)
 
     def _forward(self, seq: np.ndarray) -> np.ndarray:
         if self._interp is not None:
@@ -138,13 +144,13 @@ class InferenceEngine:
         """Run a (B,100,80) batch and return (B,8) probabilities."""
         if self._interp is not None:
             b = seqs.shape[0]
-            self._interp.resize_tensor_input(self._inp["index"], [b, SEQ_LEN, FEATURE_DIM])
+            self._interp.resize_tensor_input(self._inp["index"], [b, SEQ_LEN, self.feature_dim])
             self._interp.allocate_tensors()
             self._interp.set_tensor(self._inp["index"], seqs)
             self._interp.invoke()
             probs = self._interp.get_tensor(self._out["index"]).copy()
             # restore single-sample shape so subsequent predict() stays fast
-            self._interp.resize_tensor_input(self._inp["index"], [1, SEQ_LEN, FEATURE_DIM])
+            self._interp.resize_tensor_input(self._inp["index"], [1, SEQ_LEN, self.feature_dim])
             self._interp.allocate_tensors()
             return probs
         return self._model.predict(seqs, verbose=0)
@@ -249,7 +255,7 @@ class InferenceEngine:
         return {
             "model_path": str(self.model_path),
             "backend": self._backend,
-            "input_shape": [SEQ_LEN, FEATURE_DIM],
+            "input_shape": [SEQ_LEN, self.feature_dim],
             "num_classes": len(ATTACK_CLASSES),
             "class_names": ATTACK_CLASSES,
             "confidence_threshold": self.confidence_threshold,

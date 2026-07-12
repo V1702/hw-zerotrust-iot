@@ -1,0 +1,70 @@
+==========================================================================
+STAGE 1 -- OFFLINE TEST  (in-distribution held-out test set)
+==========================================================================
+held-out test traces : 30000  (8 classes, 80-dim power features)
+model                : zerotrust_ai_v2 (accepted, hardened)
+single-trace accuracy: 0.9794  (29381/30000)  [31.4s]
+
+per-class recall (single-trace, deployed tiling):
+    NO_ATTACK  0.9827  (n=3750)
+    SPA        1.0000  (n=3750)
+    DPA        1.0000  (n=3750)
+    TIMING     0.8573  (n=3750)
+    EM         1.0000  (n=3750)
+    FAULT      1.0000  (n=3750)
+    CACHE      0.9949  (n=3750)
+    COMBINED   1.0000  (n=3750)
+
+bag-mode accuracy N=100 (100 i.i.d. traces/decision): 1.0000
+
+==========================================================================
+STAGE 2 -- REAL-WORLD TEST  (real ASCAD ATMega AES power traces)
+==========================================================================
+real traces loaded   : (2000, 700)  (ASCAD v1 fixed-key, ATMega AES)
+
+RAW regime (real traces at native scale -- honest worst case, no adaptation):
+    benign specificity (1-FP): 1.0
+    DPA any-attack recall    : 0.0
+
+DOMAIN-MATCHED regime (z-scored to training scale -- fair cross-domain test):
+    benign specificity (1-FP): 1.0
+    DPA any-attack recall    : 1.0
+    DPA exact-class recall   : None
+    NOTE: real ASCAD is a different device/scale than the synthetic training
+    set; this is cross-domain signature transfer, NOT 8-class silicon validation.
+
+==========================================================================
+STAGE 3 -- CUSTOM NOVEL ZERO-DAY ATTACK  (SSEM-PN) + automated blocking
+==========================================================================
+Attack: Spread-Spectrum EM probe w/ Pink-Noise camouflage + OOK exfil.
+It is NOT any of the 8 trained classes and NOT any earlier A.3 novel attack;
+it is engineered to defeat a narrowband EM detector (energy spread across a
+9-tone comb, each below the single trained EM tone, hidden under 1/f noise).
+
+[zerotrust_ai_v1 (baseline, for contrast)]
+    open-set detection rate P(flagged as attack): 0.0000  (0/400)
+    missed as NO_ATTACK (blind)                 : 1.0000
+    dominant prediction                         : NO_ATTACK
+    predicted-class breakdown                   : {'NO_ATTACK': 400}
+
+[zerotrust_ai_v2 (hardened, accepted)]
+    open-set detection rate P(flagged as attack): 0.0425  (17/400)
+    missed as NO_ATTACK (blind)                 : 0.9575
+    dominant prediction                         : NO_ATTACK
+    predicted-class breakdown                   : {'NO_ATTACK': 383, 'DPA': 1, 'TIMING': 16}
+
+--------------------------------------------------------------------------
+AUTOMATED RESPONSE  (detector -> AttackClassifier -> ResponseEngine block)
+--------------------------------------------------------------------------
+frames flagged & auto-responded : 17/400
+avg block/response latency      : 0.327 ms  (SLA < 100 ms critical path)
+response success rate           : 1.00
+countermeasures dispatched by class:
+    TIMING     x16
+    DPA        x1
+example block for dominant class TIMING (severity MEDIUM):
+    actions -> ['timing_jitter', 'log_event']
+
+==========================================================================
+DONE in 174.2s
+==========================================================================

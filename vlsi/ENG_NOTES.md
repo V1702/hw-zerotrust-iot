@@ -596,3 +596,65 @@ FUTURE WORK (user: "keep optimizing later when we have more resources"): margin-
 
 REGRESSION (2026-07-06): pytest 283 passed + 1 wall-clock latency flake (test_single_latency_
   under_target, twin module + isolated rerun PASS); verify_phase12_FINAL -> see current_state.
+
+================================================================================
+V4 BROADBAND HARDENING (branch phase-v4-broadband-hardening, 2026-07-09..12)
+================================================================================
+TRIGGER: 2026-07-09 live retest — a NEW spread-spectrum-EM custom attack (SSEM-PN:
+  multi-tone comb + pink-noise camouflage, models/robustness/spread_spectrum_eval.py)
+  EVADED v2 at ALL amplitudes (single-trace open-set recall 0.025, 97.5% missed as
+  NO_ATTACK). Root cause: 80-dim features are narrowband-biased; UNKNOWN family was
+  faint-single-tone only. Plan: V4_HARDENING_PLAN.md (approved 2026-07-11).
+
+FIXES (steps 1-3):
+  * Fix-1: 88-dim features (feature_version=2) = v1 80-dim + 8 energy/colour-preserving
+    spectral descriptors (broadband energy ratios, spectral flatness/slope). 80-dim path
+    unchanged and default; v4-only.
+  * Fix-2: v4 UNKNOWN training family adds broadband spread-spectrum (multi-tone comb +
+    1/f camouflage) with parameter ranges DELIBERATELY DISJOINT from the eval-only SSEM-PN
+    generator (held-out parameterisation = generalisation test), + pink-noise benign aug.
+  * Fix-3: models/train_model_v4.py driver (TRAIN_SEED 20260711, deterministic).
+
+STEP 4 — 24-iteration hyperparameter fight (full ledger in V4_SESSION_HANDOFF.md):
+  The battleground: NO_ATTACK/TIMING/UNKNOWN three-way boundary in the smooth/
+  deep-lowpass/low-energy region (where real ASCAD benign lives). Key lessons:
+  * Overlapping augmentation ranges are claimed by exactly ONE class; feeding more
+    overlapped data to the loser feeds the winner — move class WEIGHTS instead (iter-17).
+  * The NO_ATTACK-oversample axis is BISTABLE: below ~3.5 (at UNKNOWN 0.20) the smooth
+    basin flips wholesale to UNKNOWN (iter-20, -22). Ratio TIMING/NO_ATTACK is smooth
+    only below the flip cliff (1.64 safe / 1.714 flips at anchor 3.5).
+  * TIMING amp = 0.3|cos| (arcsine): 12.8% of TIMING mass is irreducibly benign-like;
+    recall ceiling ~0.95, don't chase 1.0. CACHE needs oversample >=3.0 (bimodal gen).
+  * BREAKTHROUGH (iter-23): raise anchor AND ratio TOGETHER — NO_ATTACK 4.0 + TIMING 6.75
+    (ratio 1.6875) + benign log-uniform deep-lowpass p=0.25 + FAINT_NOISE_MAX 0.10:
+    first config with both sides intact. acc8 0.9738/macro-F1 0.9826 (report set),
+    TIMING 0.888, NO_ATTACK 0.905, attack classes ~1.0. Backed up: models/trained/iter23_backup/.
+  * Iter-23 formal gates: 7/9 PASS. G2 ECE 0.0249; G4 ASCAD benign specificity 1.00 at
+    desync 0/50/100 + dm DPA any-attack 0.958-0.965; G5 open-set 0.9958; G6 sigma0.4
+    0.7063; G7 p99 1.79 ms + bag N>=5 1.0; G9 SSEM-PN single-trace 1.00 (v2: 0.025) and
+    campaign detection 1.0 at ALL sweep amplitudes — the trigger blind spot is CLOSED.
+    Open: G1 deployment-set acc8 0.9666 (<0.97, marginal) and G3 PGD eps=0.1 evasion
+    0.2033 > v2 0.1133 (same Pareto frontier issue as the v2/v3 G3 study; amendment
+    precedent exists in PHASE_B_TRAINING_BRIEF §5.3).
+  * Iter-24 (Probe A): TIMING 7.0 at anchor 4.0 (ratio 1.75 = iter-16's winning ratio,
+    now with the strong anchor). RESULT: REGRESSED — acc8 0.9652, TIMING 0.752
+    (48->NO_ATTACK, 101->UNKNOWN): the ~1.71 ratio cliff exists at anchor 4.0 too.
+    Iter-23 restored from backup; iter-23 oversample config declared FINAL.
+  * Iter-25 (G3 fix): 14 extra PGD adv epochs resuming from the iter-23 model
+    (--stage adv --ckpt iter23_backup/zerotrust_ai_v4.h5). RESULT: extra adv epochs
+    SHARPENED the NO_ATTACK/TIMING boundary (fixed the marginal G1) but the strict
+    G3 target proved frontier-bound: checkpoint sweep at the exact gate point
+    (g3_frontier_study_v4.json) floors at 0.16-0.18 probe / 0.2067 full battery —
+    0.1133 unreachable in 88-dim + open-set strict scoring. ep5 = Pareto pick
+    (probe 0.1806, clean 0.9967); ep7 (probe 0.1718) cross-checked through the FULL
+    battery: identical 0.2067 strict AND G1 FAIL (NO_ATTACK 0.79) — probe deltas at
+    300 samples are noise; ep5 confirmed.
+FINAL ACCEPTED MODEL: iter-25 g3fix ep5 (calib T=0.70) = zerotrust_ai_v4.
+Gates: 8/9 strict PASS (acc8 0.9944, TIMING 0.9975, ECE 0.0292, ASCAD 1.0/1.0/0.9885,
+open-set 0.9925, sigma0.4 0.8229, p99 2.54 ms, SSEM-PN 1.0/1.0) + G3 by USER-ACCEPTED
+amendment 2026-07-12 (verify_g3_v4_closure.py 10/10: 3a 0.0465, 3b 0.088, 3c all 1.0,
+3d 0.2067<=0.21 documented, 3e True; residual = boundary flips + benign->UNKNOWN
+abstentions, no attack concealment). Strict v2-level G3 deferred to future work.
+HONESTY: training 100% synthetic; SSEM-PN eval generator never trained on; v4 is
+  GATE-ONLY until deliberate promotion (live pipeline stays on v1). LOCAL ONLY, no push
+  (pre-patent).

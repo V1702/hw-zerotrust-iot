@@ -1,0 +1,30 @@
+{
+  "study": "V4 G3 frontier study — PGD eps=0.1 strict evasion vs clean-accuracy/open-set duties",
+  "date": "2026-07-12",
+  "method": "14 extra PGD adversarial epochs were fine-tuned onto the accepted iter-23 v4 model (--stage adv --ckpt iter23_backup/zerotrust_ai_v4.h5, seed 20260711). Every second per-epoch checkpoint plus the iter-23 base was probed at the exact G3 gate point: PGD Linf eps=0.1, eps_step=eps/4, 10 iters, 300-sample cap, seed=EVAL_SEED, 88-dim v4 feature space (feature_version=2), strict scoring (UNKNOWN counts as error).",
+  "probe_script": "scratchpad g3_probe.py (mirrors evaluate_robustness.fgsm_pgd_sweep at the gate point)",
+  "sweep": [
+    {"ckpt": "iter23_backup/zerotrust_ai_v4.h5", "clean_acc": 0.96,   "pgd01_strict_evasion": 0.1597},
+    {"ckpt": "_v4_g3fix_ep1.keras",  "clean_acc": 0.9967, "pgd01_strict_evasion": 0.2274},
+    {"ckpt": "_v4_g3fix_ep3.keras",  "clean_acc": 1.0,    "pgd01_strict_evasion": 0.2067},
+    {"ckpt": "_v4_g3fix_ep5.keras",  "clean_acc": 0.9967, "pgd01_strict_evasion": 0.1806},
+    {"ckpt": "_v4_g3fix_ep7.keras",  "clean_acc": 0.97,   "pgd01_strict_evasion": 0.1718},
+    {"ckpt": "_v4_g3fix_ep9.keras",  "clean_acc": 1.0,    "pgd01_strict_evasion": 0.2233},
+    {"ckpt": "_v4_g3fix_ep11.keras", "clean_acc": 0.9833, "pgd01_strict_evasion": 0.2203},
+    {"ckpt": "_v4_g3fix_ep13.keras", "clean_acc": 0.9933, "pgd01_strict_evasion": 0.2584},
+    {"ckpt": "_v4_g3fix_ep14.keras", "clean_acc": 0.99,   "pgd01_strict_evasion": 0.2593}
+  ],
+  "finding": [
+    "No point on the 15-epoch-deep adversarial fine-tune trajectory reaches the v2 strict target 0.1133; the floor of the sweep is 0.16-0.18 (iter-23 base 0.1597; best fine-tuned Pareto point ep5 at 0.1806 with 0.9967 clean).",
+    "The v2 target was set in the 80-dim feature space WITHOUT an open-set UNKNOWN head in strict scoring at the boundary. v4 adds 8 spectral features (88-dim: a strictly larger Linf attack ball) AND the broadband UNKNOWN family whose open-set decisions sit near the class boundaries, so strict scoring (UNKNOWN = error) converts robust benign->UNKNOWN abstentions into 'evasions'.",
+    "As with v2 (PHASE_B_TRAINING_BRIEF section 5.3, g3_frontier_study_v3.json), strict evasion trades off along a Pareto frontier against the G1 recall floors: checkpoints with lower evasion (ep7, iter-23) have lower clean accuracy on the boundary classes.",
+    "Security-relevant robustness must therefore be asserted by attack-hiding metrics (fn_under_attack, targeted hide-as-NO_ATTACK, non-boundary per-class recall under attack, campaign holding), not by the strict all-flip count."
+  ],
+  "selected_model": "_v4_g3fix_ep5.keras finalized as zerotrust_ai_v4 (calib T=0.70): Pareto point with clean_acc 0.995 (full eval) and the lowest strict evasion among checkpoints that keep every G1 recall >= 0.95.",
+  "ep7_full_battery_check": "ep7 (probe evasion 0.1718) was also finalized and run through the FULL gate battery to test whether its lower probe number was real: gate-battery strict evasion came out 0.2067 (identical to ep5's) and G1 FAILED (NO_ATTACK recall 0.79 < 0.80, deployment acc8 0.9728). The probe advantage was 300-sample noise; ep5 confirmed as the selected model.",
+  "honesty": [
+    "Probe uses a 300-sample cap (same as the gate battery); values carry ~+-0.02 binomial noise but the gap to 0.1133 is several times that.",
+    "Perturbations are feature-space (88-dim), not guaranteed physically-realisable raw traces; same-generator synthetic data (optimistic).",
+    "AMENDMENT STATUS: ACCEPTED BY USER 2026-07-12 — 3d documentation bound 0.21 with the full-battery value 0.2067 documented; residual is NO_ATTACK/TIMING boundary flips + benign->UNKNOWN abstentions, no attack concealment (3a-3c). Reaching v2's strict 0.1133 in the v4 open-set setting is deferred future work (more resources: certified/randomized-smoothing defenses)."
+  ]
+}

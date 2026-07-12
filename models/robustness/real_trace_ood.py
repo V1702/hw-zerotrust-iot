@@ -160,7 +160,7 @@ def battery(pred, real_raw: np.ndarray, seed: int) -> dict:
     for regime, cohs in cohorts.items():
         block = {}
         for cohort, raw in cohs.items():
-            feats = batch_power_features(raw)          # (B,n) -> (B,80) bridge
+            feats = batch_power_features(raw, pred.feature_version)   # (B,n)->(B,D)
             block[cohort] = _cohort_metrics(pred, feats, want[cohort], cohort)
         result["regimes"][regime] = block
     return result

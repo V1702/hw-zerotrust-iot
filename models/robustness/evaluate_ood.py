@@ -50,6 +50,16 @@ class Predictor:
         self._eng = None       # window-less engine for full-distribution scoring
         self._sw_eng = None    # dedicated engine for sliding-window bursts
         self._kmodel = None    # keras handle for bag-mode
+        self._feature_version = None
+
+    @property
+    def feature_version(self) -> int:
+        """Feature layout the model expects: 88-dim v4 -> 2, else -> 1. Lets the
+        A.2/A.3/A.4 batteries extract the right features for any model version
+        (v1/v2/v3 stay at feature_version=1 -> byte-identical reports)."""
+        if self._feature_version is None:
+            self._feature_version = 2 if self._engine().feature_dim >= 88 else 1
+        return self._feature_version
 
     def _engine(self):
         if self._eng is None:

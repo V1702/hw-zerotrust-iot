@@ -89,11 +89,13 @@ def build_model_v2(input_shape=(SEQ_LEN, FEATURE_DIM), num_classes=N_CLASSES,
     return model
 
 
-def build_feat80_wrapper(model):
-    """Input(80) -> RepeatVector(100) -> model  (the deployed tiled path)."""
+def build_feat80_wrapper(model, feature_dim: int = FEATURE_DIM):
+    """Input(D) -> RepeatVector(100) -> model  (the deployed tiled path).
+
+    D is 80 (v1/v2/v3) or 88 (v4 feature_version=2)."""
     _import_tf()
     from tensorflow.keras import layers, models
-    inp = layers.Input(shape=(FEATURE_DIM,), name="feat80")
+    inp = layers.Input(shape=(feature_dim,), name="feat80")
     out = model(layers.RepeatVector(SEQ_LEN)(inp))
     return models.Model(inp, out, name="v2_feat80_wrapper")
 
@@ -103,9 +105,10 @@ def build_feat80_wrapper(model):
 # --------------------------------------------------------------------------- #
 class V2Trainer:
     def __init__(self, model_dir: str = "models/trained",
-                 n_classes: int = N_CLASSES):
+                 n_classes: int = N_CLASSES, feature_dim: int = FEATURE_DIM):
         self.model_dir = Path(model_dir)
         self.n_classes = n_classes           # 9 for v3 (UNKNOWN head)
+        self.feature_dim = feature_dim       # 80 (v1/v2/v3) or 88 (v4)
         self.model = None
         self.history: dict = {}
         self.temperature: float = 1.0
@@ -116,7 +119,9 @@ class V2Trainer:
                   ckpt_name: str = "_v2_stage1.keras"):
         tf = _import_tf()
         if self.model is None:
-            self.model = build_model_v2(num_classes=self.n_classes)
+            self.model = build_model_v2(
+                input_shape=(SEQ_LEN, self.feature_dim),
+                num_classes=self.n_classes)
         ytr_1h = np.eye(self.n_classes, dtype=np.float32)[ytr]
         yva_1h = np.eye(self.n_classes, dtype=np.float32)[yva]
         sw = None
@@ -156,7 +161,7 @@ class V2Trainer:
         retain bag-mode accuracy. clip: (lo,hi) per-feature box (as ART uses).
         """
         tf = _import_tf()
-        wrapper = build_feat80_wrapper(self.model)
+        wrapper = build_feat80_wrapper(self.model, self.feature_dim)
         opt = tf.keras.optimizers.Adam(learning_rate=lr, weight_decay=1e-5)
         loss_fn = tf.keras.losses.CategoricalCrossentropy(
             label_smoothing=label_smoothing)

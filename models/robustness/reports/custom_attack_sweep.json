@@ -1,0 +1,54 @@
+{
+  "attack": "SSEM-PN",
+  "model": "zerotrust_ai_v2",
+  "sweep": [
+    {
+      "comb_amp": 0.1,
+      "frame_detect_rate": 0.0425,
+      "dominant": "NO_ATTACK",
+      "campaign_detected": false,
+      "window_alerts": 0,
+      "attack_frames": 3
+    },
+    {
+      "comb_amp": 0.14,
+      "frame_detect_rate": 0.0275,
+      "dominant": "NO_ATTACK",
+      "campaign_detected": false,
+      "window_alerts": 0,
+      "attack_frames": 2
+    },
+    {
+      "comb_amp": 0.2,
+      "frame_detect_rate": 0.025,
+      "dominant": "NO_ATTACK",
+      "campaign_detected": false,
+      "window_alerts": 0,
+      "attack_frames": 4
+    },
+    {
+      "comb_amp": 0.3,
+      "frame_detect_rate": 0.0175,
+      "dominant": "NO_ATTACK",
+      "campaign_detected": false,
+      "window_alerts": 0,
+      "attack_frames": 0
+    },
+    {
+      "comb_amp": 0.45,
+      "frame_detect_rate": 0.0075,
+      "dominant": "NO_ATTACK",
+      "campaign_detected": false,
+      "window_alerts": 0,
+      "attack_frames": 1
+    },
+    {
+      "comb_amp": 0.6,
+      "frame_detect_rate": 0.055,
+      "dominant": "NO_ATTACK",
+      "campaign_detected": true,
+      "window_alerts": 2,
+      "attack_frames": 4
+    }
+  ]
+}
