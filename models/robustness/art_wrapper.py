@@ -55,14 +55,26 @@ def _import_tf():
     return tf
 
 
+def model_feature_dim(model_path: str) -> int:
+    """Input feature dim the model expects (80 for v1/v2/v3, 88 for v4)."""
+    tf = _import_tf()
+    if str(model_path).endswith(".tflite"):
+        it = tf.lite.Interpreter(str(model_path)); it.allocate_tensors()
+        return int(it.get_input_details()[0]["shape"][-1])
+    return int(tf.keras.models.load_model(model_path).input_shape[-1])
+
+
 def make_eval_set(per_class: int = 400, seed: int = EVAL_SEED,
-                  trace_len: int = TRACE_LEN):
-    """Fresh, reseeded, class-balanced 80-dim feature set (X float32, y int64)."""
+                  trace_len: int = TRACE_LEN, feature_version: int = 1):
+    """Fresh, reseeded, class-balanced feature set (X float32, y int64).
+
+    ``feature_version=2`` emits the 88-dim v4 vector; default 1 keeps the 80-dim
+    v1/v2/v3 layout (byte-identical eval sets)."""
     rng = np.random.default_rng(seed)
     xs, ys = [], []
     for cls, gen in enumerate(CLASS_GENERATORS):
         raw = gen(per_class, trace_len, rng)
-        xs.append(batch_power_features(raw))
+        xs.append(batch_power_features(raw, feature_version))
         ys.extend([cls] * per_class)
     X = np.concatenate(xs, axis=0).astype(np.float32)
     y = np.asarray(ys, dtype=np.int64)
@@ -94,8 +106,9 @@ def build_wrapper_model(model_path: str = DEFAULT_MODEL):
     from tensorflow.keras import layers, models
     base = tf.keras.models.load_model(model_path)
     base.trainable = False
-    inp = layers.Input(shape=(FEATURE_DIM,), name="feat80")
-    x = layers.RepeatVector(SEQ_LEN)(inp)          # (B,80) -> (B,100,80)
+    feat_dim = int(base.input_shape[-1])           # 80 (v1/v2/v3) or 88 (v4)
+    inp = layers.Input(shape=(feat_dim,), name="feat80")
+    x = layers.RepeatVector(SEQ_LEN)(inp)          # (B,D) -> (B,100,D)
     out = base(x, training=False)
     wrapper = models.Model(inp, out, name="v1_feat80_wrapper")
     return wrapper
@@ -112,7 +125,7 @@ def build_art_classifier(model_path: str = DEFAULT_MODEL, clip_values=None):
         # class count from the model itself: hardened v3+ models append an
         # open-set UNKNOWN head (9 outputs); v1/v2 stay at len(ATTACK_CLASSES)
         nb_classes=int(wrapper.output_shape[-1]),
-        input_shape=(FEATURE_DIM,),
+        input_shape=(int(wrapper.input_shape[-1]),),
         loss_object=loss_object,
         clip_values=clip_values,
     )

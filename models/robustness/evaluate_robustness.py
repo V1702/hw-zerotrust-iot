@@ -366,7 +366,9 @@ def run(per_class: int = 400, seed: int = W.EVAL_SEED,
     tf.random.set_seed(seed)
 
     t0 = time.time()
-    X, y = W.make_eval_set(per_class=per_class, seed=seed)
+    feature_version = 2 if W.model_feature_dim(model) >= 88 else 1
+    X, y = W.make_eval_set(per_class=per_class, seed=seed,
+                           feature_version=feature_version)
     feat_std = X.std(axis=0) + 1e-9
     clip = W.feature_clip_values(X)
     clf, _ = W.build_art_classifier(model, clip_values=clip)

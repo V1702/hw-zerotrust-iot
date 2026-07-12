@@ -1,7 +1,7 @@
 {
   "phase": "A.4",
   "phase_name": "Deployment-readiness metric suite for zerotrust_ai_v1",
-  "timestamp": "2026-07-03T06:38:02.224289+00:00",
+  "timestamp": "2026-07-12T13:48:04.148134+00:00",
   "goal": "MEASURE every deployment/training-relevant metric (evaluate-only); v1 untouched.",
   "honesty": [
     "Synthetic batteries use the generators v1 trained on -> optimistic upper bound.",
@@ -271,7 +271,7 @@
     },
     "n_eval": 3200
   },
-  "elapsed_s": 162.0,
+  "elapsed_s": 113.9,
   "decision_mode_sweep": {
     "single_trace_accuracy": 0.8069,
     "bag_accuracy_by_N": {
@@ -558,10 +558,10 @@
   },
   "latency_throughput": {
     "throughput": {
-      "inferences_per_sec": 472.791714142234,
-      "avg_latency_ms": 2.1151,
-      "p95_latency_ms": 3.0168,
-      "p99_latency_ms": 3.0168,
+      "inferences_per_sec": 802.0488584082439,
+      "avg_latency_ms": 1.2468,
+      "p95_latency_ms": 1.3515,
+      "p99_latency_ms": 1.3515,
       "count": 512
     },
     "model_size_mb": 4.927,

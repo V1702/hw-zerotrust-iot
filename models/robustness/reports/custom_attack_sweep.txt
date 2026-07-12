@@ -1,0 +1,20 @@
+==========================================================================
+STAGE 3b -- SSEM-PN stealth sweep + deployed sliding-window CAMPAIGN detector
+           (model: zerotrust_ai_v2, accepted)
+==========================================================================
+comb_amp = coupling strength the attacker injects. Lower = stealthier but
+weaker leakage SNR for the attacker; higher = stronger leakage, easier to see.
+EM (trained) single-tone amplitude ~0.40 for reference.
+
+ comb_amp | frame-detect |   dominant | campaign? | win_alerts
+--------------------------------------------------------------------------
+     0.10 |       0.0425 |  NO_ATTACK |     False |          0
+     0.14 |       0.0275 |  NO_ATTACK |     False |          0
+     0.20 |       0.0250 |  NO_ATTACK |     False |          0
+     0.30 |       0.0175 |  NO_ATTACK |     False |          0
+     0.45 |       0.0075 |  NO_ATTACK |     False |          0
+     0.60 |       0.0550 |  NO_ATTACK |      True |          2
+
+READING: below ~EM strength the spread-spectrum comb stays under the radar
+(stealthy zero-day evasion); as the attacker raises coupling to get usable
+leakage SNR, the deployed campaign detector begins to fire and block it.

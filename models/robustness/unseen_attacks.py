@@ -133,7 +133,7 @@ def battery(pred, seed: int, per_attack: int = 300, n: int = TRACE_LEN) -> dict:
     for i, (name, gen) in enumerate(NOVEL_GENERATORS.items()):
         rng = np.random.default_rng(seed + 100 + i)    # deterministic per attack
         raw = gen(per_attack, n, rng)
-        feats = batch_power_features(raw)
+        feats = batch_power_features(raw, pred.feature_version)
         m = _open_set_metrics(pred, feats, name)
         result["per_attack"][name] = m
         recalls.append(m["open_set_recall"])

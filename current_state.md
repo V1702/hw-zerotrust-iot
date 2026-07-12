@@ -2,6 +2,17 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
+V4 BROADBAND HARDENING COMPLETE 2026-07-12 (branch phase-v4-broadband-hardening):
+zerotrust_ai_v4 = iter-25 g3fix ep5 (9-class, 88-dim feature_version=2, calib T=0.70;
+gate-only adoption — live pipeline stays on v1). Fixes the SSEM-PN spread-spectrum-EM
+blind spot: G9 campaign detection 1.0 + single-trace open-set 1.0 (v2 was 0.0425).
+Gates 8/9 strict PASS (acc8 0.9944, ECE 0.0292, ASCAD dm 1.0/0.9885, open-set 0.9925,
+p99 2.54 ms) + G3 by USER-ACCEPTED amendment 2026-07-12 (verify_g3_v4_closure.py 10/10;
+3d strict evasion 0.2067<=0.21 documented at frontier — g3_frontier_study_v4.json;
+strict v2-level 0.1133 deferred to future work). Detail -> vlsi/ENG_NOTES.md
+"v4 broadband hardening" + V4_SESSION_HANDOFF.md. Kept: _v4_g3fix_ep5.keras,
+iter23_backup/. NOT merged to main yet.
+
 PROJECT STATUS: COMPLETE — deployment/patent-ready (freeze tag deploy-final-2026-07-01
 on main; prior deploy-final-2026-06-30 retained). STEP 1 (ML hardening) COMPLETE 2026-07-06:
 G3 CLOSED BY AMENDMENT after the UNKNOWN-head frontier study — verify_g3_closure.py PASS 10/10

@@ -38,6 +38,9 @@ CLASS_NAMES = [
 ]
 N_CLASSES = len(CLASS_NAMES)
 FEATURE_DIM = 80
+# feature_version=2 appends 8 energy/colour-preserving spectral descriptors that
+# the peak-normalised FFT front-end discards (V4 broadband-hardening, RC-A/RC-B).
+FEATURE_DIM_V2 = 88
 
 
 # --------------------------------------------------------------------------- #
@@ -146,7 +149,61 @@ GENERATORS = [gen_normal, gen_spa, gen_dpa, gen_timing,
 # --------------------------------------------------------------------------- #
 # Vectorised 80-dim power feature extraction over a batch
 # --------------------------------------------------------------------------- #
-def batch_power_features(X: np.ndarray) -> np.ndarray:
+def _spectral_extra_features(mag: np.ndarray) -> np.ndarray:
+    """8 energy/colour-preserving descriptors from the rfft magnitude (B, F).
+
+    These are exactly the cues the peak-normalised 64-bin FFT throws away and
+    that a spread-spectrum comb under 1/f camouflage needs to be separable
+    (V4 hardening RC-A/RC-B). All are scale-robust EXCEPT total_log_energy,
+    which is intentionally the one absolute-energy channel (the LayerNorm input
+    normaliser is per-step, so relative differences within a trace survive)."""
+    B, F = mag.shape
+    psd = mag ** 2
+    total_energy = psd.sum(axis=1)                       # Σ|FFT|²
+    total_log_energy = np.log1p(total_energy)
+    psd_n = psd / (total_energy[:, None] + _EPS)         # normalised PSD (sums 1)
+
+    # spectral flatness: geo-mean / arith-mean of PSD (white≈1, tonal/comb≪1)
+    log_psd = np.log(psd + _EPS)
+    geo = np.exp(log_psd.mean(axis=1))
+    arith = psd.mean(axis=1) + _EPS
+    flatness = geo / arith
+
+    # spectral slope: log-log PSD regression slope (1/f pink < 0, white ≈ 0)
+    k = np.arange(1, F + 1, dtype=np.float64)
+    lx = np.log(k)
+    ly = np.log(psd + _EPS)
+    lx_c = lx - lx.mean()
+    ly_c = ly - ly.mean(axis=1, keepdims=True)
+    slope = (ly_c * lx_c[None, :]).sum(axis=1) / ((lx_c ** 2).sum() + _EPS)
+
+    # spectral centroid + spread (normalised bin index 0..1)
+    idx = np.linspace(0.0, 1.0, F)
+    centroid = (psd_n * idx[None, :]).sum(axis=1)
+    spread = np.sqrt((psd_n * (idx[None, :] - centroid[:, None]) ** 2).sum(axis=1))
+
+    # low/mid/high band-energy ratios (2 independent dims: low, high)
+    e3 = edges3 = np.linspace(0, F, 4).astype(int)
+    low = psd_n[:, e3[0]:max(e3[0] + 1, e3[1])].sum(axis=1)
+    high = psd_n[:, e3[2]:max(e3[2] + 1, e3[3])].sum(axis=1)
+
+    # spectral comb score: peak of PSD autocorrelation at nonzero lag — an
+    # evenly-spaced comb makes the PSD self-similar under a lag shift
+    pc = psd_n - psd_n.mean(axis=1, keepdims=True)
+    ac = np.empty(B, dtype=np.float64)
+    denom = (pc ** 2).sum(axis=1) + _EPS
+    lags = np.arange(2, min(F, 40))
+    best = np.zeros(B)
+    for L in lags:
+        c = (pc[:, :-L] * pc[:, L:]).sum(axis=1) / denom
+        best = np.maximum(best, c)
+    ac = best
+
+    return np.stack([total_log_energy, flatness, slope, centroid, spread,
+                     low, high, ac], axis=1)
+
+
+def batch_power_features(X: np.ndarray, feature_version: int = 1) -> np.ndarray:
     B, n = X.shape
     Xd = X.astype(np.float64)
 
@@ -182,7 +239,11 @@ def batch_power_features(X: np.ndarray) -> np.ndarray:
     kurt = scipy.stats.kurtosis(Xd, axis=1)
     stats = np.stack([mean, std, skew, kurt, rms, peak, crest, shape], axis=1)
 
-    feats = np.concatenate([fft_bins, dwt, stats], axis=1)
+    cols = [fft_bins, dwt, stats]
+    if feature_version >= 2:
+        # append the 8 energy/colour-preserving spectral descriptors (V4)
+        cols.append(_spectral_extra_features(mag))
+    feats = np.concatenate(cols, axis=1)
     return np.nan_to_num(feats, nan=0.0, posinf=0.0, neginf=0.0).astype(np.float32)
 
 

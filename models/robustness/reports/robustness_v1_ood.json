@@ -1,7 +1,7 @@
 {
   "phase": "A.2/A.3",
   "phase_name": "Real-trace OOD + unseen-attack evaluation of zerotrust_ai_v1",
-  "timestamp": "2026-07-03T05:54:27.730258+00:00",
+  "timestamp": "2026-07-12T13:51:24.081173+00:00",
   "goal": "MEASURE cross-domain + open-set gaps (evaluate-only); v1 untouched.",
   "honesty": [
     "CROSS-DOMAIN: v1 trained on synthetic traces; real ASCAD/ChipWhisperer traces are a different device/scale/length distribution. Resampling and domain-matching are DOCUMENTED adaptations, not silicon re-validation.",
@@ -260,7 +260,7 @@
       }
     }
   },
-  "elapsed_s": 145.8,
+  "elapsed_s": 109.7,
   "unseen_attacks": {
     "per_attack": {
       "clock_freqscaling": {

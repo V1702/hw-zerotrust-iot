@@ -211,8 +211,9 @@ def real_world_misalignment(pred, seed) -> dict:
         cohorts, meta = build_cohorts(raw, seed)
         block = {"device": source_device(name), "meta": meta, "regimes": {}}
         for regime, cohs in cohorts.items():
-            b = pred.distribution(batch_power_features(cohs["NO_ATTACK"]))["class_ids"]
-            d = pred.distribution(batch_power_features(cohs["DPA"]))["class_ids"]
+            fv = pred.feature_version
+            b = pred.distribution(batch_power_features(cohs["NO_ATTACK"], fv))["class_ids"]
+            d = pred.distribution(batch_power_features(cohs["DPA"], fv))["class_ids"]
             block["regimes"][regime] = {
                 "benign_specificity": round(float(np.mean(b == 0)), 4),
                 "benign_false_positive_rate": round(float(np.mean(b >= 1)), 4),
@@ -238,7 +239,7 @@ def operating_conditions(pred, seed) -> dict:
         for c, gen in enumerate(GENERATORS):
             raw = gen(60, 2000, np.random.default_rng(seed + 1000 + c))
             raw = raw + rng.normal(0.0, sigma, raw.shape).astype(np.float32)
-            xs.append(batch_power_features(raw)); ys.extend([c] * 60)
+            xs.append(batch_power_features(raw, pred.feature_version)); ys.extend([c] * 60)
         X = np.concatenate(xs).astype(np.float32); Y = np.asarray(ys)
         acc = float(np.mean(pred.distribution(X)["class_ids"] == Y))
         noise[str(sigma)] = round(acc, 4)
@@ -249,7 +250,7 @@ def operating_conditions(pred, seed) -> dict:
         xs, ys = [], []
         for c, gen in enumerate(GENERATORS):
             raw = gen(60, n, np.random.default_rng(seed + 2000 + c))
-            xs.append(batch_power_features(raw)); ys.extend([c] * 60)
+            xs.append(batch_power_features(raw, pred.feature_version)); ys.extend([c] * 60)
         X = np.concatenate(xs).astype(np.float32); Y = np.asarray(ys)
         length[str(n)] = round(float(np.mean(pred.distribution(X)["class_ids"] == Y)), 4)
 
@@ -430,8 +431,11 @@ def run(per_class: int = 400, seed: int = EVAL_SEED,
 
     np.random.seed(seed); tf.random.set_seed(seed)
     t0 = time.time()
-    X, y = make_eval_set(per_class=per_class, seed=seed)
     pred = Predictor(model)
+    # feature layout is model-driven (88-dim v4 -> version 2; else 1), so this
+    # suite scores any model version without changing v1/v2/v3 report bytes.
+    X, y = make_eval_set(per_class=per_class, seed=seed,
+                         feature_version=pred.feature_version)
 
     out_dir = Path(out_path).parent
     out_dir.mkdir(parents=True, exist_ok=True)

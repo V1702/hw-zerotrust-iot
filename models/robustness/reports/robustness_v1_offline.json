@@ -1,7 +1,7 @@
 {
   "phase": "A.1",
   "phase_name": "Offline adversarial-robustness evaluation of zerotrust_ai_v1",
-  "timestamp": "2026-07-02T06:37:40.226074+00:00",
+  "timestamp": "2026-07-12T13:53:28.766272+00:00",
   "goal": "MEASURE gaps (evaluate-only); no retrain; v1 artifacts untouched.",
   "honesty": [
     "Feature-space (80-dim) perturbations; not guaranteed physically-realisable raw traces.",
@@ -11,6 +11,7 @@
   "config": {
     "eval_per_class": 400,
     "eval_seed": 20260702,
+    "model": "models/trained/zerotrust_ai_v1.h5",
     "eps_grid_linf": [
       0.01,
       0.05,
@@ -118,7 +119,7 @@
     },
     "n_eval": 3200
   },
-  "elapsed_s": 1161.9,
+  "elapsed_s": 486.2,
   "evasion_whitebox": {
     "note": "eps reported in raw feature units; eps/feat_std also given",
     "feat_std_mean": 0.2687,
@@ -305,24 +306,23 @@
   },
   "min_perturbation_radius": {
     "deepfool": {
-      "n": 100,
-      "evasion_success_rate": 1.0,
-      "median_L2_radius": 51.8036,
-      "mean_L2_radius": 45.0193
+      "n": 60,
+      "evasion_success_rate": 0.8667,
+      "median_L2_radius": 51.792,
+      "mean_L2_radius": 42.4636
     },
     "carlini_l2": {
+      "status": "NOT_CONVERGED",
       "n": 20,
-      "evasion_success_rate": 0.1,
-      "median_L2_radius": 0.4976,
-      "mean_L2_radius": 0.4976,
-      "config": "max_iter=40,bss=6,initial_const=0.1,lr=0.05"
+      "evasion_success_rate": 0.0,
+      "note": "ART C&W-L2 did not converge on this heterogeneously-scaled 80-dim feature space with per-feature tanh clip-box on CPU. This is a C&W/setup limitation, NOT evidence of robustness: DeepFool (100%) and decision-based HopSkipJump (100%) both confirm easy feature-space evasion. A GPU / longer-budget C&W is a Phase-B refinement."
     },
-    "interpretation": "Reliable minimum-radius signal is HopSkipJump median L2 ~1.58 (decision-based, L2-minimising, gradient-free). DeepFool median L2 ~51.8 is INFLATED by its overshoot step and the heterogeneous per-feature scales (a few high-variance DWT/stat dims dominate the norm); treat DeepFool here as success-rate evidence, not a tight radius."
+    "interpretation": "Reliable minimum-radius signal is HopSkipJump median L2 (decision-based, L2-minimising, gradient-free). DeepFool's median L2 is INFLATED by its overshoot step and the heterogeneous per-feature scales (a few high-variance DWT/stat dims dominate the norm); treat DeepFool here as success-rate evidence, not a tight radius."
   },
   "blackbox_hopskipjump": {
-    "n": 20,
+    "n": 15,
     "evasion_success_rate": 1.0,
-    "median_L2": 1.1078,
+    "median_L2": 1.0802,
     "note": "decision-based (no gradients); non-trivial success here rules out gradient masking as the source of any low white-box success"
   },
   "calibration_under_attack": {
