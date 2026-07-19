@@ -66,6 +66,11 @@ v5_iter12_backup/canonical_reports_pre_i16b/). verify_v5_gates.py ALL 10 GATES P
 verify_g10_pjdl_closure.py 12/12 PASS. **V5 COMPLETE — no open gates.** Reports
 *_v5i16bep{1..6}; ckpts+logs+adopted h5 copy in models/trained/v5_iter16b_backup/.
 LOCAL ONLY, no push (pre-patent).
+V5 FUTURE WORK: (1) restore p-e VRIPPLE s3 contrast >=0.95 strict; (2) strict PJDL closure via
+feature_version=3 phase-coherence channel; (3) REAL-SILICON VALIDATION — all benign-specificity
++ zero-day numbers are on synthetic/ASCAD traces; real measurement artifacts (probe/ADC noise,
+board PDN resonances, EM pickup) are UNTESTED. Planned: capture live traces on Nexys A7-50T
+(Artix-7) running the zero-trust RTL, re-run VRIPPLE/PJDL/SSEM batteries on real captures.
 
 V4 BROADBAND HARDENING COMPLETE 2026-07-12 (branch phase-v4-broadband-hardening):
 zerotrust_ai_v4 = iter-25 g3fix ep5 (9-class, 88-dim feature_version=2, calib T=0.70;
