@@ -1,0 +1,41 @@
+{
+  "study": "G10-PJDL frontier study — evidence base for the v5 amendment at the 0.857 campaign floor",
+  "date": "2026-07-18",
+  "accepted_model": "zerotrust_ai_v5 = iter-12 ep2 (v5_iter12_backup/_v5i12_fz_ep2.keras, freeze-CNN fine-tune from iter-7 ep1), finalized T=0.25, h5 md5 6f7eeb32499bbf7e0fdc0d0b6c52bc9e",
+  "gate_original": {"pjdl_singletrace": ">= 0.95", "pjdl_campaign": "== 1.0"},
+  "gate_amended": {
+    "pjdl_singletrace": ">= 0.54 (documented 0.5475)",
+    "pjdl_campaign": ">= 0.857 (6/7 sweep cells; the ONLY undetected cell pinned to beta=0.4, amp=0.15)",
+    "acceptance": "ACCEPTED BY USER 2026-07-18 (option '§4.4 amendment at 0.857' selected; mirrors the v2 2026-07-06 and v4 2026-07-12 G3 amendment precedent)"
+  },
+  "failing_cell": {
+    "beta": 0.4, "amp": 0.15,
+    "physics": "modulation index 0.4 rad puts almost all carrier energy in the clock line itself (PM sidebands ~14 dB down) at an amplitude comparable to legitimate device clock-tone variation; in the 88-dim magnitude-centric feature space this cell is a slightly-broadened clock peak, nearly indistinguishable from a benign trace whose clock tone jittered (V5_FORWARD_PLAN.md §3)",
+    "channel_capacity_argument": "campaign detection catches ALL sustained PJDL exfiltration at beta>=0.8 or amp>=0.22 (6/7 cells at 1.0), i.e. every operating point with usable data rate / SNR. The blind spot is the minimum-modulation, minimum-amplitude corner: its PM sidebands sit ~14 dB below an already-minimal 0.15-amplitude carrier, so its usable covert channel capacity is correspondingly minimal, and raising either knob to gain rate immediately enters the detected region."
+  },
+  "evidence_optimizer_space": {
+    "summary": "twelve data-recipe iterations (v5 iters 1-10) + three optimizer-regime iterations (11, 12, 13/13b) demonstrate the faint cell sits inside the benign clock-energy distribution and that the detection/false-alarm trade has NO sweet spot",
+    "iter11_uniform_low_lr": "full fine-tune adv-lr 2e-5: first epoch that learns PJDL already crosses the benign-poison line (campaign 0.714, VRIPPLE 0.905)",
+    "iter12_freeze_cnn": "CNN LR=0: VRIPPLE structurally decoupled (stable 0.947-0.965 all epochs) but campaign capped at 0.857 across every epoch; single-trace climbs only with acc8 erosion",
+    "iter13_differential_lr": "two-optimizer CNN LR at {0.02, 0.05} x head LR: campaign ceiling 0.857 is SCALE-INVARIANT; any CNN movement re-opens VRIPPLE (sev1.0 FP 0.1275-0.2125, benign-burst campaign alarms return). Reports: custom_attack_eval_v5i13*/pjdl_zeroday_eval_v5i13*/vripple_specificity_sweep_v5i13* (+13b)"
+  },
+  "evidence_head_space": {
+    "summary": "iter-14 (§4.2): frozen-trunk aux clock-phase head (Dense32+Dense1 probe on last-LSTM embedding; positives = forced PM-mode training family; negatives = benign incl ben_supply + all 8 labelled classes; val AUC 0.993) folded in-graph as an open-set OR-term",
+    "result": "faint-cell aux logits (median -2.28, p95 0.65, max 2.62) sit INSIDE the benign distribution (median -3.60) and below high-severity VRIPPLE (p95 2.97): recall 0.000 at negative-quantile thresholds q1.0/0.999/0.99, 0.027 at q0.95 (5% benign FP). beta>=1.2 cells separate cleanly (median 3.46) but were already campaign-detected",
+    "conclusion": "the temporal (LSTM-level) representation does not encode the faint cell's phase structure; detection would require new spectral-phase features (feature_version=3), not a different decision head",
+    "artifacts": "models/trained/v5_iter14_backup/ (aux_logit_diag.py + aux_logit_diag_result.txt, _v5i14_auxgate.h5, train log); screen reports *_v5i14 in models/robustness/reports"
+  },
+  "accepted_profile": {
+    "pjdl_singletrace": 0.5475, "pjdl_campaign": 0.8571,
+    "detected_cells": [[0.8, 0.15], [1.2, 0.22], [1.2, 0.35], [2.0, 0.22], [2.0, 0.4], [3.0, 0.4]],
+    "undetected_cell": [0.4, 0.15],
+    "vripple_specificity_stage3": 0.96,
+    "g9_ssem_pn": [1.0, 1.0], "g1_acc8": 0.9956, "g2_ece": 0.0197,
+    "source_reports": ["pjdl_zeroday_eval_v5.json", "vripple_specificity_sweep_v5.json", "custom_attack_eval_v5.json", "deployment_readiness_v5.json"]
+  },
+  "future_work": [
+    "feature_version=3 phase-coherence / sideband-ratio channel (V5_FORWARD_PLAN.md §4.3) as the strict closure for the paper",
+    "strict-G3 (v2-level 0.1133) and margin-aware robust training (standing items)"
+  ],
+  "honesty": "All traces SIMULATED; PJDL is EVAL-ONLY (never imported by the training path; training PM family uses non-clock carriers, seed 20260711 vs eval 20260714). The amendment documents a measured detection floor, not a pass: the (0.4,0.15) single-trace/campaign blind spot remains and is carried on the future-work list. v5 is GATE-ONLY; the live pipeline stays on v1."
+}

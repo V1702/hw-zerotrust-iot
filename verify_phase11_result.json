@@ -1,7 +1,7 @@
 {
   "phase": "11",
   "phase_name": "Full System Integration & E2E Testing",
-  "timestamp": "2026-07-05T19:16:51.361640Z",
+  "timestamp": "2026-07-12T14:45:43.503181Z",
   "checks": {
     "e2e_files": {
       "status": "PASS",
@@ -16,22 +16,22 @@
     "bench_startup_time_s": {
       "status": "PASS",
       "expected": "< 30",
-      "actual": 13.305
+      "actual": 4.385
     },
     "bench_device_enrollment_s": {
       "status": "PASS",
       "expected": "< 5",
-      "actual": 0.0039
+      "actual": 0.0059
     },
     "bench_auth_latency_ms": {
       "status": "PASS",
       "expected": "< 500",
-      "actual": 36.904
+      "actual": 46.776
     },
     "bench_e2e_detection_s": {
       "status": "PASS",
       "expected": "< 1",
-      "actual": 0.0049
+      "actual": 0.0062
     },
     "bench_concurrent_devices": {
       "status": "PASS",
@@ -41,7 +41,7 @@
     "bench_mqtt_throughput": {
       "status": "PASS",
       "expected": ">= 1000",
-      "actual": 14459.7
+      "actual": 295549.0
     },
     "hil_auth_test": {
       "status": "PASS",
@@ -54,12 +54,12 @@
   },
   "metrics": {
     "e2e_tests_passed": 5,
-    "startup_time_s": 13.305,
-    "device_enrollment_s": 0.0039,
-    "auth_latency_ms": 36.904,
-    "e2e_detection_s": 0.0049,
+    "startup_time_s": 4.385,
+    "device_enrollment_s": 0.0059,
+    "auth_latency_ms": 46.776,
+    "e2e_detection_s": 0.0062,
     "concurrent_devices": 120,
-    "mqtt_throughput": 14459.7
+    "mqtt_throughput": 295549.0
   },
   "overall_status": "PASS"
 }

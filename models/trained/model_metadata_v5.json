@@ -1,0 +1,46 @@
+{
+  "model_name": "zerotrust_ai_v5",
+  "version": "v5",
+  "architecture": "CNN-LSTM hybrid + in-graph per-step LayerNormalization input normaliser + 9th open-set UNKNOWN head (broadband + faint-timing)",
+  "input_shape": [
+    100,
+    88
+  ],
+  "num_classes": 9,
+  "class_names": [
+    "NO_ATTACK",
+    "SPA",
+    "DPA",
+    "TIMING",
+    "EM",
+    "FAULT",
+    "CACHE",
+    "COMBINED",
+    "UNKNOWN"
+  ],
+  "feature_layout": "88-dim power features (64 FFT + 8 DWT + 8 stats + 8 spectral energy/colour descriptors)",
+  "feature_version": 2,
+  "training_config": {
+    "optimizer": "Adam(lr=1e-3, weight_decay=1e-5)",
+    "loss": "categorical_crossentropy(label_smoothing=0.05)",
+    "batch_size": 256,
+    "stage1_epochs_run": 0,
+    "stage2_adv_epochs": 10,
+    "adversarial_training": "PGD Linf eps in {0.1,0.15,0.15,0.2,0.25}, 10 steps, adv_fraction 0.9, tiled feat-88 wrapper, class-balanced over 9 classes",
+    "augmentation": "v4 recipe (domain randomization + anomaly families + mixed-bag + UNKNOWN faint-tone/spread families + 1/f pink camouflage) + v5 ben_supply benign supply-fluctuation family (WHITE broadband, share 0.15 of NO_ATTACK)",
+    "oversample": {
+      "CACHE": 3.0,
+      "TIMING": 6.75,
+      "NO_ATTACK": 4.0,
+      "UNKNOWN": 0.2
+    },
+    "calibration": "temperature T=0.250 folded into final Dense",
+    "train_seed": 20260711,
+    "lstm_unroll": true
+  },
+  "files": {
+    "keras": "zerotrust_ai_v5.h5",
+    "tflite": "zerotrust_ai_v5.tflite"
+  },
+  "baseline_models": "zerotrust_ai_v1/v2/v3/v4 (frozen; see model_metadata*.json)"
+}

@@ -1,0 +1,136 @@
+{
+  "model_name": "zerotrust_ai_v5",
+  "single_trace_clean_accuracy_8class": 0.9981,
+  "single_trace_clean_macro_f1_8class": 0.9981,
+  "single_trace_clean_accuracy_9class": 0.994,
+  "confusion_matrix": [
+    [
+      599,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      600,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      600,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      2,
+      0,
+      0,
+      598,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      600,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      600,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      4,
+      2,
+      0,
+      0,
+      594,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      600,
+      0
+    ],
+    [
+      21,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      338
+    ]
+  ],
+  "class_names": [
+    "NO_ATTACK",
+    "SPA",
+    "DPA",
+    "TIMING",
+    "EM",
+    "FAULT",
+    "CACHE",
+    "COMBINED",
+    "UNKNOWN"
+  ],
+  "temperature": 0.25,
+  "feature_version": 2,
+  "feature_dim": 88,
+  "history": {
+    "resume_note": "calib from models/trained/v5_iter16b_backup/_v5i16b_g3fz_ep6.keras"
+  },
+  "pool_stats": {
+    "note": "calib-only run; see the training run that produced models/trained/v5_iter16b_backup/_v5i16b_g3fz_ep6.keras"
+  },
+  "elapsed_s": 10.5,
+  "honesty": [
+    "Training data is 100% SYNTHETIC: the full v4 recipe plus the v5 ben_supply benign supply-fluctuation family (elevated broadband WHITE noise + DC-DC ripple + load-step sigmoids + small SIGNED drift, labelled NO_ATTACK, share 0.15 inside the NO_ATTACK budget). No real (ASCAD) trace was trained on.",
+    "The learned boundary is STRUCTURE, not ENERGY: flat-spectrum (white) broadband energy at high sigma is taught as NO_ATTACK, while comb-structured / coloured broadband (fam_spread_spectrum, SSEM-PN-like) stays UNKNOWN. The 88-dim feature extractor is byte-identical to v4.",
+    "ben_supply ranges are DELIBERATELY DISJOINT on every axis from the eval-only models/robustness/vripple_specificity.gen_vripple (ripple count 1|3 vs fixed 2; period U(430,900)|U(950,1800) vs U(120,400) \u2014 iter-2: both ripple bands kept SLOW, far from the device-clock period 64, after the iter-1 fast band U(60,110) was found to bury the clock-locked PJDL attack; amp U(0.03,0.09)|U(0.16,0.28) vs U(0.05,0.15); load steps {2,3,5,6} vs 4; widths U(n/20,n/13)|U(n/3.5,n/3) vs U(n/12,n/4); levels +-0.22 vs +-0.30; drift signed linear+quadratic |cap| 0.20 vs linear +-0.30; noise sigma U(0.06,0.10)|U(0.14,0.80) with a guard band around the eval's fixed 0.12; per-term independent draws vs a single global severity scalar; train seed 20260711 vs eval seed 20260714). The eval generator is NEVER imported by the training pipeline \u2014 the G10 gate measures generalisation, not memorisation.",
+    "ben_supply's drift term is small (|cap| ~0.20) and BIDIRECTIONAL, strictly below the monotonic-positive fam_drift (0.6-1.8) and thermal_trojan_ramp (0.6-1.0) regimes, so the G5 thermal-ramp zero-day stays flagged (checked per-attack every iteration).",
+    "The UNKNOWN class is an OPEN-SET buffer: an UNKNOWN prediction on a labelled 8-class sample counts as an ERROR in the gate metrics (strict scoring).",
+    "v5 is GATE-ONLY: the live pipeline stays on v1 until v5 passes EVERY gate in verify_v5_gates.py (all v4 gates at >= v4 values + G10). v1/v2/v3/v4 artifacts are untouched."
+  ]
+}

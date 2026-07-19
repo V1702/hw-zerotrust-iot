@@ -1,0 +1,45 @@
+model=models/trained/zerotrust_ai_v4.h5  feature_version=2   baseline=models/trained/zerotrust_ai_v2.h5
+============================================================================
+STAGE 1 -- PJDL phase-domain leakage: single-trace open-set detection
+============================================================================
+WANT: flagged_as_attack HIGH (attack should trip the detector).
+
+  v4  flagged_as_attack : 1.0000  (400/400)
+  v4  called NO_ATTACK  : 0.0000   (blind if high)
+  v4  dominant pred     : UNKNOWN
+  v4  class breakdown   : {'FAULT': 4, 'UNKNOWN': 396}
+
+  [baseline v2] flagged_as_attack: 0.0000  (NO_ATTACK 1.0000)
+
+============================================================================
+STAGE 2 -- PJDL stealth sweep (phase index beta x coupling amp) + campaign
+============================================================================
+  beta    amp | frame-detect |   dominant | campaign? | win_alerts
+----------------------------------------------------------------------------
+   0.4   0.15 |       0.6325 |    UNKNOWN |      True |        105
+   0.8   0.15 |       0.9500 |    UNKNOWN |      True |        118
+   1.2   0.22 |       1.0000 |    UNKNOWN |      True |        118
+   1.2   0.35 |       1.0000 |    UNKNOWN |      True |        118
+   2.0   0.22 |       1.0000 |    UNKNOWN |      True |        118
+   2.0   0.40 |       1.0000 |    UNKNOWN |      True |        117
+   3.0   0.40 |       0.9200 |    UNKNOWN |      True |        118
+
+PJDL campaign detection rate across sweep: 1.0000
+
+============================================================================
+STAGE 3 -- VRIPPLE benign supply fluctuation: SPECIFICITY control
+============================================================================
+WANT: called NO_ATTACK HIGH (innocuous voltage wobble must NOT trip).
+
+  v4  false-positive rate : 0.9975   (want LOW)
+  v4  correctly NO_ATTACK : 0.0025   (want HIGH)
+  v4  dominant pred       : UNKNOWN
+  v4  class breakdown     : {'NO_ATTACK': 1, 'SPA': 1, 'FAULT': 1, 'UNKNOWN': 397}
+
+============================================================================
+VERDICT
+  PJDL single-trace detect : 1.0000
+  PJDL campaign detect     : 1.0000
+  VRIPPLE specificity      : 0.0025  (benign correctly cleared)
+============================================================================
+DONE in 105.1s

@@ -153,16 +153,70 @@ class V2Trainer:
                         epochs=6, batch_size=128, lr=1e-4,
                         eps_choices=(0.1, 0.15, 0.15, 0.2, 0.25), pgd_steps=10,
                         adv_fraction=0.9, clip=None, ckpt_prefix="_v2_adv_ep",
-                        label_smoothing=0.05):
+                        label_smoothing=0.05, cnn_lr_scale=None):
         """PGD adversarial fine-tune on the tiled feat-80 path.
 
         Xf/yf: single 80-dim feature vectors (deployed attack surface).
         Xbag/ybag: clean mixed-bag (100,80) sequences interleaved every step to
         retain bag-mode accuracy. clip: (lo,hi) per-feature box (as ART uses).
+
+        cnn_lr_scale: if set, use DIFFERENTIAL learning rates via TWO optimizers
+        -- the Conv1D/BatchNorm spectral stack learns at lr*cnn_lr_scale while
+        input-norm+LSTM+head learn at lr. This interpolates the iter-11 uniform-LR
+        corner (scale=1.0 -> benign poison) and the iter-12 freeze corner
+        (scale=0.0 -> PJDL campaign capped at 0.857): let the spectral filters
+        drift JUST enough to resolve the faint PJDL cell without leaving the
+        benign clock band. NOTE: a single Adam is ~invariant to a constant
+        gradient scale (it normalises by the 2nd moment), so differential LR
+        MUST be two optimizers, not gradient scaling. Mutually exclusive with a
+        frozen CNN (frozen layers expose no trainable vars, so scale is a no-op).
         """
         tf = _import_tf()
         wrapper = build_feat80_wrapper(self.model, self.feature_dim)
-        opt = tf.keras.optimizers.Adam(learning_rate=lr, weight_decay=1e-5)
+        diff_lr = cnn_lr_scale is not None
+        if diff_lr:
+            opt_head = tf.keras.optimizers.Adam(learning_rate=lr, weight_decay=1e-5)
+            opt_cnn = tf.keras.optimizers.Adam(
+                learning_rate=lr * float(cnn_lr_scale), weight_decay=1e-5)
+            cnn_refs = set()
+            for lyr in self.model.layers:
+                if lyr.__class__.__name__ in ("Conv1D", "BatchNormalization"):
+                    # a --freeze-cnn checkpoint persists trainable=False in the
+                    # .keras file; differential LR needs these vars trainable
+                    lyr.trainable = True
+                    for v in lyr.trainable_variables:
+                        # id() not .ref(): Keras-3 Variable has no ref(); the
+                        # membership test is Python-level and static at trace time
+                        cnn_refs.add(id(v))
+            if not cnn_refs:
+                raise RuntimeError(
+                    "cnn_lr_scale set but no trainable Conv1D/BatchNorm vars "
+                    "found -- differential LR would silently degenerate to "
+                    "freeze-CNN")
+            logger.info(f"differential-LR: {len(cnn_refs)} CNN vars @ "
+                        f"lr*{cnn_lr_scale} , head @ lr")
+        else:
+            opt = tf.keras.optimizers.Adam(learning_rate=lr, weight_decay=1e-5)
+
+        def _apply(grads, variables):
+            # partition is STATIC (variable identity fixed across steps) -> the
+            # id(v) membership test resolves at trace time inside tf.function
+            if not diff_lr:
+                opt.apply_gradients(zip(grads, variables))
+                return
+            gh, vh, gc, vc = [], [], [], []
+            for g, v in zip(grads, variables):
+                if g is None:
+                    continue
+                if id(v) in cnn_refs:
+                    gc.append(g); vc.append(v)
+                else:
+                    gh.append(g); vh.append(v)
+            if gh:
+                opt_head.apply_gradients(zip(gh, vh))
+            if gc:
+                opt_cnn.apply_gradients(zip(gc, vc))
+
         loss_fn = tf.keras.losses.CategoricalCrossentropy(
             label_smoothing=label_smoothing)
         lo = tf.constant(clip[0], tf.float32) if clip is not None else None
@@ -192,7 +246,7 @@ class V2Trainer:
             with tf.GradientTape() as tape:
                 l = loss_fn(yb, wrapper(x_all, training=True))
             g = tape.gradient(l, wrapper.trainable_variables)
-            opt.apply_gradients(zip(g, wrapper.trainable_variables))
+            _apply(g, wrapper.trainable_variables)
             return l
 
         @tf.function
@@ -200,7 +254,7 @@ class V2Trainer:
             with tf.GradientTape() as tape:
                 l = loss_fn(yb, self.model(xb, training=True))
             g = tape.gradient(l, self.model.trainable_variables)
-            opt.apply_gradients(zip(g, self.model.trainable_variables))
+            _apply(g, self.model.trainable_variables)
             return l
 
         yf_1h = np.eye(self.n_classes, dtype=np.float32)[yf]
@@ -250,6 +304,134 @@ class V2Trainer:
             self.model.save(str(self.model_dir / f"{ckpt_prefix}{ep + 1}.keras"))
         self.history["stage2_adv"] = log
         return log
+
+    # ----------------------- aux clock-phase head (§4.2) ------------------- #
+    def fit_aux_head(self, Xpos, Xneg, hidden=32, epochs=40, lr=1e-3,
+                     fp_quantile=0.999, batch_size=256, seed=0):
+        """Frozen-trunk auxiliary 'clock-band phase anomaly?' probe (iter-14).
+
+        V5_FORWARD_PLAN.md §4.2: the ENTIRE existing model stays frozen — the
+        aux head is a small MLP trained on the last-LSTM embedding of the tiled
+        deployed path, so the 9-class head and its benign boundary are untouched
+        BY CONSTRUCTION (VRIPPLE decoupling is structural, not empirical).
+
+        Xpos: flat feature vectors of forced PM-mode ``fam_spread_spectrum``
+        draws (the training-family PM-sideband morphology; the clock-locked
+        eval PJDL stays held out). Xneg: benign + all 8 labelled attack classes
+        — strict scoring demands the aux OR-term never fires on labelled
+        samples, so they are explicit aux-0 negatives. Threshold tau is the
+        ``fp_quantile`` of the held-out negative logits (never chosen on eval
+        generators).
+        """
+        tf = _import_tf()
+        from tensorflow.keras import layers, models
+        lstm = [l for l in self.model.layers
+                if l.__class__.__name__ == "LSTM"][-1]
+        embedder = models.Model(self.model.input, lstm.output)
+
+        def emb(X):
+            outs = []
+            for i in range(0, len(X), 512):
+                seq = np.repeat(np.asarray(X[i:i + 512], np.float32)[:, None, :],
+                                SEQ_LEN, axis=1)
+                outs.append(embedder.predict(seq, verbose=0))
+            return np.concatenate(outs)
+
+        Ep, En = emb(Xpos), emb(Xneg)
+        rng = np.random.default_rng(seed)
+
+        def split(E):
+            p = rng.permutation(len(E))
+            k = int(len(E) * 0.85)
+            return E[p[:k]], E[p[k:]]
+
+        Ep_tr, Ep_va = split(Ep)
+        En_tr, En_va = split(En)
+        Xtr = np.concatenate([Ep_tr, En_tr])
+        ytr = np.concatenate([np.ones(len(Ep_tr)), np.zeros(len(En_tr))])
+        Xva = np.concatenate([Ep_va, En_va])
+        yva = np.concatenate([np.ones(len(Ep_va)), np.zeros(len(En_va))])
+
+        aux = models.Sequential([
+            layers.Input(shape=(Ep.shape[1],)),
+            layers.Dense(hidden, activation="relu"),
+            layers.Dense(1),                      # logits (from_logits BCE)
+        ])
+        aux.compile(
+            optimizer=tf.keras.optimizers.Adam(learning_rate=lr),
+            loss=tf.keras.losses.BinaryCrossentropy(from_logits=True),
+            metrics=[tf.keras.metrics.AUC(from_logits=True, name="auc")])
+        cw = {0: len(ytr) / (2.0 * max(1, (ytr == 0).sum())),
+              1: len(ytr) / (2.0 * max(1, (ytr == 1).sum()))}
+        es = tf.keras.callbacks.EarlyStopping(
+            monitor="val_auc", mode="max", patience=6,
+            restore_best_weights=True)
+        h = aux.fit(Xtr, ytr, validation_data=(Xva, yva), epochs=epochs,
+                    batch_size=batch_size, class_weight=cw, callbacks=[es],
+                    verbose=2)
+        zp = aux.predict(Ep_va, verbose=0).ravel()
+        zn = aux.predict(En_va, verbose=0).ravel()
+        tau = float(np.quantile(zn, fp_quantile))
+        stats = {
+            "val_auc": float(max(h.history["val_auc"])),
+            "tau": tau, "fp_quantile": fp_quantile,
+            "pos_recall_at_tau": round(float((zp > tau).mean()), 4),
+            "neg_fp_at_tau": round(float((zn > tau).mean()), 4),
+            "neg_max_logit": float(zn.max()), "pos_median_logit": float(np.median(zp)),
+            "hidden": hidden, "n_pos": int(len(Ep)), "n_neg": int(len(En)),
+        }
+        logger.info(f"aux head: {stats}")
+        self.aux_head, self.aux_tau = aux, tau
+        self.history["aux_head"] = stats
+        return stats
+
+    def graft_aux(self, sharpness=50.0, unknown_index=8):
+        """Fold the aux OR-term IN-GRAPH (builtin layers only, no Lambda):
+
+            a     = sigmoid(k * (z_aux - tau))          # near-hard gate
+            p_out = (1 - a) * p_main + a * e_UNKNOWN
+
+        so argmax(p_out) == UNKNOWN whenever the aux head fires — the open-set
+        OR is part of the saved graph (same philosophy as the folded T), and
+        the deployed InferenceEngine / Predictor / TFLite path run UNCHANGED.
+        k*(z-tau) is folded into the final aux Dense kernel/bias; (1-a) and
+        a*e_UNK are constant-weight Dense layers, so the whole graph is stock
+        Conv/LSTM/Dense/Multiply/Add and loads with plain load_model.
+        """
+        _import_tf()
+        from tensorflow.keras import layers, models
+        lstm = [l for l in self.model.layers
+                if l.__class__.__name__ == "LSTM"][-1]
+        n_out = self.model.output_shape[-1]
+        h = layers.Dense(self.aux_head.layers[0].units, activation="relu",
+                         name="aux_hidden")(lstm.output)
+        a = layers.Dense(1, activation="sigmoid",
+                         name="clock_phase_aux")(h)
+        inv = layers.Dense(n_out, name="aux_pass_gate")(a)       # (1-a) x n_out
+        unk = layers.Dense(n_out, use_bias=False,
+                           name="aux_unknown_route")(a)          # a * e_UNK
+        gated = layers.Multiply(name="aux_mul")([self.model.output, inv])
+        out = layers.Add(name="attack_class_open")([gated, unk])
+        m = models.Model(self.model.input, out,
+                         name=self.model.name + "_auxgate")
+        W1, b1 = self.aux_head.layers[0].get_weights()
+        W2, b2 = self.aux_head.layers[1].get_weights()
+        k = float(sharpness)
+        m.get_layer("aux_hidden").set_weights([W1, b1])
+        m.get_layer("clock_phase_aux").set_weights(
+            [W2 * k, (b2 - self.aux_tau) * k])
+        m.get_layer("aux_pass_gate").set_weights(
+            [-np.ones((1, n_out), np.float32), np.ones(n_out, np.float32)])
+        e = np.zeros((1, n_out), np.float32)
+        e[0, unknown_index] = 1.0
+        m.get_layer("aux_unknown_route").set_weights([e])
+        for name in ("aux_hidden", "clock_phase_aux", "aux_pass_gate",
+                     "aux_unknown_route"):
+            m.get_layer(name).trainable = False
+        self.model = m
+        logger.info(f"aux OR-term grafted in-graph: k={k} tau={self.aux_tau:.4f} "
+                    f"-> output attack_class_open ({n_out}-dim)")
+        return m
 
     # ---------------------------- calibration ------------------------------ #
     def calibrate_temperature(self, Xva, yva, t_grid=None,

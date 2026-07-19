@@ -287,9 +287,122 @@ def ben_wander(B: int, n: int, rng: np.random.Generator) -> np.ndarray:
     return sig
 
 
+def ben_supply(B: int, n: int, rng: np.random.Generator) -> np.ndarray:
+    """V5 benign SUPPLY-FLUCTUATION family (labelled NO_ATTACK).
+
+    The missing negative behind the v4 VRIPPLE false-alarm blind spot
+    (V5_SPECIFICITY_PLAN.md §1/§3.1): v4's training set contained no benign
+    broadband-noise negatives, so "loud + spectrally-flat" was routed to
+    UNKNOWN. This family superposes four physically-motivated benign supply
+    terms on the benign substrate; the load-bearing term is elevated broadband
+    WHITE noise (flat spectrum). COLOUR DISCIPLINE: the noise here must stay
+    WHITE (rng.standard_normal, never _pink_noise) — flatness/slope/comb
+    features are the discriminator against the coloured/comb UNKNOWN spread
+    family, and feeding pink here would re-collide with fam_spread_spectrum.
+
+    HONESTY / disjointness (§3.2): every range below is DELIBERATELY DISJOINT
+    from the EVAL-ONLY ``models.robustness.vripple_specificity.gen_vripple``
+    (which this module NEVER imports — import direction is eval -> training
+    utils only):
+        ripple count : random 1 or 3        (eval: fixed 2)
+        ripple period: U(430,900) | U(950,1800)  (eval: U(120,400)).
+                       ITER-2 FIX: the iter-1 fast band U(60,110) CONTAINED
+                       the device-clock period (64), teaching "clock-band
+                       tone = benign" and silently burying the held-out PJDL
+                       phase attack (period-64 carrier) — G10 PJDL fell from
+                       1.0 (v4) to 0.20. Ripple must stay SLOW: both bands
+                       sit far below the clock bin and its harmonics.
+        ripple amp   : U(0.03,0.09) | U(0.16,0.28)  (eval: U(0.05,0.15))
+        load steps   : random {2,3,5,6}     (eval: fixed 4)
+        step width   : U(n/20,n/13) | U(n/3.5,n/3)  (eval: U(n/12,n/4))
+        step level   : U(-0.22,0.22)        (eval: U(-0.30,0.30))
+        drift        : signed linear U(-0.20,0.20) + quadratic U(-0.06,0.06)
+                       (eval: linear-only U(-0.30,0.30)·(t/n))
+        noise sigma  : U(0.06,0.10) | U(0.14,0.80) — guard band around the
+                       eval's fixed 0.12; ceiling 0.80 > NOISE_SIGMA_MAX
+        severity     : per-term INDEPENDENT draws, plus an ITER-3
+                       correlated mode (~35%) forcing all terms strong
+                       together (eval: one global scalar — still a
+                       different mechanism: forced bands vs continuous
+                       scaling of different ranges)
+
+    Drift caveat (§3.3): |drift| capped at 0.20, BIDIRECTIONAL — strictly
+    below fam_drift's monotonic-positive 0.6..1.8 and thermal_trojan_ramp's
+    0.6..1.0, so the G5 thermal-ramp zero-day stays flagged.
+    """
+    sig = _base(B, n, rng, 1.6, 0.35).astype(np.float64)
+    t = np.arange(n, dtype=np.float64)[None, :]
+
+    # ITER-3: correlated-severity mode (~35%). Independent per-term severity
+    # draws undersample the "everything strong at once" corner, which is
+    # exactly the eval's high-severity regime (one global scalar): iter-2
+    # component-isolation FPs were all <=0.065 alone but 0.215 combined at
+    # sev=1.0. In corr mode every term is forced to its STRONG band together;
+    # all ranges stay inside the existing disjoint-from-eval bands.
+    corr = rng.random() < 0.35
+
+    # 1) DC-DC ripple: 1 or 3 SLOW sinusoids, disjoint period/amp bands.
+    #    Both bands are far below the device-clock bin (period 64) and its
+    #    harmonics: a fast band near the clock would teach "clock-band tone
+    #    = benign" and mask phase-locked attacks (iter-1 PJDL regression).
+    for _ in range(int(rng.choice([1, 3]))):
+        if rng.random() < 0.5:
+            per = rng.uniform(430.0, 900.0)
+        else:
+            per = rng.uniform(950.0, 1800.0)
+        if corr or rng.random() >= 0.5:
+            amp = rng.uniform(0.16, 0.28, (B, 1))
+        else:
+            amp = rng.uniform(0.03, 0.09, (B, 1))
+        ph = rng.uniform(0, 2 * np.pi, (B, 1))
+        sig += amp * np.sin(2 * np.pi * t / per + ph)
+
+    # 2) load-step transients: {2,3,5,6} smooth sigmoid level shifts
+    for _ in range(int(rng.choice([2, 3, 5, 6]))):
+        centre = rng.uniform(0.08 * n, 0.92 * n, (B, 1))
+        if rng.random() < 0.5:
+            width = rng.uniform(n / 20.0, n / 13.0, (B, 1))
+        else:
+            width = rng.uniform(n / 3.5, n / 3.0, (B, 1))
+        if corr:
+            level = rng.uniform(0.14, 0.22, (B, 1)) * rng.choice([-1.0, 1.0], (B, 1))
+        else:
+            level = rng.uniform(-0.22, 0.22, (B, 1))
+        sig += level / (1.0 + np.exp(-(t - centre) / (width / 6.0)))
+
+    # 3) small SIGNED thermal drift: linear + mild quadratic, |.| <= ~0.20
+    if corr:
+        slope = rng.uniform(0.14, 0.20, (B, 1)) * rng.choice([-1.0, 1.0], (B, 1))
+    else:
+        slope = rng.uniform(-0.20, 0.20, (B, 1))
+    quad = rng.uniform(-0.06, 0.06, (B, 1))
+    sig += slope * (t / n) + quad * (t / n) ** 2
+
+    # 4) elevated broadband WHITE noise — the FP-driver term. Guard band
+    #    (0.10, 0.14) around the eval's fixed sigma 0.12 is excluded;
+    #    band choice is width-proportional so the density stays ~uniform.
+    if corr:
+        sigma = rng.uniform(0.30, 0.80, (B, 1))
+    else:
+        lo_w, hi_w = 0.10 - 0.06, 0.80 - 0.14
+        pick_hi = rng.random((B, 1)) < hi_w / (lo_w + hi_w)
+        sigma = np.where(pick_hi,
+                         rng.uniform(0.14, 0.80, (B, 1)),
+                         rng.uniform(0.06, 0.10, (B, 1)))
+    sig += sigma * rng.standard_normal((B, n))
+
+    return sig.astype(np.float32)
+
+
 BENIGN_FAMILIES = [("benign_bursts", ben_bursts, 0.20),
                    ("benign_rounds", ben_rounds, 0.20),
                    ("benign_wander", ben_wander, 0.15)]
+
+# V5 family list: adds ben_supply INSIDE the NO_ATTACK class budget (share
+# 0.15 displaces base/other-benign draws; NO_ATTACK total count unchanged —
+# §3.4). Opt-in via build_feature_pool(benign_families=...): the default list
+# keeps every v1-v4 pool byte-identical.
+BENIGN_FAMILIES_V5 = BENIGN_FAMILIES + [("benign_supply", ben_supply, 0.15)]
 
 
 # --------------------------------------------------------------------------- #
@@ -360,7 +473,8 @@ def fam_template(B: int, n: int, rng: np.random.Generator) -> np.ndarray:
     return sig
 
 
-def fam_spread_spectrum(B: int, n: int, rng: np.random.Generator) -> np.ndarray:
+def fam_spread_spectrum(B: int, n: int, rng: np.random.Generator,
+                        pm_prob: float | None = None) -> np.ndarray:
     """Broadband spread-spectrum EM comb under coloured camouflage (V4, RC-C).
 
     A MULTI-TONE comb whose energy is spread thinly across many closely-spaced
@@ -374,7 +488,14 @@ def fam_spread_spectrum(B: int, n: int, rng: np.random.Generator) -> np.ndarray:
     parameterisation, not memorisation:
         eval    : K=9 fixed, periods linspace(9,21), comb_amp 0.14 fixed,
                   OOK 32 symbols, pink 0.18 fixed.
-        training: K random 5..13, random period band inside U(6,30), comb_amp
+        training: K random 5..13, random period band inside U(6,30) or (35%,
+                  ITER-3..6, 15%) a slow band lo U(40,60) x hi U(68,96)
+                  spanning the clock bin, capped BELOW the benign ripple
+                  regime (period >=120); or (ITER-7, 25%) a NON-clock PM
+                  carrier at period U(20,55)|U(75,110), beta U(0.5,2.5),
+                  sinusoidal message — never the clock-locked secret-keyed
+                  eval PJDL carrier
+                  — see inline comment for the PJDL-prior rationale, comb_amp
                   random 0.11..0.40, OOK/AM/constant envelope random symbol
                   count, coloured-noise amplitude COUPLED to the comb
                   (0.35x..1.3x of comb_amp, capped at 0.25).
@@ -388,17 +509,83 @@ def fam_spread_spectrum(B: int, n: int, rng: np.random.Generator) -> np.ndarray:
     sig = _base(B, n, rng, 1.6, 0.35).astype(np.float64)
     t = np.arange(n)
 
-    # spread-spectrum comb: K tones over a randomly-placed period band
+    # ITER-7 PM-CARRIER mode (~25%): constant-amplitude carrier with sinusoidal
+    # phase modulation — the PM-SIDEBAND morphology itself, taught directly.
+    # Iters 3-6 proxied it with combs near the clock bin, but that knob is
+    # dose-poisonous: clean traces carry legitimate clock energy, so any
+    # "energy near period 64 = anomalous" prior trades acc8 against PJDL.
+    # HONESTY / held-out axes vs eval PJDL (models/robustness/pjdl_eval.py):
+    # carrier period drawn from U(20,55)|U(75,110) and NEVER the device clock
+    # 64 (the eval carrier is exactly clock-locked); message is a plain slow
+    # sinusoid vs the eval's secret-keyed phase steps. The model must key on
+    # "symmetric PM sidebands around an unexplained carrier", not on period 64.
+    # ITER-8: share 0.25->0.35, carrier bands moved to U(20,58)|U(70,110)
+    # (closer to clock 64, still never 64), and 50% of messages are random
+    # PHASE STEPS — the eval PJDL keys its secret as phase steps, so step-PM
+    # at a non-clock carrier is the closest morphology that keeps the
+    # clock-locked eval held out. Iter-7 (sine message, 25%) moved PJDL
+    # single-trace 0.12->0.505 at the benign-clean epoch: right lever, weak dose.
+    # ITER-9: share back to 0.25 — iter-8's 0.35 step-PM hit PJDL 1.0/1.0 (ep2)
+    # but cost acc8 (0.9696) and high-sev VRIPPLE; iter-7's 0.25 held acc8
+    # 0.9962. The clock-spanning comb band is also retired below (redundant:
+    # PM mode now carries the PJDL prior; iters 5-6 showed it drags acc8).
+    # ITER-10: 0.30 — dose-response is monotone (0.35: PJDL 1.0 / acc8 0.9696;
+    # 0.25: acc8 0.9958 / PJDL 0.705), so split the difference.
+    # ITER-11: 0.35 again, but consumed via a SHORT low-LR fine-tune from the
+    # iter-7 ep1 checkpoint (not a full retrain) — the high dose supplies the
+    # PJDL prior while the frozen-in benign behaviour of iter-7 ep1 + tiny LR
+    # protects acc8/VRIPPLE. Step-message fraction stays 0.5 (iter-8 proven).
+    # ITER-14 (§4.2 aux head): ``pm_prob`` lets the aux-label pool FORCE the
+    # PM-carrier mode (pm_prob=1.0) without touching the training-pool RNG
+    # stream (default None reproduces the 0.35 draw byte-identically).
+    if rng.random() < (0.35 if pm_prob is None else float(pm_prob)):
+        p_c = float(rng.uniform(20.0, 58.0) if rng.random() < 0.5 else rng.uniform(70.0, 110.0))
+        beta = rng.uniform(0.5, 2.5, (B, 1))
+        if rng.random() < 0.5:
+            m_per = rng.uniform(250.0, 1200.0, (B, 1))
+            msg = np.sin(2 * np.pi * t[None, :] / m_per + rng.uniform(0, 2 * np.pi, (B, 1)))
+        else:
+            bit_per = int(rng.integers(80, 301))
+            n_bits = n // bit_per + 1
+            bits = rng.integers(0, 2, (B, n_bits)).astype(np.float64) * 2.0 - 1.0
+            msg = np.repeat(bits, bit_per, axis=1)[:, :n]
+        comb = np.sin(2 * np.pi * t[None, :] / p_c + beta * msg
+                      + rng.uniform(0, 2 * np.pi, (B, 1)))
+    else:
+        # spread-spectrum comb: K tones over a randomly-placed period band
+        comb = None
     K = int(rng.integers(5, 14))
-    lo = rng.uniform(6.0, 16.0)
-    hi = lo + rng.uniform(4.0, 14.0)
-    periods = np.linspace(lo, hi, K)
-    comb = np.zeros((B, n))
-    for p in periods:
-        ph = rng.uniform(0, 2 * np.pi, (B, 1))
-        amp_k = rng.uniform(0.6, 1.4, (B, 1))         # per-tone amplitude jitter
-        comb += amp_k * np.sin(2 * np.pi * t[None, :] / p + ph)
-    comb /= K
+    # ITER-6: slow-band share 0.35 -> 0.15. Iter-5 showed the clock-spanning
+    # comb is dose-dependent poison: at 35% it taught "energy near period 64 =
+    # anomalous" so strongly that CLEAN benign traces (which carry legitimate
+    # device-clock energy) collapsed to acc8 ~0.91 / pure-benign FP up to 0.73.
+    if False:  # ITER-9: clock-spanning slow band RETIRED (see PM-mode comment)
+        # ITER-3 CONTRAST band: slow combs spanning the device-clock bin
+        # (period 64). ben_supply's benign sinusoids eroded the "unexplained
+        # clock-band tone = anomalous" prior v4 relied on for the held-out
+        # PJDL phase attack (iter-2 residual: weakest PJDL cell missed).
+        # A multi-tone comb (K>=5) stays morphologically distinct from the
+        # eval's single-tone PM carrier, so PJDL remains a true zero-day.
+        # ITER-4 FIX: band capped at period 100 — iter-3's ceiling of 150
+        # overlapped the benign supply-ripple regime (eval U(120,400)),
+        # teaching "slow tone = attack" and exploding VRIPPLE FP to 0.60.
+        # ITER-5 FIX: lo/hi drawn on opposite sides of the clock bin — with
+        # iter-4's lo U(35,70) + width U(8,30) only ~35% of slow combs actually
+        # contained period 64, and PJDL single-trace fell to 0.12. Every slow
+        # comb now spans the clock bin while staying <=96 (<120 benign floor).
+        lo = rng.uniform(40.0, 60.0)
+        hi = rng.uniform(68.0, 96.0)
+    else:
+        lo = rng.uniform(6.0, 16.0)
+        hi = lo + rng.uniform(4.0, 14.0)
+    if comb is None:
+        periods = np.linspace(lo, hi, K)
+        comb = np.zeros((B, n))
+        for p in periods:
+            ph = rng.uniform(0, 2 * np.pi, (B, 1))
+            amp_k = rng.uniform(0.6, 1.4, (B, 1))     # per-tone amplitude jitter
+            comb += amp_k * np.sin(2 * np.pi * t[None, :] / p + ph)
+        comb /= K
 
     # random gating envelope: OOK bursts / AM tone / constant-on
     kind = rng.integers(0, 3)
@@ -544,7 +731,8 @@ def build_feature_pool(per_class: int, seed: int, trace_len: int = TRACE_LEN,
                        families: bool | None = None,
                        feature_version: int = 1,
                        color_prob: float = 0.0,
-                       benign_lowpass_prob: float = 0.0
+                       benign_lowpass_prob: float = 0.0,
+                       benign_families: list | None = None
                        ) -> tuple[np.ndarray, np.ndarray, dict]:
     """(X (B,80) float32, y int64, stats) — augmented per-class feature pool.
 
@@ -573,19 +761,26 @@ def build_feature_pool(per_class: int, seed: int, trace_len: int = TRACE_LEN,
     other attacks are excluded because this depth of low-pass erases their
     defining cues. Default 0.0 keeps v1/v2/v3 byte-identical (guarded so no
     RNG draws occur when 0.0).
+
+    ``benign_families`` (V5): the benign family list to draw NO_ATTACK shares
+    from. Default None -> BENIGN_FAMILIES (v1-v4 pools stay byte-identical);
+    the v5 driver passes BENIGN_FAMILIES_V5 (adds the ben_supply
+    supply-fluctuation family inside the NO_ATTACK budget).
     """
     rng = np.random.default_rng(seed)
     if families is None:
         families = augment
+    if benign_families is None:
+        benign_families = BENIGN_FAMILIES
     fam_by_class: dict[int, list] = {}
     for name, fn, cls, frac in ANOMALY_FAMILIES:
         fam_by_class.setdefault(cls, []).append((name, fn, frac))
-    for name, fn, frac in BENIGN_FAMILIES:
+    for name, fn, frac in benign_families:
         fam_by_class.setdefault(NO_ATTACK, []).append((name, fn, frac))
 
     xs, ys = [], []
     n_anomaly = {name: 0 for name, _, _, _ in ANOMALY_FAMILIES}
-    n_anomaly.update({name: 0 for name, _, _ in BENIGN_FAMILIES})
+    n_anomaly.update({name: 0 for name, _, _ in benign_families})
     for cls, gen in enumerate(GENERATORS):
         # exact per-source counts: each family owns its share of the class
         sources: list[tuple[str, object, int]] = []
@@ -638,7 +833,7 @@ def build_feature_pool(per_class: int, seed: int, trace_len: int = TRACE_LEN,
     perm = rng.permutation(len(y))
     stats = {"per_class": per_class, "seed": seed, "augment": augment,
              "anomaly_shares": {n: f for n, _, _, f in ANOMALY_FAMILIES},
-             "benign_shares": {n: f for n, _, f in BENIGN_FAMILIES},
+             "benign_shares": {n: f for n, _, f in benign_families},
              "family_counts": n_anomaly,
              "feature_mean": round(float(X.mean()), 4),
              "feature_std": round(float(X.std()), 4)}

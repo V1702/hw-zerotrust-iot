@@ -72,6 +72,48 @@ def test_rotate_and_wipe_and_restore():
     eng._seg.restore_device.assert_called()
 
 
+# --------------------------------------------------------------------------- #
+# V5 integration fix (V5_SPECIFICITY_PLAN.md §5): UNKNOWN (index 8, v4/v5
+# open-set head) is a NON-DESTRUCTIVE abstain/escalate path — alert+monitor
+# only, never key-wipe/isolate/rotate — so a benign-noise false alarm stays
+# operator-recoverable.
+# --------------------------------------------------------------------------- #
+def test_unknown_is_alert_and_monitor_only():
+    eng = _engine()
+    res = eng.handle_attack("devU", _cls(AttackType.UNKNOWN, "MEDIUM"), {})
+    assert set(res.actions_taken) == {"alert_operator", "log_event", "monitor"}
+    assert res.success is True
+    assert res["attack_type"] == "UNKNOWN"
+    eng._alerter.create_alert.assert_called()
+    # explicitly NO destructive action was reachable
+    eng._seg.isolate_device.assert_not_called()
+    assert not eng._keys.method_calls           # no wipe/rotate touched the HSM
+    eng._auth.revoke.assert_not_called()
+
+
+def test_unknown_index8_int_coerces_and_is_nondestructive():
+    eng = _engine()
+    # a raw index-8 prediction (v4/v5 9th head) must not raise ValueError
+    assert ResponseEngine._attack_type(
+        type("C", (), {"attack_type": 8})()) == AttackType.UNKNOWN
+    # out-of-range future index degrades to UNKNOWN, not a crash
+    assert ResponseEngine._attack_type(
+        type("C", (), {"attack_type": 42})()) == AttackType.UNKNOWN
+    res = eng.handle_attack("devU8", ClassificationResult(
+        attack_type=AttackType.UNKNOWN, confidence=0.9, risk_level="MEDIUM"), {})
+    assert "monitor" in res.actions_taken
+    assert "emergency_key_wipe" not in res.actions_taken
+    assert "isolate_device" not in res.actions_taken
+
+
+def test_unknown_classifier_action_is_alert_operator():
+    from core.ai_defense.attack_classifier import (
+        _ACTION_BY_TYPE, _SEVERITY, ResponseAction)
+    assert AttackType(8) is AttackType.UNKNOWN      # enum accepts index 8
+    assert _SEVERITY[AttackType.UNKNOWN] == "MEDIUM"
+    assert _ACTION_BY_TYPE[AttackType.UNKNOWN] == ResponseAction.ALERT_OPERATOR
+
+
 def test_attack_type_from_string_and_int():
     eng = _engine()
     s = eng.handle_attack("d", ClassificationResult(

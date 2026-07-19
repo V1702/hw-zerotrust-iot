@@ -658,3 +658,30 @@ abstentions, no attack concealment). Strict v2-level G3 deferred to future work.
 HONESTY: training 100% synthetic; SSEM-PN eval generator never trained on; v4 is
   GATE-ONLY until deliberate promotion (live pipeline stays on v1). LOCAL ONLY, no push
   (pre-patent).
+
+== V5 G10-PJDL CLOSURE BY AMENDMENT (2026-07-18) ==
+Original gate: PJDL single-trace >= 0.95, campaign == 1.0. Amended (USER-ACCEPTED
+2026-07-18, option "§4.4 amendment at 0.857" selected): single >= 0.54 (documented
+0.5475), campaign >= 0.857 with the ONLY undetected cell pinned to (beta 0.4, amp 0.15).
+verify_g10_pjdl_closure.py PASS 12/12; evidence g10_pjdl_frontier_study_v5.json.
+Evidence base (both directions):
+  * optimizer-space: iters 11 (uniform low-LR = benign poison), 12 (freeze-CNN =
+    VRIPPLE decoupled but campaign capped 0.857), 13/13b (differential LR {0.02,0.05}:
+    ceiling SCALE-INVARIANT; any CNN movement re-opens VRIPPLE).
+  * head-space: iter-14 frozen-trunk aux clock-phase probe (Dense32+Dense1 on
+    last-LSTM embedding, val AUC 0.993, OR-term folded IN-GRAPH with builtin layers;
+    new --stage aux / pm_prob in data.py). Faint-cell aux logits sit INSIDE the
+    benign distribution: recall 0.000 at every FP-viable threshold (diagnostic
+    archived v5_iter14_backup/aux_logit_diag_result.txt).
+Physics: beta 0.4 rad puts nearly all carrier energy in the clock line (sidebands
+~14 dB down) at amp 0.15 ~ legitimate clock-tone variation — inside the benign
+clock-energy distribution of the 88-dim magnitude features. Channel-capacity
+argument: all cells with usable covert data rate (beta>=0.8 or amp>=0.22) are
+campaign-detected 6/6; the blind corner has minimal capacity and any knob raise
+enters the detected region. Strict closure deferred to feature_version=3
+phase-coherence channel (V5_FORWARD_PLAN §4.3, future work / paper-strength fix).
+verify_v5_gates.py amended (G10-PJDL 0.54/0.857, "amended" marker in verdict):
+per-gate now G1/G2/G4/G6/G7/G8/G9/G10 PASS; open = G3 (PGD 0.4033 > 0.21) and
+G5 (thermal ramp 0.54 < 0.80) — next axes, one at a time (iter-15 = G3 re-fine-tune
+from _v5i12_fz_ep2 with --cnn-lr-scale 1.0 [forces CNN unfreeze past the persisted
+trainable=False], adv-lr 5e-5, 6 ep).

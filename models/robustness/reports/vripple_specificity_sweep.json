@@ -1,0 +1,93 @@
+{
+  "severity_sweep": [
+    {
+      "severity": 0.0,
+      "v4_candidate": {
+        "fp": 0.0325,
+        "dominant": "NO_ATTACK"
+      },
+      "v1_live": {
+        "fp": 0.0,
+        "dominant": "NO_ATTACK"
+      }
+    },
+    {
+      "severity": 0.1,
+      "v4_candidate": {
+        "fp": 0.07,
+        "dominant": "NO_ATTACK"
+      },
+      "v1_live": {
+        "fp": 0.0,
+        "dominant": "NO_ATTACK"
+      }
+    },
+    {
+      "severity": 0.25,
+      "v4_candidate": {
+        "fp": 0.1675,
+        "dominant": "NO_ATTACK"
+      },
+      "v1_live": {
+        "fp": 0.0,
+        "dominant": "NO_ATTACK"
+      }
+    },
+    {
+      "severity": 0.5,
+      "v4_candidate": {
+        "fp": 0.74,
+        "dominant": "UNKNOWN"
+      },
+      "v1_live": {
+        "fp": 0.0,
+        "dominant": "NO_ATTACK"
+      }
+    },
+    {
+      "severity": 0.75,
+      "v4_candidate": {
+        "fp": 0.985,
+        "dominant": "UNKNOWN"
+      },
+      "v1_live": {
+        "fp": 0.0,
+        "dominant": "NO_ATTACK"
+      }
+    },
+    {
+      "severity": 1.0,
+      "v4_candidate": {
+        "fp": 0.9975,
+        "dominant": "UNKNOWN"
+      },
+      "v1_live": {
+        "fp": 0.0025,
+        "dominant": "NO_ATTACK"
+      }
+    }
+  ],
+  "component_isolation_v4": [
+    {
+      "component": "ripple",
+      "fp": 0.2025,
+      "dominant": "NO_ATTACK"
+    },
+    {
+      "component": "load",
+      "fp": 0.3975,
+      "dominant": "NO_ATTACK"
+    },
+    {
+      "component": "drift",
+      "fp": 0.1375,
+      "dominant": "NO_ATTACK"
+    },
+    {
+      "component": "noise",
+      "fp": 0.8975,
+      "dominant": "UNKNOWN"
+    }
+  ],
+  "sanity_pure_benign_v4_fp": 0.035
+}

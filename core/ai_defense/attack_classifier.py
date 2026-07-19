@@ -26,6 +26,11 @@ class AttackType(Enum):
     FAULT = 5        # Fault Injection
     CACHE = 6        # Cache Timing
     COMBINED = 7     # Multi-vector
+    UNKNOWN = 8      # open-set anomaly head (v4/v5 9-class models): an
+                     # unrecognised anomaly flagged for human review — an
+                     # ABSTAIN/escalate class, never a destructive response
+                     # (it may be a benign false alarm; campaign-level bursts
+                     # escalate via the sliding-window detector)
 
 
 # severity per attack type
@@ -38,6 +43,7 @@ _SEVERITY = {
     AttackType.FAULT: "CRITICAL",
     AttackType.CACHE: "MEDIUM",
     AttackType.COMBINED: "CRITICAL",
+    AttackType.UNKNOWN: "MEDIUM",
 }
 
 
@@ -56,6 +62,12 @@ _ACTION_BY_SEVERITY = {
     "MEDIUM": ResponseAction.RATE_LIMIT,
     "HIGH": ResponseAction.REVOKE_SESSION,
     "CRITICAL": ResponseAction.ISOLATE_DEVICE,
+}
+
+# per-type overrides: UNKNOWN is monitor+alert (abstain/escalate), never a
+# rate-limit/revoke/isolate — it may be a benign-noise false alarm
+_ACTION_BY_TYPE = {
+    AttackType.UNKNOWN: ResponseAction.ALERT_OPERATOR,
 }
 
 
@@ -124,7 +136,7 @@ class AttackClassifier:
             attack_type=atype,
             confidence=float(pred["confidence"]),
             risk_level=severity,
-            action=_ACTION_BY_SEVERITY[severity],
+            action=_ACTION_BY_TYPE.get(atype, _ACTION_BY_SEVERITY[severity]),
             all_probs=pred.get("all_probs", {}),
             latency_ms=float(pred.get("latency_ms", 0.0)),
         )

@@ -1,0 +1,23 @@
+==============================================================================
+GRADED SEVERITY SWEEP -- benign VRIPPLE false-positive onset
+==============================================================================
+sev=0 -> ~clean training benign (MUST clear ~0 FP). Higher = more supply wobble.
+
+ severity |  v4_candidate FP |       v1_live FP
+-----------------------------------------------
+     0.00 | 0.0325 (NO_ATTACK) | 0.0000 (NO_ATTACK)
+     0.10 | 0.0700 (NO_ATTACK) | 0.0000 (NO_ATTACK)
+     0.25 | 0.1675 (NO_ATTACK) | 0.0000 (NO_ATTACK)
+     0.50 | 0.7400 (UNKNOWN) | 0.0000 (NO_ATTACK)
+     0.75 | 0.9850 (UNKNOWN) | 0.0000 (NO_ATTACK)
+     1.00 | 0.9975 (UNKNOWN) | 0.0025 (NO_ATTACK)
+
+==============================================================================
+COMPONENT ISOLATION -- each benign fluctuation ALONE at full strength (v4)
+==============================================================================
+   ripple only : FP=0.2025  dominant=NO_ATTACK  {'NO_ATTACK': 319, 'TIMING': 1, 'UNKNOWN': 80}
+     load only : FP=0.3975  dominant=NO_ATTACK  {'NO_ATTACK': 241, 'DPA': 12, 'TIMING': 4, 'FAULT': 30, 'UNKNOWN': 113}
+    drift only : FP=0.1375  dominant=NO_ATTACK  {'NO_ATTACK': 345, 'TIMING': 8, 'UNKNOWN': 47}
+    noise only : FP=0.8975  dominant= UNKNOWN  {'NO_ATTACK': 41, 'UNKNOWN': 359}
+
+SANITY  pure training benign (v4): FP=0.0350 dominant=NO_ATTACK  (expect ~0)

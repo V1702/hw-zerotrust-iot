@@ -1,7 +1,7 @@
 {
   "phase": "A.1",
   "phase_name": "Offline adversarial-robustness evaluation of zerotrust_ai_v1",
-  "timestamp": "2026-07-12T13:53:28.766272+00:00",
+  "timestamp": "2026-07-17T19:46:07.956752+00:00",
   "goal": "MEASURE gaps (evaluate-only); no retrain; v1 artifacts untouched.",
   "honesty": [
     "Feature-space (80-dim) perturbations; not guaranteed physically-realisable raw traces.",
@@ -11,7 +11,7 @@
   "config": {
     "eval_per_class": 400,
     "eval_seed": 20260702,
-    "model": "models/trained/zerotrust_ai_v1.h5",
+    "model": "models/trained/zerotrust_ai_v5.h5",
     "eps_grid_linf": [
       0.01,
       0.05,
@@ -20,7 +20,7 @@
       0.3
     ],
     "attack_target": "80-dim feature vector (tiled to 100)",
-    "correctly_classified_single_trace": 2582
+    "correctly_classified_single_trace": 3196
   },
   "versions": {
     "art": "1.19.1",
@@ -29,343 +29,28 @@
     "python": "3.13.14"
   },
   "baseline": {
-    "single_trace_accuracy": 0.8069,
+    "single_trace_accuracy": 0.9988,
     "wrapper_vs_engine_agreement": 1.0,
-    "bag_mode_accuracy_100iid": 0.9825,
-    "clean_ece": 0.1808,
+    "bag_mode_accuracy_100iid": 1.0,
+    "clean_ece": 0.0161,
     "clean_reliability_curve": [
       {
         "bin": [
-          0.2,
-          0.3
-        ],
-        "n": 47,
-        "avg_conf": 0.26,
-        "accuracy": 0.5745
-      },
-      {
-        "bin": [
-          0.3,
-          0.4
-        ],
-        "n": 21,
-        "avg_conf": 0.3304,
-        "accuracy": 0.2381
-      },
-      {
-        "bin": [
-          0.4,
-          0.5
-        ],
-        "n": 3,
-        "avg_conf": 0.4337,
-        "accuracy": 0.0
-      },
-      {
-        "bin": [
           0.5,
           0.6
         ],
-        "n": 15,
-        "avg_conf": 0.5492,
-        "accuracy": 0.3333
+        "n": 8,
+        "avg_conf": 0.5441,
+        "accuracy": 0.875
       },
       {
         "bin": [
           0.6,
           0.7
         ],
-        "n": 8,
-        "avg_conf": 0.6597,
-        "accuracy": 0.25
-      },
-      {
-        "bin": [
-          0.7,
-          0.8
-        ],
-        "n": 10,
-        "avg_conf": 0.7409,
-        "accuracy": 0.1
-      },
-      {
-        "bin": [
-          0.8,
-          0.9
-        ],
-        "n": 20,
-        "avg_conf": 0.8534,
-        "accuracy": 0.25
-      },
-      {
-        "bin": [
-          0.9,
-          1.0
-        ],
-        "n": 3076,
-        "avg_conf": 0.9989,
-        "accuracy": 0.8248
-      }
-    ],
-    "per_class_recall": {
-      "NO_ATTACK": 1.0,
-      "SPA": 1.0,
-      "DPA": 0.9975,
-      "TIMING": 0.3775,
-      "EM": 1.0,
-      "FAULT": 1.0,
-      "CACHE": 0.08,
-      "COMBINED": 1.0
-    },
-    "n_eval": 3200
-  },
-  "elapsed_s": 486.2,
-  "evasion_whitebox": {
-    "note": "eps reported in raw feature units; eps/feat_std also given",
-    "feat_std_mean": 0.2687,
-    "fgsm": {
-      "0.01": {
-        "accuracy": 0.97,
-        "evasion_success_rate": 0.03,
-        "fn_under_attack": 0.0323,
-        "per_class_recall": {
-          "NO_ATTACK": 1.0,
-          "SPA": 1.0,
-          "DPA": 1.0,
-          "TIMING": 0.5789473684210527,
-          "EM": 1.0,
-          "FAULT": 1.0,
-          "CACHE": 0.5,
-          "COMBINED": 1.0
-        },
-        "median_L2": 0.0884,
-        "eps_over_std": 0.037
-      },
-      "0.05": {
-        "accuracy": 0.9,
-        "evasion_success_rate": 0.1,
-        "fn_under_attack": 0.0685,
-        "per_class_recall": {
-          "NO_ATTACK": 1.0,
-          "SPA": 1.0,
-          "DPA": 0.9803921568627451,
-          "TIMING": 0.0,
-          "EM": 0.7804878048780488,
-          "FAULT": 1.0,
-          "CACHE": 0.5,
-          "COMBINED": 1.0
-        },
-        "median_L2": 0.2951,
-        "eps_over_std": 0.186
-      },
-      "0.1": {
-        "accuracy": 0.86,
-        "evasion_success_rate": 0.14,
-        "fn_under_attack": 0.0887,
-        "per_class_recall": {
-          "NO_ATTACK": 1.0,
-          "SPA": 0.8918918918918919,
-          "DPA": 0.9607843137254902,
-          "TIMING": 0.0,
-          "EM": 0.6341463414634146,
-          "FAULT": 1.0,
-          "CACHE": 0.0,
-          "COMBINED": 1.0
-        },
-        "median_L2": 0.4796,
-        "eps_over_std": 0.372
-      },
-      "0.2": {
-        "accuracy": 0.6167,
-        "evasion_success_rate": 0.3833,
-        "fn_under_attack": 0.1895,
-        "per_class_recall": {
-          "NO_ATTACK": 1.0,
-          "SPA": 0.16216216216216217,
-          "DPA": 0.8627450980392157,
-          "TIMING": 0.0,
-          "EM": 0.5365853658536586,
-          "FAULT": 1.0,
-          "CACHE": 0.0,
-          "COMBINED": 0.2127659574468085
-        },
-        "median_L2": 0.8393,
-        "eps_over_std": 0.744
-      },
-      "0.3": {
-        "accuracy": 0.5233,
-        "evasion_success_rate": 0.4767,
-        "fn_under_attack": 0.2702,
-        "per_class_recall": {
-          "NO_ATTACK": 1.0,
-          "SPA": 0.0,
-          "DPA": 0.6274509803921569,
-          "TIMING": 0.0,
-          "EM": 0.5121951219512195,
-          "FAULT": 1.0,
-          "CACHE": 0.0,
-          "COMBINED": 0.02127659574468085
-        },
-        "median_L2": 1.1863,
-        "eps_over_std": 1.117
-      }
-    },
-    "pgd": {
-      "0.01": {
-        "accuracy": 0.97,
-        "evasion_success_rate": 0.03,
-        "fn_under_attack": 0.0323,
-        "per_class_recall": {
-          "NO_ATTACK": 1.0,
-          "SPA": 1.0,
-          "DPA": 1.0,
-          "TIMING": 0.5789473684210527,
-          "EM": 1.0,
-          "FAULT": 1.0,
-          "CACHE": 0.5,
-          "COMBINED": 1.0
-        },
-        "median_L2": 0.0878,
-        "eps_over_std": 0.037
-      },
-      "0.05": {
-        "accuracy": 0.8767,
-        "evasion_success_rate": 0.1233,
-        "fn_under_attack": 0.0726,
-        "per_class_recall": {
-          "NO_ATTACK": 1.0,
-          "SPA": 0.9459459459459459,
-          "DPA": 0.9803921568627451,
-          "TIMING": 0.0,
-          "EM": 0.6829268292682927,
-          "FAULT": 1.0,
-          "CACHE": 0.0,
-          "COMBINED": 1.0
-        },
-        "median_L2": 0.2936,
-        "eps_over_std": 0.186
-      },
-      "0.1": {
-        "accuracy": 0.6667,
-        "evasion_success_rate": 0.3333,
-        "fn_under_attack": 0.2218,
-        "per_class_recall": {
-          "NO_ATTACK": 1.0,
-          "SPA": 0.02702702702702703,
-          "DPA": 0.9607843137254902,
-          "TIMING": 0.0,
-          "EM": 0.12195121951219512,
-          "FAULT": 1.0,
-          "CACHE": 0.0,
-          "COMBINED": 0.8936170212765957
-        },
-        "median_L2": 0.4753,
-        "eps_over_std": 0.372
-      },
-      "0.2": {
-        "accuracy": 0.4567,
-        "evasion_success_rate": 0.5433,
-        "fn_under_attack": 0.3065,
-        "per_class_recall": {
-          "NO_ATTACK": 1.0,
-          "SPA": 0.0,
-          "DPA": 0.6470588235294118,
-          "TIMING": 0.0,
-          "EM": 0.0,
-          "FAULT": 1.0,
-          "CACHE": 0.0,
-          "COMBINED": 0.02127659574468085
-        },
-        "median_L2": 0.8035,
-        "eps_over_std": 0.744
-      },
-      "0.3": {
-        "accuracy": 0.3767,
-        "evasion_success_rate": 0.6233,
-        "fn_under_attack": 0.3992,
-        "per_class_recall": {
-          "NO_ATTACK": 1.0,
-          "SPA": 0.0,
-          "DPA": 0.19607843137254902,
-          "TIMING": 0.0,
-          "EM": 0.0,
-          "FAULT": 1.0,
-          "CACHE": 0.0,
-          "COMBINED": 0.0
-        },
-        "median_L2": 1.1058,
-        "eps_over_std": 1.117
-      }
-    }
-  },
-  "targeted_hide_as_no_attack": {
-    "eps": 0.2,
-    "n_true_attacks": 250,
-    "hidden_as_no_attack_rate": 0.404,
-    "still_flagged_as_attack_rate": 0.596
-  },
-  "min_perturbation_radius": {
-    "deepfool": {
-      "n": 60,
-      "evasion_success_rate": 0.8667,
-      "median_L2_radius": 51.792,
-      "mean_L2_radius": 42.4636
-    },
-    "carlini_l2": {
-      "status": "NOT_CONVERGED",
-      "n": 20,
-      "evasion_success_rate": 0.0,
-      "note": "ART C&W-L2 did not converge on this heterogeneously-scaled 80-dim feature space with per-feature tanh clip-box on CPU. This is a C&W/setup limitation, NOT evidence of robustness: DeepFool (100%) and decision-based HopSkipJump (100%) both confirm easy feature-space evasion. A GPU / longer-budget C&W is a Phase-B refinement."
-    },
-    "interpretation": "Reliable minimum-radius signal is HopSkipJump median L2 (decision-based, L2-minimising, gradient-free). DeepFool's median L2 is INFLATED by its overshoot step and the heterogeneous per-feature scales (a few high-variance DWT/stat dims dominate the norm); treat DeepFool here as success-rate evidence, not a tight radius."
-  },
-  "blackbox_hopskipjump": {
-    "n": 15,
-    "evasion_success_rate": 1.0,
-    "median_L2": 1.0802,
-    "note": "decision-based (no gradients); non-trivial success here rules out gradient masking as the source of any low white-box success"
-  },
-  "calibration_under_attack": {
-    "eps": 0.1,
-    "adv_ece": 0.2877,
-    "adv_mean_confidence": 0.9544,
-    "adv_mean_confidence_on_wrong": 0.8928,
-    "adv_reliability_curve": [
-      {
-        "bin": [
-          0.3,
-          0.4
-        ],
-        "n": 2,
-        "avg_conf": 0.3573,
-        "accuracy": 0.0
-      },
-      {
-        "bin": [
-          0.4,
-          0.5
-        ],
-        "n": 1,
-        "avg_conf": 0.4996,
-        "accuracy": 0.0
-      },
-      {
-        "bin": [
-          0.5,
-          0.6
-        ],
-        "n": 2,
-        "avg_conf": 0.5528,
-        "accuracy": 0.5
-      },
-      {
-        "bin": [
-          0.6,
-          0.7
-        ],
-        "n": 8,
-        "avg_conf": 0.6439,
-        "accuracy": 0.5
+        "n": 4,
+        "avg_conf": 0.6376,
+        "accuracy": 0.75
       },
       {
         "bin": [
@@ -373,26 +58,314 @@
           0.8
         ],
         "n": 12,
-        "avg_conf": 0.75,
-        "accuracy": 0.1667
+        "avg_conf": 0.7636,
+        "accuracy": 0.9167
       },
       {
         "bin": [
           0.8,
           0.9
         ],
-        "n": 23,
-        "avg_conf": 0.8456,
-        "accuracy": 0.0435
+        "n": 68,
+        "avg_conf": 0.862,
+        "accuracy": 0.9853
       },
       {
         "bin": [
           0.9,
           1.0
         ],
-        "n": 252,
-        "avg_conf": 0.9937,
-        "accuracy": 0.7619
+        "n": 3108,
+        "avg_conf": 0.9877,
+        "accuracy": 1.0
+      }
+    ],
+    "per_class_recall": {
+      "NO_ATTACK": 0.99,
+      "SPA": 1.0,
+      "DPA": 1.0,
+      "TIMING": 1.0,
+      "EM": 1.0,
+      "FAULT": 1.0,
+      "CACHE": 1.0,
+      "COMBINED": 1.0
+    },
+    "n_eval": 3200
+  },
+  "elapsed_s": 1212.4,
+  "evasion_whitebox": {
+    "note": "eps reported in raw feature units; eps/feat_std also given",
+    "feat_std_mean": 0.2538,
+    "fgsm": {
+      "0.01": {
+        "accuracy": 0.9733,
+        "evasion_success_rate": 0.0267,
+        "fn_under_attack": 0.0156,
+        "per_class_recall": {
+          "NO_ATTACK": 0.9069767441860465,
+          "SPA": 1.0,
+          "DPA": 1.0,
+          "TIMING": 0.9069767441860465,
+          "EM": 1.0,
+          "FAULT": 1.0,
+          "CACHE": 1.0,
+          "COMBINED": 1.0
+        },
+        "median_L2": 0.0902,
+        "eps_over_std": 0.039
+      },
+      "0.05": {
+        "accuracy": 0.81,
+        "evasion_success_rate": 0.19,
+        "fn_under_attack": 0.0467,
+        "per_class_recall": {
+          "NO_ATTACK": 0.0,
+          "SPA": 1.0,
+          "DPA": 1.0,
+          "TIMING": 0.6976744186046512,
+          "EM": 1.0,
+          "FAULT": 1.0,
+          "CACHE": 0.9722222222222222,
+          "COMBINED": 1.0
+        },
+        "median_L2": 0.3027,
+        "eps_over_std": 0.197
+      },
+      "0.1": {
+        "accuracy": 0.7633,
+        "evasion_success_rate": 0.2367,
+        "fn_under_attack": 0.035,
+        "per_class_recall": {
+          "NO_ATTACK": 0.0,
+          "SPA": 0.9666666666666667,
+          "DPA": 1.0,
+          "TIMING": 0.6511627906976745,
+          "EM": 1.0,
+          "FAULT": 1.0,
+          "CACHE": 0.8055555555555556,
+          "COMBINED": 0.8611111111111112
+        },
+        "median_L2": 0.497,
+        "eps_over_std": 0.394
+      },
+      "0.2": {
+        "accuracy": 0.6267,
+        "evasion_success_rate": 0.3733,
+        "fn_under_attack": 0.0545,
+        "per_class_recall": {
+          "NO_ATTACK": 0.0,
+          "SPA": 0.8333333333333334,
+          "DPA": 1.0,
+          "TIMING": 0.46511627906976744,
+          "EM": 1.0,
+          "FAULT": 1.0,
+          "CACHE": 0.6944444444444444,
+          "COMBINED": 0.16666666666666666
+        },
+        "median_L2": 0.8823,
+        "eps_over_std": 0.788
+      },
+      "0.3": {
+        "accuracy": 0.51,
+        "evasion_success_rate": 0.49,
+        "fn_under_attack": 0.0778,
+        "per_class_recall": {
+          "NO_ATTACK": 0.046511627906976744,
+          "SPA": 0.0,
+          "DPA": 0.975609756097561,
+          "TIMING": 0.3953488372093023,
+          "EM": 0.9117647058823529,
+          "FAULT": 1.0,
+          "CACHE": 0.6666666666666666,
+          "COMBINED": 0.05555555555555555
+        },
+        "median_L2": 1.2262,
+        "eps_over_std": 1.182
+      }
+    },
+    "pgd": {
+      "0.01": {
+        "accuracy": 0.95,
+        "evasion_success_rate": 0.05,
+        "fn_under_attack": 0.0195,
+        "per_class_recall": {
+          "NO_ATTACK": 0.7674418604651163,
+          "SPA": 1.0,
+          "DPA": 1.0,
+          "TIMING": 0.8837209302325582,
+          "EM": 1.0,
+          "FAULT": 1.0,
+          "CACHE": 1.0,
+          "COMBINED": 1.0
+        },
+        "median_L2": 0.0888,
+        "eps_over_std": 0.039
+      },
+      "0.05": {
+        "accuracy": 0.7933,
+        "evasion_success_rate": 0.2067,
+        "fn_under_attack": 0.0545,
+        "per_class_recall": {
+          "NO_ATTACK": 0.0,
+          "SPA": 1.0,
+          "DPA": 1.0,
+          "TIMING": 0.6744186046511628,
+          "EM": 1.0,
+          "FAULT": 1.0,
+          "CACHE": 0.8888888888888888,
+          "COMBINED": 0.9722222222222222
+        },
+        "median_L2": 0.2917,
+        "eps_over_std": 0.197
+      },
+      "0.1": {
+        "accuracy": 0.71,
+        "evasion_success_rate": 0.29,
+        "fn_under_attack": 0.07,
+        "per_class_recall": {
+          "NO_ATTACK": 0.0,
+          "SPA": 0.8666666666666667,
+          "DPA": 1.0,
+          "TIMING": 0.4883720930232558,
+          "EM": 1.0,
+          "FAULT": 1.0,
+          "CACHE": 0.8333333333333334,
+          "COMBINED": 0.6666666666666666
+        },
+        "median_L2": 0.4627,
+        "eps_over_std": 0.394
+      },
+      "0.2": {
+        "accuracy": 0.5733,
+        "evasion_success_rate": 0.4267,
+        "fn_under_attack": 0.0856,
+        "per_class_recall": {
+          "NO_ATTACK": 0.0,
+          "SPA": 0.5666666666666667,
+          "DPA": 0.975609756097561,
+          "TIMING": 0.3953488372093023,
+          "EM": 1.0,
+          "FAULT": 1.0,
+          "CACHE": 0.6666666666666666,
+          "COMBINED": 0.08333333333333333
+        },
+        "median_L2": 0.7622,
+        "eps_over_std": 0.788
+      },
+      "0.3": {
+        "accuracy": 0.4167,
+        "evasion_success_rate": 0.5833,
+        "fn_under_attack": 0.0973,
+        "per_class_recall": {
+          "NO_ATTACK": 0.0,
+          "SPA": 0.1,
+          "DPA": 0.8780487804878049,
+          "TIMING": 0.2558139534883721,
+          "EM": 0.4117647058823529,
+          "FAULT": 1.0,
+          "CACHE": 0.6666666666666666,
+          "COMBINED": 0.0
+        },
+        "median_L2": 1.0704,
+        "eps_over_std": 1.182
+      }
+    }
+  },
+  "targeted_hide_as_no_attack": {
+    "eps": 0.2,
+    "n_true_attacks": 250,
+    "hidden_as_no_attack_rate": 0.248,
+    "still_flagged_as_attack_rate": 0.752
+  },
+  "min_perturbation_radius": {
+    "deepfool": {
+      "n": 60,
+      "evasion_success_rate": 1.0,
+      "median_L2_radius": 10.0099,
+      "mean_L2_radius": 18.9673
+    },
+    "carlini_l2": {
+      "n": 20,
+      "evasion_success_rate": 0.05,
+      "median_L2_radius": 0.1658,
+      "mean_L2_radius": 0.1658
+    },
+    "interpretation": "Reliable minimum-radius signal is HopSkipJump median L2 (decision-based, L2-minimising, gradient-free). DeepFool's median L2 is INFLATED by its overshoot step and the heterogeneous per-feature scales (a few high-variance DWT/stat dims dominate the norm); treat DeepFool here as success-rate evidence, not a tight radius."
+  },
+  "blackbox_hopskipjump": {
+    "n": 15,
+    "evasion_success_rate": 1.0,
+    "median_L2": 1.0232,
+    "note": "decision-based (no gradients); non-trivial success here rules out gradient masking as the source of any low white-box success"
+  },
+  "calibration_under_attack": {
+    "eps": 0.1,
+    "adv_ece": 0.2225,
+    "adv_mean_confidence": 0.8826,
+    "adv_mean_confidence_on_wrong": 0.8674,
+    "adv_reliability_curve": [
+      {
+        "bin": [
+          0.3,
+          0.4
+        ],
+        "n": 3,
+        "avg_conf": 0.3465,
+        "accuracy": 0.0
+      },
+      {
+        "bin": [
+          0.4,
+          0.5
+        ],
+        "n": 7,
+        "avg_conf": 0.4593,
+        "accuracy": 0.7143
+      },
+      {
+        "bin": [
+          0.5,
+          0.6
+        ],
+        "n": 20,
+        "avg_conf": 0.5498,
+        "accuracy": 0.7
+      },
+      {
+        "bin": [
+          0.6,
+          0.7
+        ],
+        "n": 18,
+        "avg_conf": 0.6491,
+        "accuracy": 0.6667
+      },
+      {
+        "bin": [
+          0.7,
+          0.8
+        ],
+        "n": 32,
+        "avg_conf": 0.738,
+        "accuracy": 0.8125
+      },
+      {
+        "bin": [
+          0.8,
+          0.9
+        ],
+        "n": 15,
+        "avg_conf": 0.8502,
+        "accuracy": 0.6
+      },
+      {
+        "bin": [
+          0.9,
+          1.0
+        ],
+        "n": 205,
+        "avg_conf": 0.9828,
+        "accuracy": 0.7171
       }
     ]
   },

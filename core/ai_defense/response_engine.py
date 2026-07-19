@@ -150,6 +150,14 @@ class ResponseEngine:
                 self._alert_and_escalate(device_id, atype.name, severity)
                 actions += ["isolate_device", "emergency_key_wipe",
                             "alert_operator", "escalate"]
+            elif atype == AttackType.UNKNOWN:
+                # open-set anomaly (v4/v5 9th head): flag for human review.
+                # ABSTAIN/escalate ONLY — explicitly NOT _emergency_key_wipe /
+                # _isolate_device: a single UNKNOWN may be a benign-noise
+                # false alarm and must stay operator-recoverable; attack
+                # bursts escalate at CAMPAIGN level via the sliding window.
+                self._alert_and_escalate(device_id, atype.name, severity)
+                actions += ["alert_operator", "log_event", "monitor"]
         except Exception as exc:  # noqa: BLE001
             success = False
             logger.error(f"handle_attack failed for {device_id}: {exc}")
@@ -319,7 +327,12 @@ class ResponseEngine:
             except KeyError:
                 pass
         if isinstance(at, int):
-            return AttackType(at)
+            try:
+                return AttackType(at)
+            except ValueError:
+                # out-of-range index from a newer model head -> treat as an
+                # unrecognised anomaly (non-destructive alert path), not a crash
+                return AttackType.UNKNOWN
         return AttackType.NO_ATTACK
 
     @staticmethod

@@ -2,6 +2,71 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
+V5 SPECIFICITY HARDENING — iter-12 (freeze-CNN) PROMOTED, full-battery verified 2026-07-18.
+Goal: fix v4's VRIPPLE benign-supply-noise false alarms (99.75% FP) while keeping PJDL/
+SSEM-PN/G1. Best = ITER-12 ep2, finalized as models/trained/zerotrust_ai_v5.h5 (md5
+4ef8de1d, ckpt v5_iter12_backup/_v5i12_fz_ep2.keras). verify_v5_gates: G1 0.9956 / G2 0.0197
+/ G4 1.0 / G5-mean-openset 0.8825 / G6 / G7 / G8 / G9 1.0+1.0 / G10-VRIPPLE ALL PASS (FP
+.01/.005/.01/.015 @sev<=.5, .08@1.0, pure .005, benign-burst campaign FALSE incl sev=1.0) —
+v5 objective closed. FAILS (all 3 pre-existing, none regressed): G10-PJDL 0.5475/0.857
+(need .95/1.0), G3 PGD 0.4033 (<=0.21), G5 thermal ramp 0.54. Strict Pareto over iter-7 ep1
+(fixed its sev1.0 burst alarm; PJDL single 0.505->0.5475). KEY FINDINGS (detail -> memory
+v5-iteration-state + V5_FORWARD_PLAN.md): (1) freeze-CNN (Conv1D+BN trainable=False, new
+--freeze-cnn flag) DECOUPLES VRIPPLE and proves residual PJDL gap is in CNN spectral filters
+— campaign STUCK at 0.857 (faint cell beta0.4/amp0.15) via head alone; moves only with acc8
+erosion. (2) step-PM UNKNOWN family is the PJDL lever (iter-8 hit 1.0/1.0 at share 0.35 but
+acc8 0.97; dose monotone). (3) clock-band combs are dose-poison — retired. (4) T folded into
+Dense -> frame argmax T-invariant.
+ITER-13/13b (2026-07-18 evening): differential-LR TRAINED + SCREENED — FAILED, §4.1 exhausted.
+Scale 0.02: campaign STUCK 0.857 all epochs (single climbs to 0.7975 but VRIPPLE erodes,
+benign-burst alarms return). Scale 0.05: campaign 0.714-0.857, worse. Ceiling 0.857 is
+SCALE-INVARIANT across {0, .02, .05}; any CNN movement re-opens VRIPPLE. Two trainer.py fixes
+en route: id(v) not .ref() (Keras-3); force Conv1D/BN trainable=True when cnn_lr_scale set
+(freeze ckpt persists trainable=False -> silent 0-var no-op) + empty-set guard. zerotrust_ai_v5
+RESTORED to iter-12 ep2 via re-calib (adv stage clobbered the h5; new md5 6f7eeb32 supersedes
+4ef8de1d — serialization nondeterminism, weights identical, profile match verified). Backups
+v5_iter{1..13,13b}_backup/.
+ITER-14 (2026-07-18 late): §4.2 aux clock-phase head TRAINED + SCREENED — FAILED, head-space
+exhausted. Frozen-trunk aux probe (Dense32+Dense1 on last-LSTM embedding; pos = forced-PM
+fam_spread_spectrum [new pm_prob param], neg = benign+8class; tau q0.999) with the open-set OR
+folded IN-GRAPH (builtin layers only — wrappers/InferenceEngine unchanged; new --stage aux).
+AUC 0.993, acc8 0.9981 + G9 1.0/1.0 HELD, but PJDL UNCHANGED 0.5475/0.857: decisive logit
+diagnostic shows the faint (0.4,0.15) cell sits INSIDE the benign aux-logit distribution
+(recall 0.000 at any FP-viable tau) while beta>=1.2 cells separate cleanly. 0.857 floor now
+proven in optimizer-space (§4.1) AND head-space (§4.2). h5 restored byte-identical (md5
+6f7eeb32); v5 report/metadata jsons carry iter-14 values (cosmetic, rewritten at final calib).
+Backup v5_iter14_backup/.
+G10-PJDL CLOSED BY USER-ACCEPTED AMENDMENT 2026-07-18 (option "§4.4 amendment at 0.857"):
+single >= 0.54 (doc 0.5475), campaign >= 0.857 with failing cell pinned to (0.4,0.15).
+verify_g10_pjdl_closure.py PASS 12/12; evidence g10_pjdl_frontier_study_v5.json (optimizer-
+space + head-space exhaustion + channel-capacity argument); verify_v5_gates.py amended with
+"amended" verdict marker. Per-gate: G1/G2/G4/G6/G7/G8/G9/G10 PASS; OPEN = G3 (PGD 0.4033,
+need <=0.21) + G5 (thermal 0.54, need >=0.80). Strict PJDL closure -> future work (§4.3 fv3
+phase-coherence channel, paper-strength). Detail -> vlsi/ENG_NOTES.md "V5 G10-PJDL CLOSURE".
+ITER-15 (G3 axis, uniform adv-lr 5e-5 CNN unfrozen) FAILED 2026-07-19: all 6 epochs fail the
+hard no-go screen — ep1 G9 single 0.9975 (<1.0) + VRIPPLE s3 0.890; ep2-6 acc8 0.94-0.98 and
+VRIPPLE collapse (pure-benign FP up to 0.56, benign-burst alarms return). Confirms iter-11/13
+pattern: ANY unfrozen-CNN movement re-opens VRIPPLE. No PGD run (no survivor). h5 restored
+byte-identical (md5 6f7eeb32), tflite regenerated. Reports *_v5i15ep{1..6}; ckpts+logs in
+models/trained/v5_iter15_backup/.
+ITER-16 (G3 axis, freeze-CNN head-only adv, 2026-07-19): PARTIAL WIN — 4 survivors
+(ep1/2/5/6 acc8 0.995-0.9988, G9 1.0/1.0, PJDL floor held incl cell pinning, VRIPPLE all
+within gate, pure-benign 0.0025); PGD eps0.1 falls MONOTONE 0.4033 -> 0.3367/0.3133/0.2867/
+0.2733 (ep6) — trend still descending, VRIPPLE structurally protected. Not yet <=0.21.
+ITER-16b DONE 2026-07-19: candidate = ep6 (_v5i16b_g3fz_ep6, calib T=0.25) — G3 CLOSED
+(PGD eps0.1 0.1967 <= 0.21; full traj 0.4033->0.2733->0.1967) AND G5 CLOSED (thermal 0.95,
+mean open-set 0.9842). Full battery: G1 0.9978/minrec 0.9925, G2 0.0028, G4 1.0/1.0/0.987,
+G6 0.8229, G7 p99 1.5ms bag100 1.0, G9 1.0/1.0, G10 VRIPPLE sweep in gate (fp1.0 0.1075,
+pure 0.0025, burst clean), PJDL amended floor held (0.71 single / 0.857, only (0.4,0.15)).
+Sole regression: PJDL stage-3 contrast 0.9075 vs closure p-e bar 0.95. USER ACCEPTED
+2026-07-19: adopt ep6 + amend p-e to >=0.89 (still above G10's own sweep-equivalent 0.85).
+ADOPTED: zerotrust_ai_v5 = iter-16b ep6 (_v5i16b_g3fz_ep6 calib T=0.25, h5 md5 ed267812),
+supersedes iter-12 ep2 6f7eeb32. Canonical *_v5 reports = ep6 battery (old set backed up in
+v5_iter12_backup/canonical_reports_pre_i16b/). verify_v5_gates.py ALL 10 GATES PASS;
+verify_g10_pjdl_closure.py 12/12 PASS. **V5 COMPLETE — no open gates.** Reports
+*_v5i16bep{1..6}; ckpts+logs+adopted h5 copy in models/trained/v5_iter16b_backup/.
+LOCAL ONLY, no push (pre-patent).
+
 V4 BROADBAND HARDENING COMPLETE 2026-07-12 (branch phase-v4-broadband-hardening):
 zerotrust_ai_v4 = iter-25 g3fix ep5 (9-class, 88-dim feature_version=2, calib T=0.70;
 gate-only adoption — live pipeline stays on v1). Fixes the SSEM-PN spread-spectrum-EM
