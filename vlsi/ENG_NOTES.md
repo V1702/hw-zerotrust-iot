@@ -685,3 +685,40 @@ per-gate now G1/G2/G4/G6/G7/G8/G9/G10 PASS; open = G3 (PGD 0.4033 > 0.21) and
 G5 (thermal ramp 0.54 < 0.80) — next axes, one at a time (iter-15 = G3 re-fine-tune
 from _v5i12_fz_ep2 with --cnn-lr-scale 1.0 [forces CNN unfreeze past the persisted
 trainable=False], adv-lr 5e-5, 6 ep).
+
+== V5-RS RAW AMPLITUDE/OFFSET FIX — AFFINE NORMALIZATION FRONT-END (2026-07-20) ==
+Problem: V5-RS RAW regime benign FP = 1.0 (every real benign window read as TIMING).
+Root cause is NOT shape generalisation but pure DC/amplitude mismatch: real RO edge
+counts sit at mean ~2859 / std ~2 LSB, while the synthetic benign substrate the frozen
+model was conditioned on sits at 1.60 / 0.176 — a ~1800x DC offset that saturates the
+amplitude-sensitive 88-dim feature_version=2 space.
+Fix (NOT a model change): deterministic, benign-calibrated, ATTACK-BLIND affine sensor
+calibration applied BEFORE feature extraction —
+    x' = (x - 2859.0) * 0.118844 + 1.6004      [gain = ref_std / sd_eff]
+    mu_dev = median, sd_dev = 1.4826*MAD (= 1.4826; std cross-check 2.04), sd_eff =
+    max(sd_dev, SD_FLOOR=0.5), ref moments from gen_normal at PINNED seed 20260720.
+GLOBAL per-device constants, never per-window: an attack that shifts amplitude/variance
+still shifts them after the map. Per-window z-score (regime domain_matched) normalizes
+that evidence away and REMAINS AN EVALUATION ORACLE ONLY — the deployable claim rests
+on regime raw_frontend. Drift guard emits CALIB_DRIFT at |mean - mu_dev| > 8*sd_eff and
+NEVER alters the transform (no online adaptation, no attacker-poisonable running stats).
+Results (held-out eval runs 06/08/11, calibration runs 01/02/03, disjoint):
+  benign FP  raw(pre-fix) 1.0  ->  raw_frontend 0.011  (== domain_matched oracle 0.011)
+  DPA any-attack recall (raw_frontend) 1.0 ; switching-stress (masked-phase) FP 0.0
+Gates RF-1..RF-8 + front-end unit tests: ALL PASS (vlsi/reports/v5rs_raw_frontend.json).
+RF-7 verified byte-identical: re-running v5rs_bridge.py flagless reproduces the committed
+v5rs_realsilicon.json (md5 0dddd6e588a360cbd3e4a67326fd18a1) on the six TRACKED captures.
+NOTE: run20.csv is a later UNTRACKED capture of undocumented provenance; the bridge globs
+run*.csv so it changes window counts (213 vs 183) — a DATA change, not a code regression.
+It is excluded from calibration and evaluation on both sides.
+Model integrity: zerotrust_ai_v5.h5 md5 ed267812f9e67ba38bb8923175a4759e verified before
+AND after, plus full weight fingerprint (405,369 params, 16 layers, weight sha256
+88513c3614595558fc521ef4863711f602411ad339c588e60560e2d49e502326) IDENTICAL. No retrain,
+no feature-extractor or InferenceEngine change; all work is additive new files plus one
+opt-in --frontend flag on the bridge (flagless path byte-compatible).
+HONESTY: benign substrate + RO counts = REAL SILICON; DPA cohort = SYNTHETIC training
+leakage superimposed on REAL substrate (cross-domain recall). Calib/eval split is a
+held-out split of existing benign runs, not a fresh campaign (new stimulus needs a human
+BTNU press). Native real attack captures remain future silicon work. sd_floor is INACTIVE
+at this device (sd_dev 1.48 > all swept floors); it guards degenerate calibration only.
+LOCAL ONLY, no push (pre-patent).
