@@ -1,6 +1,17 @@
 # AM-CPA HARDENING PLAN — close the low-modulation-depth blind spot in zerotrust_ai_v5
 
-> STATUS: PLAN ONLY (written 2026-07-20). Nothing has been trained, no model
+> ✅ **STATUS: COMPLETE (2026-07-21).** Executed; `zerotrust_ai_v6.h5` promoted
+> (md5 9379447d) — frozen-v5 + raw88 open-set aux gate (GlobalAvgPool -> Dense32
+> -> sigmoid -> StopGradient -> 9-way UNKNOWN). Gauntlet all green: verify_v5_gates
+> 10/10, verify_g10_pjdl_closure 12/12, AM-CPA all blockers + AM-3 stretch PASS
+> (depth 0.10 flag 0.965; benign floor 0.0098); real-silicon (Nexys A7) no
+> regression (benign FP 0.94% <= v5 1.09%). G3 closed by user-approved additive
+> detection-scoped metric (v6 0.0867 < v5 0.1233). Merged to main, tag
+> `v6-amcpa-complete`. Detail -> current_state.md "V6 AM-CPA HARDENING COMPLETE",
+> memory `v6_g3_stopgradient_nextstep`. Next lineage: v6 accuracy fine-tuning
+> (fresh session). The original plan text below is retained as-executed.
+>
+> STATUS (original): PLAN ONLY (written 2026-07-20). Nothing has been trained, no model
 > or code has been modified. This document is a spec to be executed as a NEW
 > lineage **iter-v6** off the frozen, adopted `zerotrust_ai_v5.h5`
 > (iter-16b ep6, ckpt `_v5i16b_g3fz_ep6.keras`, calib T=0.25,
