@@ -722,3 +722,118 @@ held-out split of existing benign runs, not a fresh campaign (new stimulus needs
 BTNU press). Native real attack captures remain future silicon work. sd_floor is INACTIVE
 at this device (sd_dev 1.48 > all swept floors); it guards degenerate calibration only.
 LOCAL ONLY, no push (pre-patent).
+
+================================================================================
+2026-07-20  V5 p-e STRICT CLOSURE (V5_PE_CONTRAST_STRICT_PLAN.md) -- NEGATIVE RESULT
+================================================================================
+GOAL: lift PJDL stage-3 VRIPPLE benign specificity ("p-e") from 0.9075 to strict >=0.95
+without regressing any of the other 9 gates. OUTCOME: not achievable under the frozen
+CNN. Deployed model NEVER promoted or altered -- zerotrust_ai_v5.h5 md5
+ed267812f9e67ba38bb8923175a4759e and zerotrust_ai_v5.tflite faf9e42389e55fb69abab881d2ef242a
+verified after every experiment.
+
+WHAT WAS TRIED
+  iter-17  all-layer weight interpolation ep6 -> iter-12 ep2. p-e reaches 0.95 only at
+           alpha>=0.30, but PGD@0.1 rises ~0.167/unit-alpha, so G3<=0.21 needs
+           alpha<=~0.08. No feasible alpha.
+  iter-18  benign-anchored freeze-CNN head-only fine-tune (4 ep, lr 2e-5). p-e flat to
+           negative (0.9075/0.8975/0.9025/0.8925); miss set a strict SUPERSET of ep6 misses.
+  iter-19  PARTIAL-SUBSET interpolation (read-out layers only, LSTM pinned at ep6). Even
+           at full throw a=1.00 p-e maxes at 0.9425 while pjdl_single collapses to 0.5625
+           (bar 0.54). => p-e gain REQUIRES moving the LSTM temporal embedding, which is
+           exactly what carries the PGD margin. Mechanistic isolation of the coupling.
+
+31-CHECKPOINT 4-AXIS PARETO SWEEP (first time ever done on this model)
+  Tool: scratchpad frontier_probe.py, read-only w.r.t. the repo. All 31 archived v5
+  candidates scored on acc8 / PGD / p-e / pjdl_single simultaneously.
+  FINDING: p-e (do not flag benign supply ripple) and PJDL single-trace recall (do flag the
+  phase-jitter attack) are OPPOSITE ENDS OF THE SAME DECISION BOUNDARY. Every checkpoint
+  that raises p-e lowers pjdl_single, monotonically. NO candidate dominates ep6 on all
+  four axes; 7 win on acc8+PGD+p-e but all pay in pjdl. The wall is a
+  sensitivity/specificity tradeoff, NOT an optimizer failure.
+
+METRIC-VALIDITY LIMIT (measured, cost us a false lead)
+  acc8 and p-e ARE temperature-invariant (pure argmax of a monotone rescale) -- ep6
+  reproduced canonical p-e 0.9075 and pjdl 0.7100 exactly off-line. PGD evasion is NOT:
+  the metric is argmax but PGD *generates* from softmax gradients, and `--stage calib`
+  changes the graph twice (folds T=0.25 into the attack_class Dense AND folds the open-set
+  OR-term in-graph, train_model_v5.py:316). ep6 off-line raw 0.2233 vs gate 0.1967.
+  The off-line PGD number turned out to be unreliable even for RANKING: _v5i19_ac_d_a0.30
+  had the best raw score of all 31 (0.1967) and came out WORST on the real gate path.
+  RULE: any candidate must be re-screened on the real gate path before any claim.
+
+REAL-GATE RE-SCREEN OF THE TOP 2 (decisive)
+  metric (bar)            deployed ep6   _v5i19_ac_d_a0.30   _v5i16b_g3fz_ep2
+  acc8                        0.9978         0.9988              0.9991
+  PGD@0.1  (<=0.21)           0.1967 PASS    0.2200 FAIL         0.2167 FAIL
+  p-e VRIPPLE                 0.9075         0.9200              0.9250
+  PJDL single (>=0.54)        0.7100         0.6650 PASS         0.7150 PASS
+  G9 spread-spectrum (>=0.90) 1.0000         1.0000 PASS         1.0000 PASS
+  pure-benign FP              ~0             0.0025              0.0025
+  (acc8 all on the robustness_*_offline.json scale, eval_seed 20260702 per_class 400;
+   training_report_v5.json uses a different protocol and reads 0.9981 for ep6 -- do not
+   mix the two scales.)
+  VERDICT: both candidates regress G3, a SECURITY gate. Not adopted. Deployed ep6 stands.
+  Corollary worth stating in the paper: ep6 became the deployed model only because
+  `--stage adv` exports the LAST epoch (epoch selection was never performed), but it is
+  the ONLY checkpoint of 31 that clears G3. The default landed on the right one, and we
+  can now say so with evidence.
+
+p-e IS SEED-FRAGILE (statistical honesty)
+  Deployed ep6 p-e by eval-seed offset: {33: 0.9075, 133: 0.8575, 233: 0.8900,
+  333: 0.9025, 433: 0.9250} -> mean 0.8965 +/- 0.0252 SD, pooled 95% CI ~[0.883, 0.910].
+  The CANONICAL gate seed (+33) sits on the favourable side, and seed +133 falls BELOW the
+  user-accepted 0.89 amendment. Report as "0.897 +/- 0.025 (5 seeds, n=2000)", never bare
+  0.9075. No cherry-picking occurred -- the canonical seed was fixed long before this
+  study -- but the single-seed point estimate should not carry a claim on its own.
+  0.95 is ~2 SD above the best of five seeds => confirmed unreachable.
+
+FEATURE-COLLISION DIAGNOSTIC (why 0.95 is out of reach)
+  In the frozen 88-dim space the ~37 misrouted VRIPPLE traces have NEGATIVE margin to the
+  attack centroids (mean d_attack - d_NO_ATTACK = -0.127) vs +1.358 for correctly-called
+  traces -- they are literally closer to TIMING/FAULT/SPA/DPA centroids. Misroutes split
+  three ways (UNKNOWN 12 / TIMING 11 / FAULT 14) and are stable since ep1. Only
+  feature_version=3 (a phase-coherence channel, plan section 4.4) could move this; NOT run,
+  it is a re-architecture and needs its own sign-off.
+
+UNREPORTED-METRIC NOTE (not adopted -- would be moving the goalposts)
+  p-e is an ARGMAX-only metric, but the live pipeline gates on confidence >= 0.5
+  (core/ai_defense/inference_engine.py:168). Mean confidence on the misroutes is only
+  0.317, so the OPERATIONAL confidence-gated VRIPPLE FP is 0.0525 = specificity 0.9475
+  @0.5 and 0.9675 @0.6. May be published as a clearly-labelled SECONDARY metric with the
+  argmax/gated asymmetry spelled out; it does NOT retire the argmax bar.
+
+FUTURE WORK -- NEAR-MISS CANDIDATE _v5i16b_g3fz_ep2 (highest-value open lead)
+  ep2 improves acc8 (0.9978->0.9991), p-e (0.9075->0.9250) and pjdl (0.7100->0.7150), holds
+  G9 at 1.0000, and fails G3 by only 0.0067 (0.2167 vs 0.21). It is the single checkpoint
+  that degrades nothing except the one binding gate, and it misses by less than a third of
+  the margin ep6 has in hand. Suggested attempt: freeze-CNN head-only PGD fine-tune SEEDED
+  FROM ep2 (not ep6), 1-2 epochs at low lr, objective = buy back <=0.01 of PGD margin while
+  holding the p-e/acc8 gains. Checkpoint:
+  models/trained/v5_iter16b_backup/_v5i16b_g3fz_ep2.keras
+  CONSTRAINTS: CNN stays frozen (unfrozen movement re-opens VRIPPLE, proven iters
+  11/13/13b/15); back up the h5 before any run (--stage adv exports the LAST epoch into the
+  deployed h5); NO bar amendment for this one -- it must clear 0.21 outright and pass all
+  10 gates, or it is not adopted.
+  RISK: the sweep above says p-e/pjdl/PGD are coupled through the same boundary, so this
+  may simply walk ep2 back to ep6. It is worth one attempt because the miss is small and
+  ep2 starts strictly better on three axes -- not because success is expected.
+
+REPO CHANGE MADE (default-preserving, uncommitted): models/training_v2/data.py hardcoded
+0.35 -> module constant BEN_SUPPLY_CORR_P = 0.35 so the section-5.5 correlated-severity
+escalation is settable. The escalation was NOT run (judged low-value: it only changes
+sampling density of an already ~35% regime; the failure is representational).
+
+PROCESS HAZARD LEARNED THE HARD WAY: `--stage calib --ckpt <cand>` OVERWRITES the deployed
+artifacts (h5, tflite, training_report_v5.json, confusion_matrix_v5.png, and
+reports/{evasion_vs_eps,reliability}.png). Screening therefore compromises the deployed
+model until restored. Guard = backup + `trap restore EXIT`, and the trap MUST also
+`git checkout --` the tflite (a `cp` of the h5 backup does not cover it; missed once here
+and caught by `git status`). NEVER pair a trailing `&` with the Bash tool run_in_background
+option: it orphans the job, the job is killed mid-run, the wrapper still reports exit 0,
+and the EXIT trap never fires -- leaving the deployed h5 clobbered while the harness says
+success. This happened once on 2026-07-20 and was fully repaired.
+
+HONESTY: all p-e / VRIPPLE / PJDL / PGD numbers above are on SYNTHETIC held-out generators
+(same-generator, optimistic). Feature-space perturbations are not guaranteed
+physically-realisable raw traces. LOCAL ONLY, no push (pre-patent).

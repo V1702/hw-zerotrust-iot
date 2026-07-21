@@ -84,13 +84,14 @@ def window(seqs: list[np.ndarray]) -> np.ndarray:
     return np.stack(out).astype(np.float64)
 
 
-def main(frontend: str | None = None) -> None:
-    pred = Predictor(MODEL)
+def main(frontend: str | None = None, model_path: str | None = None) -> None:
+    mp = model_path or MODEL
+    pred = Predictor(mp)
     seqs = load_real_sequences()
 
     report = {
         "phase": "V5-RS real-silicon validation",
-        "model": "zerotrust_ai_v5",
+        "model": Path(mp).stem,
         "board": "Nexys A7-50T (xc7a50t-1csg324), Digilent 210292B578F2A",
         "jtag_target": "localhost:3121/xilinx_tcf/Digilent/210292B578F2A",
         "data_provenance": "REAL SILICON — on-chip power_proxy_sensor SIM_MODE=0 "
@@ -143,7 +144,7 @@ def main(frontend: str | None = None) -> None:
     # ---- OPT-IN: third regime via the affine RAW normalization front-end ----
     # Absent the flag this block is skipped entirely and both the report content
     # and the output path are byte-compatible with the committed V5-RS report.
-    out = OUT
+    out = OUT if mp == MODEL else OUT.with_name(f"v5rs_realsilicon_{Path(mp).stem}.json")
     if frontend:
         from vlsi.sca.raw_frontend import AffineFrontEnd
         fe = AffineFrontEnd.from_calibration_file(frontend)
@@ -178,4 +179,10 @@ if __name__ == "__main__":
                          "normalization front-end from this calibration file "
                          "(writes v5rs_realsilicon_frontend.json instead; the "
                          "default flagless path is unchanged)")
-    main(ap.parse_args().frontend)
+    ap.add_argument("--model", metavar="MODEL.h5", default=None,
+                    help="opt-in: recheck a different model (e.g. the V6 aux-gate) "
+                         "on the SAME real captures; writes "
+                         "v5rs_realsilicon_<stem>.json. Default = frozen v5, "
+                         "byte-compatible output path.")
+    args = ap.parse_args()
+    main(args.frontend, args.model)

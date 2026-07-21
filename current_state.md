@@ -66,11 +66,47 @@ v5_iter12_backup/canonical_reports_pre_i16b/). verify_v5_gates.py ALL 10 GATES P
 verify_g10_pjdl_closure.py 12/12 PASS. **V5 COMPLETE — no open gates.** Reports
 *_v5i16bep{1..6}; ckpts+logs+adopted h5 copy in models/trained/v5_iter16b_backup/.
 LOCAL ONLY, no push (pre-patent).
-V5 FUTURE WORK: (1) restore p-e VRIPPLE s3 contrast >=0.95 strict; (2) strict PJDL closure via
+2026-07-20 P-E STRICT CLOSURE ATTEMPTED -> NEGATIVE RESULT, deployed ep6 UNCHANGED (h5
+ed267812, tflite faf9e423 verified after every step). iter-17/18/19 + a 31-checkpoint
+4-axis Pareto sweep: p-e and PJDL single-trace recall are OPPOSITE ENDS OF THE SAME
+decision boundary (every p-e gain costs pjdl monotonically); no checkpoint dominates ep6.
+Top-2 candidates re-screened on the REAL gate path and BOTH FAIL G3 (PGD@0.1 <=0.21):
+_v5i19_ac_d_a0.30 = 0.2200, _v5i16b_g3fz_ep2 = 0.2167 vs deployed 0.1967. ep6 is the only
+checkpoint of 31 that clears G3 — its by-default deployment is retroactively correct.
+p-e is also seed-fragile: 0.897 +/- 0.025 (5 eval seeds, n=2000), canonical seed +33 sits
+on the favourable side. Detail -> vlsi/ENG_NOTES.md.
+V5 FUTURE WORK: (0) NEAR-MISS CANDIDATE _v5i16b_g3fz_ep2 — improves acc8 0.9978->0.9991,
+p-e 0.9075->0.925, pjdl 0.7100->0.7150, G9 1.0000, and misses G3 by only 0.0067
+(0.2167 vs 0.21). Worth one targeted attempt: freeze-CNN head-only PGD fine-tune SEEDED
+FROM ep2 (not ep6) for 1-2 epochs at low lr, aiming to buy back <=0.01 of PGD margin
+while holding the p-e/acc8 gains; ckpt in models/trained/v5_iter16b_backup/. Do NOT adopt
+without a full 10-gate pass — no bar amendment for this one, it must clear 0.21 outright.
+(1) restore p-e VRIPPLE s3 contrast >=0.95 strict [BLOCKED, see negative result above —
+requires feature_version=3, not reachable under the frozen CNN]; (2) strict PJDL closure via
 feature_version=3 phase-coherence channel; (3) REAL-SILICON VALIDATION — all benign-specificity
 + zero-day numbers are on synthetic/ASCAD traces; real measurement artifacts (probe/ADC noise,
 board PDN resonances, EM pickup) are UNTESTED. Planned: capture live traces on Nexys A7-50T
 (Artix-7) running the zero-trust RTL, re-run VRIPPLE/PJDL/SSEM batteries on real captures.
+
+V6 AM-CPA HARDENING COMPLETE 2026-07-21: zerotrust_ai_v6 = frozen-v5 (md5 ed267812,
+UNCHANGED) + raw88 open-set aux gate (GlobalAvgPool input -> Dense32 -> sigmoid ->
+StopGradient -> 9-way UNKNOWN route). Closes v5's AM-CPA low-depth blind spot (v5 evaded at
+depth <=0.18). Promoted models/trained/zerotrust_ai_v6.h5 (md5 9379447d). GAUNTLET all green:
+verify_v5_gates 10/10 PASS, verify_g10_pjdl_closure 12/12 PASS, AM-CPA all blockers + AM-3
+stretch PASS (flag_rate depth0.10 0.965 / 0.18-0.50 1.0 / benign floor 0.0098). G3 metric
+AMENDED (user-approved Option C, additive): legacy evasion_success_rate = any-misclass wrongly
+counts UNKNOWN-routing (a positive DETECTION) as evasion; new evasion_success_rate_detection =
+pred!=true AND pred!=UNKNOWN. Under it v6 G3=0.0867 BEATS v5 0.1233 (both <=0.21); legacy key
+retained in reports. Real-silicon recheck (v5rs_bridge --model v6, same 6 Nexys A7 captures):
+domain-matched benign FP 0.94% (<= v5 1.09%), DPA campaign detected, switching-stress FP 0 —
+NO regression; raw-regime FP 1.0 = known worst-case (fixed by --frontend). Productionized:
+V2Trainer.graft_aux gained aux_input=raw88 + use_stop_gradient + standardize opts (v5 default
+byte-identical; forward-equivalence to manual graft proven exactly 0.0); build_v6_raw88.py
+routes through it. KNOWN LIMITATION (honesty): StopGradient is gradient-masking vs standard ART
+PGD; BPDA-resistant real defense = the forward UNKNOWN route (fn_under_attack 0.0232->0.0156);
+BPDA-aware re-eval = future work. Evidence: reports/amcpa_regression_gauntlet_v6_candidate.json
++ amcpa_gate_v6raw88sg_candidate.json + *_v6raw88sg battery; core/ai_defense/sg_layer.py.
+LOCAL ONLY, no push (pre-patent).
 
 V4 BROADBAND HARDENING COMPLETE 2026-07-12 (branch phase-v4-broadband-hardening):
 zerotrust_ai_v4 = iter-25 g3fix ep5 (9-class, 88-dim feature_version=2, calib T=0.70;

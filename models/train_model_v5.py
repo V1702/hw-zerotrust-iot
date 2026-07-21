@@ -62,6 +62,10 @@ FEATURE_DIM = D.FEATURE_DIM_V2       # 88
 OVERSAMPLE = {D.CACHE: 3.0, D.TIMING: 6.75, D.NO_ATTACK: 4.0, D.UNKNOWN: 0.20}
 FAINT_AMP_V4 = (0.06, 0.09)
 SPREAD_FRAC_V4 = 0.7
+# V6 (AMCPA_HARDENING_PLAN.md §4): share of the UNKNOWN pool drawn from the
+# AM-CPA family. Only applied when --amcpa-frac is passed; the 0.0 default
+# keeps every flag-less invocation byte-identical to v5.
+AMCPA_FRAC_V6 = 0.15
 UNKNOWN_POOL_FRAC = 0.6
 FAINT_NOISE_MAX = 0.10
 CLEAN_POOL_FRAC = 0.30
@@ -114,11 +118,14 @@ def plot_curves(history, path):
 
 
 def pool_with_unknown(per_class: int, seed: int, augment: bool = True,
-                      families: bool | None = None):
+                      families: bool | None = None, amcpa_frac: float = 0.0):
     """8-class feature pool (incl. ben_supply) + the UNKNOWN pool, shuffled.
 
     Identical to the v4 builder except ``benign_families=BENIGN_FAMILIES_V5``.
-    All features are emitted at ``feature_version=2`` (88-dim)."""
+    All features are emitted at ``feature_version=2`` (88-dim).
+
+    ``amcpa_frac`` (V6) carves that share of BOTH UNKNOWN pools (augmented and
+    clean/native) for the AM-CPA family; 0.0 reproduces v5 exactly."""
     X8, y8, stats = D.build_feature_pool(per_class, seed, augment=augment,
                                          families=families,
                                          feature_version=FEATURE_VERSION,
@@ -130,7 +137,8 @@ def pool_with_unknown(per_class: int, seed: int, augment: bool = True,
                                   feature_version=FEATURE_VERSION,
                                   spread_frac=SPREAD_FRAC_V4,
                                   faint_noise_max=FAINT_NOISE_MAX,
-                                  faint_amp=FAINT_AMP_V4)
+                                  faint_amp=FAINT_AMP_V4,
+                                  amcpa_frac=amcpa_frac)
     parts_X, parts_y = [X8, Xu], [y8, yu]
     if augment and CLEAN_POOL_FRAC > 0:
         # clean native-scale coverage (see train_model_v4.pool_with_unknown);
@@ -143,7 +151,8 @@ def pool_with_unknown(per_class: int, seed: int, augment: bool = True,
                                            benign_families=BENIGN_FAMILIES)
         Xcu, ycu = D.build_unknown_pool(
             int(round(n_clean * UNKNOWN_POOL_FRAC)), seed + 71, augment=False,
-            feature_version=FEATURE_VERSION, spread_frac=1.0)
+            feature_version=FEATURE_VERSION, spread_frac=1.0,
+            amcpa_frac=amcpa_frac)
         parts_X += [Xc8, Xcu]; parts_y += [yc8, ycu]
         stats["clean_pool_frac"] = CLEAN_POOL_FRAC
     X = np.concatenate(parts_X).astype(np.float32)
@@ -153,6 +162,7 @@ def pool_with_unknown(per_class: int, seed: int, augment: bool = True,
                              "faint_tone_amp": list(FAINT_AMP_V4),
                              "spread_frac": SPREAD_FRAC_V4,
                              "faint_noise_max": FAINT_NOISE_MAX,
+                             "amcpa_frac": amcpa_frac,
                              "frac_of_per_class": UNKNOWN_POOL_FRAC}
     stats["feature_version"] = FEATURE_VERSION
     stats["benign_lowpass"] = {"prob": BENIGN_LOWPASS_PROB,
@@ -175,6 +185,12 @@ def main():
     ap.add_argument("--adv-lr", type=float, default=1e-4)
     ap.add_argument("--adv-label-smoothing", type=float, default=0.05)
     ap.add_argument("--adv-ckpt-prefix", default="_v5_adv_ep")
+    ap.add_argument("--amcpa-frac", type=float, nargs="?", default=0.0,
+                    const=AMCPA_FRAC_V6,
+                    help="V6 (AMCPA_HARDENING_PLAN.md): share of the UNKNOWN "
+                         f"pool drawn from fam_amcpa (bare flag = "
+                         f"{AMCPA_FRAC_V6}). 0.0 (default) reproduces the v5 "
+                         "pools exactly.")
     ap.add_argument("--adv-flat-samples", type=int, default=20000)
     ap.add_argument("--batch-size", type=int, default=256)
     ap.add_argument("--seed", type=int, default=TRAIN_SEED)
@@ -225,7 +241,8 @@ def main():
     # ---------------- data ---------------- #
     print("[1/6] building feature pools (9-class, 88-dim, +ben_supply) ...",
           flush=True)
-    Xc, yc, _ = pool_with_unknown(600, args.seed + 2, augment=False)
+    Xc, yc, _ = pool_with_unknown(600, args.seed + 2, augment=False,
+                                  amcpa_frac=args.amcpa_frac)
     trainer = V2Trainer(model_dir=str(OUT_DIR), n_classes=N_CLASSES,
                         feature_dim=FEATURE_DIM)
     pool_stats = {}
@@ -238,8 +255,10 @@ def main():
         pool_stats = {"note": f"{args.stage}-only run; see the training run "
                               f"that produced {src}"}
     else:
-        Xp, yp, pool_stats = pool_with_unknown(args.pool_per_class, args.seed)
-        Xv, yv, _ = pool_with_unknown(args.val_pool_per_class, args.seed + 1)
+        Xp, yp, pool_stats = pool_with_unknown(args.pool_per_class, args.seed,
+                                               amcpa_frac=args.amcpa_frac)
+        Xv, yv, _ = pool_with_unknown(args.val_pool_per_class, args.seed + 1,
+                                      amcpa_frac=args.amcpa_frac)
         print(f"      pools: train={len(yp)} val={len(yv)} clean={len(yc)} "
               f"dim={Xp.shape[1]} ({time.time() - t0:.0f}s)", flush=True)
 
@@ -286,7 +305,8 @@ def main():
     from models.robustness.art_wrapper import feature_clip_values
     n_adv_pc = max(500, int(args.adv_flat_samples * 0.6) // N_CLASSES)
     Xa0, ya0, _ = pool_with_unknown(n_adv_pc, args.seed + 3, augment=False,
-                                    families=True)
+                                    families=True,
+                                    amcpa_frac=args.amcpa_frac)
     ai = rng.permutation(len(yp))[:int(args.adv_flat_samples * 0.4)]
     Xa = np.concatenate([Xa0, Xp[ai]]).astype(np.float32)
     ya = np.concatenate([ya0, yp[ai]])

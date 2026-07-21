@@ -21,6 +21,10 @@ from pathlib import Path
 
 import numpy as np
 
+# Registers the V6 aux-gate StopGradient layer so bare load_model() can
+# deserialize a V6 model in this process (no safe_mode / custom_objects needed).
+from core.ai_defense import sg_layer  # noqa: F401
+
 # Reuse the exact generators + feature extraction the detector was trained on and
 # that the Phase-12 penetration suite already exercises.
 from models.training_data.generate_dataset import (

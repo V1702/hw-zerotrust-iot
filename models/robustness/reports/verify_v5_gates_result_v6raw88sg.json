@@ -1,0 +1,27 @@
+{
+  "v5_gates": {
+    "G1": "PASS",
+    "G10": "PASS",
+    "G2": "PASS",
+    "G3": "PASS",
+    "G4": "PASS",
+    "G5": "PASS",
+    "G6": "PASS",
+    "G7": "PASS",
+    "G8": "PASS",
+    "G9": "PASS"
+  },
+  "all_pass": true,
+  "amended": {
+    "G3": "0.21 (v4 amendment 2026-07-12)",
+    "G10-PJDL": "single>=0.54 campaign>=0.857 (USER-ACCEPTED 2026-07-18; see verify_g10_pjdl_closure.py + g10_pjdl_frontier_study_v5.json)"
+  },
+  "reports": {
+    "a1": "models\\robustness\\reports\\robustness_v5_offline.json",
+    "a23": "models\\robustness\\reports\\robustness_v5_ood.json",
+    "a4": "models\\robustness\\reports\\deployment_readiness_v5.json",
+    "ssem": "models\\robustness\\reports\\custom_attack_eval_v5.json",
+    "vripple": "models\\robustness\\reports\\vripple_specificity_sweep_v5.json",
+    "pjdl": "models\\robustness\\reports\\pjdl_zeroday_eval_v5.json"
+  }
+}

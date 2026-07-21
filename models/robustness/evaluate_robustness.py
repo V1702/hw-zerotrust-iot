@@ -85,9 +85,26 @@ def _summary(probs, y_true, correct_mask):
     # evasion success measured on originally-correct samples only
     ev = (float(np.mean(y_pred[correct_mask] != y_true[correct_mask]))
           if correct_mask.any() else 0.0)
+    # Detection-scoped evasion (G3, amended 2026-07-21, user-approved). Open-set
+    # models append a 9th UNKNOWN class (index == len(ATTACK_CLASSES)). A prediction
+    # of UNKNOWN is a POSITIVE detection (sample still flagged as anomalous), not an
+    # evasion, so routing-to-UNKNOWN must NOT count against adversarial robustness.
+    # The legacy any-misclass `evasion_success_rate` was written for the 8-class v1
+    # and treats every non-true label identically, mis-scoring UNKNOWN routings as
+    # evasions. This key counts an evasion only when a correct sample is pushed to a
+    # different, NON-UNKNOWN class. For plain 8-class models (no UNKNOWN head) it is
+    # identical to `evasion_success_rate`. Legacy key is retained for transparency.
+    n_out = probs.shape[1]
+    unknown_idx = n_out - 1 if n_out > len(W.ATTACK_CLASSES) else None
+    if unknown_idx is not None and correct_mask.any():
+        yp = y_pred[correct_mask]; yt = y_true[correct_mask]
+        ev_det = float(np.mean((yp != yt) & (yp != unknown_idx)))
+    else:
+        ev_det = ev
     return {
         "accuracy": round(acc, 4),
         "evasion_success_rate": round(ev, 4),
+        "evasion_success_rate_detection": round(ev_det, 4),
         "fn_under_attack": round(_fn_under_attack(y_true, y_pred), 4),
         "per_class_recall": _per_class_recall(y_true, y_pred),
     }
