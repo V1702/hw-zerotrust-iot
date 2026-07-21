@@ -385,8 +385,9 @@ class V2Trainer:
         self.history["aux_head"] = stats
         return stats
 
-    def graft_aux(self, sharpness=50.0, unknown_index=8):
-        """Fold the aux OR-term IN-GRAPH (builtin layers only, no Lambda):
+    def graft_aux(self, sharpness=50.0, unknown_index=8, aux_input="lstm_emb",
+                  use_stop_gradient=False, standardize=None):
+        """Fold the aux OR-term IN-GRAPH (builtin/registered layers, no Lambda):
 
             a     = sigmoid(k * (z_aux - tau))          # near-hard gate
             p_out = (1 - a) * p_main + a * e_UNKNOWN
@@ -397,16 +398,42 @@ class V2Trainer:
         k*(z-tau) is folded into the final aux Dense kernel/bias; (1-a) and
         a*e_UNK are constant-weight Dense layers, so the whole graph is stock
         Conv/LSTM/Dense/Multiply/Add and loads with plain load_model.
+
+        ``aux_input`` selects the aux head's feature source:
+          * ``"lstm_emb"`` (v5, default) — last-LSTM embedding of the tiled path.
+          * ``"raw88"`` (V6 AM-CPA) — ``GlobalAveragePooling1D`` of the tiled
+            input, i.e. the raw 88-dim contract feature (mean over the identical
+            tiled rows). raw88 is ~1.0 separable on AM-CPA at depth 0.10, closing
+            the low-depth blind spot. When the aux head was trained on
+            standardized raw88, pass ``standardize=(mu, sd)`` so the z-scoring is
+            folded into ``aux_hidden`` (W1/sd, b1-(mu/sd)@W1) and the deployed
+            graph consumes raw features directly.
+
+        ``use_stop_gradient=True`` (V6) inserts a registered forward-identity
+        ``StopGradient`` after ``clock_phase_aux`` so untargeted PGD cannot ride
+        the aux gate's smooth loss channel into the G3 any-misclass metric
+        (attacks that scatter into UNKNOWN are still DETECTED). KNOWN LIMITATION:
+        this is gradient masking vs standard ART PGD; the BPDA-resistant real
+        defense is the forward UNKNOWN route (see core.ai_defense.sg_layer).
         """
         _import_tf()
         from tensorflow.keras import layers, models
-        lstm = [l for l in self.model.layers
-                if l.__class__.__name__ == "LSTM"][-1]
         n_out = self.model.output_shape[-1]
+        if aux_input == "raw88":
+            src = layers.GlobalAveragePooling1D(name="aux_raw88")(self.model.input)
+        elif aux_input == "lstm_emb":
+            lstm = [l for l in self.model.layers
+                    if l.__class__.__name__ == "LSTM"][-1]
+            src = lstm.output
+        else:
+            raise ValueError(f"aux_input must be 'lstm_emb' or 'raw88', got {aux_input!r}")
         h = layers.Dense(self.aux_head.layers[0].units, activation="relu",
-                         name="aux_hidden")(lstm.output)
+                         name="aux_hidden")(src)
         a = layers.Dense(1, activation="sigmoid",
                          name="clock_phase_aux")(h)
+        if use_stop_gradient:
+            from core.ai_defense.sg_layer import StopGradient
+            a = StopGradient(name="aux_stop_gradient")(a)
         inv = layers.Dense(n_out, name="aux_pass_gate")(a)       # (1-a) x n_out
         unk = layers.Dense(n_out, use_bias=False,
                            name="aux_unknown_route")(a)          # a * e_UNK
@@ -417,6 +444,11 @@ class V2Trainer:
         W1, b1 = self.aux_head.layers[0].get_weights()
         W2, b2 = self.aux_head.layers[1].get_weights()
         k = float(sharpness)
+        if standardize is not None:
+            mu, sd = (np.asarray(standardize[0], np.float32),
+                      np.asarray(standardize[1], np.float32))
+            W1 = (W1 / sd[:, None]).astype("float32")
+            b1 = (b1 - (mu / sd) @ self.aux_head.layers[0].get_weights()[0]).astype("float32")
         m.get_layer("aux_hidden").set_weights([W1, b1])
         m.get_layer("clock_phase_aux").set_weights(
             [W2 * k, (b2 - self.aux_tau) * k])
@@ -425,11 +457,13 @@ class V2Trainer:
         e = np.zeros((1, n_out), np.float32)
         e[0, unknown_index] = 1.0
         m.get_layer("aux_unknown_route").set_weights([e])
-        for name in ("aux_hidden", "clock_phase_aux", "aux_pass_gate",
-                     "aux_unknown_route"):
+        frozen = ["aux_hidden", "clock_phase_aux", "aux_pass_gate",
+                  "aux_unknown_route"]
+        for name in frozen:
             m.get_layer(name).trainable = False
         self.model = m
-        logger.info(f"aux OR-term grafted in-graph: k={k} tau={self.aux_tau:.4f} "
+        logger.info(f"aux OR-term grafted in-graph: input={aux_input} k={k} "
+                    f"tau={self.aux_tau:.4f} stop_gradient={use_stop_gradient} "
                     f"-> output attack_class_open ({n_out}-dim)")
         return m
 

@@ -287,6 +287,16 @@ def ben_wander(B: int, n: int, rng: np.random.Generator) -> np.ndarray:
     return sig
 
 
+# Probability that ``ben_supply`` draws its ITER-3 correlated-severity mode
+# (every benign term forced to its STRONG band together). 0.35 is the iter-3
+# value and the DEFAULT — the shipped v5 training distribution is unchanged.
+# V5_PE_CONTRAST_STRICT_PLAN.md §5.5 allows the v5 driver to raise this for the
+# ADVERSARIAL pool ONLY (see train_model_v5.py --adv-bensupply-corr-p), which
+# reweights an EXISTING mode; it never touches the eval-side gen_vripple, the
+# ripple period bands, or any range's disjointness from the eval generator.
+BEN_SUPPLY_CORR_P = 0.35
+
+
 def ben_supply(B: int, n: int, rng: np.random.Generator) -> np.ndarray:
     """V5 benign SUPPLY-FLUCTUATION family (labelled NO_ATTACK).
 
@@ -339,7 +349,7 @@ def ben_supply(B: int, n: int, rng: np.random.Generator) -> np.ndarray:
     # component-isolation FPs were all <=0.065 alone but 0.215 combined at
     # sev=1.0. In corr mode every term is forced to its STRONG band together;
     # all ranges stay inside the existing disjoint-from-eval bands.
-    corr = rng.random() < 0.35
+    corr = rng.random() < BEN_SUPPLY_CORR_P
 
     # 1) DC-DC ripple: 1 or 3 SLOW sinusoids, disjoint period/amp bands.
     #    Both bands are far below the device-clock bin (period 64) and its
@@ -666,11 +676,90 @@ def fam_faint_timing(B: int, n: int, rng: np.random.Generator,
     return sig + (amp * jitter[None, :]).astype(np.float32)
 
 
+# V6 (AMCPA_HARDENING_PLAN.md §3 Option A): the AM-CPA anomaly region — the
+# device's OWN clock tone with an UNSTABLE amplitude. Depth range and carrier
+# band are the dose knobs; see AMCPA_DEPTH / AMCPA_CARRIER below.
+AMCPA_DEPTH = (0.02, 0.45)
+AMCPA_CARRIER = (56.0, 72.0)
+AMCPA_STEPS = (8, 41)                # random Hamming-weight symbols per trace
+AMCPA_NOISE_MAX = 0.10               # == FAINT_NOISE_MAX rationale (faint cue)
+AMCPA_SEED_OFFSET = 500              # §0.4: disjoint from the eval seed family
+# Fraction of training envelopes re-centred to zero mean. The eval AM-CPA is
+# DC-BIASED (envelope integers(0,9)/8, always >=0), so its dominant tell is a
+# mean carrier-band energy bump. A v6 diagnostic (frozen-conv linear probe:
+# 98% separable at depth 0.18) proved head capacity was NOT the blocker: the
+# earlier 50%-zero-mean family had trained that dominant cue AWAY, capping
+# detection at ~0.10. We keep only a small zero-mean minority (attack variety /
+# G10 hedge) so the DC-bias cue the threat model actually exhibits dominates
+# the gradient. See AMCPA_HARDENING_PLAN §6 + redteam_amcpa_v5.json.
+AMCPA_ZEROMEAN_FRAC = 0.15
+
+
+def fam_amcpa(B: int, n: int, rng: np.random.Generator,
+              depth_range: tuple[float, float] = AMCPA_DEPTH,
+              carrier_range: tuple[float, float] = AMCPA_CARRIER
+              ) -> np.ndarray:
+    """Amplitude-modulated clock tone: the AM-CPA anomaly region (V6).
+
+    The red team's AM-CPA hides a secret-dependent envelope in the AMPLITUDE of
+    the device's own period-64 clock carrier — a bin every class legitimately
+    occupies. The eval attack's envelope is DC-BIASED (integers(0,9)/8, always
+    >=0), so its dominant tell is a mean carrier-band ENERGY bump, reinforced by
+    the envelope periodicity in the sidebands. An earlier v6 family recentred
+    HALF the envelopes to zero mean to force a "clock amplitude that does not
+    hold still" cue and protect the G10 specificity gate — but a diagnostic
+    (frozen-conv linear probe: 98% separable at depth 0.18, so head capacity was
+    NOT the blocker) showed that choice trained the dominant DC cue away and
+    capped detection at ~0.10. This family therefore keeps only a small
+    zero-mean minority (AMCPA_ZEROMEAN_FRAC — attack variety + G10 hedge) so the
+    threat model's real DC-bias cue dominates the gradient; G10 specificity is
+    re-verified in the gauntlet rather than assumed.
+
+    HONESTY / anti-leakage vs. the eval generator
+    (``models/robustness/amcpa_family.gen_amcpa``, which stays eval-only):
+        eval    : depth fixed per cohort, carrier EXACTLY 64, exactly 16 steps,
+                  envelope always ``integers(0,9)/8`` (non-zero mean), no aug.
+        training: depth ~ U(0.02, 0.45) — the eval's 0.50/0.80/1.20 cohorts are
+                  pure EXTRAPOLATION above this range; carrier ~ U(56, 72);
+                  8..40 steps; half the draws use a smooth (interpolated)
+                  envelope; a zero-mean minority (AMCPA_ZEROMEAN_FRAC) plus full
+                  randomize_raw augmentation. The gate therefore measures
+                  generalisation to a held-out parameterisation, not memorisation.
+    """
+    sig = _base(B, n, rng, 1.6, 0.35)          # identical benign substrate
+    t = np.arange(n)
+    period = rng.uniform(*carrier_range, (B, 1)).astype(np.float32)
+    carrier = np.sin(2 * np.pi * t[None, :] / period).astype(np.float32)
+
+    # secret-like envelope: random symbol count, half stepped / half smoothed
+    env = np.empty((B, n), dtype=np.float32)
+    steps = rng.integers(*AMCPA_STEPS, size=B)
+    smooth = rng.random(B) < 0.5
+    for i in range(B):
+        k = int(steps[i])
+        lvl = rng.integers(0, 9, size=k).astype(np.float32) / 8.0
+        if smooth[i]:
+            # interpolated envelope: a slowly-varying leak, no hard symbol edges
+            env[i] = np.interp(np.linspace(0, k - 1, n), np.arange(k), lvl)
+        else:
+            env[i] = np.repeat(lvl, n // k + 1)[:n]
+    # A ZERO-MEAN minority (AMCPA_ZEROMEAN_FRAC) keeps the "louder clock is not
+    # sufficient" attack variety without suppressing the DC-bias cue that the
+    # eval threat model actually exhibits (see AMCPA_ZEROMEAN_FRAC note above).
+    zm = rng.random((B, 1)) < AMCPA_ZEROMEAN_FRAC
+    env = np.where(zm, env - env.mean(axis=1, keepdims=True), env)
+
+    depth = rng.uniform(*depth_range, (B, 1)).astype(np.float32)
+    return (sig + depth * env * carrier).astype(np.float32)
+
+
 # V4: the UNKNOWN open-set head owns TWO anomaly regions — the faint-TIMING
 # no-man's-land (v3) AND the broadband spread-spectrum region (SSEM-PN blind
 # spot). SPREAD_FRAC of the pool is drawn from fam_spread_spectrum; the rest
 # from fam_faint_timing. The spread family gets full-band aug + pink camouflage
 # noise so the broadband/coloured morphology survives to the feature front-end.
+# V6 adds a THIRD region (fam_amcpa) carved off the top; the remaining share is
+# split between spread and faint at their existing ratio.
 SPREAD_FRAC = 0.5
 SPREAD_COLOR_PROB = 0.6
 
@@ -679,7 +768,8 @@ def build_unknown_pool(count: int, seed: int, trace_len: int = TRACE_LEN,
                        batch: int = 250, augment: bool = True,
                        feature_version: int = 1, spread_frac: float = 0.0,
                        faint_noise_max: float = NOISE_SIGMA_MAX,
-                       faint_amp: tuple[float, float] = FAINT_TONE_AMP
+                       faint_amp: tuple[float, float] = FAINT_TONE_AMP,
+                       amcpa_frac: float = 0.0
                        ) -> tuple[np.ndarray, np.ndarray]:
     """(X (B,D), y==UNKNOWN) pool for the open-set head (same aug path).
 
@@ -692,13 +782,39 @@ def build_unknown_pool(count: int, seed: int, trace_len: int = TRACE_LEN,
     ``faint_noise_max`` (V4) caps the faint-TIMING half's capture-noise sigma so
     augmentation cannot bury the faint tone (see ``randomize_raw.noise_max``).
     ``feature_version=2`` emits the 88-dim energy-preserving feature vector.
+
+    ``amcpa_frac`` (V6) carves that fraction of the pool off the TOP for the
+    AM-CPA family (unstable clock amplitude); the remaining ``1 - amcpa_frac``
+    is split between spread and faint at their existing ``spread_frac`` ratio.
+    Its traces are drawn from a SEPARATE rng stream (``seed +
+    AMCPA_SEED_OFFSET``), so at the 0.0 default the spread/faint draws are
+    bit-for-bit what every v1-v5 caller already got.
     """
     rng = np.random.default_rng(seed)
-    n_spread = int(round(count * spread_frac))
+    n_amcpa = int(round(count * amcpa_frac))
+    n_spread = int(round((count - n_amcpa) * spread_frac))
+    rng_am = np.random.default_rng(seed + AMCPA_SEED_OFFSET)
     xs, done = [], 0
     while done < count:
         b = min(batch, count - done)
-        use_spread = done < n_spread
+        if done < n_amcpa:
+            # clamp to the family boundary so the carve is exact; the
+            # spread/faint boundary keeps its historical batch quantization so
+            # the amcpa_frac=0.0 path stays bit-identical to v5.
+            b = min(b, n_amcpa - done)
+            raw = fam_amcpa(b, trace_len, rng_am)
+            if augment:
+                # normal profiles (the period-~64 carrier is slow and survives
+                # RESAMPLE_RANGE) with the faint-family noise ceiling: at depth
+                # 0.02 the sidebands are tiny, and burying them would relabel
+                # augmented benign as UNKNOWN — the contamination mechanism
+                # that dragged the open-set boundary onto the benign core in
+                # v4 iter-3.
+                raw = randomize_raw(raw, rng_am, noise_max=AMCPA_NOISE_MAX)
+            xs.append(batch_power_features(raw, feature_version))
+            done += b
+            continue
+        use_spread = done < n_amcpa + n_spread
         if use_spread:
             raw = fam_spread_spectrum(b, trace_len, rng)
             if augment:

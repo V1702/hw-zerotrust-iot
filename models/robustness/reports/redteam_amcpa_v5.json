@@ -1,0 +1,82 @@
+{
+  "model": "zerotrust_ai_v5",
+  "attack": "AM-CPA (novel)",
+  "B": 128,
+  "N": 2000,
+  "results": [
+    {
+      "tag": "BENIGN(depth=0)",
+      "flag_rate": 0.0,
+      "dominant": "NO_ATTACK",
+      "breakdown": {
+        "NO_ATTACK": 128
+      }
+    },
+    {
+      "tag": "AM-CPA depth=1.20",
+      "flag_rate": 0.9141,
+      "dominant": "UNKNOWN",
+      "breakdown": {
+        "NO_ATTACK": 11,
+        "SPA": 34,
+        "TIMING": 2,
+        "FAULT": 5,
+        "UNKNOWN": 76
+      }
+    },
+    {
+      "tag": "AM-CPA depth=0.80",
+      "flag_rate": 0.8047,
+      "dominant": "UNKNOWN",
+      "breakdown": {
+        "NO_ATTACK": 25,
+        "SPA": 4,
+        "FAULT": 3,
+        "UNKNOWN": 96
+      }
+    },
+    {
+      "tag": "AM-CPA depth=0.50",
+      "flag_rate": 0.5312,
+      "dominant": "UNKNOWN",
+      "breakdown": {
+        "NO_ATTACK": 60,
+        "UNKNOWN": 68
+      }
+    },
+    {
+      "tag": "AM-CPA depth=0.30",
+      "flag_rate": 0.1094,
+      "dominant": "NO_ATTACK",
+      "breakdown": {
+        "NO_ATTACK": 114,
+        "UNKNOWN": 14
+      }
+    },
+    {
+      "tag": "AM-CPA depth=0.18",
+      "flag_rate": 0.0078,
+      "dominant": "NO_ATTACK",
+      "breakdown": {
+        "NO_ATTACK": 127,
+        "UNKNOWN": 1
+      }
+    },
+    {
+      "tag": "AM-CPA depth=0.10",
+      "flag_rate": 0.0,
+      "dominant": "NO_ATTACK",
+      "breakdown": {
+        "NO_ATTACK": 128
+      }
+    },
+    {
+      "tag": "AM-CPA depth=0.05",
+      "flag_rate": 0.0,
+      "dominant": "NO_ATTACK",
+      "breakdown": {
+        "NO_ATTACK": 128
+      }
+    }
+  ]
+}

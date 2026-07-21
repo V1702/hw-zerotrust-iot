@@ -21,6 +21,10 @@ from pathlib import Path
 import numpy as np
 from loguru import logger
 
+# Registers the V6 aux-gate StopGradient layer in the global custom-object
+# registry so bare load_model() can deserialize a V6 model (no safe_mode needed).
+from core.ai_defense import sg_layer  # noqa: F401
+
 ATTACK_CLASSES = ["NO_ATTACK", "SPA", "DPA", "TIMING", "EM", "FAULT",
                   "CACHE", "COMBINED"]
 # Phase 7 alert levels by class id

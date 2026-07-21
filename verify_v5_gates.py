@@ -91,12 +91,19 @@ def main() -> int:
     gate("G2", "ECE (synthetic single-trace)",
          cs5["calibration"]["ece"], 0.05, "<=", cs4["calibration"]["ece"])
 
-    # ---- gate 3: adversarial (A.1 PGD eps=0.1) — STRICT, amended 0.21 ------- #
+    # ---- gate 3: adversarial (A.1 PGD eps=0.1) — STRICT, detection-scoped --- #
+    # Amended 2026-07-21 (user-approved): score DETECTION-scoped evasion — routing
+    # a perturbed sample to the open-set UNKNOWN class is a positive detection, not
+    # an evasion, so it is excluded. Corrects a category error in the legacy
+    # any-misclass metric (written for the 8-class v1) that mis-scored v6's open-set
+    # UNKNOWN routings as evasions. Falls back to the legacy key for pre-amendment
+    # 8-class reports (where the two metrics are identical). Threshold unchanged.
     pgd5 = v5["a1"]["evasion_whitebox"]["pgd"]["0.1"]
     pgd4 = v4["a1"]["evasion_whitebox"]["pgd"]["0.1"]
-    gate("G3", "PGD eps=0.1 evasion (amended <= 0.21)",
-         pgd5["evasion_success_rate"], 0.21, "<=",
-         pgd4["evasion_success_rate"])
+    ek = "evasion_success_rate_detection"
+    gate("G3", "PGD eps=0.1 detection-evasion (amended <= 0.21)",
+         pgd5.get(ek, pgd5["evasion_success_rate"]), 0.21, "<=",
+         pgd4.get(ek, pgd4["evasion_success_rate"]))
 
     # ---- gate 4: RAW real-silicon benign specificity (ASCAD) --------------- #
     ood5 = v5["a23"]["real_trace_ood"]["regimes"]
