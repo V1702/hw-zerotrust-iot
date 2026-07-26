@@ -884,3 +884,25 @@ Battery B alone is 96.34%). Campaign-level detection holds at 10/10.
 
 HONESTY: no weights trained or modified this workstream; all five frozen artefacts md5-guarded
 before and after every step. LOCAL ONLY, no push (pre-patent).
+
+### Flag promotion at Workstream C sign-off (2026-07-26)
+
+ZT_WINDOW_ALERT=10:3 PROMOTED via `setx` (user scope, same mechanism as the v6 cutover --
+NOT .env, which is docker-compose-only and self-labels "not for production"). Campaign
+consensus is now armed in the live path. Full suite re-run WITH the flag set: 365 passed.
+Rollback: `setx ZT_WINDOW_ALERT ""`, then open a new shell (setx only affects new processes).
+
+ZT_RAW_FRONTEND deliberately NOT promoted, and it must NOT be set on a synthetic host.
+MEASURED, 50 synthetic benign traces through FeatureExtractor + v6:
+    unset                  mean  1.5989   benign FP 0.0200   (49 NO_ATTACK, 1 UNKNOWN)
+    = calibration file     mean -337.9858 benign FP 1.0000   (50/50 UNKNOWN)
+This is the plan's central hazard reproduced exactly ((1.6-2859.0)*0.118844+1.6004 ~ -338.3).
+The flag is PER-BOARD, not per-project: it belongs on a host wired to real silicon, pointing
+at that board's own calibration file (board_serial is checked and surfaced, WARN-tier).
+Procedure on a real board:
+  1. capture BENIGN-only windows from that board; `python vlsi/sca/calibrate_frontend.py`
+  2. confirm the new calibration's board_serial matches the board
+  3. `setx ZT_RAW_FRONTEND "<abs path to that board's calibration json>"`, new shell
+  4. verify: core.model_registry.describe() -> raw_frontend_active true, and gateway
+     readiness ok true (a file that cannot load FAILS readiness rather than degrading)
+  5. expect benign FP ~0.01, not 1.0. If it is 1.0, the calibration does not match the board.

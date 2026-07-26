@@ -241,8 +241,20 @@ A+/F double-count corrected, omitted 2nd battery folded in — true open-set mea
 novel vectors 97.90% (not 98.94%); stochastic_markov_glitch 0.8567, 7.33% confidently missed.
 GATES: pytest 365 passed/0 failed (baseline 320); verify_v5_gates 10/10 unchanged; all five
 frozen artefacts md5-identical before+after every step; no weights trained or modified.
-STILL OFF: ZT_RAW_FRONTEND (must be ON with a board-matched calibration on real silicon) and
-ZT_WINDOW_ALERT. Nothing serves traffic. Serving latency on the h5 path ~87 ms/trace; the
+FLAG STATE after the 2026-07-26 sign-off:
+  ZT_MODEL_VERSION = v6   (live since Workstream B; rollback =v1)
+  ZT_WINDOW_ALERT  = 10:3 PROMOTED 2026-07-26 via `setx` (user scope), campaign consensus
+    ARMED = the red team's Guardrail #2 is now actually in force. Verified: describe()
+    window_alert_active true, gateway readiness ok true, full suite 365 passed WITH the flag
+    set. Rollback: `setx ZT_WINDOW_ALERT ""` + open a new shell.
+  ZT_RAW_FRONTEND  = deliberately STILL UNSET on this host, and it MUST stay unset here.
+    MEASURED 2026-07-26 on 50 synthetic benign traces: with the calibration applied,
+    mean 1.5989 -> -337.9858 and benign FP 0.0200 -> 1.0000 (all 50 -> UNKNOWN). The affine
+    map is calibrated for RO counts (~2859); this dev box produces already-normalised
+    synthetic traces (~1.6), so switching it on here INVERTS the failure it was built to fix.
+    It is a PER-BOARD setting: turn it on only on a host wired to real silicon, pointing at
+    that board's calibration file. See vlsi/ENG_NOTES.md "Workstream C" for the procedure.
+Nothing serves traffic. Serving latency on the h5 path ~87 ms/trace; the
 10 ms p99 SLO belongs to the TFLite path — and v6 must NEVER be fp16-converted.
 WORKSTREAM D (launcher, secrets, real HSM, PKI, ops, fleet calibration): asked 2026-07-26,
 user chose STOP HERE for now -> project parked in the FILING posture. Do not start unprompted.
