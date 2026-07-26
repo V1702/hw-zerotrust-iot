@@ -1,0 +1,169 @@
+{
+  "severity_sweep": [
+    {
+      "severity": 0.0,
+      "candidate": {
+        "tag": "zerotrust_ai_v5.h5",
+        "n": 400,
+        "fp": 0.07,
+        "dominant": "NO_ATTACK",
+        "class_breakdown": {
+          "NO_ATTACK": 372,
+          "TIMING": 22,
+          "UNKNOWN": 6
+        },
+        "mean_confidence": 0.6323
+      }
+    },
+    {
+      "severity": 0.1,
+      "candidate": {
+        "tag": "zerotrust_ai_v5.h5",
+        "n": 400,
+        "fp": 0.065,
+        "dominant": "NO_ATTACK",
+        "class_breakdown": {
+          "NO_ATTACK": 374,
+          "TIMING": 8,
+          "UNKNOWN": 18
+        },
+        "mean_confidence": 0.618
+      }
+    },
+    {
+      "severity": 0.25,
+      "candidate": {
+        "tag": "zerotrust_ai_v5.h5",
+        "n": 400,
+        "fp": 0.11,
+        "dominant": "NO_ATTACK",
+        "class_breakdown": {
+          "NO_ATTACK": 356,
+          "UNKNOWN": 44
+        },
+        "mean_confidence": 0.5909
+      }
+    },
+    {
+      "severity": 0.5,
+      "candidate": {
+        "tag": "zerotrust_ai_v5.h5",
+        "n": 400,
+        "fp": 0.31,
+        "dominant": "NO_ATTACK",
+        "class_breakdown": {
+          "NO_ATTACK": 276,
+          "UNKNOWN": 124
+        },
+        "mean_confidence": 0.5748
+      }
+    },
+    {
+      "severity": 0.75,
+      "candidate": {
+        "tag": "zerotrust_ai_v5.h5",
+        "n": 400,
+        "fp": 0.395,
+        "dominant": "NO_ATTACK",
+        "class_breakdown": {
+          "NO_ATTACK": 242,
+          "FAULT": 1,
+          "UNKNOWN": 157
+        },
+        "mean_confidence": 0.5858
+      }
+    },
+    {
+      "severity": 1.0,
+      "candidate": {
+        "tag": "zerotrust_ai_v5.h5",
+        "n": 400,
+        "fp": 0.4975,
+        "dominant": "NO_ATTACK",
+        "class_breakdown": {
+          "NO_ATTACK": 201,
+          "FAULT": 4,
+          "UNKNOWN": 195
+        },
+        "mean_confidence": 0.619
+      }
+    }
+  ],
+  "component_isolation": [
+    {
+      "component": "ripple",
+      "fp": 0.4025,
+      "dominant": "NO_ATTACK",
+      "class_breakdown": {
+        "NO_ATTACK": 239,
+        "TIMING": 2,
+        "UNKNOWN": 159
+      }
+    },
+    {
+      "component": "load",
+      "fp": 0.285,
+      "dominant": "NO_ATTACK",
+      "class_breakdown": {
+        "NO_ATTACK": 286,
+        "FAULT": 11,
+        "UNKNOWN": 103
+      }
+    },
+    {
+      "component": "drift",
+      "fp": 0.175,
+      "dominant": "NO_ATTACK",
+      "class_breakdown": {
+        "NO_ATTACK": 330,
+        "TIMING": 6,
+        "UNKNOWN": 64
+      }
+    },
+    {
+      "component": "noise",
+      "fp": 0.0125,
+      "dominant": "NO_ATTACK",
+      "class_breakdown": {
+        "NO_ATTACK": 395,
+        "UNKNOWN": 5
+      }
+    }
+  ],
+  "benign_burst_campaign_fp": [
+    {
+      "severity": 0.5,
+      "burst": 120,
+      "window": 10,
+      "threshold": 3,
+      "attack_frames": 22,
+      "window_alerts": 29,
+      "campaign_detected": true
+    },
+    {
+      "severity": 1.0,
+      "burst": 120,
+      "window": 10,
+      "threshold": 3,
+      "attack_frames": 46,
+      "window_alerts": 98,
+      "campaign_detected": true
+    }
+  ],
+  "sanity_pure_benign_fp": 0.095,
+  "sanity_pure_benign": {
+    "tag": "pure_benign",
+    "n": 400,
+    "fp": 0.095,
+    "dominant": "NO_ATTACK",
+    "class_breakdown": {
+      "NO_ATTACK": 362,
+      "TIMING": 31,
+      "UNKNOWN": 7
+    },
+    "mean_confidence": 0.6272
+  },
+  "model": "models/trained/zerotrust_ai_v5.h5",
+  "feature_version": 2,
+  "honesty": "gen_vripple is EVAL-ONLY (held-out parameterisation, seed 20260714, never trained on). The training family data.ben_supply uses ranges DISJOINT on every axis (V5_SPECIFICITY_PLAN.md \u00a73.2) and no global severity scalar \u2014 a pass measures generalisation to a held-out benign supply-noise parameterisation, not memorisation. All traces SIMULATED. Re-materialised from the 2026-07-14 scratchpad harness; per-trace randomness differs from the original run, so v4 reference numbers reproduce approximately, not byte-identically."
+}

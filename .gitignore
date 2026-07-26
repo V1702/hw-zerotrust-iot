@@ -32,6 +32,12 @@ models/trained/*.h5
 models/trained/*.keras
 models/trained/*.pb
 models/trained/saved_model/
+# Iteration checkpoint backups + reusable aux-head weight dumps. Regenerable
+# scratch (~700 MB); declared untracked in V6_AUX_GATE_LEDGER.md. Deployed
+# artifacts (zerotrust_ai_v1..v6) stay force-added and tracked.
+models/trained/*_backup/
+models/trained/iter*_backup/
+models/trained/_v6_auxhead*.npz
 models/training_data/raw/
 models/training_data/processed/
 # Phase A.2 real-trace downloads (ASCAD/ChipWhisperer; multi-MB, regenerable via

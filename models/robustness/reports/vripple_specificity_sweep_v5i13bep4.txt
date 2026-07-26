@@ -1,0 +1,31 @@
+==============================================================================
+GRADED SEVERITY SWEEP -- benign VRIPPLE false-positive onset
+==============================================================================
+sev=0 -> ~clean training benign (MUST clear ~0 FP). Higher = more supply wobble.
+
+ severity |     candidate FP
+----------------------------
+     0.00 | 0.0900 (NO_ATTACK)
+     0.10 | 0.0750 (NO_ATTACK)
+     0.25 | 0.0750 (NO_ATTACK)
+     0.50 | 0.0675 (NO_ATTACK)
+     0.75 | 0.1775 (NO_ATTACK)
+     1.00 | 0.2000 (NO_ATTACK)
+
+==============================================================================
+COMPONENT ISOLATION -- each benign fluctuation ALONE at full strength
+==============================================================================
+      ripple only : FP=0.0825  dominant=NO_ATTACK  {'NO_ATTACK': 367, 'TIMING': 30, 'UNKNOWN': 3}
+        load only : FP=0.1750  dominant=NO_ATTACK  {'NO_ATTACK': 330, 'SPA': 3, 'DPA': 1, 'TIMING': 60, 'FAULT': 1, 'UNKNOWN': 5}
+       drift only : FP=0.0650  dominant=NO_ATTACK  {'NO_ATTACK': 374, 'TIMING': 26}
+       noise only : FP=0.0650  dominant=NO_ATTACK  {'NO_ATTACK': 374, 'TIMING': 26}
+
+==============================================================================
+BENIGN BURST -- sliding-window CAMPAIGN false-alarm + pure-benign sanity
+==============================================================================
+  benign burst sev=0.5: campaign_detected=False  window_alerts=0  attack_frames=7
+  benign burst sev=1.0: campaign_detected=True  window_alerts=36  attack_frames=26
+
+SANITY  pure training benign: FP=0.0925 dominant=NO_ATTACK  (expect ~0)
+
+DONE in 42.1s

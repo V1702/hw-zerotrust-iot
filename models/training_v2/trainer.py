@@ -386,7 +386,7 @@ class V2Trainer:
         return stats
 
     def graft_aux(self, sharpness=50.0, unknown_index=8, aux_input="lstm_emb",
-                  use_stop_gradient=False, standardize=None):
+                  use_stop_gradient=False, standardize=None, square_expand=False):
         """Fold the aux OR-term IN-GRAPH (builtin/registered layers, no Lambda):
 
             a     = sigmoid(k * (z_aux - tau))          # near-hard gate
@@ -415,6 +415,20 @@ class V2Trainer:
         (attacks that scatter into UNKNOWN are still DETECTED). KNOWN LIMITATION:
         this is gradient masking vs standard ART PGD; the BPDA-resistant real
         defense is the forward UNKNOWN route (see core.ai_defense.sg_layer).
+
+        ``square_expand=True`` (V6 accuracy parity) feeds the aux head
+        ``[x, x*x]`` via stock ``Multiply``/``Concatenate``, doubling the aux
+        input width. A 32-unit single-hidden-layer ReLU head cannot express the
+        conditional thresholding of ``comb_ac`` (dim 87) that separates a benign
+        spectral tone from a low-depth AM-CPA carrier; the quadratic expansion
+        buys that sharpness with NO change to the (100,88) feature contract, the
+        frozen base model, or the TFLite path. ``standardize`` must then be the
+        (mu,sd) of the EXPANDED vector.
+
+        The hidden stack is taken from ``self.aux_head``: every Dense except the
+        last becomes a relu hidden layer (``aux_hidden``, ``aux_hidden2``, ...),
+        and the last becomes ``clock_phase_aux``. A 2-layer aux head therefore
+        grafts exactly as before (byte-identical graph).
         """
         _import_tf()
         from tensorflow.keras import layers, models
@@ -427,8 +441,14 @@ class V2Trainer:
             src = lstm.output
         else:
             raise ValueError(f"aux_input must be 'lstm_emb' or 'raw88', got {aux_input!r}")
-        h = layers.Dense(self.aux_head.layers[0].units, activation="relu",
-                         name="aux_hidden")(src)
+        if square_expand:
+            sq = layers.Multiply(name="aux_square")([src, src])
+            src = layers.Concatenate(name="aux_expand")([src, sq])
+        dense = [l for l in self.aux_head.layers if l.__class__.__name__ == "Dense"]
+        h = src
+        for i, l in enumerate(dense[:-1]):
+            h = layers.Dense(l.units, activation="relu",
+                             name="aux_hidden" if i == 0 else f"aux_hidden{i + 1}")(h)
         a = layers.Dense(1, activation="sigmoid",
                          name="clock_phase_aux")(h)
         if use_stop_gradient:
@@ -441,15 +461,19 @@ class V2Trainer:
         out = layers.Add(name="attack_class_open")([gated, unk])
         m = models.Model(self.model.input, out,
                          name=self.model.name + "_auxgate")
-        W1, b1 = self.aux_head.layers[0].get_weights()
-        W2, b2 = self.aux_head.layers[1].get_weights()
+        W1, b1 = dense[0].get_weights()
+        W2, b2 = dense[-1].get_weights()
         k = float(sharpness)
         if standardize is not None:
             mu, sd = (np.asarray(standardize[0], np.float32),
                       np.asarray(standardize[1], np.float32))
+            # fold z-scoring into the FIRST hidden layer only (b1 must use the
+            # pre-division kernel, hence dense[0].get_weights()[0] not W1)
             W1 = (W1 / sd[:, None]).astype("float32")
-            b1 = (b1 - (mu / sd) @ self.aux_head.layers[0].get_weights()[0]).astype("float32")
+            b1 = (b1 - (mu / sd) @ dense[0].get_weights()[0]).astype("float32")
         m.get_layer("aux_hidden").set_weights([W1, b1])
+        for i, l in enumerate(dense[1:-1], start=2):      # inner hidden layers
+            m.get_layer(f"aux_hidden{i}").set_weights(l.get_weights())
         m.get_layer("clock_phase_aux").set_weights(
             [W2 * k, (b2 - self.aux_tau) * k])
         m.get_layer("aux_pass_gate").set_weights(
@@ -458,7 +482,8 @@ class V2Trainer:
         e[0, unknown_index] = 1.0
         m.get_layer("aux_unknown_route").set_weights([e])
         frozen = ["aux_hidden", "clock_phase_aux", "aux_pass_gate",
-                  "aux_unknown_route"]
+                  "aux_unknown_route"] + [f"aux_hidden{i}"
+                                          for i in range(2, len(dense))]
         for name in frozen:
             m.get_layer(name).trainable = False
         self.model = m

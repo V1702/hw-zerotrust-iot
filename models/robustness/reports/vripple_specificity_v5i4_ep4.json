@@ -1,0 +1,174 @@
+{
+  "severity_sweep": [
+    {
+      "severity": 0.0,
+      "candidate": {
+        "tag": "zerotrust_ai_v5.h5",
+        "n": 400,
+        "fp": 0.07,
+        "dominant": "NO_ATTACK",
+        "class_breakdown": {
+          "NO_ATTACK": 372,
+          "TIMING": 26,
+          "UNKNOWN": 2
+        },
+        "mean_confidence": 0.6471
+      }
+    },
+    {
+      "severity": 0.1,
+      "candidate": {
+        "tag": "zerotrust_ai_v5.h5",
+        "n": 400,
+        "fp": 0.1,
+        "dominant": "NO_ATTACK",
+        "class_breakdown": {
+          "NO_ATTACK": 360,
+          "TIMING": 28,
+          "UNKNOWN": 12
+        },
+        "mean_confidence": 0.6041
+      }
+    },
+    {
+      "severity": 0.25,
+      "candidate": {
+        "tag": "zerotrust_ai_v5.h5",
+        "n": 400,
+        "fp": 0.2675,
+        "dominant": "NO_ATTACK",
+        "class_breakdown": {
+          "NO_ATTACK": 293,
+          "TIMING": 15,
+          "UNKNOWN": 92
+        },
+        "mean_confidence": 0.5401
+      }
+    },
+    {
+      "severity": 0.5,
+      "candidate": {
+        "tag": "zerotrust_ai_v5.h5",
+        "n": 400,
+        "fp": 0.555,
+        "dominant": "UNKNOWN",
+        "class_breakdown": {
+          "NO_ATTACK": 178,
+          "TIMING": 7,
+          "UNKNOWN": 215
+        },
+        "mean_confidence": 0.5418
+      }
+    },
+    {
+      "severity": 0.75,
+      "candidate": {
+        "tag": "zerotrust_ai_v5.h5",
+        "n": 400,
+        "fp": 0.6625,
+        "dominant": "UNKNOWN",
+        "class_breakdown": {
+          "NO_ATTACK": 135,
+          "TIMING": 4,
+          "UNKNOWN": 261
+        },
+        "mean_confidence": 0.5839
+      }
+    },
+    {
+      "severity": 1.0,
+      "candidate": {
+        "tag": "zerotrust_ai_v5.h5",
+        "n": 400,
+        "fp": 0.72,
+        "dominant": "UNKNOWN",
+        "class_breakdown": {
+          "NO_ATTACK": 112,
+          "TIMING": 2,
+          "FAULT": 3,
+          "UNKNOWN": 283
+        },
+        "mean_confidence": 0.6534
+      }
+    }
+  ],
+  "component_isolation": [
+    {
+      "component": "ripple",
+      "fp": 0.305,
+      "dominant": "NO_ATTACK",
+      "class_breakdown": {
+        "NO_ATTACK": 278,
+        "TIMING": 5,
+        "UNKNOWN": 117
+      }
+    },
+    {
+      "component": "load",
+      "fp": 0.3475,
+      "dominant": "NO_ATTACK",
+      "class_breakdown": {
+        "NO_ATTACK": 261,
+        "TIMING": 31,
+        "FAULT": 7,
+        "UNKNOWN": 101
+      }
+    },
+    {
+      "component": "drift",
+      "fp": 0.27,
+      "dominant": "NO_ATTACK",
+      "class_breakdown": {
+        "NO_ATTACK": 292,
+        "TIMING": 17,
+        "UNKNOWN": 91
+      }
+    },
+    {
+      "component": "noise",
+      "fp": 0.1275,
+      "dominant": "NO_ATTACK",
+      "class_breakdown": {
+        "NO_ATTACK": 349,
+        "TIMING": 15,
+        "UNKNOWN": 36
+      }
+    }
+  ],
+  "benign_burst_campaign_fp": [
+    {
+      "severity": 0.5,
+      "burst": 120,
+      "window": 10,
+      "threshold": 3,
+      "attack_frames": 41,
+      "window_alerts": 82,
+      "campaign_detected": true
+    },
+    {
+      "severity": 1.0,
+      "burst": 120,
+      "window": 10,
+      "threshold": 3,
+      "attack_frames": 66,
+      "window_alerts": 105,
+      "campaign_detected": true
+    }
+  ],
+  "sanity_pure_benign_fp": 0.0825,
+  "sanity_pure_benign": {
+    "tag": "pure_benign",
+    "n": 400,
+    "fp": 0.0825,
+    "dominant": "NO_ATTACK",
+    "class_breakdown": {
+      "NO_ATTACK": 367,
+      "TIMING": 29,
+      "UNKNOWN": 4
+    },
+    "mean_confidence": 0.6485
+  },
+  "model": "models/trained/zerotrust_ai_v5.h5",
+  "feature_version": 2,
+  "honesty": "gen_vripple is EVAL-ONLY (held-out parameterisation, seed 20260714, never trained on). The training family data.ben_supply uses ranges DISJOINT on every axis (V5_SPECIFICITY_PLAN.md \u00a73.2) and no global severity scalar \u2014 a pass measures generalisation to a held-out benign supply-noise parameterisation, not memorisation. All traces SIMULATED. Re-materialised from the 2026-07-14 scratchpad harness; per-trace randomness differs from the original run, so v4 reference numbers reproduce approximately, not byte-identically."
+}

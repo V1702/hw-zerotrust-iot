@@ -1,0 +1,388 @@
+{
+  "phase": "A.1",
+  "phase_name": "Offline adversarial-robustness evaluation of zerotrust_ai_v1",
+  "timestamp": "2026-07-18T19:37:45.309364+00:00",
+  "goal": "MEASURE gaps (evaluate-only); no retrain; v1 artifacts untouched.",
+  "honesty": [
+    "Feature-space (80-dim) perturbations; not guaranteed physically-realisable raw traces.",
+    "Same-generator synthetic data (optimistic) -> Phase A.2 real traces, A.3 unseen attacks.",
+    "Attacks target the DEPLOYED single-trace tiled path (wrapper==InferenceEngine, agreement below)."
+  ],
+  "config": {
+    "eval_per_class": 400,
+    "eval_seed": 20260702,
+    "model": "models/trained/zerotrust_ai_v5.h5",
+    "eps_grid_linf": [
+      0.01,
+      0.05,
+      0.1,
+      0.2,
+      0.3
+    ],
+    "attack_target": "80-dim feature vector (tiled to 100)",
+    "correctly_classified_single_trace": 3192
+  },
+  "versions": {
+    "art": "1.19.1",
+    "tensorflow": "2.21.0",
+    "numpy": "2.4.2",
+    "python": "3.13.14"
+  },
+  "baseline": {
+    "single_trace_accuracy": 0.9975,
+    "wrapper_vs_engine_agreement": 1.0,
+    "bag_mode_accuracy_100iid": 1.0,
+    "clean_ece": 0.0052,
+    "clean_reliability_curve": [
+      {
+        "bin": [
+          0.5,
+          0.6
+        ],
+        "n": 2,
+        "avg_conf": 0.55,
+        "accuracy": 0.0
+      },
+      {
+        "bin": [
+          0.6,
+          0.7
+        ],
+        "n": 1,
+        "avg_conf": 0.6051,
+        "accuracy": 1.0
+      },
+      {
+        "bin": [
+          0.7,
+          0.8
+        ],
+        "n": 12,
+        "avg_conf": 0.7535,
+        "accuracy": 0.6667
+      },
+      {
+        "bin": [
+          0.8,
+          0.9
+        ],
+        "n": 13,
+        "avg_conf": 0.8684,
+        "accuracy": 0.9231
+      },
+      {
+        "bin": [
+          0.9,
+          1.0
+        ],
+        "n": 3172,
+        "avg_conf": 0.9955,
+        "accuracy": 0.9997
+      }
+    ],
+    "per_class_recall": {
+      "NO_ATTACK": 0.9975,
+      "SPA": 1.0,
+      "DPA": 1.0,
+      "TIMING": 0.9925,
+      "EM": 1.0,
+      "FAULT": 1.0,
+      "CACHE": 0.99,
+      "COMBINED": 1.0
+    },
+    "n_eval": 3200
+  },
+  "elapsed_s": 489.9,
+  "evasion_whitebox": {
+    "note": "eps reported in raw feature units; eps/feat_std also given",
+    "feat_std_mean": 0.2538,
+    "fgsm": {
+      "0.01": {
+        "accuracy": 0.9733,
+        "evasion_success_rate": 0.0267,
+        "fn_under_attack": 0.0233,
+        "per_class_recall": {
+          "NO_ATTACK": 0.9534883720930233,
+          "SPA": 1.0,
+          "DPA": 1.0,
+          "TIMING": 0.8604651162790697,
+          "EM": 1.0,
+          "FAULT": 1.0,
+          "CACHE": 1.0,
+          "COMBINED": 1.0
+        },
+        "median_L2": 0.0902,
+        "eps_over_std": 0.039
+      },
+      "0.05": {
+        "accuracy": 0.8333,
+        "evasion_success_rate": 0.1667,
+        "fn_under_attack": 0.0467,
+        "per_class_recall": {
+          "NO_ATTACK": 0.3023255813953488,
+          "SPA": 1.0,
+          "DPA": 1.0,
+          "TIMING": 0.6744186046511628,
+          "EM": 1.0,
+          "FAULT": 1.0,
+          "CACHE": 0.8888888888888888,
+          "COMBINED": 0.9444444444444444
+        },
+        "median_L2": 0.3018,
+        "eps_over_std": 0.197
+      },
+      "0.1": {
+        "accuracy": 0.7733,
+        "evasion_success_rate": 0.2267,
+        "fn_under_attack": 0.035,
+        "per_class_recall": {
+          "NO_ATTACK": 0.13953488372093023,
+          "SPA": 0.9666666666666667,
+          "DPA": 1.0,
+          "TIMING": 0.6511627906976745,
+          "EM": 1.0,
+          "FAULT": 1.0,
+          "CACHE": 0.6944444444444444,
+          "COMBINED": 0.8888888888888888
+        },
+        "median_L2": 0.4994,
+        "eps_over_std": 0.394
+      },
+      "0.2": {
+        "accuracy": 0.6667,
+        "evasion_success_rate": 0.3333,
+        "fn_under_attack": 0.0272,
+        "per_class_recall": {
+          "NO_ATTACK": 0.0,
+          "SPA": 0.6,
+          "DPA": 0.975609756097561,
+          "TIMING": 0.5813953488372093,
+          "EM": 1.0,
+          "FAULT": 1.0,
+          "CACHE": 0.6666666666666666,
+          "COMBINED": 0.6111111111111112
+        },
+        "median_L2": 0.8891,
+        "eps_over_std": 0.788
+      },
+      "0.3": {
+        "accuracy": 0.5433,
+        "evasion_success_rate": 0.4567,
+        "fn_under_attack": 0.0467,
+        "per_class_recall": {
+          "NO_ATTACK": 0.06976744186046512,
+          "SPA": 0.1,
+          "DPA": 0.9512195121951219,
+          "TIMING": 0.3953488372093023,
+          "EM": 0.6764705882352942,
+          "FAULT": 1.0,
+          "CACHE": 0.6666666666666666,
+          "COMBINED": 0.4722222222222222
+        },
+        "median_L2": 1.2393,
+        "eps_over_std": 1.182
+      }
+    },
+    "pgd": {
+      "0.01": {
+        "accuracy": 0.9667,
+        "evasion_success_rate": 0.0333,
+        "fn_under_attack": 0.0233,
+        "per_class_recall": {
+          "NO_ATTACK": 0.9069767441860465,
+          "SPA": 1.0,
+          "DPA": 1.0,
+          "TIMING": 0.8604651162790697,
+          "EM": 1.0,
+          "FAULT": 1.0,
+          "CACHE": 1.0,
+          "COMBINED": 1.0
+        },
+        "median_L2": 0.0884,
+        "eps_over_std": 0.039
+      },
+      "0.05": {
+        "accuracy": 0.7767,
+        "evasion_success_rate": 0.2233,
+        "fn_under_attack": 0.0584,
+        "per_class_recall": {
+          "NO_ATTACK": 0.023255813953488372,
+          "SPA": 1.0,
+          "DPA": 1.0,
+          "TIMING": 0.6511627906976745,
+          "EM": 1.0,
+          "FAULT": 1.0,
+          "CACHE": 0.8611111111111112,
+          "COMBINED": 0.8611111111111112
+        },
+        "median_L2": 0.2859,
+        "eps_over_std": 0.197
+      },
+      "0.1": {
+        "accuracy": 0.7133,
+        "evasion_success_rate": 0.2867,
+        "fn_under_attack": 0.0584,
+        "per_class_recall": {
+          "NO_ATTACK": 0.023255813953488372,
+          "SPA": 0.9666666666666667,
+          "DPA": 1.0,
+          "TIMING": 0.5116279069767442,
+          "EM": 1.0,
+          "FAULT": 1.0,
+          "CACHE": 0.6666666666666666,
+          "COMBINED": 0.7222222222222222
+        },
+        "median_L2": 0.4507,
+        "eps_over_std": 0.394
+      },
+      "0.2": {
+        "accuracy": 0.5967,
+        "evasion_success_rate": 0.4033,
+        "fn_under_attack": 0.035,
+        "per_class_recall": {
+          "NO_ATTACK": 0.046511627906976744,
+          "SPA": 0.1,
+          "DPA": 0.975609756097561,
+          "TIMING": 0.5813953488372093,
+          "EM": 1.0,
+          "FAULT": 1.0,
+          "CACHE": 0.6666666666666666,
+          "COMBINED": 0.3888888888888889
+        },
+        "median_L2": 0.7778,
+        "eps_over_std": 0.788
+      },
+      "0.3": {
+        "accuracy": 0.44,
+        "evasion_success_rate": 0.56,
+        "fn_under_attack": 0.0545,
+        "per_class_recall": {
+          "NO_ATTACK": 0.0,
+          "SPA": 0.0,
+          "DPA": 0.9024390243902439,
+          "TIMING": 0.2558139534883721,
+          "EM": 0.5588235294117647,
+          "FAULT": 1.0,
+          "CACHE": 0.6666666666666666,
+          "COMBINED": 0.1111111111111111
+        },
+        "median_L2": 1.0642,
+        "eps_over_std": 1.182
+      }
+    }
+  },
+  "targeted_hide_as_no_attack": {
+    "eps": 0.2,
+    "n_true_attacks": 250,
+    "hidden_as_no_attack_rate": 0.104,
+    "still_flagged_as_attack_rate": 0.896
+  },
+  "min_perturbation_radius": {
+    "deepfool": {
+      "n": 60,
+      "evasion_success_rate": 0.9167,
+      "median_L2_radius": 13.8962,
+      "mean_L2_radius": 25.6158
+    },
+    "carlini_l2": {
+      "status": "NOT_CONVERGED",
+      "n": 20,
+      "evasion_success_rate": 0.0,
+      "note": "ART C&W-L2 did not converge on this heterogeneously-scaled 80-dim feature space with per-feature tanh clip-box on CPU. This is a C&W/setup limitation, NOT evidence of robustness: DeepFool (100%) and decision-based HopSkipJump (100%) both confirm easy feature-space evasion. A GPU / longer-budget C&W is a Phase-B refinement."
+    },
+    "interpretation": "Reliable minimum-radius signal is HopSkipJump median L2 (decision-based, L2-minimising, gradient-free). DeepFool's median L2 is INFLATED by its overshoot step and the heterogeneous per-feature scales (a few high-variance DWT/stat dims dominate the norm); treat DeepFool here as success-rate evidence, not a tight radius."
+  },
+  "blackbox_hopskipjump": {
+    "n": 15,
+    "evasion_success_rate": 1.0,
+    "median_L2": 0.8868,
+    "note": "decision-based (no gradients); non-trivial success here rules out gradient masking as the source of any low white-box success"
+  },
+  "calibration_under_attack": {
+    "eps": 0.1,
+    "adv_ece": 0.2073,
+    "adv_mean_confidence": 0.9024,
+    "adv_mean_confidence_on_wrong": 0.861,
+    "adv_reliability_curve": [
+      {
+        "bin": [
+          0.3,
+          0.4
+        ],
+        "n": 1,
+        "avg_conf": 0.3925,
+        "accuracy": 0.0
+      },
+      {
+        "bin": [
+          0.4,
+          0.5
+        ],
+        "n": 2,
+        "avg_conf": 0.4475,
+        "accuracy": 1.0
+      },
+      {
+        "bin": [
+          0.5,
+          0.6
+        ],
+        "n": 13,
+        "avg_conf": 0.5513,
+        "accuracy": 0.6154
+      },
+      {
+        "bin": [
+          0.6,
+          0.7
+        ],
+        "n": 23,
+        "avg_conf": 0.6614,
+        "accuracy": 0.6957
+      },
+      {
+        "bin": [
+          0.7,
+          0.8
+        ],
+        "n": 23,
+        "avg_conf": 0.7414,
+        "accuracy": 0.6087
+      },
+      {
+        "bin": [
+          0.8,
+          0.9
+        ],
+        "n": 25,
+        "avg_conf": 0.8541,
+        "accuracy": 0.24
+      },
+      {
+        "bin": [
+          0.9,
+          1.0
+        ],
+        "n": 213,
+        "avg_conf": 0.9796,
+        "accuracy": 0.7887
+      }
+    ]
+  },
+  "sliding_window_holding": {
+    "attack_class": "DPA",
+    "eps": 0.1,
+    "burst": 30,
+    "window": 10,
+    "threshold": 3,
+    "clean_burst_alerts": 28,
+    "adv_burst_alerts": 28,
+    "campaign_detected_clean": true,
+    "campaign_detected_under_attack": true
+  },
+  "poisoning_note": "Poisoning (backdoor / clean-label) is a TRAINING-time attack; it requires retraining a poisoned model and is therefore deferred to Phase B (evaluate-only Phase A does not retrain). Deferral is explicit, not hidden.",
+  "plots": [
+    "models\\robustness\\reports\\v5i16ep5_evasion_vs_eps.png",
+    "models\\robustness\\reports\\v5i16ep5_reliability.png"
+  ]
+}

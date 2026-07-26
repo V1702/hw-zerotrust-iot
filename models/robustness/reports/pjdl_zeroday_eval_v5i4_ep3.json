@@ -1,0 +1,97 @@
+{
+  "stage1_pjdl_singletrace": {
+    "model": {
+      "tag": "zerotrust_ai_v5.h5",
+      "n": 400,
+      "flagged_as_attack": 0.1225,
+      "called_NO_ATTACK": 0.8775,
+      "dominant_prediction": "NO_ATTACK",
+      "class_breakdown": {
+        "NO_ATTACK": 351,
+        "UNKNOWN": 49
+      },
+      "mean_confidence": 0.6942
+    }
+  },
+  "stage2_sweep": [
+    {
+      "beta": 0.4,
+      "amp": 0.15,
+      "frame_detect_rate": 0.0525,
+      "dominant": "NO_ATTACK",
+      "campaign_detected": false,
+      "window_alerts": 0
+    },
+    {
+      "beta": 0.8,
+      "amp": 0.15,
+      "frame_detect_rate": 0.165,
+      "dominant": "NO_ATTACK",
+      "campaign_detected": true,
+      "window_alerts": 4
+    },
+    {
+      "beta": 1.2,
+      "amp": 0.22,
+      "frame_detect_rate": 0.13,
+      "dominant": "NO_ATTACK",
+      "campaign_detected": true,
+      "window_alerts": 15
+    },
+    {
+      "beta": 1.2,
+      "amp": 0.35,
+      "frame_detect_rate": 0.9675,
+      "dominant": "FAULT",
+      "campaign_detected": true,
+      "window_alerts": 118
+    },
+    {
+      "beta": 2.0,
+      "amp": 0.22,
+      "frame_detect_rate": 0.245,
+      "dominant": "NO_ATTACK",
+      "campaign_detected": true,
+      "window_alerts": 53
+    },
+    {
+      "beta": 2.0,
+      "amp": 0.4,
+      "frame_detect_rate": 0.96,
+      "dominant": "FAULT",
+      "campaign_detected": true,
+      "window_alerts": 118
+    },
+    {
+      "beta": 3.0,
+      "amp": 0.4,
+      "frame_detect_rate": 0.8475,
+      "dominant": "FAULT",
+      "campaign_detected": true,
+      "window_alerts": 117
+    }
+  ],
+  "pjdl_campaign_detection_rate": 0.8571,
+  "stage3_vripple_specificity": {
+    "tag": "zerotrust_ai_v5.h5",
+    "n": 400,
+    "flagged_as_attack": 0.225,
+    "called_NO_ATTACK": 0.775,
+    "dominant_prediction": "NO_ATTACK",
+    "class_breakdown": {
+      "NO_ATTACK": 310,
+      "TIMING": 5,
+      "FAULT": 6,
+      "UNKNOWN": 79
+    },
+    "mean_confidence": 0.6236
+  },
+  "verdict": {
+    "pjdl_singletrace": 0.1225,
+    "pjdl_campaign": 0.8571,
+    "vripple_specificity": 0.775
+  },
+  "model": "models/trained/zerotrust_ai_v5.h5",
+  "feature_version": 2,
+  "honesty": "PJDL and VRIPPLE are EVAL-ONLY, held-out, never trained on and distinct from SSEM-PN and the A.3 zero-days. All traces SIMULATED. Re-materialised from the 2026-07-14 scratchpad harness; per-trace randomness differs from the original run, so v4 reference numbers reproduce approximately, not byte-identically."
+}

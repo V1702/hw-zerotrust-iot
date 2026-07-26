@@ -1,0 +1,166 @@
+{
+  "severity_sweep": [
+    {
+      "severity": 0.0,
+      "candidate": {
+        "tag": "zerotrust_ai_v5.h5",
+        "n": 400,
+        "fp": 0.0075,
+        "dominant": "NO_ATTACK",
+        "class_breakdown": {
+          "NO_ATTACK": 397,
+          "TIMING": 1,
+          "UNKNOWN": 2
+        },
+        "mean_confidence": 0.7797
+      }
+    },
+    {
+      "severity": 0.1,
+      "candidate": {
+        "tag": "zerotrust_ai_v5.h5",
+        "n": 400,
+        "fp": 0.015,
+        "dominant": "NO_ATTACK",
+        "class_breakdown": {
+          "NO_ATTACK": 394,
+          "UNKNOWN": 6
+        },
+        "mean_confidence": 0.7732
+      }
+    },
+    {
+      "severity": 0.25,
+      "candidate": {
+        "tag": "zerotrust_ai_v5.h5",
+        "n": 400,
+        "fp": 0.075,
+        "dominant": "NO_ATTACK",
+        "class_breakdown": {
+          "NO_ATTACK": 370,
+          "UNKNOWN": 30
+        },
+        "mean_confidence": 0.7543
+      }
+    },
+    {
+      "severity": 0.5,
+      "candidate": {
+        "tag": "zerotrust_ai_v5.h5",
+        "n": 400,
+        "fp": 0.4625,
+        "dominant": "NO_ATTACK",
+        "class_breakdown": {
+          "NO_ATTACK": 215,
+          "UNKNOWN": 185
+        },
+        "mean_confidence": 0.72
+      }
+    },
+    {
+      "severity": 0.75,
+      "candidate": {
+        "tag": "zerotrust_ai_v5.h5",
+        "n": 400,
+        "fp": 0.8525,
+        "dominant": "UNKNOWN",
+        "class_breakdown": {
+          "NO_ATTACK": 59,
+          "FAULT": 2,
+          "UNKNOWN": 339
+        },
+        "mean_confidence": 0.8014
+      }
+    },
+    {
+      "severity": 1.0,
+      "candidate": {
+        "tag": "zerotrust_ai_v5.h5",
+        "n": 400,
+        "fp": 0.9675,
+        "dominant": "UNKNOWN",
+        "class_breakdown": {
+          "NO_ATTACK": 13,
+          "FAULT": 9,
+          "UNKNOWN": 378
+        },
+        "mean_confidence": 0.9146
+      }
+    }
+  ],
+  "component_isolation": [
+    {
+      "component": "ripple",
+      "fp": 0.325,
+      "dominant": "NO_ATTACK",
+      "class_breakdown": {
+        "NO_ATTACK": 270,
+        "UNKNOWN": 130
+      }
+    },
+    {
+      "component": "load",
+      "fp": 0.3825,
+      "dominant": "NO_ATTACK",
+      "class_breakdown": {
+        "NO_ATTACK": 247,
+        "FAULT": 22,
+        "UNKNOWN": 131
+      }
+    },
+    {
+      "component": "drift",
+      "fp": 0.125,
+      "dominant": "NO_ATTACK",
+      "class_breakdown": {
+        "NO_ATTACK": 350,
+        "UNKNOWN": 50
+      }
+    },
+    {
+      "component": "noise",
+      "fp": 0.705,
+      "dominant": "UNKNOWN",
+      "class_breakdown": {
+        "NO_ATTACK": 118,
+        "UNKNOWN": 282
+      }
+    }
+  ],
+  "benign_burst_campaign_fp": [
+    {
+      "severity": 0.5,
+      "burst": 120,
+      "window": 10,
+      "threshold": 3,
+      "attack_frames": 39,
+      "window_alerts": 85,
+      "campaign_detected": true
+    },
+    {
+      "severity": 1.0,
+      "burst": 120,
+      "window": 10,
+      "threshold": 3,
+      "attack_frames": 113,
+      "window_alerts": 118,
+      "campaign_detected": true
+    }
+  ],
+  "sanity_pure_benign_fp": 0.0275,
+  "sanity_pure_benign": {
+    "tag": "pure_benign",
+    "n": 400,
+    "fp": 0.0275,
+    "dominant": "NO_ATTACK",
+    "class_breakdown": {
+      "NO_ATTACK": 389,
+      "TIMING": 7,
+      "UNKNOWN": 4
+    },
+    "mean_confidence": 0.7694
+  },
+  "model": "models/trained/zerotrust_ai_v5.h5",
+  "feature_version": 2,
+  "honesty": "gen_vripple is EVAL-ONLY (held-out parameterisation, seed 20260714, never trained on). The training family data.ben_supply uses ranges DISJOINT on every axis (V5_SPECIFICITY_PLAN.md \u00a73.2) and no global severity scalar \u2014 a pass measures generalisation to a held-out benign supply-noise parameterisation, not memorisation. All traces SIMULATED. Re-materialised from the 2026-07-14 scratchpad harness; per-trace randomness differs from the original run, so v4 reference numbers reproduce approximately, not byte-identically."
+}

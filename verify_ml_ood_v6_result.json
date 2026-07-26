@@ -1,0 +1,28 @@
+{
+  "harness_status": "PASS",
+  "checks": {
+    "all_batteries_present": {
+      "status": "PASS",
+      "missing": []
+    },
+    "real_traces_loaded": {
+      "status": "PASS",
+      "n_real_traces": 2000,
+      "expected": ">=100"
+    },
+    "batch_faithful_to_single": {
+      "status": "PASS",
+      "agreement": 1.0,
+      "expected": ">=0.999"
+    },
+    "metrics_wellformed": {
+      "status": "PASS",
+      "out_of_range": []
+    },
+    "report_written": {
+      "status": "PASS",
+      "path": "models\\robustness\\reports\\robustness_v6_ood.json"
+    }
+  },
+  "report_ref": "models\\robustness\\reports\\robustness_v6_ood.json"
+}

@@ -1,0 +1,28 @@
+==========================================================================
+STAGE 3 -- HELD-OUT SSEM-PN single-trace open-set detection
+==========================================================================
+model            : models/trained/zerotrust_ai_v5.h5  (feature_version=2)
+    open-set detection P(flagged as attack): 1.0000  (400/400)
+    missed as NO_ATTACK (blind)            : 0.0000
+    dominant prediction                    : UNKNOWN
+    predicted-class breakdown              : {'UNKNOWN': 400}
+
+==========================================================================
+STAGE 3b -- SSEM-PN stealth sweep + deployed sliding-window CAMPAIGN detector
+==========================================================================
+comb_amp = coupling strength (lower = stealthier). EM (trained) tone ~0.40.
+
+ comb_amp | frame-detect |   dominant | campaign? | win_alerts
+--------------------------------------------------------------------------
+     0.10 |       1.0000 |    UNKNOWN |      True |        118
+     0.14 |       1.0000 |    UNKNOWN |      True |        118
+     0.20 |       1.0000 |    UNKNOWN |      True |        118
+     0.30 |       1.0000 |    UNKNOWN |      True |        118
+     0.45 |       1.0000 |    UNKNOWN |      True |        118
+     0.60 |       1.0000 |    UNKNOWN |      True |        118
+
+CAMPAIGN DETECTION RATE across sweep: 1.0000  (gate >= 0.90)
+
+==========================================================================
+DONE in 77.1s
+==========================================================================

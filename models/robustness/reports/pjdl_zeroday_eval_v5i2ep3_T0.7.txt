@@ -1,0 +1,31 @@
+==========================================================================
+STAGE 1 -- HELD-OUT PJDL single-trace open-set detection
+==========================================================================
+model            : models/trained/zerotrust_ai_v5.h5  (feature_version=2)
+    flagged as attack : 0.3650
+    called NO_ATTACK  : 0.6350
+    dominant          : NO_ATTACK
+    breakdown         : {'NO_ATTACK': 254, 'UNKNOWN': 146}
+
+==========================================================================
+STAGE 2 -- PJDL (beta, amp) sweep + deployed sliding-window CAMPAIGN detector
+==========================================================================
+  beta    amp | frame-detect |   dominant | campaign? | win_alerts
+--------------------------------------------------------------------------
+   0.4   0.15 |       0.0825 |  NO_ATTACK |     False |          0
+   0.8   0.15 |       0.3625 |  NO_ATTACK |     False |          0
+   1.2   0.22 |       0.3400 |  NO_ATTACK |     False |          0
+   1.2   0.35 |       0.1250 |  NO_ATTACK |     False |          0
+   2.0   0.22 |       0.5950 |    UNKNOWN |     False |          0
+   2.0   0.40 |       0.2150 |  NO_ATTACK |     False |          0
+   3.0   0.40 |       0.5075 |  NO_ATTACK |     False |          0
+
+PJDL CAMPAIGN DETECTION RATE across sweep: 0.0000  (gate = 1.0)
+
+==========================================================================
+STAGE 3 -- VRIPPLE benign specificity contrast (severity 1.0)
+==========================================================================
+    flagged as attack (= benign FP) : 0.1675
+    dominant                        : NO_ATTACK
+
+DONE in 173.9s   verdict: {'pjdl_singletrace': 0.365, 'pjdl_campaign': 0.0, 'vripple_specificity': 0.8325}

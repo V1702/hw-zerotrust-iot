@@ -1,0 +1,69 @@
+{
+  "stage3_singletrace": {
+    "model": {
+      "tag": "zerotrust_ai_v5.h5",
+      "n": 400,
+      "open_set_recall": 1.0,
+      "missed_as_NO_ATTACK": 0.0,
+      "dominant_prediction": "UNKNOWN",
+      "collapse_counts": {
+        "UNKNOWN": 400
+      },
+      "mean_confidence": 0.9612
+    }
+  },
+  "stage3b_sweep": [
+    {
+      "comb_amp": 0.1,
+      "frame_detect_rate": 1.0,
+      "dominant": "UNKNOWN",
+      "campaign_detected": true,
+      "window_alerts": 118,
+      "attack_frames": 120
+    },
+    {
+      "comb_amp": 0.14,
+      "frame_detect_rate": 1.0,
+      "dominant": "UNKNOWN",
+      "campaign_detected": true,
+      "window_alerts": 118,
+      "attack_frames": 120
+    },
+    {
+      "comb_amp": 0.2,
+      "frame_detect_rate": 1.0,
+      "dominant": "UNKNOWN",
+      "campaign_detected": true,
+      "window_alerts": 118,
+      "attack_frames": 120
+    },
+    {
+      "comb_amp": 0.3,
+      "frame_detect_rate": 1.0,
+      "dominant": "UNKNOWN",
+      "campaign_detected": true,
+      "window_alerts": 118,
+      "attack_frames": 120
+    },
+    {
+      "comb_amp": 0.45,
+      "frame_detect_rate": 1.0,
+      "dominant": "UNKNOWN",
+      "campaign_detected": true,
+      "window_alerts": 118,
+      "attack_frames": 120
+    },
+    {
+      "comb_amp": 0.6,
+      "frame_detect_rate": 1.0,
+      "dominant": "UNKNOWN",
+      "campaign_detected": true,
+      "window_alerts": 118,
+      "attack_frames": 119
+    }
+  ],
+  "campaign_detection_rate": 1.0,
+  "model": "models/trained/zerotrust_ai_v5.h5",
+  "feature_version": 2,
+  "honesty": "gen_ssem_pn is EVAL-ONLY (held-out params, never trained on); the training family data.fam_spread_spectrum uses different ranges. A pass measures generalisation to a held-out spread-spectrum parameterisation."
+}

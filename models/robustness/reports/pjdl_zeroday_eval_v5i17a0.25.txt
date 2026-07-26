@@ -1,0 +1,31 @@
+==========================================================================
+STAGE 1 -- HELD-OUT PJDL single-trace open-set detection
+==========================================================================
+model            : models/trained/_v5i17_interp_a0.25.keras  (feature_version=2)
+    flagged as attack : 0.6725
+    called NO_ATTACK  : 0.3275
+    dominant          : UNKNOWN
+    breakdown         : {'NO_ATTACK': 131, 'TIMING': 14, 'UNKNOWN': 255}
+
+==========================================================================
+STAGE 2 -- PJDL (beta, amp) sweep + deployed sliding-window CAMPAIGN detector
+==========================================================================
+  beta    amp | frame-detect |   dominant | campaign? | win_alerts
+--------------------------------------------------------------------------
+   0.4   0.15 |       0.0200 |  NO_ATTACK |     False |          0
+   0.8   0.15 |       0.2525 |  NO_ATTACK |     False |          0
+   1.2   0.22 |       0.6250 |    UNKNOWN |     False |          0
+   1.2   0.35 |       0.6175 |        SPA |     False |          0
+   2.0   0.22 |       0.7875 |    UNKNOWN |     False |          0
+   2.0   0.40 |       0.9950 |        SPA |     False |          0
+   3.0   0.40 |       0.9950 |        SPA |     False |          0
+
+PJDL CAMPAIGN DETECTION RATE across sweep: 0.0000  (gate = 1.0)
+
+==========================================================================
+STAGE 3 -- VRIPPLE benign specificity contrast (severity 1.0)
+==========================================================================
+    flagged as attack (= benign FP) : 0.0525
+    dominant                        : NO_ATTACK
+
+DONE in 81.4s   verdict: {'pjdl_singletrace': 0.6725, 'pjdl_campaign': 0.0, 'vripple_specificity': 0.9475}

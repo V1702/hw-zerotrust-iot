@@ -1,0 +1,89 @@
+{
+  "benign_top8": {
+    "23": 1.8785,
+    "58": 1.4268,
+    "384": 1.3764,
+    "94": 1.3514,
+    "84": 1.312,
+    "214": 1.2784,
+    "377": 1.2013,
+    "399": 1.161
+  },
+  "by_tau_q": {
+    "0.980": {
+      "tau": 1.7552,
+      "model": "models/trained/_v6_auxgate_raw88_sg.h5",
+      "hard_fire_idx": [
+        23
+      ],
+      "grafted_unknown_idx": [
+        23
+      ],
+      "unknown_detail": [
+        {
+          "idx": 23,
+          "aux_logit": 1.8785,
+          "margin_vs_tau": 0.1234,
+          "p_unknown": 0.9979,
+          "p_no_attack": 0.0021
+        }
+      ]
+    },
+    "0.985": {
+      "tau": 1.9489,
+      "model": "models/trained/_v6_tau0.985.h5",
+      "hard_fire_idx": [],
+      "grafted_unknown_idx": [],
+      "unknown_detail": []
+    },
+    "0.990": {
+      "tau": 2.3328,
+      "model": "models/trained/_v6_tau0.990.h5",
+      "hard_fire_idx": [],
+      "grafted_unknown_idx": [],
+      "unknown_detail": []
+    },
+    "0.995": {
+      "tau": 2.9223,
+      "model": "models/trained/_v6_tau0.995.h5",
+      "hard_fire_idx": [],
+      "grafted_unknown_idx": [],
+      "unknown_detail": []
+    }
+  },
+  "required_logit_reduction_at_0.980": [
+    0.1234
+  ],
+  "routed_descriptors": {
+    "std": [
+      0.1756
+    ],
+    "ptp": [
+      1.3942
+    ],
+    "spec_peak_ratio": [
+      5.2064
+    ],
+    "peak_bin": [
+      31.0
+    ]
+  },
+  "pop_descriptors": {
+    "std": {
+      "mean": 0.1765,
+      "p99": 0.1835
+    },
+    "ptp": {
+      "mean": 1.2086,
+      "p99": 1.3946
+    },
+    "spec_peak_ratio": {
+      "mean": 3.8751,
+      "p99": 5.5713
+    },
+    "peak_bin": {
+      "mean": 114.8725,
+      "p99": 944.25
+    }
+  }
+}

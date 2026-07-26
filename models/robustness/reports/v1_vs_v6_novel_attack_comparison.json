@@ -1,0 +1,202 @@
+{
+  "v1_mean_open_set_recall": 0.8675,
+  "v6_mean_open_set_recall": 0.9894,
+  "v6_mean_unknown_head_rate": 0.0778,
+  "v1_blindspots": [
+    [
+      "thermal_trojan_ramp",
+      0.4733
+    ],
+    [
+      "voltage_glitch_novel",
+      0.0567
+    ]
+  ],
+  "v6_blindspots": [],
+  "rows": [
+    {
+      "attack": "clock_freqscaling",
+      "v1_open_set_recall": 1.0,
+      "v6_open_set_recall": 1.0,
+      "v6_unknown_head_rate": 0.0,
+      "v1_missed_rate": 0.0,
+      "v6_missed_rate": 0.0,
+      "v1_dominant_pred": "EM",
+      "v6_dominant_pred": "EM",
+      "v1_confidently_blind": 0.0,
+      "v6_confidently_blind": 0.0,
+      "v1_collapse_counts": {
+        "NO_ATTACK": 0,
+        "SPA": 0,
+        "DPA": 0,
+        "TIMING": 0,
+        "EM": 300,
+        "FAULT": 0,
+        "CACHE": 0,
+        "COMBINED": 0,
+        "UNKNOWN": 0
+      },
+      "v6_collapse_counts": {
+        "NO_ATTACK": 0,
+        "SPA": 0,
+        "DPA": 0,
+        "TIMING": 0,
+        "EM": 300,
+        "FAULT": 0,
+        "CACHE": 0,
+        "COMBINED": 0,
+        "UNKNOWN": 0
+      }
+    },
+    {
+      "attack": "thermal_trojan_ramp",
+      "v1_open_set_recall": 0.5267,
+      "v6_open_set_recall": 0.95,
+      "v6_unknown_head_rate": 0.0,
+      "v1_missed_rate": 0.4733,
+      "v6_missed_rate": 0.05,
+      "v1_dominant_pred": "FAULT",
+      "v6_dominant_pred": "FAULT",
+      "v1_confidently_blind": 0.3833,
+      "v6_confidently_blind": 0.01,
+      "v1_collapse_counts": {
+        "NO_ATTACK": 142,
+        "SPA": 0,
+        "DPA": 0,
+        "TIMING": 0,
+        "EM": 0,
+        "FAULT": 158,
+        "CACHE": 0,
+        "COMBINED": 0,
+        "UNKNOWN": 0
+      },
+      "v6_collapse_counts": {
+        "NO_ATTACK": 15,
+        "SPA": 2,
+        "DPA": 0,
+        "TIMING": 3,
+        "EM": 0,
+        "FAULT": 280,
+        "CACHE": 0,
+        "COMBINED": 0,
+        "UNKNOWN": 0
+      }
+    },
+    {
+      "attack": "template_repetition",
+      "v1_open_set_recall": 1.0,
+      "v6_open_set_recall": 1.0,
+      "v6_unknown_head_rate": 0.0,
+      "v1_missed_rate": 0.0,
+      "v6_missed_rate": 0.0,
+      "v1_dominant_pred": "DPA",
+      "v6_dominant_pred": "DPA",
+      "v1_confidently_blind": 0.0,
+      "v6_confidently_blind": 0.0,
+      "v1_collapse_counts": {
+        "NO_ATTACK": 0,
+        "SPA": 0,
+        "DPA": 300,
+        "TIMING": 0,
+        "EM": 0,
+        "FAULT": 0,
+        "CACHE": 0,
+        "COMBINED": 0,
+        "UNKNOWN": 0
+      },
+      "v6_collapse_counts": {
+        "NO_ATTACK": 0,
+        "SPA": 0,
+        "DPA": 300,
+        "TIMING": 0,
+        "EM": 0,
+        "FAULT": 0,
+        "CACHE": 0,
+        "COMBINED": 0,
+        "UNKNOWN": 0
+      }
+    },
+    {
+      "attack": "voltage_glitch_novel",
+      "v1_open_set_recall": 0.9433,
+      "v6_open_set_recall": 0.9933,
+      "v6_unknown_head_rate": 0.4667,
+      "v1_missed_rate": 0.0567,
+      "v6_missed_rate": 0.0067,
+      "v1_dominant_pred": "FAULT",
+      "v6_dominant_pred": "FAULT",
+      "v1_confidently_blind": 0.0233,
+      "v6_confidently_blind": 0.0033,
+      "v1_collapse_counts": {
+        "NO_ATTACK": 17,
+        "SPA": 0,
+        "DPA": 0,
+        "TIMING": 12,
+        "EM": 0,
+        "FAULT": 264,
+        "CACHE": 0,
+        "COMBINED": 0,
+        "UNKNOWN": 7
+      },
+      "v6_collapse_counts": {
+        "NO_ATTACK": 2,
+        "SPA": 0,
+        "DPA": 0,
+        "TIMING": 8,
+        "EM": 0,
+        "FAULT": 150,
+        "CACHE": 0,
+        "COMBINED": 0,
+        "UNKNOWN": 140
+      }
+    },
+    {
+      "attack": "phase_modulated_chirp",
+      "v1_open_set_recall": null,
+      "v6_open_set_recall": 1.0,
+      "v6_unknown_head_rate": 0.0,
+      "v1_missed_rate": null,
+      "v6_missed_rate": 0.0,
+      "v1_dominant_pred": "N/A",
+      "v6_dominant_pred": "EM",
+      "v1_confidently_blind": null,
+      "v6_confidently_blind": 0.0,
+      "v1_collapse_counts": {},
+      "v6_collapse_counts": {
+        "NO_ATTACK": 0,
+        "SPA": 0,
+        "DPA": 0,
+        "TIMING": 0,
+        "EM": 300,
+        "FAULT": 0,
+        "CACHE": 0,
+        "COMBINED": 0,
+        "UNKNOWN": 0
+      }
+    },
+    {
+      "attack": "amplitude_modulated_glitch",
+      "v1_open_set_recall": null,
+      "v6_open_set_recall": 0.9933,
+      "v6_unknown_head_rate": 0.0,
+      "v1_missed_rate": null,
+      "v6_missed_rate": 0.0067,
+      "v1_dominant_pred": "N/A",
+      "v6_dominant_pred": "FAULT",
+      "v1_confidently_blind": null,
+      "v6_confidently_blind": 0.0033,
+      "v1_collapse_counts": {},
+      "v6_collapse_counts": {
+        "NO_ATTACK": 2,
+        "SPA": 0,
+        "DPA": 7,
+        "TIMING": 5,
+        "EM": 0,
+        "FAULT": 286,
+        "CACHE": 0,
+        "COMBINED": 0,
+        "UNKNOWN": 0
+      }
+    }
+  ]
+}
