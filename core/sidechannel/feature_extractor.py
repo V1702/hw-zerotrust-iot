@@ -3,13 +3,33 @@
 Converts raw power / timing / EM traces into fixed-length feature vectors:
 
   * power  : 64 FFT bins + 8 DWT (db4) features + 8 statistical moments = 80
+             (+ 8 energy/colour-preserving spectral descriptors        = 88
+              when ``feature_version >= 2``)
   * timing : 12 statistical features + 8 histogram bins                = 20
   * em     : 64 FFT bins + 8 spectral descriptors                      = 72
 
 This module feeds directly into the CNN/LSTM classifier, so every feature is
 guaranteed finite (NaN/Inf are scrubbed) and reproducible.
+
+FEATURE VERSIONS (Workstream B2)
+--------------------------------
+``feature_version=1`` (80-dim) is the v1/v2/v3 contract and stays the DEFAULT.
+``feature_version=2`` (88-dim) is the v4/v5/v6 contract: it appends the eight
+energy/colour-preserving spectral descriptors that the peak-normalised 64-bin
+FFT throws away. Those descriptors are what make a spread-spectrum comb under
+1/f camouflage separable (V4 hardening RC-A/RC-B), and v6's raw88 aux gate reads
+them directly, so a v6 cutover is impossible without them.
+
+The offline training/eval stack is the SOURCE OF TRUTH for this contract:
+``models/training_data/generate_dataset.py::_spectral_extra_features``. The
+implementation below is an exact clone (batch form, called with a single row)
+rather than an import, so the runtime keeps no dependency on the training stack.
+``tests/unit/test_feature_extractor_v2.py`` asserts byte-equality against
+``batch_power_features(feature_version=2)`` and fails if the two ever drift.
 """
 from __future__ import annotations
+
+import os
 
 import numpy as np
 import pywt
@@ -19,24 +39,108 @@ from sklearn.preprocessing import StandardScaler
 _EPS = 1e-12
 
 POWER_DIM = 80
+POWER_DIM_V2 = 88
 TIMING_DIM = 20
 EM_DIM = 72
 
+#: Process-wide default feature version. ``1`` (80-dim) unless ``ZT_FEATURE_VERSION``
+#: says otherwise — the reversible env flag B3 flips to serve v6. Reading it at
+#: import time keeps a single switch point; per-instance override still wins.
+DEFAULT_FEATURE_VERSION = int(os.environ.get("ZT_FEATURE_VERSION", "1"))
+
+POWER_DIM_BY_VERSION = {1: POWER_DIM, 2: POWER_DIM_V2}
+
+
+def _spectral_extra_features(mag: np.ndarray) -> np.ndarray:
+    """8 energy/colour-preserving descriptors from the rfft magnitude (B, F).
+
+    EXACT CLONE of ``models/training_data/generate_dataset.py::_spectral_extra_features``
+    (the training-side source of truth). Keep the two byte-identical — the parity
+    test in ``tests/unit/test_feature_extractor_v2.py`` enforces it.
+
+    All are scale-robust EXCEPT total_log_energy, which is intentionally the one
+    absolute-energy channel (the LayerNorm input normaliser is per-step, so
+    relative differences within a trace survive).
+    """
+    B, F = mag.shape
+    psd = mag ** 2
+    total_energy = psd.sum(axis=1)                       # Σ|FFT|²
+    total_log_energy = np.log1p(total_energy)
+    psd_n = psd / (total_energy[:, None] + _EPS)         # normalised PSD (sums 1)
+
+    # spectral flatness: geo-mean / arith-mean of PSD (white≈1, tonal/comb≪1)
+    log_psd = np.log(psd + _EPS)
+    geo = np.exp(log_psd.mean(axis=1))
+    arith = psd.mean(axis=1) + _EPS
+    flatness = geo / arith
+
+    # spectral slope: log-log PSD regression slope (1/f pink < 0, white ≈ 0)
+    k = np.arange(1, F + 1, dtype=np.float64)
+    lx = np.log(k)
+    ly = np.log(psd + _EPS)
+    lx_c = lx - lx.mean()
+    ly_c = ly - ly.mean(axis=1, keepdims=True)
+    slope = (ly_c * lx_c[None, :]).sum(axis=1) / ((lx_c ** 2).sum() + _EPS)
+
+    # spectral centroid + spread (normalised bin index 0..1)
+    idx = np.linspace(0.0, 1.0, F)
+    centroid = (psd_n * idx[None, :]).sum(axis=1)
+    spread = np.sqrt((psd_n * (idx[None, :] - centroid[:, None]) ** 2).sum(axis=1))
+
+    # low/mid/high band-energy ratios (2 independent dims: low, high)
+    e3 = edges3 = np.linspace(0, F, 4).astype(int)
+    low = psd_n[:, e3[0]:max(e3[0] + 1, e3[1])].sum(axis=1)
+    high = psd_n[:, e3[2]:max(e3[2] + 1, e3[3])].sum(axis=1)
+
+    # spectral comb score: peak of PSD autocorrelation at nonzero lag — an
+    # evenly-spaced comb makes the PSD self-similar under a lag shift
+    pc = psd_n - psd_n.mean(axis=1, keepdims=True)
+    ac = np.empty(B, dtype=np.float64)
+    denom = (pc ** 2).sum(axis=1) + _EPS
+    lags = np.arange(2, min(F, 40))
+    best = np.zeros(B)
+    for L in lags:
+        c = (pc[:, :-L] * pc[:, L:]).sum(axis=1) / denom
+        best = np.maximum(best, c)
+    ac = best
+
+    return np.stack([total_log_energy, flatness, slope, centroid, spread,
+                     low, high, ac], axis=1)
+
 
 class FeatureExtractor:
-    def __init__(self, sampling_rate: int = 1_000_000):
+    def __init__(self, sampling_rate: int = 1_000_000,
+                 feature_version: int | None = None):
         self.sampling_rate = sampling_rate
+        fv = DEFAULT_FEATURE_VERSION if feature_version is None else int(feature_version)
+        if fv not in POWER_DIM_BY_VERSION:
+            raise ValueError(f"unsupported feature_version: {fv!r} "
+                             f"(supported: {sorted(POWER_DIM_BY_VERSION)})")
+        self.feature_version = fv
+
+    @property
+    def power_dim(self) -> int:
+        """Width of the power feature vector this extractor emits (80 or 88)."""
+        return POWER_DIM_BY_VERSION[self.feature_version]
 
     # ------------------------------ public --------------------------------- #
     def extract(self, trace, trace_type: str = "power") -> np.ndarray:
         """Extract a fixed-length feature vector from a trace object/array."""
         signal = self._as_signal(trace)
         if trace_type == "power":
-            feats = np.concatenate([
-                self._fft_features(signal, 64),
+            # rfft magnitude is shared by the 64 FFT bins and (v2) the 8 spectral
+            # extras — computed once, exactly as the offline batch path does.
+            mag = np.abs(np.fft.rfft(signal))
+            blocks = [
+                self._fft_features(signal, 64, mag=mag),
                 self._dwt_features(signal),
                 self._statistical_features(signal)[:8],
-            ])
+            ]
+            if self.feature_version >= 2:
+                # keep float64 into the concat; the single cast below mirrors
+                # batch_power_features, which casts once at the end
+                blocks.append(_spectral_extra_features(mag[None, :])[0])
+            feats = np.concatenate(blocks)
         elif trace_type == "timing":
             feats = np.concatenate([
                 self._statistical_features(signal),       # 12
@@ -53,9 +157,15 @@ class FeatureExtractor:
         return feats.astype(np.float32)
 
     # --------------------------- feature blocks ---------------------------- #
-    def _fft_features(self, signal: np.ndarray, n_bins: int = 64) -> np.ndarray:
-        """Magnitude spectrum binned into ``n_bins`` (normalised)."""
-        mag = np.abs(np.fft.rfft(signal))
+    def _fft_features(self, signal: np.ndarray, n_bins: int = 64,
+                      mag: np.ndarray | None = None) -> np.ndarray:
+        """Magnitude spectrum binned into ``n_bins`` (normalised).
+
+        ``mag`` may be supplied by the caller to avoid recomputing the rfft when
+        another feature block needs the same spectrum (power/v2).
+        """
+        if mag is None:
+            mag = np.abs(np.fft.rfft(signal))
         if len(mag) == 0:
             return np.zeros(n_bins, dtype=np.float32)
         # aggregate the spectrum into n_bins equal bands (mean per band)
