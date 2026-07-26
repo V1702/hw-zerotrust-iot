@@ -1,9 +1,12 @@
 # Workstream B handoff — wire v6 into the live runtime
 
-> # ✅ COMPLETE — 2026-07-26. AWAITING USER SIGN-OFF BEFORE v6 SERVES TRAFFIC.
-> B0–B6 executed as written plus B7 (readiness observability). **Nothing is promoted:** defaults
-> remain v1 / 80-dim / front-end off. See [§5 Closure](#5-closure--what-was-actually-delivered) for
-> the evidence package. The checklist below is preserved verbatim as the historical record.
+> # ✅ COMPLETE — 2026-07-26. SIGNED OFF BY THE USER; **v6 IS LIVE.**
+> B0–B6 executed as written plus B7 (readiness observability). The user signed off on 2026-07-26 and
+> the cutover was applied: `ZT_MODEL_VERSION=v6` is set persistently at Windows **user scope**
+> (`setx`), so the live stack resolves to v6 / 88-dim / open-set / tflite.
+> **Rollback stays one line: `setx ZT_MODEL_VERSION v1` (or unset — the code default is v1).**
+> `ZT_RAW_FRONTEND` is deliberately **left OFF** here; see §5 Closure. The checklist below is
+> preserved verbatim as the historical record.
 
 > **Greenlit by the user 2026-07-23.** Bounded **integration**, NOT research. Source of truth for
 > the checklist: `V6_ACCURACY_PARITY_PLAN.md` §"WORKSTREAM B" (lines 202–237) + its COMMON FIXES
@@ -194,8 +197,29 @@ v6 .h5      9379447D2F3AAD9D366F64DB994389DF
 v6 .tflite  764BEE4E271D76384965DF242C65B5B2   (new, B1)
 ```
 
-### Stop condition — HONOURED
+### Stop condition — HONOURED, then released by the user
 
-Nothing was self-promoted. `describe()` with no env set returns `model_version: v1`,
-`feature_dim: 80`, `open_set: false`, `raw_frontend_active: false`. **v6 serves traffic only when
-the user explicitly sets `ZT_MODEL_VERSION=v6`.**
+Nothing was self-promoted. The work stopped with `describe()` returning `model_version: v1`, and the
+user signed off on 2026-07-26 with "set it".
+
+### Cutover as applied (2026-07-26)
+
+`setx ZT_MODEL_VERSION v6` — persistent at Windows **user scope**, not machine scope and not `.env`.
+**`.env` would not have worked:** nothing in the Python path calls `load_dotenv`; `.env` is consumed
+by `docker-compose` only, so a `ZT_MODEL_VERSION` line there would be silently inert.
+
+Verified on the AMBIENT setting (no explicit override in the shell):
+
+```
+model_version v6 · model_path models/trained/zerotrust_ai_v6.tflite · backend tflite
+feature_version 2 · feature_dim 88 · n_classes 9 · open_set true · readiness ok
+320 tests passed · verify_phase12_FINAL 11/11 · all 12 phases PASS
+```
+
+**`ZT_RAW_FRONTEND` intentionally left OFF.** Its constants are calibrated to the Nexys A7-50T RO
+sensor (`mu_dev` ≈ 2860 LSB); applying them to this box's synthetic traces would distort inputs the
+model handles correctly as-is. It must be switched on **only** on the real-silicon deployment, where
+OFF is the measured FP-1.0 regime. Both states are now visible in `/ready`.
+
+**Rollback (one line, unchanged):** `setx ZT_MODEL_VERSION v1`, then open a new shell — or clear the
+variable entirely, since the code default is v1. `models/trained/zerotrust_ai_v1.*` remain in place.
