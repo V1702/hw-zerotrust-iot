@@ -1,7 +1,7 @@
 {
   "phase": "A.2/A.3 \u2014 V6 HARDENED EVAL",
   "phase_name": "Real-trace OOD + unseen-attack evaluation of zerotrust_ai_v6",
-  "timestamp": "2026-07-25T13:56:30.207813+00:00",
+  "timestamp": "2026-07-26T08:39:06.014625+00:00",
   "goal": "MEASURE open-set recall, UNKNOWN head routing, and blindspots of v6 on untrained attacks.",
   "honesty": [
     "Novel attacks evaluated are STRICTLY EVAL-ONLY and were never included in v6 training.",
@@ -566,7 +566,7 @@
     "mean_unknown_head_rate": 0.0778,
     "worst_attack_open_set": "thermal_trojan_ramp"
   },
-  "elapsed_s": 103.2,
+  "elapsed_s": 112.2,
   "plots": [
     "models\\robustness\\reports\\v6_ood_pred_distributions.png",
     "models\\robustness\\reports\\v6_unseen_open_set_recall.png"
