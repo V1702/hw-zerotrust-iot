@@ -14,7 +14,13 @@ from enum import Enum
 import numpy as np
 from loguru import logger
 
-DEFAULT_MODEL = "models/trained/zerotrust_ai_v1.h5"
+from core import model_registry as _model_registry
+
+#: Resolved from the single ZT_MODEL_VERSION switch (core/model_registry.py);
+#: v1 when unset, so the default is unchanged from before Workstream B3.
+#: ``AttackClassifier(model_path=None)`` re-resolves at construction time, which
+#: is what lets a test or an operator flip the model without an import reload.
+DEFAULT_MODEL = _model_registry.active_model_path()
 
 
 class AttackType(Enum):
@@ -108,13 +114,15 @@ class AttackEvent:
 
 
 class AttackClassifier:
-    def __init__(self, model_path: str = DEFAULT_MODEL,
+    def __init__(self, model_path: str | None = None,
                  inference_engine=None, confidence_threshold: float = 0.5,
-                 version: str = "v1"):
-        self._model_path = model_path
+                 version: str | None = None):
+        # None -> re-resolve the ZT_MODEL_VERSION switch now, so flipping the env
+        # does not require reimporting this module.
+        self._model_path = model_path or _model_registry.active_model_path()
         self._engine = inference_engine
         self._threshold = confidence_threshold
-        self._version = version
+        self._version = version or _model_registry.active_version()
 
     # --------------------------- engine plumbing --------------------------- #
     def _ensure_engine(self):

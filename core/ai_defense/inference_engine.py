@@ -61,8 +61,13 @@ class InferenceEngine:
     LATENCY_TARGET_MS = 10.0
     MAX_STAT_SAMPLES = 10_000
 
-    def __init__(self, model_path: str = "models/trained/zerotrust_ai_v1.tflite",
+    def __init__(self, model_path: str | None = None,
                  use_tflite: bool = True, confidence_threshold: float = 0.5):
+        # None -> the single ZT_MODEL_VERSION switch (core/model_registry.py),
+        # which resolves to v1's tflite when unset: unchanged pre-B3 default.
+        if model_path is None:
+            from core.model_registry import active_model_path
+            model_path = active_model_path(prefer_tflite=use_tflite)
         self.model_path = Path(model_path)
         self.use_tflite = use_tflite
         self.confidence_threshold = confidence_threshold

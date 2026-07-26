@@ -13,7 +13,9 @@ guaranteed finite (NaN/Inf are scrubbed) and reproducible.
 
 FEATURE VERSIONS (Workstream B2)
 --------------------------------
-``feature_version=1`` (80-dim) is the v1/v2/v3 contract and stays the DEFAULT.
+``feature_version=1`` (80-dim) is the v1/v2/v3 contract and is the default
+whenever the live stack is configured for a v1-era model (see
+``core/model_registry.py`` — the single ``ZT_MODEL_VERSION`` switch).
 ``feature_version=2`` (88-dim) is the v4/v5/v6 contract: it appends the eight
 energy/colour-preserving spectral descriptors that the peak-normalised 64-bin
 FFT throws away. Those descriptors are what make a spread-spectrum comb under
@@ -43,12 +45,18 @@ POWER_DIM_V2 = 88
 TIMING_DIM = 20
 EM_DIM = 72
 
-#: Process-wide default feature version. ``1`` (80-dim) unless ``ZT_FEATURE_VERSION``
-#: says otherwise — the reversible env flag B3 flips to serve v6. Reading it at
-#: import time keeps a single switch point; per-instance override still wins.
-DEFAULT_FEATURE_VERSION = int(os.environ.get("ZT_FEATURE_VERSION", "1"))
-
 POWER_DIM_BY_VERSION = {1: POWER_DIM, 2: POWER_DIM_V2}
+
+
+def default_feature_version() -> int:
+    """Feature width for the model the live stack is currently configured to serve.
+
+    Resolved per-call (not cached at import) from ``core.model_registry`` so the
+    B3 env switch takes effect without an import-order dance and tests can flip
+    it with monkeypatch. Defaults to 1 (80-dim, v1) when nothing is set.
+    """
+    from core.model_registry import active_feature_version
+    return active_feature_version()
 
 
 def _spectral_extra_features(mag: np.ndarray) -> np.ndarray:
@@ -112,7 +120,7 @@ class FeatureExtractor:
     def __init__(self, sampling_rate: int = 1_000_000,
                  feature_version: int | None = None):
         self.sampling_rate = sampling_rate
-        fv = DEFAULT_FEATURE_VERSION if feature_version is None else int(feature_version)
+        fv = default_feature_version() if feature_version is None else int(feature_version)
         if fv not in POWER_DIM_BY_VERSION:
             raise ValueError(f"unsupported feature_version: {fv!r} "
                              f"(supported: {sorted(POWER_DIM_BY_VERSION)})")

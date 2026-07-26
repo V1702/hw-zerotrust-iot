@@ -83,16 +83,28 @@ def check_hsm() -> dict:
 
 
 def check_ai_model() -> dict:
-    """AI defense model artefact present + loadable."""
-    candidates = [
-        "models/trained/zerotrust_ai_v1.tflite",
-        "models/trained/zerotrust_ai.tflite",
-    ]
+    """AI defense model artefact present + loadable.
+
+    The artefact comes from the single ZT_MODEL_VERSION switch
+    (``core/model_registry.py``), which resolves to v1 when unset. The readiness
+    payload reports the RESOLVED configuration — model version, feature width,
+    open-set or not — so an operator can see what is actually being served
+    rather than inferring it from a filename.
+    """
+    from core.model_registry import describe
+
+    cfg = describe()
+    candidates = [cfg["model_path"],
+                  "models/trained/zerotrust_ai_v1.tflite",
+                  "models/trained/zerotrust_ai.tflite"]
     path = next((p for p in candidates if Path(p).exists()), None)
     if path is None:
-        return {"name": "ai_model", "ok": False, "detail": "no tflite artefact"}
+        return {"name": "ai_model", "ok": False, "detail": "no model artefact", **cfg}
+    if path != cfg["model_path"]:
+        return {"name": "ai_model", "ok": False, **cfg,
+                "detail": f"configured artefact {cfg['model_path']} missing"}
     return {"name": "ai_model", "ok": True, "artefact": path,
-            "size_mb": round(Path(path).stat().st_size / 1e6, 3)}
+            "size_mb": round(Path(path).stat().st_size / 1e6, 3), **cfg}
 
 
 def readiness_report() -> dict:
