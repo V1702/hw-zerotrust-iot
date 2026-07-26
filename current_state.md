@@ -221,6 +221,35 @@ PATH FORWARD — ONLY REMAINING WORK:
     (docker compose up -d; wait postgres healthy; python gateway/db/migrate.py).
   .
 
+## WORKSTREAM C — COMPLETE 2026-07-26 (commit cff9e45, local only)
+C1: RAW affine front-end WIRED into the live path. New core/ai_defense/raw_ingest.py
+(features_from_raw; frontend=None = identity no-op, byte-equal to batch_power_features) +
+hw_sim/hil_runner.py::hil_attack_detection_real_silicon. Gates FD-1..FD-11 ALL PASS ->
+vlsi/reports/frontend_deployment_execution.json. Measured on held-out REAL silicon
+(run06/08/11, 91 windows, v6): benign FP 0.011, DPA any-attack recall 1.0, UNCALIBRATED
+control FP 1.0 (kept as the negative control). DPA cohort = SYNTHETIC leakage on a REAL
+substrate.
+C2.1: new flag ZT_WINDOW_ALERT="<size>:<threshold>" arms sliding-window consensus in
+MonitoringPipeline (the red team's Guardrail #2 existed only in offline scripts — deployed
+system was single-trace only). Visible in model_registry.describe(); broken value FAILS
+readiness. Default UNSET = prior behaviour; rollback = unset.
+C2.2/C2.3/C2.4: plan + v5rs_raw_eval.py re-pointed v5->v6 (RF-1..RF-8 RE-MEASURED, all PASS);
+vlsi/sca/model_fingerprint.py makes FD-2 reproducible (old v5 sha256 88513c36 does NOT
+reproduce under TF 2.21.0/Keras 3.14.1 — method drift, file md5 unchanged, documented).
+RED_TEAM_EVALUATION_V6.md §6 added: raw collapse cause = amplitude mismatch (not missing DSP),
+A+/F double-count corrected, omitted 2nd battery folded in — true open-set mean over all TEN
+novel vectors 97.90% (not 98.94%); stochastic_markov_glitch 0.8567, 7.33% confidently missed.
+GATES: pytest 365 passed/0 failed (baseline 320); verify_v5_gates 10/10 unchanged; all five
+frozen artefacts md5-identical before+after every step; no weights trained or modified.
+STILL OFF: ZT_RAW_FRONTEND (must be ON with a board-matched calibration on real silicon) and
+ZT_WINDOW_ALERT. Nothing serves traffic. Serving latency on the h5 path ~87 ms/trace; the
+10 ms p99 SLO belongs to the TFLite path — and v6 must NEVER be fp16-converted.
+WORKSTREAM D (launcher, secrets, real HSM, PKI, ops, fleet calibration): asked 2026-07-26,
+user chose STOP HERE for now -> project parked in the FILING posture. Do not start unprompted.
+Known open defect, deliberately untouched (it is D's scope): gateway/startup.py:182 calls
+MonitoringPipeline() with no args inside try/except -> always TypeError -> reports
+pipeline:False; the live pipeline never actually constructs there.
+
 ## Reference
 - Engineering / toolchain / architecture / all per-phase detail + gotchas: vlsi/ENG_NOTES.md
 - Bugs fixed (all phases): vlsi/BUGS_FIXED.md
