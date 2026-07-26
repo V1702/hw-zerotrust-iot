@@ -256,11 +256,17 @@ FLAG STATE after the 2026-07-26 sign-off:
     that board's calibration file. See vlsi/ENG_NOTES.md "Workstream C" for the procedure.
 Nothing serves traffic. Serving latency on the h5 path ~87 ms/trace; the
 10 ms p99 SLO belongs to the TFLite path — and v6 must NEVER be fp16-converted.
-WORKSTREAM D (launcher, secrets, real HSM, PKI, ops, fleet calibration): asked 2026-07-26,
-user chose STOP HERE for now -> project parked in the FILING posture. Do not start unprompted.
-Known open defect, deliberately untouched (it is D's scope): gateway/startup.py:182 calls
-MonitoringPipeline() with no args inside try/except -> always TypeError -> reports
-pipeline:False; the live pipeline never actually constructs there.
+BACKLOG -> FUTURE_WORK.md (single parked list, opened 2026-07-26; nothing approved).
+Holds: Workstream D (launcher, secrets, real HSM, PKI, ops, fleet registry — user chose STOP
+HERE 2026-07-26, project parked in the FILING posture, do not start unprompted); the 5 items
+carried from C's close (AM-CPA depth<=0.18 blind AND untested, ~87ms/trace h5 serving vs the
+10ms SLO on TFLite, gateway/startup.py:182 MonitoringPipeline() no-args TypeError, fleet
+calibration registry, strict PJDL/fv3); and the two NEW user-requested research goals —
+raise 8-class accuracy (v6 0.9969 vs v5 0.9978; best lead = the aux head CLASS, since the
+feature-collision reading was falsified by constructive counterexample) and raise novel /
+zero-day detection (true mean 97.90% over ten vectors; worst = stochastic_markov_glitch
+0.8567 with 7.33% CONFIDENTLY missed; UNKNOWN routing only 46.67%). FUTURE_WORK.md §4 lists
+the closed-negative approaches that must NOT be re-run.
 
 ## Reference
 - Engineering / toolchain / architecture / all per-phase detail + gotchas: vlsi/ENG_NOTES.md
