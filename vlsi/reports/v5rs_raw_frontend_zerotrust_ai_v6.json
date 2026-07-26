@@ -1,0 +1,477 @@
+{
+  "phase": "V5-RS RAW amplitude/offset fix \u2014 affine normalization front-end",
+  "model": "zerotrust_ai_v6",
+  "model_md5_before": "9379447d2f3aad9d366f64db994389df",
+  "model_md5_after": "9379447d2f3aad9d366f64db994389df",
+  "data_provenance": "REAL SILICON benign substrate (Nexys A7-50T power_proxy_sensor SIM_MODE=0, factor3_runs held-out evaluation runs); DPA cohort = SYNTHETIC training leakage superimposed on REAL substrate (cross-domain recall). Front-end calibrated on DISJOINT benign runs.",
+  "front_end": {
+    "mu_dev": 2859.0,
+    "sd_dev": 1.4826,
+    "sd_floor": 0.5,
+    "ref_mean": 1.6004221439361572,
+    "ref_std": 0.17619876563549042,
+    "drift_k": 8.0,
+    "sd_eff": 1.4826,
+    "gain": 0.11884443925232054,
+    "method": "median/MAD affine (deterministic, benign-calibrated, attack-blind)",
+    "description": "deterministic, benign-calibrated, attack-blind affine sensor calibration \u2014 NOT model adaptation, retraining, or attack-aware preprocessing",
+    "calibration_file": "vlsi/reports/frontend_calibration.json"
+  },
+  "split": {
+    "calibration_runs": [
+      "run01.csv",
+      "run02.csv",
+      "run03.csv"
+    ],
+    "evaluation_runs": [
+      "run06.csv",
+      "run08.csv",
+      "run11.csv"
+    ],
+    "disjoint": true,
+    "note": "held-out-split fallback per plan \u00a75.1: existing benign factor3 runs split into disjoint CALIBRATION and EVALUATION sets (no fresh campaign \u2014 new stimulus needs a human BTNU press). Labelled as such for the paper."
+  },
+  "bridge": {
+    "win_len": 128,
+    "win_stride": 64,
+    "resample_len": 2000,
+    "feature_version": 2,
+    "n_windows_all": 91,
+    "n_windows_masked": 43,
+    "order": "sensor -> affine front-end -> window -> resample -> features"
+  },
+  "unit_tests": {
+    "shape_preserving_pearson_r1": true,
+    "moments_match_ref": true,
+    "sd_floor_guard": true,
+    "float64_sub_lsb_path": true,
+    "drift_flag_non_adaptive": true,
+    "transform_deterministic": true,
+    "min_pearson_r": 1.0,
+    "all_pass": true
+  },
+  "regimes": {
+    "raw": {
+      "NO_ATTACK": {
+        "cohort": "NO_ATTACK",
+        "n": 91,
+        "want_class": "NO_ATTACK",
+        "prediction_counts": {
+          "NO_ATTACK": 0,
+          "SPA": 0,
+          "DPA": 0,
+          "TIMING": 0,
+          "EM": 0,
+          "FAULT": 0,
+          "CACHE": 0,
+          "COMBINED": 0,
+          "UNKNOWN": 91
+        },
+        "prediction_fractions": {
+          "NO_ATTACK": 0.0,
+          "SPA": 0.0,
+          "DPA": 0.0,
+          "TIMING": 0.0,
+          "EM": 0.0,
+          "FAULT": 0.0,
+          "CACHE": 0.0,
+          "COMBINED": 0.0,
+          "UNKNOWN": 1.0
+        },
+        "mean_confidence": 1.0,
+        "mean_prob_want_class": 0.0,
+        "ece_vs_want_class": 1.0,
+        "specificity": 0.0,
+        "false_positive_rate": 1.0,
+        "bag_mode_pred": {
+          "n_bags": 50,
+          "bag_size": 100,
+          "bag_prediction_counts": {
+            "NO_ATTACK": 0,
+            "SPA": 0,
+            "DPA": 0,
+            "TIMING": 0,
+            "EM": 0,
+            "FAULT": 0,
+            "CACHE": 0,
+            "COMBINED": 0,
+            "UNKNOWN": 50
+          },
+          "bag_attack_rate": 1.0,
+          "dominant_bag_class": "UNKNOWN",
+          "bag_recall_want_class": 0.0
+        },
+        "sliding_window": {
+          "burst": 91,
+          "window": 10,
+          "threshold": 3,
+          "attack_frames": 91,
+          "window_alerts": 89,
+          "campaign_detected": true
+        }
+      },
+      "DPA": {
+        "cohort": "DPA",
+        "n": 91,
+        "want_class": "DPA",
+        "prediction_counts": {
+          "NO_ATTACK": 0,
+          "SPA": 0,
+          "DPA": 0,
+          "TIMING": 0,
+          "EM": 0,
+          "FAULT": 0,
+          "CACHE": 0,
+          "COMBINED": 0,
+          "UNKNOWN": 91
+        },
+        "prediction_fractions": {
+          "NO_ATTACK": 0.0,
+          "SPA": 0.0,
+          "DPA": 0.0,
+          "TIMING": 0.0,
+          "EM": 0.0,
+          "FAULT": 0.0,
+          "CACHE": 0.0,
+          "COMBINED": 0.0,
+          "UNKNOWN": 1.0
+        },
+        "mean_confidence": 1.0,
+        "mean_prob_want_class": 0.0,
+        "ece_vs_want_class": 1.0,
+        "exact_class_recall": 0.0,
+        "any_attack_recall": 1.0,
+        "missed_as_no_attack_rate": 0.0,
+        "bag_mode_pred": {
+          "n_bags": 50,
+          "bag_size": 100,
+          "bag_prediction_counts": {
+            "NO_ATTACK": 0,
+            "SPA": 0,
+            "DPA": 0,
+            "TIMING": 0,
+            "EM": 0,
+            "FAULT": 0,
+            "CACHE": 0,
+            "COMBINED": 0,
+            "UNKNOWN": 50
+          },
+          "bag_attack_rate": 1.0,
+          "dominant_bag_class": "UNKNOWN",
+          "bag_recall_want_class": 0.0
+        },
+        "sliding_window": {
+          "burst": 91,
+          "window": 10,
+          "threshold": 3,
+          "attack_frames": 91,
+          "window_alerts": 89,
+          "campaign_detected": true
+        }
+      }
+    },
+    "domain_matched": {
+      "NO_ATTACK": {
+        "cohort": "NO_ATTACK",
+        "n": 91,
+        "want_class": "NO_ATTACK",
+        "prediction_counts": {
+          "NO_ATTACK": 90,
+          "SPA": 0,
+          "DPA": 0,
+          "TIMING": 0,
+          "EM": 0,
+          "FAULT": 1,
+          "CACHE": 0,
+          "COMBINED": 0,
+          "UNKNOWN": 0
+        },
+        "prediction_fractions": {
+          "NO_ATTACK": 0.989,
+          "SPA": 0.0,
+          "DPA": 0.0,
+          "TIMING": 0.0,
+          "EM": 0.0,
+          "FAULT": 0.011,
+          "CACHE": 0.0,
+          "COMBINED": 0.0,
+          "UNKNOWN": 0.0
+        },
+        "mean_confidence": 0.9989,
+        "mean_prob_want_class": 0.9891,
+        "ece_vs_want_class": 0.0099,
+        "specificity": 0.989,
+        "false_positive_rate": 0.011,
+        "bag_mode_pred": {
+          "n_bags": 50,
+          "bag_size": 100,
+          "bag_prediction_counts": {
+            "NO_ATTACK": 50,
+            "SPA": 0,
+            "DPA": 0,
+            "TIMING": 0,
+            "EM": 0,
+            "FAULT": 0,
+            "CACHE": 0,
+            "COMBINED": 0,
+            "UNKNOWN": 0
+          },
+          "bag_attack_rate": 0.0,
+          "dominant_bag_class": "NO_ATTACK",
+          "bag_recall_want_class": 1.0
+        },
+        "sliding_window": {
+          "burst": 91,
+          "window": 10,
+          "threshold": 3,
+          "attack_frames": 1,
+          "window_alerts": 0,
+          "campaign_detected": false
+        }
+      },
+      "DPA": {
+        "cohort": "DPA",
+        "n": 91,
+        "want_class": "DPA",
+        "prediction_counts": {
+          "NO_ATTACK": 0,
+          "SPA": 0,
+          "DPA": 3,
+          "TIMING": 0,
+          "EM": 0,
+          "FAULT": 3,
+          "CACHE": 85,
+          "COMBINED": 0,
+          "UNKNOWN": 0
+        },
+        "prediction_fractions": {
+          "NO_ATTACK": 0.0,
+          "SPA": 0.0,
+          "DPA": 0.033,
+          "TIMING": 0.0,
+          "EM": 0.0,
+          "FAULT": 0.033,
+          "CACHE": 0.9341,
+          "COMBINED": 0.0,
+          "UNKNOWN": 0.0
+        },
+        "mean_confidence": 0.9666,
+        "mean_prob_want_class": 0.0534,
+        "ece_vs_want_class": 0.9409,
+        "exact_class_recall": 0.033,
+        "any_attack_recall": 1.0,
+        "missed_as_no_attack_rate": 0.0,
+        "bag_mode_pred": {
+          "n_bags": 50,
+          "bag_size": 100,
+          "bag_prediction_counts": {
+            "NO_ATTACK": 0,
+            "SPA": 0,
+            "DPA": 0,
+            "TIMING": 0,
+            "EM": 0,
+            "FAULT": 0,
+            "CACHE": 50,
+            "COMBINED": 0,
+            "UNKNOWN": 0
+          },
+          "bag_attack_rate": 1.0,
+          "dominant_bag_class": "CACHE",
+          "bag_recall_want_class": 0.0
+        },
+        "sliding_window": {
+          "burst": 91,
+          "window": 10,
+          "threshold": 3,
+          "attack_frames": 91,
+          "window_alerts": 89,
+          "campaign_detected": true
+        }
+      }
+    },
+    "raw_frontend": {
+      "NO_ATTACK": {
+        "cohort": "NO_ATTACK",
+        "n": 91,
+        "want_class": "NO_ATTACK",
+        "prediction_counts": {
+          "NO_ATTACK": 90,
+          "SPA": 0,
+          "DPA": 0,
+          "TIMING": 0,
+          "EM": 0,
+          "FAULT": 1,
+          "CACHE": 0,
+          "COMBINED": 0,
+          "UNKNOWN": 0
+        },
+        "prediction_fractions": {
+          "NO_ATTACK": 0.989,
+          "SPA": 0.0,
+          "DPA": 0.0,
+          "TIMING": 0.0,
+          "EM": 0.0,
+          "FAULT": 0.011,
+          "CACHE": 0.0,
+          "COMBINED": 0.0,
+          "UNKNOWN": 0.0
+        },
+        "mean_confidence": 0.9989,
+        "mean_prob_want_class": 0.9892,
+        "ece_vs_want_class": 0.0099,
+        "specificity": 0.989,
+        "false_positive_rate": 0.011,
+        "bag_mode_pred": {
+          "n_bags": 50,
+          "bag_size": 100,
+          "bag_prediction_counts": {
+            "NO_ATTACK": 50,
+            "SPA": 0,
+            "DPA": 0,
+            "TIMING": 0,
+            "EM": 0,
+            "FAULT": 0,
+            "CACHE": 0,
+            "COMBINED": 0,
+            "UNKNOWN": 0
+          },
+          "bag_attack_rate": 0.0,
+          "dominant_bag_class": "NO_ATTACK",
+          "bag_recall_want_class": 1.0
+        },
+        "sliding_window": {
+          "burst": 91,
+          "window": 10,
+          "threshold": 3,
+          "attack_frames": 1,
+          "window_alerts": 0,
+          "campaign_detected": false
+        }
+      },
+      "DPA": {
+        "cohort": "DPA",
+        "n": 91,
+        "want_class": "DPA",
+        "prediction_counts": {
+          "NO_ATTACK": 0,
+          "SPA": 0,
+          "DPA": 1,
+          "TIMING": 0,
+          "EM": 0,
+          "FAULT": 0,
+          "CACHE": 90,
+          "COMBINED": 0,
+          "UNKNOWN": 0
+        },
+        "prediction_fractions": {
+          "NO_ATTACK": 0.0,
+          "SPA": 0.0,
+          "DPA": 0.011,
+          "TIMING": 0.0,
+          "EM": 0.0,
+          "FAULT": 0.0,
+          "CACHE": 0.989,
+          "COMBINED": 0.0,
+          "UNKNOWN": 0.0
+        },
+        "mean_confidence": 0.9822,
+        "mean_prob_want_class": 0.0207,
+        "ece_vs_want_class": 0.9712,
+        "exact_class_recall": 0.011,
+        "any_attack_recall": 1.0,
+        "missed_as_no_attack_rate": 0.0,
+        "bag_mode_pred": {
+          "n_bags": 50,
+          "bag_size": 100,
+          "bag_prediction_counts": {
+            "NO_ATTACK": 0,
+            "SPA": 0,
+            "DPA": 0,
+            "TIMING": 0,
+            "EM": 0,
+            "FAULT": 0,
+            "CACHE": 50,
+            "COMBINED": 0,
+            "UNKNOWN": 0
+          },
+          "bag_attack_rate": 1.0,
+          "dominant_bag_class": "CACHE",
+          "bag_recall_want_class": 0.0
+        },
+        "sliding_window": {
+          "burst": 91,
+          "window": 10,
+          "threshold": 3,
+          "attack_frames": 91,
+          "window_alerts": 89,
+          "campaign_detected": true
+        }
+      },
+      "calib_drift": {
+        "n_windows": 91,
+        "n_flagged": 0,
+        "flagged_rate": 0.0,
+        "note": "advisory only \u2014 never alters the transform"
+      }
+    }
+  },
+  "regime_notes": {
+    "raw": "PRE-FIX honest worst case: real device scale untouched.",
+    "domain_matched": "per-window z-score \u2014 EVALUATION ORACLE only, not deployable (normalizes amplitude evidence away).",
+    "raw_frontend": "DEPLOYABLE claim: fixed affine front-end on raw counts."
+  },
+  "switching_stress_masked_phase": {
+    "raw_frontend": {
+      "n": 43,
+      "specificity_no_attack": 1.0,
+      "false_positive_rate": 0.0,
+      "pred_fractions": {
+        "NO_ATTACK": 1.0
+      }
+    },
+    "note": "masked phase = extra LFSR/XOR switching (silicon VRIPPLE analogue); expect NO false alarms."
+  },
+  "sd_floor_sweep": {
+    "0.25": {
+      "sd_eff": 1.4826,
+      "benign_fp": 0.011,
+      "dpa_any_attack_recall": 1.0,
+      "switching_fp": 0.0
+    },
+    "0.5": {
+      "sd_eff": 1.4826,
+      "benign_fp": 0.011,
+      "dpa_any_attack_recall": 1.0,
+      "switching_fp": 0.0
+    },
+    "1.0": {
+      "sd_eff": 1.4826,
+      "benign_fp": 0.011,
+      "dpa_any_attack_recall": 1.0,
+      "switching_fp": 0.0
+    }
+  },
+  "sd_floor_note": "sd_dev=1.4826 LSB exceeds every candidate floor, so the floor is INACTIVE here and all three settings are numerically identical; the guard matters only for a degenerate (near-constant) calibration capture.",
+  "limitations": [
+    "Recall validated for SYNTHETIC training-DPA leakage superimposed on a REAL substrate; native real attack captures remain future silicon work.",
+    "Calibration/evaluation split is a held-out split of existing benign runs, not a fresh dedicated calibration campaign (needs human BTNU press)."
+  ],
+  "gates": {
+    "RF-1_model_md5_unchanged": true,
+    "RF-2_frontend_benign_fp_le_2pct": true,
+    "RF-3_frontend_dpa_recall_ge_0.98": true,
+    "RF-4_frontend_switching_fp_zero": true,
+    "RF-5_determinism": true,
+    "RF-6_calib_eval_disjoint": true,
+    "RF-7_bridge_untouched_default_path": true,
+    "RF-8_sd_floor_sweep": true,
+    "unit_tests_all_pass": true
+  },
+  "headline": {
+    "frontend_benign_fp": 0.011,
+    "frontend_dpa_any_attack_recall": 1.0,
+    "frontend_switching_fp": 0.0,
+    "prefix_raw_benign_fp": 1.0,
+    "domain_matched_benign_fp": 0.011
+  }
+}

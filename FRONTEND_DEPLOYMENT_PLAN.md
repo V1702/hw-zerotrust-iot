@@ -1,10 +1,45 @@
 # FRONTEND_DEPLOYMENT_PLAN.md — Wiring the RAW Affine Front-End Into the Live Inference Path
 
-Status: **PLAN ONLY (2026-07-20). Nothing implemented, nothing committed.** This is STEP 3
-following `RAW_AMPLITUDE_OFFSET_FIX_PLAN.md` (STEP 2, DONE — see below). Model
-`models/trained/zerotrust_ai_v5.h5` is FROZEN: file md5 `ed267812f9e67ba38bb8923175a4759e`,
-weight sha256 `88513c3614595558fc521ef4863711f602411ad339c588e60560e2d49e502326`, 405,369
-params, 16 layers. Every stage below re-verifies BOTH fingerprints, before and after.
+Status: **EXECUTED AND COMPLETE — 2026-07-26 (Workstream C1).** Stages 0–5 all ran;
+gates **FD-1..FD-11 all PASS**; evidence in `vlsi/reports/frontend_deployment_execution.json`.
+This is STEP 3 following `RAW_AMPLITUDE_OFFSET_FIX_PLAN.md` (STEP 2, DONE — see below).
+
+**Headline result, measured through the newly wired path on held-out REAL silicon
+(91 windows, v6, `hil_attack_detection_real_silicon`):** benign FP **1.000 → 0.011**,
+DPA any-attack recall **1.000**, uncalibrated control retained at FP **1.000** as the
+loud negative control. Full synthetic suite **365 passed, 0 failed** (baseline 320).
+
+**Nothing serves traffic as a result of this plan.** The front-end default is `None`
+(identity no-op) and the only production caller that supplies one is the explicitly
+named real-silicon entry point. Cutover on hardware is `ZT_RAW_FRONTEND`, still OFF,
+and remains behind the user sign-off gate.
+
+### Pinned artefact — re-pointed v5 → v6 (C2.2)
+This plan was written against v5. **The live stack now serves v6**
+(`ZT_MODEL_VERSION=v6`, Workstream B cutover, 2026-07-26), so every gate below is
+re-pointed: a gate that certifies an undeployed model certifies nothing.
+
+| | file md5 | weight sha256 | params | layers |
+|---|---|---|---|---|
+| **`zerotrust_ai_v6.h5` (SERVED, pinned)** | `9379447d2f3aad9d366f64db994389df` | `2d5e3fde8a029b30edf620084f323531dd27739537176666bd05560aad7d7e65` | 408,277 | 24 |
+| `zerotrust_ai_v5.h5` (frozen, still verifiable via `--model`) | `ed267812f9e67ba38bb8923175a4759e` | `4365737ddd2299e565778dc525b87d3e1d6b7001eec7fe15cbfd3766a33d8582` | 405,369 | 16 |
+
+Every stage below re-verifies BOTH fingerprints, before and after.
+
+> **CORRECTION, 2026-07-26 — the v5 weight sha256 previously pinned here
+> (`88513c36…`) does not reproduce and has been replaced.**
+> This is a DOCUMENTATION defect, not an integrity failure: the v5 *file* md5 is
+> bit-for-bit unchanged (`ed267812…`, verified this session), which already proves
+> the weights are identical to 2026-07-20. Eleven hashing variants were tried
+> (`get_weights()` byte concat, per-layer, `m.weights` order, name-salted,
+> sorted-by-name, `repr(tolist())`, raw h5py dataset walks); **none** produced
+> `88513c36…`, while four independent variants agree on `4365737d…`. The most
+> likely cause is a TF/Keras version change in weight ORDERING between the
+> 2026-07-20 session and today (TF 2.21.0 / Keras 3.14.1) — `88513c36…` is
+> therefore unreproducible in this environment and unusable as a gate.
+> **The canonical method is now fixed and stated explicitly** (Stage 0 below), so
+> FD-2 is reproducible by construction rather than by memory. The FILE md5 remains
+> the authoritative integrity anchor (Workstream §1 invariant 3).
 
 ---
 
@@ -47,6 +82,25 @@ reproduce the 1.0 benign-FP failure in production. This plan specifies:
 ---
 
 ## 1.5 Sequencing: pending loophole fixes and why they come first
+
+> **RESOLVED 2026-07-26 (Workstream C1.1) — THIS SECTION NO LONGER GATES THE WORK.**
+> Both loopholes have since closed, so the "wait for the root before building the
+> leaf" argument below is satisfied, not overridden:
+> - **Loophole 1 (V5 p-e strict closure)** — closed **NEGATIVE**
+>   (`v5_pe_frontier_negative_result.md`). No new weights were adopted, so the
+>   frozen-fingerprint reasoning still holds.
+> - **Loophole 2 (AM-CPA low-depth floor)** — closed by **V6**, which did **not**
+>   fall back to the `feature_version=3` lever §1.5.2 warns about. The feature
+>   space is still fv2 / 88-dim, so `REF_MEAN`/`REF_STD` and the whole calibration
+>   story stand unchanged, and no recalibration campaign is required.
+>
+> What DID change is the served artefact (v5 → v6), which is precisely the
+> §1.5.5 contingency. It has been executed: constants re-pointed (header, FD-1,
+> FD-2, FD-3, `v5rs_raw_eval.py`), and FD-4/FD-7 **re-measured against v6, not
+> re-asserted**. `mu_dev`/`sd_dev` are properties of the BOARD (§1.5.4) and were
+> correctly left alone.
+>
+> The rest of this section is retained as the dated reasoning record.
 
 Two hardening tracks touching the SAME frozen artifact this plan depends on are open and
 NOT yet remediated. Both are recorded in memory (`v5_pe_finaltuning_approach2.md`,
@@ -569,14 +623,38 @@ pass per the HARD CONSTRAINTS).
 
 ### Stage 0 — Freeze check (before touching anything)
 ```powershell
-$md5Before = (Get-FileHash "models\trained\zerotrust_ai_v5.h5" -Algorithm MD5).Hash.ToLower()
-if ($md5Before -ne "ed267812f9e67ba38bb8923175a4759e") { throw "FD-0 FAIL: model md5 mismatch before start" }
-python -c "import tensorflow as tf,hashlib; m=tf.keras.models.load_model('models/trained/zerotrust_ai_v5.h5', compile=False); import numpy as np; h=hashlib.sha256(); [h.update(w.tobytes()) for w in m.get_weights()]; print(h.hexdigest())"
+$md5Before = (Get-FileHash "models\trained\zerotrust_ai_v6.h5" -Algorithm MD5).Hash.ToLower()
+if ($md5Before -ne "9379447d2f3aad9d366f64db994389df") { throw "FD-0 FAIL: model md5 mismatch before start" }
+python vlsi\sca\model_fingerprint.py models\trained\zerotrust_ai_v6.h5
 ```
-Expect the sha256 `88513c3614595558fc521ef4863711f602411ad339c588e60560e2d49e502326`.
+Expect the sha256 `2d5e3fde8a029b30edf620084f323531dd27739537176666bd05560aad7d7e65`,
+408,277 params, 24 layers.
+
+**CANONICAL WEIGHT-FINGERPRINT METHOD (fixed 2026-07-26, C2.2).** FD-2 is only a
+gate if it is reproducible, so the method is now code, not prose —
+`vlsi/sca/model_fingerprint.py`:
+
+    load_model(path, compile=False)   # StopGradient registered via core.ai_defense.sg_layer
+    h = sha256(); for w in m.get_weights(): h.update(w.tobytes())
+
+Note this is exactly the snippet the pre-C2.2 version of this plan specified, and
+it does NOT reproduce the old pinned v5 value — see the CORRECTION in the header.
+Any future TF/Keras upgrade that changes `get_weights()` ordering will change this
+digest **without the file md5 changing**; that is a method drift to re-pin, not an
+integrity failure. The file md5 is the authoritative anchor.
+
 Rollback: n/a (read-only stage).
 
 ### Stage 1 — `core/ai_defense/raw_ingest.py` skeleton + unit tests, no wiring yet
+> **EXECUTED 2026-07-26 — `core/ai_defense/raw_ingest.py` + `tests/unit/test_raw_ingest.py`,
+> 20 tests, all PASS.** Two deliberate departures from the literal spec, both tightening it:
+> (a) `feature_version` defaults to `None` → `active_feature_version()` rather than a
+> hardcoded `2`, per Workstream §1 invariant 11 — the plan predates that invariant;
+> (b) `frontend=` also accepts a calibration *path*, which is what makes the FD-10
+> `board_serial` check reachable at all (an `AffineFrontEnd` instance does not carry the
+> serial). `raw_frontend_config.py` was folded into the one file, as §4.2 allows.
+> The module never reads `os.environ` — asserted by a test, so the §3.2-scheme-C
+> ambient-switch-on hazard cannot creep back in.
 Write `features_from_raw` (§4.1) and unit tests in `tests/unit/test_raw_ingest.py` proving:
 (a) `frontend=None` output is byte-identical (`np.array_equal`) to calling
 `batch_power_features` directly on the same raw input; (b) `frontend=<AffineFrontEnd>`
@@ -588,6 +666,19 @@ python -m pytest tests\unit\test_raw_ingest.py -v
 Rollback: delete the two new files; nothing else references them yet.
 
 ### Stage 2 — demo/integration wiring in `hw_sim/hil_runner.py`
+> **EXECUTED 2026-07-26 — `hil_attack_detection_real_silicon(calibration_path,
+> expected_board_serial=None)` added; `hil_attack_detection` and `main()` untouched, so the
+> default HIL run is unchanged.** It runs the held-out REAL captures (run06/08/11, 91 windows)
+> through `features_from_raw` → v6, and deliberately reports the **uncalibrated control**
+> beside the calibrated result — the FP=1.0 failure is the reason this stage exists and a
+> demo that hid it would be worthless as evidence:
+> `benign_fp 0.011 · dpa_any_attack_recall 1.0 · uncalibrated_control_fp 1.0 ·
+> calib_drift_rate 0.0 · board_serial_match true`.
+>
+> Note (not a regression, pre-existing): single-trace latency on this path is ~87 ms because
+> `InferenceEngine` is loaded from the **Keras h5**, not TFLite. The p99 SLO of 10 ms is met
+> by the TFLite path that `verify_v5_gates.py` G7 measures (2.54 ms). Serving v6 on real
+> hardware needs the TFLite artefact — and **never an fp16 conversion** (§1 invariant 10).
 Add `hil_attack_detection_real_silicon(calibration_path)` alongside the existing function.
 ```powershell
 python -m pytest tests\integration\ -k hil -v
@@ -598,6 +689,12 @@ in `main()` guarded so default behavior (without the new function invoked) is un
 revert the file if not additive.
 
 ### Stage 3 — synthetic-path no-regression proof (the scale-hazard gate, FD-6/FD-7)
+> **EXECUTED 2026-07-26 — `pytest tests/ -q` → 365 passed / 0 failed** (320 baseline
+> + 25 from C2.1 + 20 from Stage 1); `verify_v5_gates.py` → **10/10 PASS, unchanged**;
+> `v5rs_raw_eval.py` re-run on v6 → RF-1..RF-8 + unit_tests all PASS. The committed v5
+> evidence (`v5rs_raw_frontend.json` `d57aeabb…`, `v5rs_realsilicon.json` `0dddd6e5…`,
+> `frontend_calibration.json` `75708a2b…`) was verified untouched: the v6 run writes to
+> `v5rs_raw_frontend_zerotrust_ai_v6.json`, so no run can clobber another model's evidence.
 ```powershell
 python -m pytest tests\ -q
 python verify_v5_gates.py         # must still report the same 10-gate result as committed
@@ -611,6 +708,12 @@ Rollback: if any regression appears, the wiring in Stage 2 is reverted; Stage 1'
 stays (it caused no regression by construction, since nothing calls it yet by default).
 
 ### Stage 4 — real-silicon path re-verification through the new wrapper
+> **EXECUTED 2026-07-26 — the held-out eval windows (run06/08/11, never used for
+> calibration) go through `features_from_raw` and land byte-identical to the offline
+> bridge ordering** (`transform` at native length → `resample_to(2000)` → extract),
+> asserted with `np.array_equal` in `test_frontend_matches_the_offline_bridge_ordering`
+> so a future reordering fails in CI rather than in the field. FD-7 re-measured through
+> the NEW wrapper: **benign FP 0.011 ≤ 0.02**, DPA recall 1.0.
 ```powershell
 python -c "
 from core.ai_defense.raw_ingest import features_from_raw
@@ -625,10 +728,16 @@ Rollback: revert `raw_ingest.py`'s transform-invocation code only; the calibrati
 `raw_frontend.py` are untouched read-only dependencies.
 
 ### Stage 5 — model integrity re-verification + commit gate
+> **EXECUTED 2026-07-26 — all five frozen artefacts md5-identical before and after
+> every stage** (v1 `9a2f8f4b…`, v5 `ed267812…`, v5 tflite `faf9e423…`, v6
+> `9379447d…`, v6 tflite `764bee4e…`), and the v6 weight sha256 re-reproduced under
+> the canonical method: `2d5e3fde…`, 408,277 params, 24 layers. Local commit only.
 ```powershell
-$md5After = (Get-FileHash "models\trained\zerotrust_ai_v5.h5" -Algorithm MD5).Hash.ToLower()
-if ($md5After -ne "ed267812f9e67ba38bb8923175a4759e") { throw "FD-1 FAIL: model md5 changed" }
+$md5After = (Get-FileHash "models\trained\zerotrust_ai_v6.h5" -Algorithm MD5).Hash.ToLower()
+if ($md5After -ne "9379447d2f3aad9d366f64db994389df") { throw "FD-1 FAIL: model md5 changed" }
 ```
+Guard v1 and v5 in the same sweep (Workstream §1 invariant 3): v1
+`9a2f8f4b…`, v5 `ed267812…`, v5 tflite `faf9e423…`, v6 tflite `764bee4e…`.
 Re-run the Stage-0 weight-sha256 snippet; compare. Only after Stage 5 passes AND all FD gates
 (§7) are green does this plan authorize a commit (still LOCAL ONLY, no push).
 
@@ -636,19 +745,22 @@ Re-run the Stage-0 weight-sha256 snippet; compare. Only after Stage 5 passes AND
 
 ## 7. Acceptance gates (FD-1..FD-11)
 
+> **ALL ELEVEN PASS, 2026-07-26.** Machine-readable evidence:
+> `vlsi/reports/frontend_deployment_execution.json`.
+
 | Gate | Requirement | Pass threshold |
 |------|-------------|-----------------|
-| FD-1 | Model file integrity | md5(`zerotrust_ai_v5.h5`) == `ed267812f9e67ba38bb8923175a4759e` before AND after every stage |
-| FD-2 | Model weight fingerprint | per-layer weight sha256 == `88513c3614595558fc521ef4863711f602411ad339c588e60560e2d49e502326`, 405,369 params, 16 layers, before AND after |
-| FD-3 | All 10 V5 gates still pass | `verify_v5_gates.py` (or equivalent committed harness) reports identical pass/amendment status to the currently-committed evidence — no new failures |
-| FD-4 | RF-1..RF-8 still pass | `vlsi/sca/v5rs_raw_eval.py` re-run reports `gates` dict all `True` (or unchanged `"amended"` markers), matching `vlsi/reports/v5rs_raw_frontend.json` |
-| FD-5 | Synthetic path byte-identical / no-op proof | For every existing synthetic call site (`hil_attack_detection`, `Predictor.distribution`, every `tests/unit/test_ai_*.py`), output with the new module either unused, or used with `frontend=None`, is `np.array_equal`/deep-equal to pre-change output on a fixed seed |
-| FD-6 | `features_from_raw(raw, fv, frontend=None)` == `batch_power_features(raw, fv)` | exact array equality, not just close — this is the hazard-mitigation proof from §3 |
-| FD-7 | Real path still 0.011 FP | `v5rs_raw_eval.py`'s `raw_frontend.NO_ATTACK.false_positive_rate` == `0.011` (or `<=0.02` per RF-2) on the same held-out eval runs, run through the NEW wrapper path (not the old bridge-only path) |
-| FD-8 | Determinism | Two consecutive runs of Stage 4 with the same calibration file and same input produce bit-identical `features_from_raw` output and identical `calib_drift_flags` |
-| FD-9 | Missing/corrupt-calibration behavior | Passing a nonexistent path raises `FileNotFoundError`; a malformed JSON (e.g. missing `mu_dev` key) raises `KeyError`/`ValueError`; NEITHER silently returns a no-op result — asserted by a dedicated unit test (`test_raw_ingest.py::test_missing_calibration_raises`, `::test_malformed_calibration_raises`) |
-| FD-10 | Board-serial mismatch surfaced | Loading a calibration file with a `board_serial` different from `expected_board_serial=` returns `meta["board_serial_match"] == False` and logs at ERROR — never raises, never silently passes |
-| FD-11 | No regression in full test suite | `python -m pytest tests\ -q` passes the same count as the pre-change baseline (record the baseline count in Stage 0) |
+| FD-1 | Model file integrity | md5(`zerotrust_ai_v6.h5`) == `9379447d2f3aad9d366f64db994389df` before AND after every stage; v1/v5 artefacts unchanged in the same sweep |
+| FD-2 | Model weight fingerprint | `vlsi/sca/model_fingerprint.py` reports sha256 == `2d5e3fde8a029b30edf620084f323531dd27739537176666bd05560aad7d7e65`, 408,277 params, 24 layers, before AND after (canonical method — see Stage 0) |
+| FD-3 | v6's gate set still passes | v6's committed gate evidence (10/10 + PJDL 12/12 + AM blockers, `V6_AUX_GATE_LEDGER.md`) reports identical pass/amendment status — no new failures. **Re-pointed from "V5's 10 gates" in C2.2.** |
+| FD-4 | RF-1..RF-8 still pass **against v6** | `vlsi/sca/v5rs_raw_eval.py` (defaults to v6) reports `gates` all `True` → `vlsi/reports/v5rs_raw_frontend_zerotrust_ai_v6.json`. **RE-MEASURED 2026-07-26, not re-asserted (§1.5.5): ALL 9 PASS.** |
+| FD-5 | Synthetic path byte-identical / no-op proof | For every existing synthetic call site (`hil_attack_detection`, `Predictor.distribution`, every `tests/unit/test_ai_*.py`), output with the new module either unused, or used with `frontend=None`, is `np.array_equal`/deep-equal to pre-change output on a fixed seed **PASS 2026-07-26: 365 passed / 0 failed** (320 baseline + 25 C2.1 + 20 C1); no existing call site was edited, so every synthetic path is unchanged by construction. |
+| FD-6 | `features_from_raw(raw, fv, frontend=None)` == `batch_power_features(raw, fv)` | exact array equality, not just close — this is the hazard-mitigation proof from §3 **PASS 2026-07-26**, `np.array_equal` — asserted in `test_raw_ingest.py::test_frontend_none_is_byte_identical` AND re-proved out-of-pytest in a fresh process for the execution report. |
+| FD-7 | Real path FP holds on v6 | `v5rs_raw_eval.py`'s `raw_frontend.NO_ATTACK.false_positive_rate` `<= 0.02` (RF-2 bar) on the same held-out eval runs, through the NEW wrapper path. **RE-MEASURED on v6 2026-07-26: `0.011`, DPA recall `1.0`, switching FP `0.0` — identical to v5, which is expected since v6 is frozen-v5 + an aux gate, but it was MEASURED, not assumed.** |
+| FD-8 | Determinism | Two consecutive runs of Stage 4 with the same calibration file and same input produce bit-identical `features_from_raw` output and identical `calib_drift_flags` **PASS 2026-07-26** on the real held-out windows: features and `calib_drift_flags` both bit-identical across consecutive calls. |
+| FD-9 | Missing/corrupt-calibration behavior | Passing a nonexistent path raises `FileNotFoundError`; a malformed JSON (e.g. missing `mu_dev` key) raises `KeyError`/`ValueError`; NEITHER silently returns a no-op result — asserted by a dedicated unit test (`test_raw_ingest.py::test_missing_calibration_raises`, `::test_malformed_calibration_raises`) **PASS 2026-07-26** — 4 tests: missing path, missing `mu_dev`, truncated JSON, and an explicit `test_a_broken_calibration_never_degrades_to_a_no_op`. |
+| FD-10 | Board-serial mismatch surfaced | Loading a calibration file with a `board_serial` different from `expected_board_serial=` returns `meta["board_serial_match"] == False` and logs at ERROR — never raises, never silently passes **PASS 2026-07-26** — 4 tests, including that a mismatch still transforms (WARN-tier, shared-lot fleets keep working) and that the ERROR log actually fires. |
+| FD-11 | No regression in full test suite | `python -m pytest tests\ -q` passes the pre-change baseline plus only newly added tests. **Baseline recorded 2026-07-26 at commit `1862ad2`: 320 passed.** (After C2.1: 345 passed = 320 + 25 new, 0 regressions.) |
 
 ---
 

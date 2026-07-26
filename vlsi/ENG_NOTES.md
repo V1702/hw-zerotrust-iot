@@ -837,3 +837,50 @@ success. This happened once on 2026-07-20 and was fully repaired.
 HONESTY: all p-e / VRIPPLE / PJDL / PGD numbers above are on SYNTHETIC held-out generators
 (same-generator, optimistic). Feature-space perturbations are not guaranteed
 physically-realisable raw traces. LOCAL ONLY, no push (pre-patent).
+
+## Workstream C (2026-07-26) — RAW front-end wired into the live path; window-alert flag
+
+C1 executed `FRONTEND_DEPLOYMENT_PLAN.md` Stages 0-5; gates FD-1..FD-11 ALL PASS
+(`vlsi/reports/frontend_deployment_execution.json`). New `core/ai_defense/raw_ingest.py`
+is the single production edge into `vlsi/sca/raw_frontend.py`; the affine map runs BEFORE
+`batch_power_features` because by `InferenceEngine.predict()` the amplitude information is
+already baked into 88 scalars and cannot be un-mixed.
+
+MEASURED on held-out REAL silicon (run06/08/11, 91 windows, v6), through the new wrapper:
+benign FP 0.011, DPA any-attack recall 1.0, uncalibrated control FP 1.0, calib_drift 0.0.
+The DPA cohort is SYNTHETIC leakage superimposed on a REAL substrate (cross-domain recall),
+not a silicon-captured attack.
+
+GOTCHAS worth keeping:
+* The scale hazard is real and now has a red test: the affine map on already-normalised
+  synthetic data gives mean ~ -338. Hence `frontend=None` (identity) is the default and the
+  ONLY production caller that passes a front-end is the explicitly named real-silicon entry
+  point. `raw_ingest` never touches `os.environ` -- an ambient switch-on would silently
+  corrupt every synthetic gate from a plain repo checkout.
+* `feature_version` is resolved from `active_feature_version()`, never the plan's literal
+  `2` (Workstream invariant 11).
+* FD-2's old v5 weight sha256 (`88513c36...`) does NOT reproduce under TF 2.21.0 /
+  Keras 3.14.1; eleven variants tried, four agree on `4365737d...`. The file md5 is
+  unchanged, so this was method drift, not tampering. Method is now code:
+  `vlsi/sca/model_fingerprint.py`. Re-pin on TF/Keras upgrades; the FILE md5 is the anchor.
+* Serving latency on the h5 Keras path is ~87 ms/trace; the 10 ms p99 SLO belongs to the
+  TFLite path (G7 = 2.54 ms). Real-hardware serving needs the v6 TFLite artefact -- and
+  NEVER an fp16 conversion (the aux gate is sigmoid(50*(a-tau)); fp16 error is amplified
+  ~50x and flips AM-CPA UNKNOWN -> known class).
+
+C2.1 added `ZT_WINDOW_ALERT="<size>:<threshold>"`: the red team's Guardrail #2 (bag/sliding
+window) existed only in offline eval scripts, so the deployed system was single-trace only
+and `window_alert` was permanently False. Now armed in `MonitoringPipeline`, visible in
+`core.model_registry.describe()`, and a broken value FAILS gateway readiness rather than
+degrading silently. Default unset = previous behaviour.
+
+C2.2/C2.3 amended `RED_TEAM_EVALUATION_V6.md` (new section 6): Guardrail #1 blamed missing
+DSP, but the raw cohort already ran the same 88-dim extractor -- the cause is amplitude
+domain mismatch (real -11.54/25.74 vs synthetic 1.60/0.18). Its rating matrix scored both
+halves of one degenerate collapse. And a second battery from the same session was omitted:
+`stochastic_markov_glitch` recall 0.8567 (7.33% confidently missed). True open-set mean over
+all TEN novel vectors is 97.90%, not the published 98.94% (which is Battery A alone;
+Battery B alone is 96.34%). Campaign-level detection holds at 10/10.
+
+HONESTY: no weights trained or modified this workstream; all five frozen artefacts md5-guarded
+before and after every step. LOCAL ONLY, no push (pre-patent).

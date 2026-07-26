@@ -181,6 +181,85 @@ def hil_attack_detection(n_traces: int = 5) -> dict:
 
 
 # --------------------------------------------------------------------------- #
+# 11.5b — the REAL-SILICON deployment path (Workstream C1, Stage 2)
+# --------------------------------------------------------------------------- #
+def hil_attack_detection_real_silicon(calibration_path: str,
+                                      expected_board_serial: str | None = None,
+                                      ) -> dict:
+    """Same device->gateway shape as ``hil_attack_detection``, on REAL captures.
+
+    ADDITIVE and never called by ``main()``: the default HIL run above is the
+    synthetic one and stays byte-identical. This function is the only place in
+    the repo's demo path that supplies a front-end, which is exactly the design
+    (FRONTEND_DEPLOYMENT_PLAN.md §3.2 scheme A — on/off is a property of which
+    function you called, never a guess about the numbers).
+
+    LABELLING (project honesty rule):
+      * benign windows are REAL SILICON — held-out Nexys A7-50T captures
+        (run06/08/11), disjoint from the calibration runs.
+      * the DPA cohort is SYNTHETIC training leakage superimposed on that REAL
+        substrate, i.e. cross-domain recall, not a silicon-validated DPA capture.
+
+    Reports the uncalibrated control alongside the calibrated path on purpose:
+    the measured benign FP = 1.0 without the front-end is the whole reason this
+    stage exists, and a demo that hides it would be worthless as evidence.
+    """
+    from core.ai_defense.raw_ingest import features_from_raw
+    from core.ai_defense.inference_engine import InferenceEngine
+    from models.robustness import real_trace_ood as rto
+    from models.robustness.evaluate_ood import ATTACK_CLASSES
+    from vlsi.sca.calibrate_frontend import EVAL_RUNS, FACTOR3, load_strobed
+    from vlsi.sca.v5rs_bridge import window
+
+    model = ROOT / "models" / "trained" / "zerotrust_ai_v6.h5"
+    engine = InferenceEngine(str(model), use_tflite=False, confidence_threshold=0.5)
+    engine.load_model()
+    want_na = ATTACK_CLASSES.index("NO_ATTACK")
+
+    raw = window([load_strobed(FACTOR3 / r) for r in EVAL_RUNS])   # (B, 128)
+
+    def _rates(feats) -> tuple[float, float]:
+        t0 = time.perf_counter()
+        ids = np.array([engine.predict(f)["class_id"] for f in feats])
+        return (float(np.mean(ids == want_na)),
+                (time.perf_counter() - t0) * 1000.0 / max(len(ids), 1))
+
+    # calibrated deployment path
+    feats, meta = features_from_raw(raw, frontend=calibration_path,
+                                    expected_board_serial=expected_board_serial)
+    spec, ms = _rates(feats)
+
+    # uncalibrated control: identical windows, frontend omitted
+    ctrl_feats, _ = features_from_raw(raw)
+    ctrl_spec, _ = _rates(ctrl_feats)
+
+    # SYNTHETIC DPA leakage superimposed on the REAL benign substrate
+    from vlsi.sca.raw_frontend import AffineFrontEnd
+    fe = AffineFrontEnd.from_calibration_file(calibration_path)
+    benign2000 = rto.resample_to(fe.transform(raw), rto.TRACE_LEN)
+    dpa = rto.superimpose_dpa(benign2000, np.random.default_rng(20260726))
+    from models.training_data.generate_dataset import batch_power_features
+    dpa_ids = np.array([engine.predict(f)["class_id"]
+                        for f in batch_power_features(dpa, meta["feature_version"])])
+
+    return {
+        "regime": "real_silicon_frontend",
+        "model": model.name,
+        "substrate": "REAL SILICON (Nexys A7-50T held-out benign captures "
+                     f"{EVAL_RUNS}); DPA cohort = SYNTHETIC leakage superimposed",
+        "windows": int(raw.shape[0]),
+        "calibration": {k: meta.get(k) for k in
+                        ("calibration_path", "board_serial", "board_serial_match",
+                         "feature_version", "calib_drift_rate")},
+        "benign_specificity": round(spec, 4),
+        "benign_false_positive_rate": round(1.0 - spec, 4),
+        "dpa_any_attack_recall": round(float(np.mean(dpa_ids != want_na)), 4),
+        "uncalibrated_control_false_positive_rate": round(1.0 - ctrl_spec, 4),
+        "detection_latency_ms": round(ms, 4),
+    }
+
+
+# --------------------------------------------------------------------------- #
 # Driver
 # --------------------------------------------------------------------------- #
 def main() -> int:

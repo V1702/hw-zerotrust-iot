@@ -1,5 +1,19 @@
 # RED TEAM EVALUATION REPORT: `zerotrust_ai_v6` ADVERSARIAL & OOD ROBUSTNESS
 
+> **AMENDED 2026-07-26 (Workstream C2.2 / C2.3 / C2.4). READ §6 BEFORE QUOTING ANY
+> NUMBER IN THIS REPORT.** The original audit body below is preserved verbatim as
+> submitted — nothing in §§1–5 has been rewritten — but three of its findings do not
+> survive review against its own artifacts:
+>
+> 1. **Guardrail #1 names the wrong cause** (§5.1). The raw cohort *did* run through
+>    `batch_power_features(feature_version=2)`; missing DSP cannot be the explanation.
+> 2. **§3's rating matrix double-counts one failure**, scoring the benign half of a
+>    degenerate collapse as A+.
+> 3. **A second battery from the same session is missing**, and it contains the worst
+>    result of the day. The headline **98.94% is not the true mean — 96.34% is.**
+>
+> Corrections, with evidence, in **§6**. Where §§1–5 and §6 disagree, §6 governs.
+
 ---
 
 ## 1. Executive Summary & Audit Methodology
@@ -85,3 +99,124 @@ The evaluation tested the **v6 9-head architecture** (8 attack/benign classes + 
 1. **Active Preprocessing Enforced**: Frontend DSP must execute standard feature extraction (`batch_power_features`, feature_version=2, 88-dim) prior to feed-forward inference. Direct raw trace ingestion is strictly prohibited.
 2. **Temporal Windowing Mandatory**: Edge inference engines must run in **Bag-Mode / Sliding-Window Mode** ($N \ge 10$ traces per decision burst). Single-trace triggering should be reserved for logging, while actioning hardware resets requires campaign threshold consensus.
 3. **Aux Gate `UNKNOWN` Telemetry Enabled**: Traces routed to the 9th `UNKNOWN` output head must be flagged for security analyst review, as this head successfully captures 46.67% of unseen voltage glitch zero-days.
+
+---
+
+## 6. AMENDMENT — 2026-07-26 (Workstream C2.2 / C2.3 / C2.4)
+
+Review of this report against its own source artifacts. Battery B's numbers in §2
+were checked line-by-line against `models/robustness/reports/robustness_v6_ood.json`
+and **match exactly — nothing in this report is fabricated.** The corrections below
+are about *cause*, *scoring* and *completeness*, not about invented data. Every
+number in this section is recomputed from the JSON artifacts named beside it.
+
+### 6.1 Guardrail #1 names the wrong cause (corrects §4.1 and §5.1)
+
+§5.1 prescribes: *"Frontend DSP must execute standard feature extraction
+(`batch_power_features`, feature_version=2, 88-dim)."* **The raw cohort already did
+exactly that.** `models/robustness/evaluate_ood_v6.py:95` is the only feature path in
+the script — both regimes go through the same 88-dim extractor. Turning that guardrail
+on would change nothing, which makes it worse than useless: it would close the audit
+item while leaving the actual defect live.
+
+The real cause is in this report's own metadata block
+(`robustness_v6_ood.json → real_trace_ood.meta`):
+
+| | mean | std |
+|---|---|---|
+| real raw traces | **−11.5392** | **25.7421** |
+| synthetic benign reference the detector was conditioned on | **1.6004** | **0.1765** |
+
+An amplitude/offset domain mismatch of that size saturates the 8 amplitude-sensitive
+raw-stat dims and the 64 peak-normalised FFT dims. All 2000 traces collapse to
+`NO_ATTACK` at confidence 1.0 — benign and DPA alike. This is a *sensor-calibration*
+failure, not a *DSP* failure.
+
+> **CORRECTED GUARDRAIL #1: `ZT_RAW_FRONTEND` must be ON, pointing at a board-matched
+> calibration file, on any deployment that ingests raw on-chip sensor samples.**
+
+Measured, not asserted — the same held-out real Nexys A7-50T captures through the
+deployment path wired in Workstream C1
+(`hw_sim/hil_runner.py::hil_attack_detection_real_silicon`, 91 windows, v6):
+
+| path | benign FP | DPA any-attack recall |
+|---|---|---|
+| front-end OFF (the audit's raw regime) | **1.000** | 0.000 |
+| front-end ON, board-matched calibration | **0.011** | **1.000** |
+
+### 6.2 §3's rating matrix double-counts one failure
+
+Line [2] "Benign Specificity 100.00% — GRADE A+" and line [6] "Raw Trace Resistance
+0.00% — GRADE F" are **the same degenerate event**, not two independent results. When
+every trace collapses to `NO_ATTACK`, perfect benign specificity is arithmetically
+guaranteed and carries no information about the detector. Scoring that half as A+
+inflates the matrix. In the raw regime the correct reading is a single finding:
+**total collapse, no discrimination** — `bag_attack_rate 0.0` and
+`campaign_detected false` on the DPA cohort confirm it survives no aggregation level.
+
+Domain-matched benign specificity (100.0%, and the `NO_ATTACK` line of Battery A)
+remains a genuine A+ result and is unaffected by this correction.
+
+### 6.3 The session's second battery is missing, and it holds the worst result
+
+A second battery ran **2 minutes 53 seconds** after the one reported here, on the same
+model — `models/robustness/reports/robustness_v6_novel_battery.json`, timestamped
+`2026-07-26T08:41:59Z` vs `08:39:06Z` — and does not appear anywhere in §§1–5:
+
+| novel vector | open-set recall | missed (FN) | *confidently* missed | campaign |
+|---|---:|---:|---:|---|
+| `multi_tone_intermod` | 1.0000 | 0.00% | 0.00% | detected |
+| `subharmonic_resonance_sag` | 1.0000 | 0.00% | 0.00% | detected |
+| `fhss_power_burst` | 0.9967 | 0.33% | 0.00% | detected |
+| **`stochastic_markov_glitch`** | **0.8567** | **14.33%** | **7.33%** | detected |
+
+`stochastic_markov_glitch` is the worst single-trace result of the whole session —
+worse than the thermal ramp §4.2 calls out — and 7.33% of its traces were missed
+*confidently* (≥0.5 mass on `NO_ATTACK`), which is the failure mode that no
+confidence-threshold policy can filter.
+
+**Corrected aggregates**, recomputed over all ten novel vectors in both artifacts:
+
+```
+ Battery A only (the 6 vectors reported in §2)      : 98.94%   <- what §3 published
+ Battery B only (the 4 omitted vectors)             : 96.34%
+ ALL TEN NOVEL VECTORS (the honest headline)        : 97.90%
+ Campaign-level detection, all ten                  : 100.00%  (10/10 detected)
+```
+
+**Do not restate 98.94% as the headline open-set rate.** It is the mean of the
+subset that was reported, not of the session. The correct figure is **97.90%**.
+
+The campaign-level claim does survive: the markov glitch is caught 50/50 in bag mode
+(→ `SPA`) and raises 117 window alerts. That is *precisely* why §5's Guardrail #2
+mattered — and why it turned out to be the one guardrail that was never implemented.
+
+### 6.4 Guardrail #2 was not implemented anywhere in the deployed system
+
+At the time of this audit, `enable_sliding_window()` was called from exactly three
+places — `evaluate_robustness.py`, `evaluate_ood.py`, and a unit test. **All offline.**
+Every mitigation §4 leans on (the 5% thermal leak, the 14.33% markov leak) existed
+only inside evaluation scripts; the deployed path was single-trace only, so
+`window_alert` was permanently `False`.
+
+Closed in Workstream C2.1: `ZT_WINDOW_ALERT="<size>:<threshold>"` arms campaign
+consensus in `MonitoringPipeline`, is reported by `core.model_registry.describe()`,
+and fails gateway readiness if configured with a value that cannot arm. Default unset
+= previous behaviour; rollback is unsetting the variable. `ZT_WINDOW_ALERT=10:3`
+reproduces this report's `window=10, threshold=3` harness behaviour exactly.
+
+### 6.5 Coverage gap this battery does not exercise (C2.4)
+
+`amplitude_modulated_glitch` (99.33% here) runs well above the modulation depth where
+v6 is known to be blind. The documented AM-CPA floor — **evasion at depth ≤ 0.18**,
+`V6_AUX_GATE_LEDGER.md` — is untested by either battery, so neither the 98.94% nor the
+corrected 97.90% should be read as covering low-depth AM-CPA. Any future red-team run
+must include a low-depth AM-CPA cohort.
+
+### 6.6 What stands unchanged
+
+The verdict is not overturned by this amendment. Domain-matched detection (98.75%),
+campaign-level containment (100% across all ten novel vectors), the UNKNOWN head's
+46.67% capture of novel voltage glitches, and the finding that novel attacks route to
+semantically adjacent known classes all reproduce from the artifacts. v6's own gate
+set was re-run during this amendment and is unchanged: **10/10 PASS**.

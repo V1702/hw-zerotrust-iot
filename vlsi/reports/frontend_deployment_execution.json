@@ -1,0 +1,114 @@
+{
+  "artifact": "FRONTEND_DEPLOYMENT_EXECUTION_REPORT",
+  "workstream": "C1 \u2014 RAW affine front-end wired into the live inference path",
+  "plan": "FRONTEND_DEPLOYMENT_PLAN.md (Stages 0-5, gates FD-1..FD-11)",
+  "created": "2026-07-26T18:40:11+0530",
+  "honesty": [
+    "EVALUATE-ONLY: no weights were trained, converted or modified. md5-guarded before and after.",
+    "Benign substrate = REAL SILICON (Nexys A7-50T held-out captures run06/08/11, disjoint from the calibration runs run01-03).",
+    "The DPA cohort is SYNTHETIC training leakage superimposed on that real substrate -- cross-domain recall, NOT a silicon-captured DPA attack.",
+    "The front-end is deterministic, benign-calibrated sensor calibration; it is not model adaptation and no attack data enters it.",
+    "The front-end default is OFF (frontend=None); no synthetic gate is touched unless a caller explicitly opts in."
+  ],
+  "md5_guard": {
+    "models/trained/zerotrust_ai_v1.h5": {
+      "expected": "9a2f8f4b8f077e65ad695253a8fc908a",
+      "measured": "9a2f8f4b8f077e65ad695253a8fc908a",
+      "ok": true
+    },
+    "models/trained/zerotrust_ai_v5.h5": {
+      "expected": "ed267812f9e67ba38bb8923175a4759e",
+      "measured": "ed267812f9e67ba38bb8923175a4759e",
+      "ok": true
+    },
+    "models/trained/zerotrust_ai_v5.tflite": {
+      "expected": "faf9e42389e55fb69abab881d2ef242a",
+      "measured": "faf9e42389e55fb69abab881d2ef242a",
+      "ok": true
+    },
+    "models/trained/zerotrust_ai_v6.h5": {
+      "expected": "9379447d2f3aad9d366f64db994389df",
+      "measured": "9379447d2f3aad9d366f64db994389df",
+      "ok": true
+    },
+    "models/trained/zerotrust_ai_v6.tflite": {
+      "expected": "764bee4e271d76384965df242c65b5b2",
+      "measured": "764bee4e271d76384965df242c65b5b2",
+      "ok": true
+    }
+  },
+  "model_fingerprint_v6": {
+    "artefact": "zerotrust_ai_v6.h5",
+    "file_md5": "9379447d2f3aad9d366f64db994389df",
+    "weight_sha256": "2d5e3fde8a029b30edf620084f323531dd27739537176666bd05560aad7d7e65",
+    "params": 408277,
+    "layers": 24,
+    "input_shape": [
+      null,
+      100,
+      88
+    ],
+    "output_shape": [
+      null,
+      9
+    ],
+    "tf_version": "2.21.0",
+    "keras_version": "3.14.1",
+    "method": "sha256 over get_weights() tobytes(), load_model(compile=False)"
+  },
+  "gates": {
+    "FD-1_model_integrity": true,
+    "FD-2_weight_fingerprint": true,
+    "FD-3_v6_gate_set": {
+      "result": "10/10 PASS (verify_v5_gates.py re-run 2026-07-26, unchanged)",
+      "ok": true
+    },
+    "FD-4_RF1_RF8_on_v6": {
+      "result": "all 9 PASS",
+      "evidence": "vlsi/reports/v5rs_raw_frontend_zerotrust_ai_v6.json",
+      "ok": true
+    },
+    "FD-5_synthetic_no_regression": {
+      "result": "365 passed (baseline 320 + 25 C2.1 + 20 C1)",
+      "ok": true
+    },
+    "FD-6_identity_no_op": true,
+    "FD-7_real_path_fp": {
+      "benign_fp": 0.011,
+      "bar": 0.02,
+      "ok": true
+    },
+    "FD-8_determinism": true,
+    "FD-9_bad_calibration_raises": {
+      "result": "tests/unit/test_raw_ingest.py 4 tests PASS",
+      "ok": true
+    },
+    "FD-10_board_serial_surfaced": {
+      "result": "tests/unit/test_raw_ingest.py 4 tests PASS",
+      "ok": true
+    },
+    "FD-11_full_suite": {
+      "result": "365 passed, 0 failed",
+      "baseline": 320,
+      "ok": true
+    }
+  },
+  "deployment_path_measurement": {
+    "regime": "real_silicon_frontend",
+    "model": "zerotrust_ai_v6.h5",
+    "substrate": "REAL SILICON (Nexys A7-50T held-out benign captures ['run06.csv', 'run08.csv', 'run11.csv']); DPA cohort = SYNTHETIC leakage superimposed",
+    "windows": 91,
+    "calibration": {
+      "calibration_path": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json",
+      "board_serial": "Digilent 210292B578F2A (Nexys A7-50T, xc7a50t-1csg324)",
+      "board_serial_match": true,
+      "feature_version": 2,
+      "calib_drift_rate": 0.0
+    },
+    "benign_specificity": 0.989,
+    "benign_false_positive_rate": 0.011,
+    "dpa_any_attack_recall": 1.0,
+    "uncalibrated_control_false_positive_rate": 1.0,
+    "detection_latency_ms": 87.7659
+  }
+}

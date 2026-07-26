@@ -1,8 +1,27 @@
 # WORKSTREAM C — Real-Silicon Front-End Wiring + Red-Team Operational Fixes
 
-Status: **PLANNED 2026-07-26, NOT STARTED.** Successor to `WORKSTREAM_B_HANDOFF.md`
+Status: **COMPLETE — 2026-07-26.** Successor to `WORKSTREAM_B_HANDOFF.md`
 (COMPLETE — v6 is live via `ZT_MODEL_VERSION=v6`). Two tracks, C1 and C2, both required
-before the system can defend real hardware.
+before the system can defend real hardware. Both executed; all gates green; nothing pushed;
+nothing self-promoted.
+
+| track | outcome |
+|---|---|
+| **C2.1** `ZT_WINDOW_ALERT` | DONE. Flag arms `enable_sliding_window` in `MonitoringPipeline`, surfaced in `describe()`, fails readiness when misconfigured. Default unset = prior behaviour. 25 new tests. |
+| **C2.2** re-point v5 → v6 | DONE. Plan + `v5rs_raw_eval.py` re-pointed; RF-1..RF-8 **re-measured** on v6 (all PASS), not re-labelled. |
+| **C1** front-end wiring | DONE. Stages 0–5, gates **FD-1..FD-11 all PASS**. `core/ai_defense/raw_ingest.py` + real-silicon HIL entry point. Evidence: `vlsi/reports/frontend_deployment_execution.json`. |
+| **C2.2/C2.3/C2.4** report amendment | DONE. `RED_TEAM_EVALUATION_V6.md` §6: wrong cause corrected, double-counted grade corrected, omitted battery folded in (true mean **97.90%**, not 98.94%), AM-CPA coverage gap recorded. |
+
+**Measured headline (held-out REAL silicon, 91 windows, v6, through the newly wired path):**
+benign FP **1.000 → 0.011**, DPA any-attack recall **1.000**, uncalibrated control FP
+**1.000**. Full suite **365 passed / 0 failed** (baseline 320). All five frozen model
+artefacts md5-identical before and after every step.
+
+**Still behind the sign-off gate:** `ZT_RAW_FRONTEND` remains **OFF**. C1 built and proved
+the path; turning it on for a board is a deployment decision, not a code change.
+
+**§4 obligation discharged at close:** the user must be asked whether to proceed with
+Workstream D — *filing* (C is sufficient) vs *fielding* (D is required).
 
 Scope was set by two inputs: `FRONTEND_DEPLOYMENT_PLAN.md` (the RAW affine front-end,
 planned 2026-07-20, never implemented) and `RED_TEAM_EVALUATION_V6.md` (independent
@@ -170,6 +189,6 @@ C2.2/C2.3  amend the red-team report once C1 makes the corrected guardrail true
 |---|---|
 | `ZT_MODEL_VERSION` | `v6` live (Workstream B, `setx` user scope). Rollback `v1`. |
 | `ZT_RAW_FRONTEND` | OFF. Correct on this synthetic dev box; **must be ON** on silicon. |
-| `ZT_WINDOW_ALERT` | does not exist yet — C2.1 creates it. |
+| `ZT_WINDOW_ALERT` | EXISTS (C2.1). Currently **unset** = single-trace, today's behaviour. `10:3` reproduces the red-team harness. Rollback: unset. |
 | feature contract | fv2 / 88-dim, unchanged. fv3 never landed. |
 | model artifacts | frozen; this workstream adds no weights. |

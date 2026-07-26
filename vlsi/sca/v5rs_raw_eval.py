@@ -6,7 +6,15 @@ Adds a third domain regime, ``raw_frontend``, alongside the established
 EVALUATION ORACLE only) regimes of ``real_trace_ood``:
 
     sensor -> AffineFrontEnd.transform -> window -> resample(2000)
-           -> batch_power_features(v2) -> FROZEN zerotrust_ai_v5
+           -> batch_power_features(v2) -> FROZEN detector
+
+The certified detector DEFAULTS to the artefact the live stack actually serves
+(zerotrust_ai_v6, Workstream B cutover), re-pointed from v5 in Workstream C2.2:
+RF gates that certify an undeployed model certify nothing. ``--model`` selects
+any known frozen artefact, so the 2026-07-20 v5 evidence stays reproducible:
+
+    python vlsi/sca/v5rs_raw_eval.py                                 # v6 (served)
+    python vlsi/sca/v5rs_raw_eval.py --model models/trained/zerotrust_ai_v5.h5
 
 The front-end constants come from vlsi/reports/frontend_calibration.json, built
 from BENIGN calibration runs (run01-03) that are DISJOINT from the evaluation
@@ -17,11 +25,12 @@ REAL vs SYNTHETIC labelling (per project-patent-research-goal):
   * superimposed DPA leakage (cohort 2) = SYNTHETIC training leakage on a REAL
                                           substrate (cross-domain recall).
 
-EVALUATE-ONLY: v5 weights are untouched. Run from repo root:
-  python vlsi/sca/v5rs_raw_eval.py
+EVALUATE-ONLY: no weights are ever touched (md5 verified before AND after).
+Run from repo root.
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import hashlib
 import json
@@ -45,8 +54,19 @@ from vlsi.sca.calibrate_frontend import (                             # noqa: E4
 CALIB = ROOT / "vlsi" / "reports" / "frontend_calibration.json"
 OUT = ROOT / "vlsi" / "reports" / "v5rs_raw_frontend.json"
 OUT_TXT = OUT.with_suffix(".txt")
-MODEL = ROOT / "models" / "trained" / "zerotrust_ai_v5.h5"
-MODEL_MD5 = "ed267812f9e67ba38bb8923175a4759e"
+
+# Frozen artefacts this harness knows how to verify. The DEFAULT is the model
+# the live stack actually serves (Workstream B cutover: ZT_MODEL_VERSION=v6),
+# re-pointed from v5 in Workstream C2.2 — the RF gates below are meaningless if
+# they certify a model that is not deployed. v5 stays selectable via --model so
+# the 2026-07-20 evidence remains reproducible rather than overwritten.
+FROZEN_MD5 = {
+    "zerotrust_ai_v5": "ed267812f9e67ba38bb8923175a4759e",
+    "zerotrust_ai_v6": "9379447d2f3aad9d366f64db994389df",
+}
+DEFAULT_MODEL = ROOT / "models" / "trained" / "zerotrust_ai_v6.h5"
+MODEL = DEFAULT_MODEL              # rebound by main() when --model is passed
+MODEL_MD5 = FROZEN_MD5[DEFAULT_MODEL.stem]
 SEED = 20260720
 WANT_NA = ATTACK_CLASSES.index("NO_ATTACK")
 WANT_DPA = ATTACK_CLASSES.index("DPA")
@@ -169,6 +189,28 @@ def switching_fp(pred, fe: AffineFrontEnd, raw_masked: np.ndarray) -> dict:
                                for c in range(len(ATTACK_CLASSES)) if int((y == c).sum())}}
 
 
+def _select_model(argv=None) -> None:
+    """Bind MODEL/MODEL_MD5/OUT from --model. Default: the served v6 artefact."""
+    global MODEL, MODEL_MD5, OUT, OUT_TXT
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--model", metavar="MODEL.h5", default=None,
+                    help=f"frozen artefact to certify (default: "
+                         f"{DEFAULT_MODEL.name}; known: {sorted(FROZEN_MD5)})")
+    args = ap.parse_args(argv)
+    p = DEFAULT_MODEL if args.model is None else Path(args.model)
+    if not p.is_absolute():
+        p = ROOT / p
+    if p.stem not in FROZEN_MD5:
+        raise SystemExit(f"unknown artefact {p.stem!r}; known: {sorted(FROZEN_MD5)}")
+    MODEL, MODEL_MD5 = p, FROZEN_MD5[p.stem]
+    # v5 keeps the legacy report name (the committed 2026-07-20 evidence);
+    # every other artefact writes its own file, so no run can ever clobber
+    # another model's evidence.
+    if p.stem != "zerotrust_ai_v5":
+        OUT = OUT.with_name(f"v5rs_raw_frontend_{p.stem}.json")
+        OUT_TXT = OUT.with_suffix(".txt")
+
+
 def main() -> None:
     md5_before = model_md5()
     if md5_before != MODEL_MD5:
@@ -226,7 +268,7 @@ def main() -> None:
 
     report = {
         "phase": "V5-RS RAW amplitude/offset fix — affine normalization front-end",
-        "model": "zerotrust_ai_v5",
+        "model": MODEL.stem,
         "model_md5_before": md5_before, "model_md5_after": md5_after,
         "data_provenance": "REAL SILICON benign substrate (Nexys A7-50T "
                            "power_proxy_sensor SIM_MODE=0, factor3_runs held-out "
@@ -289,7 +331,7 @@ def main() -> None:
 
     lines = [
         "V5-RS RAW amplitude/offset fix — affine normalization front-end",
-        f"model zerotrust_ai_v5 FROZEN md5 {md5_after} (unchanged)",
+        f"model {MODEL.stem} FROZEN md5 {md5_after} (unchanged)",
         f"front-end: x' = (x - {fe.mu_dev:.4f}) * {fe.gain:.6f} + {fe.ref_mean:.4f}",
         f"calibration runs {CALIB_ALLOWLIST} | evaluation runs {EVAL_RUNS} (disjoint={disjoint})",
         "",
@@ -308,4 +350,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    _select_model()
     main()

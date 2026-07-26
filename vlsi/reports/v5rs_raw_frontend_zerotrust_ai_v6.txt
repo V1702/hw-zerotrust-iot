@@ -1,0 +1,19 @@
+V5-RS RAW amplitude/offset fix — affine normalization front-end
+model zerotrust_ai_v6 FROZEN md5 9379447d2f3aad9d366f64db994389df (unchanged)
+front-end: x' = (x - 2859.0000) * 0.118844 + 1.6004
+calibration runs ['run01.csv', 'run02.csv', 'run03.csv'] | evaluation runs ['run06.csv', 'run08.csv', 'run11.csv'] (disjoint=True)
+
+benign FP   raw(pre-fix)=1.0  domain_matched(oracle)=0.011  raw_frontend(deployable)=0.011
+DPA any-attack recall (raw_frontend) = 1.0
+switching-stress FP   (raw_frontend) = 0.0
+
+GATES:
+  RF-1_model_md5_unchanged: PASS
+  RF-2_frontend_benign_fp_le_2pct: PASS
+  RF-3_frontend_dpa_recall_ge_0.98: PASS
+  RF-4_frontend_switching_fp_zero: PASS
+  RF-5_determinism: PASS
+  RF-6_calib_eval_disjoint: PASS
+  RF-7_bridge_untouched_default_path: PASS
+  RF-8_sd_floor_sweep: PASS
+  unit_tests_all_pass: PASS

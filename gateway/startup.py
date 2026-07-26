@@ -109,6 +109,13 @@ def check_ai_model() -> dict:
         return {"name": "ai_model", "ok": False, **cfg,
                 "detail": f"ZT_RAW_FRONTEND {cfg['raw_frontend']}: "
                           f"{cfg['raw_frontend_error']}"}
+    if cfg["window_alert_error"]:
+        # Same rule for the third flag (C2.1): a guardrail configured with a
+        # value that cannot arm must fail readiness, not degrade silently to
+        # single-trace mode — the exact gap C2.1 exists to close.
+        return {"name": "ai_model", "ok": False, **cfg,
+                "detail": f"ZT_WINDOW_ALERT {cfg['window_alert']}: "
+                          f"{cfg['window_alert_error']}"}
     return {"name": "ai_model", "ok": True, "artefact": path,
             "size_mb": round(Path(path).stat().st_size / 1e6, 3), **cfg}
 

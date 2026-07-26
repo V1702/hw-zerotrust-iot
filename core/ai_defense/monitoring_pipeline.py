@@ -16,14 +16,27 @@ import numpy as np
 from loguru import logger
 
 from core.ai_defense.alerter import Alert, SecurityAlerter
+from core.ai_defense.window_alert import default_window_alert
 
 
 class MonitoringPipeline:
+    """Live monitoring loop.
+
+    SLIDING-WINDOW ALERTING (Workstream C2.1, opt-in via ``ZT_WINDOW_ALERT``)
+    ------------------------------------------------------------------------
+    This is the only place the deployed stack arms campaign-level consensus.
+    Unset (the default) leaves the engine in single-trace mode exactly as
+    before; ``ZT_WINDOW_ALERT="10:3"`` reproduces the offline campaign harnesses
+    (``evaluate_robustness.py``, ``evaluate_ood.py``) in the live path. See
+    ``core/ai_defense/window_alert.py`` for why that gap mattered.
+    """
+
     def __init__(self, inference_engine, feature_extractor,
                  power_monitor=None, timing_monitor=None, em_monitor=None,
                  alert_callback: Optional[Callable] = None,
                  influx_client=None, alerter: SecurityAlerter | None = None,
-                 alert_channels: list[str] | None = None):
+                 alert_channels: list[str] | None = None,
+                 window_alert=None):
         self._engine = inference_engine
         self._fe = feature_extractor
         self._power = power_monitor
@@ -38,10 +51,35 @@ class MonitoringPipeline:
         self._stats: dict[str, dict] = defaultdict(
             lambda: {"processed": 0, "attacks": 0, "alerts": 0,
                      "last_class": None, "last_confidence": 0.0,
-                     "last_ts": 0.0})
+                     "last_ts": 0.0,
+                     # campaign-level consensus (C2.1); stays 0/False when
+                     # ZT_WINDOW_ALERT is unset, i.e. single-trace mode
+                     "window_alerts": 0, "last_window_alert": False})
         self._recent_predictions: dict[str, deque] = defaultdict(
             lambda: deque(maxlen=256))
         self._stored: list[dict] = []           # in-memory fallback for InfluxDB
+
+        # None -> resolve from ZT_WINDOW_ALERT; False -> explicit opt-out even
+        # when the env is set; (size, threshold) -> use it as given. Mirrors the
+        # raw_frontend contract in FeatureExtractor.
+        self._window_alert = (default_window_alert() if window_alert is None
+                              else (tuple(window_alert) if window_alert else None))
+        if self._window_alert is not None:
+            self._arm_sliding_window(*self._window_alert)
+
+    def _arm_sliding_window(self, size: int, threshold: int) -> None:
+        """Arm campaign-level consensus on the engine. Never fatal to monitoring."""
+        enable = getattr(self._engine, "enable_sliding_window", None)
+        if enable is None:
+            logger.error(
+                f"ZT_WINDOW_ALERT={size}:{threshold} requested but "
+                f"{type(self._engine).__name__} has no enable_sliding_window(); "
+                f"monitoring stays SINGLE-TRACE")
+            self._window_alert = None
+            return
+        enable(size, threshold)
+        logger.info(f"Sliding-window alerting armed in the live path: "
+                    f">= {threshold} attacks / {size} inferences")
 
     # ------------------------------ control -------------------------------- #
     def start(self, device_id: str, interval_s: float = 0.05) -> asyncio.Task:
@@ -91,12 +129,15 @@ class MonitoringPipeline:
         st["last_class"] = prediction["class_name"]
         st["last_confidence"] = float(prediction["confidence"])
         st["last_ts"] = prediction["timestamp"]
+        win = bool(prediction.get("window_alert"))
+        st["last_window_alert"] = win
+        st["window_alerts"] += int(win)
         self._recent_predictions[device_id].append(prediction["class_id"])
 
         self._store_prediction(device_id, prediction, features)
 
         alert: Optional[Alert] = None
-        if prediction["is_attack"] or prediction.get("window_alert"):
+        if prediction["is_attack"] or win:
             st["attacks"] += 1
             alert = self._alerter.create_alert(device_id, prediction)
             if not self._alerter.deduplicate(alert):
