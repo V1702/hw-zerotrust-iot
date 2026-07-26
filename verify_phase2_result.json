@@ -1,7 +1,7 @@
 {
   "phase": "2",
   "phase_name": "HSM + PUF Core",
-  "timestamp": "2026-07-26T07:43:13.524887Z",
+  "timestamp": "2026-07-26T08:16:21.828061Z",
   "checks": {
     "hsm_files_exist": {
       "status": "PASS",

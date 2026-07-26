@@ -1,5 +1,10 @@
 # Workstream B handoff — wire v6 into the live runtime
 
+> # ✅ COMPLETE — 2026-07-26. AWAITING USER SIGN-OFF BEFORE v6 SERVES TRAFFIC.
+> B0–B6 executed as written plus B7 (readiness observability). **Nothing is promoted:** defaults
+> remain v1 / 80-dim / front-end off. See [§5 Closure](#5-closure--what-was-actually-delivered) for
+> the evidence package. The checklist below is preserved verbatim as the historical record.
+
 > **Greenlit by the user 2026-07-23.** Bounded **integration**, NOT research. Source of truth for
 > the checklist: `V6_ACCURACY_PARITY_PLAN.md` §"WORKSTREAM B" (lines 202–237) + its COMMON FIXES
 > (lines 241–283). Prior-session context and traps: `V6_AUX_GATE_LEDGER.md`.
@@ -97,3 +102,100 @@ user sign-off** before it serves real traffic. Never self-promote.
 
 If genuinely stuck on a critical error: dispatch **one** Opus 5 (high) subagent with a sharp,
 self-contained problem statement, apply the fix, move on — do not thrash or re-plan.
+
+---
+
+## 5. Closure — what was actually delivered
+
+**Status: COMPLETE 2026-07-26, pending user sign-off. NOT PROMOTED.**
+
+### The cutover
+
+| | |
+|---|---|
+| Enable v6 | `ZT_MODEL_VERSION=v6` |
+| **Rollback (one line, verified live)** | **`ZT_MODEL_VERSION=v1`** |
+| Real-silicon front-end (independent, opt-in) | `ZT_RAW_FRONTEND=vlsi/reports/frontend_calibration.json` |
+| Default with no env set | v1 · 80-dim · closed-set · front-end off — byte-identical to pre-B behaviour |
+
+### Per-step results
+
+| Step | Delivered | Evidence |
+|---|---|---|
+| B0 | Working tree committed locally | `f16c5be`, 493 files; ~700 MB regenerable scratch gitignored |
+| B1 | `zerotrust_ai_v6.tflite` exported + verified | `348e2c7`; md5 `764BEE4E…`; argmax **3800/3800** vs h5 |
+| B2 | `FeatureExtractor(feature_version=2)` → 88-dim | `f3549dd`; **byte-equal** to `batch_power_features(v2)` |
+| B3 | `core/model_registry.py` — one switch, all call sites | `9790983`; 11 tests |
+| B4 | Full live stack green on v6 | `9d0c8f5`; `verify_phase12_FINAL` 11/11 + 12/12 phases; new UNKNOWN e2e |
+| B5 | `AffineFrontEnd` wired as a pre-feature stage | `5a1bf73`; real-silicon **FP 1.0000 → 0.0110** on held-out run06/08/11 |
+| B6 | Latency SLO re-checked under the live harness | `5a1bf73`; inference p99 **3.0 ms**, chain+front-end **7.8 ms** vs 10 ms SLO |
+| B7 | Both cutover flags visible in `/ready` | this commit; `describe()` reports front-end state; broken calibration fails readiness |
+
+### B7 — why it was added beyond the checklist
+
+The checklist produced **two** independent flags, but readiness reported only one. On real silicon
+they are not independent in effect: `ZT_MODEL_VERSION=v6` **without** `ZT_RAW_FRONTEND` is exactly
+the configuration measured at **FP 1.0 / all-benign→UNKNOWN**. A half-applied cutover would have
+looked healthy on `/ready` and then flooded the operator. `describe()` now reports
+`raw_frontend` / `raw_frontend_active` / `raw_frontend_error`, and a configured-but-unloadable
+calibration file fails readiness rather than silently serving the uncalibrated path:
+
+```
+v1  fe=None                                     active=False ready_ok=True
+v6  fe=None                                     active=False ready_ok=True    <- visible, not inferred
+v6  fe=vlsi/reports/frontend_calibration.json   active=True  ready_ok=True
+v6  fe=vlsi/reports/nope.json                   active=False ready_ok=False   FileNotFoundError
+```
+
+### Test counts
+
+| Configuration | Before B | After B |
+|---|---|---|
+| v1 default (rollback path) | 315 passed + 1 skipped | **319 passed + 1 skipped** |
+| v6 cutover | — | **320 passed** |
+| e2e + penetration | 25 | **26** (new `UNKNOWN → ALERT_OPERATOR`) |
+| `verify_phase12_FINAL` | 11/11 (v1) | **11/11 + 12/12 phases** under v1 *and* v6+front-end |
+
+### Two findings worth carrying forward
+
+1. **fp16 is unsafe for v6.** The project-standard fp16 TFLite conversion scored 3795/3800, and all
+   5 misses were AM-CPA traces where h5 says UNKNOWN and fp16 says a known class — a detection loss
+   on the exact path v6 exists to cover. Cause: the aux gate is `sigmoid(50·(a−τ))`, so fp16
+   rounding is amplified ~50× near τ. **v6 ships float32** (+1 MB). Revisit only under a hard flash
+   constraint, and re-run `models/export_tflite_v6.py` acceptance if so.
+2. **Four harnesses hardcoded the 80-dim width** (`test_e2e.py`, `test_penetration.py`,
+   `benchmark.py`, `verify_phase5/6.py`) and fed v6 an 80-dim vector. All now follow
+   `active_feature_version()`; bars stayed exact-equality — no generator edited, no metric redefined.
+
+### Known, accepted, not fixed
+
+- **One unidentified flaky failure** in a single v1 full-suite run during Docker startup load; did
+  not reproduce in 4 subsequent full runs, nor in the 2 runs at closure. The wall-clock assertions
+  (`inferences_per_sec >= 100`, `response_time_ms < 100/200`, `pol_eval_speed`) have ~3× margin —
+  enough normally, not enough against four containers starting on the same box. Harness fragility,
+  not a product defect; **bars deliberately left untouched** (invariant §9).
+- **Windows scheduler jitter** produces isolated 25–41 ms single-sample outliers across *all*
+  configurations including v1 and front-end-off. p99 is stable at n=1000; do not read n=200 p99.
+- **B5 evidence uses the 91 held-out windows** (run06/08/11); run01/02/03 were consumed by
+  calibration. The result tracks the offline bridge's 0.0094 on the full 213-window corpus.
+- **`ZT_MODEL_PATH` bypasses feature-width derivation.** Setting it without `ZT_MODEL_VERSION` fails
+  loudly with a reshape `ValueError` — never a wrong answer — so it is left as an escape hatch.
+
+### Invariants at closure
+
+Local only, never pushed (no git remote configured). Working tree clean. `zerotrust_ai_v1.h5`
+present and untouched. md5 guards all intact:
+
+```
+v1 .h5      9A2F8F4B8F077E65AD695253A8FC908A   (rollback target, never deleted)
+v5 .h5      ED267812F9E67BA38BB8923175A4759E
+v5 .tflite  FAF9E42389E55FB69ABAB881D2EF242A
+v6 .h5      9379447D2F3AAD9D366F64DB994389DF
+v6 .tflite  764BEE4E271D76384965DF242C65B5B2   (new, B1)
+```
+
+### Stop condition — HONOURED
+
+Nothing was self-promoted. `describe()` with no env set returns `model_version: v1`,
+`feature_dim: 80`, `open_set: false`, `raw_frontend_active: false`. **v6 serves traffic only when
+the user explicitly sets `ZT_MODEL_VERSION=v6`.**

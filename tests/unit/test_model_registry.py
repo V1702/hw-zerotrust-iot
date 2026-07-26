@@ -15,7 +15,8 @@ from core.sidechannel.feature_extractor import FeatureExtractor
 
 @pytest.fixture(autouse=True)
 def _clean_env(monkeypatch):
-    for k in ("ZT_MODEL_VERSION", "ZT_MODEL_PATH", "ZT_FEATURE_VERSION"):
+    for k in ("ZT_MODEL_VERSION", "ZT_MODEL_PATH", "ZT_FEATURE_VERSION",
+              "ZT_RAW_FRONTEND"):
         monkeypatch.delenv(k, raising=False)
 
 
@@ -115,3 +116,54 @@ def test_describe_reports_the_rollback_line(monkeypatch):
     assert d["rollback"] == "ZT_MODEL_VERSION=v1"
     assert d["artefact_exists"] is True
     assert d["backend"] == "tflite"
+
+
+# --------------------------------------------------------------------------- #
+# Both cutover flags are visible — a half-applied cutover must not look healthy
+# --------------------------------------------------------------------------- #
+CALIB = "vlsi/reports/frontend_calibration.json"
+
+
+def test_describe_reports_the_frontend_flag_off_by_default():
+    d = mr.describe()
+    assert d["raw_frontend"] is None
+    assert d["raw_frontend_active"] is False
+    assert d["raw_frontend_error"] is None
+
+
+def test_describe_reports_the_frontend_flag_when_on(monkeypatch):
+    monkeypatch.setenv("ZT_MODEL_VERSION", "v6")
+    monkeypatch.setenv("ZT_RAW_FRONTEND", CALIB)
+    d = mr.describe()
+    assert d["raw_frontend"] == CALIB
+    assert d["raw_frontend_active"] is True
+    assert d["raw_frontend_error"] is None
+    assert d["raw_frontend_gain"] > 0
+
+
+def test_half_applied_cutover_is_distinguishable(monkeypatch):
+    """v6 WITHOUT the front-end measured FP 1.0 on real silicon (B5). An
+    operator must be able to see that state, not infer it."""
+    monkeypatch.setenv("ZT_MODEL_VERSION", "v6")
+    half = mr.describe()
+    monkeypatch.setenv("ZT_RAW_FRONTEND", CALIB)
+    full = mr.describe()
+    assert half["model_version"] == full["model_version"] == "v6"
+    assert half["raw_frontend_active"] is False
+    assert full["raw_frontend_active"] is True
+
+
+def test_broken_frontend_fails_readiness_instead_of_falling_back(monkeypatch):
+    """Configured-but-unloadable must NOT silently serve the uncalibrated path."""
+    from gateway.startup import check_ai_model
+
+    monkeypatch.setenv("ZT_MODEL_VERSION", "v6")
+    monkeypatch.setenv("ZT_RAW_FRONTEND", "vlsi/reports/does_not_exist.json")
+
+    d = mr.describe()                       # describe() itself never raises
+    assert d["raw_frontend_active"] is False
+    assert "FileNotFoundError" in d["raw_frontend_error"]
+
+    report = check_ai_model()
+    assert report["ok"] is False
+    assert "does_not_exist.json" in report["detail"]

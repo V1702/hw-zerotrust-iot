@@ -103,6 +103,12 @@ def check_ai_model() -> dict:
     if path != cfg["model_path"]:
         return {"name": "ai_model", "ok": False, **cfg,
                 "detail": f"configured artefact {cfg['model_path']} missing"}
+    if cfg["raw_frontend_error"]:
+        # Configured but unloadable: fail loudly rather than serve the
+        # uncalibrated path, which measures at FP 1.0 on real silicon.
+        return {"name": "ai_model", "ok": False, **cfg,
+                "detail": f"ZT_RAW_FRONTEND {cfg['raw_frontend']}: "
+                          f"{cfg['raw_frontend_error']}"}
     return {"name": "ai_model", "ok": True, "artefact": path,
             "size_mb": round(Path(path).stat().st_size / 1e6, 3), **cfg}
 

@@ -101,10 +101,18 @@ def active_feature_version() -> int:
 
 
 def describe() -> dict:
-    """Resolved configuration, for readiness reports and cutover evidence."""
+    """Resolved configuration, for readiness reports and cutover evidence.
+
+    Covers BOTH cutover flags — the model (ZT_MODEL_VERSION) and the RAW silicon
+    front-end (ZT_RAW_FRONTEND) — so a half-applied cutover cannot look healthy.
+    """
+    # Imported lazily: feature_extractor resolves its width through this module.
+    from core.sidechannel.feature_extractor import raw_frontend_status
+
     spec = active_spec()
     path = Path(active_model_path())
     return {
+        **raw_frontend_status(),
         "model_version": spec.version,
         "model_path": path.as_posix(),
         "artefact_exists": path.exists(),

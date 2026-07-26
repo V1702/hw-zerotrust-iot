@@ -130,6 +130,36 @@ def default_raw_frontend():
     return AffineFrontEnd.from_calibration_file(path)
 
 
+def raw_frontend_status() -> dict:
+    """Resolved RAW front-end configuration, for readiness reports. Never raises.
+
+    The front-end is a SECOND cutover flag, independent of ZT_MODEL_VERSION, and
+    on real silicon the two are not independent in effect: an open-set model
+    serving raw RO edge counts with the front-end OFF measures at
+    false_positive_rate 1.0 (see the class docstring). A half-applied cutover
+    must therefore be visible to an operator rather than inferred, so this is
+    reported alongside the model in ``core.model_registry.describe()``.
+
+    ``error`` is non-None when ZT_RAW_FRONTEND names a file that cannot be
+    loaded — configured-but-broken is a readiness failure, not a silent
+    fallback to the uncalibrated path.
+    """
+    path = os.environ.get("ZT_RAW_FRONTEND", "").strip()
+    status = {"raw_frontend": path or None, "raw_frontend_active": False,
+              "raw_frontend_error": None}
+    if not path:
+        return status
+    try:
+        fe = default_raw_frontend()
+    except Exception as exc:  # noqa: BLE001 — readiness must survive any cause
+        status["raw_frontend_error"] = f"{type(exc).__name__}: {str(exc)[:120]}"
+        return status
+    status["raw_frontend_active"] = True
+    status["raw_frontend_gain"] = round(fe.gain, 6)
+    status["raw_frontend_mu_dev"] = round(fe.mu_dev, 4)
+    return status
+
+
 class FeatureExtractor:
     """Trace -> feature vector.
 
