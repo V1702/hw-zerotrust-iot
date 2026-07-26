@@ -1,0 +1,17 @@
+{
+  "startup_s": 1.205,
+  "enrollment_s": 0.0041,
+  "auth_ms": 35.018,
+  "e2e_detection_s": 0.0057,
+  "max_concurrent": 120,
+  "mqtt_msgs_sec": 22993.6,
+  "mqtt_transport": "mqtt_mtls",
+  "targets": {
+    "startup_s": "< 30",
+    "enrollment_s": "< 5",
+    "auth_ms": "< 500",
+    "e2e_detection_s": "< 1",
+    "max_concurrent": ">= 100",
+    "mqtt_msgs_sec": ">= 1000"
+  }
+}

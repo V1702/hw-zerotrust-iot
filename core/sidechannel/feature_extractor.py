@@ -36,6 +36,7 @@ import os
 import numpy as np
 import pywt
 import scipy.stats
+from loguru import logger
 from sklearn.preprocessing import StandardScaler
 
 _EPS = 1e-12
@@ -116,15 +117,57 @@ def _spectral_extra_features(mag: np.ndarray) -> np.ndarray:
                      low, high, ac], axis=1)
 
 
+def default_raw_frontend():
+    """Affine RAW front-end from ``ZT_RAW_FRONTEND`` (a calibration JSON), or None.
+
+    OFF unless the env var names a calibration file, so simulated/synthetic
+    deployments are untouched. See ``FeatureExtractor`` for why it exists.
+    """
+    path = os.environ.get("ZT_RAW_FRONTEND", "").strip()
+    if not path:
+        return None
+    from vlsi.sca.raw_frontend import AffineFrontEnd
+    return AffineFrontEnd.from_calibration_file(path)
+
+
 class FeatureExtractor:
+    """Trace -> feature vector.
+
+    RAW SILICON FRONT-END (Workstream B5, opt-in via ``ZT_RAW_FRONTEND``)
+    --------------------------------------------------------------------
+    On real hardware the power proxy sensor emits RO edge counts with a DC of
+    ~2860 LSB and sub-2-LSB ripple, while the detector was conditioned on
+    synthetic benign traces with moments ~1.6 / ~0.18. Feeding raw counts
+    straight in is a genuine, measured field defect, not a hypothetical:
+    ``vlsi/reports/v5rs_realsilicon_zerotrust_ai_v6.json`` shows the RAW regime
+    at false_positive_rate 1.0 with all 213 real benign windows classified
+    UNKNOWN. The same captures under the calibrated affine map land at
+    FP 0.0094 with 211/213 correctly NO_ATTACK.
+
+    ``vlsi/sca/raw_frontend.AffineFrontEnd`` is therefore applied as a
+    PRE-FEATURE stage, in the same order the offline bridge validated
+    (transform -> features). It is sensor calibration, not model adaptation:
+    deterministic constants from a checked-in benign-only calibration file,
+    attack-blind, non-adaptive, and shape-exact (Pearson r == 1 per window).
+    ``drift_flags`` is advisory and never alters the transform.
+    """
+
     def __init__(self, sampling_rate: int = 1_000_000,
-                 feature_version: int | None = None):
+                 feature_version: int | None = None,
+                 raw_frontend=None):
         self.sampling_rate = sampling_rate
         fv = default_feature_version() if feature_version is None else int(feature_version)
         if fv not in POWER_DIM_BY_VERSION:
             raise ValueError(f"unsupported feature_version: {fv!r} "
                              f"(supported: {sorted(POWER_DIM_BY_VERSION)})")
         self.feature_version = fv
+        # None -> resolve from ZT_RAW_FRONTEND; False -> explicit opt-out even
+        # when the env is set; an AffineFrontEnd instance -> use it as given.
+        self.raw_frontend = (default_raw_frontend() if raw_frontend is None
+                             else (raw_frontend or None))
+        #: True when the last power trace tripped CALIB_DRIFT — advisory only,
+        #: telling an operator to recalibrate (temperature/voltage RO drift).
+        self.last_drift = False
 
     @property
     def power_dim(self) -> int:
@@ -135,6 +178,19 @@ class FeatureExtractor:
     def extract(self, trace, trace_type: str = "power") -> np.ndarray:
         """Extract a fixed-length feature vector from a trace object/array."""
         signal = self._as_signal(trace)
+        if trace_type == "power" and self.raw_frontend is not None:
+            # Pre-feature sensor calibration, same order the offline bridge
+            # validated (vlsi/sca/v5rs_bridge.py: transform -> features).
+            # float64 is restored immediately: the front-end casts to float32 for
+            # the network, but every feature block below computes in float64.
+            self.last_drift = bool(np.any(self.raw_frontend.drift_flags(signal)))
+            if self.last_drift:
+                logger.warning(
+                    "CALIB_DRIFT: power trace mean deviates > "
+                    f"{self.raw_frontend.drift_k}*sd_eff from the calibrated "
+                    f"mu_dev={self.raw_frontend.mu_dev:.4f}; features are still "
+                    "computed unchanged — recalibrate the RAW front-end")
+            signal = np.asarray(self.raw_frontend.transform(signal), dtype=np.float64)
         if trace_type == "power":
             # rfft magnitude is shared by the 64 FFT bins and (v2) the 8 spectral
             # extras — computed once, exactly as the offline batch path does.

@@ -34,6 +34,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, r"C:\ztf")          # TensorFlow (Windows long-path install)
 CERTS = ROOT / "certs"
 
+from core.model_registry import active_feature_version  # noqa: E402
 from models.training_data.generate_dataset import gen_spa, batch_power_features  # noqa: E402
 
 _TRACE_LEN = 2000
@@ -98,13 +99,13 @@ def bench_e2e_detection(engine) -> float:
     rng = np.random.default_rng(2026)
 
     # warm-up inference path
-    classifier.classify(batch_power_features(gen_spa(1, _TRACE_LEN, rng))[0])
+    classifier.classify(batch_power_features(gen_spa(1, _TRACE_LEN, rng), active_feature_version())[0])
 
     best = []
     for _ in range(5):
         t0 = time.perf_counter()
         raw = gen_spa(1, _TRACE_LEN, rng)              # attack signal arrives
-        feats = batch_power_features(raw)[0]            # feature extraction
+        feats = batch_power_features(raw, active_feature_version())[0]   # feature extraction
         result = classifier.classify(feats)            # AI detection
         alert = alerter.create_alert("bench_e2e", {
             "class_name": result.attack_type.name,
