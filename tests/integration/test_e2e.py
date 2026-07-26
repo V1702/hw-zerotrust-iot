@@ -35,6 +35,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from core.model_registry import active_feature_version
 from models.training_data.generate_dataset import (
     gen_normal, gen_spa, gen_dpa, gen_combined, batch_power_features,
 )
@@ -49,10 +50,15 @@ _GEN = {"NO_ATTACK": gen_normal, "SPA": gen_spa, "DPA": gen_dpa,
 
 
 def make_features(attack: str, count: int = 1, seed: int = 0) -> np.ndarray:
-    """Return ``count`` held-out 80-dim power feature vectors for ``attack``."""
+    """Return ``count`` held-out power feature vectors for ``attack``.
+
+    Width follows the model the stack is configured to serve (80-dim for v1,
+    88-dim for v4/v5/v6) — feeding the detector a contract it was not trained
+    on is the exact failure Workstream B exists to prevent.
+    """
     rng = np.random.default_rng(seed)
     raw = _GEN[attack](count, _TRACE_LEN, rng)
-    return batch_power_features(raw)
+    return batch_power_features(raw, active_feature_version())
 
 
 # --------------------------------------------------------------------------- #
@@ -345,6 +351,97 @@ def test_scenario_4_multi_device_simultaneous_attack(classifier):
     stats = classifier._engine.get_throughput_stats()
     assert stats["inferences_per_sec"] >= 100, stats
     assert elapsed < 5.0, elapsed
+
+
+# --------------------------------------------------------------------------- #
+# Scenario 6 — Novel (open-set) attack → UNKNOWN → ALERT_OPERATOR
+# --------------------------------------------------------------------------- #
+def _amcpa_features(count: int, seed: int) -> np.ndarray:
+    """AM-CPA traces: a real attack family that is NOT one of the 8 known
+    classes, so an open-set detector must route it to the UNKNOWN head."""
+    import models.training_v2.data as D
+
+    rng = np.random.default_rng(seed)
+    raw = D.randomize_raw(
+        D.fam_amcpa(count, D.TRACE_LEN, rng, depth_range=(0.15, 0.30)),
+        rng, noise_max=D.AMCPA_NOISE_MAX)
+    return batch_power_features(raw, active_feature_version())
+
+
+@pytest.mark.integration
+def test_scenario_6_unknown_attack_alerts_operator_non_destructively(classifier):
+    """The 9th head end-to-end: detect -> classify -> respond.
+
+    New coverage for Workstream B4. The 8-class scenarios above cannot exercise
+    the open-set head at all, and UNKNOWN is the newest thing on the live path,
+    so it is also the least-tested. Two properties matter and both are asserted:
+
+      * SENSITIVITY — a novel attack family (AM-CPA, absent from the 8 known
+        classes) is caught rather than silently mapped onto a known class.
+      * NON-DESTRUCTIVENESS — UNKNOWN is an ABSTAIN/escalate verdict. A single
+        UNKNOWN may be a benign-noise false alarm, so it must alert an operator
+        and must NOT isolate the device or wipe its keys. If that ever inverts,
+        one false alarm becomes an outage.
+    """
+    from core.ai_defense.attack_classifier import ResponseAction
+    from core.ai_defense.response_engine import ResponseEngine
+    from core.ai_defense.alerter import SecurityAlerter
+    from core.zerotrust.micro_seg import MicroSegmentation
+    from core.hsm.hsm_interface import HSMInterface
+    from core.hsm.key_manager import KeyManager
+    from core.model_registry import active_spec
+
+    if not active_spec().open_set:
+        pytest.skip(f"{active_spec().version} is closed-set (8 classes); "
+                    "the UNKNOWN head does not exist")
+
+    hsm = HSMInterface(pkcs11_lib_path="/usr/lib/softhsm/libsofthsm2.so",
+                       token_label="ztiot_token", pin="123456")
+    assert hsm.connect()
+    km = KeyManager(hsm, sqlite_path=":memory:")
+    seg = MicroSegmentation()
+    alerter = SecurityAlerter()
+    device_id = "dev_e2e_unknown"
+    seg.assign_device(device_id, "segment_sensor")
+    km.generate_device_identity_key(device_id)
+    label = f"device-identity-{device_id}"
+    assert km.store.get_by_label(label) is not None
+
+    engine = ResponseEngine(micro_seg=seg, alerter=alerter, key_manager=km)
+
+    # 1. the novel family is DETECTED (not silently absorbed into a known class)
+    feats = _amcpa_features(24, seed=410)
+    results = [classifier.classify(f) for f in feats]
+    unknown = [r for r in results if r.attack_type.name == "UNKNOWN"]
+    assert len(unknown) >= 12, (
+        f"open-set head caught only {len(unknown)}/24 AM-CPA traces: "
+        f"{sorted({r.attack_type.name for r in results})}")
+
+    # 2. UNKNOWN carries MEDIUM severity and the ALERT_OPERATOR action
+    result = unknown[0]
+    assert result.risk_level == "MEDIUM"
+    assert result.action == ResponseAction.ALERT_OPERATOR
+    assert classifier.get_recommended_action(result) in (
+        ResponseAction.ALERT_OPERATOR, ResponseAction.MONITOR)
+
+    # 3. the response alerts an operator, within the 100 ms chain budget
+    resp = engine.handle_attack(device_id, result)
+    assert resp.success is True
+    assert "alert_operator" in resp.actions_taken
+    assert resp.response_time_ms < 100, resp.response_time_ms
+    assert any(a.attack_type == "UNKNOWN" for a in alerter.get_active_alerts())
+
+    # 4. NON-DESTRUCTIVE: no isolation, no key wipe, no device restart
+    for destructive in ("isolate_device", "emergency_key_wipe", "device_restart"):
+        assert destructive not in resp.actions_taken, destructive
+    assert seg.get_device_segment(device_id).id == "segment_sensor"
+    assert km.store.get_by_label(label) is not None, "UNKNOWN must not wipe keys"
+
+    # 5. SPECIFICITY: benign traffic must not stampede into UNKNOWN, or the
+    #    open-set head is just an alarm generator
+    benign = [classifier.classify(f) for f in make_features("NO_ATTACK", 24, seed=420)]
+    false_unknown = sum(r.attack_type.name == "UNKNOWN" for r in benign)
+    assert false_unknown <= 2, f"{false_unknown}/24 benign traces -> UNKNOWN"
 
 
 # --------------------------------------------------------------------------- #

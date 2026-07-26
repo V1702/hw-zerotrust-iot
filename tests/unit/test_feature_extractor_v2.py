@@ -41,8 +41,11 @@ def _traces(n: int = 8, length: int = 2000, seed: int = 20260726) -> np.ndarray:
 # --------------------------------------------------------------------------- #
 # Version plumbing
 # --------------------------------------------------------------------------- #
-def test_default_is_v1_80dim():
-    """B2 must not flip the default; B3 owns the cutover."""
+def test_default_is_v1_80dim(monkeypatch):
+    """B2 must not flip the default; B3 owns the cutover. Env is cleared so this
+    asserts the DEFAULT, not whatever ZT_MODEL_VERSION the suite runs under."""
+    for k in ("ZT_MODEL_VERSION", "ZT_MODEL_PATH", "ZT_FEATURE_VERSION"):
+        monkeypatch.delenv(k, raising=False)
     fe = FeatureExtractor()
     assert fe.feature_version == 1
     assert fe.power_dim == POWER_DIM == 80

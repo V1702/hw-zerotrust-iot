@@ -83,7 +83,9 @@ if tflite_path.exists():
 try:
     from core.ai_defense.attack_classifier import AttackClassifier
     clf = AttackClassifier()
-    dummy = np.random.randn(80).astype(np.float32)
+    # feature width follows the configured model (80 for v1/v2/v3, 88 for v4+)
+    from core.model_registry import active_spec
+    dummy = np.random.randn(active_spec().feature_dim).astype(np.float32)
     result = clf.classify(dummy)
     results["checks"]["classifier_smoke_test"] = {
         "status":"PASS" if "attack_type" in result and "confidence" in result else "FAIL",

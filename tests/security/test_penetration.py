@@ -25,6 +25,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from core.model_registry import active_feature_version
 from models.training_data.generate_dataset import (
     gen_spa, gen_dpa, gen_timing, gen_fault, batch_power_features,
 )
@@ -35,7 +36,10 @@ _TRACE_LEN = 2000
 
 
 def _features(gen, count, seed):
-    return batch_power_features(gen(count, _TRACE_LEN, np.random.default_rng(seed)))
+    """Feature width follows the model the stack is configured to serve
+    (80-dim v1, 88-dim v4/v5/v6)."""
+    return batch_power_features(gen(count, _TRACE_LEN, np.random.default_rng(seed)),
+                                active_feature_version())
 
 
 # =========================================================================== #

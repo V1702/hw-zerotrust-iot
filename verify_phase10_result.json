@@ -1,7 +1,7 @@
 {
   "phase": "10",
   "phase_name": "Gateway API & Communication",
-  "timestamp": "2026-07-12T14:45:20.532208Z",
+  "timestamp": "2026-07-26T07:31:47.041162Z",
   "checks": {
     "gateway_files": {
       "status": "PASS",
@@ -15,32 +15,32 @@
     "api_response_time": {
       "status": "PASS",
       "expected": "< 200ms avg",
-      "actual": "7.06ms"
+      "actual": "5.79ms"
     },
     "docker_postgresql": {
-      "status": "FAIL",
+      "status": "PASS",
       "expected": "postgresql container running"
     },
     "docker_influxdb": {
-      "status": "FAIL",
+      "status": "PASS",
       "expected": "influxdb container running"
     },
     "docker_mosquitto": {
-      "status": "FAIL",
+      "status": "PASS",
       "expected": "mosquitto container running"
     },
     "docker_redis": {
-      "status": "FAIL",
+      "status": "PASS",
       "expected": "redis container running"
     },
     "integration_tests": {
       "status": "PASS",
       "expected": "All integration tests pass",
-      "output": "interpreter.py:457: UserWarning:     Warning: tf.lite.Interpreter is deprecated and is scheduled for deletion in\n      TF 2.20. Please use the LiteRT interpreter from the ai_edge_litert package.\n      See the [migration guide](https://ai.google.dev/edge/litert/migration)\n      for details.\n      \n    warnings.warn(_INTERPRETER_DELETION_WARNING)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n======================= 16 passed, 1 warning in 19.13s ========================\n"
+      "output": "interpreter.py:457: UserWarning:     Warning: tf.lite.Interpreter is deprecated and is scheduled for deletion in\n      TF 2.20. Please use the LiteRT interpreter from the ai_edge_litert package.\n      See the [migration guide](https://ai.google.dev/edge/litert/migration)\n      for details.\n      \n    warnings.warn(_INTERPRETER_DELETION_WARNING)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n================== 16 passed, 1 skipped, 1 warning in 14.90s ==================\n"
     }
   },
   "metrics": {
-    "api_response_avg_ms": 7.06
+    "api_response_avg_ms": 5.79
   },
-  "overall_status": "FAIL"
+  "overall_status": "PASS"
 }

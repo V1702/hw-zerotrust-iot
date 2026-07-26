@@ -146,7 +146,10 @@ def test_em_frequency_spectrum(em):
 # --------------------------------------------------------------------------- #
 @pytest.fixture()
 def fe():
-    return FeatureExtractor()
+    # Pinned to the 80-dim v1 contract these tests were written against, so they
+    # keep testing it regardless of what ZT_MODEL_VERSION the suite runs under.
+    # The 88-dim v2 contract has its own file: tests/unit/test_feature_extractor_v2.py.
+    return FeatureExtractor(feature_version=1)
 
 
 def test_feature_power_dim(fe, pm):

@@ -99,8 +99,12 @@ def test_recommended_action_threshold():
 
 
 def test_get_model_version():
+    """Reports the model the stack is configured to serve (v1 unless
+    ZT_MODEL_VERSION says otherwise). That the DEFAULT is v1 is asserted in
+    tests/unit/test_model_registry.py, with the env explicitly cleared."""
     from core.ai_defense.attack_classifier import AttackClassifier
-    assert AttackClassifier().get_model_version() == "v1"
+    from core.model_registry import active_version
+    assert AttackClassifier().get_model_version() == active_version()
 
 
 # --------------------------------------------------------------------------- #
@@ -220,7 +224,9 @@ def test_classify_and_batch(tiny_model):
 
 def test_update_model_hot_swap(tiny_model):
     from core.ai_defense.attack_classifier import AttackClassifier
-    clf = AttackClassifier(model_path=tiny_model["h5"])
+    # version pinned so the hot-swap's version bump is deterministic regardless
+    # of the ambient ZT_MODEL_VERSION
+    clf = AttackClassifier(model_path=tiny_model["h5"], version="v1")
     assert clf.update_model(tiny_model["tflite"]) is True
     assert clf.get_model_version() == "v2"
     # bad path -> keep current model, return False

@@ -66,11 +66,20 @@ try:
     features = fe.extract(trace, "power")
     feat_ms = (time.perf_counter_ns()-t0)/1e6
 
+    # Expected width follows the model the stack is configured to serve:
+    # 80 (64 FFT + 8 DWT + 8 stats) for v1/v2/v3, 88 (+8 spectral descriptors)
+    # for v4/v5/v6. Still an exact-equality bar — just against the right
+    # contract instead of a hardcoded v1-era constant.
+    from core.model_registry import active_spec
+    _spec = active_spec()
+    _want = _spec.feature_dim
+    _desc = ("80 features (64 FFT + 8 DWT + 8 stats)" if _want == 80 else
+             "88 features (64 FFT + 8 DWT + 8 stats + 8 spectral)")
     results["metrics"]["feature_vector_dim"] = len(features)
     results["metrics"]["feature_extraction_ms"] = round(feat_ms,3)
     results["checks"]["feature_dimension"] = {
-        "status":"PASS" if len(features)==80 else "FAIL",
-        "expected":"80 features (64 FFT + 8 DWT + 8 stats)",
+        "status":"PASS" if len(features)==_want else "FAIL",
+        "expected":f"{_desc} for model {_spec.version}",
         "actual":f"{len(features)} features"
     }
     results["checks"]["feature_speed"] = {
