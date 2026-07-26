@@ -148,8 +148,11 @@ red-team re-run happens in Workstream C, include a low-depth AM-CPA cohort.
 ---
 
 ## §4 What is explicitly OUT of scope
-- The production launcher, PKI, real HSM, and secrets injection — all real blockers from the
-  deployment-readiness answer, but a separate workstream. C1/C2 do not depend on them.
+- **The production launcher, PKI, real HSM, secrets injection, and ops** — all real blockers
+  from the 2026-07-26 deployment-readiness answer, deferred to **Workstream D**. C1/C2 do not
+  depend on any of them. **When C closes, ASK the user whether to proceed with D** — they
+  deferred it deliberately and asked to be re-asked. Frame it as *filing* (C is sufficient)
+  vs *fielding* (D is required). Do not start D unprompted, and do not fold any of it into C.
 - A fleet-wide `{board_serial: calibration_path}` registry (`FRONTEND_DEPLOYMENT_PLAN.md` §11).
 - Reopening Workstream A (v6 accuracy parity) — closed negative, `V6_AUX_GATE_LEDGER.md`.
 - Any retraining. No new weights in this workstream.
