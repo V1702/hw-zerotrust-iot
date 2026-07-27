@@ -23,6 +23,13 @@ posture — patent + paper. Workstream D is the **fielding** posture: the six ga
 `FUTURE_WORK.md` §1, scoped originally in `WORKSTREAM_C_HANDOFF.md` §4, plus carried items
 2.3 and 2.4 from `FUTURE_WORK.md` §2.
 
+**Who this work is for (user, 2026-07-27):** the patent and paper are **closed at Workstream C**.
+Everything from D onward exists to make the system demonstrable and credible to **companies** —
+an industry/portfolio audience, not a patent examiner or a paper reviewer. That does not relax
+any invariant in §2 (a system that quietly broke its own guarantees is a worse portfolio piece,
+not a better one), but it does mean *it visibly runs* is now a first-class success criterion
+alongside *it is correct*.
+
 None of D is patentable and none of it blocks the paper. What it buys is the distance between
 *"the detector works in evaluation"* and *"the gateway defends real hardware"*: today the app
 has no launcher, no secrets mechanism, a root of trust that is software-emulated, a dev PKI

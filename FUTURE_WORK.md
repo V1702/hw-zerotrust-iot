@@ -1,8 +1,14 @@
 # FUTURE WORK — the single backlog
 
-Opened 2026-07-26 at the close of Workstream C. Nothing here is approved or scheduled;
-this is the parked list, in the order I would tackle it. The project is currently in the
-**filing** posture (patent + paper), not the fielding posture.
+Opened 2026-07-26 at the close of Workstream C. This is the parked list, in the order I would
+tackle it.
+
+**Posture (user, 2026-07-27): the patent + paper are CLOSED at Workstream C.** Everything from
+§1 onward is *fielding* work whose audience is **companies** — demonstrability and engineering
+credibility, not filing. Nothing here needs to be patentable or paper-strength; it needs to
+run, be honest about its limits, and be shown. The standing invariants in §6 still apply
+in full — a system that quietly broke its own guarantees is a worse portfolio piece, not a
+better one.
 
 **Read before starting anything in §3:** §5 is a list of approaches that have already been
 run to exhaustion and produced NEGATIVE results. Re-running them is the most likely way to
