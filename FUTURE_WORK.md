@@ -4,16 +4,21 @@ Opened 2026-07-26 at the close of Workstream C. Nothing here is approved or sche
 this is the parked list, in the order I would tackle it. The project is currently in the
 **filing** posture (patent + paper), not the fielding posture.
 
-**Read before starting anything in §3:** §4 is a list of approaches that have already been
+**Read before starting anything in §3:** §5 is a list of approaches that have already been
 run to exhaustion and produced NEGATIVE results. Re-running them is the most likely way to
 waste a session on this project.
 
+**Order:** §1 → §2 → §3 → §4. §4 was added 2026-07-27 and the user placed it explicitly
+**last** — after everything else in this file is done.
+
 ---
 
-## 1. Workstream D — productionization (deferred by the user, 2026-07-26)
+## 1. Workstream D — productionization (**APPROVED 2026-07-27**)
 
-Full scope in `WORKSTREAM_C_HANDOFF.md` §4. Required only for *fielding*, not for filing.
-None of it is patentable and none of it blocks the paper.
+Deferred 2026-07-26, approved 2026-07-27. **The execution spec is `WORKSTREAM_D_PLAN.md`** —
+tasks D1..D6, per-task gates, flags default OFF, stop at the sign-off gate. Full original
+scope in `WORKSTREAM_C_HANDOFF.md` §4. Required only for *fielding*, not for filing; none of
+it is patentable and none of it blocks the paper.
 
 1. **No launcher.** `uvicorn.run` appears only inside a docstring at `gateway/startup.py:199`;
    the app has only ever been driven in-process by TestClient.
@@ -103,7 +108,96 @@ Three concrete targets:
 
 ---
 
-## 4. DO NOT RE-RUN — closed negative results
+## 4. Production deployment — uncertainty triage + oversight dashboard
+
+**Opened 2026-07-27, user-proposed. Do this AFTER §1–§3 are done, not before.** Explicitly
+scoped by the user as **real-world production deployment, NOT research and NOT a paper
+deliverable** — the filing posture is served by the work in §1–§3. No gate set, no `*_PLAN.md`
+until it is actually opened; this is a description, not a design.
+
+### 4.1 The idea
+
+Today the decision is binary. `core/ai_defense/inference_engine.py:177`:
+
+```python
+is_attack = name != "NO_ATTACK" and confidence >= self.confidence_threshold
+```
+
+An attack class predicted *below* threshold is silently reclassified as **not an attack**.
+There is no third state, so every sub-threshold attack prediction the model makes is discarded.
+The proposal is a third tier — **allow / quarantine / block** — where the uncertain band is
+held for later human adjudication instead of dropped.
+
+### 4.2 The honest caveat, recorded up front
+
+**A confidence-band policy cannot filter confident wrongness.** `stochastic_markov_glitch`
+misses 14.33% of traces and **7.33% land at ≥0.5 on `NO_ATTACK`** (§3.2). Those do not look
+uncertain; they look confidently benign. Quarantine covers the uncertain region only, and the
+confident-miss region stays open and tracked separately in §3.2. Never write this up as if it
+closes the 85.67% number.
+
+### 4.3 Design constraints worth carrying forward
+
+- **Quarantine ≠ block.** Quarantine means observe + log + flag while still serving. "Unsure
+  ⇒ block" as a global default charges the real-silicon benign FP (1.1%) plus the whole
+  uncertainty band to legitimate devices. Fail-closed should be a per-policy, per-device-class
+  opt-in expressed through the existing `PolicyEngine` / `MicroSegmentation`.
+- **Asynchronous, always.** TFLite inference is 2.54 ms (G7). No human is in that loop. The
+  device gets an immediate automatic decision; adjudication corrects the record afterwards.
+- **Key on confidence *and margin*, not on the `UNKNOWN` label.** UNKNOWN routing is only
+  46.67% (§3.2) — novel attacks mostly get absorbed into semantically adjacent known classes.
+  A margin-based band catches the absorbed ones; a class-based one does not.
+- **Quarantine at the window level, not the trace level.** `ZT_WINDOW_ALERT=10:3` is already
+  deployed and gives campaign consensus over 10 inferences. Per-trace quarantine floods the
+  queue; per-window keeps it tractable and matches the guardrail already in force.
+- **Measure the queue rate BEFORE building any UI.** How many items per board per day? This is
+  answerable for free from the confidence distributions already in the `RED_TEAM_EVALUATION_V6.md`
+  artifacts — no new runs. If the chosen band quarantines a few percent of benign traffic the
+  queue is unmanageable and the band is wrong. Pick it from the measured distribution.
+
+### 4.4 The side benefit that may be worth more than the feature
+
+A quarantine queue that persists the trace **alongside the human verdict** is a labeled
+real-silicon data source. The project currently has **six** real captures, and that scarcity is
+the binding constraint on both research goals in §3. Running this on a real board produces
+labeled real traces continuously, in the actual noise environment. Not a paper claim by itself —
+but it is the cheapest known path to more real data.
+
+### 4.5 Oversight dashboard
+
+A web view of classifications, and of what was allowed / blocked / quarantined, plus the human
+adjudication queue. Cheaper than 4.1–4.4 because the transport already exists:
+
+| exists | path |
+|---|---|
+| websocket feed | `gateway/websocket/realtime.py`, `RealtimeFeed`, wired at `gateway/api/dependencies.py:165` |
+| alert dispatch | `core/ai_defense/alerter.py` — websocket already a valid channel |
+| persistence | `gateway/db/` — `schema.sql` + migrations + sqlite |
+| dashboard route | `gateway/api/routes/dashboard.py` — **nearly empty**, one `/system_health` endpoint |
+
+So it is mostly frontend plus a handful of endpoints on transport that is already there. It
+should **absorb** §1's `/metrics` work rather than duplicate it.
+
+### 4.6 Prerequisites — hard
+
+This cannot start before parts of Workstream D land:
+
+- **D1 (launcher)** — nothing in this project has ever served HTTP. There is no launcher.
+- **D2 (secrets)** — persistence and any deployed UI need a real config path.
+- **D5 (`/metrics`)** — build it once, in the dashboard, not twice.
+
+### 4.7 Open question for whoever opens this
+
+Patentability: human-in-the-loop triage of low-confidence ML alerts is well-trodden prior art
+(every SOC/SIEM works this way) and is **not** a claim on its own. What might be specific to
+this project is the *coupling* — open-set UNKNOWN routing on hardware side-channel signals where
+adjudicated traces feed back into per-board affine recalibration (`ZT_RAW_FRONTEND`). The user
+has scoped this section as non-research, so treat that as a note for the filing team, not a
+reason to open a research track.
+
+---
+
+## 5. DO NOT RE-RUN — closed negative results
 
 Each of these was taken to exhaustion with evidence. Re-opening one needs a *new mechanism*,
 not another sweep.
@@ -123,7 +217,7 @@ not another sweep.
 - **Any unfrozen-CNN movement** (iter-11/13/15) — re-opens the VRIPPLE benign-supply-noise
   false alarms every single time.
 
-## 5. Standing invariants for any of the above
+## 6. Standing invariants for any of the above
 
 Carried from Workstream B/C §1 and not up for renegotiation:
 

@@ -37,8 +37,8 @@ pipeline that has never once constructed successfully in the live path.
 | D5 CI / ops | **Local only.** CI YAML may be written but stays disabled. Never `git push`. |
 | Promotion | **Behind the sign-off gate.** Every new flag defaults OFF. Prove the launcher end-to-end, then STOP and ask. |
 
-**Read before writing any code, in full:** `FUTURE_WORK.md` (especially §4 DO-NOT-RE-RUN and
-§5 invariants), `WORKSTREAM_C_HANDOFF.md` §1 and §4, `current_state.md`, and
+**Read before writing any code, in full:** `FUTURE_WORK.md` (especially §5 DO-NOT-RE-RUN and
+§6 invariants), `WORKSTREAM_C_HANDOFF.md` §1 and §4, `current_state.md`, and
 `vlsi/ENG_NOTES.md` "Workstream C".
 
 ---
@@ -376,9 +376,9 @@ measured on this host, benign FP **0.02 → 1.00**, all 50 traces → UNKNOWN.
 5. Update `current_state.md` — **terse only**; verbose notes go to `vlsi/ENG_NOTES.md` and
    bugs to `vlsi/BUGS_FIXED.md`. Strike §1 from `FUTURE_WORK.md` and move any residue into §2.
 6. **STOP.** Report to the user and ask for sign-off before any flag is promoted via `setx` and
-   before anything is left serving. Do **not** start `FUTURE_WORK.md` §2 or §3 — §3 in
-   particular is research with its own plan and gate set, and §4 lists approaches that must
-   never be re-run.
+   before anything is left serving. Do **not** start `FUTURE_WORK.md` §2, §3 or §4 — §3 is
+   research with its own plan and gate set, §4 (uncertainty triage + oversight dashboard) is
+   explicitly placed LAST by the user, and §5 lists approaches that must never be re-run.
 
 ---
 
@@ -415,7 +415,7 @@ Each of these has already cost a session at least once.
 
 **Do not**, under any circumstance, get unstuck by: loosening a gate, editing a test to pass,
 skipping/xfailing a test, redefining a metric, or amending a bar. Amendments require the user's
-explicit acceptance and must be labelled as amendments (`FUTURE_WORK.md` §5.7).
+explicit acceptance and must be labelled as amendments (`FUTURE_WORK.md` §6.7).
 
 Dispatch with `Agent`, `subagent_type: "general-purpose"`, `run_in_background: false`. The
 prompt must contain **all** of the following sections. A vague report gets a vague fix — be
