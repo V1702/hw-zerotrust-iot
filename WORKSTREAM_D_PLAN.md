@@ -387,6 +387,26 @@ measured on this host, benign FP **0.02 → 1.00**, all 50 traces → UNKNOWN.
    research with its own plan and gate set, §4 (uncertainty triage + oversight dashboard) is
    explicitly placed LAST by the user, and §5 lists approaches that must never be re-run.
 
+7. **OBLIGATION AT CLOSE — raise the re-ordering question (user asked to be reminded,
+   2026-07-27).** Same pattern as `WORKSTREAM_C_HANDOFF.md` §4, which carried the obligation to
+   ask about D and discharged it on time. When D closes, put this to the user and let them
+   decide — do not act on it unilaterally:
+
+   > The backlog order in `FUTURE_WORK.md` (§1 → §2 → §3 → §4) was set on 2026-07-26, while the
+   > project was still in the **filing** posture. On 2026-07-27 the user closed patent + paper
+   > at Workstream C and re-aimed everything from D onward at **companies**. Under that
+   > audience the highest-value remaining item is **§4's oversight dashboard** — a live view of
+   > attack classification on real FPGA silicon is the strongest demonstrable artefact this
+   > project can produce — yet it is currently scheduled **last**, behind the two research
+   > tracks in §3, each of which can run for multiple sessions.
+   >
+   > D1/D2/D5 are §4's hard prerequisites and will have just landed. So the question is:
+   > **promote §4 ahead of §3, or keep the original order?**
+
+   Note honestly when raising it that §4.4 (the labeled-trace flywheel) was the argument for
+   doing §4 *after* §3 — it feeds the research — and that argument weakens once research is
+   closed. §4.5 (the dashboard) is what carries the value now.
+
 ---
 
 ## 7. Known traps on this project
