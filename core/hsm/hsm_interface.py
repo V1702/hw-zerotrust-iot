@@ -50,6 +50,53 @@ class HSMOperationError(HSMError):
     """Raised when a cryptographic operation fails or is unsupported."""
 
 
+class HSMBackendUnavailableError(HSMError):
+    """The *requested* backend cannot be opened.
+
+    Deliberately its own class, and deliberately fatal. The one thing this
+    error must never do is degrade into the software backend: an operator who
+    asked for ``pkcs11`` and silently got ``sim`` would see a green readiness
+    report describing a hardware root of trust that does not exist. Failing
+    loudly is the entire point of Workstream D3.
+    """
+
+
+#: Backend selector. Unset means ``sim`` — byte-identical to pre-D3 behaviour.
+HSM_BACKEND_ENV = "ZT_HSM_BACKEND"
+#: Filesystem path to a native PKCS#11 module, used only by the ``pkcs11`` backend.
+HSM_PKCS11_LIB_ENV = "ZT_HSM_PKCS11_LIB"
+
+BACKEND_SIM = "sim"
+BACKEND_PKCS11 = "pkcs11"
+VALID_BACKENDS = (BACKEND_SIM, BACKEND_PKCS11)
+
+#: Which selectors are a software emulation of a token rather than a real one.
+#: Reported verbatim in the readiness payload so nobody has to infer it.
+_EMULATED = {BACKEND_SIM: True, BACKEND_PKCS11: False}
+
+
+def resolve_backend(explicit: str | None = None) -> str:
+    """Resolve the HSM backend selector: argument > environment > ``sim``.
+
+    An unrecognised value is an error, not a silent fall back to ``sim`` —
+    a typo'd ``ZT_HSM_BACKEND=pkcs-11`` must not quietly serve emulation.
+    """
+    value = explicit if explicit is not None else os.environ.get(HSM_BACKEND_ENV)
+    if value is None or value.strip() == "":
+        return BACKEND_SIM
+    normalised = value.strip().lower()
+    if normalised not in VALID_BACKENDS:
+        raise HSMBackendUnavailableError(
+            f"unknown {HSM_BACKEND_ENV}={value!r}; expected one of "
+            f"{', '.join(VALID_BACKENDS)}")
+    return normalised
+
+
+def backend_is_emulated(backend: str) -> bool:
+    """True when *backend* is a software emulation of a hardware token."""
+    return _EMULATED.get(backend, True)
+
+
 @dataclass
 class _KeyObject:
     handle: str
@@ -75,11 +122,15 @@ class HSMInterface:
     MAX_RETRIES = 3
     RETRY_BACKOFF_S = 1.0
 
-    def __init__(self, pkcs11_lib_path: str, token_label: str, pin: str):
+    def __init__(self, pkcs11_lib_path: str, token_label: str, pin: str,
+                 backend: str | None = None):
         self.pkcs11_lib_path = pkcs11_lib_path
         self.token_label = token_label
         self._pin = pin
         self._connected = False
+        self._backend_override = backend
+        #: Selector actually resolved at connect() time: "sim" | "pkcs11".
+        self.backend_selector: str | None = None
         self.backend: str | None = None
         self._bridge = None
         self._keys: dict[str, _KeyObject] = {}
@@ -122,6 +173,14 @@ class HSMInterface:
                 self._emit("connect", attempt=attempt,
                            native=self._native_available(), status="ok")
                 return True
+            except HSMBackendUnavailableError:
+                # A misconfigured or absent backend is not a transient fault:
+                # retrying a missing PKCS#11 module twice more just delays the
+                # answer, and re-wrapping it as HSMConnectionError below would
+                # hide which backend failed. Propagate the named error as-is.
+                self._emit("connect_backend_unavailable", attempt=attempt,
+                           backend=self.backend_selector, status="fatal")
+                raise
             except Exception as exc:                       # noqa: BLE001
                 last_err = exc
                 self._emit("connect_retry", attempt=attempt, error=str(exc))
@@ -131,9 +190,26 @@ class HSMInterface:
             f"connect failed after {self.MAX_RETRIES} attempts: {last_err}")
 
     def _open_backend(self) -> None:
+        # The PIN check lives in each opener, not here. For `pkcs11` a missing
+        # module must be reported ahead of a missing PIN: it is the more
+        # fundamental fault, it is what the operator has to fix first, and
+        # surfacing "PIN is required" instead would send them down the wrong
+        # path (and get retried three times as if it were transient).
+        selector = resolve_backend(self._backend_override)
+        self.backend_selector = selector
+        if selector == BACKEND_PKCS11:
+            self._open_native_pkcs11()          # raises rather than degrading
+        else:
+            self._open_software_bridge()
+
+    def _open_software_bridge(self) -> None:
+        """The default: hw_sim's PKCS#11 bridge + `cryptography` primitives.
+
+        Unchanged from pre-D3, including the ``software-pkcs11`` backend string
+        that ``tests/unit/test_hsm.py`` pins.
+        """
         if not self._pin:
             raise HSMConnectionError("PIN is required")
-        # Software fallback via the hw_sim PKCS#11 bridge (Windows path).
         from hw_sim.hsm_sim import PKCS11Bridge
         bridge = PKCS11Bridge(token_label=self.token_label, pin=self._pin)
         bridge.C_Initialize()
@@ -146,6 +222,61 @@ class HSMInterface:
             raise HSMConnectionError(f"PIN login failed (rv={rv})")
         self._bridge = bridge
         self.backend = "software-pkcs11"
+
+    def _open_native_pkcs11(self) -> None:
+        """Bind a REAL PKCS#11 token. Expected to be unavailable on this host.
+
+        Every failure path here raises ``HSMBackendUnavailableError``. None of
+        them falls back to the software bridge — see that class's docstring.
+        """
+        lib_path = self.pkcs11_lib_path or os.environ.get(HSM_PKCS11_LIB_ENV)
+        try:
+            import PyKCS11                                   # noqa: PLC0415
+        except ImportError as exc:
+            raise HSMBackendUnavailableError(
+                f"{HSM_BACKEND_ENV}={BACKEND_PKCS11} requires the PyKCS11 package, "
+                f"which is not installed ({exc}). Install it and set "
+                f"{HSM_PKCS11_LIB_ENV} to the PKCS#11 module, or unset "
+                f"{HSM_BACKEND_ENV} to use the software backend explicitly. "
+                f"See docs/HSM_HARDWARE_BRINGUP.md.") from exc
+
+        if not lib_path:
+            raise HSMBackendUnavailableError(
+                f"{HSM_BACKEND_ENV}={BACKEND_PKCS11} requires a PKCS#11 module path; "
+                f"set {HSM_PKCS11_LIB_ENV} (or pass pkcs11_lib_path). "
+                f"See docs/HSM_HARDWARE_BRINGUP.md.")
+        if not os.path.exists(lib_path):
+            raise HSMBackendUnavailableError(
+                f"PKCS#11 module not found at {lib_path!r} "
+                f"(from {HSM_PKCS11_LIB_ENV} or pkcs11_lib_path). "
+                f"See docs/HSM_HARDWARE_BRINGUP.md.")
+        if not self._pin:
+            raise HSMConnectionError("PIN is required")
+
+        try:
+            pkcs11 = PyKCS11.PyKCS11Lib()
+            pkcs11.load(lib_path)
+            slots = pkcs11.getSlotList(tokenPresent=True)
+            slot = next(
+                (s for s in slots
+                 if pkcs11.getTokenInfo(s).label.strip() == self.token_label),
+                None)
+            if slot is None:
+                raise HSMBackendUnavailableError(
+                    f"no PKCS#11 token labelled {self.token_label!r} in "
+                    f"{lib_path!r} (slots present: {list(slots)})")
+            session = pkcs11.openSession(
+                slot, PyKCS11.CKF_SERIAL_SESSION | PyKCS11.CKF_RW_SESSION)
+            session.login(self._pin)
+        except HSMBackendUnavailableError:
+            raise
+        except Exception as exc:                              # noqa: BLE001
+            raise HSMBackendUnavailableError(
+                f"native PKCS#11 open failed for {lib_path!r}: "
+                f"{type(exc).__name__}: {exc}") from exc
+
+        self._bridge = session
+        self.backend = "native-pkcs11"
 
     def disconnect(self) -> None:
         if self._bridge is not None:

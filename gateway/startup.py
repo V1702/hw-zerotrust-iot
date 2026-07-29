@@ -71,15 +71,50 @@ def check_redis() -> dict:
 
 
 def check_hsm() -> dict:
-    """Software HSM (PKCS#11 bridge) initialisation."""
+    """HSM readiness, reporting the backend that was ACTUALLY resolved.
+
+    Before D3 this returned ``backend: "pkcs11-bridge"`` unconditionally, which
+    reads to an operator as a real PKCS#11 token even though the root of trust
+    is software-emulated. It now reports the resolved ``ZT_HSM_BACKEND``
+    selector and an explicit ``emulated`` flag, so nobody has to infer it.
+    A requested backend that cannot be opened fails the check — it never
+    degrades to the software bridge (see ``HSMBackendUnavailableError``).
+    """
+    from core.hsm.hsm_interface import (
+        HSMBackendUnavailableError, backend_is_emulated, resolve_backend,
+        BACKEND_PKCS11)
+
     try:
-        from hw_sim.hsm_sim import PKCS11Bridge
-        bridge = PKCS11Bridge(pin=os.environ.get("HSM_PIN", "123456"))
-        bridge.C_Initialize()
-        bridge.C_Finalize()
-        return {"name": "hsm", "ok": True, "backend": "pkcs11-bridge"}
+        selector = resolve_backend()
+    except HSMBackendUnavailableError as exc:
+        return {"name": "hsm", "ok": False, "backend": "invalid",
+                "emulated": None, "error_type": type(exc).__name__,
+                "detail": str(exc)[:200]}
+
+    emulated = backend_is_emulated(selector)
+    try:
+        if selector == BACKEND_PKCS11:
+            from core.hsm.hsm_interface import HSMInterface
+            hsm = HSMInterface(
+                pkcs11_lib_path=os.environ.get("ZT_HSM_PKCS11_LIB", ""),
+                token_label=os.environ.get("HSM_TOKEN_LABEL", "ztiot-token"),
+                pin=os.environ.get("HSM_PIN", ""))
+            hsm.connect()
+            hsm.disconnect()
+        else:
+            from hw_sim.hsm_sim import PKCS11Bridge
+            bridge = PKCS11Bridge(pin=os.environ.get("HSM_PIN", "123456"))
+            bridge.C_Initialize()
+            bridge.C_Finalize()
+        return {"name": "hsm", "ok": True, "backend": selector,
+                "emulated": emulated,
+                **({"detail": "software-emulated root of trust; "
+                              "see docs/HSM_HARDWARE_BRINGUP.md"}
+                   if emulated else {})}
     except Exception as exc:  # noqa: BLE001
-        return {"name": "hsm", "ok": False, "detail": str(exc)[:120]}
+        return {"name": "hsm", "ok": False, "backend": selector,
+                "emulated": emulated, "error_type": type(exc).__name__,
+                "detail": str(exc)[:200]}
 
 
 def check_ai_model() -> dict:
