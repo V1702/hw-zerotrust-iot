@@ -1,0 +1,50 @@
+# Fleet calibration registry (Workstream D6).
+#
+# Maps a board identifier -> that board's RAW front-end calibration JSON.
+# Selected at runtime with ZT_BOARD_SERIAL.
+#
+# WHY THIS EXISTS, AND WHY IT REFUSES TO GUESS
+# --------------------------------------------
+# ZT_RAW_FRONTEND is a PER-BOARD affine calibration. Applying one board's
+# calibration to a different board does not degrade gracefully -- it inverts
+# the defect it corrects. Measured on this host: benign false-positive rate
+# 0.02 -> 1.00, with all 50 traces classified UNKNOWN.
+#
+# A serial that is not listed here is therefore a READINESS FAILURE. There is
+# no default entry and no nearest-match fallback, by design.
+#
+# RESOLUTION ORDER (strict)
+#   1. ZT_RAW_FRONTEND   explicit path, wins over everything -> source "explicit"
+#   2. ZT_BOARD_SERIAL   looked up in this file               -> source "registry"
+#   3. neither set       front-end OFF                        -> source "none"
+#
+# ADDING A BOARD
+#   1. Capture that board's own benign substrate traces. Do not reuse another
+#      board's captures.
+#   2. Generate its calibration JSON (see docs/BOARD_BRINGUP.md).
+#   3. Add an entry below, keyed by the board's serial, and record what
+#      evidence backs it.
+#
+# Paths are relative to the repository root.
+
+boards:
+
+  # The ONLY board with real-silicon evidence behind it. Every real measurement
+  # in this project (V5-RS, V6) came from this physical Nexys A7-50T
+  # (xc7a50t-1csg324, confirmed by JTAG IDCODE).
+  #
+  # NOTE ON THE KEY: this is a logical name, not the board's hardware serial.
+  # No hardware serial is recorded anywhere in this repository, and inventing a
+  # plausible-looking one would be worse than useless -- it would look
+  # authoritative while matching no physical board. Read the real serial off
+  # the device (Vivado Hardware Manager, or the USB descriptor) and re-key this
+  # entry to it before deploying to more than one board.
+  nexys-a7-50t-dev:
+    calibration: vlsi/reports/v5rs_raw_frontend_zerotrust_ai_v6.json
+    part: xc7a50t-1csg324
+    evidence: >-
+      REAL silicon. Benign substrate captured from this board
+      (power_proxy_sensor, SIM_MODE=0, factor3_runs held out). Front-end
+      measured benign FP 1.0 -> 0.011 (oracle parity) on this board's own
+      traces.
+    model: zerotrust_ai_v6

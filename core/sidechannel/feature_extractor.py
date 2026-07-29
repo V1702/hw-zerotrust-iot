@@ -117,13 +117,94 @@ def _spectral_extra_features(mag: np.ndarray) -> np.ndarray:
                      low, high, ac], axis=1)
 
 
-def default_raw_frontend():
-    """Affine RAW front-end from ``ZT_RAW_FRONTEND`` (a calibration JSON), or None.
+#: Board selector for the fleet calibration registry (D6).
+BOARD_SERIAL_ENV = "ZT_BOARD_SERIAL"
+#: Registry mapping board serial -> calibration JSON.
+BOARDS_REGISTRY = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+    "config", "boards.yaml")
 
-    OFF unless the env var names a calibration file, so simulated/synthetic
-    deployments are untouched. See ``FeatureExtractor`` for why it exists.
+
+class UnknownBoardError(RuntimeError):
+    """``ZT_BOARD_SERIAL`` names a board with no registry entry.
+
+    Deliberately fatal, with no fallback to "some other board's calibration"
+    and no fallback to the uncalibrated path. The affine front-end is
+    per-board: applying the wrong board's calibration inverts the defect it
+    corrects (measured on this host: benign FP 0.02 -> 1.00, all 50 traces
+    UNKNOWN). Guessing is the one behaviour that must never happen.
     """
-    path = os.environ.get("ZT_RAW_FRONTEND", "").strip()
+
+
+def load_board_registry(path: str | None = None) -> dict:
+    """Load ``config/boards.yaml`` -> ``{serial: {calibration: ..., ...}}``.
+
+    An absent or unreadable registry yields ``{}``; that is only ever reached
+    when a serial was requested, and the caller turns it into UnknownBoardError
+    rather than silently proceeding.
+    """
+    import yaml
+
+    try:
+        with open(path or BOARDS_REGISTRY, encoding="utf-8") as fh:
+            data = yaml.safe_load(fh) or {}
+    except (OSError, yaml.YAMLError):
+        return {}
+    boards = data.get("boards") or {}
+    return boards if isinstance(boards, dict) else {}
+
+
+def resolve_raw_frontend_path(registry_path: str | None = None):
+    """Resolve the calibration path. Returns ``(path_or_None, source)``.
+
+    Strict order (D6):
+      1. ``ZT_RAW_FRONTEND``  -> ("<path>", "explicit")
+      2. ``ZT_BOARD_SERIAL``  -> ("<registry path>", "registry")
+      3. neither              -> (None, "none")
+
+    An explicit path always wins, so a one-off override never needs the
+    registry edited. An unrecognised serial raises ``UnknownBoardError``.
+    """
+    explicit = os.environ.get("ZT_RAW_FRONTEND", "").strip()
+    if explicit:
+        return explicit, "explicit"
+
+    serial = os.environ.get(BOARD_SERIAL_ENV, "").strip()
+    if not serial:
+        return None, "none"
+
+    registry = load_board_registry(registry_path)
+    entry = registry.get(serial)
+    if entry is None:
+        raise UnknownBoardError(
+            f"{BOARD_SERIAL_ENV}={serial!r} has no entry in "
+            f"{registry_path or BOARDS_REGISTRY}. Known boards: "
+            f"{', '.join(sorted(registry)) or '(none)'}. A calibration is "
+            f"per-board and must not be guessed -- capture this board's own "
+            f"benign substrate and add an entry. See docs/BOARD_BRINGUP.md.")
+
+    calibration = (entry or {}).get("calibration") if isinstance(entry, dict) else entry
+    if not calibration:
+        raise UnknownBoardError(
+            f"{BOARD_SERIAL_ENV}={serial!r} is listed but has no "
+            f"'calibration' path in {registry_path or BOARDS_REGISTRY}.")
+
+    if not os.path.isabs(calibration):
+        repo_root = os.path.dirname(os.path.dirname(
+            os.path.dirname(os.path.abspath(__file__))))
+        calibration = os.path.join(repo_root, calibration.replace("/", os.sep))
+    return calibration, "registry"
+
+
+def default_raw_frontend():
+    """Affine RAW front-end, or None.
+
+    Resolves through ``resolve_raw_frontend_path()``: an explicit
+    ``ZT_RAW_FRONTEND`` path, else a ``ZT_BOARD_SERIAL`` registry lookup, else
+    OFF -- so simulated/synthetic deployments are untouched. See
+    ``FeatureExtractor`` for why it exists.
+    """
+    path, _source = resolve_raw_frontend_path()
     if not path:
         return None
     from vlsi.sca.raw_frontend import AffineFrontEnd
@@ -142,11 +223,27 @@ def raw_frontend_status() -> dict:
 
     ``error`` is non-None when ZT_RAW_FRONTEND names a file that cannot be
     loaded — configured-but-broken is a readiness failure, not a silent
-    fallback to the uncalibrated path.
+    fallback to the uncalibrated path. D6 applies the same rule to an
+    unrecognised ``ZT_BOARD_SERIAL``.
+
+    The D6 keys (``raw_frontend_serial``, ``raw_frontend_source``) are emitted
+    only when a board or an explicit path is actually configured. With nothing
+    set the payload is byte-identical to the pre-D baseline, which Gate D6
+    requires and ``verify_workstream_d.py`` checks.
     """
-    path = os.environ.get("ZT_RAW_FRONTEND", "").strip()
+    serial = os.environ.get(BOARD_SERIAL_ENV, "").strip()
+    try:
+        path, source = resolve_raw_frontend_path()
+    except UnknownBoardError as exc:
+        return {"raw_frontend": None, "raw_frontend_active": False,
+                "raw_frontend_error": f"{type(exc).__name__}: {str(exc)[:200]}",
+                "raw_frontend_serial": serial, "raw_frontend_source": "registry"}
+
     status = {"raw_frontend": path or None, "raw_frontend_active": False,
               "raw_frontend_error": None}
+    if source != "none":
+        status["raw_frontend_serial"] = serial or None
+        status["raw_frontend_source"] = source
     if not path:
         return status
     try:
