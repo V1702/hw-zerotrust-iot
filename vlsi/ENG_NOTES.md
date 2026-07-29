@@ -906,3 +906,57 @@ Procedure on a real board:
   4. verify: core.model_registry.describe() -> raw_frontend_active true, and gateway
      readiness ok true (a file that cannot load FAILS readiness rather than degrading)
   5. expect benign FP ~0.01, not 1.0. If it is 1.0, the calibration does not match the board.
+
+# ── Workstream D — productionization (2026-07-29) ────────────────────────
+Spec WORKSTREAM_D_PLAN.md; outcomes WORKSTREAM_D_HANDOFF.md; bugs -> BUGS_FIXED.md.
+Local only, never pushed. No training, no new weights, five frozen artefacts untouched.
+
+FLAG DESIGN RULE APPLIED THROUGHOUT: every new flag defaults to unset, and unset must be
+byte-identical to the previous behaviour. This is checkable, and verify_workstream_d.py
+checks it: describe() with all D flags stripped from the subprocess environment is diffed
+against a recorded baseline.
+
+D6 / describe() TENSION, resolved deliberately. The plan asks raw_frontend_status() to
+report a resolution `source` of "explicit"|"registry"|"none", AND asks describe() to stay
+byte-identical when nothing is set. Both cannot hold if the key is always emitted. The
+gate is the stricter and testable requirement, so the two D6 keys (raw_frontend_serial,
+raw_frontend_source) are emitted ONLY when something is configured. Recorded here because
+it is a real deviation from a literal reading of the plan text.
+
+WHY THE BOARD REGISTRY REFUSES INSTEAD OF GUESSING: the affine front-end is per-board and
+applying the wrong board's calibration inverts the defect it corrects (measured here:
+benign FP 0.02 -> 1.00, all 50 traces UNKNOWN). So an unknown ZT_BOARD_SERIAL is a
+readiness failure with a named UnknownBoardError, with no nearest-match and no fallback to
+the uncalibrated path. config/boards.yaml ships ONE entry, keyed by the logical name
+`nexys-a7-50t-dev` and NOT a hardware serial — no serial is recorded anywhere in this repo,
+and a plausible-looking invented one would look authoritative while matching no board.
+docs/BOARD_BRINGUP.md gives three ways to read the real serial and re-key it.
+
+HSM: ZT_HSM_BACKEND=sim|pkcs11. The pkcs11 path is implemented and its failure paths are
+tested, but has never been exercised against a physical token — not even SoftHSM2. The one
+behaviour that must never appear is a silent fallback to sim, because that yields a green
+readiness report describing a hardware root of trust that does not exist. Readiness now
+carries `emulated: true|false` derived from the backend that actually opened.
+
+PKI: the gateway leaf SAN now includes DNS:localhost and IP:127.0.0.1, which is what makes
+verification pass for every local client. certs/ was regenerated (gitignored, dev-only,
+disposable — re-enrol anything locally enrolled). ZT_PKI_STRICT=1 refuses to build any mTLS
+context anchored on the self-signed ZTIOT root, checked BEFORE the context exists. One
+verification-disabling call legitimately remains and is labelled in place:
+core/zerotrust/mtls_config.py sets check_hostname=False on SERVER-side contexts, which
+Python requires (ValueError otherwise) and which weakens nothing — client certs stay
+CERT_REQUIRED and chain-validated.
+
+/metrics is JSON, not Prometheus text: the useful values here include non-numeric config
+(model version, backend, raw front-end source) that Prometheus would force into labels or
+drop, and nothing scrapes Prometheus in this deployment. It is deliberately NOT in
+PUBLIC_PREFIXES — it exposes device ids and per-device attack counts.
+
+ZT_ALERT_CHANNELS resolution happens OUTSIDE start_monitoring()'s catch-all on purpose,
+otherwise a misconfigured sink would be downgraded to "pipeline: false" and the gateway
+would monitor with no working alert path.
+
+backup_restore.ps1 verifies the ENTIRE manifest before writing anything — a partially
+applied restore of a model set leaves the deployed detector a mix of two builds with
+nothing downstream saying so. zerotrust_ai_v1.h5 gets a second hardcoded md5 check that a
+self-consistent manifest cannot override (invariant 4).

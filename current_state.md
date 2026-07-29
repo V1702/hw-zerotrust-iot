@@ -268,6 +268,28 @@ zero-day detection (true mean 97.90% over ten vectors; worst = stochastic_markov
 0.8567 with 7.33% CONFIDENTLY missed; UNKNOWN routing only 46.67%). FUTURE_WORK.md §4 lists
 the closed-negative approaches that must NOT be re-run.
 
+## WORKSTREAM D — COMPLETE 2026-07-29, AWAITING SIGN-OFF (local only, nothing promoted)
+D1..D6 done per WORKSTREAM_D_PLAN.md. Detail -> WORKSTREAM_D_HANDOFF.md.
+D1 launcher `python -m gateway` (--check/--serve) + start_monitoring() FIXED (was
+MonitoringPipeline() no-args TypeError on every call = pipeline never ran). D2
+core/config/settings.py, env > .env > default; production + shipped dev literal -> exit 1.
+D3 ZT_HSM_BACKEND sim|pkcs11, never falls back, readiness reports emulated:true.
+D4 tls_insecure_set removed; root cause was the gateway SAN (no localhost) -> gen_pki.sh
+fixed + certs/ regenerated; ZT_PKI_STRICT added. D5 verify_workstream_d.py, /metrics
+(auth'd), ZT_ALERT_CHANNELS, backup_restore.ps1, inert CI. D6 config/boards.yaml +
+ZT_BOARD_SERIAL; unknown serial = readiness failure, no fallback.
+GATES: pytest 525 passed / 0 failed (baseline 365); verify_workstream_d.py PASS 4/4;
+five frozen artefacts md5-identical; describe() byte-identical with all D flags unset.
+No training, no new weights.
+NEW FLAGS ALL DEFAULT OFF / UNSET, none promoted, no setx run: ZT_HSM_BACKEND,
+ZT_HSM_PKCS11_LIB, ZT_PKI_STRICT, ZT_ALERT_CHANNELS, ZT_BOARD_SERIAL. Rollback for each
+= unset it. ZT_MODEL_VERSION=v6 and ZT_WINDOW_ALERT=10:3 unchanged; ZT_RAW_FRONTEND still
+UNSET and must stay unset here.
+STILL OPEN (honest): no real HSM hardware (root of trust software-emulated, pkcs11 path
+never exercised against a physical token), no production CA (self-signed root, key in
+repo, no CRL/OCSP), fleet evidence = ONE board keyed by a logical name not a hardware
+serial. Nothing serves traffic.
+
 ## Reference
 - Engineering / toolchain / architecture / all per-phase detail + gotchas: vlsi/ENG_NOTES.md
 - Bugs fixed (all phases): vlsi/BUGS_FIXED.md

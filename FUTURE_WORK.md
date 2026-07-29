@@ -19,27 +19,27 @@ waste a session on this project.
 
 ---
 
-## 1. Workstream D — productionization (**APPROVED 2026-07-27**)
+## 1. ~~Workstream D — productionization~~ — **DONE 2026-07-29** (struck)
 
-Deferred 2026-07-26, approved 2026-07-27. **The execution spec is `WORKSTREAM_D_PLAN.md`** —
-tasks D1..D6, per-task gates, flags default OFF, stop at the sign-off gate. Full original
-scope in `WORKSTREAM_C_HANDOFF.md` §4. Required only for *fielding*, not for filing; none of
-it is patentable and none of it blocks the paper.
+Approved 2026-07-27, executed and closed 2026-07-29. D1..D6 all complete; see
+`WORKSTREAM_D_HANDOFF.md`. Gates: pytest 525 passed / 0 failed, `verify_workstream_d.py`
+PASS 4/4, five frozen artefacts md5-identical, `describe()` byte-identical with all D flags
+unset. Every new flag defaults OFF and **none has been promoted** — awaiting sign-off.
 
-1. **No launcher.** `uvicorn.run` appears only inside a docstring at `gateway/startup.py:199`;
-   the app has only ever been driven in-process by TestClient.
-2. **No secrets path.** Nothing calls `load_dotenv`; `.env` is docker-compose-only and
-   self-labels "NOT for production". JWT key, HSM PINs, DB password have no injection
-   mechanism. (This is why both cutovers used `setx`.)
-3. **SoftHSM, not hardware** (`core/hsm/hsm_interface.py`) — the root of trust of a
-   *hardware* zero-trust system is currently software-emulated. This is the item most
-   likely to be challenged by a reviewer.
-4. **Dev PKI** — self-signed ZTIOT root; `benchmark.py:165` calls `tls_insecure_set(True)`.
-5. **No ops** — no CI (follows from the local-only pre-patent invariant), no monitoring,
-   alert routing, or backup/restore.
-6. **Thin silicon evidence** — one Nexys A7-50T, one bitstream. Fleet use needs per-board
-   calibration plus the `{board_serial: calibration_path}` registry deferred in
-   `FRONTEND_DEPLOYMENT_PLAN.md` §11.
+Items 1.1–1.6 are all closed. What did **not** get solved is not hidden here; it moved to
+§2 below as 2.6–2.8, because those need money or hardware rather than code:
+
+- **1.1 launcher** → `python -m gateway` (`--check` / `--serve`). Also fixed 2.3.
+- **1.2 secrets** → `core/config/settings.py`; production refuses shipped dev credentials.
+- **1.3 HSM** → `ZT_HSM_BACKEND` sim|pkcs11, no silent fallback, readiness reports
+  `emulated: true`. **The root of trust is still software-emulated** → now §2.6.
+- **1.4 PKI** → verification re-enabled everywhere; the real cause was the gateway SAN, so
+  `gen_pki.sh` was fixed and `certs/` regenerated. `ZT_PKI_STRICT` added. **Still a
+  self-signed dev root** → now §2.7.
+- **1.5 ops** → `verify_workstream_d.py`, `/metrics`, `ZT_ALERT_CHANNELS`,
+  `backup_restore.ps1`, inert CI (never pushed).
+- **1.6 fleet registry** → `config/boards.yaml` + `ZT_BOARD_SERIAL`; unknown serial is a
+  readiness failure. **Still one board** → now §2.8.
 
 ---
 
@@ -49,9 +49,18 @@ it is patentable and none of it blocks the paper.
 |---|---|---|---|
 | 2.1 | **AM-CPA low-depth blind spot** — v6 evades at modulation depth ≤ 0.18 (`V6_AUX_GATE_LEDGER.md`). **Neither red-team battery tests it**; `amplitude_modulated_glitch` runs well above that depth. | A real capability limit a reviewer can probe, and currently unmeasured rather than merely unfixed. | Research (see §3.2) |
 | 2.2 | **Serving latency** — the wired path runs **~87 ms/trace** on the Keras h5. The 10 ms p99 SLO belongs to the TFLite path (G7 = 2.54 ms). | The difference between "the detector works" and "the detector works at line rate". | Engineering |
-| 2.3 | **`gateway/startup.py:182`** — `MonitoringPipeline()` is called with no arguments inside a try/except, so it always raises `TypeError`, is swallowed, and reports `pipeline: false`. The live pipeline never constructs there. | Small, real, and squarely in D's launcher scope. | Workstream D |
-| 2.4 | **Fleet calibration registry** — `{board_serial: calibration_path}`. | `ZT_RAW_FRONTEND` is a **per-board** setting; more than one board needs a resolver. | Workstream D §6 |
+| ~~2.3~~ | ~~**`gateway/startup.py:182`** — `MonitoringPipeline()` called with no arguments~~ **CLOSED in D1 (2026-07-29).** It raised `TypeError` on every call since it was written; the live pipeline had never constructed. Now built from cached providers, `pipeline: true`. | — | DONE |
+| ~~2.4~~ | ~~**Fleet calibration registry**~~ **CLOSED in D6 (2026-07-29)** — `config/boards.yaml` + `ZT_BOARD_SERIAL`, strict resolution, unknown serial = readiness failure. | — | DONE |
 | 2.5 | **Strict PJDL closure** — G10 is closed by a user-accepted amendment at campaign 0.857 with the failing cell pinned to (β=0.4, amp=0.15). The `feature_version=3` phase-coherence channel is the paper-strength route (`V5_FORWARD_PLAN.md` §4.3). | fv3 never landed; the 88-dim contract is what v4/v5/v6 all share. Changing it invalidates `REF_MEAN`/`REF_STD` and every frozen fingerprint. | Research, expensive |
+
+**Residue moved here from §1 at Workstream D's close (2026-07-29).** D implemented the code
+path for each; what remains needs hardware, money, or a fleet — not more code.
+
+| # | item | why it matters | scope |
+|---|---|---|---|
+| 2.6 | **Real HSM hardware.** The root of trust is software-emulated: private keys sit in ordinary process memory and on the filesystem. The `pkcs11` backend and all its failure paths are implemented and tested, but have **never been exercised against a physical token** — not even SoftHSM2. | The single item most likely to be challenged by a reviewer or a customer. Readiness now reports `emulated: true` rather than hiding it, but honesty is not a fix. | Procurement + `docs/HSM_HARDWARE_BRINGUP.md` |
+| 2.7 | **Production CA.** Root is self-signed and `certs/ca.key` is in the repo, so anyone with a checkout can mint a trusted certificate. No CRL, no OCSP, 1-year leaves, no rotation automation. | `ZT_PKI_STRICT=1` makes this fail loudly in a real environment, but the migration itself is undone. | Ops + `docs/PKI_PRODUCTION.md` |
+| 2.8 | **Fleet silicon evidence.** One Nexys A7-50T, and its registry key is a *logical name* — no hardware serial is recorded anywhere in the repo. Every real-silicon number in the project comes from that one board. | Multi-board claims are currently unsupported. The registry refuses unknown boards rather than pretending. | Hardware + `docs/BOARD_BRINGUP.md` |
 
 **On 2.2, one hard invariant:** the v6 TFLite artefact must stay **float32**. The aux gate is
 `sigmoid(50·(a−τ))`; fp16 rounding is amplified ~50× and silently flips AM-CPA

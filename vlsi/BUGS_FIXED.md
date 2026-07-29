@@ -52,3 +52,51 @@ current_state.md.
 - **report_power exploded to 407 W**: OOC synth with NO clock defined → Vivado
   assumes an absurd default frequency. Fix: `create_clock -period 35.84` (the
   V7 Fmax period) before report_power so dynamic power scales by real Fclk.
+
+## Workstream D — productionization (2026-07-29)
+- **The monitoring pipeline had never run.** `gateway/startup.py::start_monitoring()`
+  called `MonitoringPipeline()` with zero arguments against a two-required-argument
+  signature, inside a bare `except Exception`. It raised `TypeError` on *every*
+  invocation since it was written and reported `pipeline: false` forever. Nobody
+  noticed because the failure was swallowed and the field looked like a status, not
+  an error. Fix: build it from real collaborators, and log `type(exc).__name__` in
+  the except rather than discarding it. Lesson: a bare except that returns a
+  plausible-looking status dict can hide a permanent failure indefinitely.
+- **`tls_insecure_set(True)` immediately after `tls_set()`** (`benchmark.py`,
+  `test_e2e.py`) — cancelled the hostname verification the preceding lines
+  configured, so the "mTLS benchmark" measured an unverified connection. The real
+  cause was a certificate defect: the gateway leaf's SAN was only
+  `DNS:gateway.ztiot.local` while every local client connects to `localhost`.
+  Fix the SAN, never the verification flag. Measured: pre-fix cert REFUSED for
+  `localhost` ("Hostname mismatch"), post-fix cert handshakes.
+  The `test_e2e.py` comment justifying it ("CN is the device id, not localhost")
+  was simply wrong — that client verifies the *broker's* cert, not its own.
+- **`check_hsm()` reported `backend: "pkcs11-bridge"` unconditionally**, which reads
+  to an operator as a real token when the root of trust is software-emulated. Now
+  reports the resolved backend plus an explicit `emulated` flag.
+- **HSM error ordering**: `_open_backend()` checked the PIN before resolving the
+  backend, so a missing PKCS#11 module surfaced as "PIN is required" — the wrong
+  thing to fix first — and then got retried 3x with a 1s backoff as if it were
+  transient. PIN checks moved into each opener; configuration faults bypass the
+  retry loop and keep their own exception type.
+- **Windows anonymous-pipe deadlock in subprocess tests**: the gateway emits verbose
+  loguru JSON at startup; an undrained `subprocess.PIPE` filled the small Windows
+  pipe buffer and blocked the child *before it bound its socket*, so the test looked
+  like "the server never came up". Redirect child stdout/stderr to a FILE.
+- **Load-dependent SLO flake (subtle, cost the most time).** After D1 the full suite
+  intermittently failed ONE wall-clock SLO assertion, a different one each run, always
+  marginally (10.506 vs 10.0). Not a functional regression: each passed in isolation.
+  Ruled out lru_cache pollution, GC pressure (profile identical between the 365- and
+  420-test runs) and CPU throttling (a 180 s all-core burn did not reproduce it).
+  Actual mechanism: each `--serve` test spawned a child that loads TensorFlow, and on
+  Windows a child that size makes the OS trim the PARENT pytest process's working set,
+  evicting the parent's own TFLite pages so the next timed call takes hard page faults.
+  Fix: share one module-scoped server across the `--serve` assertions instead of
+  booting one per test — same assertions, one fewer TF child. Suite 214 s -> ~100 s and
+  stable. No bar was relaxed and no test was skipped, xfailed, or retried.
+  Lesson: on Windows, spawning heavyweight children is not free for the parent's
+  timing measurements, even after the children exit.
+- **A repo-audit test that scans tracked files will eventually flag itself** once it
+  is committed, because it necessarily contains the patterns it bans. Exclude it by
+  exact path and close the gap with an AST check on that same file, where comments
+  and string literals cannot hide a real call.
