@@ -58,12 +58,21 @@ SoftHSM2); the PKI root is self-signed with its key in the repo, no CRL, no OCSP
 real-silicon evidence in this project comes from ONE Nexys A7-50T, registered under a
 logical name because no hardware serial is recorded anywhere in the repo.
 
-WHAT I WANT NEXT — `FUTURE_WORK.md` is the single backlog, and its order is section 2 →
-section 3 → section 4. Section 1 (Workstream D) is struck as done. Ask me before opening any
-section; I may re-order 3 and 4.
+WHAT I WANT NEXT — `FUTURE_WORK.md` is the single backlog. Section 1 (Workstream D) is
+struck as done. I RE-ORDERED the rest on 2026-07-29 at D's sign-off, and the order is now:
 
-  SECTION 2, carried: 2.1 the AM-CPA low-depth blind spot (v6 evades at modulation depth
-  <= 0.18 and NEITHER red-team battery tests it); 2.2 serving latency — the wired path runs
+    2.2 (serving latency)  ->  section 4 (triage + dashboard)  ->  rest of section 2
+                           ->  section 3 (research, LAST)
+
+The section numbers were deliberately NOT renumbered — only the execution order changed, so
+every existing reference to "section 3" or "section 4" still points where it did. The
+original order put section 4 last because its quarantine queue would harvest labelled real
+traces to feed the section-3 research; closing the patent and paper removed that argument.
+Ask me before opening any section.
+
+  SECTION 2, carried — 2.2 IS THE FIRST JOB: 2.1 the AM-CPA low-depth blind spot (v6 evades
+  at modulation depth <= 0.18 and NEITHER red-team battery tests it); 2.2 serving latency,
+  START HERE — the wired path runs
   ~87 ms/trace on the Keras h5 while the 10 ms p99 SLO belongs to the TFLite path (G7 =
   2.54 ms), which is the gap between "the detector works" and "the detector works at line
   rate"; 2.5 strict PJDL closure via a `feature_version=3` phase-coherence channel, which is

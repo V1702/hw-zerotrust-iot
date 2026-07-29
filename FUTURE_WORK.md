@@ -14,8 +14,30 @@ better one.
 run to exhaustion and produced NEGATIVE results. Re-running them is the most likely way to
 waste a session on this project.
 
-**Order:** §1 → §2 → §3 → §4. §4 was added 2026-07-27 and the user placed it explicitly
-**last** — after everything else in this file is done.
+**Order — RE-ORDERED 2026-07-29 by the user at Workstream D's sign-off:**
+
+> **§2.2 (serving latency) → §4 (triage + dashboard) → the rest of §2 → §3 (research).**
+
+Section numbers are **not** renumbered — §3 and §4 keep their identifiers so every existing
+reference to them stays valid. Only the execution order changed.
+
+Why it changed. The original order (§1 → §2 → §3 → §4, set 2026-07-26) was written while the
+project was still in the **filing** posture, and it placed §4 explicitly last because of
+§4.4: a quarantine queue harvests labelled real traces, and labelled traces are the binding
+constraint on the §3 research. That was a sound reason to do research first — *while research
+was the goal*. The user closed the patent and the paper at Workstream C on 2026-07-27 and
+re-aimed everything at companies, which removes the argument. §2.2 goes first because
+**~87 ms/trace against a 10 ms p99 SLO is a demo-blocker** — it is the first thing anyone
+watching the system run will hit, and §4's dashboard would otherwise be built on top of it.
+§4's hard prerequisites (D1, D2, D5) all landed in Workstream D, so it is executable now.
+
+What this costs, recorded honestly so it is not rediscovered later: §3's two research goals
+now sit **behind** §4, so the 0.8567 `stochastic_markov_glitch` worst-vector number and the
+untested AM-CPA floor below depth 0.18 stay open for longer. Both are capability limits a
+technically serious customer can probe regardless of how good the dashboard looks. The
+cheapest mitigation is the §3.2 item 1 experiment — measuring the AM-CPA low-depth frontier
+is pure evaluation, needs no new weights, and can be run at any point without disturbing this
+order.
 
 ---
 
@@ -45,6 +67,9 @@ Items 1.1–1.6 are all closed. What did **not** get solved is not hidden here; 
 
 ## 2. Carried over from Workstream C's close (2026-07-26)
 
+**2.2 is now the FIRST thing to do in this file** (2026-07-29 re-ordering). The rest of §2
+runs after §4.
+
 | # | item | why it matters | scope |
 |---|---|---|---|
 | 2.1 | **AM-CPA low-depth blind spot** — v6 evades at modulation depth ≤ 0.18 (`V6_AUX_GATE_LEDGER.md`). **Neither red-team battery tests it**; `amplitude_modulated_glitch` runs well above that depth. | A real capability limit a reviewer can probe, and currently unmeasured rather than merely unfixed. | Research (see §3.2) |
@@ -69,6 +94,11 @@ UNKNOWN → known class (3795/3800 traces). Never fp16 v6.
 ---
 
 ## 3. New goals (user-requested, 2026-07-26) — accuracy + novel-attack detection
+
+**Runs LAST as of the 2026-07-29 re-ordering** (was third). Nothing here changed on the
+merits — the posture did. One exception worth pulling forward out of order: §3.2 item 1, the
+AM-CPA low-depth frontier measurement, is pure evaluation with no new weights and can be run
+at any time.
 
 Both are research tracks. Neither has a plan yet; when one is opened it gets its own
 `*_PLAN.md` and its own gate set, same as V4/V5/V6.
@@ -125,7 +155,9 @@ Three concrete targets:
 
 ## 4. Production deployment — uncertainty triage + oversight dashboard
 
-**Opened 2026-07-27, user-proposed. Do this AFTER §1–§3 are done, not before.** Explicitly
+**Opened 2026-07-27, user-proposed. MOVED AHEAD OF §3 on 2026-07-29** — see the order note at
+the top of this file. Runs **second**, after §2.2 only; the original "do this last" placement
+belonged to the filing posture. Explicitly
 scoped by the user as **real-world production deployment, NOT research and NOT a paper
 deliverable** — the filing posture is served by the work in §1–§3. No gate set, no `*_PLAN.md`
 until it is actually opened; this is a description, not a design.
