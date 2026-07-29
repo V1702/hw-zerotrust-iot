@@ -60,13 +60,23 @@ openssl x509 -req -in intermediate.csr -CA ca.crt -CAkey ca.key -CAcreateserial 
 cat intermediate.crt ca.crt > ca-chain.crt
 
 # Helper: issue a leaf cert (clientAuth or serverAuth) signed by the intermediate.
-# usage: issue_leaf <name> <cn> <eku>
+# usage: issue_leaf <name> <cn> <eku> [extra_san,...]
+#
+# The 4th argument appends additional subjectAltName entries, already prefixed
+# (e.g. "DNS:localhost,IP:127.0.0.1"). A server certificate must carry every
+# name it is actually reached by: before D4 the gateway leaf had only
+# DNS:gateway.ztiot.local, so any client connecting to "localhost" -- which is
+# how the whole test suite reaches it -- failed hostname verification. That is
+# why tests/integration/benchmark.py had disabled verification outright. The
+# fix is the SAN, never tls_insecure_set().
 issue_leaf() {
-    local name="$1" cn="$2" eku="$3"
+    local name="$1" cn="$2" eku="$3" extra_san="${4:-}"
     echo "    - ${name} (${eku})"
     openssl genrsa -out "${name}.key" 2048
     openssl req -new -key "${name}.key" -subj "${SUBJ_BASE}/CN=${cn}" -out "${name}.csr"
-    printf "basicConstraints=CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=%s\nsubjectAltName=DNS:%s\n" "${eku}" "${cn}" > "${name}.ext"
+    local san="DNS:${cn}"
+    [ -n "${extra_san}" ] && san="${san},${extra_san}"
+    printf "basicConstraints=CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=%s\nsubjectAltName=%s\n" "${eku}" "${san}" > "${name}.ext"
     openssl x509 -req -in "${name}.csr" \
         -CA intermediate.crt -CAkey intermediate.key -CAcreateserial \
         -sha256 -days "${DAYS_1Y}" \
@@ -86,7 +96,10 @@ issue_leaf device_003 "ztiot-device-003" "clientAuth"
 # 4. Gateway server certificate (serverAuth)
 # --------------------------------------------------------------------------- #
 echo "==> [4/4] Gateway server certificate"
-issue_leaf gateway "gateway.ztiot.local" "serverAuth"
+# localhost / 127.0.0.1 are how the test suite, the benchmark and a local
+# operator reach this gateway. They are in the SAN so those clients can verify
+# properly instead of switching verification off.
+issue_leaf gateway "gateway.ztiot.local" "serverAuth" "DNS:localhost,IP:127.0.0.1"
 
 # Clean up CSRs, extension and serial scratch files.
 rm -f ./*.csr ./*.srl ./*.ext

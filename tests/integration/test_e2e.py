@@ -101,7 +101,10 @@ def _publish_live(device_id: str, topic: str, payload: dict, timeout: float) -> 
                   certfile=str(CERTS / "device_001.crt"),
                   keyfile=str(CERTS / "device_001.key"),
                   tls_version=ssl.PROTOCOL_TLS_CLIENT)
-        c.tls_insecure_set(True)               # CN is the device id, not 'localhost'
+        # No tls_insecure_set() (D4). The old comment here had it backwards:
+        # this client verifies the BROKER's certificate, not its own device
+        # cert, and the broker presents gateway.crt -- which now carries
+        # DNS:localhost in its SAN. Verification is on.
         c.connect("localhost", 8883, keepalive=20)
         return c
 

@@ -148,10 +148,20 @@ def bench_concurrent(identity, target: int = 120) -> int:
 # 6. MQTT throughput  (live broker over mTLS, in-process fallback)
 # --------------------------------------------------------------------------- #
 def bench_mqtt(n: int = 3000) -> tuple[float, str]:
+    """Benchmark the MQTT path, preferring a real verified mTLS connection.
+
+    The fallback NAMES its reason (D4). It previously swallowed the exception
+    whole, so a TLS verification failure and "no broker running" were
+    indistinguishable in the results -- and a benchmark that silently stops
+    measuring the thing it claims to measure is worse than one that fails.
+    """
     try:
         return _mqtt_live(n), "mqtt_mtls"
-    except Exception:  # noqa: BLE001
-        return _mqtt_in_process(n), "in_process_fallback"
+    except Exception as exc:  # noqa: BLE001
+        reason = f"{type(exc).__name__}: {exc}"
+        print(f"[bench_mqtt] live mTLS unavailable, falling back in-process "
+              f"({reason})", file=sys.stderr)
+        return _mqtt_in_process(n), f"in_process_fallback[{type(exc).__name__}]"
 
 
 def _mqtt_live(n: int) -> float:
@@ -164,7 +174,11 @@ def _mqtt_live(n: int) -> float:
               certfile=str(CERTS / "device_001.crt"),
               keyfile=str(CERTS / "device_001.key"),
               tls_version=ssl.PROTOCOL_TLS_CLIENT)
-    c.tls_insecure_set(True)
+    # NO tls_insecure_set() here. It used to sit on this line and undo the
+    # hostname verification the four lines above configure -- which made this
+    # "mTLS benchmark" measure an unverified connection. The gateway leaf now
+    # carries DNS:localhost in its SAN (deployment/scripts/gen_pki.sh), so
+    # verification simply succeeds.
     c.connect("localhost", 8883, keepalive=30)
     c.loop_start()
     topic = "ztiot/bench/throughput"
