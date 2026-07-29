@@ -149,5 +149,19 @@ Keep `current_state.md` terse; verbose notes belong in `vlsi/ENG_NOTES.md` and
 `vlsi/BUGS_FIXED.md`. Report failures with the actual output rather than summarising them
 away.
 
+IS WORKSTREAM D CLOSED? Yes — fully, and the close is verifiable rather than asserted. All
+six tasks D1..D6 are implemented, gated and committed (`04d8589`..`78e5c68`, close-out doc
+`WORKSTREAM_D_HANDOFF.md`), the backlog is updated, and I signed off on 2026-07-29. The one
+thing D deliberately did NOT do is promote anything: every flag it added is still unset and
+nothing is serving, which was the plan's stop condition, not an unfinished step. Three things
+remain open and are recorded as such in §2.6-2.8 — real HSM hardware, a production CA, and
+multi-board evidence — all of which need procurement or hardware rather than code. Do not
+reopen D. If you want to confirm the state yourself before starting anything:
+
+    python verify_workstream_d.py     # ~2 min, 4 checks, all PASS
+    python -m pytest -q               # 525 passed / 0 failed
+    python -m gateway --check         # ready: true, exit 0
+
 Start by reading the files above and telling me which backlog section you would open first
-and why, with its cost and what it would prove. Do not change any code until we agree.
+and why, with its cost and what it would prove. Given the order above that should be 2.2, but
+say so if you disagree. Do not change any code until we agree.
