@@ -1,95 +1,144 @@
 # RESUME PROMPT — paste the block below into a fresh session
 
-Written 2026-07-26 at the close of Workstream C. Keep this file updated when the state
-changes; it is the one thing that has to be right for a cold start to go well.
+Rewritten **2026-07-29** at the close of Workstream D. The previous version (written
+2026-07-26) said D was deferred and the project was in the filing posture; both are now
+wrong. Keep this file updated when the state changes — it is the one thing that has to be
+right for a cold start to go well.
 
 ---
 
 Resume the Hardware Zero-Trust IoT / Side-Channel AI Defense project. Repo root is the
-working directory, branch `main`, last commit `a7ba456`. Read these three first, in order,
-before doing anything: `current_state.md`, `FUTURE_WORK.md`, then `V6_AUX_GATE_LEDGER.md`
-and `V6_ACCURACY_PARITY_RESULT.md`. Do not re-plan what is already planned there.
+working directory, branch `main`, last commit `78e5c68`, working tree clean, no git remote
+exists. Read these first, in order, before doing anything: `current_state.md`,
+`FUTURE_WORK.md`, `WORKSTREAM_D_HANDOFF.md`, then `V6_AUX_GATE_LEDGER.md` and
+`V6_ACCURACY_PARITY_RESULT.md`. Do not re-plan what is already planned there.
 
-WHERE THE PROJECT IS. Software phases 0-12 and VLSI V0-V10 are verified and tagged; silicon
+POSTURE. The patent and the paper are CLOSED at Workstream C (my decision, 2026-07-27).
+Everything from Workstream D onward is fielding work aimed at COMPANIES: demonstrability
+and engineering credibility, not filing. "It visibly runs" is a first-class goal. Nothing
+needs to be patentable — it needs to run, be honest about its limits, and be shown. The
+invariants below still apply in full; a system that quietly broke its own guarantees is a
+worse portfolio piece, not a better one.
+
+WHERE THE PROJECT IS. Software phases 0-12 and VLSI V0-V10 verified and tagged; silicon
 goes through to SKY130 GDSII at 100 MHz plus a Tiny Tapeout package. `zerotrust_ai_v6` is
-live (`ZT_MODEL_VERSION=v6`), 10/10 gates. Workstream C closed 2026-07-26: the RAW affine
-front-end is wired into the live path via `core/ai_defense/raw_ingest.py` (gates FD-1..FD-11
-all pass, evidence `vlsi/reports/frontend_deployment_execution.json`), `ZT_WINDOW_ALERT` was
-added and promoted to `10:3`, and `RED_TEAM_EVALUATION_V6.md` gained an amendment section 6.
-Full suite is 365 passed / 0 failed. Workstream D (launcher, secrets, real HSM, PKI, ops,
-fleet registry) is DEFERRED by me - do not start it and do not re-raise it; the project is
-parked in the FILING posture (patent + paper).
+live (`ZT_MODEL_VERSION=v6`), 10/10 gates. Workstream C closed 2026-07-26 (RAW affine
+front-end wired into the live path, `ZT_WINDOW_ALERT` promoted to `10:3`). **Workstream D
+closed 2026-07-29** — D1..D6 all committed (`04d8589`..`78e5c68`): a real launcher
+(`python -m gateway --check|--serve`), secrets injection, a pluggable HSM backend, PKI
+verification re-enabled everywhere, local ops (`verify_workstream_d.py`, `/metrics`,
+`ZT_ALERT_CHANNELS`, `backup_restore.ps1`, inert CI), and a fleet calibration registry.
+Full suite is now **525 passed / 0 failed** (was 365). Nothing from D has been promoted.
 
-FLAG STATE. `ZT_MODEL_VERSION=v6` (rollback `=v1`). `ZT_WINDOW_ALERT=10:3`, armed, set via
-`setx` in user scope - never `.env`. `ZT_RAW_FRONTEND` is UNSET and MUST STAY UNSET on this
-synthetic dev box: measured 2026-07-26, turning it on takes 50 synthetic benign traces from
-mean 1.5989 to -337.9858 and benign FP from 0.0200 to 1.0000. It is a PER-BOARD setting,
-correct only on a host wired to real silicon with that board's own calibration file.
+THE TWO THINGS D FOUND THAT ARE WORTH KNOWING COLD:
+  (a) `start_monitoring()` had called `MonitoringPipeline()` with zero arguments against a
+      two-required-argument signature, inside a bare `except`. It raised `TypeError` on
+      every call since it was written, so the live monitoring pipeline had NEVER ONCE run —
+      it just reported `pipeline: false` forever. Fixed in D1.
+  (b) On Windows, spawning TensorFlow-loading child processes makes the OS trim the PARENT
+      pytest process's working set, evicting its own TFLite pages and inflating later
+      wall-clock p99 measurements. This presents as an intermittent SLO failure that moves
+      between tests. If you see `p99_latency_ms` or `response_time_ms` fail marginally in a
+      full run but pass in isolation, this is why. Do NOT relax the bar — reduce the number
+      of TF child processes the suite spawns.
 
-WHAT I WANT NEXT. Two research goals, both in `FUTURE_WORK.md` section 3:
+FLAG STATE. Promoted: `ZT_MODEL_VERSION=v6` (rollback `=v1`), `ZT_WINDOW_ALERT=10:3`. Both
+set via `setx` in user scope — never `.env`. UNSET and must stay unset on this synthetic dev
+box: `ZT_RAW_FRONTEND` (measured 2026-07-26 — turning it on takes 50 synthetic benign traces
+from mean 1.5989 to -337.9858 and benign FP from 0.0200 to 1.0000; it is a PER-BOARD setting,
+correct only on a host wired to real silicon with that board's own calibration file). Added
+by D, ALL unset, NONE promoted, rollback for each is "unset it": `ZT_HSM_BACKEND`,
+`ZT_HSM_PKCS11_LIB`, `ZT_PKI_STRICT`, `ZT_ALERT_CHANNELS`, `ZT_BOARD_SERIAL`. With every D
+flag unset, `core.model_registry.describe()` is byte-identical to the pre-D baseline — that
+is the regression check to run first if anything looks off.
 
-  (1) RAISE 8-CLASS ACCURACY. Deployed v6 `acc8 = 0.9969` with 3 benign->UNKNOWN aux fires,
-      versus v5's `0.9978`. `G6` (accuracy under sigma=0.4 noise) is 0.8229. Accuracy is
-      currently NOT the binding constraint - detection coverage is - so any attempt must
-      state up front which robustness axis it is willing to spend and then measure it.
+WHAT IS HONESTLY STILL BROKEN, say so to anyone who asks: the root of trust is
+software-emulated (the `pkcs11` path has never run against a physical token, not even
+SoftHSM2); the PKI root is self-signed with its key in the repo, no CRL, no OCSP; and all
+real-silicon evidence in this project comes from ONE Nexys A7-50T, registered under a
+logical name because no hardware serial is recorded anywhere in the repo.
 
-  (2) RAISE NOVEL / ZERO-DAY DETECTION. This is the project's actual claim and the more
-      valuable of the two. True open-set mean over all ten novel vectors is 97.90% (not the
-      98.94% the red-team report published, which was Battery A alone). Worst vector is
-      `stochastic_markov_glitch` at 0.8567, with 7.33% of traces missed CONFIDENTLY (>=0.5
-      mass on NO_ATTACK) - the failure mode no confidence threshold can filter. UNKNOWN-head
-      routing on novel voltage glitches is only 46.67%. And v6 is blind to AM-CPA below
-      modulation depth 0.18, which NEITHER red-team battery tests.
+WHAT I WANT NEXT — `FUTURE_WORK.md` is the single backlog, and its order is section 2 →
+section 3 → section 4. Section 1 (Workstream D) is struck as done. Ask me before opening any
+section; I may re-order 3 and 4.
 
-THE STRONGEST LEAD, and it serves both goals at once. `V6_ACCURACY_PARITY_RESULT.md`
-section 3 FALSIFIED the feature-collision reading with a constructive counterexample: on the
-same frozen 88-dim features, a stronger score function clears all three bars simultaneously.
-So the parity frontier is a HYPOTHESIS-CLASS LIMIT of the 32-unit single-hidden-layer aux
-MLP, not a property of the feature set, and the deployed gate runs roughly 0.09-0.11
-absolute depth-0.10 recall INSIDE its own features' achievable ROC. That file's own
-conclusion was that one further well-targeted retrain is warranted. It was never done. The
-aux gate is also what routes novel attacks to UNKNOWN, so widening its head class is the one
-change that could move accuracy and novel detection together.
+  SECTION 2, carried: 2.1 the AM-CPA low-depth blind spot (v6 evades at modulation depth
+  <= 0.18 and NEITHER red-team battery tests it); 2.2 serving latency — the wired path runs
+  ~87 ms/trace on the Keras h5 while the 10 ms p99 SLO belongs to the TFLite path (G7 =
+  2.54 ms), which is the gap between "the detector works" and "the detector works at line
+  rate"; 2.5 strict PJDL closure via a `feature_version=3` phase-coherence channel, which is
+  expensive and invalidates the 88-dim contract every model shares. 2.6/2.7/2.8 are the HSM,
+  CA and fleet items above — those need procurement or hardware, not code.
+
+  SECTION 3, research: raise 8-class accuracy (deployed v6 `acc8 = 0.9969` with 3
+  benign->UNKNOWN aux fires vs v5's `0.9978`; `G6` under sigma=0.4 noise is 0.8229; accuracy
+  is NOT the binding constraint, coverage is, so any attempt must state up front which
+  robustness axis it will spend and then measure it), and raise novel/zero-day detection
+  (true open-set mean over all ten novel vectors is 97.90%; worst vector
+  `stochastic_markov_glitch` at 0.8567 with 7.33% of traces missed CONFIDENTLY, i.e. >=0.5
+  mass on NO_ATTACK — the failure mode no confidence threshold can filter; UNKNOWN-head
+  routing on novel voltage glitches is only 46.67%).
+
+  SECTION 4, production: uncertainty triage (allow / quarantine / block) plus an oversight
+  dashboard. Its hard prerequisites D1, D2 and D5 are now MET as of Workstream D, so this is
+  unblocked for the first time. Read section 4.2 before writing anything up — a confidence
+  band cannot filter confident wrongness, so it does not close the 0.8567 number.
+
+THE STRONGEST RESEARCH LEAD, and it serves both section-3 goals at once.
+`V6_ACCURACY_PARITY_RESULT.md` section 3 FALSIFIED the feature-collision reading with a
+constructive counterexample: on the same frozen 88-dim features, a stronger score function
+clears all three bars simultaneously. So the parity frontier is a HYPOTHESIS-CLASS LIMIT of
+the 32-unit single-hidden-layer aux MLP, not a property of the feature set, and the deployed
+gate runs roughly 0.09-0.11 absolute depth-0.10 recall INSIDE its own features' achievable
+ROC. That file's own conclusion was that one further well-targeted retrain is warranted. It
+was never done. The aux gate is also what routes novel attacks to UNKNOWN, so widening its
+head class is the one change that could move accuracy and novel detection together.
 
 CHEAPEST HIGH-VALUE EXPERIMENT, do this before any retraining: measure the AM-CPA low-depth
 frontier. Pure evaluation, no new weights, no risk to frozen artefacts, and it converts a
-documented anecdote into a curve that belongs in the paper.
+documented anecdote into a curve.
 
-DO NOT RE-RUN - `FUTURE_WORK.md` section 4 has the detail. V6 accuracy parity within the
+DO NOT RE-RUN — `FUTURE_WORK.md` section 5 has the detail. V6 accuracy parity within the
 plan's authorized levers (TAU_Q sweeps, hard-negative mining hn2/hn4, HID128, the F1 retrain
-- all four failed); the V5 p-e strict closure; the 31-checkpoint Pareto sweep; PJDL via
+— all four failed); the V5 p-e strict closure; the 31-checkpoint Pareto sweep; PJDL via
 optimizer-space and head-space; and any unfrozen-CNN movement, which re-opens the VRIPPLE
 benign-supply-noise false alarms every single time. Re-opening one of these needs a NEW
 MECHANISM, not another sweep.
 
-INVARIANTS - these are not up for renegotiation.
-  1. LOCAL ONLY. Never `git push`. Pre-patent.
-  2. Never self-promote. Nothing serves traffic without an explicit sign-off from me.
+INVARIANTS — these are not up for renegotiation.
+  1. LOCAL ONLY. Never `git push`. There is no remote and there should not be one.
+  2. Never self-promote. Nothing serves traffic without an explicit sign-off from me, and
+     every new flag ships defaulting OFF.
   3. md5-guard the frozen artefacts before AND after every step, plus `git status`.
      "exit 0" is not evidence. v1 `9a2f8f4b8f077e65ad695253a8fc908a` ·
      v5 `ed267812f9e67ba38bb8923175a4759e` · v5 tflite `faf9e42389e55fb69abab881d2ef242a` ·
      v6 `9379447d2f3aad9d366f64db994389df` · v6 tflite `764bee4e271d76384965df242c65b5b2`.
-  4. Never delete `zerotrust_ai_v1.h5` - it is the rollback and `verify_phase12_FINAL.py:68`
+  4. Never delete `zerotrust_ai_v1.h5` — it is the rollback and `verify_phase12_FINAL.py:68`
      hardcodes it.
-  5. Every change behind a reversible flag; rollback stays one line.
+  5. Every change behind a reversible flag; rollback stays one line. A flag that is unset
+     must leave `describe()` byte-identical.
   6. `StopGradient` stays a registered custom layer, never a `Lambda`.
   7. Never convert v6 to fp16 TFLite. The aux gate is `sigmoid(50*(a-tau))`; fp16 rounding is
      amplified ~50x and silently flips AM-CPA UNKNOWN -> known class. v6 is float32.
-  8. Never hardcode the feature width - call `active_feature_version()`. The contract is
+  8. Never hardcode the feature width — call `active_feature_version()`. The contract is
      fv2 / 88-dim; fv3 never landed.
-  9. No benchmark gaming: no eval-generator edits, no metric redefinition, no loosened bars.
-     Amendments need my explicit acceptance and must be labelled as amendments.
- 10. Never run `train_model_v5.py --stage calib|adv` casually - it clobbers 6 deployed
+  9. No benchmark gaming: no eval-generator edits, no metric redefinition, no loosened bars,
+     no deleted, skipped or xfailed tests. Amendments need my explicit acceptance and must be
+     labelled as amendments. The suite is 525 passed / 0 failed — never regress it.
+ 10. Never run `train_model_v5.py --stage calib|adv` casually — it clobbers 6 deployed
      artifacts. Guard with a backup plus `trap restore EXIT`, and never pair a trailing `&`
      with the Bash tool's `run_in_background`, which kills the trap silently.
  11. Label SYNTHETIC vs REAL in every report. Same-generator numbers are optimistic and must
-     say so. This project targets a patent and a paper - never regress a result, and never
-     present a synthetic number as a silicon one.
+     say so. Never present a synthetic number as a silicon one, and never claim a hardware
+     root of trust that does not exist.
 
-HOW TO WORK. Windows 11, PowerShell 5.1 (no `&&`/`||`, no here-string tricks - write a real
-`.py` file and run it by path). Long test suites go in the background. Keep `current_state.md`
-terse; verbose notes belong in `vlsi/ENG_NOTES.md` and `vlsi/BUGS_FIXED.md`. Report failures
-with the actual output rather than summarising them away.
+HOW TO WORK. Windows 11, PowerShell 5.1 (no `&&`/`||`, no here-string tricks — write a real
+`.py` or `.ps1` file and run it by path; piping through PowerShell injects a UTF-8 BOM that
+breaks `json.load` between processes). Long test suites go in the background. Plans live in
+the repo as a committed `*_PLAN.md` with gates, traps and a stuck-protocol — not in chat.
+Keep `current_state.md` terse; verbose notes belong in `vlsi/ENG_NOTES.md` and
+`vlsi/BUGS_FIXED.md`. Report failures with the actual output rather than summarising them
+away.
 
-Start by reading the four files above and telling me what you think the first experiment
-should be, with its cost and what it would prove. Do not change any code until we agree.
+Start by reading the files above and telling me which backlog section you would open first
+and why, with its cost and what it would prove. Do not change any code until we agree.

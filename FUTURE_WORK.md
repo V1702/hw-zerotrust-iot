@@ -193,13 +193,15 @@ adjudication queue. Cheaper than 4.1–4.4 because the transport already exists:
 So it is mostly frontend plus a handful of endpoints on transport that is already there. It
 should **absorb** §1's `/metrics` work rather than duplicate it.
 
-### 4.6 Prerequisites — hard
+### 4.6 Prerequisites — hard — **ALL MET as of 2026-07-29**
 
-This cannot start before parts of Workstream D land:
+This could not start before parts of Workstream D landed. All three have now landed, so §4
+is unblocked for the first time:
 
-- **D1 (launcher)** — nothing in this project has ever served HTTP. There is no launcher.
-- **D2 (secrets)** — persistence and any deployed UI need a real config path.
-- **D5 (`/metrics`)** — build it once, in the dashboard, not twice.
+- ~~**D1 (launcher)**~~ — `python -m gateway --check|--serve`. Proven over a real socket.
+- ~~**D2 (secrets)**~~ — `core/config/settings.py`, process env > `.env` > default.
+- ~~**D5 (`/metrics`)**~~ — `gateway/api/routes/metrics.py` exists and is authenticated.
+  §4.5 must **absorb** it, not duplicate it.
 
 ### 4.7 Open question for whoever opens this
 
