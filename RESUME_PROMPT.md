@@ -162,6 +162,29 @@ reopen D. If you want to confirm the state yourself before starting anything:
     python -m pytest -q               # 525 passed / 0 failed
     python -m gateway --check         # ready: true, exit 0
 
+ONE ITEM PER SESSION. This is a hard working rule, not a preference. Open exactly ONE backlog
+item, take it all the way to its own close-out, and stop. Do not start the next item in the
+same session even if the current one finishes early and there is context left — tell me it is
+done and let me open the next one. Do not read ahead into later sections to "prepare", and do
+not make a change now because a later item will want it. Every workstream this project has
+run (B, C, D) went that way and each one closed cleanly; the sessions that drifted across
+scope are the ones that produced the negative results in section 5.
+
+What a single item looks like, end to end:
+  1. Read the files above. Propose the item, its cost, and what it would prove. WAIT for me.
+  2. On my go, write a committed `*_PLAN.md` in the repo root — numbered sub-tasks in order,
+     an explicit gate per sub-task, the known traps, and a stuck-protocol. Plans live in the
+     repo, not in chat. Get my approval on the plan before executing it.
+  3. Execute the sub-tasks in order. Commit each one locally as it passes its gate. Do not
+     re-plan mid-flight; if the plan is wrong, stop and say so.
+  4. Close out: a `*_HANDOFF.md`, terse updates to `current_state.md`, `FUTURE_WORK.md`,
+     `vlsi/ENG_NOTES.md` and `vlsi/BUGS_FIXED.md`, refresh THIS file, then STOP at the
+     sign-off gate. Promote nothing without asking me.
+
+If an item turns out to be much bigger than it looked, split it and do the first half —
+that is a good outcome, not a failure. Half an item finished and honestly reported beats two
+items left half-wired.
+
 Start by reading the files above and telling me which backlog section you would open first
 and why, with its cost and what it would prove. Given the order above that should be 2.2, but
 say so if you disagree. Do not change any code until we agree.
