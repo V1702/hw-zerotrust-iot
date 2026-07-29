@@ -168,6 +168,32 @@ def get_realtime_feed():
 
 
 # --------------------------------------------------------------------------- #
+# Detector singletons (Workstream D1)
+#
+# ``start_monitoring()`` used to call ``MonitoringPipeline()`` with no arguments
+# inside a bare try/except, so it raised TypeError on every invocation and the
+# live pipeline never once constructed. These two providers supply the arguments
+# its real signature requires.
+# --------------------------------------------------------------------------- #
+@lru_cache(maxsize=1)
+def get_inference_engine():
+    """The live detector. The artefact resolves itself through
+    ``core.model_registry.active_model_path()`` — never pass a path here, or the
+    single ZT_MODEL_VERSION switch stops being single."""
+    from core.ai_defense.inference_engine import InferenceEngine
+    return InferenceEngine(confidence_threshold=0.5)
+
+
+@lru_cache(maxsize=1)
+def get_feature_extractor():
+    """Trace -> feature vector. The width resolves through
+    ``active_feature_version()`` — never pass a width (Workstream invariant 7:
+    four harnesses once had 80 baked in and fed v6 an 80-dim vector)."""
+    from core.sidechannel.feature_extractor import FeatureExtractor
+    return FeatureExtractor()
+
+
+# --------------------------------------------------------------------------- #
 # Authorization (defense-in-depth on top of the middleware's authentication)
 # --------------------------------------------------------------------------- #
 def require_admin(request: Request):

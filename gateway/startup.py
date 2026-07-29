@@ -178,22 +178,79 @@ def bootstrap() -> dict:
     return summary
 
 
+#: The pipeline constructed by the most recent successful ``start_monitoring()``.
+#: Read-only for callers; ``/metrics`` (D5) reports its counters.
+_MONITORING_PIPELINE = None
+
+
+def get_monitoring_pipeline():
+    """The live ``MonitoringPipeline``, or None if ``start_monitoring()`` has
+    not run (or failed). Never constructs one as a side effect."""
+    return _MONITORING_PIPELINE
+
+
 def start_monitoring(devices: Optional[list[str]] = None) -> dict:
-    """Start the side-channel monitoring pipeline for enrolled devices."""
+    """Start the side-channel monitoring pipeline for enrolled devices.
+
+    Workstream D1: this used to call ``MonitoringPipeline()`` with **zero
+    arguments** while its signature requires ``inference_engine`` and
+    ``feature_extractor``, so it raised ``TypeError`` on every invocation, the
+    bare ``except Exception`` swallowed it, and the function reported
+    ``pipeline: false`` for the life of the project. The engine and extractor
+    now come from the memoised providers in ``gateway.api.dependencies``; both
+    resolve their artefact/width from ``core.model_registry`` rather than from a
+    literal. ``window_alert`` is deliberately left None so ``ZT_WINDOW_ALERT``
+    still resolves from the environment.
+
+    The try/except stays — a missing model must degrade readiness, not crash the
+    gateway — but it now logs and returns ``type(exc).__name__``. The bare
+    swallow is exactly what hid the original bug.
+    """
+    global _MONITORING_PIPELINE
     from gateway.api.dependencies import get_device_registry
     registry = get_device_registry()
     ids = devices if devices is not None else [d.device_id for d in registry.list()]
     started: list[str] = []
     try:
         from core.ai_defense.monitoring_pipeline import MonitoringPipeline
-        pipeline = MonitoringPipeline()
+        from gateway.api.dependencies import (
+            get_feature_extractor, get_inference_engine)
+        pipeline = MonitoringPipeline(
+            inference_engine=get_inference_engine(),
+            feature_extractor=get_feature_extractor(),
+            alerter=get_alerter_or_none(),
+            alert_channels=default_alert_channels(),
+        )
+        _MONITORING_PIPELINE = pipeline
         for did in ids:
             started.append(did)
         logger.bind(event="monitoring", devices=started).info("monitoring armed")
         return {"started": started, "pipeline": True}
     except Exception as exc:  # noqa: BLE001
-        logger.warning(f"monitoring pipeline unavailable: {exc}")
-        return {"started": started, "pipeline": False, "detail": str(exc)[:120]}
+        _MONITORING_PIPELINE = None
+        logger.bind(event="monitoring", error_type=type(exc).__name__).warning(
+            f"monitoring pipeline unavailable: {type(exc).__name__}: {exc}")
+        return {"started": started, "pipeline": False,
+                "error_type": type(exc).__name__, "detail": str(exc)[:120]}
+
+
+def get_alerter_or_none():
+    """The shared ``SecurityAlerter`` singleton, or None to let
+    ``MonitoringPipeline`` build its own (the pre-D1 behaviour)."""
+    try:
+        from gateway.api.dependencies import get_alerter
+        return get_alerter()
+    except Exception as exc:  # noqa: BLE001
+        logger.bind(error_type=type(exc).__name__).warning(
+            f"shared alerter unavailable, pipeline will build its own: "
+            f"{type(exc).__name__}: {exc}")
+        return None
+
+
+def default_alert_channels():
+    """Alert sinks for the live pipeline. None -> ``MonitoringPipeline``'s own
+    default of ``["websocket"]``. Extended by D5 (``ZT_ALERT_CHANNELS``)."""
+    return None
 
 
 # --------------------------------------------------------------------------- #
