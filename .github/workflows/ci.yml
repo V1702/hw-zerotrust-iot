@@ -1,0 +1,59 @@
+# Workstream D5 — CI, DOCUMENTATION OF INTENT ONLY. DELIBERATELY INERT.
+#
+# This workflow describes what CI *would* run. It is disabled on purpose and
+# must stay disabled:
+#
+#   * The project is local-only and pre-disclosure. Nothing here is pushed to a
+#     remote, so no runner will ever pick this file up.
+#   * The suite loads TensorFlow and the frozen model artefacts. Those artefacts
+#     are large binaries that are NOT in git; a hosted runner has no way to
+#     obtain them, so the run could only ever be red.
+#   * Several checks (the real-silicon bridge, the Nexys A7-50T captures)
+#     require hardware attached to the developer's machine.
+#
+# The executable equivalent that actually runs is:
+#
+#     python verify_workstream_d.py
+#
+# To enable this later: replace the `never` guard below with real triggers,
+# and first solve artefact distribution (git-lfs or an artefact store) plus a
+# hardware-independent test selection.
+
+name: ci (inert)
+
+on:
+  workflow_dispatch:
+    inputs:
+      i_understand_this_is_inert:
+        description: >-
+          This workflow is disabled by design; see the header. Enabling it
+          without solving artefact distribution will fail.
+        required: true
+        default: "no"
+
+jobs:
+  verify:
+    # Guard: never runs. Remove only after reading the header.
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # Would fail on a hosted runner: the five frozen artefacts are not in git.
+      - name: Fetch frozen model artefacts
+        run: echo "UNSOLVED — see header (git-lfs or an artefact store)"
+
+      - name: Full test suite
+        run: python -m pytest -q
+
+      - name: Workstream D verification harness
+        run: python verify_workstream_d.py

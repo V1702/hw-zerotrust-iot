@@ -52,9 +52,18 @@ def _tracked_source_files():
 # --------------------------------------------------------------------------- #
 # The gate: no unlabelled verification-disabling call anywhere
 # --------------------------------------------------------------------------- #
+#: This file necessarily contains the banned patterns -- as the regex that
+#: detects them and as prose describing the defect. It is the only exclusion,
+#: named by exact path rather than by a glob so nothing else can slip in
+#: behind it.
+SELF = "tests/security/test_tls_verification.py"
+
+
 def test_no_unlabelled_verification_disabling_call_remains():
     offenders = []
     for rel in _tracked_source_files():
+        if rel.replace("\\", "/") == SELF:
+            continue
         path = os.path.join(REPO_ROOT, rel)
         try:
             lines = open(path, encoding="utf-8", errors="replace").read().splitlines()
@@ -72,6 +81,29 @@ def test_no_unlabelled_verification_disabling_call_remains():
     assert not offenders, (
         "verification-disabling call with no explicit justification:\n"
         + "\n".join(offenders))
+
+
+def test_the_audit_file_itself_makes_no_insecure_call():
+    """The audit above skips this file, because it must contain the banned
+    patterns as a regex and as prose. That exclusion is text-based, so cover
+    the gap structurally: parse the file and assert no REAL call survives.
+    Comments and string literals cannot hide in an AST."""
+    import ast
+
+    tree = ast.parse(open(os.path.join(REPO_ROOT, SELF), encoding="utf-8").read())
+    problems = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            name = getattr(node.func, "attr", getattr(node.func, "id", ""))
+            if name == "tls_insecure_set":
+                problems.append(f"tls_insecure_set call at line {node.lineno}")
+            for kw in node.keywords:
+                if (kw.arg == "verify" and isinstance(kw.value, ast.Constant)
+                        and kw.value.value is False):
+                    problems.append(f"verify=False at line {node.lineno}")
+        if isinstance(node, ast.Attribute) and node.attr == "CERT_NONE":
+            problems.append(f"CERT_NONE reference at line {node.lineno}")
+    assert not problems, problems
 
 
 def test_the_benchmark_no_longer_disables_verification():

@@ -31,7 +31,7 @@ from fastapi.responses import JSONResponse
 from loguru import logger
 
 from gateway.api.routes import (
-    admin, auth, dashboard, devices, monitoring, policies)
+    admin, auth, dashboard, devices, metrics, monitoring, policies)
 
 # --------------------------------------------------------------------------- #
 # Structured JSON logging
@@ -162,6 +162,11 @@ app.include_router(monitoring.router, prefix="/api/v1/monitoring", tags=["monito
 app.include_router(policies.router, prefix="/api/v1/policies", tags=["policies"])
 app.include_router(dashboard.router, prefix="/api/v1/dashboard", tags=["dashboard"])
 app.include_router(admin.router, prefix="/api/v1/admin", tags=["admin"])
+# Read-only ops metrics (D5). Deliberately NOT added to PUBLIC_PREFIXES: it
+# reports device identifiers and per-device attack counts, which is exactly the
+# reconnaissance an attacker wants. /health and /ready stay public; this needs
+# a bearer token like any other operational route.
+app.include_router(metrics.router, prefix="/metrics", tags=["metrics"])
 
 
 # --------------------------------------------------------------------------- #

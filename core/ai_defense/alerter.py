@@ -13,6 +13,7 @@ Alert levels (per spec):
 """
 from __future__ import annotations
 
+import os
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -20,6 +21,45 @@ from dataclasses import dataclass, field
 from loguru import logger
 
 VALID_CHANNELS = ("websocket", "redis_pubsub", "mqtt", "webhook")
+
+#: Comma-separated sink list for the live pipeline (D5). Unset -> None, which
+#: leaves MonitoringPipeline on its own ["websocket"] default.
+ALERT_CHANNELS_ENV = "ZT_ALERT_CHANNELS"
+
+
+class UnknownAlertChannelError(ValueError):
+    """``ZT_ALERT_CHANNELS`` names a channel that cannot be dispatched to.
+
+    Raised at startup, deliberately. ``send_alert`` validates per-alert and
+    merely logs, which means a typo'd sink would be discovered only at the
+    moment a real attack needed to be reported -- and every alert to that sink
+    would already have been lost.
+    """
+
+
+def parse_alert_channels(value: str) -> list[str]:
+    """Parse a comma-separated channel list, rejecting unknown names."""
+    channels = [c.strip() for c in value.split(",") if c.strip()]
+    unknown = [c for c in channels if c not in VALID_CHANNELS]
+    if unknown:
+        raise UnknownAlertChannelError(
+            f"unknown alert channel(s) {', '.join(unknown)} in "
+            f"{ALERT_CHANNELS_ENV}={value!r}; valid channels are "
+            f"{', '.join(VALID_CHANNELS)}")
+    return channels
+
+
+def default_alert_channels() -> list[str] | None:
+    """Resolve ``ZT_ALERT_CHANNELS``; None when unset (unchanged behaviour).
+
+    An empty or whitespace-only value is also None rather than an empty list:
+    ``[]`` would silently disable alerting altogether, which is precisely the
+    outcome this project must never reach by accident.
+    """
+    raw = os.environ.get(ALERT_CHANNELS_ENV)
+    if raw is None or not raw.strip():
+        return None
+    return parse_alert_channels(raw) or None
 _LEVEL_ORDER = ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
 
 # class_name -> level (mirrors inference_engine.RISK_BY_CLASS)

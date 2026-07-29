@@ -1,0 +1,36 @@
+{
+  "harness_status": "PASS",
+  "failed_checks": [],
+  "checks": {
+    "test_suite": {
+      "status": "PASS",
+      "passed": 506,
+      "failed": 0,
+      "min_required": 365,
+      "summary": "================ 506 passed, 12 warnings in 141.86s (0:02:21) ================="
+    },
+    "frozen_artefacts": {
+      "status": "PASS",
+      "md5": {
+        "models/trained/zerotrust_ai_v1.h5": "9A2F8F4B8F077E65AD695253A8FC908A",
+        "models/trained/zerotrust_ai_v5.h5": "ED267812F9E67BA38BB8923175A4759E",
+        "models/trained/zerotrust_ai_v5.tflite": "FAF9E42389E55FB69ABAB881D2EF242A",
+        "models/trained/zerotrust_ai_v6.h5": "9379447D2F3AAD9D366F64DB994389DF",
+        "models/trained/zerotrust_ai_v6.tflite": "764BEE4E271D76384965DF242C65B5B2"
+      },
+      "problems": []
+    },
+    "gateway_check": {
+      "status": "PASS",
+      "exit_code": 0,
+      "ready": true,
+      "detail": "all core checks ok"
+    },
+    "describe_baseline": {
+      "status": "PASS",
+      "diffs": [],
+      "d_flags_set_in_this_shell": {},
+      "note": "D flags are stripped from the subprocess env before calling describe(); invariant 14 is about the unset state"
+    }
+  }
+}

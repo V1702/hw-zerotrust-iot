@@ -246,6 +246,11 @@ def start_monitoring(devices: Optional[list[str]] = None) -> dict:
     registry = get_device_registry()
     ids = devices if devices is not None else [d.device_id for d in registry.list()]
     started: list[str] = []
+    # Resolved OUTSIDE the try below, deliberately (D5). A misconfigured
+    # ZT_ALERT_CHANNELS must abort startup, not be downgraded to
+    # "pipeline: false" by the catch-all -- a gateway that silently monitors
+    # with no working alert sink is worse than one that refuses to start.
+    channels = default_alert_channels()
     try:
         from core.ai_defense.monitoring_pipeline import MonitoringPipeline
         from gateway.api.dependencies import (
@@ -254,7 +259,7 @@ def start_monitoring(devices: Optional[list[str]] = None) -> dict:
             inference_engine=get_inference_engine(),
             feature_extractor=get_feature_extractor(),
             alerter=get_alerter_or_none(),
-            alert_channels=default_alert_channels(),
+            alert_channels=channels,
         )
         _MONITORING_PIPELINE = pipeline
         for did in ids:
@@ -283,9 +288,15 @@ def get_alerter_or_none():
 
 
 def default_alert_channels():
-    """Alert sinks for the live pipeline. None -> ``MonitoringPipeline``'s own
-    default of ``["websocket"]``. Extended by D5 (``ZT_ALERT_CHANNELS``)."""
-    return None
+    """Alert sinks for the live pipeline (D5).
+
+    Resolves ``ZT_ALERT_CHANNELS``; None when unset, which leaves
+    ``MonitoringPipeline`` on its own ``["websocket"]`` default. An unknown
+    channel raises ``UnknownAlertChannelError`` here, at startup, rather than
+    being discovered when the first real alert fails to dispatch.
+    """
+    from core.ai_defense.alerter import default_alert_channels as resolve
+    return resolve()
 
 
 # --------------------------------------------------------------------------- #
