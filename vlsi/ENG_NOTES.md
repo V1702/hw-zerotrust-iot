@@ -867,6 +867,40 @@ GOTCHAS worth keeping:
   TFLite path (G7 = 2.54 ms). Real-hardware serving needs the v6 TFLite artefact -- and
   NEVER an fp16 conversion (the aux gate is sigmoid(50*(a-tau)); fp16 error is amplified
   ~50x and flips AM-CPA UNKNOWN -> known class).
+  [RESOLVED 2026-07-31 -- see "SERVING LATENCY" below.]
+
+SERVING LATENCY (FUTURE_WORK 2.2, closed 2026-07-31; detail -> SERVING_LATENCY_HANDOFF.md)
+
+* The ~87 ms was NEVER a property of the serving stack. It was one call site:
+  hil_runner.py's real-silicon demo path hardcoded the h5 and passed use_tflite=False.
+  The gateway (gateway/api/dependencies.py:184 -> active_model_path(prefer_tflite=True))
+  already resolved to zerotrust_ai_v6.tflite; describe() reports backend "tflite".
+* Measured on this host, single process, no TF child processes (the Workstream D
+  working-set trap invalidates latency numbers measured alongside them):
+      tflite predict()          1.98 ms mean / 3.30 p99
+      keras  predict()         90.13 ms mean / 87.86 p50   <- reproduces the claim
+      keras  model(x) eager   197.43 ms mean               <- 2x WORSE, not better
+      keras  tf.function        9.09 ms mean / 13.41 p99   <- still misses the SLO
+  So Model.predict()'s per-call tf.data/tracing machinery IS the cost (90 -> 9 ms when
+  traced), but tracing alone does not reach 10 ms p99. Only TFLite does. No Keras fast
+  path was wired: it would add a flag and a retracing surface to InferenceEngine for a
+  fallback that still fails the bar.
+* features_from_raw costs 0.275 ms per REAL-SILICON window (91 windows). Feature
+  extraction is 0.3% of the h5 path -- it was never worth optimising.
+* h5 and tflite are the SAME DETECTOR, measured not assumed: argmax agreement 1.000000
+  and identical UNKNOWN-routing over 4667 traces / 12 cohorts through
+  InferenceEngine.predict, including the 91 held-out real captures and AM-CPA depths
+  1.20..0.05. models/export_tflite_v6.py had checked this at export time but covered
+  neither real silicon nor the low-depth AM-CPA band. Report:
+  models/robustness/reports/serving_backend_equivalence_v6.json.
+* InferenceEngine.load_model falls back TFLite -> Keras inside a bare except. That
+  fallback is invisible in the result dict, so the real-silicon entry point now RAISES
+  when the loaded backend is not the one requested. Anything measuring backends should
+  assert on engine._backend, never on the path it asked for.
+* predict_batch is ~30x cheaper per trace than single-trace predict on Keras (2.92 vs
+  90 ms) -- the same per-call overhead amortised over the batch. TFLite batch is
+  0.578 ms/trace but resizes and re-allocates the input tensor twice per call
+  (inference_engine.py:156-164), which is inside that number.
 
 C2.1 added `ZT_WINDOW_ALERT="<size>:<threshold>"`: the red team's Guardrail #2 (bag/sliding
 window) existed only in offline eval scripts, so the deployed system was single-trace only

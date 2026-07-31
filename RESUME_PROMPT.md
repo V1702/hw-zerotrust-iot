@@ -1,17 +1,27 @@
 # RESUME PROMPT — paste the block below into a fresh session
 
-Rewritten **2026-07-29** at the close of Workstream D. The previous version (written
-2026-07-26) said D was deferred and the project was in the filing posture; both are now
-wrong. Keep this file updated when the state changes — it is the one thing that has to be
-right for a cold start to go well.
+Updated **2026-07-31** at the close of FUTURE_WORK §2.2 (serving latency). Workstream D
+closed 2026-07-29 and that section below is still accurate. Keep this file updated when the
+state changes — it is the one thing that has to be right for a cold start to go well.
 
 ---
 
 Resume the Hardware Zero-Trust IoT / Side-Channel AI Defense project. Repo root is the
-working directory, branch `main`, last commit `78e5c68`, working tree clean, no git remote
-exists. Read these first, in order, before doing anything: `current_state.md`,
-`FUTURE_WORK.md`, `WORKSTREAM_D_HANDOFF.md`, then `V6_AUX_GATE_LEDGER.md` and
+working directory, branch `main`, working tree clean, no git remote exists. Read these
+first, in order, before doing anything: `current_state.md`, `FUTURE_WORK.md`,
+`SERVING_LATENCY_HANDOFF.md`, `WORKSTREAM_D_HANDOFF.md`, then `V6_AUX_GATE_LEDGER.md` and
 `V6_ACCURACY_PARITY_RESULT.md`. Do not re-plan what is already planned there.
+
+**§2.2 IS DONE (2026-07-31, awaiting sign-off; nothing promoted).** The real-silicon demo
+path went 90.8 → **1.80 ms/trace** by selecting the TFLite backend it already had, proven
+equivalent to the h5 at argmax **1.000000** over 4667 traces including 91 real-silicon
+windows and the whole AM-CPA depth ladder. Three things to know cold: (a) the ~87 ms was
+never a serving-stack property — the gateway already resolved to `zerotrust_ai_v6.tflite`;
+it was one demo call site that hardcoded the h5. (b) "call the model directly instead of
+`Model.predict()`" is a **2× regression** (197 ms eager vs 90 ms); `tf.function` gets 9.09 ms
+but still misses the 10 ms p99, so no Keras fast path was wired. (c) `InferenceEngine`
+silently falls back TFLite→Keras, so assert on `engine._backend`, never on the path you
+asked for. **The next item is §4** (triage + dashboard).
 
 POSTURE. The patent and the paper are CLOSED at Workstream C (my decision, 2026-07-27).
 Everything from Workstream D onward is fielding work aimed at COMPANIES: demonstrability
@@ -42,7 +52,9 @@ THE TWO THINGS D FOUND THAT ARE WORTH KNOWING COLD:
       full run but pass in isolation, this is why. Do NOT relax the bar — reduce the number
       of TF child processes the suite spawns.
 
-FLAG STATE. Promoted: `ZT_MODEL_VERSION=v6` (rollback `=v1`), `ZT_WINDOW_ALERT=10:3`. Both
+FLAG STATE. §2.2 added NO new flag — the TFLite backend is a per-call argument
+(`hil_attack_detection_real_silicon(..., backend="tflite")`), default `"keras"` = unchanged.
+Promoted: `ZT_MODEL_VERSION=v6` (rollback `=v1`), `ZT_WINDOW_ALERT=10:3`. Both
 set via `setx` in user scope — never `.env`. UNSET and must stay unset on this synthetic dev
 box: `ZT_RAW_FRONTEND` (measured 2026-07-26 — turning it on takes 50 synthetic benign traces
 from mean 1.5989 to -337.9858 and benign FP from 0.0200 to 1.0000; it is a PER-BOARD setting,
@@ -61,8 +73,8 @@ logical name because no hardware serial is recorded anywhere in the repo.
 WHAT I WANT NEXT — `FUTURE_WORK.md` is the single backlog. Section 1 (Workstream D) is
 struck as done. I RE-ORDERED the rest on 2026-07-29 at D's sign-off, and the order is now:
 
-    2.2 (serving latency)  ->  section 4 (triage + dashboard)  ->  rest of section 2
-                           ->  section 3 (research, LAST)
+    2.2 (serving latency, DONE 2026-07-31)  ->  section 4 (triage + dashboard) <- NEXT
+                           ->  rest of section 2  ->  section 3 (research, LAST)
 
 The section numbers were deliberately NOT renumbered — only the execution order changed, so
 every existing reference to "section 3" or "section 4" still points where it did. The
@@ -70,12 +82,12 @@ original order put section 4 last because its quarantine queue would harvest lab
 traces to feed the section-3 research; closing the patent and paper removed that argument.
 Ask me before opening any section.
 
-  SECTION 2, carried — 2.2 IS THE FIRST JOB: 2.1 the AM-CPA low-depth blind spot (v6 evades
-  at modulation depth <= 0.18 and NEITHER red-team battery tests it); 2.2 serving latency,
-  START HERE — the wired path runs
-  ~87 ms/trace on the Keras h5 while the 10 ms p99 SLO belongs to the TFLite path (G7 =
-  2.54 ms), which is the gap between "the detector works" and "the detector works at line
-  rate"; 2.5 strict PJDL closure via a `feature_version=3` phase-coherence channel, which is
+  SECTION 2, carried — 2.2 is CLOSED (2026-07-31, `SERVING_LATENCY_HANDOFF.md`); the demo
+  path now serves at 1.80 ms/trace and the default is still unchanged. Remaining: 2.1 the
+  AM-CPA low-depth blind spot (v6 evades at modulation depth <= 0.18 and NEITHER red-team
+  battery tests it — note §2.2's L2 run confirms both backends route depth 0.10 at 0.9531,
+  which is equivalence evidence, NOT a frontier measurement);
+  2.5 strict PJDL closure via a `feature_version=3` phase-coherence channel, which is
   expensive and invalidates the 88-dim contract every model shares. 2.6/2.7/2.8 are the HSM,
   CA and fleet items above — those need procurement or hardware, not code.
 

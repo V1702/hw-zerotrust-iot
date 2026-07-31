@@ -100,3 +100,23 @@ current_state.md.
   is committed, because it necessarily contains the patterns it bans. Exclude it by
   exact path and close the gap with an AST check on that same file, where comments
   and string literals cannot hide a real call.
+
+## Serving latency (FUTURE_WORK 2.2, 2026-07-31)
+
+- **A silent backend fallback on the evidence path.** `InferenceEngine.load_model`
+  catches any TFLite load failure and quietly loads the `.h5` instead. The result
+  dict never said which backend actually ran, so a demo could report TFLite numbers
+  produced by Keras — or the reverse. The real-silicon entry point now raises when
+  `engine._backend` is not the backend requested. Lesson: when a fallback is silent,
+  the thing that must fail loudly is the *claim*, not the load.
+- **"Call the model directly instead of `Model.predict()`" is not a speedup.** The
+  obvious fix for a 90 ms Keras inference is wrong: eager `model(x, training=False)`
+  measured 197 ms, over 2x WORSE. `Model.predict()` builds a traced step function;
+  calling the layer graph eagerly builds nothing and pays Python overhead per op, per
+  timestep, over a 100-step LSTM. The same graph under `tf.function` runs at 9.09 ms.
+  Lesson: measure the variant before wiring it — this hypothesis was written into a
+  plan and would have shipped a 2x regression behind a flag.
+- **A latency claim that was never a measurement.** "~87 ms/trace" propagated through
+  four documents from a single un-timed annotation. It happened to be right (90.13 ms
+  mean measured), but nothing in the repo could have told you that. Lesson: a number
+  that appears in `current_state.md` should point at a report file, not at prose.

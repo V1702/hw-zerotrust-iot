@@ -16,7 +16,10 @@ waste a session on this project.
 
 **Order — RE-ORDERED 2026-07-29 by the user at Workstream D's sign-off:**
 
-> **§2.2 (serving latency) → §4 (triage + dashboard) → the rest of §2 → §3 (research).**
+> **~~§2.2 (serving latency)~~ DONE 2026-07-31 → §4 (triage + dashboard) → the rest of §2 → §3 (research).**
+>
+> **Next up: §4.** Read §4.2 before writing anything: a confidence band cannot filter
+> confident wrongness, so it does not close the 0.8567 number.
 
 Section numbers are **not** renumbered — §3 and §4 keep their identifiers so every existing
 reference to them stays valid. Only the execution order changed.
@@ -73,7 +76,7 @@ runs after §4.
 | # | item | why it matters | scope |
 |---|---|---|---|
 | 2.1 | **AM-CPA low-depth blind spot** — v6 evades at modulation depth ≤ 0.18 (`V6_AUX_GATE_LEDGER.md`). **Neither red-team battery tests it**; `amplitude_modulated_glitch` runs well above that depth. | A real capability limit a reviewer can probe, and currently unmeasured rather than merely unfixed. | Research (see §3.2) |
-| 2.2 | **Serving latency** — the wired path runs **~87 ms/trace** on the Keras h5. The 10 ms p99 SLO belongs to the TFLite path (G7 = 2.54 ms). | The difference between "the detector works" and "the detector works at line rate". | Engineering |
+| ~~2.2~~ | ~~**Serving latency** — the wired path runs ~87 ms/trace on the Keras h5.~~ **DONE 2026-07-31** (`SERVING_LATENCY_HANDOFF.md`). The ~87 ms was one call site — the C1 real-silicon **demo** path, which hardcoded the h5 with `use_tflite=False`; the gateway already resolved to `zerotrust_ai_v6.tflite`. Now `backend="keras"\|"tflite"`, **default unchanged**: 90.8 → **1.80 ms**, p99 3.49, on argmax agreement **1.000000** over 4667 traces incl. 91 real-silicon windows and the AM-CPA ladder. Nothing promoted. | — | DONE |
 | ~~2.3~~ | ~~**`gateway/startup.py:182`** — `MonitoringPipeline()` called with no arguments~~ **CLOSED in D1 (2026-07-29).** It raised `TypeError` on every call since it was written; the live pipeline had never constructed. Now built from cached providers, `pipeline: true`. | — | DONE |
 | ~~2.4~~ | ~~**Fleet calibration registry**~~ **CLOSED in D6 (2026-07-29)** — `config/boards.yaml` + `ZT_BOARD_SERIAL`, strict resolution, unknown serial = readiness failure. | — | DONE |
 | 2.5 | **Strict PJDL closure** — G10 is closed by a user-accepted amendment at campaign 0.857 with the failing cell pinned to (β=0.4, amp=0.15). The `feature_version=3` phase-coherence channel is the paper-strength route (`V5_FORWARD_PLAN.md` §4.3). | fv3 never landed; the 88-dim contract is what v4/v5/v6 all share. Changing it invalidates `REF_MEAN`/`REF_STD` and every frozen fingerprint. | Research, expensive |

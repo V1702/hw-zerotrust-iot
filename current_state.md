@@ -290,6 +290,30 @@ never exercised against a physical token), no production CA (self-signed root, k
 repo, no CRL/OCSP), fleet evidence = ONE board keyed by a logical name not a hardware
 serial. Nothing serves traffic.
 
+## SERVING LATENCY (FUTURE_WORK §2.2) — COMPLETE 2026-07-31, AWAITING SIGN-OFF
+Detail -> SERVING_LATENCY_HANDOFF.md. Plan SERVING_LATENCY_PLAN.md. Commits e7f46e7..92e40c5.
+Real-silicon demo path 90.8 -> 1.80 ms/trace (50.6x) by selecting the TFLite backend it
+already had. hil_attack_detection_real_silicon(..., backend="keras"|"tflite"); DEFAULT
+"keras" = unchanged behaviour, nothing promoted, no new env var. Mismatched backend now
+RAISES (was a silent TFLite->Keras fallback).
+L1 (SYNTHETIC, 1 process): tflite 1.98 mean/3.30 p99 · keras predict() 90.13/136.55 (the
+~87 ms claim REPRODUCED) · keras eager call 197.43 (WORSE — plan hypothesis falsified) ·
+keras tf.function 9.09/13.41 (10x better than predict() but still misses the 10 ms p99, so
+L3 fast path SKIPPED by its own conditional). features_from_raw 0.275 ms/window on REAL
+silicon = 0.3% of the h5 cost; feature extraction was never the problem.
+L2 DECISIVE GATE PASS: v6 h5 vs v6 tflite, 4667 traces / 12 cohorts, ALL through
+InferenceEngine.predict — argmax agreement 1.000000 and IDENTICAL UNKNOWN-routing on 91 REAL
+silicon windows, 3800-trace B1 set, synthetic benign, and the full AM-CPA ladder 1.20..0.05
+(depth 0.10 both 0.9531). Max |prob delta| 5.5e-3; exactly 0.0 at five depths.
+L4: both backends reproduce C1 exactly (benign FP 0.011 / DPA recall 1.0 / uncal control FP
+1.0 / drift 0.0). L5: 525 passed/0, verify_v5_gates 10/10, PJDL 12/12, workstream_d 4/4,
+gateway --check ready true; five frozen md5s unchanged.
+NOTE (out of scope, not acted on): D handoff §6 / FUTURE_WORK §2.8 say no hardware serial is
+recorded anywhere in the repo — vlsi/reports/frontend_calibration.json records
+"Digilent 210292B578F2A". §2.8's substance holds (still one board); the wording does not.
+STILL OPEN: gateway end-to-end p99 (policy/persistence/websocket) unmeasured; tflite is not
+the default anywhere; Keras fallback stays ~90 ms.
+
 ## Reference
 - Engineering / toolchain / architecture / all per-phase detail + gotchas: vlsi/ENG_NOTES.md
 - Bugs fixed (all phases): vlsi/BUGS_FIXED.md
