@@ -290,7 +290,18 @@ never exercised against a physical token), no production CA (self-signed root, k
 repo, no CRL/OCSP), fleet evidence = ONE board keyed by a logical name not a hardware
 serial. Nothing serves traffic.
 
-## SERVING LATENCY (FUTURE_WORK §2.2) — COMPLETE 2026-07-31, AWAITING SIGN-OFF
+## DEPLOYMENT POLICY (user, 2026-07-31)
+Promotions are BATCHED: nothing is cut over per-item; everything deploys together at the end
+of the programme. Each backlog item closes at "done, not promoted" and that is the intended
+terminal state. Every change stays independently reversible, one-line rollback, because the
+batch goes live at once and any single change may need backing out alone.
+Currently promoted (unchanged): ZT_MODEL_VERSION=v6, ZT_WINDOW_ALERT=10:3.
+Queued for the batch, all still OFF/unset: ZT_HSM_BACKEND, ZT_HSM_PKCS11_LIB, ZT_PKI_STRICT,
+ZT_ALERT_CHANNELS, ZT_BOARD_SERIAL (Workstream D); real-silicon demo backend="tflite" (§2.2,
+a per-call argument, not a flag). ZT_RAW_FRONTEND is NOT a batch candidate on this host — it
+is per-board and correct only on a host wired to real silicon.
+
+## SERVING LATENCY (FUTURE_WORK §2.2) — COMPLETE 2026-07-31, NOT PROMOTED (batched deploy)
 Detail -> SERVING_LATENCY_HANDOFF.md. Plan SERVING_LATENCY_PLAN.md. Commits e7f46e7..92e40c5.
 Real-silicon demo path 90.8 -> 1.80 ms/trace (50.6x) by selecting the TFLite backend it
 already had. hil_attack_detection_real_silicon(..., backend="keras"|"tflite"); DEFAULT

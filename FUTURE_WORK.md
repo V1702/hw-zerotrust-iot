@@ -275,6 +275,11 @@ Carried from Workstream B/C §1 and not up for renegotiation:
 
 1. **LOCAL ONLY.** Never `git push`. Pre-patent.
 2. **Never self-promote.** Nothing serves traffic without an explicit user sign-off gate.
+   **DEPLOYMENT POLICY (user, 2026-07-31): promotions are BATCHED — everything is deployed
+   together at the end of the programme, not item by item.** Each item therefore closes at
+   "done, not promoted"; that is the intended terminal state. Keep each change independently
+   reversible with a one-line rollback, since they go live as a batch and any one of them may
+   need to be backed out on its own.
 3. **md5-guard before and after every step** — v1 `9A2F8F4B…`, v5 `ED267812…`/`FAF9E423…`,
    v6 `9379447D…`/`764BEE4E…`. "exit 0" is not evidence.
 4. **Never delete `zerotrust_ai_v1.h5`** — v1 is the rollback and `verify_phase12_FINAL.py:68`

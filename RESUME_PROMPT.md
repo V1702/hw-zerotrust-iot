@@ -52,6 +52,14 @@ THE TWO THINGS D FOUND THAT ARE WORTH KNOWING COLD:
       full run but pass in isolation, this is why. Do NOT relax the bar — reduce the number
       of TF child processes the suite spawns.
 
+DEPLOYMENT POLICY (user, 2026-07-31). **Nothing is promoted per-item. Every cutover —
+flags, defaults, backends — batches into ONE deployment at the end of the whole programme.**
+So the close-out of each backlog item stops at "done, not promoted, rollback is one line",
+and that is the CORRECT terminal state, not an unfinished step. Do not ask to promote at the
+end of an item; do not treat an unpromoted flag as a loose end. Keep every change reversible
+and its rollback one line, because they will all be turned on together and must be
+individually revertible if the batch misbehaves.
+
 FLAG STATE. §2.2 added NO new flag — the TFLite backend is a per-call argument
 (`hil_attack_detection_real_silicon(..., backend="tflite")`), default `"keras"` = unchanged.
 Promoted: `ZT_MODEL_VERSION=v6` (rollback `=v1`), `ZT_WINDOW_ALERT=10:3`. Both
