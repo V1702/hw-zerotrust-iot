@@ -1,0 +1,130 @@
+{
+  "stage": "L1",
+  "timestamp": "2026-07-31T18:55:06",
+  "git_head": "e7f46e76eee5a95062ae569fb2ee7ad94aa36315",
+  "feature_version": 2,
+  "slo_reference": {
+    "single_trace_p99_ms": 10.0,
+    "g7_measured_ms": 2.54,
+    "claim_under_test_ms": 87.0
+  },
+  "process_model": "single process, no child processes spawned (WORKSTREAM_D_HANDOFF.md \u00a75.2 working-set trap)",
+  "cells": {
+    "1_tflite_predict_single": {
+      "backend": "tflite",
+      "artefact": "zerotrust_ai_v6.tflite",
+      "label": "SYNTHETIC / local-host",
+      "n": 300,
+      "mean_ms": 1.981,
+      "p50_ms": 1.7728,
+      "p95_ms": 2.9091,
+      "p99_ms": 3.2989,
+      "min_ms": 1.419,
+      "max_ms": 4.3454
+    },
+    "2_keras_predict_single": {
+      "backend": "keras",
+      "artefact": "zerotrust_ai_v6.h5",
+      "label": "SYNTHETIC / local-host",
+      "note": "InferenceEngine._forward uses Model.predict(); this is the call site hw_sim/hil_runner.py:215 uses.",
+      "n": 120,
+      "mean_ms": 90.1323,
+      "p50_ms": 87.8565,
+      "p95_ms": 105.2702,
+      "p99_ms": 136.5479,
+      "min_ms": 76.4534,
+      "max_ms": 151.9419
+    },
+    "3_keras_direct_call": {
+      "backend": "keras(__call__)",
+      "artefact": "zerotrust_ai_v6.h5",
+      "label": "SYNTHETIC / local-host",
+      "note": "model(seq, training=False), eager. Measurement only.",
+      "n": 300,
+      "mean_ms": 197.4257,
+      "p50_ms": 188.4645,
+      "p95_ms": 263.4312,
+      "p99_ms": 303.4088,
+      "min_ms": 135.9682,
+      "max_ms": 306.3868
+    },
+    "3b_keras_tf_function": {
+      "backend": "keras(tf.function)",
+      "artefact": "zerotrust_ai_v6.h5",
+      "label": "SYNTHETIC / local-host",
+      "note": "Same graph traced once via tf.function; the fair comparison against Model.predict()'s internal traced step. Measurement only.",
+      "n": 300,
+      "mean_ms": 9.093,
+      "p50_ms": 8.7923,
+      "p95_ms": 10.0573,
+      "p99_ms": 13.4056,
+      "min_ms": 7.9183,
+      "max_ms": 38.4142
+    },
+    "4_real_silicon_stage_breakdown": {
+      "label": "REAL SILICON substrate (Nexys A7-50T held-out run06/08/11); latency itself is local-host",
+      "windows": 91,
+      "calibration": {
+        "calibration_path": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json",
+        "board_serial": "Digilent 210292B578F2A (Nexys A7-50T, xc7a50t-1csg324)",
+        "board_serial_match": null,
+        "feature_version": 2,
+        "calib_drift_rate": 0.0
+      },
+      "features_from_raw_batch_ms": {
+        "n": 20,
+        "mean_ms": 25.0012,
+        "p50_ms": 24.1614,
+        "p95_ms": 31.3826,
+        "p99_ms": 35.5756,
+        "min_ms": 19.3085,
+        "max_ms": 36.6238
+      },
+      "features_from_raw_per_window_ms": 0.2747,
+      "predict_keras_ms": {
+        "n": 120,
+        "mean_ms": 91.7529,
+        "p50_ms": 88.6108,
+        "p95_ms": 104.5788,
+        "p99_ms": 153.1993,
+        "min_ms": 77.1889,
+        "max_ms": 261.1865
+      },
+      "predict_tflite_ms": {
+        "n": 300,
+        "mean_ms": 2.0555,
+        "p50_ms": 1.8746,
+        "p95_ms": 2.9615,
+        "p99_ms": 3.4856,
+        "min_ms": 1.4375,
+        "max_ms": 9.6753
+      }
+    },
+    "5_predict_batch_per_trace": {
+      "label": "SYNTHETIC / local-host",
+      "batch_size": 32,
+      "traces": 64,
+      "note": "TFLite resizes + re-allocates the input tensor twice per batch (inference_engine.py:156-164); that cost is inside these numbers.",
+      "tflite_wall_ms_per_batchcall": {
+        "n": 20,
+        "mean_ms": 37.0101,
+        "p50_ms": 34.904,
+        "p95_ms": 47.3869,
+        "p99_ms": 50.455,
+        "min_ms": 29.3641,
+        "max_ms": 51.222
+      },
+      "keras_wall_ms_per_batchcall": {
+        "n": 10,
+        "mean_ms": 186.8672,
+        "p50_ms": 183.2862,
+        "p95_ms": 214.2438,
+        "p99_ms": 224.5974,
+        "min_ms": 170.2643,
+        "max_ms": 227.1858
+      },
+      "tflite_per_trace_ms": 0.5783,
+      "keras_per_trace_ms": 2.9198
+    }
+  }
+}

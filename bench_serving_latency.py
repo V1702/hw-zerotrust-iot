@@ -171,14 +171,32 @@ def bench(n_fast: int = 300, n_slow: int = 120) -> dict:
     }
 
     # --- cell 3: same Keras graph, called directly. MEASURED ONLY ------------- #
+    # Two variants, because the first run showed the eager call is SLOWER than
+    # Model.predict() -- which on its own would only say "eager is slow". The
+    # tf.function variant is the fair comparison: same graph, traced once, no
+    # tf.data pipeline. Both are wired into nothing (plan L1 cell 3).
     seq = eng_h5._to_sequence(one)
     model = eng_h5._model
     cells["3_keras_direct_call"] = {
         "backend": "keras(__call__)", "artefact": V6_H5.name,
         "label": "SYNTHETIC / local-host",
-        "note": "model(seq, training=False) instead of model.predict(seq). "
-                "Wired into nothing; measurement only (plan L1 cell 3).",
+        "note": "model(seq, training=False), eager. Measurement only.",
         **timeit(lambda: np.asarray(model(seq, training=False))[0], n_fast),
+    }
+
+    import tensorflow as tf
+
+    @tf.function(reduce_retracing=True)
+    def _traced(x):
+        return model(x, training=False)
+
+    seq_t = tf.constant(seq)
+    cells["3b_keras_tf_function"] = {
+        "backend": "keras(tf.function)", "artefact": V6_H5.name,
+        "label": "SYNTHETIC / local-host",
+        "note": "Same graph traced once via tf.function; the fair comparison "
+                "against Model.predict()'s internal traced step. Measurement only.",
+        **timeit(lambda: np.asarray(_traced(seq_t))[0], n_fast),
     }
 
     # --- cell 4: stage breakdown on the REAL-SILICON path ---------------------
