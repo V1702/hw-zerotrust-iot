@@ -325,6 +325,36 @@ recorded anywhere in the repo — vlsi/reports/frontend_calibration.json records
 STILL OPEN: gateway end-to-end p99 (policy/persistence/websocket) unmeasured; tflite is not
 the default anywhere; Keras fallback stays ~90 ms.
 
+## FUTURE_WORK §4 (TRIAGE + DASHBOARD) — OPENED 2026-07-31, STEP 0 DONE, T1-T6 NOT STARTED
+Plan -> TRIAGE_DASHBOARD_PLAN.md. Evidence -> vlsi/reports/triage_queue_rate_probe.json.
+Script models/robustness/triage_queue_rate.py (READ-ONLY: no training, no model artifact
+touched; five frozen md5s verified before+after). All cohorts SYNTHETIC.
+Step 0 = the queue-rate measurement §4.3 mandates before any UI. Path validated: my
+VRIPPLE s1.0 attack-pred 0.0994 reproduces G10's documented fp1.0 0.1075; known_attacks
+0.9963. THREE RESULTS THAT CHANGED THE DESIGN:
+(1) A CONFIDENCE BAND IS INADMISSIBLE. c<0.90 quarantines 41.3% of benign VRIPPLE-s1.0
+traffic (17.4% of the benign family mixture, 0.96% of plain benign) — on traces the model
+classifies CORRECTLY; it is merely un-confident. That is 10x past §4.3's own "a few percent
+=> unmanageable" test. MARGIN IS THE AXIS: m<0.20 costs 0.0000 plain / 0.0433 mixture /
+0.0776 VRIPPLE-s1.0, collapsing to 0.0067 at the deployed 10:3 window consensus.
+(2) THE PRIZE IS REAL: 20.3% of stochastic_markov_glitch traces predict an attack class
+BELOW threshold and are silently reclassified benign by inference_engine.py:177 today.
+m<0.20 recovers 72% of what is currently allowed through (c<0.90 recovers 98%).
+BUT the band catches 0.000 of AM-CPA — detection there is 100% via the UNKNOWN head
+(unknown_rate == attack_pred 0.9692 at d0.10) at ~0.999 confidence. §2.1 untouched.
+(3) §4.2's CAVEAT HOLDS BUT ITS EXAMPLE WAS WRONG (corrected in FUTURE_WORK): markov's
+"7.33% confidently missed at >=0.5" is 87% REACHABLE by a c<0.90 band (leak 4.54%->0.59%).
+The population that proves "a band cannot filter confident wrongness" is AM-CPA d0.05 —
+62% sit >=0.5 on NO_ATTACK, c<0.99 still leaves 55% escaping.
+ALSO CORRECTED: §4.3's "queue rate is answerable for free from the red-team artifacts" is
+FALSE — those persist aggregates only (mean_confidence, per-cohort rates) and ood_*.npz
+holds 64-row FEATURE samples, not probabilities. No per-trace confidence array exists in
+the repo. Cost one read-only eval run.
+OPEN INPUT owed by the user before a rate is a rate: windows per board per day (today's
+real-silicon evidence is 91 windows from 6 captures = a sample, not a rate). Queue volume
+= windows_per_day x 0.0067 at the recommended band.
+NOTHING PROMOTED, no flag added yet (ZT_TRIAGE_BAND is proposed in T1, not implemented).
+
 ## Reference
 - Engineering / toolchain / architecture / all per-phase detail + gotchas: vlsi/ENG_NOTES.md
 - Bugs fixed (all phases): vlsi/BUGS_FIXED.md

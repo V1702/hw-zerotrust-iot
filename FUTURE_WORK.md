@@ -18,8 +18,9 @@ waste a session on this project.
 
 > **~~§2.2 (serving latency)~~ DONE 2026-07-31 → §4 (triage + dashboard) → the rest of §2 → §3 (research).**
 >
-> **Next up: §4.** Read §4.2 before writing anything: a confidence band cannot filter
-> confident wrongness, so it does not close the 0.8567 number.
+> **§4 OPENED 2026-07-31** → plan is `TRIAGE_DASHBOARD_PLAN.md`. Step 0 (the mandatory
+> queue-rate measurement) is **DONE**; tasks T1–T6 are not started. Read §4.2 and §4.3
+> before writing anything — both were corrected on 2026-07-31 by that measurement.
 
 Section numbers are **not** renumbered — §3 and §4 keep their identifiers so every existing
 reference to them stays valid. Only the execution order changed.
@@ -162,8 +163,12 @@ Three concrete targets:
 the top of this file. Runs **second**, after §2.2 only; the original "do this last" placement
 belonged to the filing posture. Explicitly
 scoped by the user as **real-world production deployment, NOT research and NOT a paper
-deliverable** — the filing posture is served by the work in §1–§3. No gate set, no `*_PLAN.md`
-until it is actually opened; this is a description, not a design.
+deliverable** — the filing posture is served by the work in §1–§3.
+
+**OPENED 2026-07-31. The design now lives in `TRIAGE_DASHBOARD_PLAN.md`** (gates, traps,
+stuck protocol, T1–T6). What follows below is the original description, kept because it is
+what the plan was built from — where the two disagree, the plan wins, and the two places
+this description was measured wrong are flagged inline in §4.2 and §4.3.
 
 ### 4.1 The idea
 
@@ -180,11 +185,19 @@ held for later human adjudication instead of dropped.
 
 ### 4.2 The honest caveat, recorded up front
 
-**A confidence-band policy cannot filter confident wrongness.** `stochastic_markov_glitch`
-misses 14.33% of traces and **7.33% land at ≥0.5 on `NO_ATTACK`** (§3.2). Those do not look
-uncertain; they look confidently benign. Quarantine covers the uncertain region only, and the
-confident-miss region stays open and tracked separately in §3.2. Never write this up as if it
-closes the 85.67% number.
+**A confidence-band policy cannot filter confident wrongness.** Quarantine covers the
+uncertain region only; the confident-miss region stays open and tracked separately in §3.2.
+Never write this up as if it closes the 85.67% number.
+
+> **CORRECTED 2026-07-31 — the claim holds, its original example did not.** This section
+> used to cite `stochastic_markov_glitch`'s **7.33% missed at ≥0.5** as the proof. Measured
+> (`vlsi/reports/triage_queue_rate_probe.json`), that citation is wrong: most of that mass
+> sits between 0.5 and 0.9 and is therefore *inside* a `c<0.90` band, which catches **87%**
+> of it and cuts the leak from 4.54% to **0.59%**. The population that actually proves the
+> caveat is **AM-CPA at depth 0.05**, where **62% of traces sit ≥0.5 on `NO_ATTACK`** and a
+> `c<0.99` band still leaves **55% escaping** — because AM-CPA detection rides the UNKNOWN
+> head at ~0.999 confidence, so no confidence band touches it. Cite AM-CPA d0.05 here, never
+> the markov number.
 
 ### 4.3 Design constraints worth carrying forward
 
@@ -200,10 +213,21 @@ closes the 85.67% number.
 - **Quarantine at the window level, not the trace level.** `ZT_WINDOW_ALERT=10:3` is already
   deployed and gives campaign consensus over 10 inferences. Per-trace quarantine floods the
   queue; per-window keeps it tractable and matches the guardrail already in force.
-- **Measure the queue rate BEFORE building any UI.** How many items per board per day? This is
-  answerable for free from the confidence distributions already in the `RED_TEAM_EVALUATION_V6.md`
-  artifacts — no new runs. If the chosen band quarantines a few percent of benign traffic the
-  queue is unmanageable and the band is wrong. Pick it from the measured distribution.
+- **Measure the queue rate BEFORE building any UI.** How many items per board per day? If the
+  chosen band quarantines a few percent of benign traffic the queue is unmanageable and the band
+  is wrong. Pick it from the measured distribution.
+  **DONE 2026-07-31** → `TRIAGE_DASHBOARD_PLAN.md` §1, evidence
+  `vlsi/reports/triage_queue_rate_probe.json`, script `models/robustness/triage_queue_rate.py`.
+  Two corrections came out of it:
+  (a) *"answerable for free from the artifacts — no new runs"* was **false**: the red-team
+  artifacts persist **aggregates only** (`mean_confidence`, per-cohort rates) and the `ood_*.npz`
+  files hold feature samples, not probabilities — no per-trace confidence array exists in the
+  repo. It cost one read-only eval run.
+  (b) **A confidence band is inadmissible by this bullet's own test** — `c<0.90` quarantines
+  **41%** of benign traffic under supply ripple (VRIPPLE s1.0), on traces the model classifies
+  *correctly*. **Margin is the admissible axis:** `m<0.20` costs 0.00% of plain benign / 7.8%
+  worst-case VRIPPLE, collapsing to **0.67%** at the deployed 10:3 window consensus, while still
+  recovering ~72% of what the binary rule currently discards. It catches **0.000** of AM-CPA.
 
 ### 4.4 The side benefit that may be worth more than the feature
 

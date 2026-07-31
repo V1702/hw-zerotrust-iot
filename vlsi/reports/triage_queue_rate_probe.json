@@ -1,0 +1,1418 @@
+{
+  "model": "models/trained/zerotrust_ai_v6.h5",
+  "seed": 20260731,
+  "synthetic": true,
+  "conf_threshold": 0.5,
+  "cohorts": {
+    "benign_plain": {
+      "n": 8192,
+      "attack_pred_rate": 0.01233,
+      "unknown_rate": 0.00916,
+      "subthreshold_attack_rate": 0.0,
+      "p1_pctiles": {
+        "p50": 0.99843,
+        "p75": 0.99747,
+        "p90": 0.99443,
+        "p95": 0.98884,
+        "p99": 0.87747,
+        "p99.5": 0.79838,
+        "p99.9": 0.69575
+      },
+      "margin_pctiles": {
+        "p50": 0.99749,
+        "p75": 0.99584,
+        "p90": 0.99081,
+        "p95": 0.98133,
+        "p99": 0.78441,
+        "p99.5": 0.64183,
+        "p99.9": 0.43333
+      }
+    },
+    "benign_mixture": {
+      "n": 1500,
+      "attack_pred_rate": 0.07867,
+      "unknown_rate": 0.01733,
+      "subthreshold_attack_rate": 0.01467,
+      "p1_pctiles": {
+        "p50": 0.99509,
+        "p75": 0.94008,
+        "p90": 0.65436,
+        "p95": 0.51576,
+        "p99": 0.3732,
+        "p99.5": 0.33809,
+        "p99.9": 0.31514
+      },
+      "margin_pctiles": {
+        "p50": 0.99161,
+        "p75": 0.89558,
+        "p90": 0.42425,
+        "p95": 0.18987,
+        "p99": 0.03824,
+        "p99.5": 0.02085,
+        "p99.9": 0.00511
+      }
+    },
+    "known_attacks": {
+      "n": 10500,
+      "attack_pred_rate": 0.99629,
+      "unknown_rate": 0.00095,
+      "subthreshold_attack_rate": 0.00229,
+      "p1_pctiles": {
+        "p50": 0.99994,
+        "p75": 0.99946,
+        "p90": 0.98551,
+        "p95": 0.95671,
+        "p99": 0.62939,
+        "p99.5": 0.52529,
+        "p99.9": 0.3827
+      },
+      "margin_pctiles": {
+        "p50": 0.99989,
+        "p75": 0.99894,
+        "p90": 0.9749,
+        "p95": 0.92882,
+        "p99": 0.36559,
+        "p99.5": 0.16605,
+        "p99.9": 0.04102
+      }
+    },
+    "benign_mixture_augmented": {
+      "n": 1500,
+      "attack_pred_rate": 0.45533,
+      "unknown_rate": 0.21333,
+      "subthreshold_attack_rate": 0.02133,
+      "p1_pctiles": {
+        "p50": 0.98662,
+        "p75": 0.82303,
+        "p90": 0.60739,
+        "p95": 0.52369,
+        "p99": 0.42873,
+        "p99.5": 0.41594,
+        "p99.9": 0.36165
+      },
+      "margin_pctiles": {
+        "p50": 0.9758,
+        "p75": 0.69021,
+        "p90": 0.30924,
+        "p95": 0.14619,
+        "p99": 0.03843,
+        "p99.5": 0.01664,
+        "p99.9": 0.00383
+      }
+    },
+    "benign_vripple_s0.5": {
+      "n": 4096,
+      "attack_pred_rate": 0.00635,
+      "unknown_rate": 0.00415,
+      "subthreshold_attack_rate": 0.00195,
+      "p1_pctiles": {
+        "p50": 0.99355,
+        "p75": 0.97655,
+        "p90": 0.88949,
+        "p95": 0.77954,
+        "p99": 0.56477,
+        "p99.5": 0.50017,
+        "p99.9": 0.43887
+      },
+      "margin_pctiles": {
+        "p50": 0.98898,
+        "p75": 0.95881,
+        "p90": 0.79796,
+        "p95": 0.61222,
+        "p99": 0.24088,
+        "p99.5": 0.1336,
+        "p99.9": 0.0387
+      }
+    },
+    "benign_vripple_s1.0": {
+      "n": 4096,
+      "attack_pred_rate": 0.09937,
+      "unknown_rate": 0.0498,
+      "subthreshold_attack_rate": 0.03589,
+      "p1_pctiles": {
+        "p50": 0.91644,
+        "p75": 0.73884,
+        "p90": 0.55686,
+        "p95": 0.47343,
+        "p99": 0.37242,
+        "p99.5": 0.34714,
+        "p99.9": 0.31338
+      },
+      "margin_pctiles": {
+        "p50": 0.85085,
+        "p75": 0.55301,
+        "p90": 0.24511,
+        "p95": 0.12126,
+        "p99": 0.02158,
+        "p99.5": 0.00928,
+        "p99.9": 0.00214
+      }
+    },
+    "markov_glitch": {
+      "n": 2048,
+      "attack_pred_rate": 0.8584,
+      "unknown_rate": 0.01221,
+      "subthreshold_attack_rate": 0.20312,
+      "p1_pctiles": {
+        "p50": 0.62246,
+        "p75": 0.47013,
+        "p90": 0.37514,
+        "p95": 0.34202,
+        "p99": 0.30561,
+        "p99.5": 0.30024,
+        "p99.9": 0.29269
+      },
+      "margin_pctiles": {
+        "p50": 0.4308,
+        "p75": 0.19287,
+        "p90": 0.06787,
+        "p95": 0.03256,
+        "p99": 0.00534,
+        "p99.5": 0.00194,
+        "p99.9": 0.0007
+      }
+    },
+    "thermal_ramp": {
+      "n": 2048,
+      "attack_pred_rate": 0.96289,
+      "unknown_rate": 0.00146,
+      "subthreshold_attack_rate": 0.03906,
+      "p1_pctiles": {
+        "p50": 0.98188,
+        "p75": 0.93048,
+        "p90": 0.62927,
+        "p95": 0.46337,
+        "p99": 0.33337,
+        "p99.5": 0.31559,
+        "p99.9": 0.28593
+      },
+      "margin_pctiles": {
+        "p50": 0.9651,
+        "p75": 0.87497,
+        "p90": 0.40015,
+        "p95": 0.16424,
+        "p99": 0.02909,
+        "p99.5": 0.01569,
+        "p99.9": 0.00533
+      }
+    },
+    "amcpa_d0.10": {
+      "n": 2048,
+      "attack_pred_rate": 0.96924,
+      "unknown_rate": 0.96924,
+      "subthreshold_attack_rate": 0.0,
+      "p1_pctiles": {
+        "p50": 1.0,
+        "p75": 1.0,
+        "p90": 1.0,
+        "p95": 1.0,
+        "p99": 0.99051,
+        "p99.5": 0.95533,
+        "p99.9": 0.76372
+      },
+      "margin_pctiles": {
+        "p50": 1.0,
+        "p75": 1.0,
+        "p90": 1.0,
+        "p95": 1.0,
+        "p99": 0.98312,
+        "p99.5": 0.91315,
+        "p99.9": 0.57207
+      }
+    },
+    "amcpa_d0.05": {
+      "n": 2048,
+      "attack_pred_rate": 0.38037,
+      "unknown_rate": 0.37891,
+      "subthreshold_attack_rate": 0.0,
+      "p1_pctiles": {
+        "p50": 0.9987,
+        "p75": 0.99737,
+        "p90": 0.99073,
+        "p95": 0.95843,
+        "p99": 0.71587,
+        "p99.5": 0.63245,
+        "p99.9": 0.55295
+      },
+      "margin_pctiles": {
+        "p50": 0.99796,
+        "p75": 0.99563,
+        "p90": 0.98469,
+        "p95": 0.92604,
+        "p99": 0.44991,
+        "p99.5": 0.27641,
+        "p99.9": 0.10617
+      }
+    }
+  },
+  "bands": [
+    {
+      "conf_lo": 0.9,
+      "margin_lo": 0.0,
+      "cohorts": {
+        "benign_plain": {
+          "block_rate": 0.01233,
+          "quarantine_rate": 0.00964,
+          "quarantine_ci95": [
+            0.00764,
+            0.012
+          ],
+          "allow_rate": 0.97803,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.00976,
+          "confident_miss_rate": 0.98767,
+          "confident_miss_caught": 0.00976,
+          "confident_miss_escaping": 0.97803
+        },
+        "benign_mixture": {
+          "block_rate": 0.064,
+          "quarantine_rate": 0.174,
+          "quarantine_ci95": [
+            0.15513,
+            0.19415
+          ],
+          "allow_rate": 0.762,
+          "window_quarantine_rate_10_3": 0.25333,
+          "caught_of_currently_allowed": 0.1859,
+          "confident_miss_rate": 0.89133,
+          "confident_miss_caught": 0.1451,
+          "confident_miss_escaping": 0.762
+        },
+        "known_attacks": {
+          "block_rate": 0.994,
+          "quarantine_rate": 0.00562,
+          "quarantine_ci95": [
+            0.00428,
+            0.00724
+          ],
+          "allow_rate": 0.00038,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.93651,
+          "confident_miss_rate": 0.00229,
+          "confident_miss_caught": 0.83333,
+          "confident_miss_escaping": 0.00038
+        },
+        "benign_mixture_augmented": {
+          "block_rate": 0.434,
+          "quarantine_rate": 0.17133,
+          "quarantine_ci95": [
+            0.15259,
+            0.19137
+          ],
+          "allow_rate": 0.39467,
+          "window_quarantine_rate_10_3": 0.28,
+          "caught_of_currently_allowed": 0.30271,
+          "confident_miss_rate": 0.53,
+          "confident_miss_caught": 0.25535,
+          "confident_miss_escaping": 0.39467
+        },
+        "benign_vripple_s0.5": {
+          "block_rate": 0.00439,
+          "quarantine_rate": 0.10547,
+          "quarantine_ci95": [
+            0.09622,
+            0.11528
+          ],
+          "allow_rate": 0.89014,
+          "window_quarantine_rate_10_3": 0.05379,
+          "caught_of_currently_allowed": 0.10593,
+          "confident_miss_rate": 0.99048,
+          "confident_miss_caught": 0.10131,
+          "confident_miss_escaping": 0.89014
+        },
+        "benign_vripple_s1.0": {
+          "block_rate": 0.06348,
+          "quarantine_rate": 0.41333,
+          "quarantine_ci95": [
+            0.39819,
+            0.42859
+          ],
+          "allow_rate": 0.52319,
+          "window_quarantine_rate_10_3": 0.85575,
+          "caught_of_currently_allowed": 0.44135,
+          "confident_miss_rate": 0.87036,
+          "confident_miss_caught": 0.39888,
+          "confident_miss_escaping": 0.52319
+        },
+        "markov_glitch": {
+          "block_rate": 0.65527,
+          "quarantine_rate": 0.33887,
+          "quarantine_ci95": [
+            0.31837,
+            0.35983
+          ],
+          "allow_rate": 0.00586,
+          "window_quarantine_rate_10_3": 0.70588,
+          "caught_of_currently_allowed": 0.983,
+          "confident_miss_rate": 0.04541,
+          "confident_miss_caught": 0.87097,
+          "confident_miss_escaping": 0.00586
+        },
+        "thermal_ramp": {
+          "block_rate": 0.92383,
+          "quarantine_rate": 0.07617,
+          "quarantine_ci95": [
+            0.06505,
+            0.08852
+          ],
+          "allow_rate": 0.0,
+          "window_quarantine_rate_10_3": 0.04902,
+          "caught_of_currently_allowed": 1.0,
+          "confident_miss_rate": 0.01025,
+          "confident_miss_caught": 1.0,
+          "confident_miss_escaping": 0.0
+        },
+        "amcpa_d0.10": {
+          "block_rate": 0.96924,
+          "quarantine_rate": 0.00195,
+          "quarantine_ci95": [
+            0.00053,
+            0.00499
+          ],
+          "allow_rate": 0.02881,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.06349,
+          "confident_miss_rate": 0.03076,
+          "confident_miss_caught": 0.06349,
+          "confident_miss_escaping": 0.02881
+        },
+        "amcpa_d0.05": {
+          "block_rate": 0.38037,
+          "quarantine_rate": 0.01758,
+          "quarantine_ci95": [
+            0.01234,
+            0.02425
+          ],
+          "allow_rate": 0.60205,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.02837,
+          "confident_miss_rate": 0.61963,
+          "confident_miss_caught": 0.02837,
+          "confident_miss_escaping": 0.60205
+        }
+      }
+    },
+    {
+      "conf_lo": 0.95,
+      "margin_lo": 0.0,
+      "cohorts": {
+        "benign_plain": {
+          "block_rate": 0.01233,
+          "quarantine_rate": 0.01587,
+          "quarantine_ci95": [
+            0.01328,
+            0.01882
+          ],
+          "allow_rate": 0.9718,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.01607,
+          "confident_miss_rate": 0.98767,
+          "confident_miss_caught": 0.01607,
+          "confident_miss_escaping": 0.9718
+        },
+        "benign_mixture": {
+          "block_rate": 0.064,
+          "quarantine_rate": 0.22733,
+          "quarantine_ci95": [
+            0.20634,
+            0.2494
+          ],
+          "allow_rate": 0.70867,
+          "window_quarantine_rate_10_3": 0.43333,
+          "caught_of_currently_allowed": 0.24288,
+          "confident_miss_rate": 0.89133,
+          "confident_miss_caught": 0.20494,
+          "confident_miss_escaping": 0.70867
+        },
+        "known_attacks": {
+          "block_rate": 0.994,
+          "quarantine_rate": 0.00571,
+          "quarantine_ci95": [
+            0.00436,
+            0.00735
+          ],
+          "allow_rate": 0.00029,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.95238,
+          "confident_miss_rate": 0.00229,
+          "confident_miss_caught": 0.875,
+          "confident_miss_escaping": 0.00029
+        },
+        "benign_mixture_augmented": {
+          "block_rate": 0.434,
+          "quarantine_rate": 0.20333,
+          "quarantine_ci95": [
+            0.18323,
+            0.22461
+          ],
+          "allow_rate": 0.36267,
+          "window_quarantine_rate_10_3": 0.38667,
+          "caught_of_currently_allowed": 0.35925,
+          "confident_miss_rate": 0.53,
+          "confident_miss_caught": 0.31572,
+          "confident_miss_escaping": 0.36267
+        },
+        "benign_vripple_s0.5": {
+          "block_rate": 0.00439,
+          "quarantine_rate": 0.16479,
+          "quarantine_ci95": [
+            0.15355,
+            0.17652
+          ],
+          "allow_rate": 0.83081,
+          "window_quarantine_rate_10_3": 0.20782,
+          "caught_of_currently_allowed": 0.16552,
+          "confident_miss_rate": 0.99048,
+          "confident_miss_caught": 0.1612,
+          "confident_miss_escaping": 0.83081
+        },
+        "benign_vripple_s1.0": {
+          "block_rate": 0.06348,
+          "quarantine_rate": 0.53687,
+          "quarantine_ci95": [
+            0.52145,
+            0.55223
+          ],
+          "allow_rate": 0.39966,
+          "window_quarantine_rate_10_3": 0.96088,
+          "caught_of_currently_allowed": 0.57325,
+          "confident_miss_rate": 0.87036,
+          "confident_miss_caught": 0.54081,
+          "confident_miss_escaping": 0.39966
+        },
+        "markov_glitch": {
+          "block_rate": 0.65527,
+          "quarantine_rate": 0.34326,
+          "quarantine_ci95": [
+            0.32269,
+            0.36428
+          ],
+          "allow_rate": 0.00146,
+          "window_quarantine_rate_10_3": 0.71569,
+          "caught_of_currently_allowed": 0.99575,
+          "confident_miss_rate": 0.04541,
+          "confident_miss_caught": 0.96774,
+          "confident_miss_escaping": 0.00146
+        },
+        "thermal_ramp": {
+          "block_rate": 0.92383,
+          "quarantine_rate": 0.07617,
+          "quarantine_ci95": [
+            0.06505,
+            0.08852
+          ],
+          "allow_rate": 0.0,
+          "window_quarantine_rate_10_3": 0.04902,
+          "caught_of_currently_allowed": 1.0,
+          "confident_miss_rate": 0.01025,
+          "confident_miss_caught": 1.0,
+          "confident_miss_escaping": 0.0
+        },
+        "amcpa_d0.10": {
+          "block_rate": 0.96924,
+          "quarantine_rate": 0.00293,
+          "quarantine_ci95": [
+            0.00108,
+            0.00637
+          ],
+          "allow_rate": 0.02783,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.09524,
+          "confident_miss_rate": 0.03076,
+          "confident_miss_caught": 0.09524,
+          "confident_miss_escaping": 0.02783
+        },
+        "amcpa_d0.05": {
+          "block_rate": 0.38037,
+          "quarantine_rate": 0.02783,
+          "quarantine_ci95": [
+            0.02115,
+            0.03591
+          ],
+          "allow_rate": 0.5918,
+          "window_quarantine_rate_10_3": 0.0049,
+          "caught_of_currently_allowed": 0.04492,
+          "confident_miss_rate": 0.61963,
+          "confident_miss_caught": 0.04492,
+          "confident_miss_escaping": 0.5918
+        }
+      }
+    },
+    {
+      "conf_lo": 0.99,
+      "margin_lo": 0.0,
+      "cohorts": {
+        "benign_plain": {
+          "block_rate": 0.01233,
+          "quarantine_rate": 0.04919,
+          "quarantine_ci95": [
+            0.04461,
+            0.0541
+          ],
+          "allow_rate": 0.93848,
+          "window_quarantine_rate_10_3": 0.00977,
+          "caught_of_currently_allowed": 0.04981,
+          "confident_miss_rate": 0.98767,
+          "confident_miss_caught": 0.04981,
+          "confident_miss_escaping": 0.93848
+        },
+        "benign_mixture": {
+          "block_rate": 0.064,
+          "quarantine_rate": 0.364,
+          "quarantine_ci95": [
+            0.3396,
+            0.38893
+          ],
+          "allow_rate": 0.572,
+          "window_quarantine_rate_10_3": 0.80667,
+          "caught_of_currently_allowed": 0.38889,
+          "confident_miss_rate": 0.89133,
+          "confident_miss_caught": 0.35826,
+          "confident_miss_escaping": 0.572
+        },
+        "known_attacks": {
+          "block_rate": 0.994,
+          "quarantine_rate": 0.0059,
+          "quarantine_ci95": [
+            0.00453,
+            0.00756
+          ],
+          "allow_rate": 0.0001,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.98413,
+          "confident_miss_rate": 0.00229,
+          "confident_miss_caught": 0.95833,
+          "confident_miss_escaping": 0.0001
+        },
+        "benign_mixture_augmented": {
+          "block_rate": 0.434,
+          "quarantine_rate": 0.29467,
+          "quarantine_ci95": [
+            0.27168,
+            0.31846
+          ],
+          "allow_rate": 0.27133,
+          "window_quarantine_rate_10_3": 0.64667,
+          "caught_of_currently_allowed": 0.52061,
+          "confident_miss_rate": 0.53,
+          "confident_miss_caught": 0.48805,
+          "confident_miss_escaping": 0.27133
+        },
+        "benign_vripple_s0.5": {
+          "block_rate": 0.00439,
+          "quarantine_rate": 0.38965,
+          "quarantine_ci95": [
+            0.37467,
+            0.40478
+          ],
+          "allow_rate": 0.60596,
+          "window_quarantine_rate_10_3": 0.82641,
+          "caught_of_currently_allowed": 0.39137,
+          "confident_miss_rate": 0.99048,
+          "confident_miss_caught": 0.38822,
+          "confident_miss_escaping": 0.60596
+        },
+        "benign_vripple_s1.0": {
+          "block_rate": 0.06348,
+          "quarantine_rate": 0.78394,
+          "quarantine_ci95": [
+            0.77101,
+            0.79646
+          ],
+          "allow_rate": 0.15259,
+          "window_quarantine_rate_10_3": 1.0,
+          "caught_of_currently_allowed": 0.83707,
+          "confident_miss_rate": 0.87036,
+          "confident_miss_caught": 0.82468,
+          "confident_miss_escaping": 0.15259
+        },
+        "markov_glitch": {
+          "block_rate": 0.65527,
+          "quarantine_rate": 0.34473,
+          "quarantine_ci95": [
+            0.32413,
+            0.36577
+          ],
+          "allow_rate": 0.0,
+          "window_quarantine_rate_10_3": 0.71569,
+          "caught_of_currently_allowed": 1.0,
+          "confident_miss_rate": 0.04541,
+          "confident_miss_caught": 1.0,
+          "confident_miss_escaping": 0.0
+        },
+        "thermal_ramp": {
+          "block_rate": 0.92383,
+          "quarantine_rate": 0.07617,
+          "quarantine_ci95": [
+            0.06505,
+            0.08852
+          ],
+          "allow_rate": 0.0,
+          "window_quarantine_rate_10_3": 0.04902,
+          "caught_of_currently_allowed": 1.0,
+          "confident_miss_rate": 0.01025,
+          "confident_miss_caught": 1.0,
+          "confident_miss_escaping": 0.0
+        },
+        "amcpa_d0.10": {
+          "block_rate": 0.96924,
+          "quarantine_rate": 0.00537,
+          "quarantine_ci95": [
+            0.00268,
+            0.00959
+          ],
+          "allow_rate": 0.02539,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.1746,
+          "confident_miss_rate": 0.03076,
+          "confident_miss_caught": 0.1746,
+          "confident_miss_escaping": 0.02539
+        },
+        "amcpa_d0.05": {
+          "block_rate": 0.38037,
+          "quarantine_rate": 0.06934,
+          "quarantine_ci95": [
+            0.05871,
+            0.08121
+          ],
+          "allow_rate": 0.55029,
+          "window_quarantine_rate_10_3": 0.03922,
+          "caught_of_currently_allowed": 0.1119,
+          "confident_miss_rate": 0.61963,
+          "confident_miss_caught": 0.1119,
+          "confident_miss_escaping": 0.55029
+        }
+      }
+    },
+    {
+      "conf_lo": 0.0,
+      "margin_lo": 0.1,
+      "cohorts": {
+        "benign_plain": {
+          "block_rate": 0.01233,
+          "quarantine_rate": 0.0,
+          "quarantine_ci95": [
+            0.0,
+            0.00045
+          ],
+          "allow_rate": 0.98767,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.0,
+          "confident_miss_rate": 0.98767,
+          "confident_miss_caught": 0.0,
+          "confident_miss_escaping": 0.98767
+        },
+        "benign_mixture": {
+          "block_rate": 0.064,
+          "quarantine_rate": 0.026,
+          "quarantine_ci95": [
+            0.01855,
+            0.03537
+          ],
+          "allow_rate": 0.91,
+          "window_quarantine_rate_10_3": 0.00667,
+          "caught_of_currently_allowed": 0.02778,
+          "confident_miss_rate": 0.89133,
+          "confident_miss_caught": 0.00224,
+          "confident_miss_escaping": 0.88933
+        },
+        "known_attacks": {
+          "block_rate": 0.994,
+          "quarantine_rate": 0.00238,
+          "quarantine_ci95": [
+            0.00154,
+            0.00351
+          ],
+          "allow_rate": 0.00362,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.39683,
+          "confident_miss_rate": 0.00229,
+          "confident_miss_caught": 0.0,
+          "confident_miss_escaping": 0.00229
+        },
+        "benign_mixture_augmented": {
+          "block_rate": 0.434,
+          "quarantine_rate": 0.02467,
+          "quarantine_ci95": [
+            0.01743,
+            0.03384
+          ],
+          "allow_rate": 0.54133,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.04358,
+          "confident_miss_rate": 0.53,
+          "confident_miss_caught": 0.00755,
+          "confident_miss_escaping": 0.526
+        },
+        "benign_vripple_s0.5": {
+          "block_rate": 0.00439,
+          "quarantine_rate": 0.00293,
+          "quarantine_ci95": [
+            0.00151,
+            0.00511
+          ],
+          "allow_rate": 0.99268,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.00294,
+          "confident_miss_rate": 0.99048,
+          "confident_miss_caught": 0.00025,
+          "confident_miss_escaping": 0.99023
+        },
+        "benign_vripple_s1.0": {
+          "block_rate": 0.06348,
+          "quarantine_rate": 0.0415,
+          "quarantine_ci95": [
+            0.0356,
+            0.04807
+          ],
+          "allow_rate": 0.89502,
+          "window_quarantine_rate_10_3": 0.00978,
+          "caught_of_currently_allowed": 0.04432,
+          "confident_miss_rate": 0.87036,
+          "confident_miss_caught": 0.00309,
+          "confident_miss_escaping": 0.86768
+        },
+        "markov_glitch": {
+          "block_rate": 0.65527,
+          "quarantine_rate": 0.13916,
+          "quarantine_ci95": [
+            0.12445,
+            0.15491
+          ],
+          "allow_rate": 0.20557,
+          "window_quarantine_rate_10_3": 0.16667,
+          "caught_of_currently_allowed": 0.40368,
+          "confident_miss_rate": 0.04541,
+          "confident_miss_caught": 0.02151,
+          "confident_miss_escaping": 0.04443
+        },
+        "thermal_ramp": {
+          "block_rate": 0.92383,
+          "quarantine_rate": 0.02979,
+          "quarantine_ci95": [
+            0.02286,
+            0.0381
+          ],
+          "allow_rate": 0.04639,
+          "window_quarantine_rate_10_3": 0.0098,
+          "caught_of_currently_allowed": 0.39103,
+          "confident_miss_rate": 0.01025,
+          "confident_miss_caught": 0.04762,
+          "confident_miss_escaping": 0.00977
+        },
+        "amcpa_d0.10": {
+          "block_rate": 0.96924,
+          "quarantine_rate": 0.0,
+          "quarantine_ci95": [
+            0.0,
+            0.0018
+          ],
+          "allow_rate": 0.03076,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.0,
+          "confident_miss_rate": 0.03076,
+          "confident_miss_caught": 0.0,
+          "confident_miss_escaping": 0.03076
+        },
+        "amcpa_d0.05": {
+          "block_rate": 0.38037,
+          "quarantine_rate": 0.00049,
+          "quarantine_ci95": [
+            1e-05,
+            0.00272
+          ],
+          "allow_rate": 0.61914,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.00079,
+          "confident_miss_rate": 0.61963,
+          "confident_miss_caught": 0.00079,
+          "confident_miss_escaping": 0.61914
+        }
+      }
+    },
+    {
+      "conf_lo": 0.0,
+      "margin_lo": 0.2,
+      "cohorts": {
+        "benign_plain": {
+          "block_rate": 0.01233,
+          "quarantine_rate": 0.0,
+          "quarantine_ci95": [
+            0.0,
+            0.00045
+          ],
+          "allow_rate": 0.98767,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.0,
+          "confident_miss_rate": 0.98767,
+          "confident_miss_caught": 0.0,
+          "confident_miss_escaping": 0.98767
+        },
+        "benign_mixture": {
+          "block_rate": 0.064,
+          "quarantine_rate": 0.04333,
+          "quarantine_ci95": [
+            0.0336,
+            0.0549
+          ],
+          "allow_rate": 0.89267,
+          "window_quarantine_rate_10_3": 0.00667,
+          "caught_of_currently_allowed": 0.0463,
+          "confident_miss_rate": 0.89133,
+          "confident_miss_caught": 0.00823,
+          "confident_miss_escaping": 0.884
+        },
+        "known_attacks": {
+          "block_rate": 0.994,
+          "quarantine_rate": 0.00333,
+          "quarantine_ci95": [
+            0.00232,
+            0.00463
+          ],
+          "allow_rate": 0.00267,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.55556,
+          "confident_miss_rate": 0.00229,
+          "confident_miss_caught": 0.125,
+          "confident_miss_escaping": 0.002
+        },
+        "benign_mixture_augmented": {
+          "block_rate": 0.434,
+          "quarantine_rate": 0.05133,
+          "quarantine_ci95": [
+            0.04072,
+            0.06374
+          ],
+          "allow_rate": 0.51467,
+          "window_quarantine_rate_10_3": 0.01333,
+          "caught_of_currently_allowed": 0.09069,
+          "confident_miss_rate": 0.53,
+          "confident_miss_caught": 0.03396,
+          "confident_miss_escaping": 0.512
+        },
+        "benign_vripple_s0.5": {
+          "block_rate": 0.00439,
+          "quarantine_rate": 0.00732,
+          "quarantine_ci95": [
+            0.00495,
+            0.01044
+          ],
+          "allow_rate": 0.98828,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.00736,
+          "confident_miss_rate": 0.99048,
+          "confident_miss_caught": 0.00222,
+          "confident_miss_escaping": 0.98828
+        },
+        "benign_vripple_s1.0": {
+          "block_rate": 0.06348,
+          "quarantine_rate": 0.07764,
+          "quarantine_ci95": [
+            0.06962,
+            0.08626
+          ],
+          "allow_rate": 0.85889,
+          "window_quarantine_rate_10_3": 0.04645,
+          "caught_of_currently_allowed": 0.0829,
+          "confident_miss_rate": 0.87036,
+          "confident_miss_caught": 0.01992,
+          "confident_miss_escaping": 0.85303
+        },
+        "markov_glitch": {
+          "block_rate": 0.65527,
+          "quarantine_rate": 0.24902,
+          "quarantine_ci95": [
+            0.23042,
+            0.26835
+          ],
+          "allow_rate": 0.0957,
+          "window_quarantine_rate_10_3": 0.48039,
+          "caught_of_currently_allowed": 0.72238,
+          "confident_miss_rate": 0.04541,
+          "confident_miss_caught": 0.09677,
+          "confident_miss_escaping": 0.04102
+        },
+        "thermal_ramp": {
+          "block_rate": 0.92383,
+          "quarantine_rate": 0.05664,
+          "quarantine_ci95": [
+            0.04703,
+            0.06755
+          ],
+          "allow_rate": 0.01953,
+          "window_quarantine_rate_10_3": 0.03431,
+          "caught_of_currently_allowed": 0.74359,
+          "confident_miss_rate": 0.01025,
+          "confident_miss_caught": 0.09524,
+          "confident_miss_escaping": 0.00928
+        },
+        "amcpa_d0.10": {
+          "block_rate": 0.96924,
+          "quarantine_rate": 0.0,
+          "quarantine_ci95": [
+            0.0,
+            0.0018
+          ],
+          "allow_rate": 0.03076,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.0,
+          "confident_miss_rate": 0.03076,
+          "confident_miss_caught": 0.0,
+          "confident_miss_escaping": 0.03076
+        },
+        "amcpa_d0.05": {
+          "block_rate": 0.38037,
+          "quarantine_rate": 0.00098,
+          "quarantine_ci95": [
+            0.00012,
+            0.00352
+          ],
+          "allow_rate": 0.61865,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.00158,
+          "confident_miss_rate": 0.61963,
+          "confident_miss_caught": 0.00158,
+          "confident_miss_escaping": 0.61865
+        }
+      }
+    },
+    {
+      "conf_lo": 0.0,
+      "margin_lo": 0.5,
+      "cohorts": {
+        "benign_plain": {
+          "block_rate": 0.01233,
+          "quarantine_rate": 0.00183,
+          "quarantine_ci95": [
+            0.00103,
+            0.00302
+          ],
+          "allow_rate": 0.98584,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.00185,
+          "confident_miss_rate": 0.98767,
+          "confident_miss_caught": 0.00185,
+          "confident_miss_escaping": 0.98584
+        },
+        "benign_mixture": {
+          "block_rate": 0.064,
+          "quarantine_rate": 0.098,
+          "quarantine_ci95": [
+            0.08342,
+            0.11418
+          ],
+          "allow_rate": 0.838,
+          "window_quarantine_rate_10_3": 0.07333,
+          "caught_of_currently_allowed": 0.1047,
+          "confident_miss_rate": 0.89133,
+          "confident_miss_caught": 0.05984,
+          "confident_miss_escaping": 0.838
+        },
+        "known_attacks": {
+          "block_rate": 0.994,
+          "quarantine_rate": 0.00524,
+          "quarantine_ci95": [
+            0.00395,
+            0.00681
+          ],
+          "allow_rate": 0.00076,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.87302,
+          "confident_miss_rate": 0.00229,
+          "confident_miss_caught": 0.66667,
+          "confident_miss_escaping": 0.00076
+        },
+        "benign_mixture_augmented": {
+          "block_rate": 0.434,
+          "quarantine_rate": 0.10533,
+          "quarantine_ci95": [
+            0.09025,
+            0.12198
+          ],
+          "allow_rate": 0.46067,
+          "window_quarantine_rate_10_3": 0.08667,
+          "caught_of_currently_allowed": 0.1861,
+          "confident_miss_rate": 0.53,
+          "confident_miss_caught": 0.13082,
+          "confident_miss_escaping": 0.46067
+        },
+        "benign_vripple_s0.5": {
+          "block_rate": 0.00439,
+          "quarantine_rate": 0.03052,
+          "quarantine_ci95": [
+            0.02547,
+            0.03625
+          ],
+          "allow_rate": 0.96509,
+          "window_quarantine_rate_10_3": 0.00244,
+          "caught_of_currently_allowed": 0.03065,
+          "confident_miss_rate": 0.99048,
+          "confident_miss_caught": 0.02563,
+          "confident_miss_escaping": 0.96509
+        },
+        "benign_vripple_s1.0": {
+          "block_rate": 0.06348,
+          "quarantine_rate": 0.18726,
+          "quarantine_ci95": [
+            0.17541,
+            0.19955
+          ],
+          "allow_rate": 0.74927,
+          "window_quarantine_rate_10_3": 0.29095,
+          "caught_of_currently_allowed": 0.19995,
+          "confident_miss_rate": 0.87036,
+          "confident_miss_caught": 0.13913,
+          "confident_miss_escaping": 0.74927
+        },
+        "markov_glitch": {
+          "block_rate": 0.65527,
+          "quarantine_rate": 0.32812,
+          "quarantine_ci95": [
+            0.3078,
+            0.34894
+          ],
+          "allow_rate": 0.0166,
+          "window_quarantine_rate_10_3": 0.67647,
+          "caught_of_currently_allowed": 0.95184,
+          "confident_miss_rate": 0.04541,
+          "confident_miss_caught": 0.63441,
+          "confident_miss_escaping": 0.0166
+        },
+        "thermal_ramp": {
+          "block_rate": 0.92383,
+          "quarantine_rate": 0.07422,
+          "quarantine_ci95": [
+            0.06324,
+            0.08644
+          ],
+          "allow_rate": 0.00195,
+          "window_quarantine_rate_10_3": 0.04412,
+          "caught_of_currently_allowed": 0.97436,
+          "confident_miss_rate": 0.01025,
+          "confident_miss_caught": 0.80952,
+          "confident_miss_escaping": 0.00195
+        },
+        "amcpa_d0.10": {
+          "block_rate": 0.96924,
+          "quarantine_rate": 0.0,
+          "quarantine_ci95": [
+            0.0,
+            0.0018
+          ],
+          "allow_rate": 0.03076,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.0,
+          "confident_miss_rate": 0.03076,
+          "confident_miss_caught": 0.0,
+          "confident_miss_escaping": 0.03076
+        },
+        "amcpa_d0.05": {
+          "block_rate": 0.38037,
+          "quarantine_rate": 0.00488,
+          "quarantine_ci95": [
+            0.00234,
+            0.00896
+          ],
+          "allow_rate": 0.61475,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.00788,
+          "confident_miss_rate": 0.61963,
+          "confident_miss_caught": 0.00788,
+          "confident_miss_escaping": 0.61475
+        }
+      }
+    },
+    {
+      "conf_lo": 0.9,
+      "margin_lo": 0.2,
+      "cohorts": {
+        "benign_plain": {
+          "block_rate": 0.01233,
+          "quarantine_rate": 0.00964,
+          "quarantine_ci95": [
+            0.00764,
+            0.012
+          ],
+          "allow_rate": 0.97803,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.00976,
+          "confident_miss_rate": 0.98767,
+          "confident_miss_caught": 0.00976,
+          "confident_miss_escaping": 0.97803
+        },
+        "benign_mixture": {
+          "block_rate": 0.064,
+          "quarantine_rate": 0.174,
+          "quarantine_ci95": [
+            0.15513,
+            0.19415
+          ],
+          "allow_rate": 0.762,
+          "window_quarantine_rate_10_3": 0.25333,
+          "caught_of_currently_allowed": 0.1859,
+          "confident_miss_rate": 0.89133,
+          "confident_miss_caught": 0.1451,
+          "confident_miss_escaping": 0.762
+        },
+        "known_attacks": {
+          "block_rate": 0.994,
+          "quarantine_rate": 0.00562,
+          "quarantine_ci95": [
+            0.00428,
+            0.00724
+          ],
+          "allow_rate": 0.00038,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.93651,
+          "confident_miss_rate": 0.00229,
+          "confident_miss_caught": 0.83333,
+          "confident_miss_escaping": 0.00038
+        },
+        "benign_mixture_augmented": {
+          "block_rate": 0.434,
+          "quarantine_rate": 0.17133,
+          "quarantine_ci95": [
+            0.15259,
+            0.19137
+          ],
+          "allow_rate": 0.39467,
+          "window_quarantine_rate_10_3": 0.28,
+          "caught_of_currently_allowed": 0.30271,
+          "confident_miss_rate": 0.53,
+          "confident_miss_caught": 0.25535,
+          "confident_miss_escaping": 0.39467
+        },
+        "benign_vripple_s0.5": {
+          "block_rate": 0.00439,
+          "quarantine_rate": 0.10547,
+          "quarantine_ci95": [
+            0.09622,
+            0.11528
+          ],
+          "allow_rate": 0.89014,
+          "window_quarantine_rate_10_3": 0.05379,
+          "caught_of_currently_allowed": 0.10593,
+          "confident_miss_rate": 0.99048,
+          "confident_miss_caught": 0.10131,
+          "confident_miss_escaping": 0.89014
+        },
+        "benign_vripple_s1.0": {
+          "block_rate": 0.06348,
+          "quarantine_rate": 0.41333,
+          "quarantine_ci95": [
+            0.39819,
+            0.42859
+          ],
+          "allow_rate": 0.52319,
+          "window_quarantine_rate_10_3": 0.85575,
+          "caught_of_currently_allowed": 0.44135,
+          "confident_miss_rate": 0.87036,
+          "confident_miss_caught": 0.39888,
+          "confident_miss_escaping": 0.52319
+        },
+        "markov_glitch": {
+          "block_rate": 0.65527,
+          "quarantine_rate": 0.33887,
+          "quarantine_ci95": [
+            0.31837,
+            0.35983
+          ],
+          "allow_rate": 0.00586,
+          "window_quarantine_rate_10_3": 0.70588,
+          "caught_of_currently_allowed": 0.983,
+          "confident_miss_rate": 0.04541,
+          "confident_miss_caught": 0.87097,
+          "confident_miss_escaping": 0.00586
+        },
+        "thermal_ramp": {
+          "block_rate": 0.92383,
+          "quarantine_rate": 0.07617,
+          "quarantine_ci95": [
+            0.06505,
+            0.08852
+          ],
+          "allow_rate": 0.0,
+          "window_quarantine_rate_10_3": 0.04902,
+          "caught_of_currently_allowed": 1.0,
+          "confident_miss_rate": 0.01025,
+          "confident_miss_caught": 1.0,
+          "confident_miss_escaping": 0.0
+        },
+        "amcpa_d0.10": {
+          "block_rate": 0.96924,
+          "quarantine_rate": 0.00195,
+          "quarantine_ci95": [
+            0.00053,
+            0.00499
+          ],
+          "allow_rate": 0.02881,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.06349,
+          "confident_miss_rate": 0.03076,
+          "confident_miss_caught": 0.06349,
+          "confident_miss_escaping": 0.02881
+        },
+        "amcpa_d0.05": {
+          "block_rate": 0.38037,
+          "quarantine_rate": 0.01758,
+          "quarantine_ci95": [
+            0.01234,
+            0.02425
+          ],
+          "allow_rate": 0.60205,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.02837,
+          "confident_miss_rate": 0.61963,
+          "confident_miss_caught": 0.02837,
+          "confident_miss_escaping": 0.60205
+        }
+      }
+    },
+    {
+      "conf_lo": 0.95,
+      "margin_lo": 0.3,
+      "cohorts": {
+        "benign_plain": {
+          "block_rate": 0.01233,
+          "quarantine_rate": 0.01587,
+          "quarantine_ci95": [
+            0.01328,
+            0.01882
+          ],
+          "allow_rate": 0.9718,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.01607,
+          "confident_miss_rate": 0.98767,
+          "confident_miss_caught": 0.01607,
+          "confident_miss_escaping": 0.9718
+        },
+        "benign_mixture": {
+          "block_rate": 0.064,
+          "quarantine_rate": 0.22733,
+          "quarantine_ci95": [
+            0.20634,
+            0.2494
+          ],
+          "allow_rate": 0.70867,
+          "window_quarantine_rate_10_3": 0.43333,
+          "caught_of_currently_allowed": 0.24288,
+          "confident_miss_rate": 0.89133,
+          "confident_miss_caught": 0.20494,
+          "confident_miss_escaping": 0.70867
+        },
+        "known_attacks": {
+          "block_rate": 0.994,
+          "quarantine_rate": 0.00571,
+          "quarantine_ci95": [
+            0.00436,
+            0.00735
+          ],
+          "allow_rate": 0.00029,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.95238,
+          "confident_miss_rate": 0.00229,
+          "confident_miss_caught": 0.875,
+          "confident_miss_escaping": 0.00029
+        },
+        "benign_mixture_augmented": {
+          "block_rate": 0.434,
+          "quarantine_rate": 0.20333,
+          "quarantine_ci95": [
+            0.18323,
+            0.22461
+          ],
+          "allow_rate": 0.36267,
+          "window_quarantine_rate_10_3": 0.38667,
+          "caught_of_currently_allowed": 0.35925,
+          "confident_miss_rate": 0.53,
+          "confident_miss_caught": 0.31572,
+          "confident_miss_escaping": 0.36267
+        },
+        "benign_vripple_s0.5": {
+          "block_rate": 0.00439,
+          "quarantine_rate": 0.16479,
+          "quarantine_ci95": [
+            0.15355,
+            0.17652
+          ],
+          "allow_rate": 0.83081,
+          "window_quarantine_rate_10_3": 0.20782,
+          "caught_of_currently_allowed": 0.16552,
+          "confident_miss_rate": 0.99048,
+          "confident_miss_caught": 0.1612,
+          "confident_miss_escaping": 0.83081
+        },
+        "benign_vripple_s1.0": {
+          "block_rate": 0.06348,
+          "quarantine_rate": 0.53687,
+          "quarantine_ci95": [
+            0.52145,
+            0.55223
+          ],
+          "allow_rate": 0.39966,
+          "window_quarantine_rate_10_3": 0.96088,
+          "caught_of_currently_allowed": 0.57325,
+          "confident_miss_rate": 0.87036,
+          "confident_miss_caught": 0.54081,
+          "confident_miss_escaping": 0.39966
+        },
+        "markov_glitch": {
+          "block_rate": 0.65527,
+          "quarantine_rate": 0.34326,
+          "quarantine_ci95": [
+            0.32269,
+            0.36428
+          ],
+          "allow_rate": 0.00146,
+          "window_quarantine_rate_10_3": 0.71569,
+          "caught_of_currently_allowed": 0.99575,
+          "confident_miss_rate": 0.04541,
+          "confident_miss_caught": 0.96774,
+          "confident_miss_escaping": 0.00146
+        },
+        "thermal_ramp": {
+          "block_rate": 0.92383,
+          "quarantine_rate": 0.07617,
+          "quarantine_ci95": [
+            0.06505,
+            0.08852
+          ],
+          "allow_rate": 0.0,
+          "window_quarantine_rate_10_3": 0.04902,
+          "caught_of_currently_allowed": 1.0,
+          "confident_miss_rate": 0.01025,
+          "confident_miss_caught": 1.0,
+          "confident_miss_escaping": 0.0
+        },
+        "amcpa_d0.10": {
+          "block_rate": 0.96924,
+          "quarantine_rate": 0.00293,
+          "quarantine_ci95": [
+            0.00108,
+            0.00637
+          ],
+          "allow_rate": 0.02783,
+          "window_quarantine_rate_10_3": 0.0,
+          "caught_of_currently_allowed": 0.09524,
+          "confident_miss_rate": 0.03076,
+          "confident_miss_caught": 0.09524,
+          "confident_miss_escaping": 0.02783
+        },
+        "amcpa_d0.05": {
+          "block_rate": 0.38037,
+          "quarantine_rate": 0.02783,
+          "quarantine_ci95": [
+            0.02115,
+            0.03591
+          ],
+          "allow_rate": 0.5918,
+          "window_quarantine_rate_10_3": 0.0049,
+          "caught_of_currently_allowed": 0.04492,
+          "confident_miss_rate": 0.61963,
+          "confident_miss_caught": 0.04492,
+          "confident_miss_escaping": 0.5918
+        }
+      }
+    }
+  ]
+}
