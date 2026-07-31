@@ -1,0 +1,41 @@
+{
+  "default_keras": {
+    "regime": "real_silicon_frontend",
+    "model": "zerotrust_ai_v6.h5",
+    "backend": "keras",
+    "substrate": "REAL SILICON (Nexys A7-50T held-out benign captures ['run06.csv', 'run08.csv', 'run11.csv']); DPA cohort = SYNTHETIC leakage superimposed",
+    "windows": 91,
+    "calibration": {
+      "calibration_path": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json",
+      "board_serial": "Digilent 210292B578F2A (Nexys A7-50T, xc7a50t-1csg324)",
+      "board_serial_match": null,
+      "feature_version": 2,
+      "calib_drift_rate": 0.0
+    },
+    "benign_specificity": 0.989,
+    "benign_false_positive_rate": 0.011,
+    "dpa_any_attack_recall": 1.0,
+    "uncalibrated_control_false_positive_rate": 1.0,
+    "detection_latency_ms": 90.8358
+  },
+  "tflite": {
+    "regime": "real_silicon_frontend",
+    "model": "zerotrust_ai_v6.tflite",
+    "backend": "tflite",
+    "substrate": "REAL SILICON (Nexys A7-50T held-out benign captures ['run06.csv', 'run08.csv', 'run11.csv']); DPA cohort = SYNTHETIC leakage superimposed",
+    "windows": 91,
+    "calibration": {
+      "calibration_path": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json",
+      "board_serial": "Digilent 210292B578F2A (Nexys A7-50T, xc7a50t-1csg324)",
+      "board_serial_match": null,
+      "feature_version": 2,
+      "calib_drift_rate": 0.0
+    },
+    "benign_specificity": 0.989,
+    "benign_false_positive_rate": 0.011,
+    "dpa_any_attack_recall": 1.0,
+    "uncalibrated_control_false_positive_rate": 1.0,
+    "detection_latency_ms": 1.7962
+  },
+  "gate_pass": true
+}

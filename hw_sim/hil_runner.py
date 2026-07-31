@@ -185,6 +185,7 @@ def hil_attack_detection(n_traces: int = 5) -> dict:
 # --------------------------------------------------------------------------- #
 def hil_attack_detection_real_silicon(calibration_path: str,
                                       expected_board_serial: str | None = None,
+                                      backend: str = "keras",
                                       ) -> dict:
     """Same device->gateway shape as ``hil_attack_detection``, on REAL captures.
 
@@ -203,6 +204,24 @@ def hil_attack_detection_real_silicon(calibration_path: str,
     Reports the uncalibrated control alongside the calibrated path on purpose:
     the measured benign FP = 1.0 without the front-end is the whole reason this
     stage exists, and a demo that hides it would be worthless as evidence.
+
+    BACKEND (FUTURE_WORK §2.2, SERVING_LATENCY_PLAN.md L4)
+    ------------------------------------------------------
+    ``backend="keras"`` is the DEFAULT and is byte-for-byte the pre-2026-07-31
+    behaviour: the v6 ``.h5`` with TFLite explicitly disabled. It costs ~88 ms
+    per trace, entirely in ``Model.predict()``'s per-call machinery, against a
+    10 ms p99 SLO.
+
+    ``backend="tflite"`` serves the same detector from ``zerotrust_ai_v6.tflite``
+    at ~2 ms (p99 3.5 ms). "The same detector" is measured, not assumed:
+    ``bench_serving_latency.py --equiv`` shows argmax agreement 1.000000 and an
+    identical UNKNOWN-routing rate across 4667 traces, including these 91 real
+    windows and the full AM-CPA depth ladder
+    (``models/robustness/reports/serving_backend_equivalence_v6.json``).
+
+    That artefact is float32 and must stay so: the aux gate is
+    ``sigmoid(50*(a - tau))``, so fp16 rounding is amplified ~50x and silently
+    flips AM-CPA UNKNOWN -> known class. Never fp16 v6.
     """
     from core.ai_defense.raw_ingest import features_from_raw
     from core.ai_defense.inference_engine import InferenceEngine
@@ -211,9 +230,20 @@ def hil_attack_detection_real_silicon(calibration_path: str,
     from vlsi.sca.calibrate_frontend import EVAL_RUNS, FACTOR3, load_strobed
     from vlsi.sca.v5rs_bridge import window
 
-    model = ROOT / "models" / "trained" / "zerotrust_ai_v6.h5"
-    engine = InferenceEngine(str(model), use_tflite=False, confidence_threshold=0.5)
+    if backend not in ("keras", "tflite"):
+        raise ValueError(f"backend must be 'keras' or 'tflite', got {backend!r}")
+    want_tflite = backend == "tflite"
+    model = ROOT / "models" / "trained" / (
+        "zerotrust_ai_v6.tflite" if want_tflite else "zerotrust_ai_v6.h5")
+    engine = InferenceEngine(str(model), use_tflite=want_tflite,
+                             confidence_threshold=0.5)
     engine.load_model()
+    if engine._backend != backend:
+        # InferenceEngine.load_model falls back to Keras if the TFLite load
+        # raises. Silently serving a different backend than the caller asked
+        # for is exactly the kind of drift this project fails loudly on.
+        raise RuntimeError(f"requested backend {backend!r} but engine loaded "
+                           f"{engine._backend!r} from {model}")
     want_na = ATTACK_CLASSES.index("NO_ATTACK")
 
     raw = window([load_strobed(FACTOR3 / r) for r in EVAL_RUNS])   # (B, 128)
@@ -245,6 +275,7 @@ def hil_attack_detection_real_silicon(calibration_path: str,
     return {
         "regime": "real_silicon_frontend",
         "model": model.name,
+        "backend": engine._backend,
         "substrate": "REAL SILICON (Nexys A7-50T held-out benign captures "
                      f"{EVAL_RUNS}); DPA cohort = SYNTHETIC leakage superimposed",
         "windows": int(raw.shape[0]),
