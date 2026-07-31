@@ -41,6 +41,7 @@ sys.path.insert(0, str(ROOT))
 OUT_DIR = ROOT / "models" / "robustness" / "reports"
 GUARD_JSON = OUT_DIR / "serving_latency_baseline.json"
 BENCH_JSON = OUT_DIR / "serving_latency_measured.json"
+EQUIV_JSON = OUT_DIR / "serving_backend_equivalence_v6.json"
 
 V6_H5 = ROOT / "models" / "trained" / "zerotrust_ai_v6.h5"
 V6_TFL = ROOT / "models" / "trained" / "zerotrust_ai_v6.tflite"
@@ -254,13 +255,113 @@ def bench(n_fast: int = 300, n_slow: int = 120) -> dict:
 
 
 # --------------------------------------------------------------------------- #
+# L2 — decision-equivalence, h5 vs TFLite. THE DECISIVE GATE.
+# --------------------------------------------------------------------------- #
+def _decisions(eng, feats: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Per-trace (class_id, is_attack, probs) through the SERVING path.
+
+    Deliberately goes through ``InferenceEngine.predict`` rather than calling the
+    graph directly: the decision that matters is the one the gateway would make,
+    including ``_build_prediction``'s UNKNOWN naming and threshold logic.
+    """
+    ids, atk, probs = [], [], []
+    for f in feats:
+        p = eng.predict(f)
+        ids.append(p["class_id"])
+        atk.append(bool(p["is_attack"]))
+        probs.append([p["all_probs"][k] for k in p["all_probs"]])
+    return (np.asarray(ids, dtype=int), np.asarray(atk, dtype=bool),
+            np.asarray(probs, dtype=np.float64))
+
+
+def _cohorts(fv: int) -> dict[str, tuple[np.ndarray, str]]:
+    """(features, honesty label) per cohort."""
+    from models.robustness.amcpa_family import (EVAL_DEPTHS, PROBE_SEED,
+                                                TRACE_LEN, gen_amcpa)
+    from models.training_data.generate_dataset import batch_power_features
+    from core.ai_defense.raw_ingest import features_from_raw
+
+    out: dict[str, tuple[np.ndarray, str]] = {}
+
+    # 1. REAL SILICON, through the calibrated real-silicon path (explicit arg;
+    #    ZT_RAW_FRONTEND is never consulted).
+    real_feats, _ = features_from_raw(_real_windows(), frontend=str(CALIB))
+    out["real_silicon_heldout"] = (
+        real_feats, "REAL SILICON (Nexys A7-50T held-out run06/08/11)")
+
+    # 2. Synthetic benign + the cached B1 fixed eval set (8 known classes +
+    #    AM-CPA), so this is comparable to the export-time acceptance check.
+    out["synthetic_benign"] = (_synthetic_benign_features(200, fv),
+                               "SYNTHETIC")
+    b1 = ROOT / "models" / "robustness" / "reports" / "b1_tflite_evalset.npz"
+    if b1.exists():
+        out["b1_fixed_evalset"] = (np.load(b1)["X"].astype(np.float32),
+                                   "SYNTHETIC (cached B1 export eval set)")
+
+    # 3. AM-CPA depth ladder -- the aux gate is the part of v6 most likely to
+    #    differ between backends, and the low depths are the ones §2.1 flags.
+    rng = np.random.default_rng(PROBE_SEED)
+    for d in EVAL_DEPTHS:
+        raw = gen_amcpa(64, TRACE_LEN, rng, depth=float(d))
+        out[f"amcpa_depth_{d:.2f}"] = (batch_power_features(raw, fv), "SYNTHETIC")
+    return out
+
+
+def equiv() -> dict:
+    from core.model_registry import active_feature_version
+
+    fv = active_feature_version()
+    eng_h5 = _engine(V6_H5, use_tflite=False)
+    eng_tfl = _engine(V6_TFL, use_tflite=True)
+
+    results, all_ok = {}, True
+    for name, (feats, label) in _cohorts(fv).items():
+        i_h5, a_h5, p_h5 = _decisions(eng_h5, feats)
+        i_tf, a_tf, p_tf = _decisions(eng_tfl, feats)
+        agree = float((i_h5 == i_tf).mean())
+        atk_agree = float((a_h5 == a_tf).mean())
+        unk_h5 = float((i_h5 == 8).mean())
+        unk_tf = float((i_tf == 8).mean())
+        ok = (agree == 1.0 and atk_agree == 1.0 and unk_h5 == unk_tf)
+        all_ok &= ok
+        mism = np.flatnonzero(i_h5 != i_tf)[:10]
+        results[name] = {
+            "label": label, "n": int(len(feats)),
+            "class_id_agreement": round(agree, 6),
+            "is_attack_agreement": round(atk_agree, 6),
+            "unknown_route_rate_h5": round(unk_h5, 6),
+            "unknown_route_rate_tflite": round(unk_tf, 6),
+            "max_abs_prob_delta": round(float(np.abs(p_h5 - p_tf).max()), 8),
+            "mismatch_examples": [{"idx": int(i), "h5": int(i_h5[i]),
+                                   "tflite": int(i_tf[i])} for i in mism],
+            "pass": bool(ok),
+        }
+        print(f"  [{'PASS' if ok else 'FAIL'}] {name:<28} n={len(feats):<5} "
+              f"argmax={agree:.6f} unk h5={unk_h5:.4f} tfl={unk_tf:.4f}")
+
+    return {
+        "stage": "L2",
+        "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "git_head": _git("rev-parse", "HEAD"),
+        "artefacts": {"h5": V6_H5.name, "tflite": V6_TFL.name,
+                      "h5_md5": _md5(V6_H5), "tflite_md5": _md5(V6_TFL)},
+        "gate": "class_id agreement == 1.0 AND is_attack agreement == 1.0 AND "
+                "identical UNKNOWN-routing rate, on every cohort",
+        "gate_pass": bool(all_ok),
+        "cohorts": results,
+    }
+
+
+# --------------------------------------------------------------------------- #
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--guard", action="store_true", help="L0 baseline snapshot")
     ap.add_argument("--bench", action="store_true", help="L1 latency cells")
+    ap.add_argument("--equiv", action="store_true",
+                    help="L2 h5-vs-TFLite decision equivalence (decisive gate)")
     args = ap.parse_args()
-    if not (args.guard or args.bench):
-        ap.error("pass --guard or --bench")
+    if not (args.guard or args.bench or args.equiv):
+        ap.error("pass --guard, --bench or --equiv")
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -279,6 +380,14 @@ def main() -> int:
         BENCH_JSON.write_text(json.dumps(r, indent=2), encoding="utf-8")
         print(json.dumps(r["cells"], indent=2))
         print(f"\n-> {BENCH_JSON}")
+
+    if args.equiv:
+        r = equiv()
+        EQUIV_JSON.write_text(json.dumps(r, indent=2), encoding="utf-8")
+        print(f"\n-> {EQUIV_JSON}")
+        print("GATE L2:", "PASS" if r["gate_pass"] else "FAIL")
+        if not r["gate_pass"]:
+            return 1
 
     return 0
 

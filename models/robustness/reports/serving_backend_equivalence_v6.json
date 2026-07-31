@@ -1,0 +1,147 @@
+{
+  "stage": "L2",
+  "timestamp": "2026-07-31T19:04:37",
+  "git_head": "e1f4c848b52494a5739a8b15626ebaa4af04b656",
+  "artefacts": {
+    "h5": "zerotrust_ai_v6.h5",
+    "tflite": "zerotrust_ai_v6.tflite",
+    "h5_md5": "9379447D2F3AAD9D366F64DB994389DF",
+    "tflite_md5": "764BEE4E271D76384965DF242C65B5B2"
+  },
+  "gate": "class_id agreement == 1.0 AND is_attack agreement == 1.0 AND identical UNKNOWN-routing rate, on every cohort",
+  "gate_pass": true,
+  "cohorts": {
+    "real_silicon_heldout": {
+      "label": "REAL SILICON (Nexys A7-50T held-out run06/08/11)",
+      "n": 91,
+      "class_id_agreement": 1.0,
+      "is_attack_agreement": 1.0,
+      "unknown_route_rate_h5": 0.0,
+      "unknown_route_rate_tflite": 0.0,
+      "max_abs_prob_delta": 4.2e-07,
+      "mismatch_examples": [],
+      "pass": true
+    },
+    "synthetic_benign": {
+      "label": "SYNTHETIC",
+      "n": 200,
+      "class_id_agreement": 1.0,
+      "is_attack_agreement": 1.0,
+      "unknown_route_rate_h5": 0.005,
+      "unknown_route_rate_tflite": 0.005,
+      "max_abs_prob_delta": 1.478e-05,
+      "mismatch_examples": [],
+      "pass": true
+    },
+    "b1_fixed_evalset": {
+      "label": "SYNTHETIC (cached B1 export eval set)",
+      "n": 3800,
+      "class_id_agreement": 1.0,
+      "is_attack_agreement": 1.0,
+      "unknown_route_rate_h5": 0.127368,
+      "unknown_route_rate_tflite": 0.127368,
+      "max_abs_prob_delta": 0.00553894,
+      "mismatch_examples": [],
+      "pass": true
+    },
+    "amcpa_depth_1.20": {
+      "label": "SYNTHETIC",
+      "n": 64,
+      "class_id_agreement": 1.0,
+      "is_attack_agreement": 1.0,
+      "unknown_route_rate_h5": 0.609375,
+      "unknown_route_rate_tflite": 0.609375,
+      "max_abs_prob_delta": 2.76e-06,
+      "mismatch_examples": [],
+      "pass": true
+    },
+    "amcpa_depth_0.80": {
+      "label": "SYNTHETIC",
+      "n": 64,
+      "class_id_agreement": 1.0,
+      "is_attack_agreement": 1.0,
+      "unknown_route_rate_h5": 1.0,
+      "unknown_route_rate_tflite": 1.0,
+      "max_abs_prob_delta": 0.00317377,
+      "mismatch_examples": [],
+      "pass": true
+    },
+    "amcpa_depth_0.50": {
+      "label": "SYNTHETIC",
+      "n": 64,
+      "class_id_agreement": 1.0,
+      "is_attack_agreement": 1.0,
+      "unknown_route_rate_h5": 1.0,
+      "unknown_route_rate_tflite": 1.0,
+      "max_abs_prob_delta": 0.0,
+      "mismatch_examples": [],
+      "pass": true
+    },
+    "amcpa_depth_0.30": {
+      "label": "SYNTHETIC",
+      "n": 64,
+      "class_id_agreement": 1.0,
+      "is_attack_agreement": 1.0,
+      "unknown_route_rate_h5": 1.0,
+      "unknown_route_rate_tflite": 1.0,
+      "max_abs_prob_delta": 0.0,
+      "mismatch_examples": [],
+      "pass": true
+    },
+    "amcpa_depth_0.22": {
+      "label": "SYNTHETIC",
+      "n": 64,
+      "class_id_agreement": 1.0,
+      "is_attack_agreement": 1.0,
+      "unknown_route_rate_h5": 1.0,
+      "unknown_route_rate_tflite": 1.0,
+      "max_abs_prob_delta": 0.0,
+      "mismatch_examples": [],
+      "pass": true
+    },
+    "amcpa_depth_0.18": {
+      "label": "SYNTHETIC",
+      "n": 64,
+      "class_id_agreement": 1.0,
+      "is_attack_agreement": 1.0,
+      "unknown_route_rate_h5": 1.0,
+      "unknown_route_rate_tflite": 1.0,
+      "max_abs_prob_delta": 0.0,
+      "mismatch_examples": [],
+      "pass": true
+    },
+    "amcpa_depth_0.14": {
+      "label": "SYNTHETIC",
+      "n": 64,
+      "class_id_agreement": 1.0,
+      "is_attack_agreement": 1.0,
+      "unknown_route_rate_h5": 1.0,
+      "unknown_route_rate_tflite": 1.0,
+      "max_abs_prob_delta": 0.0,
+      "mismatch_examples": [],
+      "pass": true
+    },
+    "amcpa_depth_0.10": {
+      "label": "SYNTHETIC",
+      "n": 64,
+      "class_id_agreement": 1.0,
+      "is_attack_agreement": 1.0,
+      "unknown_route_rate_h5": 0.953125,
+      "unknown_route_rate_tflite": 0.953125,
+      "max_abs_prob_delta": 6.6e-07,
+      "mismatch_examples": [],
+      "pass": true
+    },
+    "amcpa_depth_0.05": {
+      "label": "SYNTHETIC",
+      "n": 64,
+      "class_id_agreement": 1.0,
+      "is_attack_agreement": 1.0,
+      "unknown_route_rate_h5": 0.328125,
+      "unknown_route_rate_tflite": 0.328125,
+      "max_abs_prob_delta": 0.00200415,
+      "mismatch_examples": [],
+      "pass": true
+    }
+  }
+}
