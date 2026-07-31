@@ -1,0 +1,44 @@
+{
+  "stage": "L0",
+  "timestamp": "2026-07-31T18:47:26",
+  "git_head": "30456433631fc9c6b548f003e2db0b37d33f16d9",
+  "git_status_porcelain": "?? bench_serving_latency.py",
+  "git_tree_clean": false,
+  "frozen_md5": {
+    "models/trained/zerotrust_ai_v1.h5": "9A2F8F4B8F077E65AD695253A8FC908A",
+    "models/trained/zerotrust_ai_v5.h5": "ED267812F9E67BA38BB8923175A4759E",
+    "models/trained/zerotrust_ai_v5.tflite": "FAF9E42389E55FB69ABAB881D2EF242A",
+    "models/trained/zerotrust_ai_v6.h5": "9379447D2F3AAD9D366F64DB994389DF",
+    "models/trained/zerotrust_ai_v6.tflite": "764BEE4E271D76384965DF242C65B5B2"
+  },
+  "frozen_md5_mismatches": {},
+  "frozen_md5_all_match": true,
+  "zt_env": {
+    "ZT_MODEL_VERSION": "v6",
+    "ZT_WINDOW_ALERT": "10:3"
+  },
+  "describe": {
+    "raw_frontend": null,
+    "raw_frontend_active": false,
+    "raw_frontend_error": null,
+    "window_alert": "10:3",
+    "window_alert_active": true,
+    "window_alert_error": null,
+    "window_alert_size": 10,
+    "window_alert_threshold": 3,
+    "model_version": "v6",
+    "model_path": "models/trained/zerotrust_ai_v6.tflite",
+    "artefact_exists": true,
+    "backend": "tflite",
+    "feature_version": 2,
+    "feature_dim": 88,
+    "n_classes": 9,
+    "open_set": true,
+    "rollback": "ZT_MODEL_VERSION=v1"
+  },
+  "host": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python": "3.13.14",
+    "cpu_count": 8
+  }
+}
