@@ -356,6 +356,16 @@ OPEN INPUT owed by the user before a rate is a rate: windows per board per day (
 real-silicon evidence is 91 windows from 6 captures = a sample, not a rate). Queue volume
 = windows_per_day x 0.0067 at the recommended band.
 NOTHING PROMOTED, no flag added yet (ZT_TRIAGE_BAND is proposed in T1, not implemented).
+T0 DONE 2026-08-01 (audit gap C1): gateway/api/routes/dashboard.py no longer hardcodes v1's
+model_metadata.json. /system_health resolves the metadata file from active_version() and
+publishes describe()'s model_version / model_path / backend / feature_dim / n_classes /
+open_set / rollback + a guardrails block (window_alert 10:3, raw_frontend). model_accuracy is
+now v6's 0.9969 at =v6 and v1's 0.998125 at =v1 (was 0.9981 for both). Two metadata schemas
+exist (v1 test_accuracy, v6 metrics.single_trace_accuracy) and v2/v4/v5 publish NO accuracy ->
+null + model_accuracy_source, never a borrowed number. Additive; no existing field removed.
+GATES: pytest 533 passed / 0 failed (525 baseline + 8 new in tests/integration/
+test_dashboard_system_health.py), verify_workstream_d 4/4, gateway --check ready true, five
+frozen md5s identical. NOT PROMOTED (nothing to promote — no flag).
 
 ## FUTURE_WORK §3.2 item 1 / §2.1 (AM-CPA LOW-DEPTH FRONTIER) — DONE 2026-08-01
 Plan AMCPA_LOW_DEPTH_FRONTIER_PLAN.md, result AMCPA_LOW_DEPTH_FRONTIER_RESULT.md, evidence
