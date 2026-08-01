@@ -41,7 +41,9 @@ untested AM-CPA floor below depth 0.18 stay open for longer. Both are capability
 technically serious customer can probe regardless of how good the dashboard looks. The
 cheapest mitigation is the §3.2 item 1 experiment — measuring the AM-CPA low-depth frontier
 is pure evaluation, needs no new weights, and can be run at any point without disturbing this
-order.
+order. **That mitigation was taken on 2026-08-01** (`AMCPA_LOW_DEPTH_FRONTIER_RESULT.md`):
+§2.1 / §3.2 item 1 are closed, the AM-CPA limit is no longer untested, and §4's T1–T6 remain
+next in the order, untouched. `stochastic_markov_glitch` at 0.8567 is still open.
 
 ---
 
@@ -76,7 +78,7 @@ runs after §4.
 
 | # | item | why it matters | scope |
 |---|---|---|---|
-| 2.1 | **AM-CPA low-depth blind spot** — v6 evades at modulation depth ≤ 0.18 (`V6_AUX_GATE_LEDGER.md`). **Neither red-team battery tests it**; `amplitude_modulated_glitch` runs well above that depth. | A real capability limit a reviewer can probe, and currently unmeasured rather than merely unfixed. | Research (see §3.2) |
+| ~~2.1~~ | ~~**AM-CPA low-depth blind spot** — v6 evades at modulation depth ≤ 0.18.~~ **MEASURED 2026-08-01 → `AMCPA_LOW_DEPTH_FRONTIER_RESULT.md`. THE ≤ 0.18 CLAIM WAS WRONG — it is *v5's* floor, restated as v6's here and in three other files.** v6 measured: 100% detection to depth 0.16, 0.9629 at 0.10, **d50 = 0.058 per trace and 0.042 under the deployed `ZT_WINDOW_ALERT=10:3` consensus**, benign FP 1.16% per trace / 0.008% per window. v5 is flat at its benign floor across the whole grid. UNKNOWN routing ~100% at every depth. SYNTHETIC. | Measured, not fixed. Whether the frontier can be *moved* is §3.1. | DONE |
 | ~~2.2~~ | ~~**Serving latency** — the wired path runs ~87 ms/trace on the Keras h5.~~ **DONE 2026-07-31** (`SERVING_LATENCY_HANDOFF.md`). The ~87 ms was one call site — the C1 real-silicon **demo** path, which hardcoded the h5 with `use_tflite=False`; the gateway already resolved to `zerotrust_ai_v6.tflite`. Now `backend="keras"\|"tflite"`, **default unchanged**: 90.8 → **1.80 ms**, p99 3.49, on argmax agreement **1.000000** over 4667 traces incl. 91 real-silicon windows and the AM-CPA ladder. Nothing promoted. | — | DONE |
 | ~~2.3~~ | ~~**`gateway/startup.py:182`** — `MonitoringPipeline()` called with no arguments~~ **CLOSED in D1 (2026-07-29).** It raised `TypeError` on every call since it was written; the live pipeline had never constructed. Now built from cached providers, `pipeline: true`. | — | DONE |
 | ~~2.4~~ | ~~**Fleet calibration registry**~~ **CLOSED in D6 (2026-07-29)** — `config/boards.yaml` + `ZT_BOARD_SERIAL`, strict resolution, unknown serial = readiness failure. | — | DONE |
@@ -142,11 +144,15 @@ Current measured position (all recomputed from artifacts in `RED_TEAM_EVALUATION
 | worst single vector — `stochastic_markov_glitch` | **85.67%** (14.33% missed, **7.33% missed *confidently***) |
 | UNKNOWN-head routing on novel voltage glitches | 46.67% |
 | campaign-level detection | 100% (10/10) |
-| AM-CPA at depth ≤ 0.18 | **blind, and untested** |
+| AM-CPA low-depth floor | **MEASURED 2026-08-01** — d50 **0.058** per trace, **0.042** under the deployed 10:3 consensus; the old "blind ≤ 0.18" was v5's number. See `AMCPA_LOW_DEPTH_FRONTIER_RESULT.md` |
+| UNKNOWN-head routing on AM-CPA | ~100% at every depth 0.20 → 0.05 (contrast the 46.67% on voltage glitches) |
 
 Three concrete targets:
-1. **Measure the AM-CPA floor properly first.** A low-depth cohort is the single highest-value
-   next experiment — it converts a documented anecdote into a measured frontier. Cheap.
+1. ~~**Measure the AM-CPA floor properly first.**~~ **DONE 2026-08-01** —
+   `AMCPA_LOW_DEPTH_FRONTIER_RESULT.md`. The anecdote was not just imprecise, it was wrong by
+   ~4× in v6's favour (≤0.18 is v5's floor). Curve, CIs, deployed-consensus frontier and an
+   attacker-cost proxy now exist. **Read §6 of that file before opening item 3.1** — it argues
+   the retrain should aim at d0.05–0.08 and at the *window* rate, not at d0.10.
 2. **`stochastic_markov_glitch`'s confident misses.** 7.33% of traces land ≥0.5 on
    `NO_ATTACK`. Confident wrongness is the failure mode no confidence-threshold policy can
    filter, and it is worse than the thermal-ramp leak the audit did report.

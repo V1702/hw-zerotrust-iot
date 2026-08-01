@@ -355,6 +355,27 @@ real-silicon evidence is 91 windows from 6 captures = a sample, not a rate). Que
 = windows_per_day x 0.0067 at the recommended band.
 NOTHING PROMOTED, no flag added yet (ZT_TRIAGE_BAND is proposed in T1, not implemented).
 
+## FUTURE_WORK §3.2 item 1 / §2.1 (AM-CPA LOW-DEPTH FRONTIER) — DONE 2026-08-01
+Plan AMCPA_LOW_DEPTH_FRONTIER_PLAN.md, result AMCPA_LOW_DEPTH_FRONTIER_RESULT.md, evidence
+models/robustness/reports/amcpa_low_depth_frontier.json, script models/robustness/
+amcpa_low_depth_frontier.py (READ-ONLY; no training, no weights, five frozen md5s verified
+before+after; git clean). ALL SYNTHETIC. 190 s.
+THE "v6 BLIND BELOW DEPTH 0.18" CLAIM WAS WRONG — that is v5's floor, restated as v6's in
+FUTURE_WORK §2.1/§3.2, RED_TEAM_EVALUATION_V6 §6.5 and RESUME_PROMPT (all four corrected;
+V6_ACCURACY_PARITY_PLAN:81 always had it right). MEASURED v6, B=2048/depth + benign B=8192,
+Clopper-Pearson: 1.0000 to depth 0.16, 0.9629 @0.10, 0.8364 @0.08, 0.3774 @0.05;
+d50 0.058 / d90 0.087 per trace. AT THE DEPLOYED ZT_WINDOW_ALERT=10:3 CONSENSUS: 1.0000 down
+to 0.08, 0.7933 @0.05, d50 0.042 — and benign FP FALLS 0.0116 -> 0.00008. Every prior AM-CPA
+number in the project is single-trace and therefore pessimistic about the deployed system.
+UNKNOWN routing ~100% at every depth (vs 46.67% on novel voltage glitches) — the open-set
+route works; whatever is wrong with routing elsewhere is not the aux gate. Confident-miss
+0.6226 @d0.05 reproduces §4 Step 0's finding that AM-CPA d0.05, not markov, is what proves a
+confidence band cannot filter confident wrongness. v5 contrast: flat at its benign floor
+across the ENTIRE grid incl. 0.20 = what v6's aux gate bought. F-3 path validation PASS
+(d0.10 0.9629 vs published 0.9531/0.965). Attacker-cost PROXY (labelled, not key recovery,
+UPPER bound = defender-friendly): ~5.3k traces to TVLA |t|=4.5 at d0.20, ~22k at d0.14,
+below proxy resolution at <=0.12. NOTHING PROMOTED. Moving the frontier = §3.1, still open.
+
 ## Reference
 - Engineering / toolchain / architecture / all per-phase detail + gotchas: vlsi/ENG_NOTES.md
 - Bugs fixed (all phases): vlsi/BUGS_FIXED.md

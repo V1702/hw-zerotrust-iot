@@ -207,11 +207,20 @@ reproduces this report's `window=10, threshold=3` harness behaviour exactly.
 
 ### 6.5 Coverage gap this battery does not exercise (C2.4)
 
-`amplitude_modulated_glitch` (99.33% here) runs well above the modulation depth where
-v6 is known to be blind. The documented AM-CPA floor — **evasion at depth ≤ 0.18**,
-`V6_AUX_GATE_LEDGER.md` — is untested by either battery, so neither the 98.94% nor the
-corrected 97.90% should be read as covering low-depth AM-CPA. Any future red-team run
-must include a low-depth AM-CPA cohort.
+`amplitude_modulated_glitch` (99.33% here) runs well above the low-depth AM-CPA region,
+which neither battery exercises. Neither the 98.94% nor the corrected 97.90% should be
+read as covering low-depth AM-CPA, and any future red-team run must include a low-depth
+AM-CPA cohort.
+
+> **CORRECTED 2026-08-01 — the gap was real, the number attached to it was not.** This
+> section cited "evasion at depth ≤ 0.18" as v6's documented floor. **That is v5's floor.**
+> Measured on a dense grid (`AMCPA_LOW_DEPTH_FRONTIER_RESULT.md`, B=2048/depth,
+> Clopper–Pearson): v6 detects **100% down to depth 0.16** and 0.9629 at depth 0.10 per
+> single trace; **d50 = 0.058 per trace, 0.042 under the deployed `ZT_WINDOW_ALERT=10:3`
+> consensus**, at benign FP 1.16% per trace / 0.008% per window. v5 on the same grid is flat
+> at its benign floor at every depth including 0.20. UNKNOWN routing on AM-CPA is ~100% at
+> every depth — contrast the 46.67% this report records for novel voltage glitches. All
+> SYNTHETIC.
 
 ### 6.6 What stands unchanged
 

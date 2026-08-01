@@ -994,3 +994,57 @@ backup_restore.ps1 verifies the ENTIRE manifest before writing anything — a pa
 applied restore of a model set leaves the deployed detector a mix of two builds with
 nothing downstream saying so. zerotrust_ai_v1.h5 gets a second hardcoded md5 check that a
 self-consistent manifest cannot override (invariant 4).
+
+## AM-CPA LOW-DEPTH FRONTIER (FUTURE_WORK §3.2 item 1 / §2.1) — 2026-08-01
+
+Read-only measurement. Plan `AMCPA_LOW_DEPTH_FRONTIER_PLAN.md`, result
+`AMCPA_LOW_DEPTH_FRONTIER_RESULT.md`, script `models/robustness/amcpa_low_depth_frontier.py`,
+evidence `models/robustness/reports/amcpa_low_depth_frontier.json`. No training, no new
+weights, no generator/metric/bar touched, nothing promoted. Five frozen md5s verified before
+and after. **All cohorts SYNTHETIC.**
+
+**The headline is a documentation defect, not a model finding.** "v6 is blind to AM-CPA
+below modulation depth 0.18" is **v5's** floor. It entered `FUTURE_WORK.md` §2.1/§3.2,
+`RED_TEAM_EVALUATION_V6.md` §6.5 and `RESUME_PROMPT.md` as a statement about v6 and survived
+three sessions there, while `V6_ACCURACY_PARITY_PLAN.md` §81 recorded the correct v6 numbers
+(d0.10 0.965, d0.18–0.50 1.0) the whole time. Nobody cross-checked the two because §2.1 was
+filed as "unmeasured", which read as "nothing to check". **Lesson: a backlog item marked
+`untested` still needs its stated numbers audited — an untested claim is not a harmless
+claim, it is an unaudited one.** All four sites corrected.
+
+Measured v6 (B=2048/depth, benign control B=8192, Clopper–Pearson 95%): 1.0000 down to
+depth 0.16 · 0.9629 @0.10 · 0.8364 @0.08 · 0.5352 @0.06 · 0.3774 @0.05 · 0.0273 @0.01;
+benign FP 0.0116. Interpolated **d50 0.0578 / d90 0.0874**. v5 on the same grid is flat at
+0.0005–0.0063 at *every* depth including 0.20, against its own 0.0026 benign floor — blind
+across the entire range, which is what the v6 aux gate bought and is far larger than the
+ledger's three gate points suggest.
+
+**The window-consensus result is the one worth carrying forward.** Under the deployed
+`ZT_WINDOW_ALERT=10:3` (armed since 2026-07-26), detection is 1.0000 down to depth 0.08 and
+0.7933 at 0.05 — d50 **0.0417** — while benign FP *falls* 0.0116 → **0.00008**. Both move the
+right way because a 3-of-10 majority over i.i.d. draws concentrates a >0.3 rate upward and a
+0.0116 rate downward. Consequence for every future write-up: **every AM-CPA number published
+in this project before today is single-trace and therefore pessimistic about the deployed
+system** — and conversely, a window-level detection figure quoted without its window-level FP
+is inadmissible, the same trap `FUTURE_WORK.md` §4.3 caught for confidence bands.
+
+Two secondary findings. (1) UNKNOWN routing on AM-CPA is ~100% at every depth 0.20→0.05 and
+still 96.7% at 0.01, against 46.67% for novel voltage glitches — so the open-set route is not
+the weak component, and §3.2 item 3 should be scoped to the vectors that actually get
+absorbed. (2) Confident misses (NO_ATTACK at ≥0.5) rise to 0.6226 at d0.05, independently
+reproducing §4 Step 0's correction that AM-CPA d0.05, not `stochastic_markov_glitch`, is the
+population proving a confidence band cannot filter confident wrongness.
+
+Attacker-cost proxy (Q4), **labelled as a proxy in the report itself**: Welch t of sideband
+band-power at rfft bins 15/47 (period-64 carrier ± the 16-symbol rate, both read off the
+generator without modifying it) vs the depth-0 control, extrapolated |t| ∝ √n to |t|=4.5.
+~5.3k traces at d0.20, ~22k at d0.14, **below resolution at ≤0.12** at n=2048 (the sign
+flips, so no count is extrapolated there). **Direction matters and is recorded in the JSON:
+this is an UPPER bound on attacker cost — defender-friendly — because a two-group t-test on
+band power is weaker than CPA (no Hamming-weight hypotheses, discards sideband phase). It
+must never be cited as evidence that low-depth AM-CPA is impractical.** A real CPA cost curve
+needs plaintext and a key, which `gen_amcpa` does not have.
+
+Gotcha for anyone extending this: `Predictor.distribution` returns 9 columns for v6 and 8 for
+v5, so UNKNOWN handling must be derived from `probs.shape[1]`, never hardcoded — the same
+class of assumption invariant 8 bans for the feature width.

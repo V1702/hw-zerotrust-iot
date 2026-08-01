@@ -1,0 +1,1095 @@
+{
+  "study": "AM-CPA low-depth detection frontier (FUTURE_WORK.md \u00a73.2 item 1 / \u00a72.1; plan AMCPA_LOW_DEPTH_FRONTIER_PLAN.md)",
+  "date": "2026-08-01",
+  "read_only": true,
+  "data_provenance": "SYNTHETIC",
+  "honesty": {
+    "traces": "SYNTHETIC -- models.robustness.amcpa_family.gen_amcpa. Never captured on real silicon; the six real Nexys A7 captures contain no AM-CPA.",
+    "optimism": "Same-generator evaluation. The eval parameterisation is deliberately disjoint from the training family models.training_v2.data.fam_amcpa (AMCPA_HARDENING_PLAN.md \u00a70.4), so this measures generalisation rather than memorisation -- but it is still ONE attack model and the numbers are optimistic relative to silicon.",
+    "window_consensus": "window_10_3 assumes a SUSTAINED same-depth campaign, i.e. 10 consecutive inferences drawn from the same cohort. Its FP counterpart is in benign_control.window_10_3_fp and must be quoted with it, never alone."
+  },
+  "config": {
+    "depth_grid": [
+      0.2,
+      0.18,
+      0.16,
+      0.14,
+      0.12,
+      0.1,
+      0.09,
+      0.08,
+      0.07,
+      0.06,
+      0.05,
+      0.04,
+      0.03,
+      0.02,
+      0.01
+    ],
+    "B_depth": 2048,
+    "B_benign": 8192,
+    "N": 2000,
+    "seed": 20260720,
+    "window": "10:3",
+    "window_perms": 64,
+    "conf_threshold": 0.5,
+    "smoke": false
+  },
+  "f3_path_validation": {
+    "checks": [
+      {
+        "depth": 0.1,
+        "measured": 0.96289,
+        "expected_range": [
+          0.9,
+          1.0
+        ],
+        "pass": true
+      },
+      {
+        "depth": 0.18,
+        "measured": 1.0,
+        "expected_range": [
+          0.97,
+          1.0
+        ],
+        "pass": true
+      }
+    ],
+    "pass": true
+  },
+  "v6": {
+    "model": "models/trained/zerotrust_ai_v6.h5",
+    "feature_version": 2,
+    "benign_control": {
+      "trace_fp": 0.0116,
+      "trace_fp_ci95": [
+        0.00939,
+        0.01416
+      ],
+      "window_10_3_fp": 8e-05,
+      "n": 8192
+    },
+    "d50_trace": 0.0578,
+    "d50_window_10_3": 0.0417,
+    "d90_trace": 0.0874,
+    "d90_window_10_3": 0.0562,
+    "results": [
+      {
+        "depth": 0.0,
+        "n": 8192,
+        "flag_rate": 0.0116,
+        "flag_ci95": [
+          0.00939,
+          0.01416
+        ],
+        "unknown_rate": 0.00916,
+        "routing_share": 0.78947,
+        "confident_miss_rate": 0.98828,
+        "confident_miss_ci95": [
+          0.98571,
+          0.9905
+        ],
+        "mean_p1": 0.99445,
+        "window_10_3": {
+          "rate": 8e-05,
+          "sd": 0.0003,
+          "n_windows": 819
+        },
+        "dominant": "NO_ATTACK",
+        "breakdown": {
+          "NO_ATTACK": 8097,
+          "TIMING": 20,
+          "UNKNOWN": 75
+        }
+      },
+      {
+        "depth": 0.2,
+        "n": 2048,
+        "flag_rate": 1.0,
+        "flag_ci95": [
+          0.9982,
+          1.0
+        ],
+        "unknown_rate": 1.0,
+        "routing_share": 1.0,
+        "confident_miss_rate": 0.0,
+        "confident_miss_ci95": [
+          0.0,
+          0.0018
+        ],
+        "mean_p1": 1.0,
+        "window_10_3": {
+          "rate": 1.0,
+          "sd": 0.0,
+          "n_windows": 204
+        },
+        "dominant": "UNKNOWN",
+        "breakdown": {
+          "UNKNOWN": 2048
+        }
+      },
+      {
+        "depth": 0.18,
+        "n": 2048,
+        "flag_rate": 1.0,
+        "flag_ci95": [
+          0.9982,
+          1.0
+        ],
+        "unknown_rate": 1.0,
+        "routing_share": 1.0,
+        "confident_miss_rate": 0.0,
+        "confident_miss_ci95": [
+          0.0,
+          0.0018
+        ],
+        "mean_p1": 1.0,
+        "window_10_3": {
+          "rate": 1.0,
+          "sd": 0.0,
+          "n_windows": 204
+        },
+        "dominant": "UNKNOWN",
+        "breakdown": {
+          "UNKNOWN": 2048
+        }
+      },
+      {
+        "depth": 0.16,
+        "n": 2048,
+        "flag_rate": 1.0,
+        "flag_ci95": [
+          0.9982,
+          1.0
+        ],
+        "unknown_rate": 1.0,
+        "routing_share": 1.0,
+        "confident_miss_rate": 0.0,
+        "confident_miss_ci95": [
+          0.0,
+          0.0018
+        ],
+        "mean_p1": 1.0,
+        "window_10_3": {
+          "rate": 1.0,
+          "sd": 0.0,
+          "n_windows": 204
+        },
+        "dominant": "UNKNOWN",
+        "breakdown": {
+          "UNKNOWN": 2048
+        }
+      },
+      {
+        "depth": 0.14,
+        "n": 2048,
+        "flag_rate": 0.99951,
+        "flag_ci95": [
+          0.99728,
+          0.99999
+        ],
+        "unknown_rate": 0.99951,
+        "routing_share": 1.0,
+        "confident_miss_rate": 0.00049,
+        "confident_miss_ci95": [
+          1e-05,
+          0.00272
+        ],
+        "mean_p1": 1.0,
+        "window_10_3": {
+          "rate": 1.0,
+          "sd": 0.0,
+          "n_windows": 204
+        },
+        "dominant": "UNKNOWN",
+        "breakdown": {
+          "NO_ATTACK": 1,
+          "UNKNOWN": 2047
+        }
+      },
+      {
+        "depth": 0.12,
+        "n": 2048,
+        "flag_rate": 0.99512,
+        "flag_ci95": [
+          0.99104,
+          0.99766
+        ],
+        "unknown_rate": 0.99512,
+        "routing_share": 1.0,
+        "confident_miss_rate": 0.00488,
+        "confident_miss_ci95": [
+          0.00234,
+          0.00896
+        ],
+        "mean_p1": 0.99989,
+        "window_10_3": {
+          "rate": 1.0,
+          "sd": 0.0,
+          "n_windows": 204
+        },
+        "dominant": "UNKNOWN",
+        "breakdown": {
+          "NO_ATTACK": 10,
+          "UNKNOWN": 2038
+        }
+      },
+      {
+        "depth": 0.1,
+        "n": 2048,
+        "flag_rate": 0.96289,
+        "flag_ci95": [
+          0.95377,
+          0.97065
+        ],
+        "unknown_rate": 0.96289,
+        "routing_share": 1.0,
+        "confident_miss_rate": 0.03711,
+        "confident_miss_ci95": [
+          0.02935,
+          0.04623
+        ],
+        "mean_p1": 0.99854,
+        "window_10_3": {
+          "rate": 1.0,
+          "sd": 0.0,
+          "n_windows": 204
+        },
+        "dominant": "UNKNOWN",
+        "breakdown": {
+          "NO_ATTACK": 76,
+          "UNKNOWN": 1972
+        }
+      },
+      {
+        "depth": 0.09,
+        "n": 2048,
+        "flag_rate": 0.92285,
+        "flag_ci95": [
+          0.91044,
+          0.93404
+        ],
+        "unknown_rate": 0.92285,
+        "routing_share": 1.0,
+        "confident_miss_rate": 0.07715,
+        "confident_miss_ci95": [
+          0.06596,
+          0.08956
+        ],
+        "mean_p1": 0.99675,
+        "window_10_3": {
+          "rate": 1.0,
+          "sd": 0.0,
+          "n_windows": 204
+        },
+        "dominant": "UNKNOWN",
+        "breakdown": {
+          "NO_ATTACK": 158,
+          "UNKNOWN": 1890
+        }
+      },
+      {
+        "depth": 0.08,
+        "n": 2048,
+        "flag_rate": 0.83643,
+        "flag_ci95": [
+          0.81968,
+          0.8522
+        ],
+        "unknown_rate": 0.83643,
+        "routing_share": 1.0,
+        "confident_miss_rate": 0.16357,
+        "confident_miss_ci95": [
+          0.1478,
+          0.18032
+        ],
+        "mean_p1": 0.99364,
+        "window_10_3": {
+          "rate": 1.0,
+          "sd": 0.0,
+          "n_windows": 204
+        },
+        "dominant": "UNKNOWN",
+        "breakdown": {
+          "NO_ATTACK": 335,
+          "UNKNOWN": 1713
+        }
+      },
+      {
+        "depth": 0.07,
+        "n": 2048,
+        "flag_rate": 0.69189,
+        "flag_ci95": [
+          0.67139,
+          0.71185
+        ],
+        "unknown_rate": 0.69189,
+        "routing_share": 1.0,
+        "confident_miss_rate": 0.30811,
+        "confident_miss_ci95": [
+          0.28815,
+          0.32861
+        ],
+        "mean_p1": 0.99003,
+        "window_10_3": {
+          "rate": 0.99809,
+          "sd": 0.00282,
+          "n_windows": 204
+        },
+        "dominant": "UNKNOWN",
+        "breakdown": {
+          "NO_ATTACK": 631,
+          "UNKNOWN": 1417
+        }
+      },
+      {
+        "depth": 0.06,
+        "n": 2048,
+        "flag_rate": 0.53516,
+        "flag_ci95": [
+          0.51327,
+          0.55694
+        ],
+        "unknown_rate": 0.53516,
+        "routing_share": 1.0,
+        "confident_miss_rate": 0.46484,
+        "confident_miss_ci95": [
+          0.44306,
+          0.48673
+        ],
+        "mean_p1": 0.98886,
+        "window_10_3": {
+          "rate": 0.96484,
+          "sd": 0.01024,
+          "n_windows": 204
+        },
+        "dominant": "UNKNOWN",
+        "breakdown": {
+          "NO_ATTACK": 952,
+          "UNKNOWN": 1096
+        }
+      },
+      {
+        "depth": 0.05,
+        "n": 2048,
+        "flag_rate": 0.37744,
+        "flag_ci95": [
+          0.35639,
+          0.39884
+        ],
+        "unknown_rate": 0.37744,
+        "routing_share": 1.0,
+        "confident_miss_rate": 0.62256,
+        "confident_miss_ci95": [
+          0.60116,
+          0.64361
+        ],
+        "mean_p1": 0.99076,
+        "window_10_3": {
+          "rate": 0.79328,
+          "sd": 0.02083,
+          "n_windows": 204
+        },
+        "dominant": "NO_ATTACK",
+        "breakdown": {
+          "NO_ATTACK": 1275,
+          "UNKNOWN": 773
+        }
+      },
+      {
+        "depth": 0.04,
+        "n": 2048,
+        "flag_rate": 0.23682,
+        "flag_ci95": [
+          0.21855,
+          0.25584
+        ],
+        "unknown_rate": 0.23633,
+        "routing_share": 0.99794,
+        "confident_miss_rate": 0.76318,
+        "confident_miss_ci95": [
+          0.74416,
+          0.78145
+        ],
+        "mean_p1": 0.99079,
+        "window_10_3": {
+          "rate": 0.44118,
+          "sd": 0.02091,
+          "n_windows": 204
+        },
+        "dominant": "NO_ATTACK",
+        "breakdown": {
+          "NO_ATTACK": 1563,
+          "TIMING": 1,
+          "UNKNOWN": 484
+        }
+      },
+      {
+        "depth": 0.03,
+        "n": 2048,
+        "flag_rate": 0.12061,
+        "flag_ci95": [
+          0.10681,
+          0.1355
+        ],
+        "unknown_rate": 0.12012,
+        "routing_share": 0.99595,
+        "confident_miss_rate": 0.87891,
+        "confident_miss_ci95": [
+          0.86399,
+          0.89273
+        ],
+        "mean_p1": 0.99104,
+        "window_10_3": {
+          "rate": 0.10777,
+          "sd": 0.0159,
+          "n_windows": 204
+        },
+        "dominant": "NO_ATTACK",
+        "breakdown": {
+          "NO_ATTACK": 1801,
+          "TIMING": 1,
+          "UNKNOWN": 246
+        }
+      },
+      {
+        "depth": 0.02,
+        "n": 2048,
+        "flag_rate": 0.05762,
+        "flag_ci95": [
+          0.04792,
+          0.0686
+        ],
+        "unknown_rate": 0.05664,
+        "routing_share": 0.98305,
+        "confident_miss_rate": 0.94238,
+        "confident_miss_ci95": [
+          0.9314,
+          0.95208
+        ],
+        "mean_p1": 0.99328,
+        "window_10_3": {
+          "rate": 0.01585,
+          "sd": 0.00703,
+          "n_windows": 204
+        },
+        "dominant": "NO_ATTACK",
+        "breakdown": {
+          "NO_ATTACK": 1930,
+          "TIMING": 2,
+          "UNKNOWN": 116
+        }
+      },
+      {
+        "depth": 0.01,
+        "n": 2048,
+        "flag_rate": 0.02734,
+        "flag_ci95": [
+          0.02072,
+          0.03536
+        ],
+        "unknown_rate": 0.02637,
+        "routing_share": 0.96429,
+        "confident_miss_rate": 0.97266,
+        "confident_miss_ci95": [
+          0.96464,
+          0.97928
+        ],
+        "mean_p1": 0.99401,
+        "window_10_3": {
+          "rate": 0.00207,
+          "sd": 0.0031,
+          "n_windows": 204
+        },
+        "dominant": "NO_ATTACK",
+        "breakdown": {
+          "NO_ATTACK": 1992,
+          "TIMING": 2,
+          "UNKNOWN": 54
+        }
+      }
+    ]
+  },
+  "v5": {
+    "model": "models/trained/zerotrust_ai_v5.h5",
+    "feature_version": 2,
+    "benign_control": {
+      "trace_fp": 0.00256,
+      "trace_fp_ci95": [
+        0.00159,
+        0.00392
+      ],
+      "window_10_3_fp": 0.0,
+      "n": 8192
+    },
+    "d50_trace": null,
+    "d50_window_10_3": null,
+    "d90_trace": null,
+    "d90_window_10_3": null,
+    "results": [
+      {
+        "depth": 0.0,
+        "n": 8192,
+        "flag_rate": 0.00256,
+        "flag_ci95": [
+          0.00159,
+          0.00392
+        ],
+        "unknown_rate": 0.0,
+        "routing_share": 0.0,
+        "confident_miss_rate": 0.99731,
+        "confident_miss_ci95": [
+          0.99594,
+          0.99832
+        ],
+        "mean_p1": 0.99499,
+        "window_10_3": {
+          "rate": 0.0,
+          "sd": 0.0,
+          "n_windows": 819
+        },
+        "dominant": "NO_ATTACK",
+        "breakdown": {
+          "NO_ATTACK": 8171,
+          "TIMING": 21
+        }
+      },
+      {
+        "depth": 0.2,
+        "n": 2048,
+        "flag_rate": 0.00635,
+        "flag_ci95": [
+          0.00338,
+          0.01083
+        ],
+        "unknown_rate": 0.00635,
+        "routing_share": 1.0,
+        "confident_miss_rate": 0.98975,
+        "confident_miss_ci95": [
+          0.98437,
+          0.99364
+        ],
+        "mean_p1": 0.95184,
+        "window_10_3": {
+          "rate": 0.0,
+          "sd": 0.0,
+          "n_windows": 204
+        },
+        "dominant": "NO_ATTACK",
+        "breakdown": {
+          "NO_ATTACK": 2035,
+          "UNKNOWN": 13
+        }
+      },
+      {
+        "depth": 0.18,
+        "n": 2048,
+        "flag_rate": 0.00244,
+        "flag_ci95": [
+          0.00079,
+          0.00569
+        ],
+        "unknown_rate": 0.00244,
+        "routing_share": 1.0,
+        "confident_miss_rate": 0.99414,
+        "confident_miss_ci95": [
+          0.98979,
+          0.99697
+        ],
+        "mean_p1": 0.96332,
+        "window_10_3": {
+          "rate": 0.0,
+          "sd": 0.0,
+          "n_windows": 204
+        },
+        "dominant": "NO_ATTACK",
+        "breakdown": {
+          "NO_ATTACK": 2043,
+          "UNKNOWN": 5
+        }
+      },
+      {
+        "depth": 0.16,
+        "n": 2048,
+        "flag_rate": 0.00098,
+        "flag_ci95": [
+          0.00012,
+          0.00352
+        ],
+        "unknown_rate": 0.00098,
+        "routing_share": 1.0,
+        "confident_miss_rate": 0.99707,
+        "confident_miss_ci95": [
+          0.99363,
+          0.99892
+        ],
+        "mean_p1": 0.97207,
+        "window_10_3": {
+          "rate": 0.0,
+          "sd": 0.0,
+          "n_windows": 204
+        },
+        "dominant": "NO_ATTACK",
+        "breakdown": {
+          "NO_ATTACK": 2046,
+          "UNKNOWN": 2
+        }
+      },
+      {
+        "depth": 0.14,
+        "n": 2048,
+        "flag_rate": 0.00098,
+        "flag_ci95": [
+          0.00012,
+          0.00352
+        ],
+        "unknown_rate": 0.00049,
+        "routing_share": 0.5,
+        "confident_miss_rate": 0.99902,
+        "confident_miss_ci95": [
+          0.99648,
+          0.99988
+        ],
+        "mean_p1": 0.97925,
+        "window_10_3": {
+          "rate": 0.0,
+          "sd": 0.0,
+          "n_windows": 204
+        },
+        "dominant": "NO_ATTACK",
+        "breakdown": {
+          "NO_ATTACK": 2046,
+          "TIMING": 1,
+          "UNKNOWN": 1
+        }
+      },
+      {
+        "depth": 0.12,
+        "n": 2048,
+        "flag_rate": 0.00049,
+        "flag_ci95": [
+          1e-05,
+          0.00272
+        ],
+        "unknown_rate": 0.0,
+        "routing_share": 0.0,
+        "confident_miss_rate": 0.99902,
+        "confident_miss_ci95": [
+          0.99648,
+          0.99988
+        ],
+        "mean_p1": 0.98496,
+        "window_10_3": {
+          "rate": 0.0,
+          "sd": 0.0,
+          "n_windows": 204
+        },
+        "dominant": "NO_ATTACK",
+        "breakdown": {
+          "NO_ATTACK": 2047,
+          "TIMING": 1
+        }
+      },
+      {
+        "depth": 0.1,
+        "n": 2048,
+        "flag_rate": 0.00049,
+        "flag_ci95": [
+          1e-05,
+          0.00272
+        ],
+        "unknown_rate": 0.0,
+        "routing_share": 0.0,
+        "confident_miss_rate": 0.99951,
+        "confident_miss_ci95": [
+          0.99728,
+          0.99999
+        ],
+        "mean_p1": 0.98934,
+        "window_10_3": {
+          "rate": 0.0,
+          "sd": 0.0,
+          "n_windows": 204
+        },
+        "dominant": "NO_ATTACK",
+        "breakdown": {
+          "NO_ATTACK": 2047,
+          "TIMING": 1
+        }
+      },
+      {
+        "depth": 0.09,
+        "n": 2048,
+        "flag_rate": 0.00049,
+        "flag_ci95": [
+          1e-05,
+          0.00272
+        ],
+        "unknown_rate": 0.0,
+        "routing_share": 0.0,
+        "confident_miss_rate": 0.99951,
+        "confident_miss_ci95": [
+          0.99728,
+          0.99999
+        ],
+        "mean_p1": 0.99102,
+        "window_10_3": {
+          "rate": 0.0,
+          "sd": 0.0,
+          "n_windows": 204
+        },
+        "dominant": "NO_ATTACK",
+        "breakdown": {
+          "NO_ATTACK": 2047,
+          "TIMING": 1
+        }
+      },
+      {
+        "depth": 0.08,
+        "n": 2048,
+        "flag_rate": 0.00049,
+        "flag_ci95": [
+          1e-05,
+          0.00272
+        ],
+        "unknown_rate": 0.0,
+        "routing_share": 0.0,
+        "confident_miss_rate": 0.99951,
+        "confident_miss_ci95": [
+          0.99728,
+          0.99999
+        ],
+        "mean_p1": 0.99239,
+        "window_10_3": {
+          "rate": 0.0,
+          "sd": 0.0,
+          "n_windows": 204
+        },
+        "dominant": "NO_ATTACK",
+        "breakdown": {
+          "NO_ATTACK": 2047,
+          "TIMING": 1
+        }
+      },
+      {
+        "depth": 0.07,
+        "n": 2048,
+        "flag_rate": 0.00049,
+        "flag_ci95": [
+          1e-05,
+          0.00272
+        ],
+        "unknown_rate": 0.0,
+        "routing_share": 0.0,
+        "confident_miss_rate": 0.99951,
+        "confident_miss_ci95": [
+          0.99728,
+          0.99999
+        ],
+        "mean_p1": 0.9934,
+        "window_10_3": {
+          "rate": 0.0,
+          "sd": 0.0,
+          "n_windows": 204
+        },
+        "dominant": "NO_ATTACK",
+        "breakdown": {
+          "NO_ATTACK": 2047,
+          "TIMING": 1
+        }
+      },
+      {
+        "depth": 0.06,
+        "n": 2048,
+        "flag_rate": 0.00049,
+        "flag_ci95": [
+          1e-05,
+          0.00272
+        ],
+        "unknown_rate": 0.0,
+        "routing_share": 0.0,
+        "confident_miss_rate": 0.99951,
+        "confident_miss_ci95": [
+          0.99728,
+          0.99999
+        ],
+        "mean_p1": 0.99414,
+        "window_10_3": {
+          "rate": 0.0,
+          "sd": 0.0,
+          "n_windows": 204
+        },
+        "dominant": "NO_ATTACK",
+        "breakdown": {
+          "NO_ATTACK": 2047,
+          "TIMING": 1
+        }
+      },
+      {
+        "depth": 0.05,
+        "n": 2048,
+        "flag_rate": 0.00049,
+        "flag_ci95": [
+          1e-05,
+          0.00272
+        ],
+        "unknown_rate": 0.0,
+        "routing_share": 0.0,
+        "confident_miss_rate": 0.99951,
+        "confident_miss_ci95": [
+          0.99728,
+          0.99999
+        ],
+        "mean_p1": 0.99464,
+        "window_10_3": {
+          "rate": 0.0,
+          "sd": 0.0,
+          "n_windows": 204
+        },
+        "dominant": "NO_ATTACK",
+        "breakdown": {
+          "NO_ATTACK": 2047,
+          "TIMING": 1
+        }
+      },
+      {
+        "depth": 0.04,
+        "n": 2048,
+        "flag_rate": 0.00049,
+        "flag_ci95": [
+          1e-05,
+          0.00272
+        ],
+        "unknown_rate": 0.0,
+        "routing_share": 0.0,
+        "confident_miss_rate": 0.99951,
+        "confident_miss_ci95": [
+          0.99728,
+          0.99999
+        ],
+        "mean_p1": 0.99497,
+        "window_10_3": {
+          "rate": 0.0,
+          "sd": 0.0,
+          "n_windows": 204
+        },
+        "dominant": "NO_ATTACK",
+        "breakdown": {
+          "NO_ATTACK": 2047,
+          "TIMING": 1
+        }
+      },
+      {
+        "depth": 0.03,
+        "n": 2048,
+        "flag_rate": 0.00049,
+        "flag_ci95": [
+          1e-05,
+          0.00272
+        ],
+        "unknown_rate": 0.0,
+        "routing_share": 0.0,
+        "confident_miss_rate": 0.99902,
+        "confident_miss_ci95": [
+          0.99648,
+          0.99988
+        ],
+        "mean_p1": 0.9951,
+        "window_10_3": {
+          "rate": 0.0,
+          "sd": 0.0,
+          "n_windows": 204
+        },
+        "dominant": "NO_ATTACK",
+        "breakdown": {
+          "NO_ATTACK": 2047,
+          "TIMING": 1
+        }
+      },
+      {
+        "depth": 0.02,
+        "n": 2048,
+        "flag_rate": 0.00098,
+        "flag_ci95": [
+          0.00012,
+          0.00352
+        ],
+        "unknown_rate": 0.0,
+        "routing_share": 0.0,
+        "confident_miss_rate": 0.99902,
+        "confident_miss_ci95": [
+          0.99648,
+          0.99988
+        ],
+        "mean_p1": 0.99518,
+        "window_10_3": {
+          "rate": 0.0,
+          "sd": 0.0,
+          "n_windows": 204
+        },
+        "dominant": "NO_ATTACK",
+        "breakdown": {
+          "NO_ATTACK": 2046,
+          "TIMING": 2
+        }
+      },
+      {
+        "depth": 0.01,
+        "n": 2048,
+        "flag_rate": 0.00098,
+        "flag_ci95": [
+          0.00012,
+          0.00352
+        ],
+        "unknown_rate": 0.0,
+        "routing_share": 0.0,
+        "confident_miss_rate": 0.99902,
+        "confident_miss_ci95": [
+          0.99648,
+          0.99988
+        ],
+        "mean_p1": 0.99522,
+        "window_10_3": {
+          "rate": 0.0,
+          "sd": 0.0,
+          "n_windows": 204
+        },
+        "dominant": "NO_ATTACK",
+        "breakdown": {
+          "NO_ATTACK": 2046,
+          "TIMING": 2
+        }
+      }
+    ]
+  },
+  "attacker_cost_proxy": {
+    "what_this_is": "Leakage EFFECT-SIZE proxy: Welch t of AM sideband band-power (rfft bins 15 and 47, i.e. the period-64 carrier +- the 16-symbol rate) for each depth cohort vs the depth-0 benign control, extrapolated as |t| ~ sqrt(n) to the traces needed to reach |t|=4.5.",
+    "what_this_is_NOT": "NOT a CPA key-recovery success rate. gen_amcpa has no plaintext and no key, so no real CPA can be run against it.",
+    "direction_of_the_bound": "traces_to_t4.5 is an UPPER bound on attacker cost, i.e. it errs in the DEFENDER-FRIENDLY direction and must never be quoted as proof that low-depth AM-CPA is impractical. A two-group t-test on sideband band-power is a WEAKER attack than CPA: it uses the carrier and symbol rate but NOT the per-trace Hamming-weight hypotheses a real attacker correlates against, and it discards the sideband PHASE. A real attacker with plaintext knowledge needs strictly fewer traces than this, by an unmeasured factor.",
+    "tvla_threshold": 4.5,
+    "results": [
+      {
+        "depth": 0.2,
+        "welch_t_vs_benign": 2.787,
+        "n_per_group": 2048,
+        "below_proxy_resolution": false,
+        "traces_to_t4.5": 5340.6,
+        "sideband_power_ratio": 1.0512
+      },
+      {
+        "depth": 0.18,
+        "welch_t_vs_benign": 2.274,
+        "n_per_group": 2048,
+        "below_proxy_resolution": false,
+        "traces_to_t4.5": 8017.3,
+        "sideband_power_ratio": 1.0415
+      },
+      {
+        "depth": 0.16,
+        "welch_t_vs_benign": 1.801,
+        "n_per_group": 2048,
+        "below_proxy_resolution": false,
+        "traces_to_t4.5": 12782.2,
+        "sideband_power_ratio": 1.0326
+      },
+      {
+        "depth": 0.14,
+        "welch_t_vs_benign": 1.369,
+        "n_per_group": 2048,
+        "below_proxy_resolution": false,
+        "traces_to_t4.5": 22130.9,
+        "sideband_power_ratio": 1.0247
+      },
+      {
+        "depth": 0.12,
+        "welch_t_vs_benign": 0.979,
+        "n_per_group": 2048,
+        "below_proxy_resolution": true,
+        "traces_to_t4.5": null,
+        "sideband_power_ratio": 1.0175
+      },
+      {
+        "depth": 0.1,
+        "welch_t_vs_benign": 0.633,
+        "n_per_group": 2048,
+        "below_proxy_resolution": true,
+        "traces_to_t4.5": null,
+        "sideband_power_ratio": 1.0113
+      },
+      {
+        "depth": 0.09,
+        "welch_t_vs_benign": 0.477,
+        "n_per_group": 2048,
+        "below_proxy_resolution": true,
+        "traces_to_t4.5": null,
+        "sideband_power_ratio": 1.0085
+      },
+      {
+        "depth": 0.08,
+        "welch_t_vs_benign": 0.332,
+        "n_per_group": 2048,
+        "below_proxy_resolution": true,
+        "traces_to_t4.5": null,
+        "sideband_power_ratio": 1.0059
+      },
+      {
+        "depth": 0.07,
+        "welch_t_vs_benign": 0.199,
+        "n_per_group": 2048,
+        "below_proxy_resolution": true,
+        "traces_to_t4.5": null,
+        "sideband_power_ratio": 1.0035
+      },
+      {
+        "depth": 0.06,
+        "welch_t_vs_benign": 0.077,
+        "n_per_group": 2048,
+        "below_proxy_resolution": true,
+        "traces_to_t4.5": null,
+        "sideband_power_ratio": 1.0014
+      },
+      {
+        "depth": 0.05,
+        "welch_t_vs_benign": -0.032,
+        "n_per_group": 2048,
+        "below_proxy_resolution": true,
+        "traces_to_t4.5": null,
+        "sideband_power_ratio": 0.9994
+      },
+      {
+        "depth": 0.04,
+        "welch_t_vs_benign": -0.13,
+        "n_per_group": 2048,
+        "below_proxy_resolution": true,
+        "traces_to_t4.5": null,
+        "sideband_power_ratio": 0.9977
+      },
+      {
+        "depth": 0.03,
+        "welch_t_vs_benign": -0.216,
+        "n_per_group": 2048,
+        "below_proxy_resolution": true,
+        "traces_to_t4.5": null,
+        "sideband_power_ratio": 0.9962
+      },
+      {
+        "depth": 0.02,
+        "welch_t_vs_benign": -0.289,
+        "n_per_group": 2048,
+        "below_proxy_resolution": true,
+        "traces_to_t4.5": null,
+        "sideband_power_ratio": 0.9949
+      },
+      {
+        "depth": 0.01,
+        "welch_t_vs_benign": -0.35,
+        "n_per_group": 2048,
+        "below_proxy_resolution": true,
+        "traces_to_t4.5": null,
+        "sideband_power_ratio": 0.9938
+      }
+    ]
+  },
+  "elapsed_sec": 190.1
+}

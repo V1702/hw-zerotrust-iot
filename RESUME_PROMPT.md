@@ -92,9 +92,10 @@ Ask me before opening any section.
 
   SECTION 2, carried — 2.2 is CLOSED (2026-07-31, `SERVING_LATENCY_HANDOFF.md`); the demo
   path now serves at 1.80 ms/trace and the default is still unchanged. Remaining: 2.1 the
-  AM-CPA low-depth blind spot (v6 evades at modulation depth <= 0.18 and NEITHER red-team
-  battery tests it — note §2.2's L2 run confirms both backends route depth 0.10 at 0.9531,
-  which is equivalence evidence, NOT a frontier measurement);
+  ~~AM-CPA low-depth blind spot~~ CLOSED 2026-08-01 by measurement
+  (`AMCPA_LOW_DEPTH_FRONTIER_RESULT.md`): the "<= 0.18" figure was v5's floor, wrongly
+  restated as v6's in four files. v6 is 100% to depth 0.16, d50 0.058 per trace and 0.042
+  under the deployed 10:3 consensus. Measured, not fixed — moving the frontier is §3.1;
   2.5 strict PJDL closure via a `feature_version=3` phase-coherence channel, which is
   expensive and invalidates the 88-dim contract every model shares. 2.6/2.7/2.8 are the HSM,
   CA and fleet items above — those need procurement or hardware, not code.
