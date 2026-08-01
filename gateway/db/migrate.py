@@ -17,7 +17,9 @@ from pathlib import Path
 SCHEMA = Path(__file__).with_name("schema.sql")
 
 TABLES = ["devices", "certificates", "auth_events",
-          "attack_incidents", "policy_violations"]
+          "attack_incidents", "policy_violations",
+          # FUTURE_WORK §4 T3; empty unless ZT_TRIAGE_BAND is set
+          "quarantine_queue"]
 
 
 def _pg_dsn() -> str:

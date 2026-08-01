@@ -389,6 +389,21 @@ default MonitoringPipeline.start(interval_s=0.05) = 20/s -> 11.5k items/day/boar
 mixture, i.e. NOT adjudicable; at 1 window/min it is 9.6/day. Not a deployment rate, a code
 default. GATES: pytest 564 passed / 0 failed, verify_workstream_d 4/4, five frozen md5s
 identical. ZT_TRIAGE_BAND NOT SET anywhere. NOT PROMOTED.
+T3..T6 DONE 2026-08-01 — **§4 COMPLETE, NOTHING PROMOTED**. Detail ->
+TRIAGE_DASHBOARD_HANDOFF.md. T3 quarantine_queue table (schema.sql + reversible alembic
+0002_quarantine_queue + gateway/db/quarantine_queue.py); PERSISTS THE FEATURES (§4.4 = the
+labelled real-silicon data source), verdict in {benign,attack,unclear} only, nullable until
+adjudicated. T4 authenticated endpoints on gateway/api/routes/dashboard.py: /triage,
+/triage/queue[/{id}], POST .../adjudicate, and /dashboard/metrics which CALLS D5's
+metrics.metrics() (§4.6 absorb, not duplicate). T5 gateway/api/static/triage_dashboard.html
+at /ui/triage behind NEW FLAG ZT_TRIAGE_UI (default unset => route absent AND
+PUBLIC_PREFIXES byte-identical); shell is data-free, no external dep, token in a header +
+sessionStorage, never in a URL. AM-CPA exclusion is a standing UI banner, not a doc footnote.
+GATES: pytest 609 passed / 0 failed, verify_v5_gates 10/10, verify_g10_pjdl_closure 12/12,
+verify_workstream_d 4/4, gateway --check ready true, five frozen md5s identical.
+OPEN: queue VOLUME still unpinned (windows/board/day unknown by design — user will fix it
+via Cadence sim + Nexys A7-50T); all band rates SYNTHETIC; the queue has never been
+populated by a live device. §4 closes NEITHER the AM-CPA floor NOR the 0.8567 markov number.
 
 ## FUTURE_WORK §3.2 item 1 / §2.1 (AM-CPA LOW-DEPTH FRONTIER) — DONE 2026-08-01
 Plan AMCPA_LOW_DEPTH_FRONTIER_PLAN.md, result AMCPA_LOW_DEPTH_FRONTIER_RESULT.md, evidence

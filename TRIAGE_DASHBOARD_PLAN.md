@@ -5,9 +5,14 @@
 > it needs to run, be honest about its limits, and be demonstrable. Not research, not a
 > paper deliverable.
 >
-> **Status: STEP 0 DONE (the queue-rate measurement), T1–T6 NOT STARTED.**
-> Nothing promoted. Per the batched-deployment policy every item here closes at
-> "done, not promoted".
+> **Status: COMPLETE 2026-08-01 — Step 0 and T0–T6 all done. NOTHING PROMOTED.**
+> Outcome, gates, drift from this plan and the open input →
+> **`TRIAGE_DASHBOARD_HANDOFF.md`**. Per the batched-deployment policy every item
+> here closes at "done, not promoted", which is the intended terminal state.
+>
+> Queue **volume** remains unpinned on purpose: windows-per-board-per-day is not
+> known, and the user is pinning it by Cadence simulation and a Nexys A7-50T run.
+> `models/robustness/triage_queue_volume.py` turns any cadence into items/day.
 
 ---
 

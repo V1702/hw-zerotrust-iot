@@ -175,6 +175,16 @@ belonged to the filing posture. Explicitly
 scoped by the user as **real-world production deployment, NOT research and NOT a paper
 deliverable** — the filing posture is served by the work in §1–§3.
 
+**COMPLETE 2026-08-01 — T0–T6 all done, NOTHING PROMOTED.** Outcome and gates →
+`TRIAGE_DASHBOARD_HANDOFF.md`; plan of record → `TRIAGE_DASHBOARD_PLAN.md`. Shipped behind
+two default-off flags (`ZT_TRIAGE_BAND`, `ZT_TRIAGE_UI`), keyed on **margin** (a confidence
+band was measured inadmissible), quarantine-not-block, features persisted for §4.4.
+pytest 609/0, v5 gates 10/10, PJDL 12/12, workstream D 4/4, five frozen md5s identical.
+**Still open:** queue *volume* — windows-per-board-per-day is unknown and was not invented;
+the user is pinning it via Cadence simulation + the Nexys A7-50T, and
+`models/robustness/triage_queue_volume.py` converts any cadence into items/board/day.
+This section closes **neither** the AM-CPA low-depth floor **nor** the 0.8567 markov number.
+
 **OPENED 2026-07-31. The design now lives in `TRIAGE_DASHBOARD_PLAN.md`** (gates, traps,
 stuck protocol, T1–T6). What follows below is the original description, kept because it is
 what the plan was built from — where the two disagree, the plan wins, and the two places

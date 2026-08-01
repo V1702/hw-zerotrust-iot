@@ -21,7 +21,8 @@ import json
 import time
 from pathlib import Path
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, Field
 
 from gateway.api.dependencies import (
     get_device_registry, get_response_engine, get_sla_monitor,
@@ -123,3 +124,123 @@ async def system_health():
         **_model_health(),
         "generated_at": now,
     }
+
+
+# --------------------------------------------------------------------------- #
+# Uncertainty triage queue (FUTURE_WORK §4 T4)
+#
+# Authenticated like every other dashboard route (the gateway middleware
+# enforces the bearer token; /api/v1/dashboard is not in PUBLIC_PREFIXES).
+# Additive: no existing route changed.
+#
+# §4.6 says this work must ABSORB the D5 /metrics route, not duplicate it.
+# `/dashboard/metrics` therefore CALLS `metrics.metrics()` rather than
+# reimplementing it, so there is one implementation and it cannot drift.
+# --------------------------------------------------------------------------- #
+
+#: What the queue does NOT cover. Measured, and it belongs in the UI rather than
+#: only in the docs: an operator who believes the queue is a safety net for
+#: low-depth AM-CPA will draw exactly the wrong conclusion from an empty queue.
+AMCPA_EXCLUSION = (
+    "The uncertainty band catches 0.000 of AM-CPA. Detection of that family is "
+    "entirely via the open-set UNKNOWN head, at ~0.999 confidence, where no "
+    "uncertainty band reaches. An empty queue is NOT evidence of no AM-CPA "
+    "activity, and this queue does not close the AM-CPA low-depth floor "
+    "(d50 0.042/window) or the 0.8567 stochastic_markov_glitch recall."
+)
+
+
+class Adjudication(BaseModel):
+    verdict: str = Field(..., description="benign | attack | unclear")
+    adjudicator: str = Field(..., min_length=1, max_length=64)
+    note: str | None = Field(None, max_length=256)
+
+
+def _band_status() -> dict:
+    from core.ai_defense.triage_band import triage_band_status
+    return triage_band_status()
+
+
+@router.get("/triage")
+async def triage_overview():
+    """Queue depth, the armed band, and what the band does not cover."""
+    from gateway.db import quarantine_queue as queue
+
+    status = _band_status()
+    try:
+        depth = queue.stats()
+    except Exception as exc:  # noqa: BLE001 - an unmigrated DB is not a 500
+        depth = {"error": f"{type(exc).__name__}: {str(exc)[:160]}"}
+    return {
+        **status,
+        "queue": depth,
+        "quarantine_is_not_block": (
+            "Quarantined traffic is observed, logged and flagged while still "
+            "being served. Fail-closed is a per-policy, per-device-class opt-in "
+            "through the PolicyEngine, never a default here."),
+        "not_covered": AMCPA_EXCLUSION,
+        "data_provenance": "band measured on SYNTHETIC cohorts "
+                           "(vlsi/reports/triage_band_verify.json)",
+    }
+
+
+@router.get("/triage/queue")
+async def triage_queue(pending_only: bool = Query(False),
+                       device_id: str | None = Query(None),
+                       limit: int = Query(100, ge=1, le=1000),
+                       offset: int = Query(0, ge=0)):
+    """Queue list, newest first. Feature vectors are omitted here — fetch an
+    item for those."""
+    from gateway.db import quarantine_queue as queue
+
+    items = queue.list_items(pending_only=pending_only, device_id=device_id,
+                             limit=limit, offset=offset)
+    return {"items": items, "count": len(items),
+            "pending_only": pending_only, "offset": offset}
+
+
+@router.get("/triage/queue/{item_id}")
+async def triage_queue_item(item_id: int):
+    """One queued item, including the persisted feature vector (§4.4)."""
+    from gateway.db import quarantine_queue as queue
+
+    item = queue.get(item_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail=f"no queue item {item_id}")
+    return item
+
+
+@router.post("/triage/queue/{item_id}/adjudicate")
+async def adjudicate(item_id: int, body: Adjudication):
+    """Record a human verdict. Asynchronous by construction: inference is ~1.3 ms
+    and the device was already served a decision when this row was created."""
+    from gateway.db import quarantine_queue as queue
+
+    try:
+        updated = queue.adjudicate(item_id, body.verdict, body.adjudicator,
+                                   body.note)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    if updated is None:
+        raise HTTPException(status_code=404, detail=f"no queue item {item_id}")
+    return updated
+
+
+@router.get("/metrics")
+async def dashboard_metrics():
+    """§4.6: absorb D5's /metrics rather than duplicating it.
+
+    This is a thin re-export — the implementation stays in
+    ``gateway/api/routes/metrics.py``, so the two can never disagree. The
+    triage block is added on top because it is dashboard state D5 predates.
+    """
+    from gateway.api.routes.metrics import metrics as d5_metrics
+    from gateway.db import quarantine_queue as queue
+
+    payload = await d5_metrics()
+    try:
+        payload["triage"] = {**_band_status(), "queue": queue.stats()}
+    except Exception as exc:  # noqa: BLE001
+        payload["triage"] = {**_band_status(),
+                             "queue": {"error": f"{type(exc).__name__}"}}
+    return payload

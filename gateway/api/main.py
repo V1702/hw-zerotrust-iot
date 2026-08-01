@@ -20,10 +20,12 @@ middleware below is transport-agnostic and runs identically in both cases.
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 import uuid
 from collections import deque
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -51,6 +53,26 @@ PUBLIC_PREFIXES = (
     "/health", "/ready", "/docs", "/redoc", "/openapi.json",
     "/api/v1/auth",
 )
+
+# --------------------------------------------------------------------------- #
+# Oversight dashboard shell (FUTURE_WORK §4 T5) — OFF unless ZT_TRIAGE_UI=1.
+#
+# A browser cannot set an Authorization header on a top-level navigation, so a
+# dashboard page served from an authenticated route can never be opened. The
+# shell is therefore served publicly — but ONLY the shell: it is a static file
+# containing no device ids, no model numbers and no queue rows. Every figure it
+# displays arrives from an authenticated fetch the operator's token
+# authorises, so an unauthenticated visitor sees an empty frame.
+#
+# Widening the public surface is not something to do silently, so it is behind
+# its own flag. Unset (the default) the route does not exist and
+# PUBLIC_PREFIXES is byte-identical to before. Rollback: unset ZT_TRIAGE_UI.
+# The token is never placed in a URL — it goes in the fetch header, and the
+# page keeps it in sessionStorage only.
+# --------------------------------------------------------------------------- #
+TRIAGE_UI_ENABLED = os.environ.get("ZT_TRIAGE_UI", "").strip() in ("1", "true", "TRUE")
+if TRIAGE_UI_ENABLED:
+    PUBLIC_PREFIXES = PUBLIC_PREFIXES + ("/ui",)
 
 RATE_LIMIT_PER_MIN = 1000
 _RATE_WINDOW_S = 60.0
@@ -167,6 +189,19 @@ app.include_router(admin.router, prefix="/api/v1/admin", tags=["admin"])
 # reconnaissance an attacker wants. /health and /ready stay public; this needs
 # a bearer token like any other operational route.
 app.include_router(metrics.router, prefix="/metrics", tags=["metrics"])
+
+# Oversight dashboard shell (§4 T5). Static, data-free, and only mounted when
+# ZT_TRIAGE_UI=1 — see the note beside PUBLIC_PREFIXES.
+if TRIAGE_UI_ENABLED:
+    from fastapi.responses import HTMLResponse
+
+    _TRIAGE_UI = Path(__file__).with_name("static") / "triage_dashboard.html"
+
+    @app.get("/ui/triage", response_class=HTMLResponse, tags=["dashboard"])
+    async def triage_ui() -> HTMLResponse:
+        """The shell only. No data is embedded; the page fetches everything
+        with the operator's own bearer token."""
+        return HTMLResponse(_TRIAGE_UI.read_text(encoding="utf-8"))
 
 
 # --------------------------------------------------------------------------- #

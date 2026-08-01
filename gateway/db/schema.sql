@@ -60,3 +60,43 @@ CREATE TABLE IF NOT EXISTS policy_violations (
     created_at       TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_policy_violations_device ON policy_violations(device_id, created_at);
+
+-- ---------------------------------------------------------------------------
+-- Uncertainty triage queue (FUTURE_WORK §4 T3, 2026-08-01).
+--
+-- One row per QUARANTINED window: a prediction that was neither confidently an
+-- attack (which blocks) nor confidently benign (which is allowed), held for
+-- asynchronous human adjudication while the device continues to be served.
+-- Populated only when ZT_TRIAGE_BAND is set; inert and empty otherwise.
+--
+-- `features` is the load-bearing column. §4.4: a queue that persists the trace
+-- ALONGSIDE the human verdict is a labelled real-silicon data source, and real
+-- captures (six, one board) are the binding constraint on both research goals.
+-- Without the features this is an audit log, not a data source.
+--
+-- Verdict columns are nullable by design: a row is created unadjudicated and
+-- stays that way until a human rules on it. Adjudication is ALWAYS
+-- asynchronous — inference is ~1.3 ms p99 and no human is in that loop.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS quarantine_queue (
+    id               BIGSERIAL    PRIMARY KEY,
+    device_id        VARCHAR(64)  NOT NULL,
+    board_serial     VARCHAR(64),
+    window_id        VARCHAR(64),
+    model_version    VARCHAR(16)  NOT NULL DEFAULT '',
+    triage_band      VARCHAR(32)  NOT NULL DEFAULT '',
+    predicted_class  VARCHAR(32)  NOT NULL DEFAULT '',
+    confidence       DOUBLE PRECISION NOT NULL DEFAULT 0,
+    margin           DOUBLE PRECISION NOT NULL DEFAULT 0,
+    probs            TEXT,        -- JSON: full class -> probability map
+    features         TEXT,        -- JSON: the 88-dim feature vector (see above)
+    quarantined_at   TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    verdict          VARCHAR(16),          -- NULL until adjudicated
+    adjudicator      VARCHAR(64),
+    verdict_note     VARCHAR(256),
+    verdict_at       TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_quarantine_queue_device
+    ON quarantine_queue(device_id, quarantined_at);
+CREATE INDEX IF NOT EXISTS idx_quarantine_queue_pending
+    ON quarantine_queue(verdict, quarantined_at);
