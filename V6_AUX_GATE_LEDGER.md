@@ -4,8 +4,13 @@
 > Companion to `V6_ACCURACY_PARITY_PLAN.md` (the plan) and `V6_ACCURACY_PARITY_RESULT.md`
 > (the formal negative result). **This file is the one to read first when resuming.**
 >
-> Last updated **2026-07-23**. Status: Workstream A **CLOSED (negative)**, nothing promoted,
-> `zerotrust_ai_v6` still deployed. Workstream B **not started** (needs explicit greenlight).
+> Last updated **2026-08-01**. Status: Workstream A **CLOSED (negative)**, nothing promoted,
+> `zerotrust_ai_v6` still deployed. Workstream B **COMPLETE** (v6 live since 2026-07-26).
+>
+> **⚠️ 2026-08-01 — §5.2 (option C) HAS NOW BEEN RUN, ALL FOUR STEPS. Result: the pre-registered
+> KILL.** See `AUX_TAIL_OBJECTIVE_RESULT.md`. Read §7 below before using anything in §2 or §5.2:
+> two of this file's tables are read on the wrong axis, and the teacher has now been measured on
+> the right one. **Do not re-run option C.**
 
 ---
 
@@ -285,3 +290,76 @@ copy it somewhere durable before the scratchpad is cleaned.**
 
 **Final md5 guard (verified):** v5 `.h5` `ED267812…` · v5 `.tflite` `FAF9E423…` ·
 `zerotrust_ai_v6.h5` `9379447D…` — all unchanged.
+
+---
+
+## 7. Option C — EXECUTED 2026-08-01. The kill. (`AUX_TAIL_OBJECTIVE_RESULT.md`)
+
+All four steps §5.2 designed were run: (a) `--square` ablation, (b) tail-aware early stopping,
+(c) tail-weighted distillation from HGB, (d) partial-AUC rank loss. Nothing promoted, five md5s
+unchanged, 609/609.
+
+### 7.1 The correction that has to be read first
+
+**§2 and §2.5's tables compare heads at matched HELD-OUT TRAINING-SIDE benign FP. The bars are
+not on that axis.** `AM-5` and the readiness fires are measured on the **eval** benign control
+(`gen_amcpa(depth=0.0)` = the plain `gen_normal` substrate, no benign families). The two
+populations rank heads differently and the mapping is head-specific — deployed v6 sits at
+held-out 0.0360 / eval 0.0055 (6.5×), the distilled head at 0.0200 / 0.0079 (2.5×). Read at
+matched held-out FP, the distilled head appears to beat deployed on d0.10 0.3374 → 0.9683. **That
+gain does not exist.** On the eval-benign axis they are the same curve.
+
+Corollary, and P2 quantified at last: **the deployed gate's real benign FP budget is 0.03600
+[0.03190, 0.04047]**, not the 0.02 its `TAU_Q=0.980` reads as.
+
+### 7.2 The teacher, measured on the students' axis — §2.4 REPRODUCED and strengthened
+
+HGB(400) refitted on the build script's own pool (`probes/teacher_frontier.py`), read out against
+the eval benign control:
+
+| eval benign | teacher d0.05 | teacher d0.10 | best dense d0.05 | best dense d0.10 |
+|---|---|---|---|---|
+| 0.0099 | **0.6538** | 0.9990 | 0.4331 | 0.9766 |
+| 0.0054 | **0.5532** | 0.9980 | 0.3706 | 0.9688 |
+| 0.0000 | **0.2231** | **0.9531** | 0.0586 | 0.6729 |
+
+**At zero eval-benign the tree clears the 0.90 kill floor AND the AM-3 stretch simultaneously.**
+The dense heads close **16.6% / 12.4% / 8.7%** of that gap — and the gap *widens* toward the
+operating point, which is the opposite of a loss-limited signature.
+
+### 7.3 The results, one line each
+
+- **(a) `--square` is a NULL**, not a harm. §5.2's suspicion is not supported; within ±0.02 of the
+  square version everywhere. Confound removed — stop suspecting it.
+- **(b) the tail early-stop monitor is too noisy to steer on** — peaked at epoch 0 and restored an
+  essentially untrained head. Do not reuse as a training monitor.
+- **(c) distillation transferred nothing** of the tail ordering. It also did *not* inherit the
+  teacher's PJDL collapse (0.9551 vs 0.2266), i.e. it learned a different function, not a
+  compressed one.
+- **(d) the rank loss is the only real gain and it is small**: +0.026–0.044 d0.05 at eval benign
+  0.005–0.020 (~2σ), zero at the tight end.
+
+### 7.4 The parity result — first ever, and the frontier still did not move
+
+`T3d_rankloss`: **acc8 0.9978, NO_ATTACK 0.9975, 0 benign UNKNOWN fires** — the v5 ceiling
+exactly, and the first candidate to reach it while passing every AM-CPA blocker. **d0.10 = 0.8652
+< 0.90**, AM-3 0.1094 < 0.20 ⇒ fails promotion. That 0-fire point is inside the old [0.678,
+0.8887] band and ~1.1σ from its best member. **Parity costs the same coverage it always did.**
+
+### 7.5 New watch, now MEASURED rather than assumed
+
+§5.2's "watch" was right: at the tree operating point **aux PJDL fire collapses** — 0.2266 at eval
+benign 0.0054, 0.0215 at 0.0000 (deployed v6: ~0.87). **So the teacher is not promotable as-is
+either.** Any future attempt to realize the tree ROC must carry PJDL as a first-class bar.
+
+### 7.6 New trap
+
+`deployment_readiness` writes `readiness_{confusion,robustness,threshold}.png` **by default**, and
+those three are **tracked** files depicting the DEPLOYED model. Running it on a candidate silently
+overwrites them. `git checkout --` them afterwards, or pass `--plot-prefix`.
+
+### 7.7 Where §3.1 stands now
+
+The aux-head lead is **closed**. What remains under §3.1 is `_v5i16b_g3fz_ep2` (a *base-model*
+fine-tune, not an aux head) and "attack the real ceiling" (v7-scale). Option C must not be
+re-opened.

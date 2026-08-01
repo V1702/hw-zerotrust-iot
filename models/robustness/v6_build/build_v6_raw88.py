@@ -40,9 +40,32 @@ _ap.add_argument("--tail-w", type=float, default=1.0,
 _ap.add_argument("--tau-benign-fp", type=float, default=None,
                  help="F2: set tau for this FP budget on a HELD-OUT benign-only pool "
                       "(replaces the --tau-q quantile of the cc-dominated pool)")
+# ---- FUTURE_WORK 3.1 tail-objective levers (AUX_TAIL_OBJECTIVE_PLAN.md) -----
+# Both default OFF -> the module's behaviour is byte-identical to before.
+_ap.add_argument("--es-tail", action="store_true",
+                 help="T2: early-stop on the LOW-BAND flag rate at held-out-benign "
+                      "q0.998 instead of global val AUC (which is blind to the tail "
+                      "the bars actually measure)")
+_ap.add_argument("--distill", action="store_true",
+                 help="T3: fit HistGradientBoosting on the SAME training pool and "
+                      "regress the aux head onto its decision_function (weighted MSE, "
+                      "weights concentrated at the operating threshold)")
+_ap.add_argument("--rank-loss", action="store_true",
+                 help="T3d: partial-AUC surrogate -- softplus pairwise ranking of "
+                      "positives against only the TOP-scoring negatives, i.e. "
+                      "optimize the ordering at the threshold instead of average "
+                      "separation. The ledger's step (d).")
+_ap.add_argument("--rank-topq", type=float, default=0.05,
+                 help="T3d: fraction of the batch's negatives treated as the tail")
+_ap.add_argument("--distill-width", type=float, default=0.5,
+                 help="T3: kernel width for the distillation weights, in units of the "
+                      "tree-score std around the operating point")
 _args = _ap.parse_args()
 HID = _args.hid; HID2 = _args.hid2; SQUARE = _args.square
 TAIL_W = _args.tail_w; TAU_BEN_FP = _args.tau_benign_fp
+ES_TAIL = _args.es_tail; DISTILL = _args.distill; DISTILL_W = _args.distill_width
+RANK = _args.rank_loss; RANK_TOPQ = _args.rank_topq
+assert not (DISTILL and RANK), "--distill and --rank-loss are alternative objectives"
 TAU_Q = _args.tau_q; OUT = _args.out; AUX_CKPT = _args.aux_ckpt
 HARD_NEG = [s for s in (_args.hard_neg or "").split(",") if s]
 HARD_NEG_MULT = _args.hard_neg_mult
@@ -67,6 +90,67 @@ def expand(F):
     """F1a: [x, x*x]. Mirrors the in-graph Multiply/Concatenate in graft_aux."""
     return np.concatenate([F, F * F], axis=1).astype("float32") if SQUARE else F
 
+def _pool(gen, N):
+    """Feature pool from a raw-trace generator, in 500-trace chunks."""
+    xs, done = [], 0
+    while done < N:
+        b = min(500, N - done); xs.append(feat_of(gen(b))); done += b
+    return np.concatenate(xs)
+
+_CAL_CACHE = None
+def build_cal_pool():
+    """F2's HELD-OUT benign-only calibration pool: the plain gen_normal substrate
+    (what deployment_readiness's benign class actually is) plus the benign
+    families. Its own seeded RNGs, so building it earlier or later cannot shift
+    any other pool. Cached: the tail monitor and F2 must see the SAME pool."""
+    global _CAL_CACHE
+    if _CAL_CACHE is None:
+        rcal = np.random.default_rng(SEED + 90001)
+        Fcal_base = _pool(lambda b: _base(b, n, rcal, 1.6, 0.35), 6000)
+        Xcal, ycal, _ = D.build_feature_pool(1500, SEED + 90002, augment=False,
+                                             families=True,
+                                             feature_version=FEATURE_VERSION,
+                                             benign_families=BENIGN_FAMILIES)
+        _CAL_CACHE = np.concatenate([Fcal_base, Xcal[ycal == 0].astype("float32")])
+        print(f"F2 held-out benign calibration pool: {len(_CAL_CACHE)}")
+    return _CAL_CACHE
+
+
+class TailMonitor(tf.keras.callbacks.Callback):
+    """T2 — early stopping on the metric the BARS measure.
+
+    Stock EarlyStopping monitors global val AUC, which is structurally blind to
+    the extreme tail: the gate's threshold sits at the top ~0.2% of the benign
+    score distribution, and an epoch can improve average separation while making
+    the ordering there worse. This monitors, on held-out TRAINING-side data only,
+    the low-band positive flag rate at tau = q0.998 of the held-out benign pool
+    -- i.e. recall at a fixed benign FP budget -- and restores the best epoch."""
+
+    def __init__(self, z_low, z_cal, patience=8, q=0.998):
+        super().__init__()
+        self.z_low, self.z_cal, self.patience, self.q = z_low, z_cal, patience, q
+        self.best, self.best_w, self.wait, self.best_ep = -1.0, None, 0, -1
+
+    def on_epoch_end(self, epoch, logs=None):
+        s_cal = self.model.predict(self.z_cal, verbose=0).ravel()
+        s_low = self.model.predict(self.z_low, verbose=0).ravel()
+        rate = float((s_low > float(np.quantile(s_cal, self.q))).mean())
+        (logs if logs is not None else {})["tail_rate"] = rate
+        if rate > self.best:
+            self.best, self.best_ep, self.wait = rate, epoch, 0
+            self.best_w = self.model.get_weights()
+        else:
+            self.wait += 1
+            if self.wait >= self.patience:
+                self.model.stop_training = True
+
+    def on_train_end(self, logs=None):
+        if self.best_w is not None:
+            self.model.set_weights(self.best_w)
+        print(f"  T2 tail monitor: best low-band rate @benign-q{self.q} = "
+              f"{self.best:.4f} at epoch {self.best_ep}")
+
+
 def _mk_aux():
     ls = [layers.Input((AUX_DIM,)), layers.Dense(HID, activation="relu")]
     if HID2:
@@ -87,11 +171,7 @@ def train_aux():
     python/numpy/TF so retrains are comparable and the build is reproducible."""
     tf.keras.utils.set_random_seed(SEED)
     rga = np.random.default_rng(SEED + 5)
-    def pool(gen, N):
-        xs, done = [], 0
-        while done < N:
-            b = min(500, N - done); xs.append(feat_of(gen(b))); done += b
-        return np.concatenate(xs)
+    pool = _pool
     pos_raw = lambda b: D.randomize_raw(D.fam_amcpa(b, n, rga, depth_range=BAND),
                                         rga, noise_max=D.AMCPA_NOISE_MAX)
     cc_raw = lambda b: D.randomize_raw(D.fam_amcpa(b, n, rga, depth_range=(0.0, 0.03)),
@@ -153,31 +233,89 @@ def train_aux():
     zf = lambda E: (E - mu) / sd
     rng = np.random.default_rng(SEED + 8); p = rng.permutation(len(X)); k = int(0.85 * len(X))
     aux = _mk_aux()
-    aux.compile(optimizer=tf.keras.optimizers.Adam(1e-3),
-                loss=tf.keras.losses.BinaryCrossentropy(from_logits=True),
-                metrics=[tf.keras.metrics.AUC(from_logits=True, name="auc")])
     cw = {0: len(y) / (2 * (y == 0).sum()), 1: len(y) / (2 * (y == 1).sum())}
-    es = tf.keras.callbacks.EarlyStopping(monitor="val_auc", mode="max", patience=6,
-                                          restore_best_weights=True)
     fit_kw = {}
-    if TAIL_W == 1.0:
-        fit_kw["class_weight"] = cw          # unchanged default path
+    Ztr, Zva = zf(X)[p[:k]], zf(X)[p[k:]]
+    ytr, yva = y[p[:k]], y[p[k:]]
+    # ---- T3: tail-weighted distillation from a tree score -------------------
+    # The ledger's §2.4 counterexample showed HGB on these SAME 88 dims clears
+    # every bar; §6 showed a dense head trained with band-mixed BCE does not
+    # realize it. BCE optimizes average separation, but the bar is an ORDERING
+    # in the top 0.2% of the benign score distribution. So: fit the tree, then
+    # regress the head onto its score under a weighted MSE whose weight is
+    # concentrated at the operating threshold -- transfer the ROC where it is
+    # measured, not on average. Training-side data only; no eval generator.
+    if DISTILL:
+        from sklearn.ensemble import HistGradientBoostingClassifier
+        hgb = HistGradientBoostingClassifier(max_iter=400,
+                                             random_state=SEED % (2 ** 31)).fit(Ztr, ytr)
+        ttr = hgb.decision_function(Ztr).ravel()
+        tva = hgb.decision_function(Zva).ravel()
+        # Operating point in TREE-score space: q0.998 of the held-out benign pool.
+        t_cal = hgb.decision_function(zf(expand(build_cal_pool()))).ravel()
+        tstar = float(np.quantile(t_cal, 0.998))
+        width = DISTILL_W * float(ttr.std()) + 1e-9
+        kern = lambda t: (0.2 + np.exp(-((t - tstar) / width) ** 2)).astype("float32")
+        print(f"T3 distill: HGB fitted on {len(Ztr)} train rows; operating point "
+              f"tstar={tstar:.4f} (held-out benign q0.998 in tree-score space), "
+              f"kernel width={width:.4f} (x{DISTILL_W} of tree-score std)")
+        aux.compile(optimizer=tf.keras.optimizers.Adam(1e-3), loss="mse")
+        ytr, yva = ttr.astype("float32"), tva.astype("float32")
+        fit_kw["sample_weight"] = kern(ttr)
+        val_data = (Zva, yva, kern(tva))
+        monitor, mode = "val_loss", "min"
+    elif RANK:
+        # T3d -- the ledger's step (d). BCE optimizes AVERAGE separation; the bar
+        # is an ORDERING between the low-depth positives and the top ~0.2% of the
+        # benign score distribution. This is a partial-AUC surrogate: rank every
+        # positive in the batch against only the top RANK_TOPQ of the batch's
+        # negatives, under a smooth (softplus) hinge. Nothing outside the tail
+        # contributes gradient, which is exactly the complaint against BCE.
+        def rank_loss(y_true, y_pred):
+            s = tf.reshape(y_pred, [-1]); t = tf.reshape(y_true, [-1])
+            pos = tf.boolean_mask(s, t > 0.5)
+            neg = tf.boolean_mask(s, t <= 0.5)
+            ktop = tf.maximum(1, tf.cast(RANK_TOPQ * tf.cast(tf.size(neg),
+                                                             tf.float32), tf.int32))
+            top = tf.sort(neg, direction="DESCENDING")[:ktop]
+            d = top[None, :] - pos[:, None] + 1.0        # margin 1.0
+            return tf.cond(tf.logical_or(tf.size(pos) == 0, tf.size(neg) == 0),
+                           lambda: tf.constant(0.0),
+                           lambda: tf.reduce_mean(tf.nn.softplus(d)))
+        aux.compile(optimizer=tf.keras.optimizers.Adam(1e-3), loss=rank_loss)
+        val_data = (Zva, yva)
+        monitor, mode = "val_loss", "min"
     else:
-        sw = np.where(y == 1, cw[1], cw[0]).astype("float32")
-        sw[:len(Ep)] *= tw_pos
-        fit_kw["sample_weight"] = sw[p[:k]]
-    aux.fit(zf(X)[p[:k]], y[p[:k]], validation_data=(zf(X)[p[k:]], y[p[k:]]), epochs=60,
-            batch_size=256, callbacks=[es], verbose=0, **fit_kw)
+        aux.compile(optimizer=tf.keras.optimizers.Adam(1e-3),
+                    loss=tf.keras.losses.BinaryCrossentropy(from_logits=True),
+                    metrics=[tf.keras.metrics.AUC(from_logits=True, name="auc")])
+        if TAIL_W == 1.0:
+            fit_kw["class_weight"] = cw      # unchanged default path
+        else:
+            sw = np.where(y == 1, cw[1], cw[0]).astype("float32")
+            sw[:len(Ep)] *= tw_pos
+            fit_kw["sample_weight"] = sw[p[:k]]
+        val_data = (Zva, yva)
+        monitor, mode = "val_auc", "max"
+    # ---- T2: early stop on the tail metric, not on global val AUC -----------
+    if ES_TAIL:
+        low_raw = lambda b: D.randomize_raw(
+            D.fam_amcpa(b, n, rga, depth_range=LOW_BAND), rga,
+            noise_max=D.AMCPA_NOISE_MAX)
+        cb = [TailMonitor(zf(expand(_pool(low_raw, 3000))),
+                          zf(expand(build_cal_pool())))]
+    else:
+        cb = [tf.keras.callbacks.EarlyStopping(monitor=monitor, mode=mode, patience=6,
+                                               restore_best_weights=True)]
+    # The pairwise loss is estimated WITHIN a batch, so the batch must hold enough
+    # negatives for its top-RANK_TOPQ slice to be a meaningful tail (at 256 it is
+    # ~9 traces). Everything else keeps the original 256.
+    aux.fit(Ztr, ytr, validation_data=val_data, epochs=60,
+            batch_size=1024 if RANK else 256, callbacks=cb, verbose=0, **fit_kw)
     # F2 — HELD-OUT benign-only calibration pool (never used for fitting). The
     # legacy tau_pool is 57% clean-carrier NEAR-POSITIVES, so its "0.980 quantile"
     # is NOT a benign FP budget; this pool makes the budget mean what it says.
-    rcal = np.random.default_rng(SEED + 90001)
-    Fcal_base = pool(lambda b: _base(b, n, rcal, 1.6, 0.35), 6000)   # gen_normal substrate
-    Xcal, ycal, _ = D.build_feature_pool(1500, SEED + 90002, augment=False, families=True,
-                                         feature_version=FEATURE_VERSION,
-                                         benign_families=BENIGN_FAMILIES)
-    cal_pool = np.concatenate([Fcal_base, Xcal[ycal == 0].astype("float32")])
-    print(f"F2 held-out benign calibration pool: {len(cal_pool)}")
+    cal_pool = build_cal_pool()
     # tau pool keeps the ORIGINAL benign+cc composition (hard-neg oversampling must
     # not silently redefine the quantile the threshold is read off).
     return aux, mu, sd, np.concatenate([Fbn, Fbn_clean, Ecc]), cal_pool

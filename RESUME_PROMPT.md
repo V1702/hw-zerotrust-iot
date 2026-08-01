@@ -24,8 +24,8 @@ evaluation.** Read first, in this order, and do not re-plan what is already plan
 | item | the number | what closing it means |
 |---|---|---|
 | ~~**§3.2-2** markov confident misses~~ | **DONE 2026-08-01** → `MARKOV_CONFIDENT_MISS_RESULT.md` | Closed as a documentation + threshold finding. **0.9959** at the deployed 10:3 consensus (0.6562 per trace, *worse* than the published 0.8567); confident miss **4.61%**, not 7.33%. No retrain opened. |
-| **§3.1 / AM-CPA floor** — a stronger aux score function | d50 **0.058**/trace, **0.042**/window; `acc8` 0.9969 vs v5's 0.9978 | Measured, never moved. **Now the next item.** Keep it aimed at AM-CPA — §3.2-2's M5 proved the aux gate is inert on markov, so this is not a two-for-one. |
-| **§3.2-3** UNKNOWN-head routing | **46.67%** on novel voltage glitches | Not a miss — detection still fires. Raising it makes the open-set claim strong rather than incidental. |
+| ~~**§3.1 / AM-CPA floor** — a stronger aux score function~~ | **DONE 2026-08-01 (NEGATIVE)** → `AUX_TAIL_OBJECTIVE_RESULT.md` | All four designed steps run. The frontier is a **head-class limit**: dense heads close 9–17% of the tree gap and less nearer the operating point. A rank-loss head reached **full parity for the first time** (acc8 0.9978, 0 benign fires) at d0.10 **0.8652** — still inside the old 0-fire band. Pre-registered KILL; **do not re-open**. |
+| **§3.2-3** UNKNOWN-head routing | **46.67%** on novel voltage glitches | Not a miss — detection still fires. Raising it makes the open-set claim strong rather than incidental. **Now the next item.** |
 | **§2.5** strict PJDL closure via `feature_version=3` | campaign 0.857, closed by amendment | **Expensive and risky** — fv3 breaks the 88-dim contract v4/v5/v6 all share and invalidates `REF_MEAN`/`REF_STD` and every frozen fingerprint. Do this LAST, and only after telling me what it costs. |
 
 **NOT fixable by code — do not attempt, do not apologise for, just report honestly if asked:**
@@ -56,8 +56,8 @@ something on real silicon." That sentence is the deliverable.
 The standing rule was ONE ITEM PER SESSION. For this session I have asked for **all the
 fixable things**. That does not mean rushing them together:
 
-- Work them **in the order in the table above**, hardest-value first (§3.2-2, then §3.1/aux,
-  then §3.2-3; §2.5 last and only with my go).
+- Work them **in the order in the table above**, hardest-value first (§3.2-2 ✅, then §3.1/aux ✅,
+  then §3.2-3; §2.5 last and only with my go). **Both closed 2026-08-01 — §3.2-3 is next.**
 - **Each item still gets its own committed `*_PLAN.md`** with numbered sub-tasks, an explicit
   gate per sub-task, the known traps and a stuck-protocol — and my approval before you
   execute it. Plans live in the repo, not in chat.
@@ -223,8 +223,22 @@ Two environment traps that have each cost a session:
 
 Start by reading the files above and telling me **which fixable item you would open first and
 why**, with its cost, what it would prove, and which robustness axis it is willing to spend.
-Given the table above that should now be **§3.1** (§3.2-2 closed 2026-08-01), but say so if you
-disagree. **Do not change any code until we agree on the plan.**
+Given the table above that should now be **§3.2-3** (§3.2-2 and §3.1 both closed 2026-08-01), but
+say so if you disagree. **Do not change any code until we agree on the plan.**
+
+## Carry these three from §3.1's close (2026-08-01)
+
+1. **The aux-head lead is CLOSED and must not be re-opened.** `AUX_TAIL_OBJECTIVE_RESULT.md` ran
+   all four steps the ledger designed. It is a **head-class limit**, never a feature-space
+   collision. `V6_AUX_GATE_LEDGER.md` §7 is the durable record.
+2. **Head comparisons must be read on the EVAL benign axis.** The parity study and the ledger §2
+   / §6 tables compare at matched *held-out training-side* benign FP, which is not the axis
+   `AM-5` and the readiness fires are measured on. Read at matched held-out FP the distilled head
+   appears to gain 0.63 on d0.10; the gain does not exist. Related: **the deployed gate's real
+   benign FP budget is 0.036, not the 0.02 its `TAU_Q=0.980` reads as.**
+3. **`deployment_readiness` overwrites three TRACKED plots of the deployed model** by default
+   (`readiness_{confusion,robustness,threshold}.png`). `git checkout --` them after any candidate
+   run, or pass `--plot-prefix`.
 
 ## Carry these two from §3.2-2's close (2026-08-01)
 

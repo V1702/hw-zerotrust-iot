@@ -1,0 +1,322 @@
+{
+  "note": "The decisive comparison: detection vs the EVAL benign control rate.\n\nA comparison at matched *held-out training-side* benign FP is NOT a valid\nROC comparison for these bars, because the bar (AM-5) and the readiness\nbenign fires are measured on a DIFFERENT population -- the gen_amcpa\ndepth-0.0 control, i.e. the plain gen_normal substrate without the benign\nfamilies. The two populations rank heads differently, so a head can look\nmuch better on one axis and identical on the other. This sweeps tau finely\nand reports detection as a function of the eval benign rate, which is the\naxis the bars are written on.\n\nCalibrating tau on eval data would be eval peeking and is NOT what this is:\nno candidate is selected or thresholded for promotion here. This is a\nread-out of an ROC that already exists, used to answer \"does head A dominate\nhead B\" -- the deployable tau still comes from the held-out benign pool.\n",
+  "b_benign": 8192,
+  "b_depth": 2048,
+  "window": [
+    10,
+    3
+  ],
+  "results": [
+    {
+      "tag": "v6_deployed",
+      "head": {
+        "aux_dim": 88,
+        "square": false,
+        "hidden": [
+          32
+        ]
+      },
+      "rows": [
+        {
+          "target_benign": 0.02,
+          "benign_actual": 0.0198974609375,
+          "tau": 1.3654873371124268,
+          "amcpa_d0.05": 0.45947265625,
+          "amcpa_d0.05_win": 0.89990234375,
+          "amcpa_d0.08": 0.896484375,
+          "amcpa_d0.08_win": 0.99853515625,
+          "amcpa_d0.10": 0.97900390625,
+          "amcpa_d0.10_win": 0.99853515625,
+          "pjdl": 0.9189453125,
+          "pjdl_win": 0.998046875
+        },
+        {
+          "target_benign": 0.01,
+          "benign_actual": 0.0098876953125,
+          "tau": 1.6974191665649414,
+          "amcpa_d0.05": 0.38916015625,
+          "amcpa_d0.05_win": 0.80712890625,
+          "amcpa_d0.08": 0.8466796875,
+          "amcpa_d0.08_win": 0.99853515625,
+          "amcpa_d0.10": 0.96435546875,
+          "amcpa_d0.10_win": 0.99853515625,
+          "pjdl": 0.89453125,
+          "pjdl_win": 0.9970703125
+        },
+        {
+          "target_benign": 0.0055,
+          "benign_actual": 0.00537109375,
+          "tau": 1.942236065864563,
+          "amcpa_d0.05": 0.3447265625,
+          "amcpa_d0.05_win": 0.72509765625,
+          "amcpa_d0.08": 0.80517578125,
+          "amcpa_d0.08_win": 0.99853515625,
+          "amcpa_d0.10": 0.9541015625,
+          "amcpa_d0.10_win": 0.99853515625,
+          "pjdl": 0.87109375,
+          "pjdl_win": 0.9970703125
+        },
+        {
+          "target_benign": 0.003,
+          "benign_actual": 0.0029296875,
+          "tau": 2.170260190963745,
+          "amcpa_d0.05": 0.28955078125,
+          "amcpa_d0.05_win": 0.5791015625,
+          "amcpa_d0.08": 0.76416015625,
+          "amcpa_d0.08_win": 0.998046875,
+          "amcpa_d0.10": 0.94287109375,
+          "amcpa_d0.10_win": 0.99853515625,
+          "pjdl": 0.8515625,
+          "pjdl_win": 0.9970703125
+        },
+        {
+          "target_benign": 0.0011,
+          "benign_actual": 0.0009765625,
+          "tau": 2.545487403869629,
+          "amcpa_d0.05": 0.216796875,
+          "amcpa_d0.05_win": 0.37646484375,
+          "amcpa_d0.08": 0.68408203125,
+          "amcpa_d0.08_win": 0.99658203125,
+          "amcpa_d0.10": 0.9140625,
+          "amcpa_d0.10_win": 0.99853515625,
+          "pjdl": 0.822265625,
+          "pjdl_win": 0.9970703125
+        },
+        {
+          "target_benign": 0.0005,
+          "benign_actual": 0.0003662109375,
+          "tau": 2.8616490364074707,
+          "amcpa_d0.05": 0.15576171875,
+          "amcpa_d0.05_win": 0.20166015625,
+          "amcpa_d0.08": 0.60400390625,
+          "amcpa_d0.08_win": 0.97509765625,
+          "amcpa_d0.10": 0.8818359375,
+          "amcpa_d0.10_win": 0.99853515625,
+          "pjdl": 0.78515625,
+          "pjdl_win": 0.9970703125
+        },
+        {
+          "target_benign": 0.0,
+          "benign_actual": 0.0,
+          "tau": 4.1333637700805665,
+          "amcpa_d0.05": 0.02734375,
+          "amcpa_d0.05_win": 0.00244140625,
+          "amcpa_d0.08": 0.31396484375,
+          "amcpa_d0.08_win": 0.64306640625,
+          "amcpa_d0.10": 0.62646484375,
+          "amcpa_d0.10_win": 0.9873046875,
+          "pjdl": 0.630859375,
+          "pjdl_win": 0.9873046875
+        }
+      ]
+    },
+    {
+      "tag": "T3a_distill",
+      "head": {
+        "aux_dim": 88,
+        "square": false,
+        "hidden": [
+          64,
+          32
+        ]
+      },
+      "rows": [
+        {
+          "target_benign": 0.02,
+          "benign_actual": 0.0198974609375,
+          "tau": 1.5794978141784668,
+          "amcpa_d0.05": 0.48193359375,
+          "amcpa_d0.05_win": 0.919921875,
+          "amcpa_d0.08": 0.8955078125,
+          "amcpa_d0.08_win": 0.99853515625,
+          "amcpa_d0.10": 0.978515625,
+          "amcpa_d0.10_win": 0.99853515625,
+          "pjdl": 0.98828125,
+          "pjdl_win": 0.998046875
+        },
+        {
+          "target_benign": 0.01,
+          "benign_actual": 0.0098876953125,
+          "tau": 2.1333751678466797,
+          "amcpa_d0.05": 0.3974609375,
+          "amcpa_d0.05_win": 0.81884765625,
+          "amcpa_d0.08": 0.83984375,
+          "amcpa_d0.08_win": 0.99853515625,
+          "amcpa_d0.10": 0.9697265625,
+          "amcpa_d0.10_win": 0.99853515625,
+          "pjdl": 0.978515625,
+          "pjdl_win": 0.998046875
+        },
+        {
+          "target_benign": 0.0055,
+          "benign_actual": 0.00537109375,
+          "tau": 2.522430896759033,
+          "amcpa_d0.05": 0.3310546875,
+          "amcpa_d0.05_win": 0.66259765625,
+          "amcpa_d0.08": 0.7939453125,
+          "amcpa_d0.08_win": 0.99853515625,
+          "amcpa_d0.10": 0.9599609375,
+          "amcpa_d0.10_win": 0.99853515625,
+          "pjdl": 0.955078125,
+          "pjdl_win": 0.998046875
+        },
+        {
+          "target_benign": 0.003,
+          "benign_actual": 0.0029296875,
+          "tau": 2.837110996246338,
+          "amcpa_d0.05": 0.28466796875,
+          "amcpa_d0.05_win": 0.5537109375,
+          "amcpa_d0.08": 0.7529296875,
+          "amcpa_d0.08_win": 0.99755859375,
+          "amcpa_d0.10": 0.94140625,
+          "amcpa_d0.10_win": 0.99853515625,
+          "pjdl": 0.927734375,
+          "pjdl_win": 0.9970703125
+        },
+        {
+          "target_benign": 0.0011,
+          "benign_actual": 0.0009765625,
+          "tau": 3.53509521484375,
+          "amcpa_d0.05": 0.18310546875,
+          "amcpa_d0.05_win": 0.2822265625,
+          "amcpa_d0.08": 0.63720703125,
+          "amcpa_d0.08_win": 0.98095703125,
+          "amcpa_d0.10": 0.884765625,
+          "amcpa_d0.10_win": 0.99853515625,
+          "pjdl": 0.783203125,
+          "pjdl_win": 0.9970703125
+        },
+        {
+          "target_benign": 0.0005,
+          "benign_actual": 0.0003662109375,
+          "tau": 3.9159154891967773,
+          "amcpa_d0.05": 0.1298828125,
+          "amcpa_d0.05_win": 0.1318359375,
+          "amcpa_d0.08": 0.55517578125,
+          "amcpa_d0.08_win": 0.96484375,
+          "amcpa_d0.10": 0.8310546875,
+          "amcpa_d0.10_win": 0.99853515625,
+          "pjdl": 0.62890625,
+          "pjdl_win": 0.994140625
+        },
+        {
+          "target_benign": 0.0,
+          "benign_actual": 0.0,
+          "tau": 4.764397667480469,
+          "amcpa_d0.05": 0.04443359375,
+          "amcpa_d0.05_win": 0.01318359375,
+          "amcpa_d0.08": 0.3583984375,
+          "amcpa_d0.08_win": 0.74658203125,
+          "amcpa_d0.10": 0.6728515625,
+          "amcpa_d0.10_win": 0.99365234375,
+          "pjdl": 0.22265625,
+          "pjdl_win": 0.390625
+        }
+      ]
+    },
+    {
+      "tag": "T3d_rankloss",
+      "head": {
+        "aux_dim": 88,
+        "square": false,
+        "hidden": [
+          64,
+          32
+        ]
+      },
+      "rows": [
+        {
+          "target_benign": 0.02,
+          "benign_actual": 0.0198974609375,
+          "tau": 0.04847675934433937,
+          "amcpa_d0.05": 0.50341796875,
+          "amcpa_d0.05_win": 0.94091796875,
+          "amcpa_d0.08": 0.923828125,
+          "amcpa_d0.08_win": 0.99853515625,
+          "amcpa_d0.10": 0.98388671875,
+          "amcpa_d0.10_win": 0.99853515625,
+          "pjdl": 0.880859375,
+          "pjdl_win": 0.9970703125
+        },
+        {
+          "target_benign": 0.01,
+          "benign_actual": 0.0098876953125,
+          "tau": 0.33084380626678467,
+          "amcpa_d0.05": 0.43310546875,
+          "amcpa_d0.05_win": 0.861328125,
+          "amcpa_d0.08": 0.8828125,
+          "amcpa_d0.08_win": 0.99853515625,
+          "amcpa_d0.10": 0.9765625,
+          "amcpa_d0.10_win": 0.99853515625,
+          "pjdl": 0.849609375,
+          "pjdl_win": 0.9970703125
+        },
+        {
+          "target_benign": 0.0055,
+          "benign_actual": 0.00537109375,
+          "tau": 0.5653912425041199,
+          "amcpa_d0.05": 0.37060546875,
+          "amcpa_d0.05_win": 0.759765625,
+          "amcpa_d0.08": 0.84619140625,
+          "amcpa_d0.08_win": 0.99853515625,
+          "amcpa_d0.10": 0.96875,
+          "amcpa_d0.10_win": 0.99853515625,
+          "pjdl": 0.8291015625,
+          "pjdl_win": 0.9970703125
+        },
+        {
+          "target_benign": 0.003,
+          "benign_actual": 0.0029296875,
+          "tau": 0.8708925843238831,
+          "amcpa_d0.05": 0.2978515625,
+          "amcpa_d0.05_win": 0.58984375,
+          "amcpa_d0.08": 0.77490234375,
+          "amcpa_d0.08_win": 0.9970703125,
+          "amcpa_d0.10": 0.953125,
+          "amcpa_d0.10_win": 0.99853515625,
+          "pjdl": 0.787109375,
+          "pjdl_win": 0.9970703125
+        },
+        {
+          "target_benign": 0.0011,
+          "benign_actual": 0.0009765625,
+          "tau": 1.2773659229278564,
+          "amcpa_d0.05": 0.2109375,
+          "amcpa_d0.05_win": 0.35400390625,
+          "amcpa_d0.08": 0.689453125,
+          "amcpa_d0.08_win": 0.994140625,
+          "amcpa_d0.10": 0.91943359375,
+          "amcpa_d0.10_win": 0.99853515625,
+          "pjdl": 0.7333984375,
+          "pjdl_win": 0.9970703125
+        },
+        {
+          "target_benign": 0.0005,
+          "benign_actual": 0.0003662109375,
+          "tau": 1.741811752319336,
+          "amcpa_d0.05": 0.11669921875,
+          "amcpa_d0.05_win": 0.10888671875,
+          "amcpa_d0.08": 0.57666015625,
+          "amcpa_d0.08_win": 0.96435546875,
+          "amcpa_d0.10": 0.86328125,
+          "amcpa_d0.10_win": 0.99853515625,
+          "pjdl": 0.658203125,
+          "pjdl_win": 0.9921875
+        },
+        {
+          "target_benign": 0.0,
+          "benign_actual": 0.0,
+          "tau": 3.116280125213623,
+          "amcpa_d0.05": 0.01220703125,
+          "amcpa_d0.05_win": 0.0,
+          "amcpa_d0.08": 0.23583984375,
+          "amcpa_d0.08_win": 0.4248046875,
+          "amcpa_d0.10": 0.55859375,
+          "amcpa_d0.10_win": 0.9560546875,
+          "pjdl": 0.357421875,
+          "pjdl_win": 0.75
+        }
+      ]
+    }
+  ]
+}

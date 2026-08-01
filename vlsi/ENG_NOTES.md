@@ -1100,3 +1100,53 @@ smoothed.
 **Ledger P3 confirmed in the field:** the published 7.33% is 22/300 and measures **4.61%**
 [3.99, 5.30] at B=4096, i.e. the published value is *outside* the interval. Tail rates on
 300 traces are not tail rates.
+
+## FUTURE_WORK §3.1 — the tail-focused aux objective (2026-08-01)
+
+Ran `V6_AUX_GATE_LEDGER.md` §5.2 option C to completion. Formal result:
+`AUX_TAIL_OBJECTIVE_RESULT.md`; durable operational record: ledger §7. Negative, pre-registered.
+
+**Method.** Three new default-OFF levers on `build_v6_raw88.py` (`--es-tail`, `--distill` +
+`--distill-width`, `--rank-loss` + `--rank-topq`), a screening harness
+(`models/robustness/aux_tail_screen.py`, with a `--frontier` mode), and a teacher probe
+(`v6_build/probes/teacher_frontier.py`). Two gates made the numbers trustworthy before any
+conclusion was drawn:
+
+1. **The refactor is provably neutral.** Moving `pool` to module scope and caching the F2
+   calibration pool could have shifted an RNG stream. A default-flag rebuild came back
+   **bit-identical** to the deployed `_v6_auxhead_det.npz` on `mu`/`sd`/`tau_pool`/`w0..w3`
+   (`max|Δ| = 0.0`) with `tau(0.980) = 1.9369` reproduced to the digit.
+2. **The cheap screen is a faithful proxy.** Screening the aux head alone (skipping
+   `deployment_readiness` per candidate) is sound only because the frozen v5 CNN is measurably
+   blind to AM-CPA, so aux-only is a tight lower bound there. Verified: at the deployed tau the
+   screen gives d0.10 0.9546 vs published 0.9570 and AM-5 0.0055 vs 0.0059; and it predicted the
+   grafted T3a within 0.008 on all three bars.
+
+**The thing that nearly produced a false positive.** At matched *held-out training-side* benign
+FP the distilled head looks like it beats the deployed head on d0.10 **0.3374 → 0.9683**. It does
+not. `AM-5` and the readiness benign fires are measured on the **eval** benign control
+(`gen_amcpa(depth=0)`, the plain `gen_normal` substrate with no benign families), and the mapping
+between the two benign populations is head-specific — deployed 0.0360→0.0055 (6.5×), distilled
+0.0200→0.0079 (2.5×). Re-read on the eval-benign axis, all four dense heads are **one curve**.
+Same class of error as the markov "measured at the wrong rung" finding: a number compared against
+the wrong reference. Byproduct: P2 finally quantified — the deployed gate's real benign FP budget
+is **0.03600 [0.03190, 0.04047]**, not the 0.02 that `TAU_Q=0.980` reads as.
+
+**Why the kill is safe.** Refitting HGB on the build script's own pool and reading it out on the
+students' axis reproduces the §2.4 counterexample independently and strengthens it: at eval-benign
+**0.0000** the tree clears d0.10 **0.9531** *and* AM-3 **0.2231** simultaneously, where the best
+dense head reaches 0.6729. So the teacher really is that good and the students really did fail.
+Dense heads close 16.6% / 12.4% / 8.7% of the gap at eval-benign 0.0099 / 0.0054 / 0.0000 — the
+gap **widens** toward the operating point, which is the opposite of a loss-limited signature.
+
+**The consolation prize, and why it is not one.** The rank-loss head is the first candidate in
+this project to reach the v5 ceiling: `acc8` 0.9978, `NO_ATTACK` 0.9975, **0** benign UNKNOWN
+fires, every AM-CPA blocker passing. Its d0.10 is 0.8652 — inside the old 0-fire band
+[0.678, 0.8887], ~1.1σ from its best member, below the 0.90 floor. Parity costs exactly what it
+always cost. Reporting it as a win would have been the easiest mistake available here.
+
+**Two gotchas worth the ink.** The tail-aware early-stopping monitor peaked at epoch 0 and
+restored an essentially untrained head — the metric is too noisy to steer training on, so it is
+useful for *reporting* and not for *selection*. And `deployment_readiness` writes
+`readiness_{confusion,robustness,threshold}.png` by default; those three are **tracked** and
+depict the deployed model, so a candidate run silently rewrites deployed-model evidence.

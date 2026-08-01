@@ -35,12 +35,18 @@ Legend: ✅ done · ⬜ open, not started · 🟨 blocked on an input someone el
 | ⬜ | **§2.6 Real HSM hardware** | open | procurement; root of trust still software-emulated |
 | ⬜ | **§2.7 Production CA** | open | ops; root still self-signed, `certs/ca.key` in-repo |
 | ⬜ | **§2.8 Fleet silicon evidence** | open | hardware; one board, no serial recorded |
-| ⬜ | **§3.1 Raise 8-class accuracy** | open | best lead = stronger aux score function (§3.1) |
+| ✅ | **§3.1 aux score function** — the "strongest lead in the whole document" | **CLOSED (negative) 2026-08-01** | `AUX_TAIL_OBJECTIVE_RESULT.md` — all four designed steps run; dense heads close only **9–17%** of the tree gap and *less* nearer the operating point. A rank-loss head hit **full parity for the first time** (acc8 0.9978, 0 fires) at d0.10 **0.8652** — still inside the old 0-fire band, **frontier did not move**. Pre-registered KILL |
+| ⬜ | **§3.1 remainder** — base-model leads only | open | `_v5i16b_g3fz_ep2` head-only fine-tune; "attack the real ceiling" is v7-scale. **The aux-head lead is closed — do not re-open option C** |
 | ✅ | **§3.2-2 `stochastic_markov_glitch` confident misses** | MEASURED 2026-08-01 | `MARKOV_CONFIDENT_MISS_RESULT.md` — **0.9959 at the deployed 10:3 consensus** (0.6562 per trace, *worse* than the published 0.8567); confident miss **4.61%**, not 7.33% (under-powered draw). Closed as a documentation + threshold finding; **no retrain** |
 | ⬜ | **§3.2-3 UNKNOWN-head routing rate** | open | 46.67% on voltage glitches |
 
-**One capability limit remains open** — the AM-CPA low-depth floor (now *measured*, d50
-0.042/window, but not *moved*). **The markov worst vector was re-measured 2026-08-01 and is
+**One capability limit remains open, and it is now bounded from both sides** — the AM-CPA
+low-depth floor. It was *measured* on 2026-08-01 (d50 0.042/window) and an attempt to *move* it
+closed the same day as a **negative result** (`AUX_TAIL_OBJECTIVE_RESULT.md`): the aux head class,
+not the loss and not the feature set, is the binding constraint. A tree score on the same 88 dims
+reaches d0.10 0.9531 at **zero** benign FP where the best dense head reaches 0.6729 — but that
+tree collapses aux PJDL sensitivity to 0.02, so it is not promotable either. **The markov worst
+vector was re-measured 2026-08-01 and is
 closed at the deployed decision level** (`MARKOV_CONFIDENT_MISS_RESULT.md`): 0.9959 under the
 armed 10:3 consensus at 0.061% benign window FP. What survives is a **per-trace** residual —
 4.61% confidently missed, and a deployed per-trace rate of 0.6562 that is *worse* than the
@@ -175,9 +181,23 @@ new attempt should state up-front which axis it is willing to spend, and measure
 
 Open leads, in order of cost:
 - **`_v5i16b_g3fz_ep2`** — wins on acc8, p-e, PJDL and G9; fails G3 by **0.0067**. One head-only
-  fine-tune is the cheapest live lead on the board.
-- **A stronger aux score function** — this is the strongest lead in the whole document and it
-  is *not* a dead end. `V6_ACCURACY_PARITY_RESULT.md` §3: an adversarial review **falsified**
+  fine-tune is the cheapest live lead on the board. **This is now the only open lead here.**
+- ~~**A stronger aux score function**~~ — **CLOSED (negative) 2026-08-01**,
+  `AUX_TAIL_OBJECTIVE_RESULT.md`. All four steps the ledger designed were run (`--square`
+  ablation, tail-aware early stopping, tail-weighted distillation from the tree, partial-AUC rank
+  loss). Measured on the axis the bars actually use — the **eval** benign control, not the
+  held-out training-side pool — every dense head lies on **one frontier**, and the teacher gap
+  *widens* toward the operating point (dense heads close 16.6% of it at eval benign 0.0099, 8.7%
+  at 0.0000). A rank-loss head reached **full accuracy parity for the first time in this project**
+  (acc8 0.9978, NO_ATTACK 0.9975, **0** benign fires, all AM-CPA blockers pass) at d0.10
+  **0.8652** — inside the previously documented 0-fire band [0.678, 0.8887] and below the 0.90
+  floor. **Parity still costs the same coverage.** Per the pre-registered kill this is a
+  head-class limit with the tree ROC as the documented gap; it must never be restated as a
+  feature-space collision. Two corrections fell out and are carried in `V6_AUX_GATE_LEDGER.md`
+  §7: comparisons at matched *held-out* benign FP are not matched comparisons for these bars, and
+  the deployed gate's real benign FP budget is **0.036**, not 0.02. **Do not re-open.**
+  The original (now-superseded) framing follows for the record:
+  <br>~~this is the strongest lead in the whole document and it is *not* a dead end.~~ `V6_ACCURACY_PARITY_RESULT.md` §3: an adversarial review **falsified**
   the feature-collision reading with a constructive counterexample — on the *same frozen 88-dim
   features*, a stronger score function clears all three bars at once. The frontier in §2 of that
   file is a **hypothesis-class limit of the 32-unit single-hidden-layer aux MLP**, not a property

@@ -2,6 +2,24 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
+## FUTURE_WORK §3.1 (STRONGER AUX SCORE FUNCTION) — CLOSED NEGATIVE 2026-08-01
+Ledger option C run to completion: (a) --square ablation, (b) tail-aware early stop,
+(c) tail-weighted distillation from HGB, (d) partial-AUC rank loss. NOTHING PROMOTED,
+5 md5s unchanged, 609/609. Plan 544d51e -> AUX_TAIL_OBJECTIVE_RESULT.md, ledger §7.
+VERDICT: head-class limit (pre-registered KILL), never a feature-space collision.
+- teacher reproduces on the students' axis: HGB at eval-benign 0.0000 -> d0.10 0.9531 +
+  d0.05 0.2231 (clears floor AND stretch); best dense head 0.6729. Dense heads close
+  16.6%/12.4%/8.7% of the gap at eval-benign 0.0099/0.0054/0.0000 - it WIDENS at the
+  operating point.
+- FIRST EVER PARITY: rank-loss head acc8 0.9978 / NO_ATTACK 0.9975 / 0 benign fires, all
+  AM blockers pass. d0.10 0.8652 < 0.90 floor, AM-3 0.1094 < 0.20 => fails promotion.
+  Inside the old 0-fire band [0.678,0.8887]. Parity costs the same coverage as always.
+- teacher NOT promotable either: its aux PJDL collapses to 0.2266 (eval-ben .0054) / 0.0215.
+- METHOD FIX: compare heads on the EVAL benign axis, not held-out training-side benign.
+  Matched-held-out is not matched; deployed gate's real benign FP budget = 0.036 not 0.02.
+- refactor proof: default build path bit-identical to deployed _v6_auxhead_det.npz.
+- TRAP: deployment_readiness overwrites 3 TRACKED readiness_*.png of the DEPLOYED model.
+
 V5 SPECIFICITY HARDENING — iter-12 (freeze-CNN) PROMOTED, full-battery verified 2026-07-18.
 Goal: fix v4's VRIPPLE benign-supply-noise false alarms (99.75% FP) while keeping PJDL/
 SSEM-PN/G1. Best = ITER-12 ep2, finalized as models/trained/zerotrust_ai_v5.h5 (md5
