@@ -21,6 +21,10 @@ waste a session on this project.
 > **§4 OPENED 2026-07-31** → plan is `TRIAGE_DASHBOARD_PLAN.md`. Step 0 (the mandatory
 > queue-rate measurement) is **DONE**; tasks T1–T6 are not started. Read §4.2 and §4.3
 > before writing anything — both were corrected on 2026-07-31 by that measurement.
+>
+> **§3.2 item 1 (and with it §2.1) CLOSED 2026-08-01**, pulled forward out of order by the
+> standing permission in §3's preamble — pure evaluation, no new weights, and it disturbed
+> nothing else. Result: `AMCPA_LOW_DEPTH_FRONTIER_RESULT.md`. **§4 T1–T6 remain next.**
 
 Section numbers are **not** renumbered — §3 and §4 keep their identifiers so every existing
 reference to them stays valid. Only the execution order changed.

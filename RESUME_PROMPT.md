@@ -1,8 +1,9 @@
 # RESUME PROMPT — paste the block below into a fresh session
 
-Updated **2026-07-31** at the close of FUTURE_WORK §2.2 (serving latency). Workstream D
-closed 2026-07-29 and that section below is still accurate. Keep this file updated when the
-state changes — it is the one thing that has to be right for a cold start to go well.
+Updated **2026-08-01** at the close of FUTURE_WORK §3.2 item 1 / §2.1 (the AM-CPA low-depth
+frontier). §2.2 closed 2026-07-31 and Workstream D 2026-07-29; both sections below are still
+accurate. Keep this file updated when the state changes — it is the one thing that has to be
+right for a cold start to go well.
 
 ---
 
@@ -21,7 +22,23 @@ it was one demo call site that hardcoded the h5. (b) "call the model directly in
 `Model.predict()`" is a **2× regression** (197 ms eager vs 90 ms); `tf.function` gets 9.09 ms
 but still misses the 10 ms p99, so no Keras fast path was wired. (c) `InferenceEngine`
 silently falls back TFLite→Keras, so assert on `engine._backend`, never on the path you
-asked for. **The next item is §4** (triage + dashboard).
+asked for.
+
+**§2.1 / §3.2 item 1 ARE DONE (2026-08-01, read-only, nothing promoted)** —
+`AMCPA_LOW_DEPTH_FRONTIER_RESULT.md`. Know three things cold. (a) **The project's own
+documented limit was wrong**: "v6 is blind to AM-CPA below modulation depth 0.18" is *v5's*
+floor, and it had propagated into four files. v6 measured: 1.0000 down to depth 0.16, 0.9629
+at 0.10, **d50 0.058 per trace**. (b) **Under the deployed `ZT_WINDOW_ALERT=10:3` consensus
+the frontier is d50 0.042 and benign FP FALLS 0.0116 → 0.00008.** Every AM-CPA number
+published before that date is single-trace and therefore pessimistic about the deployed
+system — but never quote a window detection rate without its window FP. (c) UNKNOWN routing
+on AM-CPA is ~100% at every depth, against 46.67% on novel voltage glitches, so the open-set
+route is not the weak component and §3.2 item 3 should be scoped to the vectors that actually
+get absorbed. All SYNTHETIC.
+
+**The next item is §4, tasks T1–T6** (triage + dashboard; plan `TRIAGE_DASHBOARD_PLAN.md`,
+Step 0 already done). One input is owed by the user before a queue rate is a rate: **windows
+per board per day.**
 
 POSTURE. The patent and the paper are CLOSED at Workstream C (my decision, 2026-07-27).
 Everything from Workstream D onward is fielding work aimed at COMPANIES: demonstrability

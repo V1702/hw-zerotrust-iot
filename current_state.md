@@ -259,7 +259,9 @@ Nothing serves traffic. Serving latency on the h5 path ~87 ms/trace; the
 BACKLOG -> FUTURE_WORK.md (single parked list, opened 2026-07-26; nothing approved).
 Holds: Workstream D (launcher, secrets, real HSM, PKI, ops, fleet registry — user chose STOP
 HERE 2026-07-26, project parked in the FILING posture, do not start unprompted); the 5 items
-carried from C's close (AM-CPA depth<=0.18 blind AND untested, ~87ms/trace h5 serving vs the
+carried from C's close (AM-CPA depth<=0.18 blind AND untested [BOTH HALVES SUPERSEDED
+2026-08-01 — the 0.18 figure was v5's floor, not v6's; measured, see the §3.2-item-1 section
+below], ~87ms/trace h5 serving vs the
 10ms SLO on TFLite, gateway/startup.py:182 MonitoringPipeline() no-args TypeError, fleet
 calibration registry, strict PJDL/fv3); and the two NEW user-requested research goals —
 raise 8-class accuracy (v6 0.9969 vs v5 0.9978; best lead = the aux head CLASS, since the
