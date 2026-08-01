@@ -14,13 +14,57 @@ better one.
 run to exhaustion and produced NEGATIVE results. Re-running them is the most likely way to
 waste a session on this project.
 
+---
+
+## STATUS AT A GLANCE — updated 2026-08-01
+
+Legend: ✅ done · ⬜ open, not started · 🟨 blocked on an input someone else owns
+
+| | item | state | evidence / what remains |
+|---|---|---|---|
+| ✅ | **§1 Workstream D** — productionization D1–D6 | DONE 2026-07-29 | `WORKSTREAM_D_HANDOFF.md` |
+| ✅ | **§2.1 / §3.2-1 AM-CPA low-depth frontier** | MEASURED 2026-08-01 | `AMCPA_LOW_DEPTH_FRONTIER_RESULT.md` — **measured, not fixed**; moving it is §3.1 |
+| ✅ | **§2.2 Serving latency** | DONE 2026-07-31 | 90.8 → 1.80 ms, argmax agreement 1.000000 |
+| ✅ | **§2.3 `MonitoringPipeline()` TypeError** | DONE (D1) | pipeline constructs |
+| ✅ | **§2.4 Fleet calibration registry** | DONE (D6) | `config/boards.yaml` |
+| ✅ | **§4 Triage + oversight dashboard, T0–T6** | COMPLETE 2026-08-01 | `TRIAGE_DASHBOARD_HANDOFF.md` |
+| ✅ | **§4 dashboard DEPLOYED** | **PROMOTED 2026-08-01 on user instruction** | `ZT_TRIAGE_UI=1` via `setx`; live check 24/24 PASS — see the deployment ledger below |
+| 🟨 | **§4 queue VOLUME** | blocked — windows/board/day unknown | user is pinning it via Cadence sim + Nexys A7-50T; then run `models/robustness/triage_queue_volume.py --windows-per-day N` |
+| ⬜ | **§4 triage band armed in production** | NOT promoted — deliberately | `ZT_TRIAGE_BAND` stays unset until volume above is pinned. Arming it is one `setx` |
+| ⬜ | **§2.5 Strict PJDL closure** (feature_version=3) | open | research, expensive; breaks the 88-dim contract |
+| ⬜ | **§2.6 Real HSM hardware** | open | procurement; root of trust still software-emulated |
+| ⬜ | **§2.7 Production CA** | open | ops; root still self-signed, `certs/ca.key` in-repo |
+| ⬜ | **§2.8 Fleet silicon evidence** | open | hardware; one board, no serial recorded |
+| ⬜ | **§3.1 Raise 8-class accuracy** | open | best lead = stronger aux score function (§3.1) |
+| ⬜ | **§3.2-2 `stochastic_markov_glitch` confident misses** | open | **0.8567** worst vector, 7.33% missed confidently |
+| ⬜ | **§3.2-3 UNKNOWN-head routing rate** | open | 46.67% on voltage glitches |
+
+**Two capability limits remain open and neither is closed by §4:** the AM-CPA low-depth floor
+(now *measured* — d50 0.042/window — but not *moved*) and the 0.8567 markov worst vector.
+A customer can probe both regardless of how good the dashboard looks.
+
+### Deployment ledger — what is actually live on this host
+
+Promotions are otherwise BATCHED (§6.2). The dashboard is the **one** exception, promoted on
+explicit user instruction 2026-08-01.
+
+| flag | value | scope | how | rollback |
+|---|---|---|---|---|
+| `ZT_MODEL_VERSION` | `v6` | user env | `setx` 2026-07-26 | `setx ZT_MODEL_VERSION v1` |
+| `ZT_WINDOW_ALERT` | `10:3` | user env | `setx` 2026-07-26 | unset |
+| `ZT_TRIAGE_UI` | `1` | user env | **`setx` 2026-08-01** | `setx ZT_TRIAGE_UI ""` → route ceases to exist |
+| `ZT_RAW_FRONTEND` | *unset* | — | must STAY unset on this synthetic box (measured: benign FP 0.02 → 1.00) | — |
+| `ZT_TRIAGE_BAND` | *unset* | — | not promoted; queue stays empty | — |
+| the four Workstream D flags | *unset* | — | not promoted | — |
+
 **Order — RE-ORDERED 2026-07-29 by the user at Workstream D's sign-off:**
 
 > **~~§2.2 (serving latency)~~ DONE 2026-07-31 → §4 (triage + dashboard) → the rest of §2 → §3 (research).**
 >
-> **§4 OPENED 2026-07-31** → plan is `TRIAGE_DASHBOARD_PLAN.md`. Step 0 (the mandatory
-> queue-rate measurement) is **DONE**; tasks T1–T6 are not started. Read §4.2 and §4.3
-> before writing anything — both were corrected on 2026-07-31 by that measurement.
+> **~~§4 OPENED 2026-07-31~~ ✅ CLOSED 2026-08-01** → plan `TRIAGE_DASHBOARD_PLAN.md`,
+> outcome `TRIAGE_DASHBOARD_HANDOFF.md`. Step 0 + T0–T6 all done, and the dashboard was
+> **deployed** on 2026-08-01 by user instruction. The one thing §4 could not answer —
+> queue volume — is 🟨 blocked on the Cadence sim / A7-50T cadence.
 >
 > **§3.2 item 1 (and with it §2.1) CLOSED 2026-08-01**, pulled forward out of order by the
 > standing permission in §3's preamble — pure evaluation, no new weights, and it disturbed
@@ -175,7 +219,17 @@ belonged to the filing posture. Explicitly
 scoped by the user as **real-world production deployment, NOT research and NOT a paper
 deliverable** — the filing posture is served by the work in §1–§3.
 
-**COMPLETE 2026-08-01 — T0–T6 all done, NOTHING PROMOTED.** Outcome and gates →
+**✅ COMPLETE 2026-08-01 — T0–T6 all done. The DASHBOARD IS NOW DEPLOYED** (user instruction,
+2026-08-01): `ZT_TRIAGE_UI=1` promoted at user scope via `setx`, the `quarantine_queue` table
+applied to the dev SQLite, and the running gateway verified over a real socket — **24/24
+PASS**, `/ui/triage` 200 without a token, all five data routes 401 without one,
+`/system_health` reporting v6's `0.9969` from `metrics.single_trace_accuracy`, and
+`/dashboard/metrics` absorbing D5. The end-to-end loop (traces → band → queue → dashboard →
+adjudication) was demonstrated on a **throwaway** DB: 65/1500 quarantined = **0.0433**,
+exactly Step 0's published rate, 88 features persisted per row, bad verdicts rejected 422.
+**The deployed queue holds 0 rows and that is correct** — nothing has served live traffic.
+`ZT_TRIAGE_BAND` is still **unset**, so the live dashboard renders an empty queue until the
+volume question below is answered. Outcome and gates →
 `TRIAGE_DASHBOARD_HANDOFF.md`; plan of record → `TRIAGE_DASHBOARD_PLAN.md`. Shipped behind
 two default-off flags (`ZT_TRIAGE_BAND`, `ZT_TRIAGE_UI`), keyed on **margin** (a confidence
 band was measured inadmissible), quarantine-not-block, features persisted for §4.4.
@@ -324,6 +378,12 @@ Carried from Workstream B/C §1 and not up for renegotiation:
    "done, not promoted"; that is the intended terminal state. Keep each change independently
    reversible with a one-line rollback, since they go live as a batch and any one of them may
    need to be backed out on its own.
+   **ONE AUTHORIZED EXCEPTION, 2026-08-01:** the user instructed "promote and deploy the web
+   dashboard", so `ZT_TRIAGE_UI=1` was promoted on its own, out of the batch. This does **not**
+   generalise — the batching rule still stands for everything else, and `ZT_TRIAGE_BAND` was
+   deliberately left unset rather than promoted alongside it, because arming the band is a
+   behaviour change whose admissibility gate (queue volume) is still unanswered. The current
+   live state is always in the deployment ledger near the top of this file.
 3. **md5-guard before and after every step** — v1 `9A2F8F4B…`, v5 `ED267812…`/`FAF9E423…`,
    v6 `9379447D…`/`764BEE4E…`. "exit 0" is not evidence.
 4. **Never delete `zerotrust_ai_v1.h5`** — v1 is the rollback and `verify_phase12_FINAL.py:68`

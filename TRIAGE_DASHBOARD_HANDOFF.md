@@ -1,11 +1,12 @@
 # TRIAGE + OVERSIGHT DASHBOARD — handoff (FUTURE_WORK §4)
 
-> **Status: T0–T6 COMPLETE 2026-08-01. NOTHING PROMOTED.**
+> **Status: T0–T6 COMPLETE 2026-08-01. ✅ THE DASHBOARD IS DEPLOYED** — the user
+> instructed "promote and deploy the web dashboard" on 2026-08-01, so
+> `ZT_TRIAGE_UI=1` was promoted out of the batch. **`ZT_TRIAGE_BAND` was NOT** —
+> see §9.
 > Plan of record: `TRIAGE_DASHBOARD_PLAN.md`. Step-0 evidence:
 > `vlsi/reports/triage_queue_rate_probe.json`. T2 evidence:
-> `vlsi/reports/triage_band_verify.json`.
-> Per the batched-deployment policy this closes at "done, not promoted", which
-> is the intended terminal state.
+> `vlsi/reports/triage_band_verify.json`. Deployment evidence: §9 below.
 
 ---
 
@@ -175,3 +176,70 @@ device encrypts.
 | `quarantine_queue` table | `0002_quarantine_queue.py` `downgrade()` drops it; unused while the band is unset |
 | triage endpoints | additive and authenticated; no existing route changed |
 | T0 `system_health` | not flagged — it is a bug fix; reverting restores a wrong number |
+
+---
+
+## 9. DEPLOYMENT — 2026-08-01, on user instruction
+
+### What was promoted
+
+| step | action | rollback |
+|---|---|---|
+| flag | `setx ZT_TRIAGE_UI 1` — **user scope, never `.env`**, matching the `ZT_MODEL_VERSION` precedent | `setx ZT_TRIAGE_UI ""` — the route ceases to exist and `PUBLIC_PREFIXES` reverts byte-identically |
+| schema | `python -m gateway.db.migrate` applied `quarantine_queue` to `gateway/db/ztiot_dev.sqlite` | `0002_quarantine_queue.py` `downgrade()` |
+
+The dev SQLite was backed up before migrating. All DDL is `IF NOT EXISTS`; the five
+pre-existing tables were empty and are unchanged. **`gateway/db/*.sqlite` is gitignored**
+(`.gitignore:86`), so the migration is a per-host action, not something a checkout carries —
+on any other machine `python -m gateway.db.migrate` must be run before the queue works, and
+the deploy is therefore **two** steps, not one. **`ZT_TRIAGE_BAND` was deliberately NOT
+promoted** — see the bottom of this section.
+
+### Live verification — 24/24 PASS
+
+Driven over a **real TCP socket** against a running uvicorn, not a `TestClient`.
+
+| what | result |
+|---|---|
+| `GET /ui/triage` with **no** token | **200**, `text/html`, 12,383 bytes, no embedded device ids or feature vectors |
+| AM-CPA exclusion banner present in the shell | yes |
+| `401` without a token on `/dashboard/system_health`, `/triage`, `/triage/queue`, `/dashboard/metrics`, `/metrics` | all **401** |
+| device auth over HTTP | **200**, RS256 bearer issued |
+| `/system_health` model tracking (T0) | `model_version=v6`, `model_accuracy=**0.9969**` from `metrics.single_trace_accuracy`, `model_metadata_file=model_metadata_v6.json`, `backend=tflite`, `feature_dim=88`, `n_classes=9`, `open_set=true` — **not** v1's hardcoded `0.9981` |
+| armed guardrails surfaced | `window_alert_active=true` (`10:3`), `raw_frontend_active=false` |
+| `/dashboard/metrics` | **200** — absorbs D5, no second copy |
+| deployed queue depth | **0 rows** — correct; nothing has served live traffic |
+
+**One environment constraint discovered while verifying.** The gateway's `IdentityManager` is
+an in-process `lru_cache` singleton whose root CA is generated in memory on first use, and
+`POST /devices/enroll` is itself token-protected — so there is no bootstrap path for a
+*separate* client process to obtain a valid token. A cross-process check can only ever
+exercise the public surface. The authenticated half is therefore driven from the same process
+with uvicorn on a background thread: still a real socket, real middleware chain and real
+routing table, one shared CA. Script: scratchpad `verify_deploy.py`.
+
+### End-to-end loop, demonstrated on a THROWAWAY DB
+
+Run with `ZT_QUEUE_DB` pointed at the scratchpad and the band armed **for that process only**,
+so the deployed queue stays genuinely empty. Cohort: Step 0's `benign_mixture`. **SYNTHETIC.**
+
+- **65 / 1500 quarantined = 0.0433** — exactly the rate published in §1.1 of the plan.
+- rows carry `model_version=v6`, `triage_band=0.0:0.20`, per-row confidence + margin.
+- the list view omits `features`; the **detail** view returns **88 floats** (§4.4's point).
+- `POST …/adjudicate` recorded `benign` and the queue moved 65 pending → 64 pending / 1 adjudicated.
+- an invalid verdict (`definitely_bad`) was **rejected 422**, not stored.
+- a representative row: `pred=class_8 conf=0.3775 margin=0.0446` — a sub-threshold attack
+  prediction on benign-family traffic, which is precisely the mass the binary rule at
+  `inference_engine.py:177` silently discards today.
+
+### Why `ZT_TRIAGE_BAND` was NOT armed
+
+Serving the UI is inert: it renders. Arming the band **changes inference behaviour** and
+starts writing rows, and its admissibility gate — §4.3's "how many items per board per day?"
+— is still unanswered, because windows-per-board-per-day is unknown (§5). Promoting the
+mechanism whose one open gate is unmet, in the same breath as the UI, would be exactly the
+"re-tune until the cadence looks acceptable" failure I5 forbids. It is one `setx` away when
+the Cadence simulation and the A7-50T run produce a real number.
+
+**Consequence, stated plainly: the live dashboard currently shows an empty queue.** That is
+the honest state of a system serving no traffic, not a defect.

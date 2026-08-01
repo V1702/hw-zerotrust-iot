@@ -405,6 +405,26 @@ OPEN: queue VOLUME still unpinned (windows/board/day unknown by design — user 
 via Cadence sim + Nexys A7-50T); all band rates SYNTHETIC; the queue has never been
 populated by a live device. §4 closes NEITHER the AM-CPA floor NOR the 0.8567 markov number.
 
+DASHBOARD DEPLOYED 2026-08-01 (user instruction "promote and deploy the web dashboard" —
+the ONE authorized exception to the batched-promotion rule; see FUTURE_WORK §6.2).
+setx ZT_TRIAGE_UI 1 (user scope, not .env) + python -m gateway.db.migrate (quarantine_queue
+applied to gateway/db/ztiot_dev.sqlite; DB backed up first, all DDL IF NOT EXISTS, the 5
+pre-existing tables were empty and unchanged). LIVE CHECK 24/24 PASS over a real socket:
+/ui/triage 200 with NO token (12383 B, data-free, AM-CPA banner present); 401 without a token
+on all 5 data routes; /system_health = v6 / 0.9969 from metrics.single_trace_accuracy /
+tflite / 88 / 9 / open_set true / window_alert 10:3 armed / raw_frontend false;
+/dashboard/metrics 200. Deployed queue = 0 rows (correct — nothing serves traffic).
+E2E loop demonstrated on a THROWAWAY db (ZT_QUEUE_DB -> scratchpad, band armed in that
+process only): benign_mixture 65/1500 = 0.0433 = exactly Step 0's published rate; detail view
+returns 88 features; adjudicate benign OK; invalid verdict rejected 422. SYNTHETIC.
+ZT_TRIAGE_BAND STILL UNSET ON PURPOSE — serving the UI is inert, arming the band changes
+inference behaviour and its admissibility gate (queue volume) is still unanswered. One setx
+away once Cadence + A7-50T give a cadence. Live dashboard therefore renders an EMPTY queue.
+ENV TRAP: IdentityManager is an in-process lru_cache singleton with an in-memory root CA and
+/devices/enroll is itself token-protected => a SEPARATE client process can never mint a valid
+token (it signs with a different CA). Authenticated live checks must run uvicorn on a thread
+of the same process. Cost me one 20 s timeout before I saw it.
+
 ## FUTURE_WORK §3.2 item 1 / §2.1 (AM-CPA LOW-DEPTH FRONTIER) — DONE 2026-08-01
 Plan AMCPA_LOW_DEPTH_FRONTIER_PLAN.md, result AMCPA_LOW_DEPTH_FRONTIER_RESULT.md, evidence
 models/robustness/reports/amcpa_low_depth_frontier.json, script models/robustness/
