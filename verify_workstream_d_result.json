@@ -7,7 +7,7 @@
       "passed": 525,
       "failed": 0,
       "min_required": 365,
-      "summary": "================ 525 passed, 12 warnings in 120.75s (0:02:00) ================="
+      "summary": "================ 525 passed, 12 warnings in 118.00s (0:01:57) ================="
     },
     "frozen_artefacts": {
       "status": "PASS",

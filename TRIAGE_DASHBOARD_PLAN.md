@@ -157,6 +157,7 @@ Each task ends "done, not promoted". Flags default OFF; unset = today's behaviou
 
 | # | task | gate |
 |---|---|---|
+| **T0** | **FIX `system_health` BEFORE building on it — found 2026-08-01 by the pre-§4 doc/data audit.** `gateway/api/routes/dashboard.py:24` hardcodes `_MODEL_META = models/trained/model_metadata.json`, which is **v1's** file, and `_model_accuracy()` returns its `test_accuracy` **0.9981** regardless of `ZT_MODEL_VERSION`. The one model number the dashboard publishes today is therefore the wrong model's, and it bypasses `core/model_registry.describe()` entirely — the module that exists precisely so a half-applied cutover cannot look healthy. Resolve the metadata file from `active_version()` (now that `model_metadata_v6.json` exists), and surface `model_version` / `feature_dim` / `open_set` / the armed guardrails from `describe()` so an operator can see what is actually serving. **Do this first: T5 renders whatever this returns.** | Endpoint reports `model_version: v6` and v6's metrics with `ZT_MODEL_VERSION=v6`; reports v1's with `=v1`; existing tests pass; new test asserts the endpoint tracks the flag rather than a hardcoded path. |
 | **T1** | **Triage decision function.** Add a third tier to `InferenceEngine._build_prediction`: `decision ∈ {allow, quarantine, block}` behind `ZT_TRIAGE_BAND="<conf_lo>:<margin_lo>"`. Unset ⇒ `decision` is derived from today's `is_attack` and **no** behaviour changes. `is_attack` keeps its exact current meaning — nothing downstream may change semantics. | `describe()` byte-identical with the flag unset; existing 525 tests pass unchanged; new unit tests for the band arithmetic incl. boundary equality. |
 | **T2** | **Window-level aggregation.** Quarantine consensus reusing the `ZT_WINDOW_ALERT` machinery (`core/ai_defense/window_alert.py`), not a parallel implementation. | Window quarantine rate on the probe cohorts reproduces §1.1 within CI. |
 | **T3** | **Persistence.** Quarantine queue table in `gateway/db/` (schema.sql + migration): trace features, probs, band, window id, board serial, timestamp, verdict (nullable), adjudicator, verdict timestamp. Storing the **features** is what makes §4.4 possible — without them the queue is not a data source. | Migration applies clean and is reversible; round-trip test. |
@@ -166,8 +167,12 @@ Each task ends "done, not promoted". Flags default OFF; unset = today's behaviou
 
 **Documentation fixes owed regardless of whether T1–T6 run** (both are recorded errors in
 the backlog itself, and both are cheap):
-- `FUTURE_WORK.md` §4.2 — recite AM-CPA d0.05, not markov (§1.3).
-- `FUTURE_WORK.md` §4.3 — the queue rate is not free from existing artifacts (§1.4).
+- `FUTURE_WORK.md` §4.2 — recite AM-CPA d0.05, not markov (§1.3). **DONE 2026-07-31.**
+- `FUTURE_WORK.md` §4.3 — the queue rate is not free from existing artifacts (§1.4). **DONE.**
+
+**Input still owed by the user before a queue rate is a rate:** windows per board per day.
+Today's real-silicon evidence is 91 windows from 6 captures — a sample, not a rate. Queue
+volume = `windows_per_day × 0.0067` at the recommended `m<0.20` band under 10:3 consensus.
 
 ---
 

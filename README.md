@@ -2,7 +2,7 @@
 
 A full-stack hardware-security platform that combines **zero-trust architecture** for IoT devices (ESP32 + ATECC608A class) with a **CNN-LSTM AI detector** that identifies side-channel attacks (power/timing/EM/fault) in real time and drives automated countermeasures.
 
-> **Status:** Software phases 0–12 complete and self-verified (full unit suite **248 passing**, model test accuracy **0.9981**). VLSI/silicon track V0–V10 complete: the SCA Monitor IP is signed off through a full ASIC flow (OpenLane v1.1.1 + SkyWater SKY130A 130 nm) at **37 / 50 / 100 MHz**, formally proven (5/5 invariants), and validated by **real-silicon TVLA on a physical Xilinx Artix-7 FPGA**. See §7 and `docs/patent_technical_spec.md`.
+> **Status:** Software phases 0–12 complete and self-verified (full suite **525 passing / 0 failed**). The deployed detector is **`zerotrust_ai_v6`** — a 9-class open-set model (8 attack classes + `UNKNOWN`) on an 88-dim feature contract — selected at runtime by `ZT_MODEL_VERSION=v6`, with campaign consensus armed via `ZT_WINDOW_ALERT=10:3`. Synthetic single-trace accuracy **0.9969**, macro-F1 **0.9973**, p99 latency **1.32 ms** (`models/robustness/reports/deployment_readiness_v6raw88sg.json`). Rollback is one line: `ZT_MODEL_VERSION=v1`. VLSI/silicon track V0–V10 complete: the SCA Monitor IP is signed off through a full ASIC flow (OpenLane v1.1.1 + SkyWater SKY130A 130 nm) at **37 / 50 / 100 MHz**, formally proven (5/5 invariants), and validated by **real-silicon TVLA on a physical Xilinx Artix-7 FPGA**. See §7 and `docs/patent_technical_spec.md`.
 >
 > **Honesty note:** the software layer is a host-based simulation. The cryptography (AES-256-GCM, RSA, EC-P256, RS256 JWT, TLS 1.3 mTLS, X.509 CA), the trained AI model, the FastAPI gateway, and the Dockerised PostgreSQL/InfluxDB/Mosquitto/Redis services are **real**. Software-layer side-channel traces are **physics-based synthetic** signals; the device firmware is **host-compiled** (no physical ESP32/ATECC608A or hardware side-channel rig). The **VLSI layer is not synthetic** — it is real RTL signed off through a physical ASIC flow, with TVLA leakage measured on a real Artix-7 FPGA. Synthetic vs. measured vs. formally-proven evidence is labelled throughout. See `docs/security_audit_report.md` §7 for residual risks.
 
@@ -25,7 +25,7 @@ A full-stack hardware-security platform that combines **zero-trust architecture*
    ┌──────────────┐      │   └── admin     (scope-gated 403)            │
    │ side-channel │      │                                             │
    │ acquisition  │──────┼──►  AI DEFENSE                               │
-   │ 80-dim feats │      │   InferenceEngine (CNN-LSTM, TFLite)         │
+   │ 88-dim feats │      │   InferenceEngine (CNN-LSTM, TFLite)         │
    └──────────────┘      │     → AttackClassifier → ResponseEngine      │
                          │       → {rotate, mask, shield, wipe,         │
                          │          isolate, alert}                     │
@@ -39,24 +39,34 @@ A full-stack hardware-security platform that combines **zero-trust architecture*
 |---|---|
 | `core/hsm` | PKCS#11 HSM abstraction, key lifecycle, PUF engine, secure storage |
 | `core/zerotrust` | Device auth (RS256 JWT), policy engine, X.509 identity/CA, micro-segmentation, mTLS config |
-| `core/sidechannel` | Power/timing/EM trace acquisition + 80-dim feature extraction (64 FFT + 8 DWT-db4 + 8 stats) |
+| `core/sidechannel` | Power/timing/EM trace acquisition + feature extraction. **88-dim under the deployed v6/v5 contract** (`feature_version=2`: 64 FFT + 8 DWT-db4 + 8 stats + 8 spectral extras); 80-dim for v1/v2. Width is resolved by `core/model_registry.active_feature_version()`, never hardcoded |
 | `core/ai_defense` | CNN-LSTM training, real-time inference, attack classification, countermeasures, SLA monitor, alerter |
 | `gateway` | FastAPI gateway, MQTT broker config, DB schema/migrations, WebSocket feed, startup/bootstrap |
 | `firmware` | ESP32 device agent + secure bootloader (C/CMake), host build for simulation |
-| `models` | Dataset generator, training, trained artifacts (`zerotrust_ai_v1.{h5,tflite}`) |
+| `models` | Dataset generator, training, robustness batteries, trained artifacts `zerotrust_ai_v1..v6.{h5,tflite}` — **v6 is the deployed detector; v1 is the permanent rollback and is never deleted** |
 | `hw_sim` | Host device simulation + Hardware-in-the-Loop runner |
 
 ### Attack classes detected
 
-| Class | Description | Detection (synthetic eval) |
+Per-class **single-trace recall of the deployed `zerotrust_ai_v6`**, n=400/class, SYNTHETIC
+eval (`deployment_readiness_v6raw88sg.json`). Earlier revisions of this table quoted v1's
+numbers — TIMING ~30% and CACHE ~15% — which have not been current since v2:
+
+| Class | Description | Recall (v6, single trace, synthetic) |
 |---|---|---|
-| SPA | Simple Power Analysis (single-trace) | ≈100% |
-| DPA | Differential Power Analysis (statistical) | ≈100% |
-| TIMING | Timing / nonce-bias | per-trace ~30%, burst-detected |
-| EM | Electromagnetic emanation | ≈100% |
-| FAULT | Voltage/clock/laser glitch injection | ≈100% (→ isolation) |
-| CACHE | Cache-timing | per-trace ~15%, burst-detected |
-| COMBINED | Multi-vector | ≈100% (→ isolation) |
+| NO_ATTACK | Benign baseline | 0.9900 |
+| SPA | Simple Power Analysis (single-trace) | 1.0000 |
+| DPA | Differential Power Analysis (statistical) | 1.0000 |
+| TIMING | Timing / nonce-bias | 0.9925 |
+| EM | Electromagnetic emanation | 1.0000 |
+| FAULT | Voltage/clock/laser glitch injection | 1.0000 (→ isolation) |
+| CACHE | Cache-timing | 0.9925 |
+| COMBINED | Multi-vector | 1.0000 (→ isolation) |
+| **UNKNOWN** | **9th open-set head — novel/zero-day vectors outside the 8 classes** | **97.90% mean open-set recall over ten novel vectors** (`RED_TEAM_EVALUATION_V6.md` §6) |
+
+Bag-mode accuracy (the deployed decision mode, N≥5 traces) is **1.0000**. These are
+same-generator synthetic figures and are optimistic relative to silicon; real-silicon
+measurements are reported separately in §7 and `vlsi/ENG_NOTES.md`.
 
 ---
 
@@ -102,8 +112,21 @@ uvicorn gateway.api.main:app --host 0.0.0.0 --port 8443
 | `docker-compose.yml` | Service topology (postgres:15, influxdb:2.7, eclipse-mosquitto:2.0, redis:7.2) |
 | `config/policies/default_policies.yaml` | Zero-trust access policies (`verb:topic` + MQTT wildcards, trust levels, denied actions, rate limits) |
 | `config/mosquitto/mosquitto.conf` | Broker: TLS 1.3 :8883, `require_certificate`, per-device ACL |
-| `models/trained/model_metadata.json` | Model architecture, class names, feature layout, accuracy |
+| `models/trained/model_metadata*.json` | Per-version model architecture, class names, feature layout, metrics. **`model_metadata.json` (no suffix) is v1's**; the deployed model's is `model_metadata_v6.json` |
 | `gateway/db/schema.sql` | 5 tables: devices, certificates, auth_events, attack_incidents, policy_violations |
+| `config/boards.yaml` | Fleet calibration registry; an unknown `ZT_BOARD_SERIAL` is a readiness failure, never a silent fallback |
+
+**Deployment flags** — the live configuration is resolved by `core/model_registry.py` and
+reported in full by `describe()` and by gateway readiness, so a half-applied cutover cannot
+look healthy:
+
+| Var | State on this host | Meaning / rollback |
+|---|---|---|
+| `ZT_MODEL_VERSION` | **`v6` (promoted)** | Which detector serves. **Rollback: `=v1`**, which is also the default when unset |
+| `ZT_WINDOW_ALERT` | **`10:3` (promoted)** | Campaign consensus: alert on ≥3 detections in a 10-inference window. Rollback: unset |
+| `ZT_RAW_FRONTEND` | **unset, and must stay unset here** | Per-board affine calibration for real silicon. On this synthetic dev box it *inverts* the failure it fixes (benign FP 0.02 → 1.00, measured). Only correct on a host wired to a board, pointing at that board's calibration file |
+| `ZT_HSM_BACKEND` / `ZT_PKI_STRICT` / `ZT_ALERT_CHANNELS` / `ZT_BOARD_SERIAL` | unset (default OFF) | Workstream D; queued for a batched deployment, not yet promoted |
+| `ZT_MODEL_PATH` / `ZT_FEATURE_VERSION` | unset | Test-only escape hatches to pin one axis without the other |
 
 Key crypto/SLA constants: JWT TTL 15 min, RS256; auth rate-limit 3/5 min; API rate-limit 1000/min; response SLA — CRITICAL ≤100 ms, HIGH ≤200 ms, LOW/MEDIUM ≤500 ms.
 
@@ -166,7 +189,8 @@ This implementation provides reduction-to-practice evidence for the claims detai
 | Closed-loop side-channel detect→respond on a zero-trust fabric | `core/ai_defense/*` + `core/zerotrust/*`; E2E scenarios 2–3 (`tests/integration/test_e2e.py`) |
 | Hardware-rooted identity fused with AI trust scoring | `core/hsm/puf_engine.py` + `auth_engine.py` (PUF → trust level in JWT) |
 | Sub-100 ms automated countermeasure incl. HSM key-wipe | `ResponseEngine.handle_attack` + `KeyManager.wipe_device_keys`; measured ~0.3–4 ms |
-| 80-dim hybrid feature front-end (FFT+DWT+stats) for CNN-LSTM | `core/sidechannel/feature_extractor.py`, `models/training_data/generate_dataset.py` |
+| Hybrid feature front-end (FFT+DWT+stats) for CNN-LSTM — 80-dim at v1, **88-dim under the deployed v6** | `core/sidechannel/feature_extractor.py`, `models/training_data/generate_dataset.py` |
+| **Open-set UNKNOWN routing (v4→v6)** — novel vectors routed to a 9th head instead of forced into a known class | `core/ai_defense/sg_layer.py`, `models/training_v2/trainer.py::graft_aux`; evidence `RED_TEAM_EVALUATION_V6.md`, `AMCPA_LOW_DEPTH_FRONTIER_RESULT.md` |
 | Real-time edge inference (TFLite) within latency budget | `core/ai_defense/inference_engine.py`; benchmark `e2e_detection_s ≈ 0.005` |
 | **Silicon-ready SCA Monitor IP (Claim 6)** — 3-point frequency-verified ASIC tape-out ladder | SKY130A GDSII at 37/50/100 MHz; `asic/reports/openlane_signoff*.json`; tags `vV10`, `vV10-hf`, `vV10-hf2-100` |
 | **Formal security proofs (Claim 7)** — 5 unbounded invariants on the Security SoC | SymbiYosys + ABC-PDR; `vlsi/reports/verify_vphase9_result.json`; tag `vV9` |

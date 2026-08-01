@@ -1,5 +1,12 @@
 # V5 FORWARD PLAN — Closing G10-PJDL after the freeze-CNN breakthrough (iters 11–12)
 
+> **HISTORICAL RECORD — banner added 2026-08-01. Do not follow this file's deployment statements.**
+> V5 was completed 2026-07-19 (all 10 gates) and superseded as the deployed model by v6 on 2026-07-21; v5's CNN is frozen *inside* v6.
+> The live stack has served **`zerotrust_ai_v6`** since the Workstream B cutover (2026-07-26, `ZT_MODEL_VERSION=v6`, rollback `=v1`), with `ZT_WINDOW_ALERT=10:3` armed.
+> Every "the live pipeline stays on v1" / "vN is gate-only" statement below was **true when written** and is kept unedited on purpose — this file is evidence, not documentation of the current system.
+> For current state read `current_state.md`, `README.md` and `FUTURE_WORK.md`.
+
+
 > STATUS (updated 2026-07-18, end of session): iter-12 ep2 PROMOTED + full-battery
 > verified as `zerotrust_ai_v5.h5`; the iter-13 differential-LR CODE is IMPLEMENTED
 > and CLI-verified (two-optimizer, see §4.1) but NOT yet trained — the next session

@@ -378,6 +378,39 @@ across the ENTIRE grid incl. 0.20 = what v6's aux gate bought. F-3 path validati
 UPPER bound = defender-friendly): ~5.3k traces to TVLA |t|=4.5 at d0.20, ~22k at d0.14,
 below proxy resolution at <=0.12. NOTHING PROMOTED. Moving the frontier = §3.1, still open.
 
+## DOC + DATA AUDIT — DONE 2026-08-01 (pre-flight for §4)
+Full scan of all 42 tracked .md + model artifacts + live code paths that publish model
+numbers. Ledger -> DOC_DATA_AUDIT_2026-08-01.md. Nothing promoted; five frozen md5s
+unchanged. Rule applied: fix present-tense claims, BANNER (never rewrite) historical records,
+report code gaps.
+FIXED (9): README status line (248 tests -> 525; v1's 0.9981 -> v6 0.9969/0.9973/p99 1.32ms),
+README attack-class table (TIMING ~30% / CACHE ~15% were V1's and stale since v2 -> both
+0.9925 under v6, + UNKNOWN row 97.90%), README artifacts row (v1 only -> v1..v6), README
+80-dim -> 88-dim in 3 places, README §3 gained the deployment-flag table (was absent
+entirely); security_audit_report 248->525, v1 metrics -> v6 labelled SYNTHETIC, and §7
+residual risks rewritten (timing/cache row closed at v2; synthetic-data row now "partly
+addressed" = ASCAD + real Nexys A7 done, still 6 captures / 1 board; + 2 new rows for the
+AM-CPA floor and confident-miss); patent_technical_spec §5.1 v6 live + v1 labelled historical.
+BANNERED, numbers untouched (8): V4_HARDENING_PLAN, V5_FORWARD_PLAN, V5_SPECIFICITY_PLAN,
+V5_PE_CONTRAST_STRICT_PLAN, V6_ACCURACY_PARITY_PLAN, PHASE_B_TRAINING_BRIEF,
+V6_NEXT_SESSION_PROMPT, EP2_G3_CLOSURE_PROMPT. Two carried a real correction:
+V6_ACCURACY_PARITY_PLAN still said "READY, NOT STARTED" (it ran and closed NEGATIVE — a cold
+reader could have re-run a closed negative), and EP2 is flagged as STILL AN OPEN LEAD.
+NOT touched on purpose: FRONTEND_DEPLOYMENT_PLAN:122 "blind at depth <=0.18" is about V5,
+where it is CORRECT and the 2026-08-01 frontier run confirms it.
+CODE GAPS: (C1) gateway/api/routes/dashboard.py:24 hardcodes model_metadata.json = V1'S FILE,
+so /system_health publishes model_accuracy 0.9981 regardless of ZT_MODEL_VERSION and bypasses
+model_registry.describe() entirely. NOT fixed here — recorded as §4 task T0, do it FIRST since
+T5 renders whatever it returns. (C2) v6 had NO metadata file (build_v6_raw88.py doesn't emit
+one; only train_model*.py do) -> models/trained/model_metadata_v6.json CREATED, every number
+copied from a named report with a provenance block, additive, nothing reads it yet.
+(C3) clean: no hardcoded model path in the live path (startup.py's v1 candidate FAILS
+readiness on mismatch, by design); v3 omitted from REGISTRY deliberately.
+GATES: pytest 525/0, verify_v5_gates 10/10, verify_g10_pjdl_closure PASS, verify_workstream_d
+4/4, gateway --check ready true. Live config verified: v6 / tflite / 88-dim / 9-class /
+window_alert 10:3 armed / raw_frontend null.
+BEFORE §4 CAN START: T0 above, and ONE USER INPUT — windows per board per day.
+
 ## Reference
 - Engineering / toolchain / architecture / all per-phase detail + gotchas: vlsi/ENG_NOTES.md
 - Bugs fixed (all phases): vlsi/BUGS_FIXED.md

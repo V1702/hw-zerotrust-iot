@@ -1,5 +1,12 @@
 # Fresh-session prompt — V6 accuracy parity + runtime deployment
 
+> **HISTORICAL RECORD — banner added 2026-08-01. Do not follow this file's deployment statements.**
+> Both workstreams it describes have been run: A closed NEGATIVE 2026-07-23, B cut v6 over on 2026-07-26.
+> The live stack has served **`zerotrust_ai_v6`** since the Workstream B cutover (2026-07-26, `ZT_MODEL_VERSION=v6`, rollback `=v1`), with `ZT_WINDOW_ALERT=10:3` armed.
+> Every "the live pipeline stays on v1" / "vN is gate-only" statement below was **true when written** and is kept unedited on purpose — this file is evidence, not documentation of the current system.
+> For current state read `current_state.md`, `README.md` and `FUTURE_WORK.md`.
+
+
 Copy the block below verbatim into a fresh session. Two ordered workstreams:
 A (primary) bring v6's clean accuracy to parity with v5 without losing the AM-CPA
 coverage win; B (REQUIRED END-STATE) wire the validated v6 champion into the live

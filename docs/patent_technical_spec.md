@@ -126,8 +126,11 @@ Measured on the reduction-to-practice; see `benchmark_results.json`, `hw_sim/hil
 
 | Metric | Measured | Budget | Source |
 |---|---|---|---|
-| Model test accuracy | 0.9981 | — | model_metadata.json |
-| Model macro-F1 | 0.9981 | — | model_metadata.json |
+| Model single-trace accuracy — **deployed v6** | **0.9969** | — | `deployment_readiness_v6raw88sg.json` (SYNTHETIC) |
+| Model macro-F1 — **deployed v6** | **0.9973** | — | same |
+| Model bag-mode accuracy (deployed decision mode, N≥5) | **1.0000** | — | same |
+| Open-set recall on novel vectors — **deployed v6** | **97.90%** mean of ten; worst 85.67% | — | `RED_TEAM_EVALUATION_V6.md` §6 |
+| *(historical)* v1 test accuracy / macro-F1 | 0.9981 / 0.9981 | — | `model_metadata.json` — **v1's bag-mode figure, retained for the record only** |
 | System startup | 3.8 s | < 30 s | benchmark |
 | Device enrollment | 0.005 s | < 5 s | benchmark |
 | Authentication latency | 37 ms | < 500 ms | benchmark |

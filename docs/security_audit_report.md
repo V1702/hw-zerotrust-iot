@@ -14,7 +14,7 @@
 
 The system implements defence-in-depth for IoT side-channel resilience: hardware-rooted identity (HSM + PUF), zero-trust continuous authentication (X.509 + challenge + PUF → RS256 JWT), declarative policy + network micro-segmentation, and a real-time CNN-LSTM detector that classifies eight side-channel attack categories and drives automated countermeasures (key rotation, masking, isolation, HSM key-wipe).
 
-An automated penetration suite of **20 tests across four attack groups** (authentication bypass, authorization bypass, side-channel defence effectiveness, resilience) was executed. **All 20 pass — i.e., every modelled attack is correctly blocked or detected.** The full regression suite is **248 tests, 0 failures**.
+An automated penetration suite of **20 tests across four attack groups** (authentication bypass, authorization bypass, side-channel defence effectiveness, resilience) was executed. **All 20 pass — i.e., every modelled attack is correctly blocked or detected.** The full regression suite is **525 tests, 0 failures** (2026-08-01; it was 248 when this report was first written, 320 at the Workstream B cutover, 365 after Workstream C).
 
 **Overall posture: STRONG.** No critical vulnerabilities were found in the implemented controls. Residual risks (Section 7) are concentrated in (a) two weaker AI detection classes (timing/cache) that rely on multi-trace/burst detection, and (b) the gap between the host simulation and a flashed-silicon deployment.
 
@@ -22,10 +22,20 @@ An automated penetration suite of **20 tests across four attack groups** (authen
 |---|---|
 | Authentication-bypass attempts blocked | 5 / 5 |
 | Authorization-bypass attempts blocked | 4 / 4 |
-| Side-channel attacks detected | SPA, DPA, FAULT, COMBINED ≈100%; TIMING/CACHE via burst |
+| Side-channel attacks detected | All 8 classes ≥ 0.9900 single-trace recall under the deployed v6 (SPA/DPA/EM/FAULT/COMBINED 1.0000, TIMING/CACHE 0.9925); bag-mode 1.0000 |
 | Resilience scenarios passed | 3 / 3 |
 | Critical-path response latency | < 100 ms (isolation), measured ~0.3–4 ms |
-| Model test accuracy / macro-F1 | 0.9981 / 0.9981 |
+| Model single-trace accuracy / macro-F1 | **0.9969 / 0.9973** (deployed `zerotrust_ai_v6`, SYNTHETIC, n=3200) |
+| Novel / zero-day open-set recall | **97.90%** mean over ten novel vectors; worst vector `stochastic_markov_glitch` **85.67%** |
+
+> **UPDATED 2026-08-01.** This table previously read `0.9981 / 0.9981` from
+> `models/trained/model_metadata.json` and "TIMING/CACHE via burst". Both were **v1's**
+> figures and had not been current since v2: v1's per-trace TIMING recall was 0.38 and CACHE
+> 0.08, which is why they were described as burst-only. The deployed detector has been
+> `zerotrust_ai_v6` since the Workstream B cutover (2026-07-26). Numbers above come from
+> `models/robustness/reports/deployment_readiness_v6raw88sg.json` and
+> `RED_TEAM_EVALUATION_V6.md` §6. **All SYNTHETIC** — real-silicon figures are reported
+> separately and are not interchangeable with these.
 
 ---
 
@@ -132,11 +142,13 @@ Legend: ✅ implemented & tested · ◑ implemented in simulation, silicon valid
 
 | Risk | Likelihood | Impact | Notes / planned action |
 |---|---|---|---|
-| **Timing/cache attack recall is low per single trace** (~30% timing, ~15% cache) — the CNN is power-domain | Medium | Medium | Mitigated operationally by burst/sliding-window detection (real timing attacks require many traces). Planned: add a dedicated timing-domain feature head and/or fuse the timing monitor. |
-| **Synthetic side-channel data** — model trained/evaluated on physics-based synthetic traces, not a captured silicon dataset | Medium | Medium | Planned hardening pass: validate against a public SCA dataset (e.g., ASCAD/DPAv4) with baselines, ablations, and significance tests before any production/patent finalisation. |
+| ~~**Timing/cache attack recall is low per single trace** (~30% timing, ~15% cache)~~ **CLOSED at v2, restated here 2026-08-01** | — | — | Those were v1's numbers. Deployed v6 single-trace recall is **TIMING 0.9925 / CACHE 0.9925**; burst detection is no longer load-bearing for these two classes. |
+| **Synthetic side-channel data** — the *majority* of evaluation is on physics-based synthetic traces | Medium | Medium | **Partly addressed, not closed (updated 2026-08-01).** Done: ASCAD real-trace OOD (A.2), and **real-silicon capture on a physical Nexys A7-50T** — domain-matched benign FP 0.94%, DPA campaign detected, switching-stress FP 0. Still open: only **six real captures from one board**, no real AM-CPA/PJDL/novel-vector cohorts, and every headline detection number in this report remains SYNTHETIC. DPAv4 is registration-gated and AES_HD's host 404s. |
+| **AM-CPA low-depth detection floor** | Low | Medium | **Measured 2026-08-01** (`AMCPA_LOW_DEPTH_FRONTIER_RESULT.md`): v6 detects to depth 0.16 at 100%, d50 0.058 per trace and 0.042 under the deployed 10:3 consensus. Below that the detector is blind — a real, bounded capability limit, SYNTHETIC. |
+| **Confidently-wrong misses on some novel vectors** | Medium | Medium | `stochastic_markov_glitch` 85.67% open-set recall with 7.33% missed at ≥0.5 confidence, and AM-CPA at depth 0.05 with 62% ≥0.5 on NO_ATTACK. **No confidence-threshold policy can filter this class of failure** — tracked in `FUTURE_WORK.md` §3.2. |
 | **Host simulation vs flashed silicon** — firmware is host-compiled; no ATECC608A or physical glitch rig | Low | Medium | Embedded build path (`-DZTIOT_EMBEDDED=ON`, cryptoauthlib + mbedTLS) exists but is unflashed; HIL on real hardware is future work. |
-| **Software HSM** — PKCS#11 bridge rather than a certified HSM | Low | Medium | Interface is HSM-compatible; swap to a certified module (or TPM/SE) for production. |
-| **Dev credentials / self-signed dev PKI** | Low | Low | `.env` and dev CA are clearly non-production; rotate + use a managed CA in deployment. |
+| **Software HSM** — PKCS#11 bridge rather than a certified HSM | Low | Medium | **Still open.** D3 added `ZT_HSM_BACKEND=sim\|pkcs11` with no silent fallback and readiness now reports `emulated: true`, but the pkcs11 path has **never been exercised against a physical token**. Private keys sit in process memory and on disk. |
+| **Dev credentials / self-signed dev PKI** | Low | Low | **Still open.** D2 makes production refuse shipped dev literals and D4 re-enabled verification everywhere (`ZT_PKI_STRICT`), but the root is self-signed, `certs/ca.key` is in the repo, and there is no CRL/OCSP or rotation. |
 
 ---
 

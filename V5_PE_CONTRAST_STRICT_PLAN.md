@@ -1,5 +1,12 @@
 # V5 P-E CONTRAST STRICT-CLOSURE PLAN — lift PJDL stage-3 VRIPPLE contrast 0.9075 → >=0.95
 
+> **HISTORICAL RECORD — banner added 2026-08-01. Do not follow this file's deployment statements.**
+> Executed as iterations 17/18/19 and closed as a **NEGATIVE result** (`FUTURE_WORK.md` §5 — do not re-run without a new mechanism).
+> The live stack has served **`zerotrust_ai_v6`** since the Workstream B cutover (2026-07-26, `ZT_MODEL_VERSION=v6`, rollback `=v1`), with `ZT_WINDOW_ALERT=10:3` armed.
+> Every "the live pipeline stays on v1" / "vN is gate-only" statement below was **true when written** and is kept unedited on purpose — this file is evidence, not documentation of the current system.
+> For current state read `current_state.md`, `README.md` and `FUTURE_WORK.md`.
+
+
 > STATUS: PLAN ONLY (written 2026-07-19). Nothing has been trained, no model or
 > code has been modified. Executes as **iter-17 (+18/19)** of the v5 lineage.
 > Companions: `V5_FORWARD_PLAN.md`, `V5_SPECIFICITY_PLAN.md`,

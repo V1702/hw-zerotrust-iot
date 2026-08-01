@@ -1,5 +1,12 @@
 # V5 SPECIFICITY PLAN — Benign Supply-Noise Rejection Without Regressing V4
 
+> **HISTORICAL RECORD — banner added 2026-08-01. Do not follow this file's deployment statements.**
+> Executed and closed 2026-07-18/19.
+> The live stack has served **`zerotrust_ai_v6`** since the Workstream B cutover (2026-07-26, `ZT_MODEL_VERSION=v6`, rollback `=v1`), with `ZT_WINDOW_ALERT=10:3` armed.
+> Every "the live pipeline stays on v1" / "vN is gate-only" statement below was **true when written** and is kept unedited on purpose — this file is evidence, not documentation of the current system.
+> For current state read `current_state.md`, `README.md` and `FUTURE_WORK.md`.
+
+
 > STATUS: PLAN ONLY. No training, no eval, no artifact writes. Another engineer +
 > the reviewer execute and check this against the thresholds in §6.
 > Companion history: V4_HARDENING_PLAN.md, V4_SESSION_HANDOFF.md, vlsi/ENG_NOTES.md

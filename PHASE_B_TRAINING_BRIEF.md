@@ -1,5 +1,12 @@
 # PHASE-B TRAINING BRIEF — `zerotrust_ai_v1` → `zerotrust_ai_v2`
 
+> **HISTORICAL RECORD — banner added 2026-08-01. Do not follow this file's deployment statements.**
+> This brief targets the v1 -> v2 retrain, completed 2026-07-04. The lineage has since gone v2 -> v4 -> v5 -> v6; its punch-list items are largely closed (e.g. CACHE recall 0.08 -> 0.9925, TIMING 0.38 -> 0.9925 under v6).
+> The live stack has served **`zerotrust_ai_v6`** since the Workstream B cutover (2026-07-26, `ZT_MODEL_VERSION=v6`, rollback `=v1`), with `ZT_WINDOW_ALERT=10:3` armed.
+> Every "the live pipeline stays on v1" / "vN is gate-only" statement below was **true when written** and is kept unedited on purpose — this file is evidence, not documentation of the current system.
+> For current state read `current_state.md`, `README.md` and `FUTURE_WORK.md`.
+
+
 > **Purpose.** Self-contained handoff for the next (training) session. Everything needed to
 > **aggressively retrain and harden** the side-channel attack detector to **industry-level,
 > deploy-ready accuracy** is here or linked from here. **Do NOT re-run discovery / metrics /

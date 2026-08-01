@@ -1,5 +1,12 @@
 # V6 Accuracy Parity + Runtime Deployment — Executable Plan
 
+> **HISTORICAL RECORD — banner added 2026-08-01. Do not follow this file's deployment statements.**
+> **This plan's own status line below says "READY, NOT STARTED" — that is stale.** Workstream A was executed 2026-07-23 and closed NEGATIVE (`V6_ACCURACY_PARITY_RESULT.md`, `V6_AUX_GATE_LEDGER.md`); Workstream B was executed and v6 is live. The four authorized levers are now on the do-not-re-run list.
+> The live stack has served **`zerotrust_ai_v6`** since the Workstream B cutover (2026-07-26, `ZT_MODEL_VERSION=v6`, rollback `=v1`), with `ZT_WINDOW_ALERT=10:3` armed.
+> Every "the live pipeline stays on v1" / "vN is gate-only" statement below was **true when written** and is kept unedited on purpose — this file is evidence, not documentation of the current system.
+> For current state read `current_state.md`, `README.md` and `FUTURE_WORK.md`.
+
+
 > **Status: READY, NOT STARTED.** This is the plan of record. Execute Workstream A first, exactly
 > as written. Stop at the user sign-off gate — never self-promote. Workstream B is documented in
 > full but executes only on a separate user greenlight. LOCAL ONLY, no push (pre-patent).

@@ -1,5 +1,12 @@
 # Planning-agent prompt — close the ep2 G3 near-miss
 
+> **HISTORICAL RECORD — banner added 2026-08-01. Do not follow this file's deployment statements.**
+> **The ep2 near-miss lead itself is still OPEN** (`FUTURE_WORK.md` §3.1) — only the deployment statements in this file are stale.
+> The live stack has served **`zerotrust_ai_v6`** since the Workstream B cutover (2026-07-26, `ZT_MODEL_VERSION=v6`, rollback `=v1`), with `ZT_WINDOW_ALERT=10:3` armed.
+> Every "the live pipeline stays on v1" / "vN is gate-only" statement below was **true when written** and is kept unedited on purpose — this file is evidence, not documentation of the current system.
+> For current state read `current_state.md`, `README.md` and `FUTURE_WORK.md`.
+
+
 Copy the block below verbatim to a planning agent when starting this work.
 
 ---

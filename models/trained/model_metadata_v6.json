@@ -1,0 +1,97 @@
+{
+  "model_name": "zerotrust_ai_v6",
+  "version": "v6",
+  "architecture": "frozen zerotrust_ai_v5 CNN-LSTM (md5 ed267812f9e67ba38bb8923175a4759e, weights UNCHANGED) + a raw88 open-set aux gate grafted in-graph by V2Trainer.graft_aux: GlobalAveragePooling over the tiled 88-dim input -> Dense(32, relu) -> Dense(1) -> sigmoid(50*(a - tau)) -> StopGradient -> OR-routed to the 9th UNKNOWN class",
+  "input_shape": [
+    100,
+    88
+  ],
+  "num_classes": 9,
+  "class_names": [
+    "NO_ATTACK",
+    "SPA",
+    "DPA",
+    "TIMING",
+    "EM",
+    "FAULT",
+    "CACHE",
+    "COMBINED",
+    "UNKNOWN"
+  ],
+  "feature_layout": "88-dim power features (64 FFT + 8 DWT + 8 stats + 8 spectral energy/colour descriptors)",
+  "feature_version": 2,
+  "provenance": {
+    "written": "2026-08-01",
+    "how": "RECONSTRUCTED from existing evidence artifacts, NOT emitted by a training run. v6 was built by models/robustness/v6_build/build_v6_raw88.py, which promotes an aux head onto the frozen v5 base and does not write a model_metadata file; v1-v5 got theirs from models/train_model*.py. Every number below is copied from a named report - none was recomputed or estimated here.",
+    "sources": {
+      "closed_set + decision_mode + latency": "models/robustness/reports/deployment_readiness_v6raw88sg.json",
+      "open_set": "RED_TEAM_EVALUATION_V6.md section 6",
+      "amcpa_frontier": "models/robustness/reports/amcpa_low_depth_frontier.json"
+    }
+  },
+  "metrics": {
+    "data_provenance": "SYNTHETIC - same-generator evaluation. Optimistic relative to silicon; real-silicon figures are listed separately below and are NOT interchangeable with these.",
+    "single_trace_accuracy": 0.9969,
+    "macro_f1": 0.9973,
+    "weighted_f1": 0.9973,
+    "bag_accuracy": {
+      "N1": 0.9969,
+      "N5": 1.0,
+      "N10": 1.0,
+      "N100": 1.0
+    },
+    "per_class_recall": {
+      "NO_ATTACK": 0.99,
+      "SPA": 1.0,
+      "DPA": 1.0,
+      "TIMING": 0.9925,
+      "EM": 1.0,
+      "FAULT": 1.0,
+      "CACHE": 0.9925,
+      "COMBINED": 1.0
+    },
+    "open_set_recall_novel_vectors_mean": 0.979,
+    "open_set_worst_vector": {
+      "name": "stochastic_markov_glitch",
+      "recall": 0.8567,
+      "confidently_missed": 0.0733
+    },
+    "amcpa_detection_floor": {
+      "d50_single_trace": 0.0578,
+      "d50_window_10_3": 0.0417,
+      "note": "modulation depth at which detection crosses 50%; the deployed decision uses the 10:3 window consensus"
+    },
+    "latency_ms": {
+      "avg": 1.277,
+      "p95": 1.3244,
+      "p99": 1.3244,
+      "target": 10.0
+    },
+    "model_size_mb": 1.715
+  },
+  "real_silicon": {
+    "board": "Nexys A7-50T (Artix-7), one board, 6 captures",
+    "report": "vlsi/reports/v5rs_realsilicon_zerotrust_ai_v6.json",
+    "domain_matched_benign_fp": 0.0094,
+    "dpa_any_attack_recall": 0.9953,
+    "switching_stress_fp": 0.0,
+    "bag_mode_no_attack": 1.0,
+    "caveat": "The DPA cohort is SYNTHETIC leakage on a REAL substrate. The RAW regime requires ZT_RAW_FRONTEND with that board's calibration file; without it the RAW regime shows FP 1.0."
+  },
+  "deployment": {
+    "selected_by": "ZT_MODEL_VERSION=v6 (core/model_registry.py)",
+    "rollback": "ZT_MODEL_VERSION=v1",
+    "guardrail": "ZT_WINDOW_ALERT=10:3 (campaign consensus, armed 2026-07-26)",
+    "invariants": [
+      "float32 only - NEVER fp16-convert v6: the aux gate is sigmoid(50*(a-tau)) and fp16 rounding is amplified ~50x, silently flipping AM-CPA UNKNOWN -> known class",
+      "StopGradient must stay a registered custom layer (core/ai_defense/sg_layer.py), never a Lambda"
+    ]
+  },
+  "files": {
+    "keras": "zerotrust_ai_v6.h5",
+    "keras_md5": "9379447d2f3aad9d366f64db994389df",
+    "tflite": "zerotrust_ai_v6.tflite",
+    "tflite_md5": "764bee4e271d76384965df242c65b5b2"
+  },
+  "baseline_models": "zerotrust_ai_v1/v2/v3/v4/v5 (frozen; see model_metadata*.json). v6 CONTAINS v5's CNN unchanged."
+}

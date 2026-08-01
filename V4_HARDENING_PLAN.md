@@ -1,5 +1,12 @@
 # V4 HARDENING PLAN — Broadband / Spread-Spectrum Evasion Defense
 
+> **HISTORICAL RECORD — banner added 2026-08-01. Do not follow this file's deployment statements.**
+> V4 was completed 2026-07-12 and has since been superseded by v5 (2026-07-19) and v6 (2026-07-21).
+> The live stack has served **`zerotrust_ai_v6`** since the Workstream B cutover (2026-07-26, `ZT_MODEL_VERSION=v6`, rollback `=v1`), with `ZT_WINDOW_ALERT=10:3` armed.
+> Every "the live pipeline stays on v1" / "vN is gate-only" statement below was **true when written** and is kept unedited on purpose — this file is evidence, not documentation of the current system.
+> For current state read `current_state.md`, `README.md` and `FUTURE_WORK.md`.
+
+
 > **STATUS: APPROVED PLAN — START HERE NEXT SESSION (no re-planning needed).**
 > Decisions locked with the user 2026-07-09. Skip A.1–A.4 / re-discovery; go straight to
 > the Execution order (bottom). Self-contained handoff brief (mirrors PHASE_B_TRAINING_BRIEF.md).
