@@ -175,6 +175,19 @@ worse than the thermal ramp §4.2 calls out — and 7.33% of its traces were mis
 *confidently* (≥0.5 mass on `NO_ATTACK`), which is the failure mode that no
 confidence-threshold policy can filter.
 
+> **BANNER 2026-08-01 — the numbers in the table above are a correct historical record of
+> this audit and are NOT rewritten. They have since been re-measured at the deployed decision
+> rungs and at adequate power → `MARKOV_CONFIDENT_MISS_RESULT.md`.** Three things a present-day
+> reader must carry: (1) **0.8567 is an argmax rate**, and the deployed rule
+> (`inference_engine.py:191`) also requires `confidence ≥ 0.5` — the deployed **per-trace** rate
+> is **0.6562**, *worse* than published, because 19.4% is predicted-attack-then-discarded;
+> (2) under **`ZT_WINDOW_ALERT=10:3`**, armed on 2026-07-26 and therefore not in force when this
+> audit ran (see §6.4 immediately below), detection is **0.9959** at a benign window FP of
+> **0.061%**; (3) the **7.33%** confident-miss is 22/300 and is an under-powered draw — at
+> B=4096 it measures **4.61%** [3.99, 5.30], and 7.33% falls **outside** that interval. The
+> audit's qualitative point — that confident wrongness is the failure mode no confidence
+> threshold can filter — stands, and 4.61% of it survives at the deployed rungs.
+
 **Corrected aggregates**, recomputed over all ten novel vectors in both artifacts:
 
 ```

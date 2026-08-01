@@ -23,8 +23,8 @@ evaluation.** Read first, in this order, and do not re-plan what is already plan
 
 | item | the number | what closing it means |
 |---|---|---|
-| **§3.2-2** `stochastic_markov_glitch` confident misses | **0.8567** worst vector; **7.33%** missed *confidently* (≥0.5 mass on `NO_ATTACK`) | The failure mode no confidence threshold can filter. Worst single number in the project. |
-| **§3.1 / AM-CPA floor** — a stronger aux score function | d50 **0.058**/trace, **0.042**/window; `acc8` 0.9969 vs v5's 0.9978 | Measured, never moved. The one change that could move accuracy AND novel detection together. |
+| ~~**§3.2-2** markov confident misses~~ | **DONE 2026-08-01** → `MARKOV_CONFIDENT_MISS_RESULT.md` | Closed as a documentation + threshold finding. **0.9959** at the deployed 10:3 consensus (0.6562 per trace, *worse* than the published 0.8567); confident miss **4.61%**, not 7.33%. No retrain opened. |
+| **§3.1 / AM-CPA floor** — a stronger aux score function | d50 **0.058**/trace, **0.042**/window; `acc8` 0.9969 vs v5's 0.9978 | Measured, never moved. **Now the next item.** Keep it aimed at AM-CPA — §3.2-2's M5 proved the aux gate is inert on markov, so this is not a two-for-one. |
 | **§3.2-3** UNKNOWN-head routing | **46.67%** on novel voltage glitches | Not a miss — detection still fires. Raising it makes the open-set claim strong rather than incidental. |
 | **§2.5** strict PJDL closure via `feature_version=3` | campaign 0.857, closed by amendment | **Expensive and risky** — fv3 breaks the 88-dim contract v4/v5/v6 all share and invalidates `REF_MEAN`/`REF_STD` and every frozen fingerprint. Do this LAST, and only after telling me what it costs. |
 
@@ -159,9 +159,13 @@ at the end of an item; do not treat an unpromoted flag as a loose end. The dashb
 ## What is honestly still broken — say so to anyone who asks
 
 The root of trust is software-emulated. The PKI root is self-signed with its key in the repo,
-no CRL, no OCSP. All real-silicon evidence comes from ONE board. The two open capability
-limits — the AM-CPA low-depth floor (measured, not moved) and the 0.8567 markov worst vector —
-are exactly what a technically serious customer will probe, and the dashboard closes neither.
+no CRL, no OCSP. All real-silicon evidence comes from ONE board. The open capability limit is
+the AM-CPA low-depth floor (measured 2026-08-01, **not moved**). The markov vector was
+re-measured 2026-08-01 and is closed at the deployed decision level (0.9959 under 10:3), but
+**two honest residues survive**: 4.61% of markov traces are still confidently called
+`NO_ATTACK`, and the deployed *per-trace* rate is 0.6562 — worse than the 0.8567 the docs
+advertised, because 19.4% is predicted-attack-then-discarded by the confidence threshold. Any
+single-trace deployment carries both in full. The dashboard closes none of this.
 
 ## Invariants — not up for renegotiation
 
@@ -219,5 +223,16 @@ Two environment traps that have each cost a session:
 
 Start by reading the files above and telling me **which fixable item you would open first and
 why**, with its cost, what it would prove, and which robustness axis it is willing to spend.
-Given the table above that should be §3.2-2, but say so if you disagree. **Do not change any
-code until we agree on the plan.**
+Given the table above that should now be **§3.1** (§3.2-2 closed 2026-08-01), but say so if you
+disagree. **Do not change any code until we agree on the plan.**
+
+## Carry these two from §3.2-2's close (2026-08-01)
+
+1. **Published detection numbers in this project are argmax rates, and the deployed rule is
+   not argmax.** It is argmax **and** `confidence ≥ 0.5` (`inference_engine.py:191`), then
+   10:3 window consensus. On markov those three rungs read 0.8506 / **0.6562** / **0.9959**.
+   Before quoting or attacking any per-vector number, check which rung it was measured at.
+2. **The aux gate is inert on markov, so §3.1 is not a two-for-one.** Confident misses sit at
+   pre-activation `z ∈ [−2517, −1068]` versus benign median −172 / max +62. Aim §3.1 at
+   AM-CPA, where the aux gate is the operative mechanism, per
+   `AMCPA_LOW_DEPTH_FRONTIER_RESULT.md` §6 (d0.05–0.08, and the *window* rate).

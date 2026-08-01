@@ -1,0 +1,1239 @@
+{
+  "study": "stochastic_markov_glitch deployed-path detection frontier (FUTURE_WORK.md \u00a73.2 item 2; plan MARKOV_CONFIDENT_MISS_PLAN.md)",
+  "date": "2026-08-01",
+  "read_only": true,
+  "data_provenance": "SYNTHETIC",
+  "model": "models/trained/zerotrust_ai_v6.h5",
+  "honesty": {
+    "traces": "SYNTHETIC \u2014 models.robustness.markov_family.gen_markov, bit-identical to the published generator at scale=1.0. The six real Nexys A7-50T captures contain no Markov glitch; nothing here has touched silicon.",
+    "clustering": "R3/R4 window rates assume i.i.d. traces. Real campaign traffic is temporally CLUSTERED, and TRIAGE_DASHBOARD_HANDOFF.md \u00a76.3 measured the sliding-vs-tumbling ordering to INVERT under clustering. These are UPPER estimates for a clustered attacker.",
+    "fp_pairing": "Every detection rate is reported with the benign control at the SAME rung. Never quote one alone.",
+    "band": "ZT_TRIAGE_BAND is NOT set on this host and was NOT set by this script. R4 passes the band to the deployed decide() in-process only. Nothing is promoted."
+  },
+  "config": {
+    "scales": [
+      1.5,
+      1.25,
+      1.0,
+      0.8,
+      0.6,
+      0.5,
+      0.4,
+      0.3,
+      0.2,
+      0.1
+    ],
+    "B_anchor": 4096,
+    "B_sweep": 2048,
+    "B_benign": 8192,
+    "N": 2000,
+    "seed": 20260801,
+    "conf_threshold": 0.5,
+    "band": "0.0:0.20",
+    "window": "10:3",
+    "smoke": false
+  },
+  "gate_m1_bit_identity": {
+    "gate": "M1 bit-identity vs eval_v6_novel_attacks.gen_stochastic_markov_glitch at scale=1.0",
+    "B": 300,
+    "n": 2000,
+    "seed": 20261227,
+    "dtype_published": "float32",
+    "dtype_family": "float32",
+    "array_equal": true,
+    "max_abs_diff": 0.0,
+    "pass": true
+  },
+  "gate_m2a_exact_reproduction": {
+    "n": 300,
+    "seed": 20261227,
+    "open_set_recall": 0.8567,
+    "confidently_no_attack": 0.0733,
+    "expected": {
+      "open_set_recall": 0.8567,
+      "confidently_no_attack": 0.0733
+    },
+    "pass": true
+  },
+  "gate_m2b_path_validation": {
+    "n": 4096,
+    "checks": [
+      {
+        "what": "R1 argmax vs probe attack_pred_rate",
+        "measured": 0.85059,
+        "ci95": [
+          0.8393,
+          0.86137
+        ],
+        "published": 0.8584,
+        "pass": true
+      },
+      {
+        "what": "sub-threshold bucket vs probe subthreshold_attack_rate",
+        "measured": 0.19434,
+        "ci95": [
+          0.18232,
+          0.20679
+        ],
+        "published": 0.20312,
+        "pass": true
+      },
+      {
+        "what": "R2 deployed trace vs probe block_rate",
+        "measured": 0.65625,
+        "ci95": [
+          0.64148,
+          0.6708
+        ],
+        "published": 0.65527,
+        "pass": true
+      }
+    ],
+    "pass": true
+  },
+  "benign_control": {
+    "scale": 0.0,
+    "n": 8192,
+    "buckets": {
+      "detected_unknown": {
+        "k": 89,
+        "n": 8192,
+        "rate": 0.01086,
+        "ci95": [
+          0.00873,
+          0.01335
+        ]
+      },
+      "detected_known": {
+        "k": 21,
+        "n": 8192,
+        "rate": 0.00256,
+        "ci95": [
+          0.00159,
+          0.00392
+        ]
+      },
+      "subthreshold_attack": {
+        "k": 0,
+        "n": 8192,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.00045
+        ]
+      },
+      "missed_unconfident": {
+        "k": 1,
+        "n": 8192,
+        "rate": 0.00012,
+        "ci95": [
+          0.0,
+          0.00068
+        ]
+      },
+      "missed_confident": {
+        "k": 8081,
+        "n": 8192,
+        "rate": 0.98645,
+        "ci95": [
+          0.98371,
+          0.98884
+        ]
+      }
+    },
+    "rungs": {
+      "R1_argmax": {
+        "k": 110,
+        "n": 8192,
+        "rate": 0.01343,
+        "ci95": [
+          0.01105,
+          0.01616
+        ]
+      },
+      "R2_deployed_trace": {
+        "k": 110,
+        "n": 8192,
+        "rate": 0.01343,
+        "ci95": [
+          0.01105,
+          0.01616
+        ]
+      },
+      "R3_window_10_3": {
+        "tumbling": 0.0,
+        "sliding": 0.00061
+      },
+      "R4_band_0.0_0.20": {
+        "block": 0.01343,
+        "quarantine": 0.00049,
+        "quarantine_ci95": [
+          0.00013,
+          0.00125
+        ],
+        "allow": 0.98608,
+        "not_allowed": 0.01392,
+        "window_quarantine_tumbling": 0.0,
+        "window_quarantine_sliding": 0.0,
+        "window_not_allowed_sliding": 0.00061
+      }
+    },
+    "mean_p1": 0.99473,
+    "mean_margin": 0.99094,
+    "unknown_rate": 0.01086,
+    "breakdown": {
+      "NO_ATTACK": 8082,
+      "TIMING": 21,
+      "UNKNOWN": 89
+    },
+    "dominant": "NO_ATTACK"
+  },
+  "benign_control_is_gen_normal": true,
+  "results": [
+    {
+      "scale": 1.5,
+      "n": 2048,
+      "buckets": {
+        "detected_unknown": {
+          "k": 2,
+          "n": 2048,
+          "rate": 0.00098,
+          "ci95": [
+            0.00012,
+            0.00352
+          ]
+        },
+        "detected_known": {
+          "k": 1424,
+          "n": 2048,
+          "rate": 0.69531,
+          "ci95": [
+            0.67486,
+            0.7152
+          ]
+        },
+        "subthreshold_attack": {
+          "k": 296,
+          "n": 2048,
+          "rate": 0.14453,
+          "ci95": [
+            0.12958,
+            0.16051
+          ]
+        },
+        "missed_unconfident": {
+          "k": 129,
+          "n": 2048,
+          "rate": 0.06299,
+          "ci95": [
+            0.05285,
+            0.07439
+          ]
+        },
+        "missed_confident": {
+          "k": 197,
+          "n": 2048,
+          "rate": 0.09619,
+          "ci95": [
+            0.08376,
+            0.10979
+          ]
+        }
+      },
+      "rungs": {
+        "R1_argmax": {
+          "k": 1722,
+          "n": 2048,
+          "rate": 0.84082,
+          "ci95": [
+            0.82425,
+            0.85641
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 1426,
+          "n": 2048,
+          "rate": 0.69629,
+          "ci95": [
+            0.67586,
+            0.71616
+          ]
+        },
+        "R3_window_10_3": {
+          "tumbling": 1.0,
+          "sliding": 0.99512
+        },
+        "R4_band_0.0_0.20": {
+          "block": 0.69629,
+          "quarantine": 0.17773,
+          "quarantine_ci95": [
+            0.1614,
+            0.19499
+          ],
+          "allow": 0.12598,
+          "not_allowed": 0.87402,
+          "window_quarantine_tumbling": 0.22549,
+          "window_quarantine_sliding": 0.25488,
+          "window_not_allowed_sliding": 0.99854
+        }
+      },
+      "mean_p1": 0.6492,
+      "mean_margin": 0.46222,
+      "unknown_rate": 0.00195,
+      "breakdown": {
+        "NO_ATTACK": 326,
+        "SPA": 1613,
+        "DPA": 22,
+        "FAULT": 83,
+        "UNKNOWN": 4
+      },
+      "dominant": "SPA"
+    },
+    {
+      "scale": 1.25,
+      "n": 2048,
+      "buckets": {
+        "detected_unknown": {
+          "k": 1,
+          "n": 2048,
+          "rate": 0.00049,
+          "ci95": [
+            1e-05,
+            0.00272
+          ]
+        },
+        "detected_known": {
+          "k": 1379,
+          "n": 2048,
+          "rate": 0.67334,
+          "ci95": [
+            0.65255,
+            0.69364
+          ]
+        },
+        "subthreshold_attack": {
+          "k": 373,
+          "n": 2048,
+          "rate": 0.18213,
+          "ci95": [
+            0.16563,
+            0.19954
+          ]
+        },
+        "missed_unconfident": {
+          "k": 163,
+          "n": 2048,
+          "rate": 0.07959,
+          "ci95": [
+            0.06823,
+            0.09217
+          ]
+        },
+        "missed_confident": {
+          "k": 132,
+          "n": 2048,
+          "rate": 0.06445,
+          "ci95": [
+            0.0542,
+            0.07597
+          ]
+        }
+      },
+      "rungs": {
+        "R1_argmax": {
+          "k": 1753,
+          "n": 2048,
+          "rate": 0.85596,
+          "ci95": [
+            0.84,
+            0.87089
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 1380,
+          "n": 2048,
+          "rate": 0.67383,
+          "ci95": [
+            0.65304,
+            0.69412
+          ]
+        },
+        "R3_window_10_3": {
+          "tumbling": 1.0,
+          "sliding": 0.99854
+        },
+        "R4_band_0.0_0.20": {
+          "block": 0.67383,
+          "quarantine": 0.21289,
+          "quarantine_ci95": [
+            0.19534,
+            0.23127
+          ],
+          "allow": 0.11328,
+          "not_allowed": 0.88672,
+          "window_quarantine_tumbling": 0.37745,
+          "window_quarantine_sliding": 0.36475,
+          "window_not_allowed_sliding": 0.99902
+        }
+      },
+      "mean_p1": 0.62185,
+      "mean_margin": 0.43044,
+      "unknown_rate": 0.00488,
+      "breakdown": {
+        "NO_ATTACK": 295,
+        "SPA": 1557,
+        "DPA": 27,
+        "FAULT": 159,
+        "UNKNOWN": 10
+      },
+      "dominant": "SPA"
+    },
+    {
+      "scale": 1.0,
+      "n": 4096,
+      "buckets": {
+        "detected_unknown": {
+          "k": 17,
+          "n": 4096,
+          "rate": 0.00415,
+          "ci95": [
+            0.00242,
+            0.00664
+          ]
+        },
+        "detected_known": {
+          "k": 2671,
+          "n": 4096,
+          "rate": 0.6521,
+          "ci95": [
+            0.63729,
+            0.6667
+          ]
+        },
+        "subthreshold_attack": {
+          "k": 796,
+          "n": 4096,
+          "rate": 0.19434,
+          "ci95": [
+            0.18232,
+            0.20679
+          ]
+        },
+        "missed_unconfident": {
+          "k": 423,
+          "n": 4096,
+          "rate": 0.10327,
+          "ci95": [
+            0.09412,
+            0.113
+          ]
+        },
+        "missed_confident": {
+          "k": 189,
+          "n": 4096,
+          "rate": 0.04614,
+          "ci95": [
+            0.03992,
+            0.05302
+          ]
+        }
+      },
+      "rungs": {
+        "R1_argmax": {
+          "k": 3484,
+          "n": 4096,
+          "rate": 0.85059,
+          "ci95": [
+            0.8393,
+            0.86137
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 2688,
+          "n": 4096,
+          "rate": 0.65625,
+          "ci95": [
+            0.64148,
+            0.6708
+          ]
+        },
+        "R3_window_10_3": {
+          "tumbling": 0.99511,
+          "sliding": 0.99585
+        },
+        "R4_band_0.0_0.20": {
+          "block": 0.65625,
+          "quarantine": 0.24463,
+          "quarantine_ci95": [
+            0.23153,
+            0.25809
+          ],
+          "allow": 0.09912,
+          "not_allowed": 0.90088,
+          "window_quarantine_tumbling": 0.47433,
+          "window_quarantine_sliding": 0.4502,
+          "window_not_allowed_sliding": 0.99951
+        }
+      },
+      "mean_p1": 0.60631,
+      "mean_margin": 0.41068,
+      "unknown_rate": 0.01123,
+      "breakdown": {
+        "NO_ATTACK": 612,
+        "SPA": 2901,
+        "DPA": 54,
+        "TIMING": 1,
+        "FAULT": 482,
+        "UNKNOWN": 46
+      },
+      "dominant": "SPA"
+    },
+    {
+      "scale": 0.8,
+      "n": 2048,
+      "buckets": {
+        "detected_unknown": {
+          "k": 26,
+          "n": 2048,
+          "rate": 0.0127,
+          "ci95": [
+            0.00831,
+            0.01855
+          ]
+        },
+        "detected_known": {
+          "k": 1208,
+          "n": 2048,
+          "rate": 0.58984,
+          "ci95": [
+            0.56818,
+            0.61125
+          ]
+        },
+        "subthreshold_attack": {
+          "k": 450,
+          "n": 2048,
+          "rate": 0.21973,
+          "ci95": [
+            0.20196,
+            0.2383
+          ]
+        },
+        "missed_unconfident": {
+          "k": 266,
+          "n": 2048,
+          "rate": 0.12988,
+          "ci95": [
+            0.11562,
+            0.14522
+          ]
+        },
+        "missed_confident": {
+          "k": 98,
+          "n": 2048,
+          "rate": 0.04785,
+          "ci95": [
+            0.03902,
+            0.05801
+          ]
+        }
+      },
+      "rungs": {
+        "R1_argmax": {
+          "k": 1684,
+          "n": 2048,
+          "rate": 0.82227,
+          "ci95": [
+            0.80501,
+            0.8386
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 1234,
+          "n": 2048,
+          "rate": 0.60254,
+          "ci95": [
+            0.58097,
+            0.62382
+          ]
+        },
+        "R3_window_10_3": {
+          "tumbling": 0.98529,
+          "sliding": 0.98145
+        },
+        "R4_band_0.0_0.20": {
+          "block": 0.60254,
+          "quarantine": 0.29443,
+          "quarantine_ci95": [
+            0.27476,
+            0.3147
+          ],
+          "allow": 0.10303,
+          "not_allowed": 0.89697,
+          "window_quarantine_tumbling": 0.58824,
+          "window_quarantine_sliding": 0.59668,
+          "window_not_allowed_sliding": 0.99854
+        }
+      },
+      "mean_p1": 0.5892,
+      "mean_margin": 0.38204,
+      "unknown_rate": 0.03613,
+      "breakdown": {
+        "NO_ATTACK": 364,
+        "SPA": 1277,
+        "DPA": 22,
+        "TIMING": 2,
+        "FAULT": 309,
+        "UNKNOWN": 74
+      },
+      "dominant": "SPA"
+    },
+    {
+      "scale": 0.6,
+      "n": 2048,
+      "buckets": {
+        "detected_unknown": {
+          "k": 157,
+          "n": 2048,
+          "rate": 0.07666,
+          "ci95": [
+            0.06551,
+            0.08904
+          ]
+        },
+        "detected_known": {
+          "k": 799,
+          "n": 2048,
+          "rate": 0.39014,
+          "ci95": [
+            0.36894,
+            0.41165
+          ]
+        },
+        "subthreshold_attack": {
+          "k": 546,
+          "n": 2048,
+          "rate": 0.2666,
+          "ci95": [
+            0.24755,
+            0.28632
+          ]
+        },
+        "missed_unconfident": {
+          "k": 461,
+          "n": 2048,
+          "rate": 0.2251,
+          "ci95": [
+            0.20717,
+            0.24382
+          ]
+        },
+        "missed_confident": {
+          "k": 85,
+          "n": 2048,
+          "rate": 0.0415,
+          "ci95": [
+            0.03328,
+            0.05107
+          ]
+        }
+      },
+      "rungs": {
+        "R1_argmax": {
+          "k": 1502,
+          "n": 2048,
+          "rate": 0.7334,
+          "ci95": [
+            0.71368,
+            0.75245
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 956,
+          "n": 2048,
+          "rate": 0.4668,
+          "ci95": [
+            0.44501,
+            0.48868
+          ]
+        },
+        "R3_window_10_3": {
+          "tumbling": 0.93137,
+          "sliding": 0.92578
+        },
+        "R4_band_0.0_0.20": {
+          "block": 0.4668,
+          "quarantine": 0.43164,
+          "quarantine_ci95": [
+            0.41006,
+            0.45342
+          ],
+          "allow": 0.10156,
+          "not_allowed": 0.89844,
+          "window_quarantine_tumbling": 0.87255,
+          "window_quarantine_sliding": 0.86963,
+          "window_not_allowed_sliding": 0.99854
+        }
+      },
+      "mean_p1": 0.54088,
+      "mean_margin": 0.30409,
+      "unknown_rate": 0.12549,
+      "breakdown": {
+        "NO_ATTACK": 546,
+        "SPA": 794,
+        "DPA": 10,
+        "TIMING": 18,
+        "FAULT": 423,
+        "UNKNOWN": 257
+      },
+      "dominant": "SPA"
+    },
+    {
+      "scale": 0.5,
+      "n": 2048,
+      "buckets": {
+        "detected_unknown": {
+          "k": 332,
+          "n": 2048,
+          "rate": 0.16211,
+          "ci95": [
+            0.1464,
+            0.1788
+          ]
+        },
+        "detected_known": {
+          "k": 530,
+          "n": 2048,
+          "rate": 0.25879,
+          "ci95": [
+            0.23993,
+            0.27834
+          ]
+        },
+        "subthreshold_attack": {
+          "k": 545,
+          "n": 2048,
+          "rate": 0.26611,
+          "ci95": [
+            0.24708,
+            0.28582
+          ]
+        },
+        "missed_unconfident": {
+          "k": 540,
+          "n": 2048,
+          "rate": 0.26367,
+          "ci95": [
+            0.24469,
+            0.28333
+          ]
+        },
+        "missed_confident": {
+          "k": 101,
+          "n": 2048,
+          "rate": 0.04932,
+          "ci95": [
+            0.04035,
+            0.0596
+          ]
+        }
+      },
+      "rungs": {
+        "R1_argmax": {
+          "k": 1407,
+          "n": 2048,
+          "rate": 0.68701,
+          "ci95": [
+            0.66643,
+            0.70706
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 862,
+          "n": 2048,
+          "rate": 0.4209,
+          "ci95": [
+            0.3994,
+            0.44263
+          ]
+        },
+        "R3_window_10_3": {
+          "tumbling": 0.89706,
+          "sliding": 0.87305
+        },
+        "R4_band_0.0_0.20": {
+          "block": 0.4209,
+          "quarantine": 0.46387,
+          "quarantine_ci95": [
+            0.44209,
+            0.48575
+          ],
+          "allow": 0.11523,
+          "not_allowed": 0.88477,
+          "window_quarantine_tumbling": 0.92157,
+          "window_quarantine_sliding": 0.93164,
+          "window_not_allowed_sliding": 0.99902
+        }
+      },
+      "mean_p1": 0.53496,
+      "mean_margin": 0.2839,
+      "unknown_rate": 0.24268,
+      "breakdown": {
+        "NO_ATTACK": 641,
+        "SPA": 361,
+        "DPA": 2,
+        "TIMING": 40,
+        "FAULT": 507,
+        "UNKNOWN": 497
+      },
+      "dominant": "NO_ATTACK"
+    },
+    {
+      "scale": 0.4,
+      "n": 2048,
+      "buckets": {
+        "detected_unknown": {
+          "k": 649,
+          "n": 2048,
+          "rate": 0.31689,
+          "ci95": [
+            0.29677,
+            0.33754
+          ]
+        },
+        "detected_known": {
+          "k": 310,
+          "n": 2048,
+          "rate": 0.15137,
+          "ci95": [
+            0.13611,
+            0.16763
+          ]
+        },
+        "subthreshold_attack": {
+          "k": 327,
+          "n": 2048,
+          "rate": 0.15967,
+          "ci95": [
+            0.14406,
+            0.17626
+          ]
+        },
+        "missed_unconfident": {
+          "k": 541,
+          "n": 2048,
+          "rate": 0.26416,
+          "ci95": [
+            0.24517,
+            0.28383
+          ]
+        },
+        "missed_confident": {
+          "k": 221,
+          "n": 2048,
+          "rate": 0.10791,
+          "ci95": [
+            0.0948,
+            0.12216
+          ]
+        }
+      },
+      "rungs": {
+        "R1_argmax": {
+          "k": 1286,
+          "n": 2048,
+          "rate": 0.62793,
+          "ci95": [
+            0.60658,
+            0.64891
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 959,
+          "n": 2048,
+          "rate": 0.46826,
+          "ci95": [
+            0.44647,
+            0.49015
+          ]
+        },
+        "R3_window_10_3": {
+          "tumbling": 0.92157,
+          "sliding": 0.9126
+        },
+        "R4_band_0.0_0.20": {
+          "block": 0.46826,
+          "quarantine": 0.38965,
+          "quarantine_ci95": [
+            0.36845,
+            0.41116
+          ],
+          "allow": 0.14209,
+          "not_allowed": 0.85791,
+          "window_quarantine_tumbling": 0.81863,
+          "window_quarantine_sliding": 0.80615,
+          "window_not_allowed_sliding": 0.99902
+        }
+      },
+      "mean_p1": 0.56216,
+      "mean_margin": 0.29044,
+      "unknown_rate": 0.40283,
+      "breakdown": {
+        "NO_ATTACK": 762,
+        "SPA": 31,
+        "TIMING": 70,
+        "FAULT": 360,
+        "UNKNOWN": 825
+      },
+      "dominant": "UNKNOWN"
+    },
+    {
+      "scale": 0.3,
+      "n": 2048,
+      "buckets": {
+        "detected_unknown": {
+          "k": 869,
+          "n": 2048,
+          "rate": 0.42432,
+          "ci95": [
+            0.40279,
+            0.44606
+          ]
+        },
+        "detected_known": {
+          "k": 42,
+          "n": 2048,
+          "rate": 0.02051,
+          "ci95": [
+            0.01482,
+            0.02762
+          ]
+        },
+        "subthreshold_attack": {
+          "k": 211,
+          "n": 2048,
+          "rate": 0.10303,
+          "ci95": [
+            0.09019,
+            0.11701
+          ]
+        },
+        "missed_unconfident": {
+          "k": 278,
+          "n": 2048,
+          "rate": 0.13574,
+          "ci95": [
+            0.12119,
+            0.15134
+          ]
+        },
+        "missed_confident": {
+          "k": 648,
+          "n": 2048,
+          "rate": 0.31641,
+          "ci95": [
+            0.29629,
+            0.33704
+          ]
+        }
+      },
+      "rungs": {
+        "R1_argmax": {
+          "k": 1122,
+          "n": 2048,
+          "rate": 0.54785,
+          "ci95": [
+            0.526,
+            0.56957
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 911,
+          "n": 2048,
+          "rate": 0.44482,
+          "ci95": [
+            0.42315,
+            0.46666
+          ]
+        },
+        "R3_window_10_3": {
+          "tumbling": 0.89216,
+          "sliding": 0.89355
+        },
+        "R4_band_0.0_0.20": {
+          "block": 0.44482,
+          "quarantine": 0.2666,
+          "quarantine_ci95": [
+            0.24755,
+            0.28632
+          ],
+          "allow": 0.28857,
+          "not_allowed": 0.71143,
+          "window_quarantine_tumbling": 0.53922,
+          "window_quarantine_sliding": 0.53076,
+          "window_not_allowed_sliding": 0.99902
+        }
+      },
+      "mean_p1": 0.59961,
+      "mean_margin": 0.31432,
+      "unknown_rate": 0.50879,
+      "breakdown": {
+        "NO_ATTACK": 926,
+        "TIMING": 31,
+        "FAULT": 49,
+        "UNKNOWN": 1042
+      },
+      "dominant": "UNKNOWN"
+    },
+    {
+      "scale": 0.2,
+      "n": 2048,
+      "buckets": {
+        "detected_unknown": {
+          "k": 474,
+          "n": 2048,
+          "rate": 0.23145,
+          "ci95": [
+            0.21333,
+            0.25033
+          ]
+        },
+        "detected_known": {
+          "k": 3,
+          "n": 2048,
+          "rate": 0.00146,
+          "ci95": [
+            0.0003,
+            0.00427
+          ]
+        },
+        "subthreshold_attack": {
+          "k": 44,
+          "n": 2048,
+          "rate": 0.02148,
+          "ci95": [
+            0.01565,
+            0.02874
+          ]
+        },
+        "missed_unconfident": {
+          "k": 44,
+          "n": 2048,
+          "rate": 0.02148,
+          "ci95": [
+            0.01565,
+            0.02874
+          ]
+        },
+        "missed_confident": {
+          "k": 1483,
+          "n": 2048,
+          "rate": 0.72412,
+          "ci95": [
+            0.70421,
+            0.74339
+          ]
+        }
+      },
+      "rungs": {
+        "R1_argmax": {
+          "k": 521,
+          "n": 2048,
+          "rate": 0.25439,
+          "ci95": [
+            0.23565,
+            0.27384
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 477,
+          "n": 2048,
+          "rate": 0.23291,
+          "ci95": [
+            0.21475,
+            0.25184
+          ]
+        },
+        "R3_window_10_3": {
+          "tumbling": 0.41667,
+          "sliding": 0.41064
+        },
+        "R4_band_0.0_0.20": {
+          "block": 0.23291,
+          "quarantine": 0.0918,
+          "quarantine_ci95": [
+            0.07964,
+            0.10514
+          ],
+          "allow": 0.67529,
+          "not_allowed": 0.32471,
+          "window_quarantine_tumbling": 0.06373,
+          "window_quarantine_sliding": 0.05908,
+          "window_not_allowed_sliding": 0.66602
+        }
+      },
+      "mean_p1": 0.79747,
+      "mean_margin": 0.62948,
+      "unknown_rate": 0.25,
+      "breakdown": {
+        "NO_ATTACK": 1527,
+        "TIMING": 8,
+        "FAULT": 1,
+        "UNKNOWN": 512
+      },
+      "dominant": "NO_ATTACK"
+    },
+    {
+      "scale": 0.1,
+      "n": 2048,
+      "buckets": {
+        "detected_unknown": {
+          "k": 90,
+          "n": 2048,
+          "rate": 0.04395,
+          "ci95": [
+            0.03548,
+            0.05374
+          ]
+        },
+        "detected_known": {
+          "k": 3,
+          "n": 2048,
+          "rate": 0.00146,
+          "ci95": [
+            0.0003,
+            0.00427
+          ]
+        },
+        "subthreshold_attack": {
+          "k": 4,
+          "n": 2048,
+          "rate": 0.00195,
+          "ci95": [
+            0.00053,
+            0.00499
+          ]
+        },
+        "missed_unconfident": {
+          "k": 7,
+          "n": 2048,
+          "rate": 0.00342,
+          "ci95": [
+            0.00138,
+            0.00703
+          ]
+        },
+        "missed_confident": {
+          "k": 1944,
+          "n": 2048,
+          "rate": 0.94922,
+          "ci95": [
+            0.9388,
+            0.95832
+          ]
+        }
+      },
+      "rungs": {
+        "R1_argmax": {
+          "k": 97,
+          "n": 2048,
+          "rate": 0.04736,
+          "ci95": [
+            0.03857,
+            0.05748
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 93,
+          "n": 2048,
+          "rate": 0.04541,
+          "ci95": [
+            0.03681,
+            0.05534
+          ]
+        },
+        "R3_window_10_3": {
+          "tumbling": 0.0098,
+          "sliding": 0.00684
+        },
+        "R4_band_0.0_0.20": {
+          "block": 0.04541,
+          "quarantine": 0.00732,
+          "quarantine_ci95": [
+            0.0041,
+            0.01205
+          ],
+          "allow": 0.94727,
+          "not_allowed": 0.05273,
+          "window_quarantine_tumbling": 0.0,
+          "window_quarantine_sliding": 0.0,
+          "window_not_allowed_sliding": 0.01074
+        }
+      },
+      "mean_p1": 0.96301,
+      "mean_margin": 0.93336,
+      "unknown_rate": 0.0459,
+      "breakdown": {
+        "NO_ATTACK": 1951,
+        "TIMING": 3,
+        "UNKNOWN": 94
+      },
+      "dominant": "NO_ATTACK"
+    }
+  ],
+  "crossings": {
+    "s50_R1_argmax": 0.2837,
+    "s50_R2_deployed": 0.6489,
+    "s50_R3_sliding": 0.2185,
+    "s90_R2_deployed": null,
+    "s90_R3_sliding": 0.5511
+  },
+  "m5_aux_gate_attribution": {
+    "available": true,
+    "what_a_is": "v6 aux gate. `a` in (0,1) is the post-sigmoid, pre-StopGradient output of layer 'clock_phase_aux'; a >= 0.5 <=> routed to UNKNOWN. The gate is sigmoid(50*(logit - tau)), so `a` SATURATES to {0,1} and its percentiles are uninformative. `z` is the PRE-ACTIVATION = 50*(logit - tau): sign = the routing decision, magnitude = distance to threshold in gate units (z/50 = the raw logit margin). Read z, not a.",
+    "confident_miss": {
+      "n": 189,
+      "a_frac_above_0.5": 0.0,
+      "z_pctiles": {
+        "p1": -2516.874941,
+        "p5": -2333.573389,
+        "p25": -2099.67749,
+        "p50": -1789.294678,
+        "p75": -1355.064941,
+        "p95": -1133.797363,
+        "p99": -1068.414351
+      },
+      "z_max": -978.5795
+    },
+    "detected": {
+      "n": 3484,
+      "z_pctiles": {
+        "p1": -2138.60697,
+        "p5": -1997.33316,
+        "p25": -1753.126038,
+        "p50": -1581.291138,
+        "p75": -1417.234741,
+        "p95": -1188.743793,
+        "p99": -1012.106986
+      },
+      "a_frac_above_0.5": 0.0
+    },
+    "benign_control": {
+      "n": 2048,
+      "z_pctiles": {
+        "p1": -333.676451,
+        "p5": -289.809274,
+        "p25": -220.042862,
+        "p50": -173.363647,
+        "p75": -124.892227,
+        "p95": -51.576954,
+        "p99": 4.112671
+      },
+      "z_q998": 38.0464,
+      "z_max": 61.7673,
+      "a_frac_above_0.5": 0.01172
+    },
+    "interpretation_rule": "NEAR tau (confident-miss a close to the benign q0.998 and to 0.5) => an aux HEAD-CLASS limit, and \u00a73.1's tail-weighted distillation has a concrete target. DEEP inside benign => the frozen v5 base does not represent the morphology, which is a v7 program. Stated as a HYPOTHESIS with its evidence; no root cause is declared without a constructive counterexample."
+  },
+  "elapsed_sec": 87.8
+}

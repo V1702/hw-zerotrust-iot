@@ -1048,3 +1048,55 @@ needs plaintext and a key, which `gen_amcpa` does not have.
 Gotcha for anyone extending this: `Predictor.distribution` returns 9 columns for v6 and 8 for
 v5, so UNKNOWN handling must be derived from `probs.shape[1]`, never hardcoded — the same
 class of assumption invariant 8 bans for the feature width.
+
+## FUTURE_WORK §3.2 item 2 — the markov confident misses (2026-08-01)
+
+Read-only re-measurement of the project's worst published number. Plan
+`MARKOV_CONFIDENT_MISS_PLAN.md`, result `MARKOV_CONFIDENT_MISS_RESULT.md`, evidence
+`models/robustness/reports/markov_confident_miss.json`. 88 s, all cohorts SYNTHETIC.
+
+**The method that made this defensible, and is worth reusing.** The published cohort has no
+severity axis, so a frontier needs a parameterised generator — but invariant 9 forbids
+touching an eval-side generator. The pattern: add `models/robustness/markov_family.py`
+alongside, then gate it on **bit-identity** (`np.array_equal`, never `allclose`) with the
+published generator at `scale=1.0`. `max_abs_diff` came out 0.0. Bit-identity survives the
+extra multiply because the level vector is float32 and `1.0` is exact in binary, and because
+the RNG is consumed in the same order (`_base` first, then `random()`/`choice()` per step).
+A second, stronger gate then reproduced the published headline *exactly* — same seed, n=300,
+recall 0.8567 and confident-miss 0.0733 to the published digit — so everything measured
+afterwards is provably the same object.
+
+**The finding.** 0.8567 is an **argmax** rate. The deployed rule is argmax **and**
+`confidence >= 0.5` (`inference_engine.py:191`), and `ZT_WINDOW_ALERT=10:3` was armed on
+2026-07-26, after the audit. Four rungs at B=4096: argmax 0.8506 · deployed per trace
+**0.6562** · deployed 10:3 consensus **0.9959** · band (unset) 0.9009. Benign FP 1.34% per
+trace falls to **0.061%** per window. So the headline was simultaneously too optimistic about
+the per-trace system (by ~20 points, all of it bucket 3 = predicted-attack-then-discarded)
+and far too pessimistic about the fielded one.
+
+**Two structural results.**
+1. **R2 never reaches 0.90 at any severity**, including 1.5x the published loudness, while R1
+   saturates near 0.85. Prediction mass spreads across `SPA`/`FAULT`/`DPA`, so top-1
+   confidence sits below 0.5 even when the model is right that something is wrong. Making the
+   attack louder does not help; **window consensus, not signal strength, is what closes this
+   family.** Any single-trace deployment carries the full 4.61% confident miss.
+2. **Aux-gate attribution (M5).** The gate is `sigmoid(50*(logit - tau))`, so the gate value
+   `a` saturates to {0,1} and its percentiles are useless — **read the pre-activation
+   `z = 50*(logit - tau)`** off layer `clock_phase_aux` instead (build
+   `tf.keras.Model(m.input, layer.input)` and apply the layer's own weights; sign is the
+   routing decision, magnitude is distance to threshold, `z/50` is the raw logit margin). The
+   189 confident misses sit at z in **[-2517, -1068]** against benign median **-172** and
+   benign max **+62**. They are an order of magnitude further inside the negative region than
+   ordinary benign traffic, so **no movement of the aux ROC reaches them** — §3.1's
+   tail-weighted distillation cannot fix markov, and merging the two items would have spent a
+   retrain on the wrong mechanism.
+
+**Also measured:** UNKNOWN routing is strongly non-monotone in severity (0.0112 at `s=1.0`,
+**0.5088** at `s=0.30`, 0.0459 at `s=0.10`) — the aux gate covers a mid-faint band of this
+family it was never trained for — and there is a real ~2σ detection **trough at `s≈0.5`**
+where the CNN's response is fading and the aux gate's has not yet risen. Reported, not
+smoothed.
+
+**Ledger P3 confirmed in the field:** the published 7.33% is 22/300 and measures **4.61%**
+[3.99, 5.30] at B=4096, i.e. the published value is *outside* the interval. Tail rates on
+300 traces are not tail rates.

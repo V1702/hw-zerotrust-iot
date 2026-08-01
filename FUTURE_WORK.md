@@ -36,12 +36,17 @@ Legend: ✅ done · ⬜ open, not started · 🟨 blocked on an input someone el
 | ⬜ | **§2.7 Production CA** | open | ops; root still self-signed, `certs/ca.key` in-repo |
 | ⬜ | **§2.8 Fleet silicon evidence** | open | hardware; one board, no serial recorded |
 | ⬜ | **§3.1 Raise 8-class accuracy** | open | best lead = stronger aux score function (§3.1) |
-| ⬜ | **§3.2-2 `stochastic_markov_glitch` confident misses** | open | **0.8567** worst vector, 7.33% missed confidently |
+| ✅ | **§3.2-2 `stochastic_markov_glitch` confident misses** | MEASURED 2026-08-01 | `MARKOV_CONFIDENT_MISS_RESULT.md` — **0.9959 at the deployed 10:3 consensus** (0.6562 per trace, *worse* than the published 0.8567); confident miss **4.61%**, not 7.33% (under-powered draw). Closed as a documentation + threshold finding; **no retrain** |
 | ⬜ | **§3.2-3 UNKNOWN-head routing rate** | open | 46.67% on voltage glitches |
 
-**Two capability limits remain open and neither is closed by §4:** the AM-CPA low-depth floor
-(now *measured* — d50 0.042/window — but not *moved*) and the 0.8567 markov worst vector.
-A customer can probe both regardless of how good the dashboard looks.
+**One capability limit remains open** — the AM-CPA low-depth floor (now *measured*, d50
+0.042/window, but not *moved*). **The markov worst vector was re-measured 2026-08-01 and is
+closed at the deployed decision level** (`MARKOV_CONFIDENT_MISS_RESULT.md`): 0.9959 under the
+armed 10:3 consensus at 0.061% benign window FP. What survives is a **per-trace** residual —
+4.61% confidently missed, and a deployed per-trace rate of 0.6562 that is *worse* than the
+0.8567 the docs advertised, because 19.4% of the cohort is predicted-attack-then-discarded by
+the confidence threshold. A customer running single-trace, without consensus, carries that in
+full.
 
 ### Deployment ledger — what is actually live on this host
 
@@ -189,7 +194,7 @@ Current measured position (all recomputed from artifacts in `RED_TEAM_EVALUATION
 | | value |
 |---|---|
 | open-set recall, mean over all TEN novel vectors | **97.90%** |
-| worst single vector — `stochastic_markov_glitch` | **85.67%** (14.33% missed, **7.33% missed *confidently***) |
+| worst single vector — `stochastic_markov_glitch` | **RE-MEASURED 2026-08-01** (`MARKOV_CONFIDENT_MISS_RESULT.md`): 85.67% was **argmax at n=300**. B=4096 — argmax 85.06%, **deployed per trace 65.62%**, **deployed 10:3 consensus 99.59%**; confident miss **4.61%**, not 7.33% |
 | UNKNOWN-head routing on novel voltage glitches | 46.67% |
 | campaign-level detection | 100% (10/10) |
 | AM-CPA low-depth floor | **MEASURED 2026-08-01** — d50 **0.058** per trace, **0.042** under the deployed 10:3 consensus; the old "blind ≤ 0.18" was v5's number. See `AMCPA_LOW_DEPTH_FRONTIER_RESULT.md` |
@@ -201,9 +206,19 @@ Three concrete targets:
    ~4× in v6's favour (≤0.18 is v5's floor). Curve, CIs, deployed-consensus frontier and an
    attacker-cost proxy now exist. **Read §6 of that file before opening item 3.1** — it argues
    the retrain should aim at d0.05–0.08 and at the *window* rate, not at d0.10.
-2. **`stochastic_markov_glitch`'s confident misses.** 7.33% of traces land ≥0.5 on
-   `NO_ATTACK`. Confident wrongness is the failure mode no confidence-threshold policy can
-   filter, and it is worse than the thermal-ramp leak the audit did report.
+2. ~~**`stochastic_markov_glitch`'s confident misses.**~~ **MEASURED 2026-08-01 →
+   `MARKOV_CONFIDENT_MISS_RESULT.md`.** The 0.8567 / 7.33% pair was an **argmax** rate at
+   **n=300**, on a system that has not decided by argmax since `ZT_WINDOW_ALERT=10:3` was armed
+   (2026-07-26). At the deployed rungs, B=4096: argmax **0.8506**, deployed per trace
+   **0.6562**, deployed under consensus **0.9959** — benign FP 1.34% per trace, **0.061%** per
+   window. Confident miss **4.61%** [3.99, 5.30]; the published **7.33%** is 22/300 and falls
+   **outside** that interval (ledger P3). `s50` = 0.65 per trace, **0.22** under consensus.
+   **Closed as a documentation + threshold finding; no retrain opened.** Two structural results
+   worth carrying: R2 **never reaches 0.90 at any severity** (even 1.5× the published loudness)
+   because the constraint is the confidence threshold and class spread, not signal strength;
+   and the residual confident misses sit **1068–2517 aux-gate units below threshold** versus
+   −172 for median benign, so **§3.1's aux retrain cannot address this family** — do not merge
+   the two.
 3. **UNKNOWN-head routing rate.** Novel attacks mostly get absorbed into semantically adjacent
    *known* classes (chirps → `EM`, glitches → `FAULT`) rather than routed to UNKNOWN. Detection
    still fires, so this is not a miss — but a higher routing rate is what makes the open-set
@@ -272,6 +287,11 @@ Never write this up as if it closes the 85.67% number.
 > `c<0.99` band still leaves **55% escaping** — because AM-CPA detection rides the UNKNOWN
 > head at ~0.999 confidence, so no confidence band touches it. Cite AM-CPA d0.05 here, never
 > the markov number.
+>
+> **FURTHER CORRECTED 2026-08-01** (`MARKOV_CONFIDENT_MISS_RESULT.md`): the markov figure is
+> weaker still than the note above allows — the confident-miss rate is **4.61%**, not 7.33%
+> (22/300 was an under-powered draw), and the family is detected at **99.59%** under the
+> deployed 10:3 consensus. AM-CPA d0.05 remains the only correct citation for this caveat.
 
 ### 4.3 Design constraints worth carrying forward
 

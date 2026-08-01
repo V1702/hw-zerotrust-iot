@@ -446,6 +446,32 @@ across the ENTIRE grid incl. 0.20 = what v6's aux gate bought. F-3 path validati
 UPPER bound = defender-friendly): ~5.3k traces to TVLA |t|=4.5 at d0.20, ~22k at d0.14,
 below proxy resolution at <=0.12. NOTHING PROMOTED. Moving the frontier = §3.1, still open.
 
+## FUTURE_WORK §3.2 item 2 (MARKOV CONFIDENT MISSES) — DONE 2026-08-01
+Plan MARKOV_CONFIDENT_MISS_PLAN.md, result MARKOV_CONFIDENT_MISS_RESULT.md, evidence
+models/robustness/reports/markov_confident_miss.json, scripts models/robustness/
+{markov_family,markov_confident_miss}.py (READ-ONLY; no training, no weights, five frozen
+md5s verified before+after; eval_v6_novel_attacks.py NOT modified). ALL SYNTHETIC. 88 s.
+THE 0.8567 / 7.33% PAIR WAS MEASURED AT THE WRONG RUNG AND UNDER-POWERED. It is an ARGMAX
+rate at n=300, but the deployed rule is argmax AND conf>=0.5 (inference_engine.py:191), and
+ZT_WINDOW_ALERT=10:3 did not exist when it was measured (armed 2026-07-26). At B=4096:
+R1 argmax 0.8506 / R2 DEPLOYED PER TRACE 0.6562 (WORSE than published — 19.4% is
+predicted-attack-then-discarded) / R3 DEPLOYED 10:3 CONSENSUS 0.9959 sliding + 0.9951
+tumbling; benign FP 1.34% per trace -> 0.061% per window. Confident miss 4.61%
+[3.99,5.30]; published 7.33% (22/300) falls OUTSIDE that CI (ledger P3 materialised on the
+project's headline worst number). Severity frontier s50 = 0.65 per trace / 0.22 consensus.
+GATES: M1 bit-identity max|diff| 0.0; M2a reproduces the published cohort EXACTLY (0.8567 /
+0.0733 to the digit); M2b/M3 all three probe checks inside CI.
+TWO STRUCTURAL FINDINGS: (1) R2 NEVER reaches 0.90 at ANY severity incl 1.5x published —
+the constraint is the confidence threshold + class spread (SPA 2901 / FAULT 482 / DPA 54),
+not signal strength; consensus, not loudness, closes this family. (2) M5 attribution: the
+189 confident misses sit at aux-gate pre-activation z in [-2517,-1068] vs benign median
+-172 / max +62 — i.e. FURTHER from the aux boundary than benign traffic, so §3.1's aux-head
+retrain CANNOT fix markov. Do NOT merge §3.2-2 into §3.1. (UNKNOWN routing is non-monotone:
+0.0112 at s=1.0 but 0.5088 at s=0.30 — the aux gate covers a mid-faint band only.)
+VERDICT vs the pre-registered decision table: closed as a DOCUMENTATION + THRESHOLD finding;
+NO retrain opened. Not closed per trace (4.61% survives; single-trace deployments carry it).
+No bar amended, no generator/metric/test touched, NOTHING PROMOTED.
+
 ## DOC + DATA AUDIT — DONE 2026-08-01 (pre-flight for §4)
 Full scan of all 42 tracked .md + model artifacts + live code paths that publish model
 numbers. Ledger -> DOC_DATA_AUDIT_2026-08-01.md. Nothing promoted; five frozen md5s
