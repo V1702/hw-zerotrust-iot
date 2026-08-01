@@ -30,7 +30,7 @@ Legend: ✅ done · ⬜ open, not started · 🟨 blocked on an input someone el
 | ✅ | **§4 Triage + oversight dashboard, T0–T6** | COMPLETE 2026-08-01 | `TRIAGE_DASHBOARD_HANDOFF.md` |
 | ✅ | **§4 dashboard DEPLOYED** | **PROMOTED 2026-08-01 on user instruction** | `ZT_TRIAGE_UI=1` via `setx`; live check 24/24 PASS — see the deployment ledger below |
 | 🟨 | **§4 queue VOLUME** | blocked — windows/board/day unknown | user is pinning it via Cadence sim + Nexys A7-50T; then run `models/robustness/triage_queue_volume.py --windows-per-day N` |
-| ⬜ | **§4 triage band armed in production** | NOT promoted — deliberately | `ZT_TRIAGE_BAND` stays unset until volume above is pinned. Arming it is one `setx` |
+| ⬜ | **§4.8 ARM THE BAND + RUN ON THE BOARD** | **PARKED 2026-08-01 — user: "we will do this part next"**, after the §3 work below | see §4.8 |
 | ⬜ | **§2.5 Strict PJDL closure** (feature_version=3) | open | research, expensive; breaks the 88-dim contract |
 | ⬜ | **§2.6 Real HSM hardware** | open | procurement; root of trust still software-emulated |
 | ⬜ | **§2.7 Production CA** | open | ops; root still self-signed, `certs/ca.key` in-repo |
@@ -335,6 +335,42 @@ is unblocked for the first time:
 - ~~**D2 (secrets)**~~ — `core/config/settings.py`, process env > `.env` > default.
 - ~~**D5 (`/metrics`)**~~ — `gateway/api/routes/metrics.py` exists and is authenticated.
   §4.5 must **absorb** it, not duplicate it.
+
+### 4.8 PARKED — arm the band and run it on real silicon
+
+**Recorded 2026-08-01 at the user's instruction ("we will do this part next"), to be done
+AFTER the §3 work.** This is the one thing standing between "the dashboard is built and
+running" and "the dashboard has done its job".
+
+Where it stands after the 2026-08-01 deployment: the UI is live and verified (§9 of
+`TRIAGE_DASHBOARD_HANDOFF.md`), but three things are true and all three are the same gap —
+
+1. `ZT_TRIAGE_BAND` is **unset**, so nothing is quarantined and the live page shows an
+   empty queue.
+2. **Nothing has ever served live traffic.** Every row in every test and demo so far was
+   generated from SYNTHETIC cohorts. The queue has never seen a real device.
+3. Queue **volume** is still unpinned — the Cadence / A7-50T cadence.
+
+So §4 is complete as *engineering* (no code left to write, demonstrably works) and not yet
+complete as *evidence*. Nobody can yet point at it and say "this caught something on real
+silicon."
+
+The steps, in order, when this is opened:
+
+1. Pin the cadence (Cadence sim + Nexys A7-50T), then
+   `python models/robustness/triage_queue_volume.py --windows-per-day N`. **If the volume is
+   not adjudicable, the finding is that adjudication must be sampled or batched — do NOT
+   re-tune the band to make the cadence look acceptable** (invariant I5).
+2. Score the six real captures through the band via `vlsi/sca/v5rs_bridge.py` and report the
+   REAL quarantine rate. Every band rate in the repo today is SYNTHETIC; this is the first
+   real one and it may not match 0.0433.
+3. `setx ZT_TRIAGE_BAND 0.0:0.20` and run the board against the live gateway. Expect the
+   sliding-vs-tumbling ordering to differ from the synthetic cohorts — real campaign traffic
+   is temporally CLUSTERED, and §6.3 of the handoff records that the measured ordering on
+   i.i.d. cohorts inverts under clustering.
+4. Adjudicate what lands, and check whether §4.4 actually pays out: rows with a human verdict
+   and 88 persisted features are the labelled real-silicon data source both §3 goals are
+   starved of.
 
 ### 4.7 Open question for whoever opens this
 
