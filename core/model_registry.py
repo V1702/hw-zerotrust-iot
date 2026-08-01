@@ -111,12 +111,14 @@ def describe() -> dict:
     # Imported lazily: feature_extractor resolves its width through this module.
     from core.sidechannel.feature_extractor import raw_frontend_status
     from core.ai_defense.window_alert import window_alert_status
+    from core.ai_defense.triage_band import triage_band_status
 
     spec = active_spec()
     path = Path(active_model_path())
     return {
         **raw_frontend_status(),
         **window_alert_status(),
+        **triage_band_status(),
         "model_version": spec.version,
         "model_path": path.as_posix(),
         "artefact_exists": path.exists(),

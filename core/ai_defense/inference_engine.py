@@ -62,7 +62,8 @@ class InferenceEngine:
     MAX_STAT_SAMPLES = 10_000
 
     def __init__(self, model_path: str | None = None,
-                 use_tflite: bool = True, confidence_threshold: float = 0.5):
+                 use_tflite: bool = True, confidence_threshold: float = 0.5,
+                 triage_band: tuple[float, float] | bool | None = None):
         # None -> the single ZT_MODEL_VERSION switch (core/model_registry.py),
         # which resolves to v1's tflite when unset: unchanged pre-B3 default.
         if model_path is None:
@@ -85,6 +86,19 @@ class InferenceEngine:
         # sliding-window alerting
         self._window: deque[bool] | None = None
         self._win_threshold = 0
+        # uncertainty triage (FUTURE_WORK §4 T1). None -> resolve from
+        # ZT_TRIAGE_BAND; False -> explicit opt-out even when the env is set;
+        # (conf_lo, margin_lo) -> use it as given. Mirrors the window_alert and
+        # raw_frontend contracts. Unset => decision is derived from is_attack
+        # and no trace is ever quarantined.
+        from core.ai_defense.triage_band import default_triage_band
+        self._triage_band: tuple[float, float] | None = (
+            default_triage_band() if triage_band is None
+            else (tuple(triage_band) if triage_band else None))
+        # window-level quarantine consensus (T2), armed by the SAME
+        # ZT_WINDOW_ALERT machinery as the attack consensus — see
+        # enable_sliding_window.
+        self._quarantine_window: deque[bool] | None = None
 
     # ------------------------------ loading -------------------------------- #
     def load_model(self) -> bool:
@@ -176,10 +190,21 @@ class InferenceEngine:
         risk = RISK_BY_CLASS[idx] if idx < len(RISK_BY_CLASS) else "MEDIUM"
         is_attack = name != "NO_ATTACK" and confidence >= self.confidence_threshold
         window_alert = self._update_window(is_attack)
+        # Uncertainty triage (§4 T1/T2). `is_attack` is NOT touched: PolicyEngine,
+        # MicroSegmentation, the alerter and the phase-12 verifier all key off it,
+        # so `decision` is added alongside and never redefines it. With
+        # ZT_TRIAGE_BAND unset, decision == "block" iff is_attack else "allow".
+        from core.ai_defense.triage_band import decide, margin_of
+        margin = margin_of(probs)
+        decision = decide(is_attack, confidence, margin, self._triage_band)
+        quarantine_window = self._update_quarantine_window(
+            decision == "quarantine")
         return Prediction(
             class_id=idx, class_name=name, confidence=confidence,
             risk_level=risk, inference_time_ms=latency_ms, timestamp=time.time(),
             is_attack=is_attack, window_alert=window_alert,
+            margin=margin, decision=decision,
+            quarantine_window_alert=quarantine_window,
             all_probs={c: float(p) for c, p in zip(names, probs)},
             # legacy aliases
             attack_class=name, attack_index=idx, latency_ms=latency_ms,
@@ -230,13 +255,33 @@ class InferenceEngine:
     def enable_sliding_window(self, window_size: int = 10, threshold: int = 3) -> None:
         self._window = deque(maxlen=window_size)
         self._win_threshold = threshold
+        # §4 T2: quarantine consensus reuses THIS machinery — same size, same
+        # threshold, same deque semantics — rather than a parallel
+        # implementation that could drift from the deployed guardrail. It stays
+        # inert while ZT_TRIAGE_BAND is unset, since nothing is ever quarantined.
+        self._quarantine_window = deque(maxlen=window_size)
         logger.info(f"Sliding-window alerting: >= {threshold} attacks / {window_size} inferences")
+
+    def enable_triage_band(self, conf_lo: float, margin_lo: float) -> None:
+        """Arm uncertainty triage explicitly (tests, and callers that resolve
+        the band themselves rather than from ``ZT_TRIAGE_BAND``)."""
+        from core.ai_defense.triage_band import parse_triage_band
+
+        self._triage_band = parse_triage_band(f"{conf_lo}:{margin_lo}")
+        logger.info(f"Uncertainty triage armed: quarantine when "
+                    f"confidence < {conf_lo} or margin < {margin_lo}")
 
     def _update_window(self, is_attack: bool) -> bool:
         if self._window is None:
             return False
         self._window.append(bool(is_attack))
         return sum(self._window) >= self._win_threshold
+
+    def _update_quarantine_window(self, quarantined: bool) -> bool:
+        if self._quarantine_window is None:
+            return False
+        self._quarantine_window.append(bool(quarantined))
+        return sum(self._quarantine_window) >= self._win_threshold
 
     # ------------------------------- stats --------------------------------- #
     def get_throughput_stats(self) -> dict:

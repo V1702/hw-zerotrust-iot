@@ -4,10 +4,10 @@
   "checks": {
     "test_suite": {
       "status": "PASS",
-      "passed": 533,
+      "passed": 564,
       "failed": 0,
       "min_required": 365,
-      "summary": "================ 533 passed, 12 warnings in 174.93s (0:02:54) ================="
+      "summary": "================ 564 passed, 12 warnings in 114.09s (0:01:54) ================="
     },
     "frozen_artefacts": {
       "status": "PASS",

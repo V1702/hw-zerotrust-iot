@@ -60,11 +60,20 @@ DESCRIBE_BASELINE = {
     "window_alert_error": None,
     "window_alert_size": 10,
     "window_alert_threshold": 3,
+    # Added 2026-08-01 by FUTURE_WORK §4 T1 (ZT_TRIAGE_BAND), exactly as C2.1
+    # added the window_alert_* keys: a deployment flag an operator cannot SEE is
+    # a flag that can be half-applied. Every value below is the INERT state —
+    # the flag is unset and nothing is quarantined — and no pre-existing key
+    # changed. The behavioural invariant (unset ⇒ today's behaviour) is pinned
+    # separately by tests/unit/test_triage_band.py.
+    "triage_band": None,
+    "triage_band_active": False,
+    "triage_band_error": None,
 }
 
 #: Flags introduced by Workstream D. All must be unset for check 4 to be valid.
 D_FLAGS = ("ZT_HSM_BACKEND", "ZT_HSM_PKCS11_LIB", "ZT_PKI_STRICT",
-           "ZT_ALERT_CHANNELS", "ZT_BOARD_SERIAL")
+           "ZT_ALERT_CHANNELS", "ZT_BOARD_SERIAL", "ZT_TRIAGE_BAND")
 
 MIN_PASSED = 365
 

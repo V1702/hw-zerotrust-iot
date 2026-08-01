@@ -366,6 +366,29 @@ null + model_accuracy_source, never a borrowed number. Additive; no existing fie
 GATES: pytest 533 passed / 0 failed (525 baseline + 8 new in tests/integration/
 test_dashboard_system_health.py), verify_workstream_d 4/4, gateway --check ready true, five
 frozen md5s identical. NOT PROMOTED (nothing to promote — no flag).
+T1+T2 DONE 2026-08-01. New core/ai_defense/triage_band.py (flag ZT_TRIAGE_BAND=
+"<conf_lo>:<margin_lo>", recommended "0.0:0.20" = margin-only; malformed and
+never-fires "0:0" both RAISE). Prediction gained margin / decision /
+quarantine_window_alert; is_attack UNTOUCHED (PolicyEngine, MicroSegmentation,
+alerter, phase-12 verifier all key off it). Unset => decision = block iff is_attack
+else allow, nothing quarantined. block is never downgraded to quarantine. T2 window
+consensus REUSES enable_sliding_window's deque (same size:threshold), inert until
+ZT_WINDOW_ALERT is armed. describe() gained 3 inert triage keys and
+verify_workstream_d DESCRIBE_BASELINE was extended with them (same precedent as
+C2.1's window_alert keys); no pre-existing key changed; ZT_TRIAGE_BAND added to D_FLAGS.
+GATE (T2): models/robustness/triage_band_verify.py -> vlsi/reports/triage_band_verify.json
+PASS — the DEPLOYED decide() reproduces every Step-0 rate inside its Clopper-Pearson CI
+(benign_plain 0.0000, mixture 0.0433, vripple_s1.0 0.0776, markov 0.2490, amcpa 0.000/0.001,
+mixture window 0.0067). SYNTHETIC. FINDING: sliding (deployed deque) is slightly LOWER than
+Step 0's tumbling blocks (mixture 0.0047 vs 0.0067) — i.i.d. cohorts don't cluster and the
+deque can't fire in its first 9 inferences; ordering can invert on clustered real traffic.
+Both reported, neither adjusted. QUEUE VOLUME still unpinned by design (user: cadence not
+known, to be fixed by Cadence sim + Nexys A7-50T) -> models/robustness/triage_queue_volume.py
+computes items/board/day from any cadence. NOTE: the only cadence in the repo is the code
+default MonitoringPipeline.start(interval_s=0.05) = 20/s -> 11.5k items/day/board on the
+mixture, i.e. NOT adjudicable; at 1 window/min it is 9.6/day. Not a deployment rate, a code
+default. GATES: pytest 564 passed / 0 failed, verify_workstream_d 4/4, five frozen md5s
+identical. ZT_TRIAGE_BAND NOT SET anywhere. NOT PROMOTED.
 
 ## FUTURE_WORK §3.2 item 1 / §2.1 (AM-CPA LOW-DEPTH FRONTIER) — DONE 2026-08-01
 Plan AMCPA_LOW_DEPTH_FRONTIER_PLAN.md, result AMCPA_LOW_DEPTH_FRONTIER_RESULT.md, evidence

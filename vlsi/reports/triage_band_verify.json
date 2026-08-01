@@ -1,0 +1,155 @@
+{
+  "harness_status": "PASS",
+  "band": "0.0:0.20",
+  "window_alert": "10:3",
+  "model": "models/trained/zerotrust_ai_v6.h5",
+  "data_provenance": "SYNTHETIC",
+  "read_only": "no training, no model artifact written, no generator edited",
+  "decision_source": "core.ai_defense.triage_band.decide (the deployed function)",
+  "window_semantics_note": "window_tumbling_10_3 uses Step 0's non-overlapping blocks and is what \u00a71.1 published; window_sliding_10_3 uses the deployed InferenceEngine deque, one decision per inference. MEASURED: sliding is slightly LOWER here, not higher \u2014 these cohorts are i.i.d. draws so quarantine events do not cluster, and the deque's cold start cannot fire in the first 9 inferences. On temporally clustered real traffic the ordering can invert. Neither number was adjusted to match the other.",
+  "diffs": [],
+  "cohorts": {
+    "amcpa_d0.05": {
+      "n": 2048,
+      "trace_quarantine_rate": 0.00098,
+      "ci95": [
+        0.00012,
+        0.00352
+      ],
+      "window_tumbling_10_3": 0.0,
+      "window_sliding_10_3": 0.0,
+      "block_rate": 0.38037,
+      "allow_rate": 0.61865,
+      "published_trace_rate": 0.001,
+      "reproduces_published": true
+    },
+    "amcpa_d0.10": {
+      "n": 2048,
+      "trace_quarantine_rate": 0.0,
+      "ci95": [
+        0.0,
+        0.0018
+      ],
+      "window_tumbling_10_3": 0.0,
+      "window_sliding_10_3": 0.0,
+      "block_rate": 0.96924,
+      "allow_rate": 0.03076,
+      "published_trace_rate": 0.0,
+      "reproduces_published": true
+    },
+    "benign_mixture": {
+      "n": 1500,
+      "trace_quarantine_rate": 0.04333,
+      "ci95": [
+        0.0336,
+        0.0549
+      ],
+      "window_tumbling_10_3": 0.00667,
+      "window_sliding_10_3": 0.00467,
+      "block_rate": 0.064,
+      "allow_rate": 0.89267,
+      "published_trace_rate": 0.0433,
+      "reproduces_published": true,
+      "published_window_tumbling": 0.0067,
+      "window_tumbling_ci95": [
+        0.00017,
+        0.03658
+      ],
+      "reproduces_published_window": true
+    },
+    "benign_mixture_augmented": {
+      "n": 1500,
+      "trace_quarantine_rate": 0.05133,
+      "ci95": [
+        0.04072,
+        0.06374
+      ],
+      "window_tumbling_10_3": 0.01333,
+      "window_sliding_10_3": 0.01267,
+      "block_rate": 0.434,
+      "allow_rate": 0.51467
+    },
+    "benign_plain": {
+      "n": 8192,
+      "trace_quarantine_rate": 0.0,
+      "ci95": [
+        0.0,
+        0.00045
+      ],
+      "window_tumbling_10_3": 0.0,
+      "window_sliding_10_3": 0.0,
+      "block_rate": 0.01233,
+      "allow_rate": 0.98767,
+      "published_trace_rate": 0.0,
+      "reproduces_published": true
+    },
+    "benign_vripple_s0.5": {
+      "n": 4096,
+      "trace_quarantine_rate": 0.00732,
+      "ci95": [
+        0.00495,
+        0.01044
+      ],
+      "window_tumbling_10_3": 0.0,
+      "window_sliding_10_3": 0.0,
+      "block_rate": 0.00439,
+      "allow_rate": 0.98828,
+      "published_trace_rate": 0.0073,
+      "reproduces_published": true
+    },
+    "benign_vripple_s1.0": {
+      "n": 4096,
+      "trace_quarantine_rate": 0.07764,
+      "ci95": [
+        0.06962,
+        0.08626
+      ],
+      "window_tumbling_10_3": 0.04645,
+      "window_sliding_10_3": 0.04321,
+      "block_rate": 0.06348,
+      "allow_rate": 0.85889,
+      "published_trace_rate": 0.0776,
+      "reproduces_published": true
+    },
+    "known_attacks": {
+      "n": 10500,
+      "trace_quarantine_rate": 0.00333,
+      "ci95": [
+        0.00232,
+        0.00463
+      ],
+      "window_tumbling_10_3": 0.0,
+      "window_sliding_10_3": 0.0,
+      "block_rate": 0.994,
+      "allow_rate": 0.00267
+    },
+    "markov_glitch": {
+      "n": 2048,
+      "trace_quarantine_rate": 0.24902,
+      "ci95": [
+        0.23042,
+        0.26835
+      ],
+      "window_tumbling_10_3": 0.48039,
+      "window_sliding_10_3": 0.46289,
+      "block_rate": 0.65527,
+      "allow_rate": 0.0957,
+      "published_trace_rate": 0.249,
+      "reproduces_published": true
+    },
+    "thermal_ramp": {
+      "n": 2048,
+      "trace_quarantine_rate": 0.05664,
+      "ci95": [
+        0.04703,
+        0.06755
+      ],
+      "window_tumbling_10_3": 0.03431,
+      "window_sliding_10_3": 0.01855,
+      "block_rate": 0.92383,
+      "allow_rate": 0.01953,
+      "published_trace_rate": 0.057,
+      "reproduces_published": true
+    }
+  }
+}
