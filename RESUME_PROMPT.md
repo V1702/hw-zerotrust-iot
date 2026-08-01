@@ -1,17 +1,67 @@
 # RESUME PROMPT — paste the block below into a fresh session
 
 Updated **2026-08-01** at the close of FUTURE_WORK §3.2 item 1 / §2.1 (the AM-CPA low-depth
-frontier). §2.2 closed 2026-07-31 and Workstream D 2026-07-29; both sections below are still
-accurate. Keep this file updated when the state changes — it is the one thing that has to be
-right for a cold start to go well.
+frontier) and the pre-§4 doc/data audit. §2.2 closed 2026-07-31, Workstream D 2026-07-29.
+**The next session opens FUTURE_WORK §4 — triage + oversight dashboard.** Keep this file
+updated when the state changes; it is the one thing that has to be right for a cold start.
 
 ---
 
 Resume the Hardware Zero-Trust IoT / Side-Channel AI Defense project. Repo root is the
-working directory, branch `main`, working tree clean, no git remote exists. Read these
-first, in order, before doing anything: `current_state.md`, `FUTURE_WORK.md`,
-`SERVING_LATENCY_HANDOFF.md`, `WORKSTREAM_D_HANDOFF.md`, then `V6_AUX_GATE_LEDGER.md` and
-`V6_ACCURACY_PARITY_RESULT.md`. Do not re-plan what is already planned there.
+working directory, branch `main`, working tree clean, no git remote exists.
+
+**THIS SESSION OPENS FUTURE_WORK §4 — uncertainty triage + oversight dashboard.**
+
+Read first, in this order, and do not re-plan what is already planned there:
+`current_state.md` · `FUTURE_WORK.md` §4 · **`TRIAGE_DASHBOARD_PLAN.md` (the plan of record —
+gates, traps, stuck protocol, T0–T6)** · `DOC_DATA_AUDIT_2026-08-01.md` §3 · then
+`WORKSTREAM_D_HANDOFF.md` for the launcher/secrets/metrics surfaces §4 builds on.
+
+§4 is APPROVED and its plan is written. Step 0 (the mandatory queue-rate measurement) is
+DONE. Execute **T0 first, then T1–T6 in order**, each closing at "done, not promoted".
+
+**T0 is a real defect found on 2026-08-01, and T5 renders whatever it returns, so it goes
+first.** `gateway/api/routes/dashboard.py:24` hardcodes
+`_MODEL_META = models/trained/model_metadata.json` — **that is v1's file**. So
+`GET /api/v1/dashboard/system_health` publishes `model_accuracy: 0.9981` (v1's bag-mode
+number) **regardless of `ZT_MODEL_VERSION`**, and bypasses `core/model_registry.describe()`
+entirely — the module that exists precisely so a half-applied cutover cannot look healthy.
+Resolve the metadata file from `active_version()` (`models/trained/model_metadata_v6.json`
+now exists, written 2026-08-01, every number copied from a named report with a provenance
+block) and surface `model_version` / `feature_dim` / `open_set` / the armed guardrails from
+`describe()`. Gate: the endpoint reports v6's numbers with `ZT_MODEL_VERSION=v6` and v1's
+with `=v1` — i.e. it tracks the flag instead of a hardcoded path.
+
+**THREE THINGS FROM STEP 0 THAT ALREADY DECIDED THE DESIGN — do not re-derive them:**
+ 1. **A confidence band is INADMISSIBLE.** `c<0.90` quarantines **41%** of benign
+    VRIPPLE-s1.0 traffic on traces the model classifies *correctly* — 10x past §4.3's own
+    "a few percent ⇒ unmanageable" test. **MARGIN is the axis:** `m<0.20` costs 0.0000 plain
+    benign / 0.0776 worst-case VRIPPLE, collapsing to **0.0067** at the deployed 10:3 window
+    consensus, while still recovering ~72% of what the binary rule discards today.
+ 2. **The prize is real.** 20.3% of `stochastic_markov_glitch` traces predict an attack class
+    *below* threshold and are silently reclassified benign by `inference_engine.py:177`.
+ 3. **The band catches 0.000 of AM-CPA** — detection there rides the UNKNOWN head at ~0.999
+    confidence. Never write §4 up as if it closes the AM-CPA or the 0.8567 markov number.
+
+**QUARANTINE ≠ BLOCK.** Quarantine means observe + log + flag *while still serving*.
+"Unsure ⇒ block" as a global default charges the real-silicon benign FP (1.1%) plus the whole
+uncertainty band to legitimate devices. Fail-closed is a per-policy, per-device-class opt-in
+through the existing `PolicyEngine`/`MicroSegmentation`. Adjudication is **asynchronous,
+always** — TFLite inference is ~1.3 ms p99; no human is in that loop.
+
+**WINDOWS PER BOARD PER DAY = _________ ← I must give you this number, or ask me for it
+before sizing anything.** Queue volume = `windows_per_day × 0.0067` at the recommended band.
+Today's real-silicon evidence is 91 windows from 6 captures — a sample, not a rate. §4.3
+mandates picking the band from a measured rate, so do not invent one.
+
+Nothing else blocks §4: D1 (launcher), D2 (secrets) and D5 (`/metrics`) all landed in
+Workstream D, and §4.5 must **absorb** `/metrics`, not duplicate it. The transport already
+exists — `gateway/websocket/realtime.py` (`RealtimeFeed`, wired at
+`gateway/api/dependencies.py:165`), `core/ai_defense/alerter.py`, `gateway/db/`
+(schema + migrations + sqlite), and the nearly-empty `gateway/api/routes/dashboard.py`.
+The dashboard is mostly frontend plus a handful of endpoints on transport that is there.
+
+Everything below is standing context — posture, state, invariants, how to work.
 
 **§2.2 IS DONE (2026-07-31, awaiting sign-off; nothing promoted).** The real-silicon demo
 path went 90.8 → **1.80 ms/trace** by selecting the TFLite backend it already had, proven
@@ -141,9 +191,13 @@ ROC. That file's own conclusion was that one further well-targeted retrain is wa
 was never done. The aux gate is also what routes novel attacks to UNKNOWN, so widening its
 head class is the one change that could move accuracy and novel detection together.
 
-CHEAPEST HIGH-VALUE EXPERIMENT, do this before any retraining: measure the AM-CPA low-depth
-frontier. Pure evaluation, no new weights, no risk to frozen artefacts, and it converts a
-documented anecdote into a curve.
+~~CHEAPEST HIGH-VALUE EXPERIMENT: measure the AM-CPA low-depth frontier.~~ **DONE 2026-08-01**
+(`AMCPA_LOW_DEPTH_FRONTIER_RESULT.md`). Two results a §3.1 retrain must not ignore: the
+deployed 10:3 consensus puts d50 at **0.042** (vs 0.058 per trace) while benign FP *falls*
+0.0116 → 0.00008, so **aim at the window rate, not the trace rate**; and d0.10 is nearly
+saturated at 0.9629, so **aim at d0.05–0.08**, which is where the tree counterexample showed
+0.32–0.62 of headroom. Those are recommendations about where to aim — **no bar was changed
+and none may be without my explicit, labelled acceptance.**
 
 DO NOT RE-RUN — `FUTURE_WORK.md` section 5 has the detail. V6 accuracy parity within the
 plan's authorized levers (TAU_Q sweeps, hard-negative mining hn2/hn4, HID128, the F1 retrain
