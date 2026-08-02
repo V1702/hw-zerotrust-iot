@@ -103,3 +103,4 @@ vlsi/tb/sca_monitor/results_hf.xml
 vlsi/tb/sca_monitor/results_hf2.xml
 vlsi/tb/sca_monitor/sim_build_hf/
 models/trained/_s31/
+models/robustness/reports/triage_live_queue.sqlite

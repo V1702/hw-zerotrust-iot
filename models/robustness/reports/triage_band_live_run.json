@@ -1,0 +1,72 @@
+{
+  "study": "FUTURE_WORK \u00a74.8 L3 \u2014 band ARMED, REAL board traffic served live",
+  "provenance": {
+    "substrate": "REAL SILICON \u2014 Nexys A7-50T (xc7a50t-1csg324), JTAG serial 210292B578F2A, on-chip power_proxy_sensor SIM_MODE=0. ONE BOARD.",
+    "captures": [
+      "run43.csv",
+      "run44.csv",
+      "run45.csv",
+      "run47.csv"
+    ],
+    "attack_cohort": "NONE \u2014 this run serves real benign traffic only.",
+    "front_end": "affine, applied IN-PROCESS; ZT_RAW_FRONTEND stays UNSET"
+  },
+  "flag_scope": "PROCESS-SCOPED os.environ only. Nothing setx-ed; rollback is process exit. NOTHING PROMOTED.",
+  "queue_db": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\models\\robustness\\reports\\triage_live_queue.sqlite",
+  "passes": {
+    "measurement": {
+      "label": "measurement",
+      "band": "0.0:0.20",
+      "band_armed_in_engine": [
+        0.0,
+        0.2
+      ],
+      "backend": "tflite",
+      "n_windows_served": 123,
+      "quarantine_decisions": 0,
+      "attacks": 0,
+      "window_alerts": 0,
+      "wall_clock_start": "2026-08-02T15:41:23.694468+00:00",
+      "wall_clock_stop": "2026-08-02T15:41:24.369324+00:00",
+      "elapsed_s": 0.675,
+      "windows_per_second_observed": 182.226,
+      "cadence_note": "THROUGHPUT of the serving path, NOT a deployment rate. The real acquisition cadence is set by how often a board produces a window; this run replays a finished capture as fast as the host allows. L4 must not treat this as N.",
+      "queue": {
+        "row_count": 0,
+        "first_row_device": null,
+        "first_row_window": null,
+        "first_row_feature_len": null
+      }
+    },
+    "positive_control": {
+      "label": "positive_control",
+      "band": "0.0:1.0",
+      "band_armed_in_engine": [
+        0.0,
+        1.0
+      ],
+      "backend": "tflite",
+      "n_windows_served": 123,
+      "quarantine_decisions": 123,
+      "attacks": 0,
+      "window_alerts": 0,
+      "wall_clock_start": "2026-08-02T15:41:24.922945+00:00",
+      "wall_clock_stop": "2026-08-02T15:41:27.451761+00:00",
+      "elapsed_s": 2.529,
+      "windows_per_second_observed": 48.63,
+      "cadence_note": "THROUGHPUT of the serving path, NOT a deployment rate. The real acquisition cadence is set by how often a board produces a window; this run replays a finished capture as fast as the host allows. L4 must not treat this as N.",
+      "queue": {
+        "row_count": 100,
+        "first_row_device": "nexys_a7_50t_real",
+        "first_row_window": "nexys_a7_50t_real:123",
+        "first_row_feature_len": 88
+      },
+      "control_note": "WIRING PROOF ONLY. Quarantines every non-attack window by construction. NOT a rate, NOT an operating point, and no reported \u00a74.8 number comes from this pass."
+    }
+  },
+  "verdict": {
+    "band_fired_on_real_traffic": false,
+    "producer_proven_end_to_end": true,
+    "reading": "The band is INERT on real benign silicon and the pipeline is PROVEN to write when a decision does route -- an empty queue here is a correct result, not a broken producer."
+  }
+}
