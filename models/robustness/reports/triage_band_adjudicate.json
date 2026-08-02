@@ -1,0 +1,62 @@
+{
+  "study": "FUTURE_WORK \u00a74.8 L5 \u2014 adjudication + the \u00a74.4 payout test",
+  "labels": {
+    "traces": "REAL SILICON \u2014 Nexys A7-50T, ONE board, captures run43/44/45/47 (2026-08-02).",
+    "verdicts": "SYNTHETIC operator input. No human adjudicated this run; no labelled corpus is claimed from it.",
+    "queue_source": "L3 POSITIVE CONTROL (band 0.0:1.0). At the recommended band 0.0:0.20 this queue is EMPTY on real benign silicon."
+  },
+  "mechanism": {
+    "rows_in_queue": 123,
+    "rows_adjudicated": 12,
+    "rows_with_verdict_AND_88_features": 12,
+    "rows_usable_as_labels_excluding_unclear": 8,
+    "pending_after": 111,
+    "sample": [
+      {
+        "id": 123,
+        "verdict_sent": "benign",
+        "verdict_stored": "benign",
+        "feature_len": 88,
+        "device_id": "nexys_a7_50t_real",
+        "window_id": "nexys_a7_50t_real:123"
+      },
+      {
+        "id": 122,
+        "verdict_sent": "attack",
+        "verdict_stored": "attack",
+        "feature_len": 88,
+        "device_id": "nexys_a7_50t_real",
+        "window_id": "nexys_a7_50t_real:122"
+      },
+      {
+        "id": 121,
+        "verdict_sent": "unclear",
+        "verdict_stored": "unclear",
+        "feature_len": 88,
+        "device_id": "nexys_a7_50t_real",
+        "window_id": "nexys_a7_50t_real:121"
+      }
+    ],
+    "verdict": "PASS \u2014 an adjudicated row carries the human verdict and the 88-dim feature vector together, retrievable in one GET"
+  },
+  "s4_4_payout": {
+    "claim": "A quarantine queue on a real board produces labelled real traces CONTINUOUSLY; the cheapest known path to more real data.",
+    "answer": "NO, not at the deployed operating point.",
+    "evidence": [
+      "L2: 0/183 real windows quarantined at band 0.0:0.20, CI95 [0.0000, 0.0200] \u2014 real benign margins median 0.999999, min 0.4395, all clear of the 0.20 bound.",
+      "L3: 0 quarantine decisions and 0 dashboard rows across 123 FRESH real windows served live through the armed gateway.",
+      "Every row adjudicated here exists only because the POSITIVE CONTROL band 0.0:1.0 was armed, which is not an operating point."
+    ],
+    "what_this_does_not_say": [
+      "The band is not broken \u2014 it is correct and inert on this substrate.",
+      "The mechanism is not broken \u2014 it is proven end to end above.",
+      "This says nothing about an ATTACKED board; all real captures are benign traffic. A queue fed by genuinely ambiguous real attack traffic is untested, because no such capture exists."
+    ],
+    "corpus_delta": {
+      "real_captures_before": 6,
+      "real_captures_added_tonight": 4,
+      "labelled_rows_from_the_deployed_band": 0,
+      "note": "The 4 new captures are a REAL-CORPUS gain and came from the board directly \u2014 NOT from the queue. \u00a74.4's mechanism contributed nothing to the corpus at the deployed band."
+    }
+  }
+}
