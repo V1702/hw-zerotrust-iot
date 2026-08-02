@@ -1,0 +1,226 @@
+{
+  "study": "FUTURE_WORK \u00a74.8 L2 \u2014 REAL-silicon triage band quarantine rate",
+  "provenance": {
+    "benign_substrate": "REAL SILICON \u2014 Nexys A7-50T (xc7a50t-1csg324), on-chip power_proxy_sensor SIM_MODE=0, RO edge count per AES encryption. ONE BOARD, no hardware serial recorded.",
+    "dpa_cohort": "SYNTHETIC training-DPA leakage superimposed on the REAL substrate (real_trace_ood.superimpose_dpa) \u2014 cross-domain, reported for contrast only.",
+    "captures": "all",
+    "capture_files": [
+      "run01.csv",
+      "run02.csv",
+      "run03.csv",
+      "run06.csv",
+      "run08.csv",
+      "run11.csv",
+      "run20.csv"
+    ],
+    "run20_note": "run20.csv is a later capture of UNDOCUMENTED provenance. It is committed (f16c5be) but FRONTEND_DEPLOYMENT_PLAN.md, vlsi/ENG_NOTES.md and WORKSTREAM_D_PLAN.md still call it untracked. --captures six excludes it."
+  },
+  "deployed": {
+    "model_version": "v6",
+    "model_path": "models/trained/zerotrust_ai_v6.tflite",
+    "backend": "tflite",
+    "feature_version": 2,
+    "feature_dim": 88,
+    "band": {
+      "conf_lo": 0.0,
+      "margin_lo": 0.2
+    },
+    "consensus": "10:3",
+    "band_source": "IN-PROCESS ONLY \u2014 ZT_TRIAGE_BAND is not set on this host"
+  },
+  "synthetic_reference": {
+    "benign_plain_per_trace": 0.0,
+    "benign_mixture_per_trace": 0.0433,
+    "benign_vripple_s1.0_per_trace": 0.0776,
+    "benign_mixture_at_10_3_consensus": 0.0067
+  },
+  "regimes": {
+    "raw": {
+      "deployable": true,
+      "note": "real device scale/offset untouched \u2014 the honest worst case",
+      "cohorts": {
+        "NO_ATTACK": {
+          "n": 213,
+          "counts": {
+            "allow": 0,
+            "quarantine": 0,
+            "block": 213
+          },
+          "quarantine_rate_per_trace": 0.0,
+          "quarantine_rate_ci95": [
+            0.0,
+            0.01717
+          ],
+          "quarantine_rate_at_10_3_consensus": 0.0,
+          "margin": {
+            "median": 1.0,
+            "p05": 1.0,
+            "min": 1.0,
+            "below_band_bound": 0
+          },
+          "predicted_classes": {
+            "UNKNOWN": 213
+          }
+        },
+        "DPA": {
+          "n": 213,
+          "counts": {
+            "allow": 0,
+            "quarantine": 0,
+            "block": 213
+          },
+          "quarantine_rate_per_trace": 0.0,
+          "quarantine_rate_ci95": [
+            0.0,
+            0.01717
+          ],
+          "quarantine_rate_at_10_3_consensus": 0.0,
+          "margin": {
+            "median": 1.0,
+            "p05": 1.0,
+            "min": 1.0,
+            "below_band_bound": 0
+          },
+          "predicted_classes": {
+            "UNKNOWN": 213
+          }
+        }
+      }
+    },
+    "domain_matched": {
+      "deployable": false,
+      "note": "EVALUATION ORACLE: per-window z-score to the synthetic benign moments; normalises amplitude evidence away, NOT deployable",
+      "cohorts": {
+        "NO_ATTACK": {
+          "n": 213,
+          "counts": {
+            "allow": 211,
+            "quarantine": 0,
+            "block": 2
+          },
+          "quarantine_rate_per_trace": 0.0,
+          "quarantine_rate_ci95": [
+            0.0,
+            0.01717
+          ],
+          "quarantine_rate_at_10_3_consensus": 0.0,
+          "margin": {
+            "median": 0.999998,
+            "p05": 0.999986,
+            "min": 0.439462,
+            "below_band_bound": 0
+          },
+          "predicted_classes": {
+            "FAULT": 2,
+            "NO_ATTACK": 211
+          }
+        },
+        "DPA": {
+          "n": 213,
+          "counts": {
+            "allow": 1,
+            "quarantine": 0,
+            "block": 212
+          },
+          "quarantine_rate_per_trace": 0.0,
+          "quarantine_rate_ci95": [
+            0.0,
+            0.01717
+          ],
+          "quarantine_rate_at_10_3_consensus": 0.0,
+          "margin": {
+            "median": 0.998704,
+            "p05": 0.516831,
+            "min": 0.077931,
+            "below_band_bound": 3
+          },
+          "predicted_classes": {
+            "CACHE": 192,
+            "DPA": 10,
+            "FAULT": 10,
+            "NO_ATTACK": 1
+          }
+        }
+      }
+    },
+    "raw_frontend": {
+      "deployable": true,
+      "note": "affine benign-calibrated normalization (per board) \u2014 THE deployable regime; raw is degenerate here and domain_matched is an oracle",
+      "cohorts": {
+        "NO_ATTACK": {
+          "n": 213,
+          "counts": {
+            "allow": 211,
+            "quarantine": 0,
+            "block": 2
+          },
+          "quarantine_rate_per_trace": 0.0,
+          "quarantine_rate_ci95": [
+            0.0,
+            0.01717
+          ],
+          "quarantine_rate_at_10_3_consensus": 0.0,
+          "margin": {
+            "median": 0.999998,
+            "p05": 0.999985,
+            "min": 0.513514,
+            "below_band_bound": 0
+          },
+          "predicted_classes": {
+            "FAULT": 2,
+            "NO_ATTACK": 211
+          }
+        },
+        "DPA": {
+          "n": 213,
+          "counts": {
+            "allow": 1,
+            "quarantine": 0,
+            "block": 212
+          },
+          "quarantine_rate_per_trace": 0.0,
+          "quarantine_rate_ci95": [
+            0.0,
+            0.01717
+          ],
+          "quarantine_rate_at_10_3_consensus": 0.0,
+          "margin": {
+            "median": 0.998687,
+            "p05": 0.777025,
+            "min": 0.102432,
+            "below_band_bound": 2
+          },
+          "predicted_classes": {
+            "CACHE": 202,
+            "DPA": 7,
+            "FAULT": 3,
+            "NO_ATTACK": 1
+          }
+        }
+      }
+    }
+  },
+  "n_windows_total": 213,
+  "domain_meta": {
+    "n_real_traces": 213,
+    "real_trace_len_native": 128,
+    "resampled_len": 2000,
+    "synthetic_benign_ref_mean": 1.5998,
+    "synthetic_benign_ref_std": 0.1765,
+    "real_raw_mean": 2860.1317,
+    "real_raw_std": 2.3719
+  },
+  "front_end": {
+    "mu_dev": 2859.0,
+    "sd_dev": 1.4826,
+    "sd_floor": 0.5,
+    "ref_mean": 1.6004221439361572,
+    "ref_std": 0.17619876563549042,
+    "drift_k": 8.0,
+    "sd_eff": 1.4826,
+    "gain": 0.11884443925232054,
+    "method": "median/MAD affine (deterministic, benign-calibrated, attack-blind)",
+    "calibration_file": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json",
+    "flag_state": "ZT_RAW_FRONTEND UNSET \u2014 applied IN-PROCESS for this measurement only"
+  }
+}

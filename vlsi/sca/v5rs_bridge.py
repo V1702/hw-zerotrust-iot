@@ -55,14 +55,22 @@ WIN_LEN = 128     # per-encryption samples per window
 WIN_STRIDE = 64   # 50% overlap -> 15 windows / 1024-sample phase
 
 
-def load_real_sequences() -> dict[str, list[np.ndarray]]:
+def load_real_sequences(files: list[str] | None = None) -> dict[str, list[np.ndarray]]:
     """Return per-encryption RO-count sequences per phase from every real run.
 
     phase 0 = unprotected (fixed-vs-random leakage present)
     phase 1 = plaintext-masked (leakage suppressed; extra LFSR/XOR switching)
+
+    ``files`` pins an explicit capture set. Default (``None``) globs
+    ``run*.csv`` exactly as before, so every committed number reproduces
+    byte-identically. It exists because that glob is NOT stable: ``run20.csv``
+    is a later capture of undocumented provenance that the glob silently
+    includes (213 windows instead of the 183 every published six-capture figure
+    assumes), so a caller that needs a defensible n must be able to say which
+    captures it means. See §4.8 L2.
     """
     seqs = {"all": [], "unprotected": [], "masked": []}
-    files = sorted(glob.glob(str(FACTOR3 / "run*.csv")))
+    files = sorted(files) if files else sorted(glob.glob(str(FACTOR3 / "run*.csv")))
     if not files:
         raise SystemExit(f"no real captures under {FACTOR3}")
     for f in files:
