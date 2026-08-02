@@ -30,8 +30,18 @@ updated when the state changes; it is the one thing that has to be right for a c
 > - §2.5 strict PJDL (your go; expensive, breaks the 88-dim contract) · §2.6 HSM · §2.7 CA ·
 >   §2.8 fleet silicon · §3.1 remainder (base-model leads only).
 >
-> **A fresh session should NOT go looking for a new study.** Say the above and ask what I
-> want. The standing goal remains **serving LIVE TRAFFIC in real time** — deliberately last.
+> **NEXT ITEM, decided by me 2026-08-02: execute `EP2_G3_FINETUNE_PLAN.md`** (commit
+> `e97e690`) — the ep2 head-only PGD fine-tune, §3.1's one open base-model lead. The plan is
+> already written and committed; **do not re-plan it**. It is pre-registered to probably
+> FAIL, and it **stops at "measured, not adopted"** because adopting a v5-lineage checkpoint
+> re-bases v6's frozen core.
+>
+> **Close-out order I chose, live traffic LAST:** (1) ep2 fine-tune · (2) the batched
+> promotion decision · (3) queue volume (one timed board campaign) · (4) **live traffic in
+> real time**. §2.6 HSM / §2.7 CA / §2.8 fleet need money and hardware, not sessions.
+>
+> **A fresh session should NOT go looking for a new study.** The standing goal remains
+> **serving LIVE TRAFFIC in real time** — deliberately last.
 >
 > **SILICON PROCEDURE, learned the hard way 2026-08-02: press BTNU (M18) ALONE.** Pressing
 > CPU-RESET (C12, active-low) first aborts the campaign FSM and yields a *clean readback with
