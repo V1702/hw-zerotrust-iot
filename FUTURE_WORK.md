@@ -16,7 +16,7 @@ waste a session on this project.
 
 ---
 
-## STATUS AT A GLANCE — updated 2026-08-01
+## STATUS AT A GLANCE — updated 2026-08-02
 
 Legend: ✅ done · ⬜ open, not started · 🟨 blocked on an input someone else owns
 
@@ -29,7 +29,7 @@ Legend: ✅ done · ⬜ open, not started · 🟨 blocked on an input someone el
 | ✅ | **§2.4 Fleet calibration registry** | DONE (D6) | `config/boards.yaml` |
 | ✅ | **§4 Triage + oversight dashboard, T0–T6** | COMPLETE 2026-08-01 | `TRIAGE_DASHBOARD_HANDOFF.md` |
 | ✅ | **§4 dashboard DEPLOYED** | **PROMOTED 2026-08-01 on user instruction** | `ZT_TRIAGE_UI=1` via `setx`; live check 24/24 PASS — see the deployment ledger below |
-| 🟨 | **§4 queue VOLUME** | blocked — windows/board/day unknown | user is pinning it via Cadence sim + Nexys A7-50T; then run `models/robustness/triage_queue_volume.py --windows-per-day N` |
+| 🟨 | **§4 queue VOLUME** | blocked — windows/board/day unknown | **FOLDED INTO §4.8 on 2026-08-02**: the cadence is measured *by* the live run, since it is unobtainable on a synthetic box. Cadence sim + Nexys A7-50T, then `models/robustness/triage_queue_volume.py --windows-per-day N`. Run 1 is a MEASUREMENT — do not re-tune the band to make the cadence look acceptable (§6 I5) |
 | ⬜ | **§4.8 ARM THE BAND + RUN ON THE BOARD + EXERCISE THE DASHBOARD** | **PARKED — user 2026-08-02: "we will do this last, and while we are testing it with live traffic we can do this part as well"**. §3 is now closed, so this is the ONLY item left that is not blocked on money/hardware/your go. **One combined session; the live run also MEASURES the queue volume** | see §4.8 |
 | ⬜ | **§2.5 Strict PJDL closure** (feature_version=3) | open | research, expensive; breaks the 88-dim contract |
 | ⬜ | **§2.6 Real HSM hardware** | open | procurement; root of trust still software-emulated |
