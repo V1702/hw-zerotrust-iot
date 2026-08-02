@@ -1150,3 +1150,47 @@ restored an essentially untrained head — the metric is too noisy to steer trai
 useful for *reporting* and not for *selection*. And `deployment_readiness` writes
 `readiness_{confusion,robustness,threshold}.png` by default; those three are **tracked** and
 depict the deployed model, so a candidate run silently rewrites deployed-model evidence.
+
+---
+
+## §3.2-3 — the UNKNOWN routing rate is one vector's number (2026-08-02)
+
+Full result: `UNKNOWN_ROUTING_RESULT.md`. Read-only; nothing promoted.
+
+**Never invert a saturating gate.** The aux gate is `a = sigmoid(50·(z − τ))` and
+`p_out = (1−a)·p_main + a·e_UNK`, so recovering the pre-gate distribution as
+`p_main = p_out/(1−a)` is algebraically exact and numerically worthless: on any routed
+trace `a` saturates to exactly 1.0, `1−a` underflows to 0, and every recovered probability
+is noise. That artifact reported **39%** of the voltage-glitch cohort as "already UNKNOWN
+in the base" when the true v5 rate on those same features is **0.00000** — it pointed the
+attribution exactly backwards, and the conclusion drawn from it ("most of v6's routing is
+inherited from v5") is the reverse of the truth. Score the base model directly. This is the
+second time in this project a saturating non-linearity has produced a confident wrong
+number; the general rule is that `k=50` gates carry no recoverable information in their
+saturated tail.
+
+**Routing is closed-form, so the τ frontier needs no search.** With `M = max_{c≠UNK} p_main[c]`
+and `D = M − p_main[UNK]`, `argmax(p_out) == UNKNOWN ⟺ z > ln(D)` (and always when `D ≤ 0`).
+Define the routing margin `r = z − ln(D)`; then routing at a shifted threshold `τ + Δτ` is
+exactly `mean(r > 50·Δτ)`. One forward pass gives the entire frontier exactly, rather than
+one pass per grid point. Verified against the deployed argmax to <1e-9 (gate U5). Worth
+reusing for any future threshold study on this gate.
+
+**Compare a gate against the benign axis, not against zero.** The aux pre-activations of
+nine of the ten novel vectors sit at −343 to −1610 against a **benign median of −175**. The
+useful statement is not "these are far below the boundary" but "these are 2–9× *further*
+below it than ordinary benign traffic" — i.e. the gate finds them less anomalous than noise.
+That framing is what makes the τ sweep's outcome predictable in advance, and it is the same
+lesson §3.1 closed on (`aux_headclass_limit`): measure on the axis the deployed thing uses.
+
+**Seed cohorts by index, never by `hash(name)`.** I seeded per-vector cohorts with
+`SEED + abs(hash(name)) % 100000`. Python salts string hashing per process, so those cohorts
+would not have reproduced across runs — the study would have been unrepeatable while looking
+deterministic. Fixed to `SEED + 1000·vector_index`; runs 2 and 3 then produced byte-identical
+per-vector numbers, which is how it was confirmed rather than assumed.
+
+**A known-flaky latency test.** `tests/unit/test_ai_defense.py::test_single_latency_under_target`
+takes p99 over 50 samples, so p99 *is* the max, and a single cold or contended call fails the
+10 ms bar (observed 36.8 ms while the study was running; passes 3/3 alone). Pre-existing, not a
+regression, and deliberately left alone — invariant 9 forbids skipping it and re-baselining a
+latency bar is not this item's business.

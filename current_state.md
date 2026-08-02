@@ -490,6 +490,37 @@ VERDICT vs the pre-registered decision table: closed as a DOCUMENTATION + THRESH
 NO retrain opened. Not closed per trace (4.61% survives; single-trace deployments carry it).
 No bar amended, no generator/metric/test touched, NOTHING PROMOTED.
 
+## FUTURE_WORK §3.2-3 UNKNOWN-HEAD ROUTING — MEASURED + CLOSED 2026-08-02 (read-only)
+Plan UNKNOWN_ROUTING_PLAN.md, result UNKNOWN_ROUTING_RESULT.md, evidence
+models/robustness/reports/unknown_routing_frontier.json, scripts
+models/robustness/{glitch_family,unknown_routing_frontier}.py. ALL SYNTHETIC.
+THE NUMBER SURVIVES: published 0.4667 (n=300) re-measures to 0.4788 [0.4634,0.4942] at
+B=4096 — inside the CI, the FIRST §3.2 figure to hold up. Quote it as 0.479 +/- 0.015.
+THE CLAIM DOES NOT: it is ONE vector of ten, not a system metric. U4b attribution vs frozen
+v5 on identical features — aux gate adds +0.47876 on voltage_glitch_novel and ~0 on ALL NINE
+others (thermal/markov/fhss identical in v5 and v6); their UNKNOWNs are the v5 base's own
+open-set head, inherited not added. Confirmed by z: voltage_glitch median -2.15 (on the
+boundary) vs -343..-1610 for the rest, against benign median -175 — nine of ten novel vectors
+look LESS like an aux anomaly than benign traffic.
+TAU FRONTIER (exact, closed-form, gate-verified — NOTHING APPLIED, dtau=0 stays deployed):
+nine of ten vectors do not move one trace while benign fires go 0.00696 -> 0.3759; markov
+pinned at 0.00806 throughout. Entire obtainable gain = voltage_glitch 0.479 -> 0.711 at
+dtau -0.86 (benign 0.0354, budget 0.036) and it buys NO detection (recall 0.9951 either way).
+NON-MONOTONE IN SEVERITY: route 0.0112 @ s=2.00 vs 0.5147 @ s=0.70 (peak) — a LOUDER glitch
+routes 46x LESS, absorbed into FAULT. Second family after markov => property of the gate.
+GATES: U0 bit-identity max|diff| 0.0; U1 reproduces ALL TEN published cohorts to the digit;
+U5 closed form == deployed argmax.
+TRAP RECORDED: recovering p_main algebraically as p_out/(1-a) is worthless — k=50 saturates
+a to 1.0, 1-a underflows, and it reported 39% "already UNKNOWN in v5" when v5's true rate is
+0.00000, i.e. backwards. Read the base model; never invert a saturating gate.
+VERDICT: DEEP branch = head/feature-class limit => pre-registered KILL (moving it needs an
+aux retrain = §3.1, closed NEGATIVE 2026-08-01). Closed as a structural + documentation
+finding. No bar amended, no generator/metric/test touched, NOTHING PROMOTED.
+KNOWN FLAKE (pre-existing, NOT a regression): tests/unit/test_ai_defense.py::
+test_single_latency_under_target asserts p99 < 10 ms over only 50 samples, so p99 == max and
+one cold/contended call fails it. Failed once under load during this session, passed 3/3
+alone. Suite is 609 passed / 0 failed. Not skipped, not xfailed, bar not moved.
+
 ## DOC + DATA AUDIT — DONE 2026-08-01 (pre-flight for §4)
 Full scan of all 42 tracked .md + model artifacts + live code paths that publish model
 numbers. Ledger -> DOC_DATA_AUDIT_2026-08-01.md. Nothing promoted; five frozen md5s

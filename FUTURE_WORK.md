@@ -38,7 +38,7 @@ Legend: ✅ done · ⬜ open, not started · 🟨 blocked on an input someone el
 | ✅ | **§3.1 aux score function** — the "strongest lead in the whole document" | **CLOSED (negative) 2026-08-01** | `AUX_TAIL_OBJECTIVE_RESULT.md` — all four designed steps run; dense heads close only **9–17%** of the tree gap and *less* nearer the operating point. A rank-loss head hit **full parity for the first time** (acc8 0.9978, 0 fires) at d0.10 **0.8652** — still inside the old 0-fire band, **frontier did not move**. Pre-registered KILL |
 | ⬜ | **§3.1 remainder** — base-model leads only | open | `_v5i16b_g3fz_ep2` head-only fine-tune; "attack the real ceiling" is v7-scale. **The aux-head lead is closed — do not re-open option C** |
 | ✅ | **§3.2-2 `stochastic_markov_glitch` confident misses** | MEASURED 2026-08-01 | `MARKOV_CONFIDENT_MISS_RESULT.md` — **0.9959 at the deployed 10:3 consensus** (0.6562 per trace, *worse* than the published 0.8567); confident miss **4.61%**, not 7.33% (under-powered draw). Closed as a documentation + threshold finding; **no retrain** |
-| ⬜ | **§3.2-3 UNKNOWN-head routing rate** | open | 46.67% on voltage glitches |
+| ✅ | **§3.2-3 UNKNOWN-head routing rate** | MEASURED 2026-08-02 | `UNKNOWN_ROUTING_RESULT.md` — 46.67% **survives** (0.4788 [0.4634, 0.4942] at B=4096, the first §3.2 figure that does) but it is **one vector, not a system metric**: the aux gate adds +0.479 on `voltage_glitch_novel` and **~0 on the other nine**, whose UNKNOWNs are the frozen v5 base's own head. Exact τ frontier: nine of ten vectors **do not move** while benign fires go 0.7%→37.6%. Routing is **non-monotone** in severity (0.0112 @ s=2.00 vs 0.5147 @ s=0.70). Head-class limit ⇒ pre-registered KILL; **no retrain**, nothing promoted |
 
 **One capability limit remains open, and it is now bounded from both sides** — the AM-CPA
 low-depth floor. It was *measured* on 2026-08-01 (d50 0.042/window) and an attempt to *move* it
@@ -215,7 +215,7 @@ Current measured position (all recomputed from artifacts in `RED_TEAM_EVALUATION
 |---|---|
 | open-set recall, mean over all TEN novel vectors | **97.90%** |
 | worst single vector — `stochastic_markov_glitch` | **RE-MEASURED 2026-08-01** (`MARKOV_CONFIDENT_MISS_RESULT.md`): 85.67% was **argmax at n=300**. B=4096 — argmax 85.06%, **deployed per trace 65.62%**, **deployed 10:3 consensus 99.59%**; confident miss **4.61%**, not 7.33% |
-| UNKNOWN-head routing on novel voltage glitches | 46.67% |
+| UNKNOWN-head routing on novel voltage glitches | **RE-MEASURED 2026-08-02** (`UNKNOWN_ROUTING_RESULT.md`): **0.4788 [0.4634, 0.4942]** at B=4096 — 46.67% stands. But it is one vector: the **aux gate adds ~0 on the other nine**, whose UNKNOWNs come from the frozen v5 base's own head |
 | campaign-level detection | 100% (10/10) |
 | AM-CPA low-depth floor | **MEASURED 2026-08-01** — d50 **0.058** per trace, **0.042** under the deployed 10:3 consensus; the old "blind ≤ 0.18" was v5's number. See `AMCPA_LOW_DEPTH_FRONTIER_RESULT.md` |
 | UNKNOWN-head routing on AM-CPA | ~100% at every depth 0.20 → 0.05 (contrast the 46.67% on voltage glitches) |
@@ -323,6 +323,9 @@ Never write this up as if it closes the 85.67% number.
   device gets an immediate automatic decision; adjudication corrects the record afterwards.
 - **Key on confidence *and margin*, not on the `UNKNOWN` label.** UNKNOWN routing is only
   46.67% (§3.2) — novel attacks mostly get absorbed into semantically adjacent known classes.
+  **Reinforced 2026-08-02** (`UNKNOWN_ROUTING_RESULT.md`): that 46.67% is *one* vector; on
+  eight of the ten the aux gate adds nothing at all, and no τ setting reaches them. Keying a
+  triage band on the `UNKNOWN` label would see almost none of the novel traffic.
   A margin-based band catches the absorbed ones; a class-based one does not.
 - **Quarantine at the window level, not the trace level.** `ZT_WINDOW_ALERT=10:3` is already
   deployed and gives campaign consensus over 10 inferences. Per-trace quarantine floods the

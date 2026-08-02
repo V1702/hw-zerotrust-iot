@@ -43,6 +43,12 @@ The evaluation tested the **v6 9-head architecture** (8 attack/benign classes + 
 
 ### Battery B: Novel / Unseen Attack Vectors (Strictly Non-Trained)
 
+> **AMENDED 2026-08-02 (§7).** The "UNKNOWN Head Routing Rate" column is measured at
+> n=300. At B=4096 the voltage-glitch entry is 0.479 [0.463, 0.494] and three of the
+> `0.00%` entries are small but non-zero (§7.4). Crucially, only the voltage-glitch
+> figure is produced by v6's **aux gate** — the rest is the frozen v5 base's own
+> UNKNOWN head (§7.2).
+
 | Novel Attack Vector | Target Vector Description | Open-Set Detection Recall | UNKNOWN Head Routing Rate | Missed Attack Rate (FN) | Dominant Class Prediction | Campaign Detection |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
 | `clock_freqscaling` | Dynamic clock frequency scaling sidebands | **100.0%** | 0.00% | **0.00%** | `EM` (100.0%) | **100.0% PASS** |
@@ -65,6 +71,8 @@ The evaluation tested the **v6 9-head architecture** (8 attack/benign classes + 
  [3] Novel / Unseen Attack Open-Set Detection Rate :  98.94%  (GRADE: A)
  [4] Novel Attack Campaign-Level Detection Rate   : 100.00%  (GRADE: A+)
  [5] Out-of-Distribution UNKNOWN Routing Efficiency :  46.67%  (on novel voltage glitches)
+     ^^ AMENDED 2026-08-02, see §7: this is ONE vector, not a system metric.
+        0.479 [0.463, 0.494] at B=4096; the aux gate adds ~0 on the other nine.
  [6] Raw / Unpreprocessed Trace Resistance       :   0.00%  (GRADE: F — Critical Dependency)
 ----------------------------------------------------------------------------------------
  OVERALL UNSEEN ATTACK DEFENSE SCORE               :  98.94%
@@ -98,7 +106,7 @@ The evaluation tested the **v6 9-head architecture** (8 attack/benign classes + 
 ### **Mandatory Deployment Guardrails**:
 1. **Active Preprocessing Enforced**: Frontend DSP must execute standard feature extraction (`batch_power_features`, feature_version=2, 88-dim) prior to feed-forward inference. Direct raw trace ingestion is strictly prohibited.
 2. **Temporal Windowing Mandatory**: Edge inference engines must run in **Bag-Mode / Sliding-Window Mode** ($N \ge 10$ traces per decision burst). Single-trace triggering should be reserved for logging, while actioning hardware resets requires campaign threshold consensus.
-3. **Aux Gate `UNKNOWN` Telemetry Enabled**: Traces routed to the 9th `UNKNOWN` output head must be flagged for security analyst review, as this head successfully captures 46.67% of unseen voltage glitch zero-days.
+3. **Aux Gate `UNKNOWN` Telemetry Enabled**: Traces routed to the 9th `UNKNOWN` output head must be flagged for security analyst review, as this head successfully captures 46.67% of unseen voltage glitch zero-days. **SCOPE CORRECTED 2026-08-02 (§7.3)** — the guardrail stands, but this justification is vector-specific and must not be read as general zero-day coverage: the aux gate adds ≈0 routing on eight of the ten novel vectors.
 
 ---
 
@@ -242,3 +250,81 @@ campaign-level containment (100% across all ten novel vectors), the UNKNOWN head
 46.67% capture of novel voltage glitches, and the finding that novel attacks route to
 semantically adjacent known classes all reproduce from the artifacts. v6's own gate
 set was re-run during this amendment and is unchanged: **10/10 PASS**.
+
+---
+
+## 7. AMENDMENT — 2026-08-02 (FUTURE_WORK §3.2-3, UNKNOWN-head routing)
+
+Full result: `UNKNOWN_ROUTING_RESULT.md`. Evidence:
+`models/robustness/reports/unknown_routing_frontier.json`. READ-ONLY study — no
+weights, no thresholds, nothing promoted. All cohorts SYNTHETIC.
+
+### 7.1 The 46.67% stands as a number and falls as a claim
+
+Re-measured at B=4096 with Clopper–Pearson: **0.4788 [0.4634, 0.4942]**. The
+published 0.4667 is inside the interval — it is the first §3.2 figure to survive
+re-measurement. Quote it as **0.479 ± 0.015**, not to four digits off 300 traces.
+
+What does not survive is line [5] of §3 as *worded*. "Out-of-Distribution UNKNOWN
+Routing Efficiency: 46.67%" reads as a system-level property of v6's aux gate. It
+is a property of **one vector out of ten**.
+
+### 7.2 The aux gate is inert on nine of the ten novel vectors
+
+v6 = frozen v5 + aux gate, and **v5 is itself 9-class with its own UNKNOWN head**,
+so "v6 routed this to UNKNOWN" does not imply the gate did it. Scoring the identical
+features through `zerotrust_ai_v5.h5`:
+
+| vector | v5 base | v6 | aux gate adds |
+|---|---|---|---|
+| `voltage_glitch_novel` | 0.00000 | 0.47876 | **+0.47876** |
+| `subharmonic_resonance_sag` | 0.00024 | 0.00049 | +0.00025 |
+| `thermal_trojan_ramp` | 0.00171 | 0.00171 | **0** |
+| `stochastic_markov_glitch` | 0.00806 | 0.00806 | **0** |
+| `fhss_power_burst` | 0.00269 | 0.00269 | **0** |
+| the other five | 0.00000 | 0.00000 | **0** |
+
+Every UNKNOWN in this battery other than the voltage-glitch column is the **v5 base's**
+open-set head, inherited by v6. Aux pre-activation `z` confirms it: `voltage_glitch`
+sits at median −2.15 (on the boundary), every other vector at −343 to −1610, against a
+benign median of **−175** — i.e. nine of ten novel vectors look *less* like an aux-gate
+anomaly than ordinary benign traffic does.
+
+### 7.3 §5 Guardrail 3 — scope correction
+
+Guardrail 3 stands as an operational instruction (UNKNOWN telemetry must be reviewed)
+but its justification is vector-specific. It must **not** be read as "the UNKNOWN head
+gives 46.67% coverage of zero-days in general". Measured coverage is: ~100% on AM-CPA
+at every depth 0.20→0.05 (§6.5), 0.479 on novel voltage glitches, and **≈0 additional
+coverage on the remaining eight novel vectors**. The gate is narrow and deliberately so.
+
+### 7.4 §2 Battery B — the published zeros are not all exactly zero
+
+At B=4096 three rates fall outside their published point values, all tiny:
+`thermal_trojan_ramp` 0.0017 [0.0007, 0.0035], `fhss_power_burst` 0.0027 [0.0013,
+0.0048], `subharmonic_resonance_sag` 0.0005 [0.0001, 0.0018]. Nothing turns on these;
+the §2 column should carry intervals rather than exact zeros.
+
+### 7.5 No threshold can widen this
+
+τ is calibrated, not learned, so it is the one lever available without retraining. An
+exact frontier (verified against deployed argmax, gate U5) over Δτ ∈ [−3.00, +0.50]:
+**nine of ten vectors do not move**, while benign UNKNOWN fires climb 0.70% → 37.6%.
+`markov` is pinned at 0.00806 across the entire sweep. The whole obtainable gain is
+`voltage_glitch` 0.479 → 0.711 at Δτ = −0.86 (5× the benign false-fire rate, budget
+0.036 per `V6_AUX_GATE_LEDGER.md` §7), which buys **no** detection — recall on that
+vector is 0.9951 either way. **Not applied, not recommended.**
+
+### 7.6 Routing is non-monotone in attack severity
+
+On a bit-identical severity family (`models/robustness/glitch_family.py`, anchored at
+scale 1.0): routing is **0.0112 at severity 2.00** and **0.5147 at 0.70** — a louder
+glitch is routed to UNKNOWN **46× less often**, being confidently absorbed into `FAULT`.
+The gate covers a *mid-faint band*; it is not an anomaly-strength detector. Second
+family to show this shape after markov, so it is a property of the gate.
+
+### 7.7 What stands unchanged
+
+Detection is untouched: open-set recall 0.9933–1.0000 on nine of ten vectors, campaign
+containment 100%, v6 gate set re-run 10/10 PASS, PJDL 12/12, Workstream D 4/4, five
+frozen md5s identical. **This amendment weakens an open-set *claim*, not a defence.**

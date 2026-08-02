@@ -120,3 +120,25 @@ current_state.md.
   four documents from a single un-timed annotation. It happened to be right (90.13 ms
   mean measured), but nothing in the repo could have told you that. Lesson: a number
   that appears in `current_state.md` should point at a report file, not at prose.
+
+## UNKNOWN-head routing study (FUTURE_WORK §3.2-3, 2026-08-02)
+
+- **A reconstruction that inverted the conclusion.** To find out whether v6's aux gate or
+  the frozen v5 base was doing the UNKNOWN routing, the first pass recovered the pre-gate
+  distribution algebraically from `p_out = (1−a)·p_main + a·e_UNK` as `p_main = p_out/(1−a)`.
+  Exact on paper. In float the gate is `sigmoid(50·(z−τ))`, so on every *routed* trace — the
+  only traces the question is about — `a` is exactly 1.0, `1−a` is 0, and the recovered
+  probabilities are noise. It reported **39%** of the voltage-glitch cohort as "already
+  UNKNOWN in the base"; scoring the same features through `zerotrust_ai_v5.h5` gives
+  **0.00000**. The artifact did not merely add error, it pointed the attribution backwards
+  and would have shipped the conclusion "most of v6's routing is inherited from v5" — the
+  reverse of the truth. Fixed by measuring the base model directly. Lesson: an algebraic
+  inversion is only as good as the conditioning of the operator you invert, and a `k=50`
+  sigmoid destroys its saturated tail. It was caught only because the plan required this
+  attribution to be *measured constructively* rather than argued.
+- **Per-process hash salting made a "deterministic" study unrepeatable.** Cohorts were seeded
+  `SEED + abs(hash(name)) % 100000`. Python salts string hashing per process, so every run
+  would have drawn different cohorts while the code looked seeded and reproducible. Fixed to
+  `SEED + 1000·vector_index`; runs 2 and 3 then matched byte-for-byte, which is what turned
+  "should be deterministic" into evidence. Lesson: never let `hash()` of a str reach a seed,
+  and diff two full runs before trusting any of the numbers.

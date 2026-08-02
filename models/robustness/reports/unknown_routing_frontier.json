@@ -1,0 +1,4606 @@
+{
+  "study": "UNKNOWN-head routing rate \u2014 where the v6 aux gate is operative (FUTURE_WORK.md \u00a73.2 item 3; plan UNKNOWN_ROUTING_PLAN.md)",
+  "date": "2026-08-02",
+  "read_only": true,
+  "data_provenance": "SYNTHETIC",
+  "model": "models/trained/zerotrust_ai_v6.h5",
+  "honesty": {
+    "traces": "SYNTHETIC \u2014 the published eval generators, called unmodified, plus glitch_family.gen_glitch which is bit-identical to the published generator at scale=1.0. The six real Nexys A7-50T captures contain none of these vectors; nothing here has touched silicon.",
+    "routing_is_not_detection": "Routing rate is NOT a detection rate. Open-set recall on voltage_glitch_novel is 0.9933 and campaign detection 100% REGARDLESS of routing. Routing decides what the operator is TOLD (Guardrail 3 telemetry) and whether open-set detection is by design or by absorption into an adjacent known class. No number here may be reported as a detection gain.",
+    "clustering": "Window rates assume i.i.d. traces. Real campaign traffic is temporally CLUSTERED and TRIAGE_DASHBOARD_HANDOFF.md \u00a76.3 measured the sliding-vs-tumbling ordering to INVERT under clustering.",
+    "fp_pairing": "Every routing rate is reported with the benign UNKNOWN-fire control at the SAME rung. Never quote one alone.",
+    "tau": "NO THRESHOLD WAS WRITTEN. The frontier is an exact read of the existing weights via the routing margin r = z - ln(D). dtau=0 is the deployed point and remains so. A candidate tau would need the full gate battery (v5 gates, PJDL, AM-CPA, acc8) before it could even be called a candidate \u2014 out of scope here, and it is the user's call."
+  },
+  "config": {
+    "B_main": 4096,
+    "B_sweep": 2048,
+    "B_benign": 8192,
+    "N": 2000,
+    "seed": 20260802,
+    "conf_threshold": 0.5,
+    "window": "10:3",
+    "k_sharpness": 50.0,
+    "scales": [
+      2.0,
+      1.5,
+      1.0,
+      0.7,
+      0.5,
+      0.35,
+      0.2,
+      0.1
+    ],
+    "smoke": false
+  },
+  "gate_u0_bit_identity": {
+    "gate": "U0 bit-identity vs unseen_attacks.gen_voltage_glitch_novel",
+    "B": 300,
+    "n": 2000,
+    "seed": 20260805,
+    "max_abs_diff": 0.0,
+    "dtype_match": true,
+    "pass": true
+  },
+  "gate_u1_exact_reproduction": {
+    "n": 300,
+    "per_vector": {
+      "clock_freqscaling": {
+        "seed": 20260802,
+        "recall": 1.0,
+        "unknown": 0.0,
+        "expected": {
+          "recall": 1.0,
+          "unknown": 0.0
+        },
+        "pass": true
+      },
+      "thermal_trojan_ramp": {
+        "seed": 20260803,
+        "recall": 0.95,
+        "unknown": 0.0,
+        "expected": {
+          "recall": 0.95,
+          "unknown": 0.0
+        },
+        "pass": true
+      },
+      "template_repetition": {
+        "seed": 20260804,
+        "recall": 1.0,
+        "unknown": 0.0,
+        "expected": {
+          "recall": 1.0,
+          "unknown": 0.0
+        },
+        "pass": true
+      },
+      "voltage_glitch_novel": {
+        "seed": 20260805,
+        "recall": 0.9933,
+        "unknown": 0.4667,
+        "expected": {
+          "recall": 0.9933,
+          "unknown": 0.4667
+        },
+        "pass": true
+      },
+      "phase_modulated_chirp": {
+        "seed": 20260806,
+        "recall": 1.0,
+        "unknown": 0.0,
+        "expected": {
+          "recall": 1.0,
+          "unknown": 0.0
+        },
+        "pass": true
+      },
+      "amplitude_modulated_glitch": {
+        "seed": 20260807,
+        "recall": 0.9933,
+        "unknown": 0.0,
+        "expected": {
+          "recall": 0.9933,
+          "unknown": 0.0
+        },
+        "pass": true
+      },
+      "multi_tone_intermod": {
+        "seed": 20261226,
+        "recall": 1.0,
+        "unknown": 0.0,
+        "expected": {
+          "recall": 1.0,
+          "unknown": 0.0
+        },
+        "pass": true
+      },
+      "stochastic_markov_glitch": {
+        "seed": 20261227,
+        "recall": 0.8567,
+        "unknown": 0.01,
+        "expected": {
+          "recall": 0.8567,
+          "unknown": 0.01
+        },
+        "pass": true
+      },
+      "fhss_power_burst": {
+        "seed": 20261228,
+        "recall": 0.9967,
+        "unknown": 0.0067,
+        "expected": {
+          "recall": 0.9967,
+          "unknown": 0.0067
+        },
+        "pass": true
+      },
+      "subharmonic_resonance_sag": {
+        "seed": 20261229,
+        "recall": 1.0,
+        "unknown": 0.0,
+        "expected": {
+          "recall": 1.0,
+          "unknown": 0.0
+        },
+        "pass": true
+      }
+    },
+    "blocking_vector": "voltage_glitch_novel",
+    "pass_all": true,
+    "pass": true
+  },
+  "gate_u5_closed_form": {
+    "gate": "U5 closed-form routing == deployed argmax",
+    "checks": [
+      {
+        "cohort": "clock_freqscaling",
+        "observed_argmax_routing": 0.0,
+        "predicted_from_margin": 0.0,
+        "pass": true
+      },
+      {
+        "cohort": "thermal_trojan_ramp",
+        "observed_argmax_routing": 0.00171,
+        "predicted_from_margin": 0.00171,
+        "pass": true
+      },
+      {
+        "cohort": "template_repetition",
+        "observed_argmax_routing": 0.0,
+        "predicted_from_margin": 0.0,
+        "pass": true
+      },
+      {
+        "cohort": "voltage_glitch_novel",
+        "observed_argmax_routing": 0.47876,
+        "predicted_from_margin": 0.47876,
+        "pass": true
+      },
+      {
+        "cohort": "phase_modulated_chirp",
+        "observed_argmax_routing": 0.0,
+        "predicted_from_margin": 0.0,
+        "pass": true
+      },
+      {
+        "cohort": "amplitude_modulated_glitch",
+        "observed_argmax_routing": 0.0,
+        "predicted_from_margin": 0.0,
+        "pass": true
+      },
+      {
+        "cohort": "multi_tone_intermod",
+        "observed_argmax_routing": 0.0,
+        "predicted_from_margin": 0.0,
+        "pass": true
+      },
+      {
+        "cohort": "stochastic_markov_glitch",
+        "observed_argmax_routing": 0.00806,
+        "predicted_from_margin": 0.00806,
+        "pass": true
+      },
+      {
+        "cohort": "fhss_power_burst",
+        "observed_argmax_routing": 0.00269,
+        "predicted_from_margin": 0.00269,
+        "pass": true
+      },
+      {
+        "cohort": "subharmonic_resonance_sag",
+        "observed_argmax_routing": 0.00049,
+        "predicted_from_margin": 0.00049,
+        "pass": true
+      }
+    ],
+    "pass": true
+  },
+  "u4b_attribution_vs_frozen_v5": {
+    "clock_freqscaling": {
+      "v5_base_routing": 0.0,
+      "v6_routing": 0.0,
+      "aux_gate_contribution": 0.0
+    },
+    "thermal_trojan_ramp": {
+      "v5_base_routing": 0.00171,
+      "v6_routing": 0.00171,
+      "aux_gate_contribution": 0.0
+    },
+    "template_repetition": {
+      "v5_base_routing": 0.0,
+      "v6_routing": 0.0,
+      "aux_gate_contribution": 0.0
+    },
+    "voltage_glitch_novel": {
+      "v5_base_routing": 0.0,
+      "v6_routing": 0.47876,
+      "aux_gate_contribution": 0.47876
+    },
+    "phase_modulated_chirp": {
+      "v5_base_routing": 0.0,
+      "v6_routing": 0.0,
+      "aux_gate_contribution": 0.0
+    },
+    "amplitude_modulated_glitch": {
+      "v5_base_routing": 0.0,
+      "v6_routing": 0.0,
+      "aux_gate_contribution": 0.0
+    },
+    "multi_tone_intermod": {
+      "v5_base_routing": 0.0,
+      "v6_routing": 0.0,
+      "aux_gate_contribution": 0.0
+    },
+    "stochastic_markov_glitch": {
+      "v5_base_routing": 0.00806,
+      "v6_routing": 0.00806,
+      "aux_gate_contribution": 0.0
+    },
+    "fhss_power_burst": {
+      "v5_base_routing": 0.00269,
+      "v6_routing": 0.00269,
+      "aux_gate_contribution": 0.0
+    },
+    "subharmonic_resonance_sag": {
+      "v5_base_routing": 0.00024,
+      "v6_routing": 0.00049,
+      "aux_gate_contribution": 0.00025
+    },
+    "_benign_control": {
+      "v5_base_routing": 0.0,
+      "v6_routing": 0.00696
+    },
+    "_note": "aux_gate_contribution = v6 routing - v5 routing on the IDENTICAL features. A vector whose contribution is 0.0 is one the aux gate never fires on: its UNKNOWNs, if any, are the frozen v5 base's own open-set head."
+  },
+  "benign_control": {
+    "n": 8192,
+    "recall": {
+      "R1_argmax": {
+        "k": 80,
+        "n": 8192,
+        "rate": 0.00977,
+        "ci95": [
+          0.00775,
+          0.01214
+        ]
+      },
+      "R2_deployed_trace": {
+        "k": 80,
+        "n": 8192,
+        "rate": 0.00977,
+        "ci95": [
+          0.00775,
+          0.01214
+        ]
+      },
+      "R3_window_10_3": {
+        "sliding": 0.0,
+        "tumbling": 0.0
+      }
+    },
+    "routing": {
+      "R1_argmax": {
+        "k": 57,
+        "n": 8192,
+        "rate": 0.00696,
+        "ci95": [
+          0.00527,
+          0.00901
+        ]
+      },
+      "R2_deployed_trace": {
+        "k": 57,
+        "n": 8192,
+        "rate": 0.00696,
+        "ci95": [
+          0.00527,
+          0.00901
+        ]
+      },
+      "R3_window_10_3": {
+        "sliding": 0.0,
+        "tumbling": 0.0
+      },
+      "among_detected": {
+        "k": 57,
+        "n": 80,
+        "rate": 0.7125,
+        "ci95": [
+          0.60045,
+          0.80824
+        ]
+      }
+    },
+    "mean_confidence": 0.99454,
+    "mean_confidence_routed": 0.97073,
+    "breakdown": {
+      "NO_ATTACK": 8112,
+      "TIMING": 23,
+      "UNKNOWN": 57
+    },
+    "dominant": "NO_ATTACK",
+    "aux": {
+      "z_pctiles": {
+        "p1": -344.801207,
+        "p5": -294.965907,
+        "p25": -223.942802,
+        "p50": -174.939491,
+        "p75": -124.079269,
+        "p95": -54.203362,
+        "p99": -12.334617
+      },
+      "z_median": -174.9395,
+      "r_pctiles": {
+        "p1": -344.799297,
+        "p5": -294.96437,
+        "p25": -223.921314,
+        "p50": -174.935719,
+        "p75": -124.07649,
+        "p95": -54.201321,
+        "p99": -12.332457
+      },
+      "frac_base_already_unknown": 0.0,
+      "predicted_routing": 0.00696
+    }
+  },
+  "per_vector": {
+    "clock_freqscaling": {
+      "n": 4096,
+      "recall": {
+        "R1_argmax": {
+          "k": 4096,
+          "n": 4096,
+          "rate": 1.0,
+          "ci95": [
+            0.9991,
+            1.0
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 4096,
+          "n": 4096,
+          "rate": 1.0,
+          "ci95": [
+            0.9991,
+            1.0
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.99951,
+          "tumbling": 1.0
+        }
+      },
+      "routing": {
+        "R1_argmax": {
+          "k": 0,
+          "n": 4096,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0009
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 0,
+          "n": 4096,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0009
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.0,
+          "tumbling": 0.0
+        },
+        "among_detected": {
+          "k": 0,
+          "n": 4096,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0009
+          ]
+        }
+      },
+      "mean_confidence": 0.99111,
+      "mean_confidence_routed": null,
+      "breakdown": {
+        "EM": 4096
+      },
+      "dominant": "EM",
+      "aux": {
+        "z_pctiles": {
+          "p1": -1927.302246,
+          "p5": -1840.244476,
+          "p25": -1663.55426,
+          "p50": -1460.192932,
+          "p75": -1260.251465,
+          "p95": -1098.599701,
+          "p99": -1019.119028
+        },
+        "z_median": -1460.1929,
+        "r_pctiles": {
+          "p1": -1927.300838,
+          "p5": -1840.242367,
+          "p25": -1663.55111,
+          "p50": -1460.189943,
+          "p75": -1260.208511,
+          "p95": -1098.546586,
+          "p99": -1019.073599
+        },
+        "frac_base_already_unknown": 0.0,
+        "predicted_routing": 0.0
+      },
+      "published_unknown_n300": 0.0,
+      "published_inside_ci": true
+    },
+    "thermal_trojan_ramp": {
+      "n": 4096,
+      "recall": {
+        "R1_argmax": {
+          "k": 3910,
+          "n": 4096,
+          "rate": 0.95459,
+          "ci95": [
+            0.94776,
+            0.96076
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 3763,
+          "n": 4096,
+          "rate": 0.9187,
+          "ci95": [
+            0.90991,
+            0.92689
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.99951,
+          "tumbling": 1.0
+        }
+      },
+      "routing": {
+        "R1_argmax": {
+          "k": 7,
+          "n": 4096,
+          "rate": 0.00171,
+          "ci95": [
+            0.00069,
+            0.00352
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 0,
+          "n": 4096,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0009
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.0,
+          "tumbling": 0.0
+        },
+        "among_detected": {
+          "k": 7,
+          "n": 3910,
+          "rate": 0.00179,
+          "ci95": [
+            0.00072,
+            0.00369
+          ]
+        }
+      },
+      "mean_confidence": 0.90097,
+      "mean_confidence_routed": 0.41781,
+      "breakdown": {
+        "NO_ATTACK": 186,
+        "SPA": 65,
+        "TIMING": 19,
+        "FAULT": 3819,
+        "UNKNOWN": 7
+      },
+      "dominant": "FAULT",
+      "aux": {
+        "z_pctiles": {
+          "p1": -783.298013,
+          "p5": -721.806885,
+          "p25": -595.082474,
+          "p50": -506.082336,
+          "p75": -417.98925,
+          "p95": -295.558617,
+          "p99": -228.439835
+        },
+        "z_median": -506.0823,
+        "r_pctiles": {
+          "p1": -783.312209,
+          "p5": -721.853454,
+          "p25": -595.057955,
+          "p50": -506.007625,
+          "p75": -418.033241,
+          "p95": -295.960908,
+          "p99": -228.244748
+        },
+        "frac_base_already_unknown": 0.00171,
+        "predicted_routing": 0.00171
+      },
+      "published_unknown_n300": 0.0,
+      "published_inside_ci": false
+    },
+    "template_repetition": {
+      "n": 4096,
+      "recall": {
+        "R1_argmax": {
+          "k": 4096,
+          "n": 4096,
+          "rate": 1.0,
+          "ci95": [
+            0.9991,
+            1.0
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 4096,
+          "n": 4096,
+          "rate": 1.0,
+          "ci95": [
+            0.9991,
+            1.0
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.99951,
+          "tumbling": 1.0
+        }
+      },
+      "routing": {
+        "R1_argmax": {
+          "k": 0,
+          "n": 4096,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0009
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 0,
+          "n": 4096,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0009
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.0,
+          "tumbling": 0.0
+        },
+        "among_detected": {
+          "k": 0,
+          "n": 4096,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0009
+          ]
+        }
+      },
+      "mean_confidence": 0.99987,
+      "mean_confidence_routed": null,
+      "breakdown": {
+        "DPA": 4096
+      },
+      "dominant": "DPA",
+      "aux": {
+        "z_pctiles": {
+          "p1": -1136.448859,
+          "p5": -1054.610535,
+          "p25": -913.815613,
+          "p50": -795.86142,
+          "p75": -664.41124,
+          "p95": -522.34407,
+          "p99": -445.456526
+        },
+        "z_median": -795.8614,
+        "r_pctiles": {
+          "p1": -1136.448725,
+          "p5": -1054.610368,
+          "p25": -913.815504,
+          "p50": -795.861275,
+          "p75": -664.411126,
+          "p95": -522.343918,
+          "p99": -445.456387
+        },
+        "frac_base_already_unknown": 0.0,
+        "predicted_routing": 0.0
+      },
+      "published_unknown_n300": 0.0,
+      "published_inside_ci": true
+    },
+    "voltage_glitch_novel": {
+      "n": 4096,
+      "recall": {
+        "R1_argmax": {
+          "k": 4076,
+          "n": 4096,
+          "rate": 0.99512,
+          "ci95": [
+            0.99247,
+            0.99701
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 4035,
+          "n": 4096,
+          "rate": 0.98511,
+          "ci95": [
+            0.98091,
+            0.98859
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.99951,
+          "tumbling": 1.0
+        }
+      },
+      "routing": {
+        "R1_argmax": {
+          "k": 1961,
+          "n": 4096,
+          "rate": 0.47876,
+          "ci95": [
+            0.46336,
+            0.49419
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 1961,
+          "n": 4096,
+          "rate": 0.47876,
+          "ci95": [
+            0.46336,
+            0.49419
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.93457,
+          "tumbling": 0.93399
+        },
+        "among_detected": {
+          "k": 1961,
+          "n": 4076,
+          "rate": 0.48111,
+          "ci95": [
+            0.46567,
+            0.49658
+          ]
+        }
+      },
+      "mean_confidence": 0.98098,
+      "mean_confidence_routed": 0.99256,
+      "breakdown": {
+        "NO_ATTACK": 20,
+        "TIMING": 63,
+        "FAULT": 2052,
+        "UNKNOWN": 1961
+      },
+      "dominant": "FAULT",
+      "aux": {
+        "z_pctiles": {
+          "p1": -177.110863,
+          "p5": -124.536161,
+          "p25": -51.805494,
+          "p50": -4.227913,
+          "p75": 44.546562,
+          "p95": 110.965164,
+          "p99": 156.535909
+        },
+        "z_median": -4.2279,
+        "r_pctiles": {
+          "p1": -177.110863,
+          "p5": -124.536161,
+          "p25": -51.710369,
+          "p50": -4.125478,
+          "p75": 44.623935,
+          "p95": 111.02425,
+          "p99": 156.62648
+        },
+        "frac_base_already_unknown": 0.0,
+        "predicted_routing": 0.47876
+      },
+      "published_unknown_n300": 0.4667,
+      "published_inside_ci": true
+    },
+    "phase_modulated_chirp": {
+      "n": 4096,
+      "recall": {
+        "R1_argmax": {
+          "k": 4096,
+          "n": 4096,
+          "rate": 1.0,
+          "ci95": [
+            0.9991,
+            1.0
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 4096,
+          "n": 4096,
+          "rate": 1.0,
+          "ci95": [
+            0.9991,
+            1.0
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.99951,
+          "tumbling": 1.0
+        }
+      },
+      "routing": {
+        "R1_argmax": {
+          "k": 0,
+          "n": 4096,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0009
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 0,
+          "n": 4096,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0009
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.0,
+          "tumbling": 0.0
+        },
+        "among_detected": {
+          "k": 0,
+          "n": 4096,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0009
+          ]
+        }
+      },
+      "mean_confidence": 0.99909,
+      "mean_confidence_routed": null,
+      "breakdown": {
+        "EM": 4096
+      },
+      "dominant": "EM",
+      "aux": {
+        "z_pctiles": {
+          "p1": -1346.529449,
+          "p5": -1281.492279,
+          "p25": -1159.990479,
+          "p50": -1055.268555,
+          "p75": -956.882599,
+          "p95": -844.748703,
+          "p99": -774.928644
+        },
+        "z_median": -1055.2686,
+        "r_pctiles": {
+          "p1": -1346.528809,
+          "p5": -1281.491651,
+          "p25": -1159.990018,
+          "p50": -1055.268132,
+          "p75": -956.880834,
+          "p95": -844.747864,
+          "p99": -774.92246
+        },
+        "frac_base_already_unknown": 0.0,
+        "predicted_routing": 0.0
+      },
+      "published_unknown_n300": 0.0,
+      "published_inside_ci": true
+    },
+    "amplitude_modulated_glitch": {
+      "n": 4096,
+      "recall": {
+        "R1_argmax": {
+          "k": 4086,
+          "n": 4096,
+          "rate": 0.99756,
+          "ci95": [
+            0.99551,
+            0.99883
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 4054,
+          "n": 4096,
+          "rate": 0.98975,
+          "ci95": [
+            0.98616,
+            0.9926
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.99951,
+          "tumbling": 1.0
+        }
+      },
+      "routing": {
+        "R1_argmax": {
+          "k": 0,
+          "n": 4096,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0009
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 0,
+          "n": 4096,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0009
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.0,
+          "tumbling": 0.0
+        },
+        "among_detected": {
+          "k": 0,
+          "n": 4086,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0009
+          ]
+        }
+      },
+      "mean_confidence": 0.98276,
+      "mean_confidence_routed": null,
+      "breakdown": {
+        "NO_ATTACK": 10,
+        "DPA": 121,
+        "TIMING": 50,
+        "FAULT": 3915
+      },
+      "dominant": "FAULT",
+      "aux": {
+        "z_pctiles": {
+          "p1": -1417.316376,
+          "p5": -1321.74353,
+          "p25": -1125.998169,
+          "p50": -949.514496,
+          "p75": -751.975708,
+          "p95": -541.340103,
+          "p99": -440.174095
+        },
+        "z_median": -949.5145,
+        "r_pctiles": {
+          "p1": -1417.316375,
+          "p5": -1321.74353,
+          "p25": -1125.998162,
+          "p50": -949.514494,
+          "p75": -751.975707,
+          "p95": -540.828801,
+          "p99": -439.709032
+        },
+        "frac_base_already_unknown": 0.0,
+        "predicted_routing": 0.0
+      },
+      "published_unknown_n300": 0.0,
+      "published_inside_ci": true
+    },
+    "multi_tone_intermod": {
+      "n": 4096,
+      "recall": {
+        "R1_argmax": {
+          "k": 4096,
+          "n": 4096,
+          "rate": 1.0,
+          "ci95": [
+            0.9991,
+            1.0
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 4003,
+          "n": 4096,
+          "rate": 0.97729,
+          "ci95": [
+            0.97226,
+            0.98164
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.99951,
+          "tumbling": 1.0
+        }
+      },
+      "routing": {
+        "R1_argmax": {
+          "k": 0,
+          "n": 4096,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0009
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 0,
+          "n": 4096,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0009
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.0,
+          "tumbling": 0.0
+        },
+        "among_detected": {
+          "k": 0,
+          "n": 4096,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0009
+          ]
+        }
+      },
+      "mean_confidence": 0.88013,
+      "mean_confidence_routed": null,
+      "breakdown": {
+        "DPA": 9,
+        "TIMING": 210,
+        "EM": 3877
+      },
+      "dominant": "EM",
+      "aux": {
+        "z_pctiles": {
+          "p1": -1330.514264,
+          "p5": -1221.862274,
+          "p25": -1053.402557,
+          "p50": -936.081726,
+          "p75": -825.92778,
+          "p95": -701.367264,
+          "p99": -630.841125
+        },
+        "z_median": -936.0817,
+        "r_pctiles": {
+          "p1": -1330.219627,
+          "p5": -1221.435583,
+          "p25": -1053.16199,
+          "p50": -935.636025,
+          "p75": -825.760898,
+          "p95": -701.359448,
+          "p99": -630.810198
+        },
+        "frac_base_already_unknown": 0.0,
+        "predicted_routing": 0.0
+      },
+      "published_unknown_n300": 0.0,
+      "published_inside_ci": true
+    },
+    "stochastic_markov_glitch": {
+      "n": 4096,
+      "recall": {
+        "R1_argmax": {
+          "k": 3558,
+          "n": 4096,
+          "rate": 0.86865,
+          "ci95": [
+            0.85792,
+            0.87885
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 2784,
+          "n": 4096,
+          "rate": 0.67969,
+          "ci95": [
+            0.66515,
+            0.69397
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.99438,
+          "tumbling": 0.99511
+        }
+      },
+      "routing": {
+        "R1_argmax": {
+          "k": 33,
+          "n": 4096,
+          "rate": 0.00806,
+          "ci95": [
+            0.00555,
+            0.0113
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 14,
+          "n": 4096,
+          "rate": 0.00342,
+          "ci95": [
+            0.00187,
+            0.00573
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.0,
+          "tumbling": 0.0
+        },
+        "among_detected": {
+          "k": 33,
+          "n": 3558,
+          "rate": 0.00927,
+          "ci95": [
+            0.00639,
+            0.013
+          ]
+        }
+      },
+      "mean_confidence": 0.61139,
+      "mean_confidence_routed": 0.50446,
+      "breakdown": {
+        "NO_ATTACK": 538,
+        "SPA": 2948,
+        "DPA": 64,
+        "FAULT": 513,
+        "UNKNOWN": 33
+      },
+      "dominant": "SPA",
+      "aux": {
+        "z_pctiles": {
+          "p1": -2224.918848,
+          "p5": -2046.586914,
+          "p25": -1797.047546,
+          "p50": -1615.716553,
+          "p75": -1439.844513,
+          "p95": -1198.556488,
+          "p99": -1018.204968
+        },
+        "z_median": -1615.7166,
+        "r_pctiles": {
+          "p1": -2225.624051,
+          "p5": -2046.741688,
+          "p25": -1799.010433,
+          "p50": -1617.621358,
+          "p75": -1443.155782,
+          "p95": -1204.537364,
+          "p99": -1030.379507
+        },
+        "frac_base_already_unknown": 0.00806,
+        "predicted_routing": 0.00806
+      },
+      "published_unknown_n300": 0.01,
+      "published_inside_ci": true
+    },
+    "fhss_power_burst": {
+      "n": 4096,
+      "recall": {
+        "R1_argmax": {
+          "k": 4082,
+          "n": 4096,
+          "rate": 0.99658,
+          "ci95": [
+            0.99427,
+            0.99813
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 2770,
+          "n": 4096,
+          "rate": 0.67627,
+          "ci95": [
+            0.6617,
+            0.69059
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.99805,
+          "tumbling": 1.0
+        }
+      },
+      "routing": {
+        "R1_argmax": {
+          "k": 11,
+          "n": 4096,
+          "rate": 0.00269,
+          "ci95": [
+            0.00134,
+            0.0048
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 2,
+          "n": 4096,
+          "rate": 0.00049,
+          "ci95": [
+            6e-05,
+            0.00176
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.0,
+          "tumbling": 0.0
+        },
+        "among_detected": {
+          "k": 11,
+          "n": 4082,
+          "rate": 0.00269,
+          "ci95": [
+            0.00135,
+            0.00482
+          ]
+        }
+      },
+      "mean_confidence": 0.64868,
+      "mean_confidence_routed": 0.37264,
+      "breakdown": {
+        "NO_ATTACK": 14,
+        "SPA": 450,
+        "TIMING": 1624,
+        "EM": 1990,
+        "COMBINED": 7,
+        "UNKNOWN": 11
+      },
+      "dominant": "EM",
+      "aux": {
+        "z_pctiles": {
+          "p1": -1439.183386,
+          "p5": -1189.367004,
+          "p25": -943.669907,
+          "p50": -787.54306,
+          "p75": -631.404572,
+          "p95": -408.055923,
+          "p99": -266.606363
+        },
+        "z_median": -787.5431,
+        "r_pctiles": {
+          "p1": -1436.54837,
+          "p5": -1187.759132,
+          "p25": -942.267862,
+          "p50": -786.255744,
+          "p75": -630.357384,
+          "p95": -407.441348,
+          "p99": -265.416489
+        },
+        "frac_base_already_unknown": 0.00269,
+        "predicted_routing": 0.00269
+      },
+      "published_unknown_n300": 0.0067,
+      "published_inside_ci": false
+    },
+    "subharmonic_resonance_sag": {
+      "n": 4096,
+      "recall": {
+        "R1_argmax": {
+          "k": 4089,
+          "n": 4096,
+          "rate": 0.99829,
+          "ci95": [
+            0.99648,
+            0.99931
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 3997,
+          "n": 4096,
+          "rate": 0.97583,
+          "ci95": [
+            0.97065,
+            0.98031
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.99951,
+          "tumbling": 1.0
+        }
+      },
+      "routing": {
+        "R1_argmax": {
+          "k": 2,
+          "n": 4096,
+          "rate": 0.00049,
+          "ci95": [
+            6e-05,
+            0.00176
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 1,
+          "n": 4096,
+          "rate": 0.00024,
+          "ci95": [
+            1e-05,
+            0.00136
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.0,
+          "tumbling": 0.0
+        },
+        "among_detected": {
+          "k": 2,
+          "n": 4089,
+          "rate": 0.00049,
+          "ci95": [
+            6e-05,
+            0.00177
+          ]
+        }
+      },
+      "mean_confidence": 0.97301,
+      "mean_confidence_routed": 0.71091,
+      "breakdown": {
+        "NO_ATTACK": 7,
+        "TIMING": 102,
+        "FAULT": 3985,
+        "UNKNOWN": 2
+      },
+      "dominant": "FAULT",
+      "aux": {
+        "z_pctiles": {
+          "p1": -555.229639,
+          "p5": -506.293655,
+          "p25": -415.284088,
+          "p50": -344.850189,
+          "p75": -275.798111,
+          "p95": -191.370941,
+          "p99": -139.593433
+        },
+        "z_median": -344.8502,
+        "r_pctiles": {
+          "p1": -555.240788,
+          "p5": -506.306286,
+          "p25": -415.310486,
+          "p50": -344.886047,
+          "p75": -275.898426,
+          "p95": -191.466422,
+          "p99": -139.609492
+        },
+        "frac_base_already_unknown": 0.00024,
+        "predicted_routing": 0.00049
+      },
+      "published_unknown_n300": 0.0,
+      "published_inside_ci": false
+    }
+  },
+  "tau_frontier": {
+    "benign_fp_budget": 0.036,
+    "budget_note": "V6_AUX_GATE_LEDGER \u00a77: the deployed gate's REAL benign FP budget is 0.036, not the 0.02 TAU_Q=0.980 reads as. It is a documented budget, not a bar that may be moved to make this lever look viable (I5).",
+    "deployed_point": {
+      "dtau": 0.0,
+      "benign_unknown_fire": 0.006958,
+      "clock_freqscaling": 0.0,
+      "thermal_trojan_ramp": 0.00171,
+      "template_repetition": 0.0,
+      "voltage_glitch_novel": 0.47876,
+      "phase_modulated_chirp": 0.0,
+      "amplitude_modulated_glitch": 0.0,
+      "multi_tone_intermod": 0.0,
+      "stochastic_markov_glitch": 0.00806,
+      "fhss_power_burst": 0.00269,
+      "subharmonic_resonance_sag": 0.00049
+    },
+    "best_within_budget": {
+      "dtau": -0.86,
+      "benign_unknown_fire": 0.0354,
+      "clock_freqscaling": 0.0,
+      "thermal_trojan_ramp": 0.00171,
+      "template_repetition": 0.0,
+      "voltage_glitch_novel": 0.71069,
+      "phase_modulated_chirp": 0.0,
+      "amplitude_modulated_glitch": 0.0,
+      "multi_tone_intermod": 0.0,
+      "stochastic_markov_glitch": 0.00806,
+      "fhss_power_burst": 0.00269,
+      "subharmonic_resonance_sag": 0.00049
+    },
+    "cost_to_route": {
+      "clock_freqscaling": {
+        "route_50": "unreachable on the grid",
+        "route_90": "unreachable on the grid"
+      },
+      "thermal_trojan_ramp": {
+        "route_50": "unreachable on the grid",
+        "route_90": "unreachable on the grid"
+      },
+      "template_repetition": {
+        "route_50": "unreachable on the grid",
+        "route_90": "unreachable on the grid"
+      },
+      "voltage_glitch_novel": {
+        "route_50": {
+          "dtau": -0.1,
+          "benign_unknown_fire": 0.007935,
+          "within_budget": true
+        },
+        "route_90": {
+          "dtau": -2.0,
+          "benign_unknown_fire": 0.161499,
+          "within_budget": false
+        }
+      },
+      "phase_modulated_chirp": {
+        "route_50": "unreachable on the grid",
+        "route_90": "unreachable on the grid"
+      },
+      "amplitude_modulated_glitch": {
+        "route_50": "unreachable on the grid",
+        "route_90": "unreachable on the grid"
+      },
+      "multi_tone_intermod": {
+        "route_50": "unreachable on the grid",
+        "route_90": "unreachable on the grid"
+      },
+      "stochastic_markov_glitch": {
+        "route_50": "unreachable on the grid",
+        "route_90": "unreachable on the grid"
+      },
+      "fhss_power_burst": {
+        "route_50": "unreachable on the grid",
+        "route_90": "unreachable on the grid"
+      },
+      "subharmonic_resonance_sag": {
+        "route_50": "unreachable on the grid",
+        "route_90": "unreachable on the grid"
+      }
+    },
+    "grid": [
+      {
+        "dtau": -3.0,
+        "benign_unknown_fire": 0.375854,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00244,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.9751,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00342,
+        "subharmonic_resonance_sag": 0.01367
+      },
+      {
+        "dtau": -2.98,
+        "benign_unknown_fire": 0.372314,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00244,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.97388,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.01318
+      },
+      {
+        "dtau": -2.96,
+        "benign_unknown_fire": 0.367065,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00244,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.97241,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.0127
+      },
+      {
+        "dtau": -2.94,
+        "benign_unknown_fire": 0.363403,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00244,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.97168,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.01245
+      },
+      {
+        "dtau": -2.92,
+        "benign_unknown_fire": 0.358643,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00244,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.97095,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.01196
+      },
+      {
+        "dtau": -2.9,
+        "benign_unknown_fire": 0.354492,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.0022,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.96997,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.01172
+      },
+      {
+        "dtau": -2.88,
+        "benign_unknown_fire": 0.349121,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.0022,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.96948,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.01172
+      },
+      {
+        "dtau": -2.86,
+        "benign_unknown_fire": 0.343628,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.0022,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.96851,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.01147
+      },
+      {
+        "dtau": -2.84,
+        "benign_unknown_fire": 0.33667,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00195,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.96729,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.01147
+      },
+      {
+        "dtau": -2.82,
+        "benign_unknown_fire": 0.330566,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00195,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.96558,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.01099
+      },
+      {
+        "dtau": -2.8,
+        "benign_unknown_fire": 0.324463,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00195,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.96436,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.0105
+      },
+      {
+        "dtau": -2.78,
+        "benign_unknown_fire": 0.320068,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00195,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.96362,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.01001
+      },
+      {
+        "dtau": -2.76,
+        "benign_unknown_fire": 0.317261,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00195,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.96289,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.00952
+      },
+      {
+        "dtau": -2.74,
+        "benign_unknown_fire": 0.31189,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00195,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.96118,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.00879
+      },
+      {
+        "dtau": -2.72,
+        "benign_unknown_fire": 0.306641,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.96045,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.00854
+      },
+      {
+        "dtau": -2.7,
+        "benign_unknown_fire": 0.30249,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.96021,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.00854
+      },
+      {
+        "dtau": -2.68,
+        "benign_unknown_fire": 0.297974,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.95947,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.00806
+      },
+      {
+        "dtau": -2.66,
+        "benign_unknown_fire": 0.291748,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.9585,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.00732
+      },
+      {
+        "dtau": -2.64,
+        "benign_unknown_fire": 0.286621,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.95801,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.00684
+      },
+      {
+        "dtau": -2.62,
+        "benign_unknown_fire": 0.281738,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.95728,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.00659
+      },
+      {
+        "dtau": -2.6,
+        "benign_unknown_fire": 0.277832,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.9563,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.00659
+      },
+      {
+        "dtau": -2.58,
+        "benign_unknown_fire": 0.273071,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.95557,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.00659
+      },
+      {
+        "dtau": -2.56,
+        "benign_unknown_fire": 0.267578,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.95459,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.00659
+      },
+      {
+        "dtau": -2.54,
+        "benign_unknown_fire": 0.263916,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.95386,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.00659
+      },
+      {
+        "dtau": -2.52,
+        "benign_unknown_fire": 0.259155,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.9519,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.00635
+      },
+      {
+        "dtau": -2.5,
+        "benign_unknown_fire": 0.254028,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.95068,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.00586
+      },
+      {
+        "dtau": -2.48,
+        "benign_unknown_fire": 0.249634,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.94971,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.00586
+      },
+      {
+        "dtau": -2.46,
+        "benign_unknown_fire": 0.244385,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.948,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.00586
+      },
+      {
+        "dtau": -2.44,
+        "benign_unknown_fire": 0.23999,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.94702,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.00586
+      },
+      {
+        "dtau": -2.42,
+        "benign_unknown_fire": 0.233887,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.94629,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.00586
+      },
+      {
+        "dtau": -2.4,
+        "benign_unknown_fire": 0.22998,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.94507,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.00586
+      },
+      {
+        "dtau": -2.38,
+        "benign_unknown_fire": 0.226929,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.94336,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.00562
+      },
+      {
+        "dtau": -2.36,
+        "benign_unknown_fire": 0.223633,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.94043,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.00562
+      },
+      {
+        "dtau": -2.34,
+        "benign_unknown_fire": 0.219604,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.93872,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00317,
+        "subharmonic_resonance_sag": 0.00562
+      },
+      {
+        "dtau": -2.32,
+        "benign_unknown_fire": 0.216187,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.93701,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00293,
+        "subharmonic_resonance_sag": 0.00513
+      },
+      {
+        "dtau": -2.3,
+        "benign_unknown_fire": 0.213501,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.93579,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00464
+      },
+      {
+        "dtau": -2.28,
+        "benign_unknown_fire": 0.210571,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.93433,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00439
+      },
+      {
+        "dtau": -2.26,
+        "benign_unknown_fire": 0.20752,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.93262,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00415
+      },
+      {
+        "dtau": -2.24,
+        "benign_unknown_fire": 0.202393,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.92944,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00415
+      },
+      {
+        "dtau": -2.22,
+        "benign_unknown_fire": 0.198975,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.92773,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00391
+      },
+      {
+        "dtau": -2.2,
+        "benign_unknown_fire": 0.195312,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.92554,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00366
+      },
+      {
+        "dtau": -2.18,
+        "benign_unknown_fire": 0.191772,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.92261,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00366
+      },
+      {
+        "dtau": -2.16,
+        "benign_unknown_fire": 0.187744,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.91992,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00366
+      },
+      {
+        "dtau": -2.14,
+        "benign_unknown_fire": 0.18396,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.9165,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00366
+      },
+      {
+        "dtau": -2.12,
+        "benign_unknown_fire": 0.180542,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.91479,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00366
+      },
+      {
+        "dtau": -2.1,
+        "benign_unknown_fire": 0.177002,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.91235,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00366
+      },
+      {
+        "dtau": -2.08,
+        "benign_unknown_fire": 0.174316,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.91211,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00366
+      },
+      {
+        "dtau": -2.06,
+        "benign_unknown_fire": 0.170532,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.91016,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00366
+      },
+      {
+        "dtau": -2.04,
+        "benign_unknown_fire": 0.167603,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.9082,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00342
+      },
+      {
+        "dtau": -2.02,
+        "benign_unknown_fire": 0.164307,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.90576,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00342
+      },
+      {
+        "dtau": -2.0,
+        "benign_unknown_fire": 0.161499,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.9021,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00317
+      },
+      {
+        "dtau": -1.98,
+        "benign_unknown_fire": 0.157959,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.89966,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00317
+      },
+      {
+        "dtau": -1.96,
+        "benign_unknown_fire": 0.153687,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.89746,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00293
+      },
+      {
+        "dtau": -1.94,
+        "benign_unknown_fire": 0.151123,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.89526,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00293
+      },
+      {
+        "dtau": -1.92,
+        "benign_unknown_fire": 0.148438,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.89307,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00293
+      },
+      {
+        "dtau": -1.9,
+        "benign_unknown_fire": 0.14502,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.89185,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00269
+      },
+      {
+        "dtau": -1.88,
+        "benign_unknown_fire": 0.142578,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.88892,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00269
+      },
+      {
+        "dtau": -1.86,
+        "benign_unknown_fire": 0.138916,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.88672,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00269
+      },
+      {
+        "dtau": -1.84,
+        "benign_unknown_fire": 0.135132,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.88452,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.0022
+      },
+      {
+        "dtau": -1.82,
+        "benign_unknown_fire": 0.132568,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.88062,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.0022
+      },
+      {
+        "dtau": -1.8,
+        "benign_unknown_fire": 0.129395,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.87769,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.0022
+      },
+      {
+        "dtau": -1.78,
+        "benign_unknown_fire": 0.126587,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.87476,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.0022
+      },
+      {
+        "dtau": -1.76,
+        "benign_unknown_fire": 0.123657,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.87207,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.0022
+      },
+      {
+        "dtau": -1.74,
+        "benign_unknown_fire": 0.120605,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.86914,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00195
+      },
+      {
+        "dtau": -1.72,
+        "benign_unknown_fire": 0.11853,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.86694,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00195
+      },
+      {
+        "dtau": -1.7,
+        "benign_unknown_fire": 0.116089,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.8645,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00195
+      },
+      {
+        "dtau": -1.68,
+        "benign_unknown_fire": 0.113647,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.86133,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00195
+      },
+      {
+        "dtau": -1.66,
+        "benign_unknown_fire": 0.111206,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.85864,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00195
+      },
+      {
+        "dtau": -1.64,
+        "benign_unknown_fire": 0.109375,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.8562,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00171
+      },
+      {
+        "dtau": -1.62,
+        "benign_unknown_fire": 0.107422,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.85303,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00171
+      },
+      {
+        "dtau": -1.6,
+        "benign_unknown_fire": 0.105957,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.8501,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00171
+      },
+      {
+        "dtau": -1.58,
+        "benign_unknown_fire": 0.102905,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.8457,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00171
+      },
+      {
+        "dtau": -1.56,
+        "benign_unknown_fire": 0.100708,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.84326,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00171
+      },
+      {
+        "dtau": -1.54,
+        "benign_unknown_fire": 0.0979,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.83984,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00146
+      },
+      {
+        "dtau": -1.52,
+        "benign_unknown_fire": 0.095337,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.83594,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00122
+      },
+      {
+        "dtau": -1.5,
+        "benign_unknown_fire": 0.092285,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.83228,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00122
+      },
+      {
+        "dtau": -1.48,
+        "benign_unknown_fire": 0.089233,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.82983,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00122
+      },
+      {
+        "dtau": -1.46,
+        "benign_unknown_fire": 0.086182,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.82666,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00122
+      },
+      {
+        "dtau": -1.44,
+        "benign_unknown_fire": 0.084473,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.82349,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00122
+      },
+      {
+        "dtau": -1.42,
+        "benign_unknown_fire": 0.082642,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.82056,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00122
+      },
+      {
+        "dtau": -1.4,
+        "benign_unknown_fire": 0.080811,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.8186,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00122
+      },
+      {
+        "dtau": -1.38,
+        "benign_unknown_fire": 0.078369,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.81616,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00122
+      },
+      {
+        "dtau": -1.36,
+        "benign_unknown_fire": 0.075928,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.81299,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00122
+      },
+      {
+        "dtau": -1.34,
+        "benign_unknown_fire": 0.074463,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.8103,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00122
+      },
+      {
+        "dtau": -1.32,
+        "benign_unknown_fire": 0.072876,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.80859,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00122
+      },
+      {
+        "dtau": -1.3,
+        "benign_unknown_fire": 0.070557,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.80518,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00098
+      },
+      {
+        "dtau": -1.28,
+        "benign_unknown_fire": 0.068848,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.80151,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00073
+      },
+      {
+        "dtau": -1.26,
+        "benign_unknown_fire": 0.066528,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.79639,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00073
+      },
+      {
+        "dtau": -1.24,
+        "benign_unknown_fire": 0.064331,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.79272,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00073
+      },
+      {
+        "dtau": -1.22,
+        "benign_unknown_fire": 0.062256,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.78833,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00073
+      },
+      {
+        "dtau": -1.2,
+        "benign_unknown_fire": 0.060303,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.78589,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00073
+      },
+      {
+        "dtau": -1.18,
+        "benign_unknown_fire": 0.058228,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.78076,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00073
+      },
+      {
+        "dtau": -1.16,
+        "benign_unknown_fire": 0.056519,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.7749,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00073
+      },
+      {
+        "dtau": -1.14,
+        "benign_unknown_fire": 0.05481,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.77002,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00073
+      },
+      {
+        "dtau": -1.12,
+        "benign_unknown_fire": 0.053101,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.76685,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00073
+      },
+      {
+        "dtau": -1.1,
+        "benign_unknown_fire": 0.051636,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.76465,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00073
+      },
+      {
+        "dtau": -1.08,
+        "benign_unknown_fire": 0.049927,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.75928,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00073
+      },
+      {
+        "dtau": -1.06,
+        "benign_unknown_fire": 0.049072,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.75537,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00073
+      },
+      {
+        "dtau": -1.04,
+        "benign_unknown_fire": 0.046997,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.75122,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00073
+      },
+      {
+        "dtau": -1.02,
+        "benign_unknown_fire": 0.046387,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.74658,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00073
+      },
+      {
+        "dtau": -1.0,
+        "benign_unknown_fire": 0.044189,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.74243,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00073
+      },
+      {
+        "dtau": -0.98,
+        "benign_unknown_fire": 0.043213,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.73779,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00073
+      },
+      {
+        "dtau": -0.96,
+        "benign_unknown_fire": 0.042114,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.73364,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00073
+      },
+      {
+        "dtau": -0.94,
+        "benign_unknown_fire": 0.040649,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.72778,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00073
+      },
+      {
+        "dtau": -0.92,
+        "benign_unknown_fire": 0.039185,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.7229,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00073
+      },
+      {
+        "dtau": -0.9,
+        "benign_unknown_fire": 0.037964,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.71826,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.88,
+        "benign_unknown_fire": 0.036987,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.71558,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.86,
+        "benign_unknown_fire": 0.0354,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.71069,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.84,
+        "benign_unknown_fire": 0.033691,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.70459,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.82,
+        "benign_unknown_fire": 0.031616,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.70166,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.8,
+        "benign_unknown_fire": 0.030884,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.69751,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.78,
+        "benign_unknown_fire": 0.029785,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.69019,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.76,
+        "benign_unknown_fire": 0.028931,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.68604,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.74,
+        "benign_unknown_fire": 0.028198,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.6814,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.72,
+        "benign_unknown_fire": 0.027344,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.67603,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.7,
+        "benign_unknown_fire": 0.026855,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.67261,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.68,
+        "benign_unknown_fire": 0.026245,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.66699,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.66,
+        "benign_unknown_fire": 0.025391,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.66064,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.64,
+        "benign_unknown_fire": 0.024536,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.65503,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.62,
+        "benign_unknown_fire": 0.023804,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.64941,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.6,
+        "benign_unknown_fire": 0.023193,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.64575,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.58,
+        "benign_unknown_fire": 0.022461,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.64014,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.56,
+        "benign_unknown_fire": 0.021362,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.63403,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.54,
+        "benign_unknown_fire": 0.020752,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.62939,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.52,
+        "benign_unknown_fire": 0.020386,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.62256,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.5,
+        "benign_unknown_fire": 0.019531,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.61792,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.48,
+        "benign_unknown_fire": 0.018555,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.6123,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.46,
+        "benign_unknown_fire": 0.0177,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.60791,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.44,
+        "benign_unknown_fire": 0.01709,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.60229,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.42,
+        "benign_unknown_fire": 0.016357,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.59668,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.4,
+        "benign_unknown_fire": 0.015869,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.59204,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.38,
+        "benign_unknown_fire": 0.014648,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.58521,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.36,
+        "benign_unknown_fire": 0.01416,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.58008,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.34,
+        "benign_unknown_fire": 0.013306,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.5752,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.32,
+        "benign_unknown_fire": 0.012695,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.56909,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.3,
+        "benign_unknown_fire": 0.011841,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.56226,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.28,
+        "benign_unknown_fire": 0.010864,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.55664,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.26,
+        "benign_unknown_fire": 0.010498,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.55029,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.24,
+        "benign_unknown_fire": 0.01001,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.54639,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.22,
+        "benign_unknown_fire": 0.009644,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.54053,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.2,
+        "benign_unknown_fire": 0.009521,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.53418,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.18,
+        "benign_unknown_fire": 0.009399,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.52905,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.16,
+        "benign_unknown_fire": 0.008911,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.52319,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.14,
+        "benign_unknown_fire": 0.008911,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.51758,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.12,
+        "benign_unknown_fire": 0.008057,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.51123,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.1,
+        "benign_unknown_fire": 0.007935,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.50464,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.08,
+        "benign_unknown_fire": 0.007568,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.49902,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.06,
+        "benign_unknown_fire": 0.007446,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.49243,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.04,
+        "benign_unknown_fire": 0.007202,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.48608,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": -0.02,
+        "benign_unknown_fire": 0.00708,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.48242,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": 0.0,
+        "benign_unknown_fire": 0.006958,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.47876,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": 0.02,
+        "benign_unknown_fire": 0.006592,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.47412,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": 0.04,
+        "benign_unknown_fire": 0.006348,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.46924,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": 0.06,
+        "benign_unknown_fire": 0.006226,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.46362,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": 0.08,
+        "benign_unknown_fire": 0.005981,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.45776,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": 0.1,
+        "benign_unknown_fire": 0.005981,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.45264,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": 0.12,
+        "benign_unknown_fire": 0.005737,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.44678,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": 0.14,
+        "benign_unknown_fire": 0.005493,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.44141,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": 0.16,
+        "benign_unknown_fire": 0.005249,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.43506,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": 0.18,
+        "benign_unknown_fire": 0.005127,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.43091,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": 0.2,
+        "benign_unknown_fire": 0.005005,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.42529,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": 0.22,
+        "benign_unknown_fire": 0.004639,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.41797,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": 0.24,
+        "benign_unknown_fire": 0.004272,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.41284,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": 0.26,
+        "benign_unknown_fire": 0.004272,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.40552,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": 0.28,
+        "benign_unknown_fire": 0.004028,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.40137,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": 0.3,
+        "benign_unknown_fire": 0.004028,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.39624,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": 0.32,
+        "benign_unknown_fire": 0.003662,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.39282,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": 0.34,
+        "benign_unknown_fire": 0.003662,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.3877,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": 0.36,
+        "benign_unknown_fire": 0.003418,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.3811,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": 0.38,
+        "benign_unknown_fire": 0.003296,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.37549,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": 0.4,
+        "benign_unknown_fire": 0.003174,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.37036,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": 0.42,
+        "benign_unknown_fire": 0.00293,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.36475,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": 0.44,
+        "benign_unknown_fire": 0.00293,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.3606,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": 0.46,
+        "benign_unknown_fire": 0.002808,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.35522,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": 0.48,
+        "benign_unknown_fire": 0.002441,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.35059,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      },
+      {
+        "dtau": 0.5,
+        "benign_unknown_fire": 0.002197,
+        "clock_freqscaling": 0.0,
+        "thermal_trojan_ramp": 0.00171,
+        "template_repetition": 0.0,
+        "voltage_glitch_novel": 0.34497,
+        "phase_modulated_chirp": 0.0,
+        "amplitude_modulated_glitch": 0.0,
+        "multi_tone_intermod": 0.0,
+        "stochastic_markov_glitch": 0.00806,
+        "fhss_power_burst": 0.00269,
+        "subharmonic_resonance_sag": 0.00049
+      }
+    ]
+  },
+  "severity_sweep_voltage_glitch": [
+    {
+      "n": 2048,
+      "recall": {
+        "R1_argmax": {
+          "k": 2048,
+          "n": 2048,
+          "rate": 1.0,
+          "ci95": [
+            0.9982,
+            1.0
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 2048,
+          "n": 2048,
+          "rate": 1.0,
+          "ci95": [
+            0.9982,
+            1.0
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.99902,
+          "tumbling": 1.0
+        }
+      },
+      "routing": {
+        "R1_argmax": {
+          "k": 23,
+          "n": 2048,
+          "rate": 0.01123,
+          "ci95": [
+            0.00713,
+            0.0168
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 23,
+          "n": 2048,
+          "rate": 0.01123,
+          "ci95": [
+            0.00713,
+            0.0168
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.0,
+          "tumbling": 0.0
+        },
+        "among_detected": {
+          "k": 23,
+          "n": 2048,
+          "rate": 0.01123,
+          "ci95": [
+            0.00713,
+            0.0168
+          ]
+        }
+      },
+      "mean_confidence": 0.99945,
+      "mean_confidence_routed": 0.98652,
+      "breakdown": {
+        "FAULT": 2025,
+        "UNKNOWN": 23
+      },
+      "dominant": "FAULT",
+      "aux": {
+        "z_pctiles": {
+          "p1": -397.027611,
+          "p5": -347.620433,
+          "p25": -267.985664,
+          "p50": -203.258865,
+          "p75": -137.36573,
+          "p95": -50.111623,
+          "p99": 4.954968
+        },
+        "z_median": -203.2589,
+        "r_pctiles": {
+          "p1": -397.027611,
+          "p5": -347.620433,
+          "p25": -267.985664,
+          "p50": -203.258865,
+          "p75": -137.36573,
+          "p95": -50.111623,
+          "p99": 4.954968
+        },
+        "frac_base_already_unknown": 0.0,
+        "predicted_routing": 0.01123
+      },
+      "scale": 2.0,
+      "v5_base_routing": 0.0,
+      "aux_gate_contribution": 0.01123
+    },
+    {
+      "n": 2048,
+      "recall": {
+        "R1_argmax": {
+          "k": 2048,
+          "n": 2048,
+          "rate": 1.0,
+          "ci95": [
+            0.9982,
+            1.0
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 2048,
+          "n": 2048,
+          "rate": 1.0,
+          "ci95": [
+            0.9982,
+            1.0
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.99902,
+          "tumbling": 1.0
+        }
+      },
+      "routing": {
+        "R1_argmax": {
+          "k": 254,
+          "n": 2048,
+          "rate": 0.12402,
+          "ci95": [
+            0.11005,
+            0.13908
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 254,
+          "n": 2048,
+          "rate": 0.12402,
+          "ci95": [
+            0.11005,
+            0.13908
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.11865,
+          "tumbling": 0.13235
+        },
+        "among_detected": {
+          "k": 254,
+          "n": 2048,
+          "rate": 0.12402,
+          "ci95": [
+            0.11005,
+            0.13908
+          ]
+        }
+      },
+      "mean_confidence": 0.99576,
+      "mean_confidence_routed": 0.97971,
+      "breakdown": {
+        "FAULT": 1794,
+        "UNKNOWN": 254
+      },
+      "dominant": "FAULT",
+      "aux": {
+        "z_pctiles": {
+          "p1": -290.8954,
+          "p5": -232.233403,
+          "p25": -147.638512,
+          "p50": -93.267941,
+          "p75": -37.633121,
+          "p95": 32.25258,
+          "p99": 92.341734
+        },
+        "z_median": -93.2679,
+        "r_pctiles": {
+          "p1": -290.8954,
+          "p5": -232.233403,
+          "p25": -147.638512,
+          "p50": -93.267941,
+          "p75": -37.633121,
+          "p95": 32.25258,
+          "p99": 92.341735
+        },
+        "frac_base_already_unknown": 0.0,
+        "predicted_routing": 0.12402
+      },
+      "scale": 1.5,
+      "v5_base_routing": 0.0,
+      "aux_gate_contribution": 0.12402
+    },
+    {
+      "n": 4096,
+      "recall": {
+        "R1_argmax": {
+          "k": 4078,
+          "n": 4096,
+          "rate": 0.99561,
+          "ci95": [
+            0.99306,
+            0.99739
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 4033,
+          "n": 4096,
+          "rate": 0.98462,
+          "ci95": [
+            0.98036,
+            0.98816
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.99951,
+          "tumbling": 1.0
+        }
+      },
+      "routing": {
+        "R1_argmax": {
+          "k": 1928,
+          "n": 4096,
+          "rate": 0.4707,
+          "ci95": [
+            0.45532,
+            0.48613
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 1926,
+          "n": 4096,
+          "rate": 0.47021,
+          "ci95": [
+            0.45483,
+            0.48564
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.92236,
+          "tumbling": 0.9291
+        },
+        "among_detected": {
+          "k": 1928,
+          "n": 4078,
+          "rate": 0.47278,
+          "ci95": [
+            0.45736,
+            0.48824
+          ]
+        }
+      },
+      "mean_confidence": 0.98016,
+      "mean_confidence_routed": 0.99264,
+      "breakdown": {
+        "NO_ATTACK": 18,
+        "TIMING": 63,
+        "FAULT": 2087,
+        "UNKNOWN": 1928
+      },
+      "dominant": "FAULT",
+      "aux": {
+        "z_pctiles": {
+          "p1": -172.586311,
+          "p5": -122.662346,
+          "p25": -53.56073,
+          "p50": -5.623997,
+          "p75": 41.464924,
+          "p95": 108.821632,
+          "p99": 148.032811
+        },
+        "z_median": -5.624,
+        "r_pctiles": {
+          "p1": -172.58631,
+          "p5": -122.532931,
+          "p25": -53.514703,
+          "p50": -5.5852,
+          "p75": 41.534132,
+          "p95": 108.826363,
+          "p99": 148.032811
+        },
+        "frac_base_already_unknown": 0.0,
+        "predicted_routing": 0.4707
+      },
+      "scale": 1.0,
+      "v5_base_routing": 0.0,
+      "aux_gate_contribution": 0.4707
+    },
+    {
+      "n": 2048,
+      "recall": {
+        "R1_argmax": {
+          "k": 1560,
+          "n": 2048,
+          "rate": 0.76172,
+          "ci95": [
+            0.74266,
+            0.78003
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 1441,
+          "n": 2048,
+          "rate": 0.70361,
+          "ci95": [
+            0.68331,
+            0.72333
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.99902,
+          "tumbling": 1.0
+        }
+      },
+      "routing": {
+        "R1_argmax": {
+          "k": 1054,
+          "n": 2048,
+          "rate": 0.51465,
+          "ci95": [
+            0.49275,
+            0.5365
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 1051,
+          "n": 2048,
+          "rate": 0.51318,
+          "ci95": [
+            0.49129,
+            0.53504
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.95557,
+          "tumbling": 0.95098
+        },
+        "among_detected": {
+          "k": 1054,
+          "n": 1560,
+          "rate": 0.67564,
+          "ci95": [
+            0.65178,
+            0.69884
+          ]
+        }
+      },
+      "mean_confidence": 0.90243,
+      "mean_confidence_routed": 0.99224,
+      "breakdown": {
+        "NO_ATTACK": 488,
+        "TIMING": 221,
+        "FAULT": 285,
+        "UNKNOWN": 1054
+      },
+      "dominant": "UNKNOWN",
+      "aux": {
+        "z_pctiles": {
+          "p1": -174.831926,
+          "p5": -119.234988,
+          "p25": -46.738982,
+          "p50": 2.628834,
+          "p75": 47.766644,
+          "p95": 113.005023,
+          "p99": 159.360959
+        },
+        "z_median": 2.6288,
+        "r_pctiles": {
+          "p1": -174.827728,
+          "p5": -118.654669,
+          "p25": -46.300716,
+          "p50": 3.270312,
+          "p75": 48.314063,
+          "p95": 113.21366,
+          "p99": 159.695387
+        },
+        "frac_base_already_unknown": 0.0,
+        "predicted_routing": 0.51465
+      },
+      "scale": 0.7,
+      "v5_base_routing": 0.0,
+      "aux_gate_contribution": 0.51465
+    },
+    {
+      "n": 2048,
+      "recall": {
+        "R1_argmax": {
+          "k": 637,
+          "n": 2048,
+          "rate": 0.31104,
+          "ci95": [
+            0.29102,
+            0.33159
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 616,
+          "n": 2048,
+          "rate": 0.30078,
+          "ci95": [
+            0.28097,
+            0.32116
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.62354,
+          "tumbling": 0.64706
+        }
+      },
+      "routing": {
+        "R1_argmax": {
+          "k": 590,
+          "n": 2048,
+          "rate": 0.28809,
+          "ci95": [
+            0.26854,
+            0.30824
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 586,
+          "n": 2048,
+          "rate": 0.28613,
+          "ci95": [
+            0.26663,
+            0.30625
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.5835,
+          "tumbling": 0.62255
+        },
+        "among_detected": {
+          "k": 590,
+          "n": 637,
+          "rate": 0.92622,
+          "ci95": [
+            0.90309,
+            0.94529
+          ]
+        }
+      },
+      "mean_confidence": 0.95696,
+      "mean_confidence_routed": 0.98487,
+      "breakdown": {
+        "NO_ATTACK": 1411,
+        "TIMING": 39,
+        "FAULT": 8,
+        "UNKNOWN": 590
+      },
+      "dominant": "NO_ATTACK",
+      "aux": {
+        "z_pctiles": {
+          "p1": -236.594161,
+          "p5": -182.597592,
+          "p25": -103.309425,
+          "p50": -49.417755,
+          "p75": 7.310686,
+          "p95": 78.861073,
+          "p99": 126.218608
+        },
+        "z_median": -49.4178,
+        "r_pctiles": {
+          "p1": -236.239533,
+          "p5": -182.585102,
+          "p25": -103.267152,
+          "p50": -49.364894,
+          "p75": 7.987283,
+          "p95": 78.866412,
+          "p99": 126.491243
+        },
+        "frac_base_already_unknown": 0.0,
+        "predicted_routing": 0.28809
+      },
+      "scale": 0.5,
+      "v5_base_routing": 0.0,
+      "aux_gate_contribution": 0.28809
+    },
+    {
+      "n": 2048,
+      "recall": {
+        "R1_argmax": {
+          "k": 191,
+          "n": 2048,
+          "rate": 0.09326,
+          "ci95": [
+            0.08101,
+            0.10669
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 191,
+          "n": 2048,
+          "rate": 0.09326,
+          "ci95": [
+            0.08101,
+            0.10669
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.06299,
+          "tumbling": 0.08333
+        }
+      },
+      "routing": {
+        "R1_argmax": {
+          "k": 189,
+          "n": 2048,
+          "rate": 0.09229,
+          "ci95": [
+            0.0801,
+            0.10565
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 189,
+          "n": 2048,
+          "rate": 0.09229,
+          "ci95": [
+            0.0801,
+            0.10565
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.05957,
+          "tumbling": 0.07843
+        },
+        "among_detected": {
+          "k": 189,
+          "n": 191,
+          "rate": 0.98953,
+          "ci95": [
+            0.96269,
+            0.99873
+          ]
+        }
+      },
+      "mean_confidence": 0.98618,
+      "mean_confidence_routed": 0.98109,
+      "breakdown": {
+        "NO_ATTACK": 1857,
+        "TIMING": 2,
+        "UNKNOWN": 189
+      },
+      "dominant": "NO_ATTACK",
+      "aux": {
+        "z_pctiles": {
+          "p1": -292.135237,
+          "p5": -236.308517,
+          "p25": -160.707794,
+          "p50": -107.954407,
+          "p75": -52.794709,
+          "p95": 23.515723,
+          "p99": 75.161181
+        },
+        "z_median": -107.9544,
+        "r_pctiles": {
+          "p1": -291.96191,
+          "p5": -236.306733,
+          "p25": -160.696473,
+          "p50": -107.947657,
+          "p75": -52.772612,
+          "p95": 23.520436,
+          "p99": 75.177902
+        },
+        "frac_base_already_unknown": 0.0,
+        "predicted_routing": 0.09229
+      },
+      "scale": 0.35,
+      "v5_base_routing": 0.0,
+      "aux_gate_contribution": 0.09229
+    },
+    {
+      "n": 2048,
+      "recall": {
+        "R1_argmax": {
+          "k": 51,
+          "n": 2048,
+          "rate": 0.0249,
+          "ci95": [
+            0.0186,
+            0.03261
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 51,
+          "n": 2048,
+          "rate": 0.0249,
+          "ci95": [
+            0.0186,
+            0.03261
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.0,
+          "tumbling": 0.0
+        }
+      },
+      "routing": {
+        "R1_argmax": {
+          "k": 44,
+          "n": 2048,
+          "rate": 0.02148,
+          "ci95": [
+            0.01565,
+            0.02874
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 44,
+          "n": 2048,
+          "rate": 0.02148,
+          "ci95": [
+            0.01565,
+            0.02874
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.0,
+          "tumbling": 0.0
+        },
+        "among_detected": {
+          "k": 44,
+          "n": 51,
+          "rate": 0.86275,
+          "ci95": [
+            0.73745,
+            0.94299
+          ]
+        }
+      },
+      "mean_confidence": 0.9926,
+      "mean_confidence_routed": 0.97959,
+      "breakdown": {
+        "NO_ATTACK": 1997,
+        "TIMING": 7,
+        "UNKNOWN": 44
+      },
+      "dominant": "NO_ATTACK",
+      "aux": {
+        "z_pctiles": {
+          "p1": -317.94684,
+          "p5": -267.602509,
+          "p25": -202.447948,
+          "p50": -149.844521,
+          "p75": -101.0221,
+          "p95": -28.130653,
+          "p99": 30.615304
+        },
+        "z_median": -149.8445,
+        "r_pctiles": {
+          "p1": -317.935632,
+          "p5": -267.596857,
+          "p25": -202.445776,
+          "p50": -149.84087,
+          "p75": -101.019342,
+          "p95": -28.128364,
+          "p99": 30.619583
+        },
+        "frac_base_already_unknown": 0.0,
+        "predicted_routing": 0.02148
+      },
+      "scale": 0.2,
+      "v5_base_routing": 0.0,
+      "aux_gate_contribution": 0.02148
+    },
+    {
+      "n": 2048,
+      "recall": {
+        "R1_argmax": {
+          "k": 29,
+          "n": 2048,
+          "rate": 0.01416,
+          "ci95": [
+            0.0095,
+            0.02027
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 29,
+          "n": 2048,
+          "rate": 0.01416,
+          "ci95": [
+            0.0095,
+            0.02027
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.0,
+          "tumbling": 0.0
+        }
+      },
+      "routing": {
+        "R1_argmax": {
+          "k": 25,
+          "n": 2048,
+          "rate": 0.01221,
+          "ci95": [
+            0.00791,
+            0.01797
+          ]
+        },
+        "R2_deployed_trace": {
+          "k": 25,
+          "n": 2048,
+          "rate": 0.01221,
+          "ci95": [
+            0.00791,
+            0.01797
+          ]
+        },
+        "R3_window_10_3": {
+          "sliding": 0.0,
+          "tumbling": 0.0
+        },
+        "among_detected": {
+          "k": 25,
+          "n": 29,
+          "rate": 0.86207,
+          "ci95": [
+            0.68336,
+            0.96111
+          ]
+        }
+      },
+      "mean_confidence": 0.99358,
+      "mean_confidence_routed": 0.97657,
+      "breakdown": {
+        "NO_ATTACK": 2019,
+        "TIMING": 4,
+        "UNKNOWN": 25
+      },
+      "dominant": "NO_ATTACK",
+      "aux": {
+        "z_pctiles": {
+          "p1": -334.148552,
+          "p5": -286.935069,
+          "p25": -217.240311,
+          "p50": -168.949242,
+          "p75": -117.564152,
+          "p95": -45.464759,
+          "p99": 3.052746
+        },
+        "z_median": -168.9492,
+        "r_pctiles": {
+          "p1": -334.146781,
+          "p5": -286.933053,
+          "p25": -217.236999,
+          "p50": -168.946197,
+          "p75": -117.560325,
+          "p95": -45.463025,
+          "p99": 3.05514
+        },
+        "frac_base_already_unknown": 0.0,
+        "predicted_routing": 0.01221
+      },
+      "scale": 0.1,
+      "v5_base_routing": 0.0,
+      "aux_gate_contribution": 0.01221
+    }
+  ],
+  "elapsed_sec": 839.9
+}

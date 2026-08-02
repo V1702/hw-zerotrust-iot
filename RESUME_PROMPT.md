@@ -1,9 +1,20 @@
 # RESUME PROMPT — paste the block below into a fresh session
 
-Updated **2026-08-01** after FUTURE_WORK §4 closed AND the oversight dashboard was **deployed**
-(`ZT_TRIAGE_UI=1`, commits `a9e978f`, `b09872f`). **The next session works the FIXABLE
-backlog — the items that need only code and evaluation.** Keep this file updated when the
-state changes; it is the one thing that has to be right for a cold start.
+Updated **2026-08-02** after **§3.2-3 closed — the last fixable code-and-evaluation item in
+the backlog**. `UNKNOWN_ROUTING_RESULT.md`. Keep this file updated when the state changes; it
+is the one thing that has to be right for a cold start.
+
+> ## THE FIXABLE BACKLOG IS NOW EMPTY — READ THIS FIRST
+>
+> §3.2-1, §3.2-2, §3.1 and §3.2-3 all closed 2026-08-01/02. Everything still open is one of:
+> **needs your go** (§2.5 strict PJDL, expensive and contract-breaking), **needs hardware or
+> money** (§2.6 HSM, §2.7 CA, §2.8 fleet), **needs a measurement you owe** (§4 queue volume),
+> or **is v7-scale research** (§3.1 remainder, base-model leads only).
+>
+> **So the next thing is §4.8 — ARM THE BAND AND RUN IT ON THE BOARD**, which you parked on
+> 2026-08-01 with "we will do this part next", explicitly after the §3 work. The §3 work is
+> done. **That is the live-traffic goal below, and it now needs you, not another study.**
+> A fresh session should say this and ask for your go rather than inventing a new item.
 
 ---
 
@@ -11,8 +22,9 @@ Resume the Hardware Zero-Trust IoT / Side-Channel AI Defense project. Repo root 
 working directory, branch `main`, working tree clean, no git remote exists and there never
 will be one.
 
-**THIS SESSION WORKS THE FIXABLE BACKLOG ITEMS — the ones that need only code and
-evaluation.** Read first, in this order, and do not re-plan what is already planned:
+**THE FIXABLE BACKLOG IS CLOSED (see the box above) — this session's job is the §4.8
+go/no-go, not a new study.** The sections below are kept for context on how the closed items
+were worked. Read first, in this order, and do not re-plan what is already planned:
 `current_state.md` · **`FUTURE_WORK.md`, starting from its STATUS AT A GLANCE table** ·
 `V6_AUX_GATE_LEDGER.md` · `V6_ACCURACY_PARITY_RESULT.md` §2–§3 ·
 `AMCPA_LOW_DEPTH_FRONTIER_RESULT.md` §6 · then `FUTURE_WORK.md` §5 (do-not-re-run).
@@ -25,7 +37,7 @@ evaluation.** Read first, in this order, and do not re-plan what is already plan
 |---|---|---|
 | ~~**§3.2-2** markov confident misses~~ | **DONE 2026-08-01** → `MARKOV_CONFIDENT_MISS_RESULT.md` | Closed as a documentation + threshold finding. **0.9959** at the deployed 10:3 consensus (0.6562 per trace, *worse* than the published 0.8567); confident miss **4.61%**, not 7.33%. No retrain opened. |
 | ~~**§3.1 / AM-CPA floor** — a stronger aux score function~~ | **DONE 2026-08-01 (NEGATIVE)** → `AUX_TAIL_OBJECTIVE_RESULT.md` | All four designed steps run. The frontier is a **head-class limit**: dense heads close 9–17% of the tree gap and less nearer the operating point. A rank-loss head reached **full parity for the first time** (acc8 0.9978, 0 benign fires) at d0.10 **0.8652** — still inside the old 0-fire band. Pre-registered KILL; **do not re-open**. |
-| **§3.2-3** UNKNOWN-head routing | **46.67%** on novel voltage glitches | Not a miss — detection still fires. Raising it makes the open-set claim strong rather than incidental. **Now the next item.** |
+| ~~**§3.2-3** UNKNOWN-head routing~~ | **DONE 2026-08-02** → `UNKNOWN_ROUTING_RESULT.md` | Closed as a structural + documentation finding. 46.67% **survives** re-measurement (0.4788 [0.4634, 0.4942], the first §3.2 number that does) but it is **one vector of ten**: the aux gate adds ~0 on the other nine, and an exact τ frontier shows **no threshold reaches them**. Routing is non-monotone in severity. Head-class limit ⇒ pre-registered KILL, no retrain. |
 | **§2.5** strict PJDL closure via `feature_version=3` | campaign 0.857, closed by amendment | **Expensive and risky** — fv3 breaks the 88-dim contract v4/v5/v6 all share and invalidates `REF_MEAN`/`REF_STD` and every frozen fingerprint. Do this LAST, and only after telling me what it costs. |
 
 **NOT fixable by code — do not attempt, do not apologise for, just report honestly if asked:**
@@ -56,8 +68,10 @@ something on real silicon." That sentence is the deliverable.
 The standing rule was ONE ITEM PER SESSION. For this session I have asked for **all the
 fixable things**. That does not mean rushing them together:
 
-- Work them **in the order in the table above**, hardest-value first (§3.2-2 ✅, then §3.1/aux ✅,
-  then §3.2-3; §2.5 last and only with my go). **Both closed 2026-08-01 — §3.2-3 is next.**
+- Work them **in the order in the table above**, hardest-value first (§3.2-2 ✅, §3.1/aux ✅,
+  §3.2-3 ✅; §2.5 last and only with my go). **All three closed 2026-08-01/02 — the only
+  remaining table row is §2.5, and it needs my explicit go plus a cost statement first.
+  The standing ONE ITEM PER SESSION rule is back in force.**
 - **Each item still gets its own committed `*_PLAN.md`** with numbered sub-tasks, an explicit
   gate per sub-task, the known traps and a stuck-protocol — and my approval before you
   execute it. Plans live in the repo, not in chat.
@@ -221,10 +235,13 @@ Two environment traps that have each cost a session:
     python verify_workstream_d.py        # PASS 4/4
     python -m gateway --check            # ready: true
 
-Start by reading the files above and telling me **which fixable item you would open first and
-why**, with its cost, what it would prove, and which robustness axis it is willing to spend.
-Given the table above that should now be **§3.2-3** (§3.2-2 and §3.1 both closed 2026-08-01), but
-say so if you disagree. **Do not change any code until we agree on the plan.**
+Start by reading the files above and telling me where the project stands. **The fixable
+backlog is empty** — §3.2-1, §3.2-2, §3.1 and §3.2-3 are all closed. Do not go looking for a
+new study to run: say so plainly, and put **§4.8 (arm `ZT_TRIAGE_BAND`, run on the Nexys
+A7-50T)** in front of me for a go/no-go, together with the two things it is still missing —
+the queue-volume measurement I owe, and the fact that arming the band changes inference
+behaviour on a box whose evidence is entirely synthetic. **Do not change any code until we
+agree on the plan.**
 
 ## Carry these three from §3.1's close (2026-08-01)
 
@@ -250,3 +267,22 @@ say so if you disagree. **Do not change any code until we agree on the plan.**
    pre-activation `z ∈ [−2517, −1068]` versus benign median −172 / max +62. Aim §3.1 at
    AM-CPA, where the aux gate is the operative mechanism, per
    `AMCPA_LOW_DEPTH_FRONTIER_RESULT.md` §6 (d0.05–0.08, and the *window* rate).
+
+## Carry these three from §3.2-3's close (2026-08-02)
+
+1. **"UNKNOWN routing" is not a system property of v6.** The aux gate is operative on
+   **one** of the ten novel vectors (`voltage_glitch_novel`, +0.479) and adds **~0** on the
+   other nine — their UNKNOWNs are the frozen **v5 base's own** open-set head, inherited.
+   v6's real purchase is AM-CPA coverage (~100% at every depth), not general open-set
+   routing. Never quote 46.67% as a coverage metric again; `RED_TEAM_EVALUATION_V6.md` §7
+   is the correction of record.
+2. **Never invert a saturating gate.** Recovering `p_main = p_out/(1−a)` is exact on paper
+   and garbage in float — `k=50` drives `a` to exactly 1.0, `1−a` underflows, and the first
+   pass of this study reported **39%** of a cohort as "already UNKNOWN in v5" when the true
+   rate is **0.00000**, i.e. backwards. Score the base model directly. The flip side is the
+   useful one: routing has a **closed form** — with `D = max_{c≠UNK} p_main[c] − p_main[UNK]`,
+   routing ⟺ `z > ln(D)`, so the whole τ frontier comes from one forward pass, exactly.
+3. **Seed cohorts by index, not by `hash(name)`** — Python salts string hashing per process,
+   so hash-seeded cohorts do not reproduce across runs while looking deterministic. Caught
+   here only by re-running and diffing. Two independent runs producing identical numbers is
+   the cheap check, and it is worth doing.
