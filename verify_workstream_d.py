@@ -69,11 +69,24 @@ DESCRIBE_BASELINE = {
     "triage_band": None,
     "triage_band_active": False,
     "triage_band_error": None,
+    # Added 2026-08-02 by FUTURE_WORK §4.8 L1 (ZT_TRIAGE_PERSIST), exactly as
+    # T1 added the triage_band_* keys and C2.1 the window_alert_* keys. This
+    # flag governs whether real device traffic — the 88-dim feature vector and
+    # the full probability distribution — is WRITTEN TO DISK, which is a
+    # retention decision an operator must be able to see. Every value below is
+    # the INERT state (unset, nothing persisted) and no pre-existing key
+    # changed. The behavioural invariant (unset ⇒ no producer, exactly as
+    # before the flag existed) is pinned by tests/unit/test_triage_persist.py.
+    "triage_persist": None,
+    "triage_persist_active": False,
+    "triage_persist_inert": False,
+    "triage_persist_error": None,
 }
 
 #: Flags introduced by Workstream D. All must be unset for check 4 to be valid.
 D_FLAGS = ("ZT_HSM_BACKEND", "ZT_HSM_PKCS11_LIB", "ZT_PKI_STRICT",
-           "ZT_ALERT_CHANNELS", "ZT_BOARD_SERIAL", "ZT_TRIAGE_BAND")
+           "ZT_ALERT_CHANNELS", "ZT_BOARD_SERIAL", "ZT_TRIAGE_BAND",
+           "ZT_TRIAGE_PERSIST")
 
 MIN_PASSED = 365
 

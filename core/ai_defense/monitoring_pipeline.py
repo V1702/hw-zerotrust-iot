@@ -16,6 +16,7 @@ import numpy as np
 from loguru import logger
 
 from core.ai_defense.alerter import Alert, SecurityAlerter
+from core.ai_defense.triage_persist import default_triage_persist
 from core.ai_defense.window_alert import default_window_alert
 
 
@@ -36,7 +37,7 @@ class MonitoringPipeline:
                  alert_callback: Optional[Callable] = None,
                  influx_client=None, alerter: SecurityAlerter | None = None,
                  alert_channels: list[str] | None = None,
-                 window_alert=None):
+                 window_alert=None, triage_persist=None):
         self._engine = inference_engine
         self._fe = feature_extractor
         self._power = power_monitor
@@ -54,7 +55,11 @@ class MonitoringPipeline:
                      "last_ts": 0.0,
                      # campaign-level consensus (C2.1); stays 0/False when
                      # ZT_WINDOW_ALERT is unset, i.e. single-trace mode
-                     "window_alerts": 0, "last_window_alert": False})
+                     "window_alerts": 0, "last_window_alert": False,
+                     # §4.8 L1; stays 0 unless ZT_TRIAGE_BAND routes a trace to
+                     # quarantine. Counts DECISIONS, not successful writes — the
+                     # queue depth is the queue's own number, not ours.
+                     "quarantined": 0})
         self._recent_predictions: dict[str, deque] = defaultdict(
             lambda: deque(maxlen=256))
         self._stored: list[dict] = []           # in-memory fallback for InfluxDB
@@ -66,6 +71,16 @@ class MonitoringPipeline:
                               else (tuple(window_alert) if window_alert else None))
         if self._window_alert is not None:
             self._arm_sliding_window(*self._window_alert)
+
+        # §4.8 L1: persist quarantined predictions for adjudication. None ->
+        # resolve from ZT_TRIAGE_PERSIST; anything else is used as given, so a
+        # caller can opt in or out explicitly. Off (the default) leaves the
+        # queue with no producer, exactly as before this flag existed.
+        self._triage_persist = (default_triage_persist() if triage_persist is None
+                                else bool(triage_persist))
+        if self._triage_persist:
+            logger.info("Quarantine persistence armed: decision=='quarantine' "
+                        "-> quarantine_queue")
 
     def _arm_sliding_window(self, size: int, threshold: int) -> None:
         """Arm campaign-level consensus on the engine. Never fatal to monitoring."""
@@ -136,6 +151,18 @@ class MonitoringPipeline:
 
         self._store_prediction(device_id, prediction, features)
 
+        # §4.8 L1: the uncertain band's producer. `decision` is "quarantine"
+        # only when ZT_TRIAGE_BAND is armed AND the trace is not already a
+        # block, so this is inert on both flags' defaults. Quarantine is
+        # observe + log + flag WHILE STILL SERVING — nothing below is allowed
+        # to change what the device is served.
+        if prediction.get("decision") == "quarantine":
+            st["quarantined"] += 1
+            if self._triage_persist:
+                self._persist_quarantine(
+                    device_id, prediction, features,
+                    window_id=f"{device_id}:{st['processed']}")
+
         alert: Optional[Alert] = None
         if prediction["is_attack"] or win:
             st["attacks"] += 1
@@ -151,6 +178,35 @@ class MonitoringPipeline:
             else:
                 alert = None  # suppressed duplicate
         return alert
+
+    # ---------------------------- quarantine ------------------------------- #
+    def _persist_quarantine(self, device_id: str, prediction,
+                            features: np.ndarray, window_id: str) -> None:
+        """Write one quarantined prediction to the adjudication queue.
+
+        NEVER fatal to monitoring. The queue is an AUDIT path, not the decision
+        path: the device has already been served by the time this runs, so a
+        database failure must cost us the row, not the serving loop. Same
+        contract as ``alert_callback`` above.
+
+        The decision is NOT re-derived here — ``quarantine_queue.enqueue()``
+        documents that the band logic lives in exactly one place
+        (``core/ai_defense/triage_band.py``), and a second copy of it is how the
+        queue and the served decision drift apart.
+
+        ``features`` is passed because persisting them is the whole point of
+        §4.4: decision only makes an audit log, decision + the 88 dims +
+        a human verdict makes a labelled real-silicon data source. Width is
+        whatever the extractor produced — never hardcoded (invariant I9).
+        """
+        try:
+            from gateway.db import quarantine_queue
+
+            quarantine_queue.enqueue(prediction, device_id=device_id,
+                                     features=features, window_id=window_id)
+        except Exception as exc:  # noqa: BLE001
+            logger.error(f"quarantine enqueue failed for {device_id} "
+                         f"({window_id}): {exc}")
 
     # ------------------------------- store --------------------------------- #
     def _store_prediction(self, device_id: str, prediction, features: np.ndarray) -> None:

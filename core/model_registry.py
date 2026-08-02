@@ -112,6 +112,7 @@ def describe() -> dict:
     from core.sidechannel.feature_extractor import raw_frontend_status
     from core.ai_defense.window_alert import window_alert_status
     from core.ai_defense.triage_band import triage_band_status
+    from core.ai_defense.triage_persist import triage_persist_status
 
     spec = active_spec()
     path = Path(active_model_path())
@@ -119,6 +120,7 @@ def describe() -> dict:
         **raw_frontend_status(),
         **window_alert_status(),
         **triage_band_status(),
+        **triage_persist_status(),
         "model_version": spec.version,
         "model_path": path.as_posix(),
         "artefact_exists": path.exists(),
