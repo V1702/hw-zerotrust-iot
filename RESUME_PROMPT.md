@@ -11,10 +11,19 @@ is the one thing that has to be right for a cold start.
 > money** (§2.6 HSM, §2.7 CA, §2.8 fleet), **needs a measurement you owe** (§4 queue volume),
 > or **is v7-scale research** (§3.1 remainder, base-model leads only).
 >
-> **So the next thing is §4.8 — ARM THE BAND AND RUN IT ON THE BOARD**, which you parked on
-> 2026-08-01 with "we will do this part next", explicitly after the §3 work. The §3 work is
-> done. **That is the live-traffic goal below, and it now needs you, not another study.**
-> A fresh session should say this and ask for your go rather than inventing a new item.
+> **So the only thing left that is not blocked on money, hardware or my go is §4.8 — ARM THE
+> BAND, RUN IT ON THE BOARD, AND EXERCISE THE DASHBOARD.** The §3 work it was waiting on is
+> done. **It needs me, not another study.**
+>
+> **SEQUENCING, confirmed by me 2026-08-02:** *"we will do this last, and while we are
+> testing it with live traffic we can do this part as well."* §4.8 is **ONE combined
+> session, done LAST** — band + live traffic + dashboard in the same run, not three items.
+> **The live run is also how queue volume gets measured** (windows per board per day is
+> unobtainable on a synthetic box), so it satisfies the admissibility gate rather than
+> skipping it — provided the first run is entered as a MEASUREMENT and the band is not
+> re-tuned mid-flight to make the cadence look acceptable (invariant I5).
+>
+> A fresh session should say this and ask for my go rather than inventing a new item.
 
 ---
 
@@ -238,9 +247,11 @@ Two environment traps that have each cost a session:
 Start by reading the files above and telling me where the project stands. **The fixable
 backlog is empty** — §3.2-1, §3.2-2, §3.1 and §3.2-3 are all closed. Do not go looking for a
 new study to run: say so plainly, and put **§4.8 (arm `ZT_TRIAGE_BAND`, run on the Nexys
-A7-50T)** in front of me for a go/no-go, together with the two things it is still missing —
-the queue-volume measurement I owe, and the fact that arming the band changes inference
-behaviour on a box whose evidence is entirely synthetic. **Do not change any code until we
+A7-50T, exercise the dashboard — ONE combined session, per my 2026-08-02 sequencing
+decision)** in front of me for a go/no-go. Cover what it needs from me physically, the
+one-line rollback, and the fact that arming the band changes inference behaviour. **Queue
+volume is measured BY that run, not before it** — treat run 1 as measurement and do not
+re-tune the band mid-flight. **Do not change any code until we
 agree on the plan.**
 
 ## Carry these three from §3.1's close (2026-08-01)

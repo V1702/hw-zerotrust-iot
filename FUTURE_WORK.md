@@ -30,7 +30,7 @@ Legend: ✅ done · ⬜ open, not started · 🟨 blocked on an input someone el
 | ✅ | **§4 Triage + oversight dashboard, T0–T6** | COMPLETE 2026-08-01 | `TRIAGE_DASHBOARD_HANDOFF.md` |
 | ✅ | **§4 dashboard DEPLOYED** | **PROMOTED 2026-08-01 on user instruction** | `ZT_TRIAGE_UI=1` via `setx`; live check 24/24 PASS — see the deployment ledger below |
 | 🟨 | **§4 queue VOLUME** | blocked — windows/board/day unknown | user is pinning it via Cadence sim + Nexys A7-50T; then run `models/robustness/triage_queue_volume.py --windows-per-day N` |
-| ⬜ | **§4.8 ARM THE BAND + RUN ON THE BOARD** | **PARKED 2026-08-01 — user: "we will do this part next"**, after the §3 work below | see §4.8 |
+| ⬜ | **§4.8 ARM THE BAND + RUN ON THE BOARD + EXERCISE THE DASHBOARD** | **PARKED — user 2026-08-02: "we will do this last, and while we are testing it with live traffic we can do this part as well"**. §3 is now closed, so this is the ONLY item left that is not blocked on money/hardware/your go. **One combined session; the live run also MEASURES the queue volume** | see §4.8 |
 | ⬜ | **§2.5 Strict PJDL closure** (feature_version=3) | open | research, expensive; breaks the 88-dim contract |
 | ⬜ | **§2.6 Real HSM hardware** | open | procurement; root of trust still software-emulated |
 | ⬜ | **§2.7 Production CA** | open | ops; root still self-signed, `certs/ca.key` in-repo |
@@ -381,6 +381,18 @@ is unblocked for the first time:
 
 ### 4.8 PARKED — arm the band and run it on real silicon
 
+> **SEQUENCING CONFIRMED 2026-08-02 by the user, after §3 closed:** *"we will do this last,
+> and while we are testing it with live traffic we can do this part as well."* So §4.8 is
+> **one combined session, done LAST**: arm the band, serve live traffic, and exercise the
+> dashboard **in the same run** rather than as three separate items.
+>
+> **This resolves the volume gate rather than skipping it.** Queue volume (windows per board
+> per day) is unobtainable on a synthetic box and is *measured by* a board serving live
+> traffic. So step 1 below is satisfied **by** the live run, not before it — provided the
+> first run is treated as **measurement**: record the cadence, do NOT re-tune the band
+> mid-flight to make it look acceptable (invariant I5). If the volume turns out not to be
+> adjudicable, the finding is that adjudication must be sampled or batched.
+
 **Recorded 2026-08-01 at the user's instruction ("we will do this part next"), to be done
 AFTER the §3 work.** This is the one thing standing between "the dashboard is built and
 running" and "the dashboard has done its job".
@@ -404,6 +416,9 @@ The steps, in order, when this is opened:
    `python models/robustness/triage_queue_volume.py --windows-per-day N`. **If the volume is
    not adjudicable, the finding is that adjudication must be sampled or batched — do NOT
    re-tune the band to make the cadence look acceptable** (invariant I5).
+   **Per the 2026-08-02 sequencing decision this may be measured FROM the live run itself**
+   (the board is the only honest source of a cadence), so long as the run is entered as a
+   measurement and the band is not adjusted during it.
 2. Score the six real captures through the band via `vlsi/sca/v5rs_bridge.py` and report the
    REAL quarantine rate. Every band rate in the repo today is SYNTHETIC; this is the first
    real one and it may not match 0.0433.

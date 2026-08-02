@@ -490,6 +490,17 @@ VERDICT vs the pre-registered decision table: closed as a DOCUMENTATION + THRESH
 NO retrain opened. Not closed per trace (4.61% survives; single-trace deployments carry it).
 No bar amended, no generator/metric/test touched, NOTHING PROMOTED.
 
+## §4.8 SEQUENCING — DECIDED BY USER 2026-08-02
+"we will do this last, and while we are testing it with live traffic we can do this part as
+well." => §4.8 is ONE COMBINED SESSION, DONE LAST: arm ZT_TRIAGE_BAND + serve live traffic +
+exercise the deployed dashboard in the SAME run, not three items.
+The live run is ALSO how queue volume gets measured (windows/board/day is unobtainable on a
+synthetic box), so it SATISFIES the admissibility gate instead of skipping it -- provided
+run 1 is entered as a MEASUREMENT and the band is NOT re-tuned mid-flight (invariant I5).
+The fixable code+evaluation backlog is EMPTY as of 2026-08-02; §4.8 is the only remaining
+item not blocked on money/hardware/user-go. Dashboard itself is DEPLOYED + live-verified
+24/24; it shows an empty queue because ZT_TRIAGE_BAND is unset, which is honest, not a bug.
+
 ## FUTURE_WORK §3.2-3 UNKNOWN-HEAD ROUTING — MEASURED + CLOSED 2026-08-02 (read-only)
 Plan UNKNOWN_ROUTING_PLAN.md, result UNKNOWN_ROUTING_RESULT.md, evidence
 models/robustness/reports/unknown_routing_frontier.json, scripts
