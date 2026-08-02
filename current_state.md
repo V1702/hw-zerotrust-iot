@@ -2,6 +2,34 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
+## FUTURE_WORK §4.8 (ARM THE TRIAGE BAND ON REAL SILICON) — CLOSED 2026-08-02
+Plan 451e9a0 -> TRIAGE_BAND_LIVE_RESULT.md. Commits L1 8620052, L2 b0b918e, L3 f3dfc7f,
+L5 fb5e509. NOTHING PROMOTED — ZT_TRIAGE_BAND/ZT_TRIAGE_PERSIST UNSET; all arming was
+process-scoped, rollback = process exit. Suite 641 (640 + the known latency flake, which
+passes in isolation — bar NOT relaxed), 4 verifiers green, 5 md5s unchanged.
+RESULT: **the band NEVER fires on real benign silicon.** 0/183 offline (CI95 [0, 0.0200])
+and 0/123 fresh windows served LIVE. Real benign margins median 0.999999, p05 0.999987,
+min 0.4395 — all clear of the 0.20 bound; below_band_bound=0. Prior 0.0433/0.0067 were
+SYNTHETIC. Band is CORRECT and INERT, not broken; the only sub-0.20 windows are DPA and
+they BLOCK (is_attack short-circuits first). NO threshold tuned.
+- L1 BUG: `quarantine_queue.enqueue()` had NO production caller — §4 shipped band+queue+API
+  +dashboard but never the producer. Wired behind new ZT_TRIAGE_PERSIST (default OFF).
+- L3 positive control (band 0.0:1.0, widest LEGAL) = WIRING PROOF ONLY, 123 rows/88 feats.
+  It caught a harness bug: get_inference_engine is lru_cache'd and the band resolves once in
+  __init__, so env set later never reached the engine. Zero-expected results NEED a control.
+- L2 REGIME TRAP: `raw` is DEGENERATE here (183/183 UNKNOWN@margin 1.0 -> all block, nothing
+  band-eligible) = the known raw benign FP 1.0, NOT a band result. Deployable column is
+  raw_frontend; it matched the oracle exactly (181/2). ZT_RAW_FRONTEND stayed UNSET.
+- L5: adjudication mechanism PASS (12/12 verdict + 88 feats in one GET). §4.4 payout NO at
+  the deployed band — it harvests nothing. Real corpus 6 -> 10, from the BOARD not the queue.
+- STILL OPEN (L4): queue volume windows/board/day UNMEASURED, not invented. L3 elapsed is
+  host throughput on a replayed capture. Needs a timed BTNU->ILA-full campaign or Cadence.
+  Now much less load-bearing: rate 0 with a 2.0% upper bound caps adjudication load anyway.
+- UNTESTED: an ATTACKED board. All real captures are benign; ambiguous real attack traffic
+  has no capture. Queue still catches 0.000 of AM-CPA.
+- SILICON: press BTNU ALONE — CPU-RESET first aborts the campaign FSM and yields a clean
+  readback with ZERO encryptions (0/8 usable vs 4/8). Validate captures by strobe count.
+
 ## FUTURE_WORK §3.1 (STRONGER AUX SCORE FUNCTION) — CLOSED NEGATIVE 2026-08-01
 Ledger option C run to completion: (a) --square ablation, (b) tail-aware early stop,
 (c) tail-weighted distillation from HGB, (d) partial-AUC rank loss. NOTHING PROMOTED,

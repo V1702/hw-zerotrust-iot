@@ -426,7 +426,10 @@ Each of these has already cost a session at least once.
 - **Windows path separators** — `active_model_path()` deliberately returns POSIX-style
   (`core/model_registry.py:78`) because callers string-compare it. Preserve that.
 - **Glob ordering** on `vlsi/reports/run*.csv` bit this project before (`run20.csv` sorting
-  before `run3.csv`). Sort numerically if you touch it.
+  before `run3.csv`). Sort numerically if you touch it. **2026-08-02 (§4.8 L6):** `run20.csv`
+  is TRACKED (f16c5be) — three docs including this one wrongly called it untracked. The set
+  is now 11 files (run43/44/45/47 added); PIN it via `load_real_sequences(files=...)` rather
+  than relying on the glob for any published number.
 - **`&` + `run_in_background`** silently kills an EXIT trap. Never pair them.
 
 ---

@@ -142,3 +142,34 @@ current_state.md.
   `SEED + 1000·vector_index`; runs 2 and 3 then matched byte-for-byte, which is what turned
   "should be deterministic" into evidence. Lesson: never let `hash()` of a str reach a seed,
   and diff two full runs before trusting any of the numbers.
+
+## FUTURE_WORK §4.8 — arming the triage band on real silicon (2026-08-02)
+- **A shipped feature with no producer.** §4 delivered the triage band, the queue schema,
+  the adjudication API and the dashboard — but `quarantine_queue.enqueue()` had **no
+  production caller**, only tests. `MonitoringPipeline.process_trace` read `is_attack` and
+  `window_alert` and never `prediction["decision"]`. §4.8 as written (`setx ZT_TRIAGE_BAND`
+  + run the board) would therefore have produced a real board run with a still-empty
+  dashboard — and "the band never fired on real silicon" is *also the true result*, so the
+  bug would have been confirmed by the very evidence meant to test it. Fixed at L1 behind
+  `ZT_TRIAGE_PERSIST` (default OFF). Lesson: a feature is not shipped until something in
+  the production path *calls* it; end-to-end tests that construct the writer themselves
+  prove the writer works, not that anyone uses it.
+- **A cached singleton froze the flag it was supposed to read.** `get_inference_engine` is
+  `@lru_cache(maxsize=1)` and `InferenceEngine` resolves `default_triage_band()` **once** in
+  `__init__`. The L3 harness set `os.environ` *after* the singleton existed, so both passes
+  ran with `_triage_band = None` — the first draft armed a band of 1.01 and still quarantined
+  nothing. The measurement pass alone would have reported that 0 as "the band is inert on
+  real silicon", which is the right answer for entirely the wrong reason. Caught **only**
+  because the run carried a positive control that was *required* to be non-zero. Fixed by
+  clearing the cache so the flag re-resolves, plus an assert that the band is armed before
+  a single trace is served. Lesson: when a measurement's expected result is zero, a positive
+  control is not optional — it is the only thing separating "inert" from "never wired".
+- **CPU-RESET before BTNU destroys the campaign.** `CPU_RESETN` (C12) is active-low and
+  resets the campaign FSM, so a reset landing just after BTNU aborts the run mid-flight and
+  yields a **clean JTAG readback containing zero encryptions** — 2048 rows, every
+  `dbg_strobe` 0, `dbg_sample` near-constant. It looks like a successful capture until the
+  strobe count is checked. Measured: **0 usable from 8 attempts** with the reset in the loop,
+  **4 from 8** with BTNU alone. `v84_ila_multicapture.tcl` already reprograms the device each
+  iteration, which resets the FSM — the manual reset is redundant *and* destructive. Lesson:
+  validate a capture by its content (strobe count, phase split, dispersion), never by the
+  tool reporting "saved".

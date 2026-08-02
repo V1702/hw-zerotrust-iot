@@ -801,10 +801,13 @@ Symptom: re-running `v5rs_bridge.py` (flagless or with `--frontend`) after this 
 reports a DIFFERENT `n_windows` (e.g. 213 instead of the committed 183), and a naive diff
 against the committed report looks like a regression.
 Root cause: `v5rs_bridge.py:65` does `glob.glob(str(FACTOR3 / "run*.csv"))` — an
-UNTRACKED, undocumented later capture (`run20.csv`, confirmed present in `vlsi/reports/
-factor3_runs/` and explicitly called out in `vlsi/ENG_NOTES.md`'s V5-RS section as "a later
-UNTRACKED capture of undocumented provenance") silently joins the glob and changes window
+undocumented later capture (`run20.csv`, confirmed present in `vlsi/reports/
+factor3_runs/`) silently joins the glob and changes window
 counts. This is a DATA change, not a code regression.
+CORRECTION (2026-08-02, §4.8 L6): `run20.csv` is **TRACKED** — committed in f16c5be. This
+paragraph and `vlsi/ENG_NOTES.md` both called it untracked; the glob hazard itself is
+unchanged. `load_real_sequences(files=...)` can now pin an explicit set (§4.8 L2), and the
+directory holds 11 captures as of 2026-08-02.
 Fix: before comparing any bridge/eval rerun against a committed baseline, first check
 `git status --porcelain vlsi/reports/factor3_runs/` for untracked `run*.csv` files and
 either (a) move them out of the directory temporarily for the comparison, or (b) diff only

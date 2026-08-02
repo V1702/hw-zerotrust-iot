@@ -29,8 +29,8 @@ Legend: ✅ done · ⬜ open, not started · 🟨 blocked on an input someone el
 | ✅ | **§2.4 Fleet calibration registry** | DONE (D6) | `config/boards.yaml` |
 | ✅ | **§4 Triage + oversight dashboard, T0–T6** | COMPLETE 2026-08-01 | `TRIAGE_DASHBOARD_HANDOFF.md` |
 | ✅ | **§4 dashboard DEPLOYED** | **PROMOTED 2026-08-01 on user instruction** | `ZT_TRIAGE_UI=1` via `setx`; live check 24/24 PASS — see the deployment ledger below |
-| 🟨 | **§4 queue VOLUME** | blocked — windows/board/day unknown | **FOLDED INTO §4.8 on 2026-08-02**: the cadence is measured *by* the live run, since it is unobtainable on a synthetic box. Cadence sim + Nexys A7-50T, then `models/robustness/triage_queue_volume.py --windows-per-day N`. Run 1 is a MEASUREMENT — do not re-tune the band to make the cadence look acceptable (§6 I5) |
-| ⬜ | **§4.8 ARM THE BAND + RUN ON THE BOARD + EXERCISE THE DASHBOARD** | **PARKED — user 2026-08-02: "we will do this last, and while we are testing it with live traffic we can do this part as well"**. §3 is now closed, so this is the ONLY item left that is not blocked on money/hardware/your go. **One combined session; the live run also MEASURES the queue volume** | see §4.8 |
+| 🟨 | **§4 queue VOLUME** | **STILL OPEN after §4.8** — windows/board/day UNMEASURED | §4.8 L3 did **not** yield it and no number was invented: `elapsed_s` there is host serving throughput on a *replayed* capture (123 windows / 0.675 s), not a board's emission cadence. Needs a timed **BTNU→ILA-full** campaign or the Cadence sim, then `models/robustness/triage_queue_volume.py --windows-per-day N`. **Now much less load-bearing:** the measured queue rate is **0** with a 95% upper bound of **2.0%** of windows, so adjudication load is capped regardless of cadence |
+| ✅ | **§4.8 ARM THE BAND + RUN ON THE BOARD + EXERCISE THE DASHBOARD** | **CLOSED 2026-08-02** | `TRIAGE_BAND_LIVE_RESULT.md` — **the band never fires on real benign silicon**: 0/183 offline (CI95 [0, 0.0200]) and **0/123 fresh windows served LIVE** through the armed gateway. Real benign margins median **0.999999**, min **0.4395**, all clear of the 0.20 bound. Band is **correct and inert**, not broken. L1 found `enqueue()` had **no production caller** (fixed behind `ZT_TRIAGE_PERSIST`, default OFF); L3's positive control proved the producer end-to-end (123 rows, 88 feats) and caught an lru_cache bug that made a 1.01 band quarantine nothing; L5 adjudication PASS but **§4.4's payout is NO** at the deployed band. Real corpus **6 → 10** captures, from the board not the queue. **NOTHING PROMOTED** |
 | ⬜ | **§2.5 Strict PJDL closure** (feature_version=3) | open | research, expensive; breaks the 88-dim contract |
 | ⬜ | **§2.6 Real HSM hardware** | open | procurement; root of trust still software-emulated |
 | ⬜ | **§2.7 Production CA** | open | ops; root still self-signed, `certs/ca.key` in-repo |
@@ -65,7 +65,8 @@ explicit user instruction 2026-08-01.
 | `ZT_WINDOW_ALERT` | `10:3` | user env | `setx` 2026-07-26 | unset |
 | `ZT_TRIAGE_UI` | `1` | user env | **`setx` 2026-08-01** | `setx ZT_TRIAGE_UI ""` → route ceases to exist |
 | `ZT_RAW_FRONTEND` | *unset* | — | must STAY unset on this synthetic box (measured: benign FP 0.02 → 1.00) | — |
-| `ZT_TRIAGE_BAND` | *unset* | — | not promoted; queue stays empty | — |
+| `ZT_TRIAGE_BAND` | *unset* | — | not promoted. §4.8 armed it **process-scoped only**; measured 0 quarantines on real silicon, so arming it would leave the queue empty anyway | — |
+| `ZT_TRIAGE_PERSIST` | *unset* | — | **new 2026-08-02 (§4.8 L1)** — the queue's producer. Default OFF; inert unless `ZT_TRIAGE_BAND` also routes something | unset |
 | the four Workstream D flags | *unset* | — | not promoted | — |
 
 **Order — RE-ORDERED 2026-07-29 by the user at Workstream D's sign-off:**
@@ -379,7 +380,34 @@ is unblocked for the first time:
 - ~~**D5 (`/metrics`)**~~ — `gateway/api/routes/metrics.py` exists and is authenticated.
   §4.5 must **absorb** it, not duplicate it.
 
-### 4.8 PARKED — arm the band and run it on real silicon
+### 4.8 CLOSED 2026-08-02 — arm the band and run it on real silicon
+
+> ## ✅ CLOSED. Result: `TRIAGE_BAND_LIVE_RESULT.md`. Plan: `TRIAGE_BAND_LIVE_PLAN.md` (451e9a0).
+> Commits L1 `8620052` · L2 `b0b918e` · L3 `f3dfc7f` · L5 `fb5e509` · L6 close-out.
+>
+> **The band never fires on real benign silicon.** 0/183 offline (CI95 [0.0000, 0.0200]),
+> **0/123 fresh windows served LIVE** through the armed gateway. Real benign margins are
+> pinned at the ceiling — median 0.999999, p05 0.999987, **min 0.4395** — so the whole
+> distribution clears the 0.20 bound by better than 2×. The synthetic 0.0433/0.0067 came
+> from generator families the real substrate does not reproduce. **The band is correct and
+> INERT, not broken**; the only sub-0.20 windows are DPA and they BLOCK. No threshold was
+> tuned in response (I5).
+>
+> **NOTHING PROMOTED.** All arming was process-scoped; rollback was process exit.
+>
+> The three numbered gaps below were all closed, but not as written:
+> 1. arming alone would have shown an empty queue **for the wrong reason** — L1 found
+>    `quarantine_queue.enqueue()` had **no production caller** at all.
+> 2. real traffic: 4 fresh captures served live, 123 real windows. Done.
+> 3. dashboard exercised: 123 rows + 88 features via the L3 positive control; 12 adjudicated.
+>
+> **STILL OPEN:** queue **volume** (see the STATUS table) and an **attacked** board — every
+> real capture is benign, so a queue fed by ambiguous real *attack* traffic is untested.
+> **§4.4's payout is NO** at the deployed band: the queue harvests nothing, and the corpus
+> gain (6 → 10 captures) came from the board directly, not from the queue.
+
+<details>
+<summary>Original §4.8 description, kept for the record — where it and the result disagree, the result wins.</summary>
 
 > **SEQUENCING CONFIRMED 2026-08-02 by the user, after §3 closed:** *"we will do this last,
 > and while we are testing it with live traffic we can do this part as well."* So §4.8 is
@@ -429,6 +457,13 @@ The steps, in order, when this is opened:
 4. Adjudicate what lands, and check whether §4.4 actually pays out: rows with a human verdict
    and 88 persisted features are the labelled real-silicon data source both §3 goals are
    starved of.
+
+**How these four actually went (2026-08-02):** step 2 gave 0/183, not 0.0433. Step 3 was run
+**process-scoped, not `setx`** — and the sliding-vs-tumbling clustering question never arose,
+because nothing was ever quarantined to order. Step 4 answered **NO**. Step 1 is the only one
+still open, and the live run could **not** supply it: replay throughput is not a board cadence.
+
+</details>
 
 ### 4.7 Open question for whoever opens this
 

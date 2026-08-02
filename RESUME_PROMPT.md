@@ -1,29 +1,44 @@
 # RESUME PROMPT — paste the block below into a fresh session
 
-Updated **2026-08-02** after **§3.2-3 closed — the last fixable code-and-evaluation item in
-the backlog**. `UNKNOWN_ROUTING_RESULT.md`. Keep this file updated when the state changes; it
-is the one thing that has to be right for a cold start.
+Updated **2026-08-02 (evening)** after **§4.8 closed — the band was armed on real silicon and
+the last unblocked backlog item is done**. `TRIAGE_BAND_LIVE_RESULT.md`. Keep this file
+updated when the state changes; it is the one thing that has to be right for a cold start.
 
-> ## THE FIXABLE BACKLOG IS NOW EMPTY — READ THIS FIRST
+> ## §4.8 IS CLOSED. THE BACKLOG IS NOW EMPTY OF UNBLOCKED WORK — READ THIS FIRST
 >
-> §3.2-1, §3.2-2, §3.1 and §3.2-3 all closed 2026-08-01/02. Everything still open is one of:
-> **needs your go** (§2.5 strict PJDL, expensive and contract-breaking), **needs hardware or
-> money** (§2.6 HSM, §2.7 CA, §2.8 fleet), **needs a measurement you owe** (§4 queue volume),
-> or **is v7-scale research** (§3.1 remainder, base-model leads only).
+> §3.2-1, §3.2-2, §3.1, §3.2-3 closed 2026-08-01/02, and **§4.8 closed 2026-08-02**
+> (`TRIAGE_BAND_LIVE_RESULT.md`; L1 `8620052`, L2 `b0b918e`, L3 `f3dfc7f`, L5 `fb5e509`).
 >
-> **So the only thing left that is not blocked on money, hardware or my go is §4.8 — ARM THE
-> BAND, RUN IT ON THE BOARD, AND EXERCISE THE DASHBOARD.** The §3 work it was waiting on is
-> done. **It needs me, not another study.**
+> **THE HEADLINE: the triage band NEVER FIRES on real benign silicon.** 0/183 offline
+> (CI95 [0.0000, 0.0200]) and **0/123 fresh windows served LIVE** through the armed gateway.
+> Real benign margins are median **0.999999**, min **0.4395** — the whole distribution clears
+> the 0.20 bound by better than 2×. Every prior band rate in the repo was SYNTHETIC. The band
+> is **correct and inert**, not broken. **Do not tune it in response to this.**
 >
-> **SEQUENCING, confirmed by me 2026-08-02:** *"we will do this last, and while we are
-> testing it with live traffic we can do this part as well."* §4.8 is **ONE combined
-> session, done LAST** — band + live traffic + dashboard in the same run, not three items.
-> **The live run is also how queue volume gets measured** (windows per board per day is
-> unobtainable on a synthetic box), so it satisfies the admissibility gate rather than
-> skipping it — provided the first run is entered as a MEASUREMENT and the band is not
-> re-tuned mid-flight to make the cadence look acceptable (invariant I5).
+> **NOTHING WAS PROMOTED.** `ZT_TRIAGE_BAND` and the new `ZT_TRIAGE_PERSIST` are UNSET; all
+> arming was process-scoped and rollback was process exit. That is the intended terminal
+> state (§6.2), not a loose end.
 >
-> A fresh session should say this and ask for my go rather than inventing a new item.
+> **Everything still open is blocked on money, hardware, a measurement you owe, or is
+> v7-scale research:**
+> - **§4 queue VOLUME** — still UNMEASURED and deliberately not invented. §4.8's live run
+>   could NOT supply it: its `elapsed_s` is host replay throughput, not a board cadence.
+>   Needs a timed **BTNU→ILA-full** campaign or the Cadence sim. **Much less load-bearing
+>   now** — the measured rate is 0 with a 2.0% upper bound, so adjudication load is capped.
+> - **An ATTACKED board** — every real capture is benign traffic. A queue fed by genuinely
+>   ambiguous real *attack* traffic is untested because no such capture exists.
+> - §2.5 strict PJDL (your go; expensive, breaks the 88-dim contract) · §2.6 HSM · §2.7 CA ·
+>   §2.8 fleet silicon · §3.1 remainder (base-model leads only).
+>
+> **A fresh session should NOT go looking for a new study.** Say the above and ask what I
+> want. The standing goal remains **serving LIVE TRAFFIC in real time** — deliberately last.
+>
+> **SILICON PROCEDURE, learned the hard way 2026-08-02: press BTNU (M18) ALONE.** Pressing
+> CPU-RESET (C12, active-low) first aborts the campaign FSM and yields a *clean readback with
+> ZERO encryptions* — it looks like success. Measured 0/8 usable with the reset in the loop,
+> **4/8 with BTNU alone**. Validate every capture by strobe count + 1024/1024 phase split,
+> never by the tool printing "saved". Rejects go in `factor3_runs/rejected/`, never in
+> `factor3_runs/` — the `run*.csv` glob would silently absorb them.
 
 ---
 
@@ -31,9 +46,10 @@ Resume the Hardware Zero-Trust IoT / Side-Channel AI Defense project. Repo root 
 working directory, branch `main`, working tree clean, no git remote exists and there never
 will be one.
 
-**THE FIXABLE BACKLOG IS CLOSED (see the box above) — this session's job is the §4.8
-go/no-go, not a new study.** The sections below are kept for context on how the closed items
-were worked. Read first, in this order, and do not re-plan what is already planned:
+**THE BACKLOG IS CLOSED OF UNBLOCKED WORK, INCLUDING §4.8 (see the box above) — do not open
+a new study.** The sections below are kept for context on how the closed items were worked.
+Read first, in this order, and do not re-plan what is already planned:
+**`TRIAGE_BAND_LIVE_RESULT.md`** ·
 `current_state.md` · **`FUTURE_WORK.md`, starting from its STATUS AT A GLANCE table** ·
 `V6_AUX_GATE_LEDGER.md` · `V6_ACCURACY_PARITY_RESULT.md` §2–§3 ·
 `AMCPA_LOW_DEPTH_FRONTIER_RESULT.md` §6 · then `FUTURE_WORK.md` §5 (do-not-re-run).

@@ -708,9 +708,16 @@ Results (held-out eval runs 06/08/11, calibration runs 01/02/03, disjoint):
 Gates RF-1..RF-8 + front-end unit tests: ALL PASS (vlsi/reports/v5rs_raw_frontend.json).
 RF-7 verified byte-identical: re-running v5rs_bridge.py flagless reproduces the committed
 v5rs_realsilicon.json (md5 0dddd6e588a360cbd3e4a67326fd18a1) on the six TRACKED captures.
-NOTE: run20.csv is a later UNTRACKED capture of undocumented provenance; the bridge globs
+NOTE: run20.csv is a later capture of undocumented provenance; the bridge globs
 run*.csv so it changes window counts (213 vs 183) — a DATA change, not a code regression.
 It is excluded from calibration and evaluation on both sides.
+CORRECTION (2026-08-02, §4.8 L6): run20.csv is TRACKED — committed in f16c5be. This note,
+FRONTEND_DEPLOYMENT_PLAN.md and WORKSTREAM_D_PLAN.md all called it untracked. The glob
+hazard is unchanged and is the real point. §4.8 L2 added an optional `files` argument to
+`load_real_sequences()` so a caller can PIN its capture set; default None keeps the old
+glob, so every committed number still reproduces byte-identically.
+As of 2026-08-02 the directory also holds run43/44/45/47 (fresh §4.8 L3 captures), so the
+glob is now 11 files. PIN THE SET for any number you intend to publish.
 Model integrity: zerotrust_ai_v5.h5 md5 ed267812f9e67ba38bb8923175a4759e verified before
 AND after, plus full weight fingerprint (405,369 params, 16 layers, weight sha256
 88513c3614595558fc521ef4863711f602411ad339c588e60560e2d49e502326) IDENTICAL. No retrain,
@@ -1194,3 +1201,20 @@ takes p99 over 50 samples, so p99 *is* the max, and a single cold or contended c
 10 ms bar (observed 36.8 ms while the study was running; passes 3/3 alone). Pre-existing, not a
 regression, and deliberately left alone — invariant 9 forbids skipping it and re-baselining a
 latency bar is not this item's business.
+
+## §4.8 real-silicon capture procedure (2026-08-02)
+- **BTNU ALONE. Do NOT press CPU-RESET (C12) first.** CPU_RESETN is active-low and resets
+  the campaign FSM; a reset just after BTNU aborts the campaign and yields a clean readback
+  with ZERO encryptions (2048 rows, all dbg_strobe=0, dbg_sample near-constant). Looks like
+  success. Measured: 0/8 usable with the reset in the loop, 4/8 with BTNU alone.
+  v84_ila_multicapture.tcl reprograms each iteration, which already resets the FSM.
+- **Validate every capture by CONTENT, not by "saved ->".** Required: ~2048 rows with
+  dbg_strobe=1, a 1024/1024 dbg_phase split, sd ~1.8-2.0. Reject anything else.
+- EMI readback corruption is still ~50% per attempt (see the V8.4 note above); 8 attempts
+  is a sensible batch for 3-4 clean campaigns.
+- **Rejected captures go to `vlsi/reports/factor3_runs/rejected/`**, NOT `factor3_runs/`,
+  because `load_real_sequences()` globs `run*.csv` and would silently fold them into every
+  published real-silicon number.
+- Fresh 2026-08-02 captures run43/44/45/47: mean 2864-2866 sd 1.8-1.9 vs the canonical six
+  at 2858-2860 sd 1.9-2.0. The ~+5 LSB offset is per-session thermal DC drift (removed
+  per-capture before pooling), not a sensor change. Real corpus is now TEN captures.
