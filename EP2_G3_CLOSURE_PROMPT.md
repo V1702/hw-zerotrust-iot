@@ -7,6 +7,19 @@
 > For current state read `current_state.md`, `README.md` and `FUTURE_WORK.md`.
 
 
+> # ⚠️ SUPERSEDED 2026-08-03 — DO NOT EXECUTE. THE PREMISE BELOW IS FALSE.
+>
+> **There is no 0.0067 gap. ep2 does not fail G3.** See `EP2_G3_FINETUNE_RESULT.md`
+> (commit `93e2f72`). The table below compares ep6 at `eval_seed 20260714` against ep2 at
+> `20260702`, and quotes the **pre-amendment legacy** `evasion_success_rate` key. The gate
+> (`verify_v5_gates.py:104`) has read `evasion_success_rate_detection` since the
+> user-accepted 2026-07-21 detection-scoping amendment. Measured at the common seed on the
+> real gate: **ep2 0.1100 vs deployed ep6 0.1233, bar ≤0.21 — ep2 PASSES and beats the
+> deployed model.** ep2 screens 10/10 gates + PJDL 12/12 unmodified. The fine-tune this
+> document plans was never run because there was nothing to recover.
+>
+> Kept for the record only. Do not build a plan on it.
+
 Copy the block below verbatim to a planning agent when starting this work.
 
 ---
@@ -14,6 +27,7 @@ Copy the block below verbatim to a planning agent when starting this work.
 ## TASK
 
 Produce an executable plan to close a **0.0067 gap on one gate**.
+**[SUPERSEDED — the gap does not exist. See the banner above.]**
 
 Candidate checkpoint `models/trained/v5_iter16b_backup/_v5i16b_g3fz_ep2.keras`
 is strictly better than the deployed `zerotrust_ai_v5` on four of five measured
@@ -26,7 +40,7 @@ Real-gate measurements, 2026-07-20, full gate path (not an off-line probe):
 | metric (bar) | deployed ep6 | ep2 |
 |---|---|---|
 | acc8 | 0.9978 | **0.9991** |
-| **PGD@0.1 white-box evasion (G3, <=0.21)** | **0.1967 PASS** | **0.2167 FAIL** |
+| **PGD@0.1 white-box evasion (G3, <=0.21)** | ~~0.1967 PASS~~ | ~~0.2167 FAIL~~ **← BOTH WRONG: seed-mismatched, and on the superseded legacy key. Real gate: ep6 0.1233, ep2 0.1100, both PASS** |
 | p-e VRIPPLE benign specificity | 0.9075 | **0.9250** |
 | PJDL single-trace recall (G10, >=0.54) | 0.7100 | **0.7150** |
 | G9 spread-spectrum campaign (>=0.90) | 1.0000 | 1.0000 |

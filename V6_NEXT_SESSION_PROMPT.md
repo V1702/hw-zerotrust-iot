@@ -143,8 +143,14 @@ Do this ONLY if, after the task above, you specifically want a stronger v5 *base
 - It's a different lever: `EP2_G3_CLOSURE_PROMPT.md` (repo root) targets adopting a
   better-trained v5 CNN (`_v5i16b_g3fz_ep2`, acc8 0.9991, p-e +0.0175, PJDL +0.005),
   which is the only way to beat 0.9978 on the *base*. The v6 task above cannot.
-- But the accuracy gain is marginal (+0.0013), it is BLOCKED by G3 (0.2167 vs 0.21),
-  and the 31-checkpoint Pareto sweep predicts a negative result is the likely outcome.
+- ~~But the accuracy gain is marginal (+0.0013), it is BLOCKED by G3 (0.2167 vs 0.21),
+  and the 31-checkpoint Pareto sweep predicts a negative result is the likely outcome.~~
+  **CORRECTED 2026-08-03 (`EP2_G3_FINETUNE_RESULT.md`): ep2 is NOT blocked by G3.** The
+  0.2167 was seed-mismatched and on the pre-amendment legacy PGD key; on the gate as
+  committed, ep2 reads **0.1100** vs deployed ep6 **0.1233**, bar ≤0.21 — it passes, and
+  beats the deployed model. ep2 screens **10/10 + PJDL 12/12 unmodified**. The accuracy gain
+  is still only +0.0013, and the re-graft cost below is unchanged — so this remains
+  optional, but it is now **an available candidate, not a blocked one**.
 - Nothing is lost by deferring: if ep2 is ever closed later it becomes a new v5 base,
   and you would then re-graft v6 on it (`build_v6_raw88.py` -> `graft_aux`) and re-run
   the full v6 gauntlet + AM gate + real-silicon before any v6 re-promotion.

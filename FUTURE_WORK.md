@@ -69,6 +69,14 @@ explicit user instruction 2026-08-01.
 | `ZT_TRIAGE_PERSIST` | *unset* | — | **new 2026-08-02 (§4.8 L1)** — the queue's producer. Default OFF; inert unless `ZT_TRIAGE_BAND` also routes something | unset |
 | the four Workstream D flags | *unset* | — | not promoted | — |
 
+**Candidate held, not deployed (2026-08-03):** `_v5i16b_g3fz_ep2` is now a *gate-clean*
+v5-lineage base (10/10 + PJDL 12/12, and better than the deployed core on G3 0.1100/0.1233,
+acc8 0.9991/0.9978, p-e 0.9250/0.9075, PJDL 0.7150/0.7100). It is **not** a flag and cannot be
+promoted by one: the live model is v6 = frozen-v5 core + raw88 aux gate, so adopting ep2 means
+re-grafting (`build_v6_raw88.py` → `graft_aux`) and re-running the full v6 battery + AM-CPA
+gate + real-silicon check. Carry it into the batched promotion decision as a candidate with a
+stated cost, not as a pending cutover.
+
 **Order — RE-ORDERED 2026-07-29 by the user at Workstream D's sign-off:**
 
 > **~~§2.2 (serving latency)~~ DONE 2026-07-31 → §4 (triage + dashboard) → the rest of §2 → §3 (research).**
@@ -81,6 +89,19 @@ explicit user instruction 2026-08-01.
 > **§3.2 item 1 (and with it §2.1) CLOSED 2026-08-01**, pulled forward out of order by the
 > standing permission in §3's preamble — pure evaluation, no new weights, and it disturbed
 > nothing else. Result: `AMCPA_LOW_DEPTH_FRONTIER_RESULT.md`. **§4 T1–T6 remain next.**
+>
+> **§4.8 CLOSED 2026-08-02** → `TRIAGE_BAND_LIVE_RESULT.md`. The band never fires on real
+> benign silicon (0/183 offline, 0/123 live). Nothing promoted.
+>
+> **§3.1 remainder CLOSED 2026-08-03** → `EP2_G3_FINETUNE_RESULT.md`. The last base-model
+> lead, and its premise was false: ep2 does not fail G3 (0.1100 vs deployed ep6 0.1233, bar
+> ≤0.21). The fine-tune was **not run** — nothing to recover — and ep2 screens 10/10 + PJDL
+> 12/12 unmodified. **NOT ADOPTED** (v5-lineage vs deployed v6; adoption re-bases the aux
+> gate's frozen core). **The research backlog is now empty of unblocked work.**
+>
+> **NEXT, per the user's chosen close-out order:** (1) ~~ep2~~ ✅ · (2) **the batched
+> promotion decision** · (3) queue volume, one timed board campaign · (4) **live traffic in
+> real time, LAST**.
 
 Section numbers are **not** renumbered — §3 and §4 keep their identifiers so every existing
 reference to them stays valid. Only the execution order changed.

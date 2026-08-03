@@ -1,4 +1,13 @@
-# EP2 G3 FINE-TUNE — plan of record
+# EP2 G3 FINE-TUNE — plan of record  ✅ **EXECUTED 2026-08-03 → `EP2_G3_FINETUNE_RESULT.md`**
+
+> **OUTCOME: the plan's own §0 premise was false — ep2 does NOT fail G3.** The 0.0067 miss
+> came from a table that compared ep6 at `eval_seed 20260714` against ep2 at `20260702` and
+> quoted the pre-amendment legacy `evasion_success_rate` key. The gate reads
+> `evasion_success_rate_detection`. At the common seed: **ep2 0.1100 vs ep6 0.1233, bar
+> ≤0.21 — ep2 passes and beats the deployed model.** E1 reproduced all five stated numbers
+> exactly; **E2's fine-tune was NOT run** (its gate is met by ep2 unmodified — nothing to
+> recover); E3 screened ep2 at **10/10 gates + PJDL 12/12**. Stopped at E3 per §1.
+> **NOT ADOPTED.** Kept as the plan of record; do not re-execute.
 
 **FUTURE_WORK §3.1 remainder, the one open base-model lead.** Opened 2026-08-02 after §4.8
 closed. Execute only on the user's explicit go.
