@@ -68,7 +68,7 @@ explicit user instruction 2026-08-01.
 | `ZT_RAW_FRONTEND` | *unset* | — | must STAY unset on this synthetic box (measured: benign FP 0.02 → 1.00) | — |
 | `ZT_TRIAGE_BAND` | *unset* | — | not promoted. §4.8 armed it **process-scoped only**; measured 0 quarantines on real silicon, so arming it would leave the queue empty anyway | — |
 | `ZT_TRIAGE_PERSIST` | *unset* | — | **new 2026-08-02 (§4.8 L1)** — the queue's producer. Default OFF; inert unless `ZT_TRIAGE_BAND` also routes something | unset |
-| the four Workstream D flags | *unset* | — | not promoted | — |
+| the **five** Workstream D flags | *unset* | — | not promoted. `ZT_HSM_BACKEND`, `ZT_HSM_PKCS11_LIB`, `ZT_PKI_STRICT`, `ZT_ALERT_CHANNELS`, `ZT_BOARD_SERIAL` — **corrected 2026-08-03, this said "four" and there are five** | unset each |
 
 **Candidate held, not deployed (2026-08-03):** `_v5i16b_g3fz_ep2` is now a *gate-clean*
 v5-lineage base (10/10 + PJDL 12/12, and better than the deployed core on G3 0.1100/0.1233,
