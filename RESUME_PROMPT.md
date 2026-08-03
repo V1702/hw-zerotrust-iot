@@ -31,20 +31,31 @@ thing that has to be right for a cold start.
 > metric key, and re-derive the incumbent's number in every candidate screen rather than
 > citing a committed report.**
 >
-> **CLOSE-OUT ORDER — re-sequenced by the user 2026-08-03:**
+> **CLOSE-OUT ORDER — set by the user 2026-08-03:**
 > (1) ~~ep2 fine-tune~~ ✅ · (2) **the batched promotion decision** · (3) queue volume (one
-> timed board campaign) · (4) **the ep2→v6 re-graft — OPTIONAL, no compulsion** · (5) **live
-> traffic in real time, LAST**.
+> timed board campaign) · (4) **an ATTACKED board capture** · (5) **the ep2→v6 re-graft —
+> OPTIONAL, no compulsion** · (6) **live traffic in real time, LAST**.
 >
-> Item (4) is an *experiment*, not a commitment: rebuild v6 on the ep2 base instead of ep6 and
-> see whether anything moves. Expected value is low — the accuracy gain is +0.0022 acc8 (~9
-> traces in 4000) — and the reason to run it is that the aux gate is inert on nine of ten
-> novel vectors, so nobody knows what a re-based core does to the one it carries. **Pre-registered
+> **Item (4) is the one significant evidence gap that money does not block.** Every real
+> capture in this project is **benign** traffic. The band, the queue and the adjudication path
+> have never seen genuinely ambiguous **real attack** traffic — every row that exercised them
+> was SYNTHETIC. The board is already in hand. Kept separate from (3), not folded into it.
+>
+> **Item (5) is an experiment, not a commitment:** rebuild v6 on the ep2 base instead of ep6
+> and see whether anything moves. Expected value is low — the gain is +0.0022 acc8 (~9 traces
+> in 4000) — and the reason to run it is that the aux gate is inert on nine of ten novel
+> vectors, so nobody knows what a re-based core does to the one it carries. **Pre-registered
 > KILL: stop the moment d0.10 < 0.90 or any AM-CPA blocker fails.** Dropping it entirely is an
-> acceptable outcome and is not a loose end. **The user holds the full kickoff prompt for it
-> outside the repo — ask for it rather than reconstructing it.**
+> acceptable outcome, not a loose end. **The user holds the full kickoff prompt outside the
+> repo — ask for it rather than reconstructing it.**
 >
-> §2.6 HSM / §2.7 CA / §2.8 fleet need money and hardware, not sessions.
+> **§2.5 strict PJDL was RETIRED 2026-08-03** on the merits: the deployed v6 measures PJDL
+> **1.0000 / 1.0000**, so the 0.857 problem `feature_version=3` was written to solve no longer
+> exists, and fv3 would break the 88-dim contract for nothing.
+>
+> **§2.6 HSM / §2.7 CA / §2.8 fleet stay listed as OPEN** by the user's explicit choice — they
+> need money and hardware, not sessions, and leaving them visible keeps the status table from
+> understating what is genuinely missing. Do not quietly retire them.
 
 > ## §4.8 IS ALSO CLOSED — BACKGROUND FROM THE PREVIOUS SESSION
 >
@@ -61,15 +72,16 @@ thing that has to be right for a cold start.
 > arming was process-scoped and rollback was process exit. That is the intended terminal
 > state (§6.2), not a loose end.
 >
-> **Everything still open is blocked on money, hardware, a measurement you owe, or is
-> v7-scale research:**
+> **Everything still open is blocked on money, hardware, or a measurement you owe** — except
+> the ATTACKED-board capture, which the user SCHEDULED 2026-08-03 as item (4):
 > - **§4 queue VOLUME** — still UNMEASURED and deliberately not invented. §4.8's live run
 >   could NOT supply it: its `elapsed_s` is host replay throughput, not a board cadence.
 >   Needs a timed **BTNU→ILA-full** campaign or the Cadence sim. **Much less load-bearing
 >   now** — the measured rate is 0 with a 2.0% upper bound, so adjudication load is capped.
-> - **An ATTACKED board** — every real capture is benign traffic. A queue fed by genuinely
->   ambiguous real *attack* traffic is untested because no such capture exists.
-> - §2.5 strict PJDL (your go; expensive, breaks the 88-dim contract) · §2.6 HSM · §2.7 CA ·
+> - **An ATTACKED board — NOW SCHEDULED (item 4).** Every real capture is benign traffic. A
+>   queue fed by genuinely ambiguous real *attack* traffic is untested because no such capture
+>   exists. **Not money-blocked** — the board is in hand.
+> - ~~§2.5 strict PJDL~~ **RETIRED 2026-08-03** (v6 reads PJDL 1.0/1.0) · §2.6 HSM · §2.7 CA ·
 >   §2.8 fleet silicon. **§3.1 remainder is CLOSED 2026-08-03** — no base-model lead remains.
 >
 > ~~**NEXT ITEM: execute `EP2_G3_FINETUNE_PLAN.md`**~~ — **DONE 2026-08-03**, see the box at
@@ -91,8 +103,9 @@ Resume the Hardware Zero-Trust IoT / Side-Channel AI Defense project. Repo root 
 working directory, branch `main`, working tree clean, no git remote exists and there never
 will be one.
 
-**THE BACKLOG IS CLOSED OF UNBLOCKED WORK, INCLUDING §4.8 (see the box above) — do not open
-a new study.** The sections below are kept for context on how the closed items were worked.
+**THE RESEARCH BACKLOG IS CLOSED — do not open a new study.** What remains is the close-out
+order in the box above: promotion decision → queue volume → attacked board → optional re-graft
+→ live traffic. The sections below are kept for context on how the closed items were worked.
 Read first, in this order, and do not re-plan what is already planned:
 **`TRIAGE_BAND_LIVE_RESULT.md`** ·
 `current_state.md` · **`FUTURE_WORK.md`, starting from its STATUS AT A GLANCE table** ·
@@ -108,7 +121,7 @@ Read first, in this order, and do not re-plan what is already planned:
 | ~~**§3.2-2** markov confident misses~~ | **DONE 2026-08-01** → `MARKOV_CONFIDENT_MISS_RESULT.md` | Closed as a documentation + threshold finding. **0.9959** at the deployed 10:3 consensus (0.6562 per trace, *worse* than the published 0.8567); confident miss **4.61%**, not 7.33%. No retrain opened. |
 | ~~**§3.1 / AM-CPA floor** — a stronger aux score function~~ | **DONE 2026-08-01 (NEGATIVE)** → `AUX_TAIL_OBJECTIVE_RESULT.md` | All four designed steps run. The frontier is a **head-class limit**: dense heads close 9–17% of the tree gap and less nearer the operating point. A rank-loss head reached **full parity for the first time** (acc8 0.9978, 0 benign fires) at d0.10 **0.8652** — still inside the old 0-fire band. Pre-registered KILL; **do not re-open**. |
 | ~~**§3.2-3** UNKNOWN-head routing~~ | **DONE 2026-08-02** → `UNKNOWN_ROUTING_RESULT.md` | Closed as a structural + documentation finding. 46.67% **survives** re-measurement (0.4788 [0.4634, 0.4942], the first §3.2 number that does) but it is **one vector of ten**: the aux gate adds ~0 on the other nine, and an exact τ frontier shows **no threshold reaches them**. Routing is non-monotone in severity. Head-class limit ⇒ pre-registered KILL, no retrain. |
-| **§2.5** strict PJDL closure via `feature_version=3` | campaign 0.857, closed by amendment | **Expensive and risky** — fv3 breaks the 88-dim contract v4/v5/v6 all share and invalidates `REF_MEAN`/`REF_STD` and every frozen fingerprint. Do this LAST, and only after telling me what it costs. |
+| ~~**§2.5** strict PJDL closure via `feature_version=3`~~ | **RETIRED 2026-08-03** | The deployed **v6 measures PJDL single 1.0000 / campaign 1.0000** (measured 2026-08-03) — the aux gate closed what fv3 was written to fix. fv3 would break the 88-dim contract v4/v5/v6 all share and invalidate `REF_MEAN`/`REF_STD` and every frozen fingerprint, for nothing. **Retired on the merits.** |
 
 **NOT fixable by code — do not attempt, do not apologise for, just report honestly if asked:**
 §2.6 real HSM (procurement — the root of trust is software-emulated and the `pkcs11` path has
@@ -139,8 +152,8 @@ The standing rule was ONE ITEM PER SESSION. For this session I have asked for **
 fixable things**. That does not mean rushing them together:
 
 - Work them **in the order in the table above**, hardest-value first (§3.2-2 ✅, §3.1/aux ✅,
-  §3.2-3 ✅; §2.5 last and only with my go). **All three closed 2026-08-01/02 — the only
-  remaining table row is §2.5, and it needs my explicit go plus a cost statement first.
+  §3.2-3 ✅). **All closed 2026-08-01/02, and §2.5 was RETIRED 2026-08-03 — the fixable
+  table is now EMPTY.
   The standing ONE ITEM PER SESSION rule is back in force.**
 - **Each item still gets its own committed `*_PLAN.md`** with numbered sub-tasks, an explicit
   gate per sub-task, the known traps and a stuck-protocol — and my approval before you

@@ -31,7 +31,8 @@ Legend: ✅ done · ⬜ open, not started · 🟨 blocked on an input someone el
 | ✅ | **§4 dashboard DEPLOYED** | **PROMOTED 2026-08-01 on user instruction** | `ZT_TRIAGE_UI=1` via `setx`; live check 24/24 PASS — see the deployment ledger below |
 | 🟨 | **§4 queue VOLUME** | **STILL OPEN after §4.8** — windows/board/day UNMEASURED | §4.8 L3 did **not** yield it and no number was invented: `elapsed_s` there is host serving throughput on a *replayed* capture (123 windows / 0.675 s), not a board's emission cadence. Needs a timed **BTNU→ILA-full** campaign or the Cadence sim, then `models/robustness/triage_queue_volume.py --windows-per-day N`. **Now much less load-bearing:** the measured queue rate is **0** with a 95% upper bound of **2.0%** of windows, so adjudication load is capped regardless of cadence |
 | ✅ | **§4.8 ARM THE BAND + RUN ON THE BOARD + EXERCISE THE DASHBOARD** | **CLOSED 2026-08-02** | `TRIAGE_BAND_LIVE_RESULT.md` — **the band never fires on real benign silicon**: 0/183 offline (CI95 [0, 0.0200]) and **0/123 fresh windows served LIVE** through the armed gateway. Real benign margins median **0.999999**, min **0.4395**, all clear of the 0.20 bound. Band is **correct and inert**, not broken. L1 found `enqueue()` had **no production caller** (fixed behind `ZT_TRIAGE_PERSIST`, default OFF); L3's positive control proved the producer end-to-end (123 rows, 88 feats) and caught an lru_cache bug that made a 1.01 band quarantine nothing; L5 adjudication PASS but **§4.4's payout is NO** at the deployed band. Real corpus **6 → 10** captures, from the board not the queue. **NOTHING PROMOTED** |
-| ⬜ | **§2.5 Strict PJDL closure** (feature_version=3) | open | research, expensive; breaks the 88-dim contract |
+| ✅ | ~~**§2.5 Strict PJDL closure** (feature_version=3)~~ | **RETIRED 2026-08-03 (user decision) — no longer motivated** | It was written to fix PJDL stuck at campaign 0.857 / single 0.5475 on the **v5** base. **The deployed v6 measures PJDL single 1.0000 and campaign 1.0000** (measured 2026-08-03, `robustness/reports/v6live_*`) — the aux gate closed it. fv3 would break the 88-dim feature contract that v4/v5/v6 all share and invalidate `REF_MEAN`/`REF_STD` and every frozen fingerprint, to fix a number that is no longer broken. **Retired on the merits, not abandoned.** Re-open only if fv3 becomes attractive for some *other* reason |
+| ⬜ | **An ATTACKED board capture** — the one evidence gap money does not block | **open, SCHEDULED before live traffic (user, 2026-08-03)** | Every real capture in the project is **benign** traffic. The triage band, the queue and the whole adjudication path have never seen genuinely ambiguous **real attack** traffic — every row that ever exercised them came from SYNTHETIC cohorts. Hardware is already in hand (Nexys A7-50T). Kept as its own item rather than folded into the queue-volume run |
 | ⬜ | **§2.6 Real HSM hardware** | open | procurement; root of trust still software-emulated |
 | ⬜ | **§2.7 Production CA** | open | ops; root still self-signed, `certs/ca.key` in-repo |
 | ⬜ | **§2.8 Fleet silicon evidence** | open | hardware; one board, no serial recorded |
@@ -99,13 +100,20 @@ stated cost, not as a pending cutover.
 > 12/12 unmodified. **NOT ADOPTED** (v5-lineage vs deployed v6; adoption re-bases the aux
 > gate's frozen core). **The research backlog is now empty of unblocked work.**
 >
-> **CLOSE-OUT ORDER — re-sequenced by the user 2026-08-03:** (1) ~~ep2~~ ✅ · (2) **the
-> batched promotion decision** · (3) queue volume, one timed board campaign · (4) the
-> **ep2→v6 re-graft, OPTIONAL and explicitly no compulsion** — rebuild v6 on the ep2 base
-> instead of ep6 and measure; +0.0022 acc8 is not the reason, the unknown effect on the one
-> novel vector the aux gate carries is. Pre-registered KILL at d0.10 < 0.90 or any AM-CPA
-> blocker. Abandoning it is an acceptable outcome. The kickoff prompt is held by the user
-> **outside the repo** by their instruction · (5) **live traffic in real time, LAST**.
+> **CLOSE-OUT ORDER — set by the user 2026-08-03:**
+> (1) ~~ep2 fine-tune~~ ✅ · (2) **the batched promotion decision** · (3) queue volume, one
+> timed board campaign · (4) **an ATTACKED board capture** — the one evidence gap money does
+> not block; every real trace to date is benign · (5) the **ep2→v6 re-graft, OPTIONAL and
+> explicitly no compulsion** — rebuild v6 on the ep2 base instead of ep6 and measure; +0.0022
+> acc8 is not the reason, the unknown effect on the one novel vector the aux gate carries is.
+> Pre-registered KILL at d0.10 < 0.90 or any AM-CPA blocker; abandoning it is an acceptable
+> outcome. Its kickoff prompt is held by the user **outside the repo** by their instruction —
+> ask for it, do not reconstruct it · (6) **live traffic in real time, LAST**.
+>
+> **§2.5 was RETIRED 2026-08-03** on the merits: v6 measures PJDL 1.0000/1.0000, so the
+> problem fv3 was written to solve no longer exists. **§2.6 HSM / §2.7 CA / §2.8 fleet stay
+> listed as OPEN** by user decision — they need procurement, ops and hardware, and the user
+> chose not to retire them so the status table never understates what is missing.
 
 Section numbers are **not** renumbered — §3 and §4 keep their identifiers so every existing
 reference to them stays valid. Only the execution order changed.
