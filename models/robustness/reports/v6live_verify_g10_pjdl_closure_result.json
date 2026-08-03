@@ -1,0 +1,82 @@
+{
+  "g10_pjdl_amended_pass": true,
+  "amendment_status": "ACCEPTED BY USER 2026-07-18 (campaign floor 0.857 with the failing cell pinned to (0.4,0.15); single-trace documented 0.5475; mirrors the v2 2026-07-06 and v4 2026-07-12 G3 amendments); p-e AMENDED 0.95->0.89 ACCEPTED BY USER 2026-07-19 (iter-16b ep6 adoption closing G3+G5)",
+  "amendment_basis": "models\\robustness\\reports\\g10_pjdl_frontier_study_v5.json",
+  "undetected_cells": [],
+  "residual_blind_spot": "single-trace + campaign at (beta 0.4, amp 0.15) \u2014 minimum-modulation minimum-amplitude corner, minimal covert channel capacity; strict closure deferred to feature_version=3 (future work)",
+  "accepted_model": "zerotrust_ai_v5 = iter-16b ep6 (_v5i16b_g3fz_ep6 finalized T=0.25, md5 ed267812; gate-only adoption, pipeline stays on v1; supersedes iter-12 ep2 6f7eeb32 on user acceptance 2026-07-19)",
+  "checks": [
+    {
+      "name": "p-a PJDL campaign detection rate",
+      "value": 1.0,
+      "target": ">= 0.857",
+      "status": "PASS"
+    },
+    {
+      "name": "p-b only undetected cell is (0.4, 0.15)",
+      "value": true,
+      "target": "== True",
+      "status": "PASS"
+    },
+    {
+      "name": "p-c campaign detected @ beta=0.8 amp=0.15",
+      "value": true,
+      "target": "== True",
+      "status": "PASS"
+    },
+    {
+      "name": "p-c campaign detected @ beta=1.2 amp=0.22",
+      "value": true,
+      "target": "== True",
+      "status": "PASS"
+    },
+    {
+      "name": "p-c campaign detected @ beta=1.2 amp=0.35",
+      "value": true,
+      "target": "== True",
+      "status": "PASS"
+    },
+    {
+      "name": "p-c campaign detected @ beta=2.0 amp=0.22",
+      "value": true,
+      "target": "== True",
+      "status": "PASS"
+    },
+    {
+      "name": "p-c campaign detected @ beta=2.0 amp=0.4",
+      "value": true,
+      "target": "== True",
+      "status": "PASS"
+    },
+    {
+      "name": "p-c campaign detected @ beta=3.0 amp=0.4",
+      "value": true,
+      "target": "== True",
+      "status": "PASS"
+    },
+    {
+      "name": "p-d PJDL single-trace detect (documented 0.5475)",
+      "value": 1.0,
+      "target": ">= 0.54",
+      "status": "PASS"
+    },
+    {
+      "name": "p-e VRIPPLE stage-3 benign specificity (AMENDED)",
+      "value": 0.905,
+      "target": ">= 0.89",
+      "status": "PASS"
+    },
+    {
+      "name": "p-f SSEM-PN campaign detection",
+      "value": 1.0,
+      "target": ">= 1.0",
+      "status": "PASS"
+    },
+    {
+      "name": "p-f SSEM-PN single-trace open-set",
+      "value": 1.0,
+      "target": ">= 1.0",
+      "status": "PASS"
+    }
+  ]
+}
