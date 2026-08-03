@@ -31,9 +31,20 @@ thing that has to be right for a cold start.
 > metric key, and re-derive the incumbent's number in every candidate screen rather than
 > citing a committed report.**
 >
-> **NEXT, per the user's chosen order:** (1) ~~ep2 fine-tune~~ ✅ · (2) **the batched promotion
-> decision** · (3) queue volume (one timed board campaign) · (4) **live traffic in real time,
-> LAST**. §2.6 HSM / §2.7 CA / §2.8 fleet need money and hardware, not sessions.
+> **CLOSE-OUT ORDER — re-sequenced by the user 2026-08-03:**
+> (1) ~~ep2 fine-tune~~ ✅ · (2) **the batched promotion decision** · (3) queue volume (one
+> timed board campaign) · (4) **the ep2→v6 re-graft — OPTIONAL, no compulsion** · (5) **live
+> traffic in real time, LAST**.
+>
+> Item (4) is an *experiment*, not a commitment: rebuild v6 on the ep2 base instead of ep6 and
+> see whether anything moves. Expected value is low — the accuracy gain is +0.0022 acc8 (~9
+> traces in 4000) — and the reason to run it is that the aux gate is inert on nine of ten
+> novel vectors, so nobody knows what a re-based core does to the one it carries. **Pre-registered
+> KILL: stop the moment d0.10 < 0.90 or any AM-CPA blocker fails.** Dropping it entirely is an
+> acceptable outcome and is not a loose end. **The user holds the full kickoff prompt for it
+> outside the repo — ask for it rather than reconstructing it.**
+>
+> §2.6 HSM / §2.7 CA / §2.8 fleet need money and hardware, not sessions.
 
 > ## §4.8 IS ALSO CLOSED — BACKGROUND FROM THE PREVIOUS SESSION
 >

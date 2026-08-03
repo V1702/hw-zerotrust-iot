@@ -99,9 +99,13 @@ stated cost, not as a pending cutover.
 > 12/12 unmodified. **NOT ADOPTED** (v5-lineage vs deployed v6; adoption re-bases the aux
 > gate's frozen core). **The research backlog is now empty of unblocked work.**
 >
-> **NEXT, per the user's chosen close-out order:** (1) ~~ep2~~ ✅ · (2) **the batched
-> promotion decision** · (3) queue volume, one timed board campaign · (4) **live traffic in
-> real time, LAST**.
+> **CLOSE-OUT ORDER — re-sequenced by the user 2026-08-03:** (1) ~~ep2~~ ✅ · (2) **the
+> batched promotion decision** · (3) queue volume, one timed board campaign · (4) the
+> **ep2→v6 re-graft, OPTIONAL and explicitly no compulsion** — rebuild v6 on the ep2 base
+> instead of ep6 and measure; +0.0022 acc8 is not the reason, the unknown effect on the one
+> novel vector the aux gate carries is. Pre-registered KILL at d0.10 < 0.90 or any AM-CPA
+> blocker. Abandoning it is an acceptable outcome. The kickoff prompt is held by the user
+> **outside the repo** by their instruction · (5) **live traffic in real time, LAST**.
 
 Section numbers are **not** renumbered — §3 and §4 keep their identifiers so every existing
 reference to them stays valid. Only the execution order changed.
