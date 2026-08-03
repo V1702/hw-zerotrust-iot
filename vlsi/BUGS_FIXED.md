@@ -173,3 +173,21 @@ current_state.md.
   iteration, which resets the FSM — the manual reset is redundant *and* destructive. Lesson:
   validate a capture by its content (strobe count, phase split, dispersion), never by the
   tool reporting "saved".
+
+## §3.1 remainder — the ep2 G3 fine-tune (2026-08-03)
+- **A lead built on a metric that had been redefined underneath it.** The "`_v5i16b_g3fz_ep2`
+  fails G3 by 0.0067" table — carried in `ENG_NOTES`, `FUTURE_WORK`, `current_state` and the
+  plan of record for two weeks — was wrong twice over. (1) **Seed mismatch:** ep6's 0.1967
+  came from a report at `eval_seed 20260714`, ep2's 0.2167 from one at `20260702`. At the
+  common seed ep6's legacy key reads **0.2267** — worse than ep2 and itself over the 0.21
+  bar, reversing the comparison. (2) **Stale key:** both predate the user-accepted 2026-07-21
+  detection-scoping amendment and are on the legacy `evasion_success_rate`. The gate has read
+  `evasion_success_rate_detection` ever since, and ep2's stored report carries `null` there —
+  **the number the gate actually judges had never been measured.** It is **0.1100**, a clean
+  PASS with 0.10 of margin, better than the deployed model's 0.1233. A whole planned
+  fine-tune existed to recover a deficit that did not exist. No fix to code was needed; the
+  fix is to the documents, and to the method. Lesson: a metric figure is only meaningful with
+  its `config.eval_seed` **and** its metric key attached, and a candidate screen must
+  **re-derive the incumbent's number** rather than quote a committed report — ep6's 0.1967
+  was true when written and stale when reused. This is the third scale trap of this shape in
+  the project (two acc8 scales, two PGD keys, and eval-seed cutting across both).

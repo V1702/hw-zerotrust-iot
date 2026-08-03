@@ -36,7 +36,7 @@ Legend: ✅ done · ⬜ open, not started · 🟨 blocked on an input someone el
 | ⬜ | **§2.7 Production CA** | open | ops; root still self-signed, `certs/ca.key` in-repo |
 | ⬜ | **§2.8 Fleet silicon evidence** | open | hardware; one board, no serial recorded |
 | ✅ | **§3.1 aux score function** — the "strongest lead in the whole document" | **CLOSED (negative) 2026-08-01** | `AUX_TAIL_OBJECTIVE_RESULT.md` — all four designed steps run; dense heads close only **9–17%** of the tree gap and *less* nearer the operating point. A rank-loss head hit **full parity for the first time** (acc8 0.9978, 0 fires) at d0.10 **0.8652** — still inside the old 0-fire band, **frontier did not move**. Pre-registered KILL |
-| ⬜ | **§3.1 remainder** — base-model leads only | open | `_v5i16b_g3fz_ep2` head-only fine-tune; "attack the real ceiling" is v7-scale. **The aux-head lead is closed — do not re-open option C** |
+| ✅ | **§3.1 remainder** — base-model leads only | **CLOSED 2026-08-03** | `EP2_G3_FINETUNE_RESULT.md` — **the lead's premise was false.** ep2 does not fail G3: the 0.0067 miss came from a seed-mismatched table (`20260714` vs `20260702`) read on the pre-amendment legacy PGD key. On the gate as committed, **ep2 0.1100 vs ep6 0.1233, bar ≤0.21** — ep2 passes and beats the deployed model. Fine-tune **not run**; ep2 screens **10/10 + PJDL 12/12** unmodified. **NOT ADOPTED** (v5-lineage vs deployed v6 — adoption re-bases the aux gate's frozen core). **No base-model lead remains.** "Attack the real ceiling" is still v7-scale |
 | ✅ | **§3.2-2 `stochastic_markov_glitch` confident misses** | MEASURED 2026-08-01 | `MARKOV_CONFIDENT_MISS_RESULT.md` — **0.9959 at the deployed 10:3 consensus** (0.6562 per trace, *worse* than the published 0.8567); confident miss **4.61%**, not 7.33% (under-powered draw). Closed as a documentation + threshold finding; **no retrain** |
 | ✅ | **§3.2-3 UNKNOWN-head routing rate** | MEASURED 2026-08-02 | `UNKNOWN_ROUTING_RESULT.md` — 46.67% **survives** (0.4788 [0.4634, 0.4942] at B=4096, the first §3.2 figure that does) but it is **one vector, not a system metric**: the aux gate adds +0.479 on `voltage_glitch_novel` and **~0 on the other nine**, whose UNKNOWNs are the frozen v5 base's own head. Exact τ frontier: nine of ten vectors **do not move** while benign fires go 0.7%→37.6%. Routing is **non-monotone** in severity (0.0112 @ s=2.00 vs 0.5147 @ s=0.70). Head-class limit ⇒ pre-registered KILL; **no retrain**, nothing promoted |
 
@@ -181,8 +181,17 @@ is. Every accuracy gain attempted so far has been paid for out of some robustnes
 new attempt should state up-front which axis it is willing to spend, and measure it.
 
 Open leads, in order of cost:
-- **`_v5i16b_g3fz_ep2`** — wins on acc8, p-e, PJDL and G9; fails G3 by **0.0067**. One head-only
-  fine-tune is the cheapest live lead on the board. **This is now the only open lead here.**
+- ~~**`_v5i16b_g3fz_ep2`**~~ — **CLOSED 2026-08-03**, `EP2_G3_FINETUNE_RESULT.md`. **The lead's
+  premise was false: ep2 does not fail G3.** The "fails by 0.0067" figure came from a table that
+  (a) compared ep6 at `eval_seed 20260714` against ep2 at `20260702`, and (b) used the legacy
+  `evasion_success_rate` key, which the user-accepted 2026-07-21 detection-scoping amendment
+  replaced. On the gate `verify_v5_gates.py:104` actually reads, at the common seed: **ep2
+  0.1100 vs deployed ep6 0.1233, bar ≤0.21 — ep2 PASSES and beats the deployed model.** The
+  fine-tune was therefore **not run** (nothing to recover). ep2 screened clean at **10/10 gates
+  + PJDL 12/12** unmodified. **NOT ADOPTED and not recommended for adoption** — it is
+  v5-lineage and the deployed model is v6, so adoption re-bases the frozen core the aux gate was
+  calibrated against (aux rebuild + full v6 battery + real-silicon re-check). That is a separate
+  decision. **No base-model lead remains open here.**
 - ~~**A stronger aux score function**~~ — **CLOSED (negative) 2026-08-01**,
   `AUX_TAIL_OBJECTIVE_RESULT.md`. All four steps the ledger designed were run (`--square`
   ablation, tail-aware early stopping, tail-weighted distillation from the tree, partial-AUC rank
@@ -495,6 +504,17 @@ not another sweep.
   both. The faint (0.4, 0.15) cell sits *inside* the benign aux-logit distribution.
 - **Any unfrozen-CNN movement** (iter-11/13/15) — re-opens the VRIPPLE benign-supply-noise
   false alarms every single time.
+- **The `_v5i16b_g3fz_ep2` G3 fine-tune** (`EP2_G3_FINETUNE_RESULT.md`, 2026-08-03) — do not
+  re-run it, and note the reason is *not* that it failed. **There is no 0.0067 of PGD margin to
+  recover: ep2 already passes G3** (0.1100 vs bar 0.21, better than deployed ep6's 0.1233). The
+  deficit was an artefact of a comparison table that mixed eval seeds (`20260714` vs `20260702`)
+  and quoted the pre-amendment legacy PGD key. ep2 screens 10/10 + PJDL 12/12 unmodified.
+  Anyone re-opening this is chasing a number that does not exist.
+  **The transferable rule: before building a lead on a historical metric, check its
+  `config.eval_seed` AND which metric key it was recorded under.** The 2026-07-21
+  detection-scoping amendment silently invalidated every PGD figure written before it, exactly
+  as the two acc8 scales already do for accuracy. A candidate screen must **re-derive the
+  incumbent's number**, never quote it from a committed report.
 
 ## 6. Standing invariants for any of the above
 

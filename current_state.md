@@ -2,6 +2,27 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
+## FUTURE_WORK §3.1 REMAINDER (ep2 G3 FINE-TUNE) — CLOSED 2026-08-03
+Plan e97e690 -> EP2_G3_FINETUNE_RESULT.md. NOTHING PROMOTED. 5 md5s unchanged, 6 deployed
+artefacts + 8 tracked report/result files restored byte-identical, no tracked file modified.
+RESULT: **the lead's premise was false — ep2 does NOT fail G3.** The "0.0067 miss" came from a
+table that compared ep6 @ eval_seed 20260714 vs ep2 @ 20260702 AND quoted the pre-amendment
+legacy PGD key. On the gate verify_v5_gates.py:104 actually reads (detection-scoped, amended
+2026-07-21), at the common seed: **ep2 0.1100 vs deployed ep6 0.1233, bar <=0.21** — ep2
+PASSES and beats the deployed model. No bar/metric/generator was changed.
+- E1 reproduced all 5 plan numbers EXACTLY (acc8 0.9991, p-e 0.9250, PJDL 0.7150, G9 1.0/1.0,
+  PGD legacy 0.2167). The 6th (detection key) had never been measured — it is 0.1100.
+- E2 fine-tune NOT RUN: its gate ("G3<=0.21 + no regression on the other 4") is met by ep2
+  unmodified. Nothing to recover; running it could only spend the gains.
+- E3: ep2 screens **10/10 gates + PJDL 12/12** unmodified. STOPPED THERE (plan's hard stop).
+- HONESTY: "degrades nothing" is TOO STRONG. vs ep6, ep2 is also slightly WORSE on G5 open-set
+  (0.9750 vs 0.9842), G5 thermal (0.9367 vs 0.95), G6 sigma0.4 (0.8104 vs 0.8229), ECE (0.0040
+  vs 0.0028), VRIPPLE FP sev0.00/0.50. All clear their bars wide. G7 p99 is wall-clock, not a
+  model property.
+- NOT ADOPTED, and not recommended: ep2 is v5-lineage, deployed is v6 = frozen-v5 + raw88 aux
+  gate. Adoption re-bases the core the aux gate was calibrated against => graft_aux rebuild +
+  full v6 battery + real-silicon re-check. Separate, later decision.
+
 ## FUTURE_WORK §4.8 (ARM THE TRIAGE BAND ON REAL SILICON) — CLOSED 2026-08-02
 Plan 451e9a0 -> TRIAGE_BAND_LIVE_RESULT.md. Commits L1 8620052, L2 b0b918e, L3 f3dfc7f,
 L5 fb5e509. NOTHING PROMOTED — ZT_TRIAGE_BAND/ZT_TRIAGE_PERSIST UNSET; all arming was

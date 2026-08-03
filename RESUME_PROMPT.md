@@ -1,10 +1,41 @@
 # RESUME PROMPT — paste the block below into a fresh session
 
-Updated **2026-08-02 (evening)** after **§4.8 closed — the band was armed on real silicon and
-the last unblocked backlog item is done**. `TRIAGE_BAND_LIVE_RESULT.md`. Keep this file
-updated when the state changes; it is the one thing that has to be right for a cold start.
+Updated **2026-08-03** after **§3.1's remainder closed — the ep2 G3 fine-tune**.
+`EP2_G3_FINETUNE_RESULT.md`. Keep this file updated when the state changes; it is the one
+thing that has to be right for a cold start.
 
-> ## §4.8 IS CLOSED. THE BACKLOG IS NOW EMPTY OF UNBLOCKED WORK — READ THIS FIRST
+> ## §3.1 REMAINDER IS CLOSED — AND THE LEAD'S PREMISE WAS FALSE. READ THIS FIRST
+>
+> **`_v5i16b_g3fz_ep2` does NOT fail G3.** The "misses by 0.0067" figure that justified a
+> whole planned fine-tune was an artefact of a comparison table that (1) compared ep6 at
+> `eval_seed 20260714` against ep2 at `20260702`, and (2) quoted the **pre-amendment legacy**
+> PGD key. `verify_v5_gates.py:104` has read `evasion_success_rate_detection` since the
+> user-accepted 2026-07-21 amendment, and ep2's stored report carries `null` there — the
+> number the gate actually judges **had never been measured**.
+>
+> Measured at the common seed on the committed gate: **ep2 0.1100 vs deployed ep6 0.1233,
+> bar ≤0.21.** ep2 passes and beats the deployed model. **The fine-tune was NOT run** — there
+> was nothing to recover. ep2 screens **10/10 gates + PJDL 12/12 unmodified**.
+> No bar, metric, generator or test was changed. Suite **641 passed / 0 failed**, four
+> verifiers green, five md5s unchanged.
+>
+> **NOT ADOPTED, and not a recommendation to adopt.** ep2 is v5-lineage; the deployed model is
+> v6 = frozen-v5 core + raw88 StopGradient aux gate. Adoption re-bases the core the aux gate
+> was calibrated against ⇒ `graft_aux` rebuild + full v6 battery + real-silicon re-check.
+> Separate, later decision. **No base-model lead remains open.**
+>
+> **Correction to carry:** "ep2 degrades nothing except the binding gate" is too strong. It is
+> also slightly worse than ep6 on G5 open-set (0.9750/0.9842), G5 thermal (0.9367/0.95), G6
+> σ=0.4 (0.8104/0.8229), ECE (0.0040/0.0028) and two low-severity VRIPPLE cells — all clearing
+> their bars wide. **Rule learned: quote no metric without its `config.eval_seed` AND its
+> metric key, and re-derive the incumbent's number in every candidate screen rather than
+> citing a committed report.**
+>
+> **NEXT, per the user's chosen order:** (1) ~~ep2 fine-tune~~ ✅ · (2) **the batched promotion
+> decision** · (3) queue volume (one timed board campaign) · (4) **live traffic in real time,
+> LAST**. §2.6 HSM / §2.7 CA / §2.8 fleet need money and hardware, not sessions.
+
+> ## §4.8 IS ALSO CLOSED — BACKGROUND FROM THE PREVIOUS SESSION
 >
 > §3.2-1, §3.2-2, §3.1, §3.2-3 closed 2026-08-01/02, and **§4.8 closed 2026-08-02**
 > (`TRIAGE_BAND_LIVE_RESULT.md`; L1 `8620052`, L2 `b0b918e`, L3 `f3dfc7f`, L5 `fb5e509`).
@@ -28,17 +59,10 @@ updated when the state changes; it is the one thing that has to be right for a c
 > - **An ATTACKED board** — every real capture is benign traffic. A queue fed by genuinely
 >   ambiguous real *attack* traffic is untested because no such capture exists.
 > - §2.5 strict PJDL (your go; expensive, breaks the 88-dim contract) · §2.6 HSM · §2.7 CA ·
->   §2.8 fleet silicon · §3.1 remainder (base-model leads only).
+>   §2.8 fleet silicon. **§3.1 remainder is CLOSED 2026-08-03** — no base-model lead remains.
 >
-> **NEXT ITEM, decided by me 2026-08-02: execute `EP2_G3_FINETUNE_PLAN.md`** (commit
-> `e97e690`) — the ep2 head-only PGD fine-tune, §3.1's one open base-model lead. The plan is
-> already written and committed; **do not re-plan it**. It is pre-registered to probably
-> FAIL, and it **stops at "measured, not adopted"** because adopting a v5-lineage checkpoint
-> re-bases v6's frozen core.
->
-> **Close-out order I chose, live traffic LAST:** (1) ep2 fine-tune · (2) the batched
-> promotion decision · (3) queue volume (one timed board campaign) · (4) **live traffic in
-> real time**. §2.6 HSM / §2.7 CA / §2.8 fleet need money and hardware, not sessions.
+> ~~**NEXT ITEM: execute `EP2_G3_FINETUNE_PLAN.md`**~~ — **DONE 2026-08-03**, see the box at
+> the top of this file. The next item is now the **batched promotion decision**.
 >
 > **A fresh session should NOT go looking for a new study.** The standing goal remains
 > **serving LIVE TRAFFIC in real time** — deliberately last.
@@ -126,7 +150,7 @@ GDSII at 100 MHz plus a Tiny Tapeout package. `zerotrust_ai_v6` is live
 (`ZT_MODEL_VERSION=v6`), 10/10 gates. Workstream C closed 2026-07-26, Workstream D
 2026-07-29, §2.2 serving latency 2026-07-31 (90.8 → **1.80 ms/trace**, argmax agreement
 1.000000 over 4667 traces), §2.1/§3.2-1 the AM-CPA frontier 2026-08-01, and **§4 triage +
-dashboard 2026-08-01**. Full suite is **609 passed / 0 failed** (was 525 at D's close).
+dashboard 2026-08-01**. Full suite is **641 passed / 0 failed** (609 before §4.8, 525 at D's close).
 
 **§4 is deployed** — the ONE authorized exception to batched promotion, on my explicit
 instruction. `ZT_TRIAGE_UI=1` via `setx`, plus `python -m gateway.db.migrate` because
@@ -235,7 +259,7 @@ single-trace deployment carries both in full. The dashboard closes none of this.
    fv2 / 88-dim; fv3 never landed.
 9. **No benchmark gaming**: no eval-generator edits, no metric redefinition, no loosened bars,
    no deleted, skipped or xfailed tests. Amendments need my explicit acceptance and must be
-   labelled as amendments. **The suite is 609 passed / 0 failed — never regress it.**
+   labelled as amendments. **The suite is 641 passed / 0 failed — never regress it.**
 10. Never run `train_model_v5.py --stage calib|adv` casually — it clobbers 6 deployed
     artifacts. Guard with a backup plus `trap restore EXIT`, and never pair a trailing `&`
     with the Bash tool's `run_in_background`, which kills the trap silently.
@@ -264,7 +288,7 @@ Two environment traps that have each cost a session:
 
 ## Verify the state yourself before starting
 
-    python -m pytest -q                  # 609 passed / 0 failed
+    python -m pytest -q                  # 641 passed / 0 failed
     python verify_v5_gates.py            # 10/10 PASS
     python verify_g10_pjdl_closure.py    # 12/12 PASS
     python verify_workstream_d.py        # PASS 4/4

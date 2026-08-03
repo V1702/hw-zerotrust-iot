@@ -1,0 +1,16 @@
+{
+  "tag": "ep2ftE1",
+  "ckpt": "models/trained/v5_iter16b_backup/_v5i16b_g3fz_ep2.keras",
+  "temperature": 0.25,
+  "acc8": 0.9991,
+  "eval_seed": 20260702,
+  "eval_per_class": 400,
+  "pgd_0.1_detection": 0.11,
+  "pgd_0.1_legacy": 0.2167,
+  "pjdl_singletrace": 0.715,
+  "pjdl_campaign": 0.8571,
+  "vripple_specificity": 0.925,
+  "g9": {
+    "campaign_detection_rate": 1.0
+  }
+}

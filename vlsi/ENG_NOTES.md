@@ -810,7 +810,25 @@ UNREPORTED-METRIC NOTE (not adopted -- would be moving the goalposts)
   @0.5 and 0.9675 @0.6. May be published as a clearly-labelled SECONDARY metric with the
   argmax/gated asymmetry spelled out; it does NOT retire the argmax bar.
 
-FUTURE WORK -- NEAR-MISS CANDIDATE _v5i16b_g3fz_ep2 (highest-value open lead)
+*** SUPERSEDED 2026-08-03 -- THE TABLE ABOVE AND THE BLOCK BELOW ARE BOTH WRONG. ***
+    See EP2_G3_FINETUNE_RESULT.md. ep2 does NOT fail G3. Two defects in the re-screen table:
+    (1) SEED MISMATCH -- ep6's 0.1967 is at eval_seed 20260714, ep2's 0.2167 at 20260702. At
+        the COMMON seed 20260702 ep6's legacy key reads 0.2267, i.e. WORSE than ep2 and over
+        the 0.21 bar. The comparison reverses.
+    (2) STALE KEY -- both are the legacy `evasion_success_rate`. Since the user-accepted
+        2026-07-21 detection-scoping amendment the gate reads `evasion_success_rate_detection`
+        (verify_v5_gates.py:104), and ep2's stored report has null there.
+    MEASURED ON THE ACTUAL GATE, common seed:  ep2 0.1100  vs  deployed ep6 0.1233  (bar 0.21).
+    ep2 PASSES G3 and BEATS the deployed model on it. The fine-tune below was NOT RUN -- there
+    is no margin to recover. ep2 screens 10/10 gates + PJDL 12/12 unmodified. NOT ADOPTED
+    (v5-lineage vs deployed v6; adoption re-bases the aux gate's frozen core).
+    ALSO CORRECTED: "degrades nothing except the binding gate" is too strong. vs ep6 ep2 is
+    slightly worse on G5 open-set 0.9750/0.9842, G5 thermal 0.9367/0.95, G6 sigma0.4
+    0.8104/0.8229, ECE 0.0040/0.0028, VRIPPLE FP sev0.00 and sev0.50 -- all clearing their
+    bars wide. RULE: quote no metric without its config.eval_seed AND its metric key, and
+    re-derive the incumbent's number in every candidate screen rather than citing a report.
+
+FUTURE WORK -- NEAR-MISS CANDIDATE _v5i16b_g3fz_ep2 (highest-value open lead) [SUPERSEDED]
   ep2 improves acc8 (0.9978->0.9991), p-e (0.9075->0.9250) and pjdl (0.7100->0.7150), holds
   G9 at 1.0000, and fails G3 by only 0.0067 (0.2167 vs 0.21). It is the single checkpoint
   that degrades nothing except the one binding gate, and it misses by less than a third of
