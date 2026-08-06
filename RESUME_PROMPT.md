@@ -1,8 +1,43 @@
 # RESUME PROMPT — paste the block below into a fresh session
 
-Updated **2026-08-03** after **§3.1's remainder closed — the ep2 G3 fine-tune**.
-`EP2_G3_FINETUNE_RESULT.md`. Keep this file updated when the state changes; it is the one
-thing that has to be right for a cold start.
+Updated **2026-08-06** after **close-out item (2) — the batched promotion decision** was
+assembled. `PROMOTION_DECISION.md`. Keep this file updated when the state changes; it is the
+one thing that has to be right for a cold start.
+
+> ## ITEM (2) IS ASSEMBLED AND AWAITING A GO/NO-GO. READ THIS FIRST
+>
+> **`PROMOTION_DECISION.md` is in front of the user and NOTHING WAS PROMOTED.** No `setx` was
+> run; every measurement was a child process with the flag in its own env. Five md5s
+> unchanged. Evidence: `vlsi/reports/promotion_flag_probe.json` (12 scenarios) and
+> `vlsi/reports/promotion_suite_under_flag.json` (the admissibility check). All SYNTHETIC.
+>
+> **The recommendation is to promote NONE of the eight unset flags.** Five need hardware or
+> infrastructure that does not exist; the triage pair is measured **inert** on real silicon
+> (0/183 offline, 0/123 live); `ZT_ALERT_CHANNELS=websocket` is a measured no-op.
+> **A batch that promotes nothing is the outcome, not a stall.**
+>
+> **Three flags are inadmissible on invariant 9 alone** — with the flag present in the shell
+> (which is what `setx` does, pytest included): `ZT_PKI_STRICT` fails
+> `test_mtls_handshake_simulation`; `ZT_HSM_BACKEND=pkcs11` gives 1 failed + 25 errors;
+> `ZT_BOARD_SERIAL` fails a monitoring test. **`ZT_TRIAGE_BAND` + `ZT_TRIAGE_PERSIST` pass
+> the FULL suite, 641 passed** (control 641 too) — so if the user says "arm the band", the
+> precondition evidence already exists.
+>
+> **A REAL DEFECT WAS FOUND: `config/boards.yaml` has never loaded.** Its only entry points
+> `nexys-a7-50t-dev` at `v5rs_raw_frontend_zerotrust_ai_v6.json`, which is the **RF gate
+> report**, not a calibration ⇒ `KeyError: 'mu_dev'`, `gateway --check` **ready false**. The
+> real artefact is `vlsi/reports/frontend_calibration.json`, whose `board_serial`
+> (`"Digilent 210292B578F2A"`) is *also* not the registry key. **Fix it before
+> `ZT_BOARD_SERIAL` is used to arm the front-end on a capture host** — items (3)/(4).
+>
+> **Three doc corrections to carry:** (1) `describe()` is **not** a complete flag audit —
+> `ZT_PKI_STRICT` and `ZT_ALERT_CHANNELS` change behaviour and appear in neither it nor
+> readiness. (2) "unknown alert channel ⇒ startup abort" is true of `--serve` and **false of
+> `--check`** (measured `ready: true` with a bad value). (3) `ZT_PKI_STRICT` leaves uvicorn
+> TLS serving the dev root while `hw_sim` refuses it — a split posture.
+>
+> **NEXT: the user answers (a) promote nothing / (b) arm the triage pair now / (c) something
+> else.** Do NOT proceed to item (3) before that answer.
 
 > ## §3.1 REMAINDER IS CLOSED — AND THE LEAD'S PREMISE WAS FALSE. READ THIS FIRST
 >
@@ -32,7 +67,8 @@ thing that has to be right for a cold start.
 > citing a committed report.**
 >
 > **CLOSE-OUT ORDER — set by the user 2026-08-03:**
-> (1) ~~ep2 fine-tune~~ ✅ · (2) **the batched promotion decision** · (3) queue volume (one
+> (1) ~~ep2 fine-tune~~ ✅ · (2) **the batched promotion decision — ASSEMBLED 2026-08-06,
+> awaiting the user's go/no-go, `PROMOTION_DECISION.md`** · (3) queue volume (one
 > timed board campaign) · (4) **an ATTACKED board capture** · (5) **the ep2→v6 re-graft —
 > OPTIONAL, no compulsion** · (6) **live traffic in real time, LAST**.
 >
@@ -239,11 +275,16 @@ UNSET and must stay unset on this synthetic dev box: **`ZT_RAW_FRONTEND`** — m
 benign FP from 0.0200 to **1.0000**. It is a PER-BOARD setting, correct only on a host wired
 to real silicon with that board's own calibration file.
 
-Unset and NOT promoted, rollback for each is "unset it": `ZT_TRIAGE_BAND`, plus D's
-`ZT_HSM_BACKEND`, `ZT_HSM_PKCS11_LIB`, `ZT_PKI_STRICT`, `ZT_ALERT_CHANNELS`,
-`ZT_BOARD_SERIAL`. With every one of them unset, `core.model_registry.describe()` is
-byte-identical to the pre-D baseline — that is the regression check to run first if anything
-looks off.
+Unset and NOT promoted, rollback for each is `setx <VAR> ""` **plus a new shell**:
+`ZT_TRIAGE_BAND`, `ZT_TRIAGE_PERSIST`, plus D's **five** — `ZT_HSM_BACKEND`,
+`ZT_HSM_PKCS11_LIB`, `ZT_PKI_STRICT`, `ZT_ALERT_CHANNELS`, `ZT_BOARD_SERIAL`. With
+`ZT_RAW_FRONTEND` that is **eight**, re-verified in user, machine and process scope
+2026-08-06. Per-flag verdicts and evidence: `PROMOTION_DECISION.md`.
+
+With every one of them unset, `core.model_registry.describe()` is byte-identical to the
+pre-D baseline — that is the regression check to run first if anything looks off. **But it
+is not a complete audit:** `ZT_PKI_STRICT` and `ZT_ALERT_CHANNELS` change behaviour without
+appearing in `describe()` *or* in readiness, so read the environment directly as well.
 
 ## Deployment policy
 

@@ -16,7 +16,7 @@ waste a session on this project.
 
 ---
 
-## STATUS AT A GLANCE — updated 2026-08-02
+## STATUS AT A GLANCE — updated 2026-08-06
 
 Legend: ✅ done · ⬜ open, not started · 🟨 blocked on an input someone else owns
 
@@ -32,6 +32,8 @@ Legend: ✅ done · ⬜ open, not started · 🟨 blocked on an input someone el
 | 🟨 | **§4 queue VOLUME** | **STILL OPEN after §4.8** — windows/board/day UNMEASURED | §4.8 L3 did **not** yield it and no number was invented: `elapsed_s` there is host serving throughput on a *replayed* capture (123 windows / 0.675 s), not a board's emission cadence. Needs a timed **BTNU→ILA-full** campaign or the Cadence sim, then `models/robustness/triage_queue_volume.py --windows-per-day N`. **Now much less load-bearing:** the measured queue rate is **0** with a 95% upper bound of **2.0%** of windows, so adjudication load is capped regardless of cadence |
 | ✅ | **§4.8 ARM THE BAND + RUN ON THE BOARD + EXERCISE THE DASHBOARD** | **CLOSED 2026-08-02** | `TRIAGE_BAND_LIVE_RESULT.md` — **the band never fires on real benign silicon**: 0/183 offline (CI95 [0, 0.0200]) and **0/123 fresh windows served LIVE** through the armed gateway. Real benign margins median **0.999999**, min **0.4395**, all clear of the 0.20 bound. Band is **correct and inert**, not broken. L1 found `enqueue()` had **no production caller** (fixed behind `ZT_TRIAGE_PERSIST`, default OFF); L3's positive control proved the producer end-to-end (123 rows, 88 feats) and caught an lru_cache bug that made a 1.01 band quarantine nothing; L5 adjudication PASS but **§4.4's payout is NO** at the deployed band. Real corpus **6 → 10** captures, from the board not the queue. **NOTHING PROMOTED** |
 | ✅ | ~~**§2.5 Strict PJDL closure** (feature_version=3)~~ | **RETIRED 2026-08-03 (user decision) — no longer motivated** | It was written to fix PJDL stuck at campaign 0.857 / single 0.5475 on the **v5** base. **The deployed v6 measures PJDL single 1.0000 and campaign 1.0000** (measured 2026-08-03, `robustness/reports/v6live_*`) — the aux gate closed it. fv3 would break the 88-dim feature contract that v4/v5/v6 all share and invalidate `REF_MEAN`/`REF_STD` and every frozen fingerprint, to fix a number that is no longer broken. **Retired on the merits, not abandoned.** Re-open only if fv3 becomes attractive for some *other* reason |
+| 🟨 | **Close-out (2) — THE BATCHED PROMOTION DECISION** | **ASSEMBLED 2026-08-06, awaiting the user's go/no-go** | `PROMOTION_DECISION.md`. Evidence `vlsi/reports/promotion_flag_probe.json` + `promotion_suite_under_flag.json`. **Recommendation: promote NONE of the eight.** Five need hardware/infra that does not exist; the triage pair is measured **inert** on real silicon (0/183 + 0/123); `ZT_ALERT_CHANNELS=websocket` is a measured no-op. **Three are inadmissible on invariant 9 alone** — with the flag in the shell, `ZT_PKI_STRICT` fails `test_mtls_handshake_simulation`, `ZT_HSM_BACKEND=pkcs11` gives 1 failed + 25 errors, `ZT_BOARD_SERIAL` fails a monitoring test. Band + persist pass the FULL suite (641). **NOTHING PROMOTED** |
+| ⬜ | **`config/boards.yaml` is mis-pointed — D6's registry has never loaded** | **FOUND 2026-08-06, not fixed** | Its one entry maps `nexys-a7-50t-dev` → `vlsi/reports/v5rs_raw_frontend_zerotrust_ai_v6.json`, which is the **RF gate report**, not a calibration: `ZT_BOARD_SERIAL` therefore yields `KeyError: 'mu_dev'` and `gateway --check` `ready: false`. The real artefact is `vlsi/reports/frontend_calibration.json`, whose `board_serial` (`"Digilent 210292B578F2A"`) is *also* not the registry key. **Fix before `ZT_BOARD_SERIAL` is used to arm the front-end on a capture host** — i.e. as part of item (3)/(4), on a host wired to the board. See `PROMOTION_DECISION.md` §5 |
 | ⬜ | **An ATTACKED board capture** — the one evidence gap money does not block | **open, SCHEDULED before live traffic (user, 2026-08-03)** | Every real capture in the project is **benign** traffic. The triage band, the queue and the whole adjudication path have never seen genuinely ambiguous **real attack** traffic — every row that ever exercised them came from SYNTHETIC cohorts. Hardware is already in hand (Nexys A7-50T). Kept as its own item rather than folded into the queue-volume run |
 | ⬜ | **§2.6 Real HSM hardware** | open | procurement; root of trust still software-emulated |
 | ⬜ | **§2.7 Production CA** | open | ops; root still self-signed, `certs/ca.key` in-repo |
@@ -60,15 +62,32 @@ full.
 Promotions are otherwise BATCHED (§6.2). The dashboard is the **one** exception, promoted on
 explicit user instruction 2026-08-01.
 
-| flag | value | scope | how | rollback |
-|---|---|---|---|---|
-| `ZT_MODEL_VERSION` | `v6` | user env | `setx` 2026-07-26 | `setx ZT_MODEL_VERSION v1` |
-| `ZT_WINDOW_ALERT` | `10:3` | user env | `setx` 2026-07-26 | unset |
-| `ZT_TRIAGE_UI` | `1` | user env | **`setx` 2026-08-01** | `setx ZT_TRIAGE_UI ""` → route ceases to exist |
-| `ZT_RAW_FRONTEND` | *unset* | — | must STAY unset on this synthetic box (measured: benign FP 0.02 → 1.00) | — |
-| `ZT_TRIAGE_BAND` | *unset* | — | not promoted. §4.8 armed it **process-scoped only**; measured 0 quarantines on real silicon, so arming it would leave the queue empty anyway | — |
-| `ZT_TRIAGE_PERSIST` | *unset* | — | **new 2026-08-02 (§4.8 L1)** — the queue's producer. Default OFF; inert unless `ZT_TRIAGE_BAND` also routes something | unset |
-| the **five** Workstream D flags | *unset* | — | not promoted. `ZT_HSM_BACKEND`, `ZT_HSM_PKCS11_LIB`, `ZT_PKI_STRICT`, `ZT_ALERT_CHANNELS`, `ZT_BOARD_SERIAL` — **corrected 2026-08-03, this said "four" and there are five** | unset each |
+**The batch was assembled 2026-08-06 → `PROMOTION_DECISION.md`, and the recommendation is to
+promote nothing. Awaiting the user's go/no-go; the `verdict` column below is a
+RECOMMENDATION, not a decision taken.** Flag state re-verified in user, machine and process
+scope 2026-08-06.
+
+| flag | value | scope | how | verdict (2026-08-06) | rollback |
+|---|---|---|---|---|---|
+| `ZT_MODEL_VERSION` | `v6` | user env | `setx` 2026-07-26 | live, do not disturb | `setx ZT_MODEL_VERSION v1` |
+| `ZT_WINDOW_ALERT` | `10:3` | user env | `setx` 2026-07-26 | live, do not disturb | unset |
+| `ZT_TRIAGE_UI` | `1` | user env | **`setx` 2026-08-01** | live, do not disturb | `setx ZT_TRIAGE_UI ""` → route ceases to exist |
+| `ZT_RAW_FRONTEND` | *unset* | — | per-board; correct only on a host wired to real silicon | **NEVER here** — re-derived 2026-08-06: benign FP 0.0000 → **1.0000**, mean 1.5987 → −337.9858, 50/50 UNKNOWN | `setx ZT_RAW_FRONTEND ""` |
+| `ZT_TRIAGE_BAND` | *unset* | — | §4.8 armed it **process-scoped only** | **HOLD** — admissible (641 passed with it set) but measured inert on REAL silicon; arming it changes inference behaviour and quarantines nothing | `setx ZT_TRIAGE_BAND ""` |
+| `ZT_TRIAGE_PERSIST` | *unset* | — | **new 2026-08-02 (§4.8 L1)** — the queue's producer | **HOLD** — harmless alone (`triage_persist_inert: true`) but pointless without the band. **If ever promoted, set it FIRST** | `setx ZT_TRIAGE_PERSIST ""` |
+| `ZT_HSM_BACKEND` / `ZT_HSM_PKCS11_LIB` | *unset* | — | not promoted | **NEVER until a token exists** — `HSMBackendUnavailableError`, `gateway --check` not ready, **1 failed + 25 errors** in the targeted suite | unset each |
+| `ZT_PKI_STRICT` | *unset* | — | not promoted | **NEVER until a real CA exists** — regresses `test_mtls_handshake_simulation`; breaks `hw_sim` while uvicorn TLS keeps serving the dev root (**split posture**); `--check` stays `ready: true`, so it is silent until used | `setx ZT_PKI_STRICT ""` |
+| `ZT_ALERT_CHANNELS` | *unset* | — | not promoted | **HOLD** — the only safe value (`websocket`) is already the default = measured no-op. A typo aborts `--serve` and **`--check` does not catch it** | `setx ZT_ALERT_CHANNELS ""` |
+| `ZT_BOARD_SERIAL` | *unset* | — | not promoted | **NEVER here** — and the registry entry it reads is **broken** (`KeyError: 'mu_dev'`); see the status row above | `setx ZT_BOARD_SERIAL ""` |
+
+There are **five** Workstream D flags — `ZT_HSM_BACKEND`, `ZT_HSM_PKCS11_LIB`,
+`ZT_PKI_STRICT`, `ZT_ALERT_CHANNELS`, `ZT_BOARD_SERIAL` (corrected 2026-08-03, this said
+"four"). With the triage pair and `ZT_RAW_FRONTEND` that is **eight** unset flags in total,
+which is the inventory `PROMOTION_DECISION.md` rules on.
+
+**Rollback caveat for every row:** `setx` affects only *new* processes, so rollback is
+`setx <VAR> ""` **plus a new shell**. Empty string is treated as unset everywhere in this
+codebase; `Remove-ItemProperty -Path HKCU:\Environment -Name <VAR>` deletes the key outright.
 
 **Candidate held, not deployed (2026-08-03):** `_v5i16b_g3fz_ep2` is now a *gate-clean*
 v5-lineage base (10/10 + PJDL 12/12, and better than the deployed core on G3 0.1100/0.1233,

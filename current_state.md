@@ -2,6 +2,44 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
+## CLOSE-OUT ITEM (2) BATCHED PROMOTION DECISION — ASSEMBLED 2026-08-06, AWAITING GO/NO-GO
+-> PROMOTION_DECISION.md. NOTHING PROMOTED, no setx run, every measurement process-scoped.
+Evidence (both NEW files, nothing overwritten): vlsi/reports/promotion_flag_probe.json (12
+scenarios, one fresh interpreter each) + vlsi/reports/promotion_suite_under_flag.json (does
+the flag regress the suite when it is in the shell — setx makes it global to pytest too).
+Scripts models/robustness/promotion_flag_probe.py + promotion_suite_under_flag.py, READ-ONLY.
+5 md5s unchanged before+after. All cohorts SYNTHETIC.
+RECOMMENDATION: promote NONE of the 8. 5 depend on hardware/infra that does not exist, 2 are
+the triage pair (measured INERT on real silicon: 0/183 + 0/123), 1 is a no-op.
+- ADMISSIBILITY (targeted 218 tests): band PASS / band+persist PASS / alerts=websocket PASS;
+  ZT_PKI_STRICT 1 FAILED (test_mtls_handshake_simulation); ZT_HSM_BACKEND=pkcs11 1 failed +
+  25 errors; ZT_BOARD_SERIAL 1 FAILED. Three flags are inadmissible on invariant 9 alone.
+  FULL suite: control 641 passed; band+persist 641 passed.
+- describe() delta measured per flag. ZT_PKI_STRICT + ZT_ALERT_CHANNELS change behaviour and
+  are INVISIBLE in describe() AND in readiness => describe() is not a complete flag audit.
+- ZT_PKI_STRICT=1: gateway --check STILL ready true, but every MTLSConfig context on the dev
+  root raises => hw_sim/hil_runner.py:78 + device_sim.py:70 break. uvicorn TLS unaffected
+  (uvicorn_tls_kwargs never asserts) = split posture.
+- ZT_ALERT_CHANNELS=slack: --check ready TRUE. The abort is in start_monitoring() i.e.
+  --serve. "unknown value => startup abort" is right about --serve, WRONG about --check.
+- ZT_RAW_FRONTEND RE-DERIVED (not cited): 50 synthetic benign, mean 1.5987 -> -337.9858,
+  FP 0.0000 -> 1.0000, 50/50 UNKNOWN. Reproduces 2026-07-26 exactly.
+- ORDER: ZT_TRIAGE_PERSIST FIRST, ZT_TRIAGE_BAND second. Persist alone is harmless (and
+  self-labels triage_persist_inert true) but pointless; band-first re-creates the §4.8 L1
+  bug by hand (quarantined-but-unrecorded).
+- ep2 carried as a candidate with its cost stated, NOT adopted; re-graft is item (5).
+- BUG FOUND, NOT FIXED: config/boards.yaml's only entry points nexys-a7-50t-dev at
+  v5rs_raw_frontend_zerotrust_ai_v6.json, which is the RF GATE REPORT, not a calibration ->
+  KeyError 'mu_dev', gateway --check ready FALSE. Real calibration is
+  vlsi/reports/frontend_calibration.json (board_serial "Digilent 210292B578F2A", which is
+  itself not the registry key -> UnknownBoardError). D6's registry has NEVER been exercised
+  end-to-end. Must be fixed before ZT_BOARD_SERIAL arms the front-end on a capture host.
+- TREE WAS NOT CLEAN at session start (2 tracked reports overwritten 2026-08-04 by a
+  re-run; only timestamp/elapsed_s/run-metadata differed, measurements reproduced). Backed
+  up to scratchpad, restored with git checkout --. 4 untracked files from that session left
+  in place, untouched: verify_v6_deployment_readiness.py(+result), custom_unseen_attack_v6.py,
+  reports/{custom_unseen_attack_v6,deployment_readiness_v6}.json.
+
 ## FUTURE_WORK §3.1 REMAINDER (ep2 G3 FINE-TUNE) — CLOSED 2026-08-03
 Plan e97e690 -> EP2_G3_FINETUNE_RESULT.md. NOTHING PROMOTED. 5 md5s unchanged, 6 deployed
 artefacts + 8 tracked report/result files restored byte-identical, no tracked file modified.

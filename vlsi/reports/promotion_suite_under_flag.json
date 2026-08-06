@@ -1,0 +1,256 @@
+{
+  "purpose": "admissibility check for the batched promotion decision: does the flag regress the suite when it is present in the shell?",
+  "note": "setx makes a flag global to every new shell, including pytest's.",
+  "live_env": {
+    "ZT_MODEL_VERSION": "v6",
+    "ZT_WINDOW_ALERT": "10:3",
+    "ZT_TRIAGE_UI": "1"
+  },
+  "frozen_md5_before": {
+    "models/trained/zerotrust_ai_v1.h5": {
+      "md5": "9a2f8f4b8f077e65ad695253a8fc908a",
+      "expected": "9a2f8f4b8f077e65ad695253a8fc908a",
+      "match": true
+    },
+    "models/trained/zerotrust_ai_v5.h5": {
+      "md5": "ed267812f9e67ba38bb8923175a4759e",
+      "expected": "ed267812f9e67ba38bb8923175a4759e",
+      "match": true
+    },
+    "models/trained/zerotrust_ai_v5.tflite": {
+      "md5": "faf9e42389e55fb69abab881d2ef242a",
+      "expected": "faf9e42389e55fb69abab881d2ef242a",
+      "match": true
+    },
+    "models/trained/zerotrust_ai_v6.h5": {
+      "md5": "9379447d2f3aad9d366f64db994389df",
+      "expected": "9379447d2f3aad9d366f64db994389df",
+      "match": true
+    },
+    "models/trained/zerotrust_ai_v6.tflite": {
+      "md5": "764bee4e271d76384965df242c65b5b2",
+      "expected": "764bee4e271d76384965df242c65b5b2",
+      "match": true
+    }
+  },
+  "frozen_md5_after": {
+    "models/trained/zerotrust_ai_v1.h5": {
+      "md5": "9a2f8f4b8f077e65ad695253a8fc908a",
+      "expected": "9a2f8f4b8f077e65ad695253a8fc908a",
+      "match": true
+    },
+    "models/trained/zerotrust_ai_v5.h5": {
+      "md5": "ed267812f9e67ba38bb8923175a4759e",
+      "expected": "ed267812f9e67ba38bb8923175a4759e",
+      "match": true
+    },
+    "models/trained/zerotrust_ai_v5.tflite": {
+      "md5": "faf9e42389e55fb69abab881d2ef242a",
+      "expected": "faf9e42389e55fb69abab881d2ef242a",
+      "match": true
+    },
+    "models/trained/zerotrust_ai_v6.h5": {
+      "md5": "9379447d2f3aad9d366f64db994389df",
+      "expected": "9379447d2f3aad9d366f64db994389df",
+      "match": true
+    },
+    "models/trained/zerotrust_ai_v6.tflite": {
+      "md5": "764bee4e271d76384965df242c65b5b2",
+      "expected": "764bee4e271d76384965df242c65b5b2",
+      "match": true
+    }
+  },
+  "cases": {
+    "targeted__control_live_env": {
+      "env_delta": {},
+      "scope": [
+        "tests/security/test_tls_verification.py",
+        "tests/unit/test_zerotrust.py",
+        "tests/unit/test_hsm.py",
+        "tests/unit/test_alert_channels.py",
+        "tests/unit/test_triage_band.py",
+        "tests/unit/test_triage_persist.py",
+        "tests/unit/test_quarantine_queue.py",
+        "tests/unit/test_board_registry.py"
+      ],
+      "returncode": 0,
+      "summary": "============================ 218 passed in 16.27s =============================",
+      "failed_tests": [],
+      "n_failed_reported": 0,
+      "elapsed_s": 20.0
+    },
+    "targeted__band": {
+      "env_delta": {
+        "ZT_TRIAGE_BAND": "0.0:0.20"
+      },
+      "scope": [
+        "tests/security/test_tls_verification.py",
+        "tests/unit/test_zerotrust.py",
+        "tests/unit/test_hsm.py",
+        "tests/unit/test_alert_channels.py",
+        "tests/unit/test_triage_band.py",
+        "tests/unit/test_triage_persist.py",
+        "tests/unit/test_quarantine_queue.py",
+        "tests/unit/test_board_registry.py"
+      ],
+      "returncode": 0,
+      "summary": "============================ 218 passed in 15.28s =============================",
+      "failed_tests": [],
+      "n_failed_reported": 0,
+      "elapsed_s": 16.8
+    },
+    "targeted__band_persist": {
+      "env_delta": {
+        "ZT_TRIAGE_BAND": "0.0:0.20",
+        "ZT_TRIAGE_PERSIST": "1"
+      },
+      "scope": [
+        "tests/security/test_tls_verification.py",
+        "tests/unit/test_zerotrust.py",
+        "tests/unit/test_hsm.py",
+        "tests/unit/test_alert_channels.py",
+        "tests/unit/test_triage_band.py",
+        "tests/unit/test_triage_persist.py",
+        "tests/unit/test_quarantine_queue.py",
+        "tests/unit/test_board_registry.py"
+      ],
+      "returncode": 0,
+      "summary": "============================ 218 passed in 14.84s =============================",
+      "failed_tests": [],
+      "n_failed_reported": 0,
+      "elapsed_s": 16.3
+    },
+    "targeted__pki_strict": {
+      "env_delta": {
+        "ZT_PKI_STRICT": "1"
+      },
+      "scope": [
+        "tests/security/test_tls_verification.py",
+        "tests/unit/test_zerotrust.py",
+        "tests/unit/test_hsm.py",
+        "tests/unit/test_alert_channels.py",
+        "tests/unit/test_triage_band.py",
+        "tests/unit/test_triage_persist.py",
+        "tests/unit/test_quarantine_queue.py",
+        "tests/unit/test_board_registry.py"
+      ],
+      "returncode": 1,
+      "summary": "======================= 1 failed, 217 passed in 15.23s ========================",
+      "failed_tests": [
+        "FAILED tests/unit/test_zerotrust.py::test_mtls_handshake_simulation - core.ze..."
+      ],
+      "n_failed_reported": 1,
+      "elapsed_s": 16.8
+    },
+    "targeted__hsm_pkcs11": {
+      "env_delta": {
+        "ZT_HSM_BACKEND": "pkcs11"
+      },
+      "scope": [
+        "tests/security/test_tls_verification.py",
+        "tests/unit/test_zerotrust.py",
+        "tests/unit/test_hsm.py",
+        "tests/unit/test_alert_channels.py",
+        "tests/unit/test_triage_band.py",
+        "tests/unit/test_triage_persist.py",
+        "tests/unit/test_quarantine_queue.py",
+        "tests/unit/test_board_registry.py"
+      ],
+      "returncode": 1,
+      "summary": "================== 1 failed, 192 passed, 25 errors in 17.71s ==================",
+      "failed_tests": [
+        "FAILED tests/unit/test_hsm.py::test_connect_retry_then_fail - core.hsm.hsm_in...",
+        "ERROR tests/unit/test_hsm.py::test_connect_and_backend - core.hsm.hsm_interfa...",
+        "ERROR tests/unit/test_hsm.py::test_generate_unsupported_key_type - core.hsm.h...",
+        "ERROR tests/unit/test_hsm.py::test_aes_encrypt_decrypt_roundtrip - core.hsm.h...",
+        "ERROR tests/unit/test_hsm.py::test_aes_decrypt_tamper_detected - core.hsm.hsm...",
+        "ERROR tests/unit/test_hsm.py::test_rsa_encrypt_decrypt - core.hsm.hsm_interfa...",
+        "ERROR tests/unit/test_hsm.py::test_rsa_sign_verify - core.hsm.hsm_interface.H...",
+        "ERROR tests/unit/test_hsm.py::test_ec_sign_verify - core.hsm.hsm_interface.HS...",
+        "ERROR tests/unit/test_hsm.py::test_ec_encrypt_unsupported - core.hsm.hsm_inte...",
+        "ERROR tests/unit/test_hsm.py::test_sign_unsupported_for_aes - core.hsm.hsm_in...",
+        "ERROR tests/unit/test_hsm.py::test_unknown_handle_raises - core.hsm.hsm_inter...",
+        "ERROR tests/unit/test_hsm.py::test_get_random - core.hsm.hsm_interface.HSMBac...",
+        "ERROR tests/unit/test_hsm.py::test_list_keys_and_handle_lookup - core.hsm.hsm...",
+        "ERROR tests/unit/test_hsm.py::test_export_import_public_key - core.hsm.hsm_in...",
+        "ERROR tests/unit/test_hsm.py::test_export_public_key_rejects_symmetric - core...",
+        "ERROR tests/unit/test_hsm.py::test_get_traces - core.hsm.hsm_interface.HSMBac...",
+        "ERROR tests/unit/test_hsm.py::test_device_identity_key - core.hsm.hsm_interfa...",
+        "ERROR tests/unit/test_hsm.py::test_session_key - core.hsm.hsm_interface.HSMBa...",
+        "ERROR tests/unit/test_hsm.py::test_rotate_key - core.hsm.hsm_interface.HSMBac...",
+        "ERROR tests/unit/test_hsm.py::test_rotate_unknown_key - core.hsm.hsm_interfac...",
+        "ERROR tests/unit/test_hsm.py::test_delete_key - core.hsm.hsm_interface.HSMBac...",
+        "ERROR tests/unit/test_hsm.py::test_export_import_via_manager - core.hsm.hsm_i...",
+        "ERROR tests/unit/test_hsm.py::test_validate_key_type_rejected - core.hsm.hsm_...",
+        "ERROR tests/unit/test_hsm.py::test_needs_rotation_and_cycle - core.hsm.hsm_in...",
+        "ERROR tests/unit/test_hsm.py::test_rotation_scheduler_lifecycle - core.hsm.hs...",
+        "ERROR tests/unit/test_hsm.py::test_metadata_store_backend - core.hsm.hsm_inte..."
+      ],
+      "n_failed_reported": 26,
+      "elapsed_s": 19.4
+    },
+    "targeted__alerts_websocket": {
+      "env_delta": {
+        "ZT_ALERT_CHANNELS": "websocket"
+      },
+      "scope": [
+        "tests/security/test_tls_verification.py",
+        "tests/unit/test_zerotrust.py",
+        "tests/unit/test_hsm.py",
+        "tests/unit/test_alert_channels.py",
+        "tests/unit/test_triage_band.py",
+        "tests/unit/test_triage_persist.py",
+        "tests/unit/test_quarantine_queue.py",
+        "tests/unit/test_board_registry.py"
+      ],
+      "returncode": 0,
+      "summary": "============================ 218 passed in 15.22s =============================",
+      "failed_tests": [],
+      "n_failed_reported": 0,
+      "elapsed_s": 17.0
+    },
+    "targeted__board_serial": {
+      "env_delta": {
+        "ZT_BOARD_SERIAL": "nexys-a7-50t-dev"
+      },
+      "scope": [
+        "tests/security/test_tls_verification.py",
+        "tests/unit/test_zerotrust.py",
+        "tests/unit/test_hsm.py",
+        "tests/unit/test_alert_channels.py",
+        "tests/unit/test_triage_band.py",
+        "tests/unit/test_triage_persist.py",
+        "tests/unit/test_quarantine_queue.py",
+        "tests/unit/test_board_registry.py"
+      ],
+      "returncode": 1,
+      "summary": "======================= 1 failed, 217 passed in 15.96s ========================",
+      "failed_tests": [
+        "FAILED tests/unit/test_alert_channels.py::test_start_monitoring_passes_the_configured_channels_through"
+      ],
+      "n_failed_reported": 1,
+      "elapsed_s": 17.5
+    },
+    "control_live_env": {
+      "env_delta": {},
+      "scope": "FULL SUITE",
+      "returncode": 0,
+      "summary": "================ 641 passed, 12 warnings in 116.11s (0:01:56) =================",
+      "failed_tests": [],
+      "n_failed_reported": 0,
+      "elapsed_s": 117.8
+    },
+    "band_persist": {
+      "env_delta": {
+        "ZT_TRIAGE_BAND": "0.0:0.20",
+        "ZT_TRIAGE_PERSIST": "1"
+      },
+      "scope": "FULL SUITE",
+      "returncode": 0,
+      "summary": "================ 641 passed, 12 warnings in 110.08s (0:01:50) =================",
+      "failed_tests": [],
+      "n_failed_reported": 0,
+      "elapsed_s": 111.9
+    }
+  }
+}

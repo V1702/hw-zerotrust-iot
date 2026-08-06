@@ -191,3 +191,35 @@ current_state.md.
   **re-derive the incumbent's number** rather than quote a committed report — ep6's 0.1967
   was true when written and stale when reused. This is the third scale trap of this shape in
   the project (two acc8 scales, two PGD keys, and eval-seed cutting across both).
+
+## Close-out item (2) — the batched promotion decision (2026-08-06)
+- **`config/boards.yaml` points at the wrong file, so D6's fleet registry has never once
+  loaded. FOUND, NOT FIXED.** The single entry maps `nexys-a7-50t-dev` →
+  `vlsi/reports/v5rs_raw_frontend_zerotrust_ai_v6.json`, which is the **RF-1..RF-8 gate
+  report**, not a calibration artefact. Setting `ZT_BOARD_SERIAL` therefore yields
+  `describe().raw_frontend_error = "KeyError: 'mu_dev'"` and `python -m gateway --check`
+  `rc 1 / ready false`. The real artefact is `vlsi/reports/frontend_calibration.json`
+  (`mu_dev` 2859.0, `gain` 0.118844, `board_serial "Digilent 210292B578F2A"`) — and *that*
+  serial is not the registry key either, so the only hardware serial recorded anywhere in
+  the repo produces `UnknownBoardError` instead. **Both spellings fail, for different
+  reasons.** It fails closed, which is the right direction, and D6's unit tests all pass
+  because they cover the resolution *order* and the refusal-to-guess — never whether the
+  artefact the one real entry names can be opened. Left unfixed deliberately: the repair
+  needs a decision on which serial is canonical and a re-verify on the board, i.e. close-out
+  items (3)/(4). **It must be fixed before `ZT_BOARD_SERIAL` is the mechanism that arms the
+  front-end on a capture host**, or that host reads `ready: false` for an unexplained reason.
+  Lesson: a registry test that never opens the artefact tests the lookup, not the
+  configuration — assert on a load, not on a path.
+- **`python -m gateway --check` does not catch a bad `ZT_ALERT_CHANNELS`.** Measured:
+  `ZT_ALERT_CHANNELS=slack` → `--check` returns `ready: true`. The `UnknownAlertChannelError`
+  is raised from `start_monitoring()` (`gateway/startup.py:253`), which only `--serve` calls.
+  The documented behaviour "unknown value ⇒ startup abort" is right about `--serve` and wrong
+  about `--check`; four documents said it without the qualifier. Not a code defect — the
+  raise is deliberately outside the catch-all — but a pre-flight verification gap.
+- **`ZT_PKI_STRICT` is invisible to readiness and splits the TLS posture.** `--check` stays
+  `ready: true` while every `MTLSConfig.generate_ssl_context` on the in-repo root raises, so
+  `hw_sim/hil_runner.py:78` and `hw_sim/device_sim.py:70` break — yet uvicorn keeps serving
+  TLS on that same dev root, because `uvicorn_tls_kwargs()` passes the paths straight through
+  and never calls `assert_pki_is_production_grade`. Half the stack would refuse the anchor
+  the other half is serving. Recorded, not changed: the flag is `NEVER` until a real CA
+  exists, and nothing should be "fixed" to make a strict mode pass on a dev root.

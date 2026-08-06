@@ -1,0 +1,1896 @@
+{
+  "purpose": "evidence for the batched promotion decision (close-out item 2)",
+  "labels": "ALL COHORTS SYNTHETIC \u2014 no real silicon is read by this probe",
+  "read_only": true,
+  "live_env_inherited_by_every_scenario": {
+    "ZT_MODEL_VERSION": "v6",
+    "ZT_WINDOW_ALERT": "10:3",
+    "ZT_TRIAGE_UI": "1"
+  },
+  "frozen_md5_before": {
+    "models/trained/zerotrust_ai_v1.h5": {
+      "md5": "9a2f8f4b8f077e65ad695253a8fc908a",
+      "expected": "9a2f8f4b8f077e65ad695253a8fc908a",
+      "match": true
+    },
+    "models/trained/zerotrust_ai_v5.h5": {
+      "md5": "ed267812f9e67ba38bb8923175a4759e",
+      "expected": "ed267812f9e67ba38bb8923175a4759e",
+      "match": true
+    },
+    "models/trained/zerotrust_ai_v5.tflite": {
+      "md5": "faf9e42389e55fb69abab881d2ef242a",
+      "expected": "faf9e42389e55fb69abab881d2ef242a",
+      "match": true
+    },
+    "models/trained/zerotrust_ai_v6.h5": {
+      "md5": "9379447d2f3aad9d366f64db994389df",
+      "expected": "9379447d2f3aad9d366f64db994389df",
+      "match": true
+    },
+    "models/trained/zerotrust_ai_v6.tflite": {
+      "md5": "764bee4e271d76384965df242c65b5b2",
+      "expected": "764bee4e271d76384965df242c65b5b2",
+      "match": true
+    }
+  },
+  "frozen_md5_after": {
+    "models/trained/zerotrust_ai_v1.h5": {
+      "md5": "9a2f8f4b8f077e65ad695253a8fc908a",
+      "expected": "9a2f8f4b8f077e65ad695253a8fc908a",
+      "match": true
+    },
+    "models/trained/zerotrust_ai_v5.h5": {
+      "md5": "ed267812f9e67ba38bb8923175a4759e",
+      "expected": "ed267812f9e67ba38bb8923175a4759e",
+      "match": true
+    },
+    "models/trained/zerotrust_ai_v5.tflite": {
+      "md5": "faf9e42389e55fb69abab881d2ef242a",
+      "expected": "faf9e42389e55fb69abab881d2ef242a",
+      "match": true
+    },
+    "models/trained/zerotrust_ai_v6.h5": {
+      "md5": "9379447d2f3aad9d366f64db994389df",
+      "expected": "9379447d2f3aad9d366f64db994389df",
+      "match": true
+    },
+    "models/trained/zerotrust_ai_v6.tflite": {
+      "md5": "764bee4e271d76384965df242c65b5b2",
+      "expected": "764bee4e271d76384965df242c65b5b2",
+      "match": true
+    }
+  },
+  "scenarios": {
+    "baseline": {
+      "scenario": "baseline",
+      "env_delta": {},
+      "python": "3.13.14",
+      "describe": {
+        "raw_frontend": null,
+        "raw_frontend_active": false,
+        "raw_frontend_error": null,
+        "window_alert": "10:3",
+        "window_alert_active": true,
+        "window_alert_error": null,
+        "window_alert_size": 10,
+        "window_alert_threshold": 3,
+        "triage_band": null,
+        "triage_band_active": false,
+        "triage_band_error": null,
+        "triage_persist": null,
+        "triage_persist_active": false,
+        "triage_persist_inert": false,
+        "triage_persist_error": null,
+        "model_version": "v6",
+        "model_path": "models/trained/zerotrust_ai_v6.tflite",
+        "artefact_exists": true,
+        "backend": "tflite",
+        "feature_version": 2,
+        "feature_dim": 88,
+        "n_classes": 9,
+        "open_set": true,
+        "rollback": "ZT_MODEL_VERSION=v1"
+      },
+      "hsm": {
+        "resolved_backend": "sim",
+        "connect_ok": true,
+        "backend": "software-pkcs11"
+      },
+      "pki": {
+        "strict_enabled": false,
+        "ca.crt": "context built",
+        "ca-chain.crt": "context built"
+      },
+      "alerts": {
+        "resolved": null
+      },
+      "queue": {
+        "persist_enabled": false,
+        "persist_status": {
+          "triage_persist": null,
+          "triage_persist_active": false,
+          "triage_persist_inert": false,
+          "triage_persist_error": null
+        },
+        "deployed_db": "gateway\\db\\ztiot_dev.sqlite",
+        "deployed_db_exists": true,
+        "tables": [
+          "attack_incidents",
+          "auth_events",
+          "certificates",
+          "devices",
+          "policy_violations",
+          "quarantine_queue",
+          "sqlite_sequence"
+        ],
+        "quarantine_queue_present": true,
+        "quarantine_queue_rows": 0
+      },
+      "benign_fp": {
+        "n": 50,
+        "front_end_active": false,
+        "trace_mean_into_features": 1.5987,
+        "class_counts": {
+          "NO_ATTACK": 50
+        },
+        "benign_false_positive_rate": 0.0,
+        "cohort": "SYNTHETIC N(1.6,0.18) x 2000 samples"
+      },
+      "gateway_check": {
+        "returncode": 0,
+        "ready": true,
+        "failing": [],
+        "report": {
+          "ready": true,
+          "core": [
+            {
+              "name": "hsm",
+              "ok": true,
+              "backend": "sim",
+              "emulated": true,
+              "detail": "software-emulated root of trust; see docs/HSM_HARDWARE_BRINGUP.md"
+            },
+            {
+              "name": "ai_model",
+              "ok": true,
+              "artefact": "models/trained/zerotrust_ai_v6.tflite",
+              "size_mb": 1.809,
+              "raw_frontend": null,
+              "raw_frontend_active": false,
+              "raw_frontend_error": null,
+              "window_alert": "10:3",
+              "window_alert_active": true,
+              "window_alert_error": null,
+              "window_alert_size": 10,
+              "window_alert_threshold": 3,
+              "triage_band": null,
+              "triage_band_active": false,
+              "triage_band_error": null,
+              "triage_persist": null,
+              "triage_persist_active": false,
+              "triage_persist_inert": false,
+              "triage_persist_error": null,
+              "model_version": "v6",
+              "model_path": "models/trained/zerotrust_ai_v6.tflite",
+              "artefact_exists": true,
+              "backend": "tflite",
+              "feature_version": 2,
+              "feature_dim": 88,
+              "n_classes": 9,
+              "open_set": true,
+              "rollback": "ZT_MODEL_VERSION=v1"
+            }
+          ],
+          "services": [
+            {
+              "name": "postgresql",
+              "ok": false,
+              "detail": "tcp 5432 unreachable"
+            },
+            {
+              "name": "mqtt",
+              "ok": false,
+              "detail": "tcp 1883/8883 unreachable"
+            },
+            {
+              "name": "influxdb",
+              "ok": false,
+              "detail": "tcp 8086 unreachable"
+            },
+            {
+              "name": "redis",
+              "ok": false,
+              "detail": "tcp 6379 unreachable"
+            }
+          ],
+          "require_services": false
+        }
+      },
+      "describe_delta_vs_baseline": {}
+    },
+    "band": {
+      "scenario": "band",
+      "env_delta": {
+        "ZT_TRIAGE_BAND": "0.0:0.20"
+      },
+      "python": "3.13.14",
+      "describe": {
+        "raw_frontend": null,
+        "raw_frontend_active": false,
+        "raw_frontend_error": null,
+        "window_alert": "10:3",
+        "window_alert_active": true,
+        "window_alert_error": null,
+        "window_alert_size": 10,
+        "window_alert_threshold": 3,
+        "triage_band": "0.0:0.20",
+        "triage_band_active": true,
+        "triage_band_error": null,
+        "triage_band_conf_lo": 0.0,
+        "triage_band_margin_lo": 0.2,
+        "triage_persist": null,
+        "triage_persist_active": false,
+        "triage_persist_inert": false,
+        "triage_persist_error": null,
+        "model_version": "v6",
+        "model_path": "models/trained/zerotrust_ai_v6.tflite",
+        "artefact_exists": true,
+        "backend": "tflite",
+        "feature_version": 2,
+        "feature_dim": 88,
+        "n_classes": 9,
+        "open_set": true,
+        "rollback": "ZT_MODEL_VERSION=v1"
+      },
+      "hsm": {
+        "resolved_backend": "sim",
+        "connect_ok": true,
+        "backend": "software-pkcs11"
+      },
+      "pki": {
+        "strict_enabled": false,
+        "ca.crt": "context built",
+        "ca-chain.crt": "context built"
+      },
+      "alerts": {
+        "resolved": null
+      },
+      "queue": {
+        "persist_enabled": false,
+        "persist_status": {
+          "triage_persist": null,
+          "triage_persist_active": false,
+          "triage_persist_inert": false,
+          "triage_persist_error": null
+        },
+        "deployed_db": "gateway\\db\\ztiot_dev.sqlite",
+        "deployed_db_exists": true,
+        "tables": [
+          "attack_incidents",
+          "auth_events",
+          "certificates",
+          "devices",
+          "policy_violations",
+          "quarantine_queue",
+          "sqlite_sequence"
+        ],
+        "quarantine_queue_present": true,
+        "quarantine_queue_rows": 0
+      },
+      "benign_fp": {
+        "n": 50,
+        "front_end_active": false,
+        "trace_mean_into_features": 1.5987,
+        "class_counts": {
+          "NO_ATTACK": 50
+        },
+        "benign_false_positive_rate": 0.0,
+        "cohort": "SYNTHETIC N(1.6,0.18) x 2000 samples"
+      },
+      "gateway_check": {
+        "returncode": 0,
+        "ready": true,
+        "failing": [],
+        "report": {
+          "ready": true,
+          "core": [
+            {
+              "name": "hsm",
+              "ok": true,
+              "backend": "sim",
+              "emulated": true,
+              "detail": "software-emulated root of trust; see docs/HSM_HARDWARE_BRINGUP.md"
+            },
+            {
+              "name": "ai_model",
+              "ok": true,
+              "artefact": "models/trained/zerotrust_ai_v6.tflite",
+              "size_mb": 1.809,
+              "raw_frontend": null,
+              "raw_frontend_active": false,
+              "raw_frontend_error": null,
+              "window_alert": "10:3",
+              "window_alert_active": true,
+              "window_alert_error": null,
+              "window_alert_size": 10,
+              "window_alert_threshold": 3,
+              "triage_band": "0.0:0.20",
+              "triage_band_active": true,
+              "triage_band_error": null,
+              "triage_band_conf_lo": 0.0,
+              "triage_band_margin_lo": 0.2,
+              "triage_persist": null,
+              "triage_persist_active": false,
+              "triage_persist_inert": false,
+              "triage_persist_error": null,
+              "model_version": "v6",
+              "model_path": "models/trained/zerotrust_ai_v6.tflite",
+              "artefact_exists": true,
+              "backend": "tflite",
+              "feature_version": 2,
+              "feature_dim": 88,
+              "n_classes": 9,
+              "open_set": true,
+              "rollback": "ZT_MODEL_VERSION=v1"
+            }
+          ],
+          "services": [
+            {
+              "name": "postgresql",
+              "ok": false,
+              "detail": "tcp 5432 unreachable"
+            },
+            {
+              "name": "mqtt",
+              "ok": false,
+              "detail": "tcp 1883/8883 unreachable"
+            },
+            {
+              "name": "influxdb",
+              "ok": false,
+              "detail": "tcp 8086 unreachable"
+            },
+            {
+              "name": "redis",
+              "ok": false,
+              "detail": "tcp 6379 unreachable"
+            }
+          ],
+          "require_services": false
+        }
+      },
+      "describe_delta_vs_baseline": {
+        "triage_band": {
+          "baseline": null,
+          "scenario": "0.0:0.20"
+        },
+        "triage_band_active": {
+          "baseline": false,
+          "scenario": true
+        },
+        "triage_band_conf_lo": {
+          "baseline": null,
+          "scenario": 0.0
+        },
+        "triage_band_margin_lo": {
+          "baseline": null,
+          "scenario": 0.2
+        }
+      }
+    },
+    "band_persist": {
+      "scenario": "band_persist",
+      "env_delta": {
+        "ZT_TRIAGE_BAND": "0.0:0.20",
+        "ZT_TRIAGE_PERSIST": "1"
+      },
+      "python": "3.13.14",
+      "describe": {
+        "raw_frontend": null,
+        "raw_frontend_active": false,
+        "raw_frontend_error": null,
+        "window_alert": "10:3",
+        "window_alert_active": true,
+        "window_alert_error": null,
+        "window_alert_size": 10,
+        "window_alert_threshold": 3,
+        "triage_band": "0.0:0.20",
+        "triage_band_active": true,
+        "triage_band_error": null,
+        "triage_band_conf_lo": 0.0,
+        "triage_band_margin_lo": 0.2,
+        "triage_persist": "1",
+        "triage_persist_active": true,
+        "triage_persist_inert": false,
+        "triage_persist_error": null,
+        "model_version": "v6",
+        "model_path": "models/trained/zerotrust_ai_v6.tflite",
+        "artefact_exists": true,
+        "backend": "tflite",
+        "feature_version": 2,
+        "feature_dim": 88,
+        "n_classes": 9,
+        "open_set": true,
+        "rollback": "ZT_MODEL_VERSION=v1"
+      },
+      "hsm": {
+        "resolved_backend": "sim",
+        "connect_ok": true,
+        "backend": "software-pkcs11"
+      },
+      "pki": {
+        "strict_enabled": false,
+        "ca.crt": "context built",
+        "ca-chain.crt": "context built"
+      },
+      "alerts": {
+        "resolved": null
+      },
+      "queue": {
+        "persist_enabled": true,
+        "persist_status": {
+          "triage_persist": "1",
+          "triage_persist_active": true,
+          "triage_persist_inert": false,
+          "triage_persist_error": null
+        },
+        "deployed_db": "gateway\\db\\ztiot_dev.sqlite",
+        "deployed_db_exists": true,
+        "tables": [
+          "attack_incidents",
+          "auth_events",
+          "certificates",
+          "devices",
+          "policy_violations",
+          "quarantine_queue",
+          "sqlite_sequence"
+        ],
+        "quarantine_queue_present": true,
+        "quarantine_queue_rows": 0
+      },
+      "gateway_check": {
+        "returncode": 0,
+        "ready": true,
+        "failing": [],
+        "report": {
+          "ready": true,
+          "core": [
+            {
+              "name": "hsm",
+              "ok": true,
+              "backend": "sim",
+              "emulated": true,
+              "detail": "software-emulated root of trust; see docs/HSM_HARDWARE_BRINGUP.md"
+            },
+            {
+              "name": "ai_model",
+              "ok": true,
+              "artefact": "models/trained/zerotrust_ai_v6.tflite",
+              "size_mb": 1.809,
+              "raw_frontend": null,
+              "raw_frontend_active": false,
+              "raw_frontend_error": null,
+              "window_alert": "10:3",
+              "window_alert_active": true,
+              "window_alert_error": null,
+              "window_alert_size": 10,
+              "window_alert_threshold": 3,
+              "triage_band": "0.0:0.20",
+              "triage_band_active": true,
+              "triage_band_error": null,
+              "triage_band_conf_lo": 0.0,
+              "triage_band_margin_lo": 0.2,
+              "triage_persist": "1",
+              "triage_persist_active": true,
+              "triage_persist_inert": false,
+              "triage_persist_error": null,
+              "model_version": "v6",
+              "model_path": "models/trained/zerotrust_ai_v6.tflite",
+              "artefact_exists": true,
+              "backend": "tflite",
+              "feature_version": 2,
+              "feature_dim": 88,
+              "n_classes": 9,
+              "open_set": true,
+              "rollback": "ZT_MODEL_VERSION=v1"
+            }
+          ],
+          "services": [
+            {
+              "name": "postgresql",
+              "ok": false,
+              "detail": "tcp 5432 unreachable"
+            },
+            {
+              "name": "mqtt",
+              "ok": false,
+              "detail": "tcp 1883/8883 unreachable"
+            },
+            {
+              "name": "influxdb",
+              "ok": false,
+              "detail": "tcp 8086 unreachable"
+            },
+            {
+              "name": "redis",
+              "ok": false,
+              "detail": "tcp 6379 unreachable"
+            }
+          ],
+          "require_services": false
+        }
+      },
+      "describe_delta_vs_baseline": {
+        "triage_band": {
+          "baseline": null,
+          "scenario": "0.0:0.20"
+        },
+        "triage_band_active": {
+          "baseline": false,
+          "scenario": true
+        },
+        "triage_band_conf_lo": {
+          "baseline": null,
+          "scenario": 0.0
+        },
+        "triage_band_margin_lo": {
+          "baseline": null,
+          "scenario": 0.2
+        },
+        "triage_persist": {
+          "baseline": null,
+          "scenario": "1"
+        },
+        "triage_persist_active": {
+          "baseline": false,
+          "scenario": true
+        }
+      }
+    },
+    "persist_only": {
+      "scenario": "persist_only",
+      "env_delta": {
+        "ZT_TRIAGE_PERSIST": "1"
+      },
+      "python": "3.13.14",
+      "describe": {
+        "raw_frontend": null,
+        "raw_frontend_active": false,
+        "raw_frontend_error": null,
+        "window_alert": "10:3",
+        "window_alert_active": true,
+        "window_alert_error": null,
+        "window_alert_size": 10,
+        "window_alert_threshold": 3,
+        "triage_band": null,
+        "triage_band_active": false,
+        "triage_band_error": null,
+        "triage_persist": "1",
+        "triage_persist_active": true,
+        "triage_persist_inert": true,
+        "triage_persist_error": null,
+        "model_version": "v6",
+        "model_path": "models/trained/zerotrust_ai_v6.tflite",
+        "artefact_exists": true,
+        "backend": "tflite",
+        "feature_version": 2,
+        "feature_dim": 88,
+        "n_classes": 9,
+        "open_set": true,
+        "rollback": "ZT_MODEL_VERSION=v1"
+      },
+      "hsm": {
+        "resolved_backend": "sim",
+        "connect_ok": true,
+        "backend": "software-pkcs11"
+      },
+      "pki": {
+        "strict_enabled": false,
+        "ca.crt": "context built",
+        "ca-chain.crt": "context built"
+      },
+      "alerts": {
+        "resolved": null
+      },
+      "queue": {
+        "persist_enabled": true,
+        "persist_status": {
+          "triage_persist": "1",
+          "triage_persist_active": true,
+          "triage_persist_inert": true,
+          "triage_persist_error": null
+        },
+        "deployed_db": "gateway\\db\\ztiot_dev.sqlite",
+        "deployed_db_exists": true,
+        "tables": [
+          "attack_incidents",
+          "auth_events",
+          "certificates",
+          "devices",
+          "policy_violations",
+          "quarantine_queue",
+          "sqlite_sequence"
+        ],
+        "quarantine_queue_present": true,
+        "quarantine_queue_rows": 0
+      },
+      "gateway_check": {
+        "returncode": 0,
+        "ready": true,
+        "failing": [],
+        "report": {
+          "ready": true,
+          "core": [
+            {
+              "name": "hsm",
+              "ok": true,
+              "backend": "sim",
+              "emulated": true,
+              "detail": "software-emulated root of trust; see docs/HSM_HARDWARE_BRINGUP.md"
+            },
+            {
+              "name": "ai_model",
+              "ok": true,
+              "artefact": "models/trained/zerotrust_ai_v6.tflite",
+              "size_mb": 1.809,
+              "raw_frontend": null,
+              "raw_frontend_active": false,
+              "raw_frontend_error": null,
+              "window_alert": "10:3",
+              "window_alert_active": true,
+              "window_alert_error": null,
+              "window_alert_size": 10,
+              "window_alert_threshold": 3,
+              "triage_band": null,
+              "triage_band_active": false,
+              "triage_band_error": null,
+              "triage_persist": "1",
+              "triage_persist_active": true,
+              "triage_persist_inert": true,
+              "triage_persist_error": null,
+              "model_version": "v6",
+              "model_path": "models/trained/zerotrust_ai_v6.tflite",
+              "artefact_exists": true,
+              "backend": "tflite",
+              "feature_version": 2,
+              "feature_dim": 88,
+              "n_classes": 9,
+              "open_set": true,
+              "rollback": "ZT_MODEL_VERSION=v1"
+            }
+          ],
+          "services": [
+            {
+              "name": "postgresql",
+              "ok": false,
+              "detail": "tcp 5432 unreachable"
+            },
+            {
+              "name": "mqtt",
+              "ok": false,
+              "detail": "tcp 1883/8883 unreachable"
+            },
+            {
+              "name": "influxdb",
+              "ok": false,
+              "detail": "tcp 8086 unreachable"
+            },
+            {
+              "name": "redis",
+              "ok": false,
+              "detail": "tcp 6379 unreachable"
+            }
+          ],
+          "require_services": false
+        }
+      },
+      "describe_delta_vs_baseline": {
+        "triage_persist": {
+          "baseline": null,
+          "scenario": "1"
+        },
+        "triage_persist_active": {
+          "baseline": false,
+          "scenario": true
+        },
+        "triage_persist_inert": {
+          "baseline": false,
+          "scenario": true
+        }
+      }
+    },
+    "board_serial": {
+      "scenario": "board_serial",
+      "env_delta": {
+        "ZT_BOARD_SERIAL": "nexys-a7-50t-dev"
+      },
+      "python": "3.13.14",
+      "describe": {
+        "raw_frontend": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\v5rs_raw_frontend_zerotrust_ai_v6.json",
+        "raw_frontend_active": false,
+        "raw_frontend_error": "KeyError: 'mu_dev'",
+        "raw_frontend_serial": "nexys-a7-50t-dev",
+        "raw_frontend_source": "registry",
+        "window_alert": "10:3",
+        "window_alert_active": true,
+        "window_alert_error": null,
+        "window_alert_size": 10,
+        "window_alert_threshold": 3,
+        "triage_band": null,
+        "triage_band_active": false,
+        "triage_band_error": null,
+        "triage_persist": null,
+        "triage_persist_active": false,
+        "triage_persist_inert": false,
+        "triage_persist_error": null,
+        "model_version": "v6",
+        "model_path": "models/trained/zerotrust_ai_v6.tflite",
+        "artefact_exists": true,
+        "backend": "tflite",
+        "feature_version": 2,
+        "feature_dim": 88,
+        "n_classes": 9,
+        "open_set": true,
+        "rollback": "ZT_MODEL_VERSION=v1"
+      },
+      "hsm": {
+        "resolved_backend": "sim",
+        "connect_ok": true,
+        "backend": "software-pkcs11"
+      },
+      "pki": {
+        "strict_enabled": false,
+        "ca.crt": "context built",
+        "ca-chain.crt": "context built"
+      },
+      "alerts": {
+        "resolved": null
+      },
+      "queue": {
+        "persist_enabled": false,
+        "persist_status": {
+          "triage_persist": null,
+          "triage_persist_active": false,
+          "triage_persist_inert": false,
+          "triage_persist_error": null
+        },
+        "deployed_db": "gateway\\db\\ztiot_dev.sqlite",
+        "deployed_db_exists": true,
+        "tables": [
+          "attack_incidents",
+          "auth_events",
+          "certificates",
+          "devices",
+          "policy_violations",
+          "quarantine_queue",
+          "sqlite_sequence"
+        ],
+        "quarantine_queue_present": true,
+        "quarantine_queue_rows": 0
+      },
+      "benign_fp": {
+        "probe_error": "KeyError: 'mu_dev'"
+      },
+      "gateway_check": {
+        "returncode": 1,
+        "ready": false,
+        "failing": [],
+        "report": {
+          "ready": false,
+          "core": [
+            {
+              "name": "hsm",
+              "ok": true,
+              "backend": "sim",
+              "emulated": true,
+              "detail": "software-emulated root of trust; see docs/HSM_HARDWARE_BRINGUP.md"
+            },
+            {
+              "name": "ai_model",
+              "ok": false,
+              "raw_frontend": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\v5rs_raw_frontend_zerotrust_ai_v6.json",
+              "raw_frontend_active": false,
+              "raw_frontend_error": "KeyError: 'mu_dev'",
+              "raw_frontend_serial": "nexys-a7-50t-dev",
+              "raw_frontend_source": "registry",
+              "window_alert": "10:3",
+              "window_alert_active": true,
+              "window_alert_error": null,
+              "window_alert_size": 10,
+              "window_alert_threshold": 3,
+              "triage_band": null,
+              "triage_band_active": false,
+              "triage_band_error": null,
+              "triage_persist": null,
+              "triage_persist_active": false,
+              "triage_persist_inert": false,
+              "triage_persist_error": null,
+              "model_version": "v6",
+              "model_path": "models/trained/zerotrust_ai_v6.tflite",
+              "artefact_exists": true,
+              "backend": "tflite",
+              "feature_version": 2,
+              "feature_dim": 88,
+              "n_classes": 9,
+              "open_set": true,
+              "rollback": "ZT_MODEL_VERSION=v1",
+              "detail": "ZT_RAW_FRONTEND C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\v5rs_raw_frontend_zerotrust_ai_v6.json: KeyError: 'mu_dev'"
+            }
+          ],
+          "services": [
+            {
+              "name": "postgresql",
+              "ok": false,
+              "detail": "tcp 5432 unreachable"
+            },
+            {
+              "name": "mqtt",
+              "ok": false,
+              "detail": "tcp 1883/8883 unreachable"
+            },
+            {
+              "name": "influxdb",
+              "ok": false,
+              "detail": "tcp 8086 unreachable"
+            },
+            {
+              "name": "redis",
+              "ok": false,
+              "detail": "tcp 6379 unreachable"
+            }
+          ],
+          "require_services": false
+        }
+      },
+      "describe_delta_vs_baseline": {
+        "raw_frontend": {
+          "baseline": null,
+          "scenario": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\v5rs_raw_frontend_zerotrust_ai_v6.json"
+        },
+        "raw_frontend_error": {
+          "baseline": null,
+          "scenario": "KeyError: 'mu_dev'"
+        },
+        "raw_frontend_serial": {
+          "baseline": null,
+          "scenario": "nexys-a7-50t-dev"
+        },
+        "raw_frontend_source": {
+          "baseline": null,
+          "scenario": "registry"
+        }
+      }
+    },
+    "board_serial_real": {
+      "scenario": "board_serial_real",
+      "env_delta": {
+        "ZT_BOARD_SERIAL": "Digilent 210292B578F2A"
+      },
+      "python": "3.13.14",
+      "describe": {
+        "raw_frontend": null,
+        "raw_frontend_active": false,
+        "raw_frontend_error": "UnknownBoardError: ZT_BOARD_SERIAL='Digilent 210292B578F2A' has no entry in C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\config\\boards.yaml. Known boards: nexys-a7-50t-dev.",
+        "raw_frontend_serial": "Digilent 210292B578F2A",
+        "raw_frontend_source": "registry",
+        "window_alert": "10:3",
+        "window_alert_active": true,
+        "window_alert_error": null,
+        "window_alert_size": 10,
+        "window_alert_threshold": 3,
+        "triage_band": null,
+        "triage_band_active": false,
+        "triage_band_error": null,
+        "triage_persist": null,
+        "triage_persist_active": false,
+        "triage_persist_inert": false,
+        "triage_persist_error": null,
+        "model_version": "v6",
+        "model_path": "models/trained/zerotrust_ai_v6.tflite",
+        "artefact_exists": true,
+        "backend": "tflite",
+        "feature_version": 2,
+        "feature_dim": 88,
+        "n_classes": 9,
+        "open_set": true,
+        "rollback": "ZT_MODEL_VERSION=v1"
+      },
+      "hsm": {
+        "resolved_backend": "sim",
+        "connect_ok": true,
+        "backend": "software-pkcs11"
+      },
+      "pki": {
+        "strict_enabled": false,
+        "ca.crt": "context built",
+        "ca-chain.crt": "context built"
+      },
+      "alerts": {
+        "resolved": null
+      },
+      "queue": {
+        "persist_enabled": false,
+        "persist_status": {
+          "triage_persist": null,
+          "triage_persist_active": false,
+          "triage_persist_inert": false,
+          "triage_persist_error": null
+        },
+        "deployed_db": "gateway\\db\\ztiot_dev.sqlite",
+        "deployed_db_exists": true,
+        "tables": [
+          "attack_incidents",
+          "auth_events",
+          "certificates",
+          "devices",
+          "policy_violations",
+          "quarantine_queue",
+          "sqlite_sequence"
+        ],
+        "quarantine_queue_present": true,
+        "quarantine_queue_rows": 0
+      },
+      "gateway_check": {
+        "returncode": 1,
+        "ready": false,
+        "failing": [],
+        "report": {
+          "ready": false,
+          "core": [
+            {
+              "name": "hsm",
+              "ok": true,
+              "backend": "sim",
+              "emulated": true,
+              "detail": "software-emulated root of trust; see docs/HSM_HARDWARE_BRINGUP.md"
+            },
+            {
+              "name": "ai_model",
+              "ok": false,
+              "raw_frontend": null,
+              "raw_frontend_active": false,
+              "raw_frontend_error": "UnknownBoardError: ZT_BOARD_SERIAL='Digilent 210292B578F2A' has no entry in C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\config\\boards.yaml. Known boards: nexys-a7-50t-dev.",
+              "raw_frontend_serial": "Digilent 210292B578F2A",
+              "raw_frontend_source": "registry",
+              "window_alert": "10:3",
+              "window_alert_active": true,
+              "window_alert_error": null,
+              "window_alert_size": 10,
+              "window_alert_threshold": 3,
+              "triage_band": null,
+              "triage_band_active": false,
+              "triage_band_error": null,
+              "triage_persist": null,
+              "triage_persist_active": false,
+              "triage_persist_inert": false,
+              "triage_persist_error": null,
+              "model_version": "v6",
+              "model_path": "models/trained/zerotrust_ai_v6.tflite",
+              "artefact_exists": true,
+              "backend": "tflite",
+              "feature_version": 2,
+              "feature_dim": 88,
+              "n_classes": 9,
+              "open_set": true,
+              "rollback": "ZT_MODEL_VERSION=v1",
+              "detail": "ZT_RAW_FRONTEND None: UnknownBoardError: ZT_BOARD_SERIAL='Digilent 210292B578F2A' has no entry in C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\config\\boards.yaml. Known boards: nexys-a7-50t-dev."
+            }
+          ],
+          "services": [
+            {
+              "name": "postgresql",
+              "ok": false,
+              "detail": "tcp 5432 unreachable"
+            },
+            {
+              "name": "mqtt",
+              "ok": false,
+              "detail": "tcp 1883/8883 unreachable"
+            },
+            {
+              "name": "influxdb",
+              "ok": false,
+              "detail": "tcp 8086 unreachable"
+            },
+            {
+              "name": "redis",
+              "ok": false,
+              "detail": "tcp 6379 unreachable"
+            }
+          ],
+          "require_services": false
+        }
+      },
+      "describe_delta_vs_baseline": {
+        "raw_frontend_error": {
+          "baseline": null,
+          "scenario": "UnknownBoardError: ZT_BOARD_SERIAL='Digilent 210292B578F2A' has no entry in C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\config\\boards.yaml. Known boards: nexys-a7-50t-dev."
+        },
+        "raw_frontend_serial": {
+          "baseline": null,
+          "scenario": "Digilent 210292B578F2A"
+        },
+        "raw_frontend_source": {
+          "baseline": null,
+          "scenario": "registry"
+        }
+      }
+    },
+    "hsm_pkcs11": {
+      "scenario": "hsm_pkcs11",
+      "env_delta": {
+        "ZT_HSM_BACKEND": "pkcs11"
+      },
+      "python": "3.13.14",
+      "describe": {
+        "raw_frontend": null,
+        "raw_frontend_active": false,
+        "raw_frontend_error": null,
+        "window_alert": "10:3",
+        "window_alert_active": true,
+        "window_alert_error": null,
+        "window_alert_size": 10,
+        "window_alert_threshold": 3,
+        "triage_band": null,
+        "triage_band_active": false,
+        "triage_band_error": null,
+        "triage_persist": null,
+        "triage_persist_active": false,
+        "triage_persist_inert": false,
+        "triage_persist_error": null,
+        "model_version": "v6",
+        "model_path": "models/trained/zerotrust_ai_v6.tflite",
+        "artefact_exists": true,
+        "backend": "tflite",
+        "feature_version": 2,
+        "feature_dim": 88,
+        "n_classes": 9,
+        "open_set": true,
+        "rollback": "ZT_MODEL_VERSION=v1"
+      },
+      "hsm": {
+        "resolved_backend": "pkcs11",
+        "connect_ok": false,
+        "connect_error": "HSMBackendUnavailableError: ZT_HSM_BACKEND=pkcs11 requires the PyKCS11 package, which is not installed (No module named 'PyKCS11'). Install it and set ZT_HSM_PKCS11_LIB to the PKCS#11 module, or unset ZT_HSM_BACKEND to use the software backend explicitly. See docs/HSM_HARDWARE_BRINGUP.md."
+      },
+      "pki": {
+        "strict_enabled": false,
+        "ca.crt": "context built",
+        "ca-chain.crt": "context built"
+      },
+      "alerts": {
+        "resolved": null
+      },
+      "queue": {
+        "persist_enabled": false,
+        "persist_status": {
+          "triage_persist": null,
+          "triage_persist_active": false,
+          "triage_persist_inert": false,
+          "triage_persist_error": null
+        },
+        "deployed_db": "gateway\\db\\ztiot_dev.sqlite",
+        "deployed_db_exists": true,
+        "tables": [
+          "attack_incidents",
+          "auth_events",
+          "certificates",
+          "devices",
+          "policy_violations",
+          "quarantine_queue",
+          "sqlite_sequence"
+        ],
+        "quarantine_queue_present": true,
+        "quarantine_queue_rows": 0
+      },
+      "gateway_check": {
+        "returncode": 1,
+        "ready": false,
+        "failing": [],
+        "report": {
+          "ready": false,
+          "core": [
+            {
+              "name": "hsm",
+              "ok": false,
+              "backend": "pkcs11",
+              "emulated": false,
+              "error_type": "HSMBackendUnavailableError",
+              "detail": "ZT_HSM_BACKEND=pkcs11 requires the PyKCS11 package, which is not installed (No module named 'PyKCS11'). Install it and set ZT_HSM_PKCS11_LIB to the PKCS#11 module, or unset ZT_HSM_BACKEND to use the s"
+            },
+            {
+              "name": "ai_model",
+              "ok": true,
+              "artefact": "models/trained/zerotrust_ai_v6.tflite",
+              "size_mb": 1.809,
+              "raw_frontend": null,
+              "raw_frontend_active": false,
+              "raw_frontend_error": null,
+              "window_alert": "10:3",
+              "window_alert_active": true,
+              "window_alert_error": null,
+              "window_alert_size": 10,
+              "window_alert_threshold": 3,
+              "triage_band": null,
+              "triage_band_active": false,
+              "triage_band_error": null,
+              "triage_persist": null,
+              "triage_persist_active": false,
+              "triage_persist_inert": false,
+              "triage_persist_error": null,
+              "model_version": "v6",
+              "model_path": "models/trained/zerotrust_ai_v6.tflite",
+              "artefact_exists": true,
+              "backend": "tflite",
+              "feature_version": 2,
+              "feature_dim": 88,
+              "n_classes": 9,
+              "open_set": true,
+              "rollback": "ZT_MODEL_VERSION=v1"
+            }
+          ],
+          "services": [
+            {
+              "name": "postgresql",
+              "ok": false,
+              "detail": "tcp 5432 unreachable"
+            },
+            {
+              "name": "mqtt",
+              "ok": false,
+              "detail": "tcp 1883/8883 unreachable"
+            },
+            {
+              "name": "influxdb",
+              "ok": false,
+              "detail": "tcp 8086 unreachable"
+            },
+            {
+              "name": "redis",
+              "ok": false,
+              "detail": "tcp 6379 unreachable"
+            }
+          ],
+          "require_services": false
+        }
+      },
+      "describe_delta_vs_baseline": {}
+    },
+    "hsm_pkcs11_typo": {
+      "scenario": "hsm_pkcs11_typo",
+      "env_delta": {
+        "ZT_HSM_BACKEND": "pkcs-11"
+      },
+      "python": "3.13.14",
+      "describe": {
+        "raw_frontend": null,
+        "raw_frontend_active": false,
+        "raw_frontend_error": null,
+        "window_alert": "10:3",
+        "window_alert_active": true,
+        "window_alert_error": null,
+        "window_alert_size": 10,
+        "window_alert_threshold": 3,
+        "triage_band": null,
+        "triage_band_active": false,
+        "triage_band_error": null,
+        "triage_persist": null,
+        "triage_persist_active": false,
+        "triage_persist_inert": false,
+        "triage_persist_error": null,
+        "model_version": "v6",
+        "model_path": "models/trained/zerotrust_ai_v6.tflite",
+        "artefact_exists": true,
+        "backend": "tflite",
+        "feature_version": 2,
+        "feature_dim": 88,
+        "n_classes": 9,
+        "open_set": true,
+        "rollback": "ZT_MODEL_VERSION=v1"
+      },
+      "hsm": {
+        "resolve_error": "HSMBackendUnavailableError: unknown ZT_HSM_BACKEND='pkcs-11'; expected one of sim, pkcs11"
+      },
+      "pki": {
+        "strict_enabled": false,
+        "ca.crt": "context built",
+        "ca-chain.crt": "context built"
+      },
+      "alerts": {
+        "resolved": null
+      },
+      "queue": {
+        "persist_enabled": false,
+        "persist_status": {
+          "triage_persist": null,
+          "triage_persist_active": false,
+          "triage_persist_inert": false,
+          "triage_persist_error": null
+        },
+        "deployed_db": "gateway\\db\\ztiot_dev.sqlite",
+        "deployed_db_exists": true,
+        "tables": [
+          "attack_incidents",
+          "auth_events",
+          "certificates",
+          "devices",
+          "policy_violations",
+          "quarantine_queue",
+          "sqlite_sequence"
+        ],
+        "quarantine_queue_present": true,
+        "quarantine_queue_rows": 0
+      },
+      "gateway_check": {
+        "returncode": 1,
+        "ready": false,
+        "failing": [],
+        "report": {
+          "ready": false,
+          "core": [
+            {
+              "name": "hsm",
+              "ok": false,
+              "backend": "invalid",
+              "emulated": null,
+              "error_type": "HSMBackendUnavailableError",
+              "detail": "unknown ZT_HSM_BACKEND='pkcs-11'; expected one of sim, pkcs11"
+            },
+            {
+              "name": "ai_model",
+              "ok": true,
+              "artefact": "models/trained/zerotrust_ai_v6.tflite",
+              "size_mb": 1.809,
+              "raw_frontend": null,
+              "raw_frontend_active": false,
+              "raw_frontend_error": null,
+              "window_alert": "10:3",
+              "window_alert_active": true,
+              "window_alert_error": null,
+              "window_alert_size": 10,
+              "window_alert_threshold": 3,
+              "triage_band": null,
+              "triage_band_active": false,
+              "triage_band_error": null,
+              "triage_persist": null,
+              "triage_persist_active": false,
+              "triage_persist_inert": false,
+              "triage_persist_error": null,
+              "model_version": "v6",
+              "model_path": "models/trained/zerotrust_ai_v6.tflite",
+              "artefact_exists": true,
+              "backend": "tflite",
+              "feature_version": 2,
+              "feature_dim": 88,
+              "n_classes": 9,
+              "open_set": true,
+              "rollback": "ZT_MODEL_VERSION=v1"
+            }
+          ],
+          "services": [
+            {
+              "name": "postgresql",
+              "ok": false,
+              "detail": "tcp 5432 unreachable"
+            },
+            {
+              "name": "mqtt",
+              "ok": false,
+              "detail": "tcp 1883/8883 unreachable"
+            },
+            {
+              "name": "influxdb",
+              "ok": false,
+              "detail": "tcp 8086 unreachable"
+            },
+            {
+              "name": "redis",
+              "ok": false,
+              "detail": "tcp 6379 unreachable"
+            }
+          ],
+          "require_services": false
+        }
+      },
+      "describe_delta_vs_baseline": {}
+    },
+    "pki_strict": {
+      "scenario": "pki_strict",
+      "env_delta": {
+        "ZT_PKI_STRICT": "1"
+      },
+      "python": "3.13.14",
+      "describe": {
+        "raw_frontend": null,
+        "raw_frontend_active": false,
+        "raw_frontend_error": null,
+        "window_alert": "10:3",
+        "window_alert_active": true,
+        "window_alert_error": null,
+        "window_alert_size": 10,
+        "window_alert_threshold": 3,
+        "triage_band": null,
+        "triage_band_active": false,
+        "triage_band_error": null,
+        "triage_persist": null,
+        "triage_persist_active": false,
+        "triage_persist_inert": false,
+        "triage_persist_error": null,
+        "model_version": "v6",
+        "model_path": "models/trained/zerotrust_ai_v6.tflite",
+        "artefact_exists": true,
+        "backend": "tflite",
+        "feature_version": 2,
+        "feature_dim": 88,
+        "n_classes": 9,
+        "open_set": true,
+        "rollback": "ZT_MODEL_VERSION=v1"
+      },
+      "hsm": {
+        "resolved_backend": "sim",
+        "connect_ok": true,
+        "backend": "software-pkcs11"
+      },
+      "pki": {
+        "strict_enabled": true,
+        "ca.crt": "DevelopmentPKIInProductionError: ZT_PKI_STRICT is set and 'C:\\\\Users\\\\rajan\\\\Documents\\\\PROJECTS\\\\VLSI\\\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\\\certs\\\\ca.crt' is the self-signed ZTIOT development roo",
+        "ca-chain.crt": "DevelopmentPKIInProductionError: ZT_PKI_STRICT is set and 'C:\\\\Users\\\\rajan\\\\Documents\\\\PROJECTS\\\\VLSI\\\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\\\certs\\\\ca-chain.crt' is the self-signed ZTIOT developme"
+      },
+      "alerts": {
+        "resolved": null
+      },
+      "queue": {
+        "persist_enabled": false,
+        "persist_status": {
+          "triage_persist": null,
+          "triage_persist_active": false,
+          "triage_persist_inert": false,
+          "triage_persist_error": null
+        },
+        "deployed_db": "gateway\\db\\ztiot_dev.sqlite",
+        "deployed_db_exists": true,
+        "tables": [
+          "attack_incidents",
+          "auth_events",
+          "certificates",
+          "devices",
+          "policy_violations",
+          "quarantine_queue",
+          "sqlite_sequence"
+        ],
+        "quarantine_queue_present": true,
+        "quarantine_queue_rows": 0
+      },
+      "gateway_check": {
+        "returncode": 0,
+        "ready": true,
+        "failing": [],
+        "report": {
+          "ready": true,
+          "core": [
+            {
+              "name": "hsm",
+              "ok": true,
+              "backend": "sim",
+              "emulated": true,
+              "detail": "software-emulated root of trust; see docs/HSM_HARDWARE_BRINGUP.md"
+            },
+            {
+              "name": "ai_model",
+              "ok": true,
+              "artefact": "models/trained/zerotrust_ai_v6.tflite",
+              "size_mb": 1.809,
+              "raw_frontend": null,
+              "raw_frontend_active": false,
+              "raw_frontend_error": null,
+              "window_alert": "10:3",
+              "window_alert_active": true,
+              "window_alert_error": null,
+              "window_alert_size": 10,
+              "window_alert_threshold": 3,
+              "triage_band": null,
+              "triage_band_active": false,
+              "triage_band_error": null,
+              "triage_persist": null,
+              "triage_persist_active": false,
+              "triage_persist_inert": false,
+              "triage_persist_error": null,
+              "model_version": "v6",
+              "model_path": "models/trained/zerotrust_ai_v6.tflite",
+              "artefact_exists": true,
+              "backend": "tflite",
+              "feature_version": 2,
+              "feature_dim": 88,
+              "n_classes": 9,
+              "open_set": true,
+              "rollback": "ZT_MODEL_VERSION=v1"
+            }
+          ],
+          "services": [
+            {
+              "name": "postgresql",
+              "ok": false,
+              "detail": "tcp 5432 unreachable"
+            },
+            {
+              "name": "mqtt",
+              "ok": false,
+              "detail": "tcp 1883/8883 unreachable"
+            },
+            {
+              "name": "influxdb",
+              "ok": false,
+              "detail": "tcp 8086 unreachable"
+            },
+            {
+              "name": "redis",
+              "ok": false,
+              "detail": "tcp 6379 unreachable"
+            }
+          ],
+          "require_services": false
+        }
+      },
+      "describe_delta_vs_baseline": {}
+    },
+    "alerts_websocket": {
+      "scenario": "alerts_websocket",
+      "env_delta": {
+        "ZT_ALERT_CHANNELS": "websocket"
+      },
+      "python": "3.13.14",
+      "describe": {
+        "raw_frontend": null,
+        "raw_frontend_active": false,
+        "raw_frontend_error": null,
+        "window_alert": "10:3",
+        "window_alert_active": true,
+        "window_alert_error": null,
+        "window_alert_size": 10,
+        "window_alert_threshold": 3,
+        "triage_band": null,
+        "triage_band_active": false,
+        "triage_band_error": null,
+        "triage_persist": null,
+        "triage_persist_active": false,
+        "triage_persist_inert": false,
+        "triage_persist_error": null,
+        "model_version": "v6",
+        "model_path": "models/trained/zerotrust_ai_v6.tflite",
+        "artefact_exists": true,
+        "backend": "tflite",
+        "feature_version": 2,
+        "feature_dim": 88,
+        "n_classes": 9,
+        "open_set": true,
+        "rollback": "ZT_MODEL_VERSION=v1"
+      },
+      "hsm": {
+        "resolved_backend": "sim",
+        "connect_ok": true,
+        "backend": "software-pkcs11"
+      },
+      "pki": {
+        "strict_enabled": false,
+        "ca.crt": "context built",
+        "ca-chain.crt": "context built"
+      },
+      "alerts": {
+        "resolved": [
+          "websocket"
+        ]
+      },
+      "queue": {
+        "persist_enabled": false,
+        "persist_status": {
+          "triage_persist": null,
+          "triage_persist_active": false,
+          "triage_persist_inert": false,
+          "triage_persist_error": null
+        },
+        "deployed_db": "gateway\\db\\ztiot_dev.sqlite",
+        "deployed_db_exists": true,
+        "tables": [
+          "attack_incidents",
+          "auth_events",
+          "certificates",
+          "devices",
+          "policy_violations",
+          "quarantine_queue",
+          "sqlite_sequence"
+        ],
+        "quarantine_queue_present": true,
+        "quarantine_queue_rows": 0
+      },
+      "gateway_check": {
+        "returncode": 0,
+        "ready": true,
+        "failing": [],
+        "report": {
+          "ready": true,
+          "core": [
+            {
+              "name": "hsm",
+              "ok": true,
+              "backend": "sim",
+              "emulated": true,
+              "detail": "software-emulated root of trust; see docs/HSM_HARDWARE_BRINGUP.md"
+            },
+            {
+              "name": "ai_model",
+              "ok": true,
+              "artefact": "models/trained/zerotrust_ai_v6.tflite",
+              "size_mb": 1.809,
+              "raw_frontend": null,
+              "raw_frontend_active": false,
+              "raw_frontend_error": null,
+              "window_alert": "10:3",
+              "window_alert_active": true,
+              "window_alert_error": null,
+              "window_alert_size": 10,
+              "window_alert_threshold": 3,
+              "triage_band": null,
+              "triage_band_active": false,
+              "triage_band_error": null,
+              "triage_persist": null,
+              "triage_persist_active": false,
+              "triage_persist_inert": false,
+              "triage_persist_error": null,
+              "model_version": "v6",
+              "model_path": "models/trained/zerotrust_ai_v6.tflite",
+              "artefact_exists": true,
+              "backend": "tflite",
+              "feature_version": 2,
+              "feature_dim": 88,
+              "n_classes": 9,
+              "open_set": true,
+              "rollback": "ZT_MODEL_VERSION=v1"
+            }
+          ],
+          "services": [
+            {
+              "name": "postgresql",
+              "ok": false,
+              "detail": "tcp 5432 unreachable"
+            },
+            {
+              "name": "mqtt",
+              "ok": false,
+              "detail": "tcp 1883/8883 unreachable"
+            },
+            {
+              "name": "influxdb",
+              "ok": false,
+              "detail": "tcp 8086 unreachable"
+            },
+            {
+              "name": "redis",
+              "ok": false,
+              "detail": "tcp 6379 unreachable"
+            }
+          ],
+          "require_services": false
+        }
+      },
+      "describe_delta_vs_baseline": {}
+    },
+    "alerts_unknown": {
+      "scenario": "alerts_unknown",
+      "env_delta": {
+        "ZT_ALERT_CHANNELS": "slack"
+      },
+      "python": "3.13.14",
+      "describe": {
+        "raw_frontend": null,
+        "raw_frontend_active": false,
+        "raw_frontend_error": null,
+        "window_alert": "10:3",
+        "window_alert_active": true,
+        "window_alert_error": null,
+        "window_alert_size": 10,
+        "window_alert_threshold": 3,
+        "triage_band": null,
+        "triage_band_active": false,
+        "triage_band_error": null,
+        "triage_persist": null,
+        "triage_persist_active": false,
+        "triage_persist_inert": false,
+        "triage_persist_error": null,
+        "model_version": "v6",
+        "model_path": "models/trained/zerotrust_ai_v6.tflite",
+        "artefact_exists": true,
+        "backend": "tflite",
+        "feature_version": 2,
+        "feature_dim": 88,
+        "n_classes": 9,
+        "open_set": true,
+        "rollback": "ZT_MODEL_VERSION=v1"
+      },
+      "hsm": {
+        "resolved_backend": "sim",
+        "connect_ok": true,
+        "backend": "software-pkcs11"
+      },
+      "pki": {
+        "strict_enabled": false,
+        "ca.crt": "context built",
+        "ca-chain.crt": "context built"
+      },
+      "alerts": {
+        "error": "UnknownAlertChannelError: unknown alert channel(s) slack in ZT_ALERT_CHANNELS='slack'; valid channels are websocket, redis_pubsub, mqtt, webhook"
+      },
+      "queue": {
+        "persist_enabled": false,
+        "persist_status": {
+          "triage_persist": null,
+          "triage_persist_active": false,
+          "triage_persist_inert": false,
+          "triage_persist_error": null
+        },
+        "deployed_db": "gateway\\db\\ztiot_dev.sqlite",
+        "deployed_db_exists": true,
+        "tables": [
+          "attack_incidents",
+          "auth_events",
+          "certificates",
+          "devices",
+          "policy_violations",
+          "quarantine_queue",
+          "sqlite_sequence"
+        ],
+        "quarantine_queue_present": true,
+        "quarantine_queue_rows": 0
+      },
+      "gateway_check": {
+        "returncode": 0,
+        "ready": true,
+        "failing": [],
+        "report": {
+          "ready": true,
+          "core": [
+            {
+              "name": "hsm",
+              "ok": true,
+              "backend": "sim",
+              "emulated": true,
+              "detail": "software-emulated root of trust; see docs/HSM_HARDWARE_BRINGUP.md"
+            },
+            {
+              "name": "ai_model",
+              "ok": true,
+              "artefact": "models/trained/zerotrust_ai_v6.tflite",
+              "size_mb": 1.809,
+              "raw_frontend": null,
+              "raw_frontend_active": false,
+              "raw_frontend_error": null,
+              "window_alert": "10:3",
+              "window_alert_active": true,
+              "window_alert_error": null,
+              "window_alert_size": 10,
+              "window_alert_threshold": 3,
+              "triage_band": null,
+              "triage_band_active": false,
+              "triage_band_error": null,
+              "triage_persist": null,
+              "triage_persist_active": false,
+              "triage_persist_inert": false,
+              "triage_persist_error": null,
+              "model_version": "v6",
+              "model_path": "models/trained/zerotrust_ai_v6.tflite",
+              "artefact_exists": true,
+              "backend": "tflite",
+              "feature_version": 2,
+              "feature_dim": 88,
+              "n_classes": 9,
+              "open_set": true,
+              "rollback": "ZT_MODEL_VERSION=v1"
+            }
+          ],
+          "services": [
+            {
+              "name": "postgresql",
+              "ok": false,
+              "detail": "tcp 5432 unreachable"
+            },
+            {
+              "name": "mqtt",
+              "ok": false,
+              "detail": "tcp 1883/8883 unreachable"
+            },
+            {
+              "name": "influxdb",
+              "ok": false,
+              "detail": "tcp 8086 unreachable"
+            },
+            {
+              "name": "redis",
+              "ok": false,
+              "detail": "tcp 6379 unreachable"
+            }
+          ],
+          "require_services": false
+        }
+      },
+      "describe_delta_vs_baseline": {}
+    },
+    "raw_frontend_calibrated": {
+      "scenario": "raw_frontend_calibrated",
+      "env_delta": {
+        "ZT_RAW_FRONTEND": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json"
+      },
+      "python": "3.13.14",
+      "describe": {
+        "raw_frontend": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json",
+        "raw_frontend_active": true,
+        "raw_frontend_error": null,
+        "raw_frontend_serial": null,
+        "raw_frontend_source": "explicit",
+        "raw_frontend_gain": 0.118844,
+        "raw_frontend_mu_dev": 2859.0,
+        "window_alert": "10:3",
+        "window_alert_active": true,
+        "window_alert_error": null,
+        "window_alert_size": 10,
+        "window_alert_threshold": 3,
+        "triage_band": null,
+        "triage_band_active": false,
+        "triage_band_error": null,
+        "triage_persist": null,
+        "triage_persist_active": false,
+        "triage_persist_inert": false,
+        "triage_persist_error": null,
+        "model_version": "v6",
+        "model_path": "models/trained/zerotrust_ai_v6.tflite",
+        "artefact_exists": true,
+        "backend": "tflite",
+        "feature_version": 2,
+        "feature_dim": 88,
+        "n_classes": 9,
+        "open_set": true,
+        "rollback": "ZT_MODEL_VERSION=v1"
+      },
+      "hsm": {
+        "resolved_backend": "sim",
+        "connect_ok": true,
+        "backend": "software-pkcs11"
+      },
+      "pki": {
+        "strict_enabled": false,
+        "ca.crt": "context built",
+        "ca-chain.crt": "context built"
+      },
+      "alerts": {
+        "resolved": null
+      },
+      "queue": {
+        "persist_enabled": false,
+        "persist_status": {
+          "triage_persist": null,
+          "triage_persist_active": false,
+          "triage_persist_inert": false,
+          "triage_persist_error": null
+        },
+        "deployed_db": "gateway\\db\\ztiot_dev.sqlite",
+        "deployed_db_exists": true,
+        "tables": [
+          "attack_incidents",
+          "auth_events",
+          "certificates",
+          "devices",
+          "policy_violations",
+          "quarantine_queue",
+          "sqlite_sequence"
+        ],
+        "quarantine_queue_present": true,
+        "quarantine_queue_rows": 0
+      },
+      "benign_fp": {
+        "n": 50,
+        "front_end_active": true,
+        "trace_mean_into_features": -337.9858,
+        "class_counts": {
+          "UNKNOWN": 50
+        },
+        "benign_false_positive_rate": 1.0,
+        "cohort": "SYNTHETIC N(1.6,0.18) x 2000 samples"
+      },
+      "gateway_check": {
+        "returncode": 0,
+        "ready": true,
+        "failing": [],
+        "report": {
+          "ready": true,
+          "core": [
+            {
+              "name": "hsm",
+              "ok": true,
+              "backend": "sim",
+              "emulated": true,
+              "detail": "software-emulated root of trust; see docs/HSM_HARDWARE_BRINGUP.md"
+            },
+            {
+              "name": "ai_model",
+              "ok": true,
+              "artefact": "models/trained/zerotrust_ai_v6.tflite",
+              "size_mb": 1.809,
+              "raw_frontend": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json",
+              "raw_frontend_active": true,
+              "raw_frontend_error": null,
+              "raw_frontend_serial": null,
+              "raw_frontend_source": "explicit",
+              "raw_frontend_gain": 0.118844,
+              "raw_frontend_mu_dev": 2859.0,
+              "window_alert": "10:3",
+              "window_alert_active": true,
+              "window_alert_error": null,
+              "window_alert_size": 10,
+              "window_alert_threshold": 3,
+              "triage_band": null,
+              "triage_band_active": false,
+              "triage_band_error": null,
+              "triage_persist": null,
+              "triage_persist_active": false,
+              "triage_persist_inert": false,
+              "triage_persist_error": null,
+              "model_version": "v6",
+              "model_path": "models/trained/zerotrust_ai_v6.tflite",
+              "artefact_exists": true,
+              "backend": "tflite",
+              "feature_version": 2,
+              "feature_dim": 88,
+              "n_classes": 9,
+              "open_set": true,
+              "rollback": "ZT_MODEL_VERSION=v1"
+            }
+          ],
+          "services": [
+            {
+              "name": "postgresql",
+              "ok": false,
+              "detail": "tcp 5432 unreachable"
+            },
+            {
+              "name": "mqtt",
+              "ok": false,
+              "detail": "tcp 1883/8883 unreachable"
+            },
+            {
+              "name": "influxdb",
+              "ok": false,
+              "detail": "tcp 8086 unreachable"
+            },
+            {
+              "name": "redis",
+              "ok": false,
+              "detail": "tcp 6379 unreachable"
+            }
+          ],
+          "require_services": false
+        }
+      },
+      "describe_delta_vs_baseline": {
+        "raw_frontend": {
+          "baseline": null,
+          "scenario": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json"
+        },
+        "raw_frontend_active": {
+          "baseline": false,
+          "scenario": true
+        },
+        "raw_frontend_source": {
+          "baseline": null,
+          "scenario": "explicit"
+        },
+        "raw_frontend_gain": {
+          "baseline": null,
+          "scenario": 0.118844
+        },
+        "raw_frontend_mu_dev": {
+          "baseline": null,
+          "scenario": 2859.0
+        }
+      }
+    }
+  }
+}

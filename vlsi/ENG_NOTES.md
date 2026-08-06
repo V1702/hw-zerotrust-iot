@@ -1236,3 +1236,76 @@ latency bar is not this item's business.
 - Fresh 2026-08-02 captures run43/44/45/47: mean 2864-2866 sd 1.8-1.9 vs the canonical six
   at 2858-2860 sd 1.9-2.0. The ~+5 LSB offset is per-session thermal DC drift (removed
   per-capture before pooling), not a sensor change. Real corpus is now TEN captures.
+
+# ── Close-out item (2): the batched promotion decision (2026-08-06) ──────────
+
+Deliverable `PROMOTION_DECISION.md`. NOTHING PROMOTED, no `setx` run; every scenario was a
+child process with the flag in ITS env only. Five frozen md5s verified before and after.
+Evidence: `vlsi/reports/promotion_flag_probe.json` (12 scenarios) and
+`vlsi/reports/promotion_suite_under_flag.json` (the admissibility check). Both NEW files.
+
+WHY SUBPROCESSES, NOT MONKEYPATCHING. `get_inference_engine` is `lru_cache`'d and resolves
+its flags once in `__init__`; `FeatureExtractor` resolves ZT_RAW_FRONTEND/ZT_BOARD_SERIAL at
+construction. Setting env after a singleton exists silently does nothing — the §4.8 L3 bug.
+A fresh interpreter per scenario is the only honest way to ask "what would this flag do".
+
+THE ADMISSIBILITY CHECK, AND WHY IT IS THE RIGHT ONE. `setx` puts a flag in EVERY new shell,
+including pytest's. Workstream C set the precedent (the full suite was re-run WITH
+ZT_WINDOW_ALERT=10:3 before the setx). Measured, targeted 218 tests over the security /
+identity / triage surface:
+    control / band / band+persist / alerts=websocket   218 passed
+    ZT_PKI_STRICT=1        1 FAILED  tests/unit/test_zerotrust.py::test_mtls_handshake_simulation
+    ZT_HSM_BACKEND=pkcs11  1 failed + 25 ERRORS across tests/unit/test_hsm.py
+    ZT_BOARD_SERIAL=...    1 FAILED  test_alert_channels::test_start_monitoring_passes_...
+    FULL suite: control 641 passed (116.1 s), band+persist 641 passed (110.1 s)
+Three flags are therefore inadmissible on invariant 9 alone, before any argument about
+whether the hardware exists.
+
+FOUR THINGS THE PROBE FOUND THAT THE DOCS DID NOT SAY:
+
+1. `config/boards.yaml` IS MIS-POINTED — D6's registry has never loaded. Its one entry maps
+   nexys-a7-50t-dev -> vlsi/reports/v5rs_raw_frontend_zerotrust_ai_v6.json, which is the
+   RF-1..RF-8 GATE REPORT (keys: phase, model, regimes, limitations...), not a calibration.
+   ZT_BOARD_SERIAL therefore gives describe() raw_frontend_error "KeyError: 'mu_dev'" and
+   `python -m gateway --check` rc 1 / ready false. The real artefact is
+   vlsi/reports/frontend_calibration.json (keys mu_dev 2859.0, gain 0.118844, board_serial
+   "Digilent 210292B578F2A"). That serial is ALSO not the registry key, so setting the only
+   hardware serial recorded in the repo gives UnknownBoardError instead. Both spellings
+   fail, for different reasons. The D6 unit tests cover the resolution ORDER and the
+   refusal-to-guess, never the loadability of the artefact the one real entry names.
+   NOT FIXED HERE — it needs a decision on the canonical serial and a re-verify on the
+   board, i.e. items (3)/(4).
+
+2. `describe()` IS NOT A COMPLETE FLAG AUDIT. ZT_PKI_STRICT and ZT_ALERT_CHANNELS change
+   behaviour and appear in neither describe() nor the readiness report. Read the environment
+   directly.
+
+3. ZT_PKI_STRICT=1 IS SILENT UNTIL USED, AND SPLITS THE POSTURE. `gateway --check` still
+   returns ready:true. But MTLSConfig.generate_ssl_context raises on both certs/ca.crt and
+   certs/ca-chain.crt, so hw_sim/hil_runner.py:78 and hw_sim/device_sim.py:70 — the HIL demo
+   and the device simulator — stop working, while uvicorn keeps serving TLS on the dev root
+   because uvicorn_tls_kwargs() passes the paths through and never calls the assertion.
+
+4. "UNKNOWN ALERT CHANNEL => STARTUP ABORT" IS ONLY HALF TRUE. Measured: with
+   ZT_ALERT_CHANNELS=slack, `python -m gateway --check` returns ready TRUE. The raise is in
+   start_monitoring() (gateway/startup.py:253, resolved OUTSIDE the catch-all on purpose),
+   which `--serve` calls and `--check` does not. A pre-flight check does not catch a typo.
+
+RE-DERIVED, NOT CITED (the §3.1 rule). ZT_RAW_FRONTEND on 50 synthetic benign N(1.6,0.18)
+traces through FeatureExtractor + v6: unset -> mean 1.5987, 50 NO_ATTACK, FP 0.0000;
+pointed at frontend_calibration.json -> mean -337.9858, 50/50 UNKNOWN, FP 1.0000. The
+2026-07-26 record reproduces to the digit.
+
+ORDERING. ZT_TRIAGE_PERSIST is inert without ZT_TRIAGE_BAND (process_trace only calls
+_persist_quarantine when decision == "quarantine", which decide() cannot return unarmed).
+Setting persist alone is HARMLESS — it self-labels triage_persist_inert:true in describe() —
+but pointless. If the pair is ever promoted, PERSIST FIRST: band-first opens a window where
+traces are quarantined and not recorded, which is the §4.8 L1 bug re-created by hand.
+
+TREE HYGIENE. The working tree was NOT clean at session start, contrary to the kickoff.
+models/robustness/reports/{robustness_v6_ood,serving_latency_baseline}.json had been
+overwritten by a 2026-08-04 re-run; the diffs were timestamp / elapsed_s / git-head / env
+only and every measurement reproduced, so nothing was lost. Backed up to the scratchpad and
+restored with `git checkout --`. Four untracked files from that same session
+(verify_v6_deployment_readiness.py + result, custom_unseen_attack_v6.py + two reports) were
+LEFT IN PLACE untouched — they are not this item's work.
