@@ -47,8 +47,30 @@ a cold start.
 > trigger-position sample** (`dbg_strobe=0`), giving 2048 rows at **1025/1023** — 3 captures
 > died this way. Yield was **31 %**: budget **~3 arms per good capture**.
 >
-> **NEXT: item (4), the ATTACKED-BOARD capture.** Its own kickoff; see
-> `QUEUE_VOLUME_RESULT.md` §8 for what it will need.
+> **TIDY-UP PASS, same day (`1514c1b`, `9be95b0`).** `validate_timed_runs.py` had no
+> argparse — it swallowed argv silently and overwrote its tracked evidence JSON on every
+> invocation. It now takes `--out` and `--check` (recompute + diff, no write), and a 15th
+> test runs `--check` in a subprocess so a stale evidence file fails the suite. Both
+> `campaign_cadence.json` and `timed_runs_validation.json` were re-verified as
+> **byte-identical** to what `e2a810b` committed. **Suite baseline is now 659.**
+>
+> **VERIFIED GREEN 2026-08-06 (re-run, not quoted):** suite **659 / 0**, `verify_v5_gates`
+> **10/10**, `verify_g10_pjdl_closure` **PASS** (1.0000/1.0000), `verify_workstream_d`
+> (no `--fast`) **PASS all checks**, `gateway --check` **ready: true**, five md5s unchanged.
+> Flags: `ZT_MODEL_VERSION=v6`, `ZT_TRIAGE_UI=1`, `ZT_WINDOW_ALERT=10:3`; band, raw
+> front-end and board serial **unset**. The only non-pass anywhere is **G2-literal**, which
+> is apparatus-limited and deliberately recorded as FAIL-with-cause.
+>
+> **Postgres / MQTT / InfluxDB / Redis are all down on this host** (`require_services:
+> false`, so readiness still passes). Fine for dev — **live traffic needs all four up**, and
+> that has never been exercised.
+>
+> **NEXT: item (4), the ATTACKED-BOARD capture. THE PLAN IS COMMITTED:
+> `ATTACKED_CAPTURE_PLAN.md`** — read it in full, especially §2 (the framing trap: an
+> obvious attack proves nothing, and the stimulus is severely constrained by the
+> no-re-synthesis rule), §3 (task S0, the stimulus inventory, which gates everything),
+> §4 (the positive control — §4.8's lesson), §7 (out of scope), §9 (traps) and §10 (the
+> stuck protocol). `QUEUE_VOLUME_RESULT.md` §8 lists the board-time budget.
 
 > ## boards.yaml IS FIXED — D6's REGISTRY LOADS FOR THE FIRST TIME (2026-08-06)
 >
