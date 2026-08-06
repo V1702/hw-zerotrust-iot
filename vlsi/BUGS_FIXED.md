@@ -194,7 +194,7 @@ current_state.md.
 
 ## Close-out item (2) — the batched promotion decision (2026-08-06)
 - **`config/boards.yaml` points at the wrong file, so D6's fleet registry has never once
-  loaded. FOUND, NOT FIXED.** The single entry maps `nexys-a7-50t-dev` →
+  loaded. FOUND 2026-08-06, FIXED the same day** (see the close-out below). The single entry maps `nexys-a7-50t-dev` →
   `vlsi/reports/v5rs_raw_frontend_zerotrust_ai_v6.json`, which is the **RF-1..RF-8 gate
   report**, not a calibration artefact. Setting `ZT_BOARD_SERIAL` therefore yields
   `describe().raw_frontend_error = "KeyError: 'mu_dev'"` and `python -m gateway --check`
@@ -204,12 +204,41 @@ current_state.md.
   the repo produces `UnknownBoardError` instead. **Both spellings fail, for different
   reasons.** It fails closed, which is the right direction, and D6's unit tests all pass
   because they cover the resolution *order* and the refusal-to-guess — never whether the
-  artefact the one real entry names can be opened. Left unfixed deliberately: the repair
+  artefact the one real entry names can be opened. ~~Left unfixed deliberately: the repair
   needs a decision on which serial is canonical and a re-verify on the board, i.e. close-out
-  items (3)/(4). **It must be fixed before `ZT_BOARD_SERIAL` is the mechanism that arms the
+  items (3)/(4).~~ **It must be fixed before `ZT_BOARD_SERIAL` is the mechanism that arms the
   front-end on a capture host**, or that host reads `ready: false` for an unexplained reason.
   Lesson: a registry test that never opens the artefact tests the lookup, not the
   configuration — assert on a load, not on a path.
+
+## boards.yaml repair (2026-08-06) — the fix for the entry above
+- **Fixed.** `calibration:` re-pointed at `vlsi/reports/frontend_calibration.json`, and the
+  entry re-keyed on the **real JTAG serial `210292B578F2A`** with `nexys-a7-50t-dev` kept as
+  an alias on the same file (two plain YAML keys; `resolve_raw_frontend_path()` does a dict
+  `.get()`, so no code changed). Measured child-process scoped, both keys:
+  `raw_frontend_error "KeyError: 'mu_dev'"` → **`None`**, `raw_frontend_active` false →
+  **true**, `gateway --check` rc 1 / `ready false` → **rc 0 / `ready true`**, targeted suite
+  under the flag **217 passed + 1 failed → 221 passed + 0 failed**. Evidence
+  `vlsi/reports/boards_yaml_fix.json`. **Nothing promoted — `ZT_BOARD_SERIAL` stays unset.**
+- **The stale comment was the enabling cause, not the pointer.** `config/boards.yaml` carried
+  the sentence *"No hardware serial is recorded anywhere in this repository"*, which was
+  **false** when written: the serial sits in `vlsi/sca/v5rs_bridge.py:104` (the JTAG target
+  URL of a session that actually connected), `calibrate_frontend.py:89` and
+  `triage_band_live_run.json:4`. A confident negative claim in a comment stopped anyone
+  looking. Lesson: "X does not exist anywhere" is a claim that needs a grep behind it, and it
+  ages worse than any other kind of comment.
+- **`target_model: zerotrust_ai_v5` in the calibration is a label, not a mismatch** — checked,
+  not assumed, because the registry entry says `model: zerotrust_ai_v6`. The RF gate report
+  that gated **v6** embeds a `front_end` block with byte-identical constants
+  (`mu_dev 2859.0`, `gain 0.11884443925232054`) and names `frontend_calibration.json` as its
+  source. The front-end normalises raw RO counts onto the `ref_mean`/`ref_std` axis that v6's
+  frozen core inherits from v5, and it runs *before* feature extraction, so it is
+  model-agnostic. The label is from 2026-07-20, before v6 existed.
+- **Trap for the next session:** `promotion_suite_under_flag.py` **without `--full`** starts
+  from an empty results dict, so `--cases X` **discards every other case** in
+  `vlsi/reports/promotion_suite_under_flag.json` rather than merging. That file is tracked
+  evidence for the promotion decision. Back it up before re-running a subset, or the
+  re-measurement destroys the thing it was measuring against.
 - **`python -m gateway --check` does not catch a bad `ZT_ALERT_CHANNELS`.** Measured:
   `ZT_ALERT_CHANNELS=slack` → `--check` returns `ready: true`. The `UnknownAlertChannelError`
   is raised from `start_monitoring()` (`gateway/startup.py:253`), which only `--serve` calls.

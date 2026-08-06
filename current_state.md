@@ -2,6 +2,37 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
+## config/boards.yaml REPAIRED 2026-08-06 — D6's registry loads for the first time
+-> BOARDS_YAML_FIX_PLAN.md, evidence vlsi/reports/boards_yaml_fix.json (NEW). Both changed
+files are config + tests: config/boards.yaml, tests/unit/test_board_registry.py. No model,
+no training, 5 md5s unchanged before+after.
+- FIX: calibration: -> vlsi/reports/frontend_calibration.json (was the RF GATE REPORT, whose
+  constants are nested under "front_end" -> KeyError 'mu_dev'). Re-keyed on the REAL JTAG
+  serial 210292B578F2A (v5rs_bridge.py:104 — nothing invented); nexys-a7-50t-dev kept as an
+  ALIAS on the same file, so both spellings resolve. Two plain YAML keys, ZERO code change.
+- MEASURED both keys, child-process scoped: raw_frontend_error "KeyError: 'mu_dev'" -> None,
+  active false -> TRUE, source registry, gateway --check rc 1/ready FALSE -> rc 0/ready TRUE.
+  "Digilent 210292B578F2A" still UnknownBoardError by design (one vendor-prefixed spelling in
+  docs is enough; 3 keys for 1 board is how a registry rots) and the error lists both keys.
+- GATE 3 FLIPPED: targeted suite under ZT_BOARD_SERIAL 217 passed+1 FAILED -> 221 passed+0.
+  Control is 221 too => the flag is now SUITE-NEUTRAL. Total 218->221 because 3 tests were
+  ADDED; none deleted/skipped/xfailed/relaxed. FULL suite 641 -> 644 passed, 0 failed.
+  verify_workstream_d.py 4/4, describe_baseline diffs [] (unset payload untouched).
+- 3 NEW TESTS, and the guard is the real fix: the shipped test asserted the file EXISTED,
+  which any JSON in the repo satisfies. test_every_shipped_board_calibration_actually_loads
+  now opens it; a second asserts raw_frontend_status() is clean for every shipped serial; a
+  third pins the key set at exactly 2 (YAML silently keeps the LAST of duplicate keys).
+- target_model "zerotrust_ai_v5" in the calibration is a LABEL, not a mismatch — CHECKED, not
+  assumed: the RF report that gated v6 embeds byte-identical constants and names this same
+  calibration file. The front-end runs BEFORE feature extraction and is model-agnostic.
+- NOTHING PROMOTED. ZT_BOARD_SERIAL is still UNSET; no setx run. It stops being inadmissible
+  on invariant 9 and becomes HOLD-for-the-real-reason: on a board-less host it would now
+  APPLY the front-end (benign FP 0.0000 -> 1.0000). Promotable on a host wired to the board.
+- TRAP LOGGED: promotion_suite_under_flag.py without --full DISCARDS the other cases when
+  rewriting its tracked report. Backed up and restored byte-identical; the new measurement
+  lives in the separate boards_yaml_fix.json so item (2)'s evidence is untouched.
+- ITEM (2) GO/NO-GO IS STILL OPEN and is NOT answered here.
+
 ## CLOSE-OUT ITEM (2) BATCHED PROMOTION DECISION — ASSEMBLED 2026-08-06, AWAITING GO/NO-GO
 -> PROMOTION_DECISION.md. NOTHING PROMOTED, no setx run, every measurement process-scoped.
 Evidence (both NEW files, nothing overwritten): vlsi/reports/promotion_flag_probe.json (12
@@ -13,8 +44,8 @@ RECOMMENDATION: promote NONE of the 8. 5 depend on hardware/infra that does not 
 the triage pair (measured INERT on real silicon: 0/183 + 0/123), 1 is a no-op.
 - ADMISSIBILITY (targeted 218 tests): band PASS / band+persist PASS / alerts=websocket PASS;
   ZT_PKI_STRICT 1 FAILED (test_mtls_handshake_simulation); ZT_HSM_BACKEND=pkcs11 1 failed +
-  25 errors; ZT_BOARD_SERIAL 1 FAILED. Three flags are inadmissible on invariant 9 alone.
-  FULL suite: control 641 passed; band+persist 641 passed.
+  25 errors; ZT_BOARD_SERIAL 1 FAILED -> now 221/0, FIXED 2026-08-06. TWO flags remain
+  inadmissible on invariant 9 (was three). FULL suite: control 641 passed; band+persist 641.
 - describe() delta measured per flag. ZT_PKI_STRICT + ZT_ALERT_CHANNELS change behaviour and
   are INVISIBLE in describe() AND in readiness => describe() is not a complete flag audit.
 - ZT_PKI_STRICT=1: gateway --check STILL ready true, but every MTLSConfig context on the dev
@@ -28,7 +59,7 @@ the triage pair (measured INERT on real silicon: 0/183 + 0/123), 1 is a no-op.
   self-labels triage_persist_inert true) but pointless; band-first re-creates the §4.8 L1
   bug by hand (quarantined-but-unrecorded).
 - ep2 carried as a candidate with its cost stated, NOT adopted; re-graft is item (5).
-- BUG FOUND, NOT FIXED: config/boards.yaml's only entry points nexys-a7-50t-dev at
+- BUG FOUND (FIXED 2026-08-06, see the block at the top): config/boards.yaml's only entry points nexys-a7-50t-dev at
   v5rs_raw_frontend_zerotrust_ai_v6.json, which is the RF GATE REPORT, not a calibration ->
   KeyError 'mu_dev', gateway --check ready FALSE. Real calibration is
   vlsi/reports/frontend_calibration.json (board_serial "Digilent 210292B578F2A", which is

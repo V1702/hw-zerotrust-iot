@@ -84,6 +84,56 @@ def test_every_shipped_board_names_a_calibration_that_exists():
         assert os.path.exists(full), f"{serial}: missing {calibration}"
 
 
+def test_every_shipped_board_calibration_actually_loads():
+    """Existence is not loadability.
+
+    D6 shipped an entry naming vlsi/reports/v5rs_raw_frontend_zerotrust_ai_v6.json
+    -- a file that exists, but is the RF-1..RF-8 GATE REPORT, which carries the
+    constants nested under "front_end" rather than at the top level. It passed
+    the existence test above and raised KeyError: 'mu_dev' at every real use, so
+    the registry never once loaded (found 2026-08-06). Any JSON in the repo
+    satisfies existence; only this asserts the artefact is a calibration.
+    """
+    from vlsi.sca.raw_frontend import AffineFrontEnd
+    for serial, entry in load_board_registry().items():
+        full = os.path.join(REPO_ROOT, entry["calibration"].replace("/", os.sep))
+        fe = AffineFrontEnd.from_calibration_file(full)          # must not raise
+        assert fe.mu_dev > 0, serial
+        assert fe.sd_dev > 0, serial
+        assert fe.sd_eff > 0, serial
+
+
+def test_every_shipped_serial_reports_a_clean_front_end_status(monkeypatch):
+    """The surface an operator actually reads.
+
+    raw_frontend_status() is what core.model_registry.describe() and
+    `python -m gateway --check` render. The mis-pointed entry surfaced here as
+    raw_frontend_error "KeyError: 'mu_dev'" with active false, and took
+    gateway --check to rc 1 / ready false.
+    """
+    for serial in load_board_registry():
+        monkeypatch.setenv(BOARD_SERIAL_ENV, serial)
+        status = raw_frontend_status()
+        assert status["raw_frontend_error"] is None, f"{serial}: {status}"
+        assert status["raw_frontend_active"] is True, f"{serial}: {status}"
+        assert status["raw_frontend_source"] == "registry", serial
+        assert status["raw_frontend_serial"] == serial
+
+
+def test_the_registry_ships_exactly_the_two_expected_keys():
+    """YAML silently keeps the LAST of two identical keys.
+
+    The board is registered twice on purpose -- hardware serial plus the
+    logical alias D6 shipped -- so a fumbled duplicate would look like a
+    successful load. Pin the count and both spellings.
+    """
+    registry = load_board_registry()
+    assert set(registry) == {"210292B578F2A", "nexys-a7-50t-dev"}, sorted(registry)
+    assert len(registry) == 2
+    assert (registry["210292B578F2A"]["calibration"]
+            == registry["nexys-a7-50t-dev"]["calibration"]), "alias must not drift"
+
+
 def test_every_shipped_board_records_its_evidence():
     """A registry entry with no stated evidence is a guess with a filename."""
     for serial, entry in load_board_registry().items():

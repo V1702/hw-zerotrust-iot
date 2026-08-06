@@ -1,10 +1,42 @@
 # RESUME PROMPT — paste the block below into a fresh session
 
-Updated **2026-08-06** after **close-out item (2) — the batched promotion decision** was
-assembled. `PROMOTION_DECISION.md`. Keep this file updated when the state changes; it is the
-one thing that has to be right for a cold start.
+Updated **2026-08-06** after the **`config/boards.yaml` repair**, which the user scheduled
+ahead of close-out item (3). Close-out item (2) — the batched promotion decision — is **still
+awaiting a go/no-go**. Keep this file updated when the state changes; it is the one thing
+that has to be right for a cold start.
 
-> ## ITEM (2) IS ASSEMBLED AND AWAITING A GO/NO-GO. READ THIS FIRST
+> ## boards.yaml IS FIXED — D6's REGISTRY LOADS FOR THE FIRST TIME (2026-08-06)
+>
+> `BOARDS_YAML_FIX_PLAN.md` executed in full; evidence `vlsi/reports/boards_yaml_fix.json`.
+> Two files changed, both config/test: `config/boards.yaml`,
+> `tests/unit/test_board_registry.py`. **No model, no training, five md5s unchanged.**
+>
+> The entry now points at `vlsi/reports/frontend_calibration.json` (it had pointed at the
+> **RF gate report**, whose constants are nested under `front_end` ⇒ `KeyError: 'mu_dev'`),
+> and is keyed on the **real JTAG serial `210292B578F2A`** — recorded at
+> `vlsi/sca/v5rs_bridge.py:104`, nothing invented. `nexys-a7-50t-dev` is kept as an **alias**
+> on the same file, so both spellings resolve; two plain YAML keys, **zero code change**.
+> The old comment claiming "no hardware serial is recorded anywhere in this repository" was
+> **false** and is what let the defect sit.
+>
+> Measured, child-process scoped, both keys: `raw_frontend_error` **`KeyError: 'mu_dev'` →
+> `None`**, active **false → true**, `gateway --check` **rc 1 / `ready: false` → rc 0 /
+> `ready: true`**, targeted suite under the flag **217 passed + 1 failed → 221 passed + 0
+> failed**. Full suite **641 → 644 passed / 0 failed**; `verify_workstream_d.py` **4/4** with
+> `describe_baseline` diffs **`[]`**. Total rose 218→221 because **3 tests were ADDED** —
+> none deleted, skipped, xfailed or relaxed. The decisive one is
+> `test_every_shipped_board_calibration_actually_loads`: **D6's test asserted the file
+> EXISTED, never that it OPENED**, which any JSON in the repo satisfies.
+>
+> **NOTHING PROMOTED. `ZT_BOARD_SERIAL` is still UNSET, no `setx` was run.** What changed is
+> its classification: it is **no longer inadmissible on invariant 9**, and is now HOLD for
+> the reason that was always the real one — on this board-less host a working registry means
+> it *applies* the front-end (benign FP 0.0000 → 1.0000) instead of failing closed. It is
+> promotable on a host wired to board `210292B578F2A`, i.e. at item (3)/(4).
+>
+> **NEXT: item (2)'s go/no-go, below, is STILL OPEN.**
+
+> ## ITEM (2) IS ASSEMBLED AND AWAITING A GO/NO-GO. READ THIS TOO
 >
 > **`PROMOTION_DECISION.md` is in front of the user and NOTHING WAS PROMOTED.** No `setx` was
 > run; every measurement was a child process with the flag in its own env. Five md5s
@@ -16,19 +48,18 @@ one thing that has to be right for a cold start.
 > (0/183 offline, 0/123 live); `ZT_ALERT_CHANNELS=websocket` is a measured no-op.
 > **A batch that promotes nothing is the outcome, not a stall.**
 >
-> **Three flags are inadmissible on invariant 9 alone** — with the flag present in the shell
-> (which is what `setx` does, pytest included): `ZT_PKI_STRICT` fails
-> `test_mtls_handshake_simulation`; `ZT_HSM_BACKEND=pkcs11` gives 1 failed + 25 errors;
-> `ZT_BOARD_SERIAL` fails a monitoring test. **`ZT_TRIAGE_BAND` + `ZT_TRIAGE_PERSIST` pass
+> ~~**Three flags are inadmissible on invariant 9 alone**~~ **TWO, as of the boards.yaml fix
+> above** — with the flag present in the shell (which is what `setx` does, pytest included):
+> `ZT_PKI_STRICT` fails `test_mtls_handshake_simulation`; `ZT_HSM_BACKEND=pkcs11` gives
+> 1 failed + 25 errors. `ZT_BOARD_SERIAL`'s monitoring-test failure was the mis-pointed
+> registry and is **fixed**. **`ZT_TRIAGE_BAND` + `ZT_TRIAGE_PERSIST` pass
 > the FULL suite, 641 passed** (control 641 too) — so if the user says "arm the band", the
 > precondition evidence already exists.
 >
-> **A REAL DEFECT WAS FOUND: `config/boards.yaml` has never loaded.** Its only entry points
-> `nexys-a7-50t-dev` at `v5rs_raw_frontend_zerotrust_ai_v6.json`, which is the **RF gate
-> report**, not a calibration ⇒ `KeyError: 'mu_dev'`, `gateway --check` **ready false**. The
-> real artefact is `vlsi/reports/frontend_calibration.json`, whose `board_serial`
-> (`"Digilent 210292B578F2A"`) is *also* not the registry key. **Fix it before
-> `ZT_BOARD_SERIAL` is used to arm the front-end on a capture host** — items (3)/(4).
+> **A REAL DEFECT WAS FOUND HERE — and is now FIXED (2026-08-06, the box above).**
+> `config/boards.yaml` had never loaded: its only entry pointed `nexys-a7-50t-dev` at
+> `v5rs_raw_frontend_zerotrust_ai_v6.json`, the **RF gate report** ⇒ `KeyError: 'mu_dev'`,
+> `gateway --check` **ready false**. Repaired ahead of item (3) on the user's instruction.
 >
 > **Three doc corrections to carry:** (1) `describe()` is **not** a complete flag audit —
 > `ZT_PKI_STRICT` and `ZT_ALERT_CHANNELS` change behaviour and appear in neither it nor
@@ -210,7 +241,8 @@ GDSII at 100 MHz plus a Tiny Tapeout package. `zerotrust_ai_v6` is live
 (`ZT_MODEL_VERSION=v6`), 10/10 gates. Workstream C closed 2026-07-26, Workstream D
 2026-07-29, §2.2 serving latency 2026-07-31 (90.8 → **1.80 ms/trace**, argmax agreement
 1.000000 over 4667 traces), §2.1/§3.2-1 the AM-CPA frontier 2026-08-01, and **§4 triage +
-dashboard 2026-08-01**. Full suite is **641 passed / 0 failed** (609 before §4.8, 525 at D's close).
+dashboard 2026-08-01**. Full suite is **644 passed / 0 failed** (641 before the boards.yaml
+fix added 3 tests, 609 before §4.8, 525 at D's close).
 
 **§4 is deployed** — the ONE authorized exception to batched promotion, on my explicit
 instruction. `ZT_TRIAGE_UI=1` via `setx`, plus `python -m gateway.db.migrate` because
@@ -324,7 +356,7 @@ single-trace deployment carries both in full. The dashboard closes none of this.
    fv2 / 88-dim; fv3 never landed.
 9. **No benchmark gaming**: no eval-generator edits, no metric redefinition, no loosened bars,
    no deleted, skipped or xfailed tests. Amendments need my explicit acceptance and must be
-   labelled as amendments. **The suite is 641 passed / 0 failed — never regress it.**
+   labelled as amendments. **The suite is 644 passed / 0 failed — never regress it.**
 10. Never run `train_model_v5.py --stage calib|adv` casually — it clobbers 6 deployed
     artifacts. Guard with a backup plus `trap restore EXIT`, and never pair a trailing `&`
     with the Bash tool's `run_in_background`, which kills the trap silently.
@@ -353,7 +385,7 @@ Two environment traps that have each cost a session:
 
 ## Verify the state yourself before starting
 
-    python -m pytest -q                  # 641 passed / 0 failed
+    python -m pytest -q                  # 644 passed / 0 failed
     python verify_v5_gates.py            # 10/10 PASS
     python verify_g10_pjdl_closure.py    # 12/12 PASS
     python verify_workstream_d.py        # PASS 4/4

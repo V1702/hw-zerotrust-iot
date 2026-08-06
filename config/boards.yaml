@@ -18,6 +18,16 @@
 #   2. ZT_BOARD_SERIAL   looked up in this file               -> source "registry"
 #   3. neither set       front-end OFF                        -> source "none"
 #
+# WHAT A `calibration:` PATH MUST POINT AT
+#   The AffineFrontEnd calibration artefact produced by
+#   vlsi/sca/calibrate_frontend.py -- a JSON with TOP-LEVEL keys
+#   mu_dev, sd_dev, sd_floor, ref_mean, ref_std (drift_k optional).
+#   NOT a gate report. A gate report also carries the constants, but nested
+#   under "front_end", so it loads as KeyError: 'mu_dev'. That exact mistake
+#   shipped in D6 and went undetected for a month, because the only test asked
+#   whether the file EXISTED. It is now covered by
+#   tests/unit/test_board_registry.py::test_every_shipped_board_calibration_actually_loads.
+#
 # ADDING A BOARD
 #   1. Capture that board's own benign substrate traces. Do not reuse another
 #      board's captures.
@@ -33,18 +43,42 @@ boards:
   # in this project (V5-RS, V6) came from this physical Nexys A7-50T
   # (xc7a50t-1csg324, confirmed by JTAG IDCODE).
   #
-  # NOTE ON THE KEY: this is a logical name, not the board's hardware serial.
-  # No hardware serial is recorded anywhere in this repository, and inventing a
-  # plausible-looking one would be worse than useless -- it would look
-  # authoritative while matching no physical board. Read the real serial off
-  # the device (Vivado Hardware Manager, or the USB descriptor) and re-key this
-  # entry to it before deploying to more than one board.
-  nexys-a7-50t-dev:
-    calibration: vlsi/reports/v5rs_raw_frontend_zerotrust_ai_v6.json
+  # THE KEY IS THE REAL HARDWARE SERIAL, read off a JTAG session that actually
+  # connected -- vlsi/sca/v5rs_bridge.py:104 records the target URL
+  #   localhost:3121/xilinx_tcf/Digilent/210292B578F2A
+  # so the vendor is Digilent and the serial is 210292B578F2A. (An earlier
+  # revision of this file claimed "no hardware serial is recorded anywhere in
+  # this repository". That was false, and it is the sentence that let the
+  # mis-pointed calibration below sit unnoticed -- see vlsi/BUGS_FIXED.md,
+  # 2026-08-06.) Nothing was invented: the same serial also appears in
+  # vlsi/sca/calibrate_frontend.py:89 and
+  # models/robustness/reports/triage_band_live_run.json:4.
+  210292B578F2A:
+    calibration: vlsi/reports/frontend_calibration.json
     part: xc7a50t-1csg324
     evidence: >-
-      REAL silicon. Benign substrate captured from this board
-      (power_proxy_sensor, SIM_MODE=0, factor3_runs held out). Front-end
-      measured benign FP 1.0 -> 0.011 (oracle parity) on this board's own
-      traces.
+      REAL silicon, benign-only. Calibrated from this board's own benign
+      substrate captures (power_proxy_sensor, SIM_MODE=0, factor3 runs
+      01/02/03; runs 06/08/11 held out for evaluation), giving mu_dev 2859.0,
+      sd_dev 1.4826, gain 0.118844. NO attack traces enter the calibration.
+      Applying it took benign FP 1.0 -> 0.011 (oracle parity) on this board's
+      own held-out traces -- measured in vlsi/reports/
+      v5rs_raw_frontend_zerotrust_ai_v6.json (the RF-1..RF-8 gate report,
+      which is EVIDENCE FOR this calibration, not the calibration itself).
+    model: zerotrust_ai_v6
+
+  # ALIAS for 210292B578F2A above -- the same physical board, the same
+  # calibration file, kept because D6 shipped this logical name and existing
+  # docs, probes and reports reference it. Two plain keys pointing at one
+  # entry needs no code: resolve_raw_frontend_path() does a dict .get().
+  # A capture host should prefer the hardware serial above; this exists so
+  # that a host already configured with the logical name does not break.
+  nexys-a7-50t-dev:
+    calibration: vlsi/reports/frontend_calibration.json
+    part: xc7a50t-1csg324
+    evidence: >-
+      ALIAS of hardware serial 210292B578F2A (same board, same calibration
+      artefact, same REAL-silicon benign-only evidence). Carries no
+      independent evidence of its own by design -- if the two entries ever
+      diverge, the hardware serial is authoritative.
     model: zerotrust_ai_v6

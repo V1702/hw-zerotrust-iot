@@ -33,7 +33,7 @@ Eight flags are unset. **The recommendation is to promote none of them today.**
 | `ZT_TRIAGE_BAND` | **HOLD** | admissible, and measured **inert** — 0/183 offline + 0/123 live REAL benign windows. Promoting it changes inference behaviour and buys nothing while nothing serves traffic | `setx ZT_TRIAGE_BAND ""` |
 | `ZT_TRIAGE_PERSIST` | **HOLD** (with the band, never before it) | harmless alone and self-labelled `triage_persist_inert: true`, but pointless alone — no producer fires without the band | `setx ZT_TRIAGE_PERSIST ""` |
 | `ZT_RAW_FRONTEND` | **NEVER on this host** | re-derived today: benign FP **0.00 → 1.00**, trace mean 1.5987 → **−337.9858**, 50/50 → UNKNOWN | `setx ZT_RAW_FRONTEND ""` |
-| `ZT_BOARD_SERIAL` | **NEVER on this host** — and its registry entry is **broken** | the only registry key resolves to a file that is not a calibration and raises `KeyError: 'mu_dev'`; `gateway --check` goes **not ready**. See §5 | `setx ZT_BOARD_SERIAL ""` |
+| `ZT_BOARD_SERIAL` | **NEVER on this host** ~~— and its registry entry is **broken**~~ (registry **repaired** 2026-08-06 — see the amendment below §5) | ~~the only registry key resolves to a file that is not a calibration and raises `KeyError: 'mu_dev'`; `gateway --check` goes **not ready**~~ → the registry now loads and reads `ready: true`; the flag is **suite-admissible**. It stays HOLD for the *original* reason only: it arms the affine front-end, which is catastrophic on this board-less host. See §5 | `setx ZT_BOARD_SERIAL ""` |
 | `ZT_HSM_BACKEND` | **NEVER until a token exists** | `HSMBackendUnavailableError` (PyKCS11 absent); readiness **not ready**; targeted suite **1 failed + 25 errors** | `setx ZT_HSM_BACKEND ""` |
 | `ZT_HSM_PKCS11_LIB` | **NEVER until a token exists** | inert alone; only read by the `pkcs11` backend, which cannot open | `setx ZT_HSM_PKCS11_LIB ""` |
 | `ZT_PKI_STRICT` | **NEVER until a real CA exists** | every mTLS context on the in-repo root raises; **regresses the suite** (`test_mtls_handshake_simulation`) | `setx ZT_PKI_STRICT ""` |
@@ -201,12 +201,53 @@ Two further mismatches in the same entry:
 * `current_state.md` already notes §2.8's "no hardware serial recorded anywhere"
   is wrong in wording; this is where the real serial lives.
 
-**Not fixed here** — repairing it means pointing the entry at
+~~**Not fixed here** — repairing it means pointing the entry at
 `frontend_calibration.json`, deciding which spelling of the serial is canonical,
 and re-verifying on the board. That is board work, and it belongs to item (3)/(4)
-where a host is actually wired to silicon. **It must be fixed before
+where a host is actually wired to silicon.~~ **It must be fixed before
 `ZT_BOARD_SERIAL` is ever the mechanism that arms the front-end on a capture
 host** — otherwise that host will read `ready: false` and nobody will know why.
+
+### AMENDMENT 2026-08-06 — FIXED, and the sentencing above was wrong
+
+The user directed this be repaired **before** item (3), and that was the right
+call: almost none of it was board work. `BOARDS_YAML_FIX_PLAN.md` §1 supersedes
+the struck paragraph. The calibration artefact was already in the repo, and so
+was the serial — going into scarce board time with a registry that had never
+loaded would have spent the hardware session on config debugging.
+
+What changed (`config/boards.yaml`, `tests/unit/test_board_registry.py`):
+
+* the entry now points at **`vlsi/reports/frontend_calibration.json`**;
+* it is keyed on the **real JTAG serial `210292B578F2A`**, recorded at
+  `vlsi/sca/v5rs_bridge.py:104` — nothing was invented, and this document's own
+  claim that no serial was a registry key stands corrected in the other
+  direction: the serial existed, the registry just never used it.
+  `nexys-a7-50t-dev` is retained as an alias on the same calibration;
+* **three tests added**, none removed. The decisive one is
+  `test_every_shipped_board_calibration_actually_loads` — the shipped test
+  asserted the file **existed**, which any JSON in the repo satisfies.
+
+Measured, child-process scoped, nothing `setx`-ed
+(`vlsi/reports/boards_yaml_fix.json`):
+
+| | before | after |
+|---|---|---|
+| `raw_frontend_error` | `KeyError: 'mu_dev'` | **`None`** |
+| `raw_frontend_active` | `false` | **`true`** |
+| `gateway --check` | rc 1, `ready: false` | **rc 0, `ready: true`** |
+| targeted suite under the flag | 217 passed, **1 failed** | **221 passed, 0 failed** |
+
+The suite total moved 218 → 221 because this fix **adds** 3 tests; the control
+run moved identically, so the flag is now suite-neutral. Five md5s unchanged,
+`verify_workstream_d.py` **4/4 with `describe_baseline` diffs `[]`** — the
+unset payload is untouched, as Gate D6 requires.
+
+**Consequence for §1: `ZT_BOARD_SERIAL` is no longer inadmissible on invariant 9.**
+It remains **HOLD**, for the reason that was always the real one — on a host with
+no board, arming the affine front-end inverts the defect it corrects. It becomes
+promotable on a host wired to `210292B578F2A`, i.e. at item (3)/(4).
+**Nothing was promoted here; `ZT_BOARD_SERIAL` is still unset.**
 
 ---
 
@@ -317,9 +358,12 @@ Written for the case where the flag **is** promoted, so the risk is on the recor
 * **Rollback:** `setx ZT_HSM_BACKEND ""` (and `ZT_HSM_PKCS11_LIB ""`) + new shell.
 
 ### `ZT_BOARD_SERIAL`
-* On this host it takes the gateway **not ready** (§5) — and if the registry were
-  repaired it would do something worse: apply the affine front-end, which is
-  measured on this synthetic host at benign FP **1.00**.
+* ~~On this host it takes the gateway **not ready** (§5)~~ — **amended 2026-08-06:**
+  the registry was repaired, so it now reads `ready: true` and passes the suite.
+  The second clause is the one that survives, and it was always the real
+  objection: with the registry working it does something *worse* than failing —
+  it **applies** the affine front-end, measured on this synthetic host at benign
+  FP **1.00**. Failing closed was hiding a correct decision behind a broken one.
 * **Rollback:** `setx ZT_BOARD_SERIAL ""` + new shell.
 
 ### `ZT_RAW_FRONTEND`
@@ -383,7 +427,7 @@ user holds its kickoff prompt outside the repo.
 | `ZT_ALERT_CHANNELS` | when a second sink (redis / mqtt / webhook) is actually configured. Until then `websocket` is what it already does |
 | `ZT_HSM_BACKEND`, `ZT_HSM_PKCS11_LIB` | when a physical PKCS#11 token exists and `PyKCS11` is installed (§2.6, procurement) |
 | `ZT_PKI_STRICT` | when certificates are issued by a real CA and `GATEWAY_CA` points at that bundle (§2.7, ops) |
-| `ZT_BOARD_SERIAL` | on a capture host, **after** `config/boards.yaml` is repaired (§5) |
+| `ZT_BOARD_SERIAL` | on a capture host wired to board `210292B578F2A`. ~~**after** `config/boards.yaml` is repaired~~ — the registry was repaired 2026-08-06 (§5 amendment), so only the board itself is outstanding |
 | `ZT_RAW_FRONTEND` | on a capture host, per board, never here |
 
 ---

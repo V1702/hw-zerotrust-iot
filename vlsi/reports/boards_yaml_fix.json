@@ -1,0 +1,87 @@
+{
+  "purpose": "BOARDS_YAML_FIX_PLAN gates 1-2: does the repaired registry resolve, load, and read ready?",
+  "labels": "config/data only -- no cohort, no model inference, SYNTHETIC host (no board attached). The calibration artefact itself is REAL silicon.",
+  "read_only": true,
+  "note": "flags are child-process scoped; nothing was setx-ed. ZT_BOARD_SERIAL remains UNSET in user scope.",
+  "live_env_inherited": {
+    "ZT_MODEL_VERSION": "v6",
+    "ZT_WINDOW_ALERT": "10:3",
+    "ZT_TRIAGE_UI": "1"
+  },
+  "scenarios": {
+    "<unset>": {
+      "raw_frontend_status": {
+        "raw_frontend": null,
+        "raw_frontend_active": false,
+        "raw_frontend_error": null
+      },
+      "gateway_check": {
+        "returncode": 0,
+        "ready": true,
+        "failing": []
+      }
+    },
+    "210292B578F2A": {
+      "raw_frontend_status": {
+        "raw_frontend": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json",
+        "raw_frontend_active": true,
+        "raw_frontend_error": null,
+        "raw_frontend_serial": "210292B578F2A",
+        "raw_frontend_source": "registry",
+        "raw_frontend_gain": 0.118844,
+        "raw_frontend_mu_dev": 2859.0
+      },
+      "gateway_check": {
+        "returncode": 0,
+        "ready": true,
+        "failing": []
+      }
+    },
+    "nexys-a7-50t-dev": {
+      "raw_frontend_status": {
+        "raw_frontend": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json",
+        "raw_frontend_active": true,
+        "raw_frontend_error": null,
+        "raw_frontend_serial": "nexys-a7-50t-dev",
+        "raw_frontend_source": "registry",
+        "raw_frontend_gain": 0.118844,
+        "raw_frontend_mu_dev": 2859.0
+      },
+      "gateway_check": {
+        "returncode": 0,
+        "ready": true,
+        "failing": []
+      }
+    },
+    "Digilent 210292B578F2A": {
+      "raw_frontend_status": {
+        "raw_frontend": null,
+        "raw_frontend_active": false,
+        "raw_frontend_error": "UnknownBoardError: ZT_BOARD_SERIAL='Digilent 210292B578F2A' has no entry in C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\config\\boards.yaml. Known boards: 210292B578F2A, ne",
+        "raw_frontend_serial": "Digilent 210292B578F2A",
+        "raw_frontend_source": "registry"
+      },
+      "gateway_check": {
+        "returncode": 1,
+        "ready": false,
+        "failing": []
+      }
+    }
+  },
+  "gate3_targeted_suite_under_ZT_BOARD_SERIAL": {
+    "command": "python models/robustness/promotion_suite_under_flag.py --cases board_serial,control_live_env",
+    "before_2026-08-06_pre_fix": {
+      "board_serial": "======================= 1 failed, 217 passed in 15.96s ========================",
+      "failed": [
+        "FAILED tests/unit/test_alert_channels.py::test_start_monitoring_passes_the_configured_channels_through"
+      ],
+      "control": "============================ 218 passed in 16.27s ============================="
+    },
+    "after_this_fix": {
+      "board_serial": "============================ 221 passed in 14.33s =============================",
+      "failed": [],
+      "control": "============================ 221 passed in 15.07s ============================="
+    },
+    "note": "total rose 218 -> 221 because this fix ADDS 3 regression tests to tests/unit/test_board_registry.py. No test was deleted, skipped, xfailed or relaxed. Control matches the flagged run, so ZT_BOARD_SERIAL is now suite-neutral."
+  }
+}

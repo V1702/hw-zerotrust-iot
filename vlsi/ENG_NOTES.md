@@ -1309,3 +1309,75 @@ only and every measurement reproduced, so nothing was lost. Backed up to the scr
 restored with `git checkout --`. Four untracked files from that same session
 (verify_v6_deployment_readiness.py + result, custom_unseen_attack_v6.py + two reports) were
 LEFT IN PLACE untouched — they are not this item's work.
+
+================================================================================
+BOARDS.YAML REPAIR (2026-08-06) — D6's fleet registry loads for the first time
+================================================================================
+Config + tests only. No model, no training, no weight file. 5 md5s unchanged before and
+after. NOTHING PROMOTED — ZT_BOARD_SERIAL is still unset and no setx was run. Every
+measurement ran in its own child process with the flag in that child's env only.
+Evidence: vlsi/reports/boards_yaml_fix.json (NEW file, nothing overwritten).
+
+THE DEFECT WAS ONE LINE, THE CAUSE WAS A COMMENT. config/boards.yaml's only entry named
+vlsi/reports/v5rs_raw_frontend_zerotrust_ai_v6.json, the RF-1..RF-8 gate report. That file
+DOES carry the calibration constants — nested under "front_end" — while
+AffineFrontEnd.from_calibration_file reads them at the TOP level, so it raised
+KeyError: 'mu_dev' at every real use. What kept it there for a month was the comment above
+the entry: "No hardware serial is recorded anywhere in this repository." That was false when
+it was written. The serial is in vlsi/sca/v5rs_bridge.py:104 as the JTAG target URL of a
+session that actually connected (localhost:3121/xilinx_tcf/Digilent/210292B578F2A), and
+again in calibrate_frontend.py:89 and triage_band_live_run.json:4. A confident negative in a
+comment stops people looking; it needs a grep behind it.
+
+THE KEY. Shipped BOTH spellings pointing at the same calibration: 210292B578F2A (the
+hardware JTAG serial, what a capture host should use) and nexys-a7-50t-dev (D6's logical
+name, kept so existing probes/docs/reports do not break). load_board_registry() returns a
+plain dict and resolve_raw_frontend_path() does registry.get(serial), so two keys with
+identical entries needs ZERO code change. No aliases: schema was added — that would be code,
+and this is data. "Digilent 210292B578F2A" was deliberately NOT added as a third key: three
+keys for one board is how a registry rots, and UnknownBoardError already lists what IS known
+(measured: it now names both keys, so a wrong guess is loud).
+
+BEFORE -> AFTER, both keys, child-process scoped:
+  raw_frontend_error   "KeyError: 'mu_dev'"  ->  None
+  raw_frontend_active  false                 ->  TRUE      (source "registry")
+  gateway --check      rc 1, ready FALSE     ->  rc 0, ready TRUE
+  targeted suite under the flag  217 passed + 1 FAILED  ->  221 passed + 0 failed
+The one failing test was tests/unit/test_alert_channels.py::
+test_start_monitoring_passes_the_configured_channels_through — it builds the real pipeline,
+so FeatureExtractor -> default_raw_frontend() -> the KeyError. It was NOT touched. Total
+moved 218 -> 221 because 3 tests were ADDED; the control run moved identically, so
+ZT_BOARD_SERIAL is now suite-neutral. Full suite 641 -> 644 passed / 0 failed with the flag
+unset. verify_workstream_d.py PASS 4/4 with describe_baseline diffs [] — the unset payload is
+byte-identical, which Gate D6 requires and which was verified rather than assumed.
+
+EXISTENCE IS NOT LOADABILITY — the guard, not the pointer, is the fix. D6's tests all passed
+against a broken registry because they covered the resolution ORDER, the refusal-to-guess,
+and whether the named file EXISTED. Any JSON in the repo satisfies existence. Added
+test_every_shipped_board_calibration_actually_loads (opens it through AffineFrontEnd),
+test_every_shipped_serial_reports_a_clean_front_end_status (asserts on raw_frontend_status(),
+the surface an operator actually reads and where the KeyError surfaced), and
+test_the_registry_ships_exactly_the_two_expected_keys (yaml.safe_load silently keeps the LAST
+of two identical keys, so a fumbled alias would look like a successful load).
+
+v5/v6 LABEL, CHECKED NOT ASSUMED. frontend_calibration.json says target_model
+"zerotrust_ai_v5 (FROZEN, md5 ed267812...)" while the registry entry says model
+zerotrust_ai_v6 — a real mismatch here would have invalidated part of the RAW front-end story
+and was a stop condition. It is a labelling artefact: the RF gate report that gated V6 embeds
+a front_end block with byte-identical constants (mu_dev 2859.0, gain 0.11884443925232054) and
+names frontend_calibration.json as its calibration_file. The front-end maps raw RO counts
+onto the ref_mean/ref_std axis that v6's frozen core inherits from v5, and it runs BEFORE
+feature extraction, so it is model-agnostic. The label predates v6 (created 2026-07-20).
+
+TRAP, NOT IN THE PLAN: promotion_suite_under_flag.py without --full initialises results = {}
+and writes only the cases it ran, so `--cases board_serial` DISCARDS every other case in
+vlsi/reports/promotion_suite_under_flag.json — which is tracked evidence for the promotion
+decision. Backed it up first, restored it byte-identical afterwards, and put the new
+measurement in a separate report. A re-measurement script that overwrites the baseline it is
+being compared against is worth checking for before every subset re-run.
+
+WHAT THIS CHANGES FOR THE PROMOTION DECISION. ZT_BOARD_SERIAL stops being inadmissible on
+invariant 9 and becomes HOLD for the reason that was always the real one: with a working
+registry on a board-less host it no longer fails closed, it APPLIES the affine front-end,
+which is measured here at benign FP 0.0000 -> 1.0000. Failing closed had been hiding a
+correct decision behind a broken one. It is promotable on a host wired to 210292B578F2A.
