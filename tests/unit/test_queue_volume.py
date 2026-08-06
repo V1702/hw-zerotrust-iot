@@ -177,3 +177,20 @@ def test_written_report_matches_a_fresh_run(derived):
             == derived["steady_state"]["cycles_per_encryption"])
     assert (onfile["campaign"]["total_strobes"]
             == derived["campaign"]["total_strobes"])
+
+
+def test_board_leg_validation_json_does_not_drift():
+    """The L2 evidence JSON must still follow from the committed captures.
+
+    `validate_timed_runs.py` writes a tracked file, so a stale or hand-edited
+    result would otherwise go unnoticed. `--check` recomputes from the CSVs in
+    `vlsi/reports/timed_runs/` and refuses to write, so this is read-only over
+    the evidence.
+    """
+    import subprocess
+
+    script = os.path.join(REPO_ROOT, "vlsi", "sca", "validate_timed_runs.py")
+    assert os.path.exists(script)
+    proc = subprocess.run([sys.executable, script, "--check"],
+                          cwd=REPO_ROOT, capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stdout + proc.stderr

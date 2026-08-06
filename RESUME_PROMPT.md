@@ -9,7 +9,7 @@ a cold start.
 >
 > Result: **`QUEUE_VOLUME_RESULT.md`**. Evidence `vlsi/reports/campaign_cadence.json`,
 > `queue_volume.json`, `timed_runs_validation.json`, `vlsi/reports/timed_runs/`.
-> **NOTHING PROMOTED, five md5s unchanged, suite 658 passed / 0 failed** (644 + **14
+> **NOTHING PROMOTED, five md5s unchanged, suite 659 passed / 0 failed** (644 + **15
 > ADDED**; none deleted, skipped, xfailed or relaxed).
 >
 > **The cadence, DERIVED exactly from the committed RTL** (the FSM has no data-dependent
@@ -410,7 +410,7 @@ single-trace deployment carries both in full. The dashboard closes none of this.
    fv2 / 88-dim; fv3 never landed.
 9. **No benchmark gaming**: no eval-generator edits, no metric redefinition, no loosened bars,
    no deleted, skipped or xfailed tests. Amendments need my explicit acceptance and must be
-   labelled as amendments. **The suite is 644 passed / 0 failed — never regress it.**
+   labelled as amendments. **The suite is 659 passed / 0 failed — never regress it.**
 10. Never run `train_model_v5.py --stage calib|adv` casually — it clobbers 6 deployed
     artifacts. Guard with a backup plus `trap restore EXIT`, and never pair a trailing `&`
     with the Bash tool's `run_in_background`, which kills the trap silently.
@@ -439,7 +439,7 @@ Two environment traps that have each cost a session:
 
 ## Verify the state yourself before starting
 
-    python -m pytest -q                  # 644 passed / 0 failed
+    python -m pytest -q                  # 659 passed / 0 failed
     python verify_v5_gates.py            # 10/10 PASS
     python verify_g10_pjdl_closure.py    # 12/12 PASS
     python verify_workstream_d.py        # PASS 4/4

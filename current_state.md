@@ -24,7 +24,7 @@ timed_runs/ (8 CSVs + 6 fill traces). NOTHING PROMOTED, 5 md5s unchanged before+
   cadence is adjudicable. INVERSION at 20 items/board/day: poll at most 1 window per 28.8 s
   (mixture) / 200.7 s (vripple) / 86.4 s (REAL 95% upper bound). Band NOT re-tuned (I5).
   SAMPLING vs BATCHING vs SLOWER POLL = USER'S CALL, put to them, not chosen.
-- Suite 658 passed / 0 failed (644 + 14 ADDED; none deleted/skipped/xfailed/relaxed).
+- Suite 659 passed / 0 failed (644 + 15 ADDED; none deleted/skipped/xfailed/relaxed).
 - NEXT: item (4), the ATTACKED-BOARD capture. Yield was 31% (16 arms -> 5) — budget ~3 arms
   per good capture, ~20 arms for a 6-capture corpus.
 

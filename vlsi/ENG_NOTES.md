@@ -1464,3 +1464,13 @@ at 20 items/board/day, poll at most 1 window per 28.8 s (mixture) / 200.7 s (vri
 choice between SAMPLING, BATCHING, SLOWING THE POLL and MORE STAFF was PUT TO THE USER,
 not made. Not load-bearing for safety: the real queue rate is 0 (0/183 offline, 0/123
 live), so today the queue is empty and the choice can wait for live traffic.
+
+ADDENDUM (same day, tidy-up pass). validate_timed_runs.py had no argparse: it swallowed
+argv silently (`--help` ran the whole validation) and overwrote its tracked evidence JSON
+on EVERY invocation -- the same trap class already recorded for verify_workstream_d.py. It
+now takes `--out` (default the tracked path) and `--check`, which recomputes from the
+committed CSVs and diffs WITHOUT writing. tests/unit/test_queue_volume.py gained a 15th
+test that runs `--check` in a subprocess, so a stale or hand-edited timed_runs_validation.
+json now fails the suite instead of going unnoticed. Re-verified: the recomputed result is
+byte-identical to what was committed at e2a810b, and campaign_cadence.json likewise
+reproduces exactly. Suite 658 -> 659 passed / 0 failed.

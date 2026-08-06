@@ -238,7 +238,7 @@ live-traffic step. It is recorded here so the band is never armed without it.
 | **G2** | Board agrees with the derivation | **SPLIT, and reported as such.** As literally specified (min `arm→full` ≤ 4× derived): **FAIL at 7.41×**, with the excess *measured* as human reaction (4 558 ms excess vs 4 781 ms measured reaction on the same run). Reaction-free (`G2_direct`, fill-rate fit): **PASS at ratio 0.991, r² 0.9989**. The derivation was **not** adjusted |
 | **G3** | Captures are real | **PASS on the 5 admissible runs** (2048 rows, `dbg_phase` 1024/1024). 8 corrupted arms and 3 inadmissible captures are **reported and excluded**, never dropped |
 | **G4** | Volume answered both ways | **PASS** — `queue_volume.json` carries the harness-cadence volume *and* the max-adjudicable-cadence inversion, tumbling *and* sliding, every row labelled SYNTHETIC or REAL |
-| **G5** | Suite does not regress | **PASS — 658 passed / 0 failed** (644 baseline + **14 ADDED**; none deleted, skipped, xfailed or relaxed) |
+| **G5** | Suite does not regress | **PASS — 659 passed / 0 failed** (644 baseline + **15 ADDED**; none deleted, skipped, xfailed or relaxed) |
 | **G6** | Five md5s unchanged | **PASS** before and after, via `vlsi/sca/ep2_guard.py` — ALL FIVE UNCHANGED |
 | **G7** | Nothing promoted | **PASS** — no `setx`, all eight flags unset; `ZT_TRIAGE_UI=1` remains the one authorised exception. The five 2026-08-04 untracked files untouched |
 

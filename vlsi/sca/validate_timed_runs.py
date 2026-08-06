@@ -15,6 +15,7 @@ READ-ONLY over captures. No model, no training, no artefact.
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 from pathlib import Path
@@ -156,6 +157,18 @@ def load_timing() -> list[dict]:
 
 
 def main() -> int:
+    ap = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--out", default=str(OUT),
+                    help="where to write the evidence JSON (default: the "
+                         "tracked vlsi/reports/timed_runs_validation.json)")
+    ap.add_argument("--check", action="store_true",
+                    help="do not write; instead compare the freshly computed "
+                         "result against --out and exit 1 if it differs")
+    args = ap.parse_args()
+    out_path = Path(args.out)
+
     if not DERIV.exists():
         raise SystemExit("run vlsi/sca/campaign_cadence.py first")
     deriv = json.loads(DERIV.read_text(encoding="utf-8"))
@@ -313,7 +326,14 @@ def main() -> int:
                 "intermediate level, so only the reaction-inclusive arm->full "
                 "bound is available")
 
-    OUT.write_text(json.dumps(result, indent=2), encoding="utf-8")
+    rendered = json.dumps(result, indent=2)
+    drift = None
+    if args.check:
+        prior = (out_path.read_text(encoding="utf-8")
+                 if out_path.exists() else None)
+        drift = (prior != rendered)
+    else:
+        out_path.write_text(rendered, encoding="utf-8")
 
     print(f"derived campaign duration : {derived_s*1000:.1f} ms")
     print(f"arms attempted            : {result['arms_attempted']}")
@@ -325,7 +345,7 @@ def main() -> int:
               f"  arm->full={r['arm_to_full_ms']} ms"
               f"  trig->full={r['trig_to_full_ms']} ms")
     for c in corrupted:
-        print(f"  ARM {c['run']}: {c['outcome']} — {c.get('note','')}")
+        print(f"  ARM {c['run']}: {c['outcome']} - {c.get('note','')}")
     print(f"G2 = {result['G2']}  ({result.get('G2_note','')})")
     if "G2_direct" in result:
         print(f"G2-direct = {result['G2_direct']}   derived "
@@ -334,7 +354,13 @@ def main() -> int:
               f"{result.get('measured_strobes_per_s_median', 0):,.1f}"
               f"  ratio {result.get('G2_direct_ratio_measured_over_derived', 0):.3f}")
         print(f"          {result.get('G2_direct_note','')}")
-    print(f"wrote {OUT}")
+    if args.check:
+        if drift:
+            print(f"CHECK FAIL: recomputed result differs from {out_path}")
+            return 1
+        print(f"CHECK OK: {out_path} matches the recomputed result")
+        return 0
+    print(f"wrote {out_path}")
     return 0
 
 
