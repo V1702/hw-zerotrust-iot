@@ -1,9 +1,32 @@
 # RESUME PROMPT — paste the block below into a fresh session
 
-Updated **2026-08-06** after the **`config/boards.yaml` repair**, which the user scheduled
-ahead of close-out item (3). Close-out item (2) — the batched promotion decision — is **still
-awaiting a go/no-go**. Keep this file updated when the state changes; it is the one thing
-that has to be right for a cold start.
+Updated **2026-08-06** after the **`config/boards.yaml` repair**, the item (2) answer
+(**(a) promote nothing yet**), and the **opening of close-out item (3), queue volume**.
+Keep this file updated when the state changes; it is the one thing that has to be right for
+a cold start.
+
+> ## ITEM (3) IS OPEN — PLAN COMMITTED, NOTHING EXECUTED (2026-08-06)
+>
+> Plan of record: **`QUEUE_VOLUME_PLAN.md`**; kickoff prompt is its §11. **No hardware run
+> has happened; no number has been produced.** The board *is* attached and ready (FTDI
+> 0403:6010, JTAG serial `210292B578F2A` — the serial the repaired registry is keyed on),
+> Vivado 2025.2 at `F:\2025.2\Vivado\bin`, `vlsi/syn/vivado/v84_ila.bit` + `.ltx` on disk.
+>
+> **Read §3 of the plan before measuring anything.** The board's strobe cadence is ~**97%
+> UART wait** — `v84_fpga_top` blocks on a 7-byte frame at 115 200 baud, 217 clk/bit × 10
+> bits × 7 = 15 190 clocks ≈ **607.6 µs per encryption** at 25 MHz, against ~40 clocks of
+> real AES + sensor work. So a timed campaign measures the **characterisation harness**, not
+> a fielded node, and precision past a few percent buys nothing. **Do not re-synthesise the
+> bitstream to add a timestamp probe** — that rebuilds the artefact behind the project's
+> strongest patent evidence to sharpen the wrong number.
+>
+> Because the FSM has **no data-dependent stalls**, the strobe period is a constant of the
+> committed RTL: L1 *derives* it from source, L2 only *validates* it on the board (coarsely
+> — arm→full includes human reaction time), and L3 delivers the decision-relevant answer,
+> which is the **inversion**: the maximum cadence at which the queue stays adjudicable.
+>
+> **L2 needs a human BTNU (M18) press — never CPU-RESET.** Execution therefore waits for a
+> session with the user at the board.
 
 > ## boards.yaml IS FIXED — D6's REGISTRY LOADS FOR THE FIRST TIME (2026-08-06)
 >
@@ -72,7 +95,8 @@ that has to be right for a cold start.
 > land its fixes FIRST → then promote and deploy as one batch → then live traffic, last.**
 > The gate on the batch is "FUTURE_WORK is worked", not each flag's own §9 gate. All eight
 > flags stay UNSET; `ZT_TRIAGE_UI=1` remains the one authorised exception.
-> **NEXT: close-out item (3), queue volume.**
+> **NEXT: close-out item (3), queue volume — now OPEN, see the box at the top of this file
+> and `QUEUE_VOLUME_PLAN.md`.**
 
 > ## §3.1 REMAINDER IS CLOSED — AND THE LEAD'S PREMISE WAS FALSE. READ THIS FIRST
 >

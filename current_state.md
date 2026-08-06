@@ -38,7 +38,10 @@ USER DECISION 2026-08-06, recorded at PROMOTION_DECISION.md §10: do NOT promote
 (1) work every remaining FUTURE_WORK.md item and land its fixes, (2) THEN promote + deploy as
 one batch, (3) THEN live traffic, last. The batch gate is "FUTURE_WORK is worked", not each
 flag's own §9 gate. All 8 flags stay UNSET; ZT_TRIAGE_UI=1 remains the one exception.
-NEXT: close-out item (3), queue volume.
+NEXT: close-out item (3), queue volume. OPENED 2026-08-06 -> QUEUE_VOLUME_PLAN.md (plan only,
+nothing executed, no hardware run yet). Board IS attached (FTDI 0403:6010, serial 210292B578F2A),
+Vivado 2025.2 on F:, v84_ila.bit + .ltx on disk. L2 needs a human BTNU press, so execution waits
+for a session with the user at the board. Kickoff prompt = QUEUE_VOLUME_PLAN.md §11.
 
 -> PROMOTION_DECISION.md. NOTHING PROMOTED, no setx run, every measurement process-scoped.
 Evidence (both NEW files, nothing overwritten): vlsi/reports/promotion_flag_probe.json (12
