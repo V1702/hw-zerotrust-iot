@@ -449,6 +449,28 @@ Answer one of:
 
 I am not authorised to promote anything, and nothing here has been promoted.
 
+### ANSWERED 2026-08-06 — (a), PROMOTE NOTHING YET
+
+**The user's decision, in their words:** *"do not promote it yet as we had decided
+we will first apply all the problems which are there in the future work.md file
+and its appropriate fixes and then promote and deploy the model before the final
+live traffic which is the last step."*
+
+So the batch is **assembled and declined on the evidence**, and the ordering is
+now explicit rather than implied by §6.2:
+
+1. **Work the remaining `FUTURE_WORK.md` items and land their fixes** — that is
+   the gate on the whole batch, not any individual flag's own gate in §9.
+2. **Then** promote and deploy as one batch, re-opening this document and
+   re-deriving each row rather than citing it.
+3. **Then** live traffic, which stays the last step (`goal_live_traffic`).
+
+**All eight flags remain unset. Nothing was promoted, and no `setx` was run.**
+`ZT_TRIAGE_UI=1` is still the one authorised exception, from 2026-08-01.
+
+This closes close-out item (2). **Item (3), queue volume, is next** — and it is
+now unblocked in the way it was not before, because `config/boards.yaml` loads.
+
 ---
 
 ## 11. If the answer is (b) — the exact commands

@@ -36,7 +36,7 @@ that has to be right for a cold start.
 >
 > **NEXT: item (2)'s go/no-go, below, is STILL OPEN.**
 
-> ## ITEM (2) IS ASSEMBLED AND AWAITING A GO/NO-GO. READ THIS TOO
+> ## ITEM (2) IS CLOSED — THE USER ANSWERED (a) PROMOTE NOTHING, 2026-08-06. READ THIS TOO
 >
 > **`PROMOTION_DECISION.md` is in front of the user and NOTHING WAS PROMOTED.** No `setx` was
 > run; every measurement was a child process with the flag in its own env. Five md5s
@@ -67,8 +67,12 @@ that has to be right for a cold start.
 > `--check`** (measured `ready: true` with a bad value). (3) `ZT_PKI_STRICT` leaves uvicorn
 > TLS serving the dev root while `hw_sim` refuses it — a split posture.
 >
-> **NEXT: the user answers (a) promote nothing / (b) arm the triage pair now / (c) something
-> else.** Do NOT proceed to item (3) before that answer.
+> **ANSWERED 2026-08-06 — (a) PROMOTE NOTHING YET.** The user's ordering, now explicit and
+> recorded at `PROMOTION_DECISION.md` §10: **work every remaining `FUTURE_WORK.md` item and
+> land its fixes FIRST → then promote and deploy as one batch → then live traffic, last.**
+> The gate on the batch is "FUTURE_WORK is worked", not each flag's own §9 gate. All eight
+> flags stay UNSET; `ZT_TRIAGE_UI=1` remains the one authorised exception.
+> **NEXT: close-out item (3), queue volume.**
 
 > ## §3.1 REMAINDER IS CLOSED — AND THE LEAD'S PREMISE WAS FALSE. READ THIS FIRST
 >
@@ -98,10 +102,14 @@ that has to be right for a cold start.
 > citing a committed report.**
 >
 > **CLOSE-OUT ORDER — set by the user 2026-08-03:**
-> (1) ~~ep2 fine-tune~~ ✅ · (2) **the batched promotion decision — ASSEMBLED 2026-08-06,
-> awaiting the user's go/no-go, `PROMOTION_DECISION.md`** · (3) queue volume (one
-> timed board campaign) · (4) **an ATTACKED board capture** · (5) **the ep2→v6 re-graft —
-> OPTIONAL, no compulsion** · (6) **live traffic in real time, LAST**.
+> (1) ~~ep2 fine-tune~~ ✅ · (2) ~~the batched promotion decision~~ ✅ **CLOSED 2026-08-06,
+> answer (a) promote nothing yet** · (3) **queue volume (one timed board campaign) — NEXT** ·
+> (4) **an ATTACKED board capture** · (5) **the ep2→v6 re-graft — OPTIONAL, no compulsion** ·
+> (6) **live traffic in real time, LAST**.
+>
+> **The user's batch rule, restated 2026-08-06:** every remaining `FUTURE_WORK.md` item gets
+> worked and fixed *first*; the promote-and-deploy batch happens *after* that and *before*
+> live traffic. So (3), (4) and the §2.6/§2.7/§2.8 items are all upstream of the batch.
 >
 > **Item (4) is the one significant evidence gap that money does not block.** Every real
 > capture in this project is **benign** traffic. The band, the queue and the adjudication path

@@ -33,7 +33,13 @@ no training, 5 md5s unchanged before+after.
   lives in the separate boards_yaml_fix.json so item (2)'s evidence is untouched.
 - ITEM (2) GO/NO-GO IS STILL OPEN and is NOT answered here.
 
-## CLOSE-OUT ITEM (2) BATCHED PROMOTION DECISION — ASSEMBLED 2026-08-06, AWAITING GO/NO-GO
+## CLOSE-OUT ITEM (2) BATCHED PROMOTION DECISION — CLOSED 2026-08-06, ANSWER = (a) PROMOTE NOTHING
+USER DECISION 2026-08-06, recorded at PROMOTION_DECISION.md §10: do NOT promote yet. Order is
+(1) work every remaining FUTURE_WORK.md item and land its fixes, (2) THEN promote + deploy as
+one batch, (3) THEN live traffic, last. The batch gate is "FUTURE_WORK is worked", not each
+flag's own §9 gate. All 8 flags stay UNSET; ZT_TRIAGE_UI=1 remains the one exception.
+NEXT: close-out item (3), queue volume.
+
 -> PROMOTION_DECISION.md. NOTHING PROMOTED, no setx run, every measurement process-scoped.
 Evidence (both NEW files, nothing overwritten): vlsi/reports/promotion_flag_probe.json (12
 scenarios, one fresh interpreter each) + vlsi/reports/promotion_suite_under_flag.json (does
