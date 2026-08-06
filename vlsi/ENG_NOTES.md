@@ -1474,3 +1474,145 @@ test that runs `--check` in a subprocess, so a stale or hand-edited timed_runs_v
 json now fails the suite instead of going unnoticed. Re-verified: the recomputed result is
 byte-identical to what was committed at e2a810b, and campaign_cadence.json likewise
 reproduces exactly. Suite 658 -> 659 passed / 0 failed.
+
+---
+
+## Close-out item (4) — the ATTACKED-BOARD capture (2026-08-06). CLOSED, NEGATIVE
+
+Plan `ATTACKED_CAPTURE_PLAN.md` (714e2cd) → result `ATTACKED_CAPTURE_RESULT.md`.
+Evidence `vlsi/reports/attacked_capture_s1_control.json`,
+`attacked_capture_s3_phase_split.json`, `board_scan_20260806.txt`.
+
+### Why it stopped at S0, and why that is the deliverable
+
+The plan's §2 framing trap turned out to be the whole item. The decisive fact is
+not a judgement call, it is the pin list: `vlsi/rtl/top/v84_fpga_top.sv` +
+`vlsi/constraints/nexys_a7_v84.xdc` give the design **exactly three inputs** —
+`clk_100m` (E3, the board's own oscillator), `btn_rstn` (C12) and `btn_start`
+(M18). Outputs are `uart_txd` (C4) and four LEDs. There are **no switches, no
+PMOD, no external clock path, and no exposed core rail** in the design. Every
+board input that is not one of those three is simply not routed into the netlist,
+so driving it externally does nothing at all.
+
+Consequence: **no disturbance can enter the design without re-synthesis**, and
+re-synthesis is forbidden (`QUEUE_VOLUME_PLAN.md` §3, this plan §7) because
+`v84_ila.bit` is the artefact behind the project's strongest patent evidence.
+Every in-fabric vector — glitch FSM, software trigger, clock manipulation, a new
+stimulus mode — is therefore out of reach *by construction*, not by budget.
+
+Two candidates were checked and are worth recording as verified nulls:
+
+* **BTNU re-press during a running campaign does nothing.** `btn_start` is
+  sampled only in `S_IDLE` (`v84_fpga_top.sv:239–246`); in every other state the
+  press is a literal no-op. It is not a "weak stimulus", it is zero stimulus.
+* **CPU_RESETN aborts the campaign** and still reads back "clean" with zero
+  encryptions — already known, still forbidden.
+
+Everything else is either honest **stress** (thermal, supply — and supply is the
+VRIPPLE axis, where a *false alarm* is the failure mode, not a miss),
+**instrument-side** (RO-EMI, which disturbs the JTAG readback rather than the
+AES; concurrent debug-hub switching, which a 1 MHz TCK cannot make visible
+against a 25 MHz AES core and which only lowers capture yield), or **needs gear**
+(near-field EM probe, voltage/clock glitcher).
+
+**Gate A1 is recorded NOT-MET-AS-WRITTEN, with cause** — the same treatment
+item (3) gave `G2`-literal. No stimulus was manufactured, and no benign stress
+was relabelled as an attack, which is exactly what plan §2(b) warned against.
+
+### What was banked instead
+
+**S1, the positive control (Gate A2, PASS).** §4.8 supplied one, but at a
+**degenerate** band `(0.0, 1.01)` that quarantines every non-attack window by
+construction — that proves wiring, not that the **deployed operating point** can
+route anything. `models/robustness/attacked_capture_s1_control.py` closes the gap
+at the deployed `(0.0, 0.20)`: SYNTHETIC `vripple_s1.0` **178/2048** quarantined,
+**178** queue rows, **88** features persisted; null cohort `benign_plain`
+**2/2048**. Both halves matter — a control that fires on everything is §4.8's
+failure mode wearing the opposite coat.
+
+Two implementation notes for whoever reuses it:
+
+* `quarantine_queue.list_items()` defaults to `limit=100` (it is a browser list
+  view) and **omits the `features` column on purpose**. A census must pass a big
+  limit, and must read `get(id)` for the feature width. The first draft of the
+  control reported `feature_len 0` for exactly this reason.
+* The `lru_cache` trap is real and re-armed: `get_inference_engine` is
+  `@lru_cache(maxsize=1)` and `InferenceEngine` resolves `default_triage_band()`
+  once in `__init__`. Clear the cache after touching `os.environ`, then **assert
+  on `engine._triage_band`** — otherwise an unarmed engine reports its zero as a
+  result.
+
+**S3, the deployed path on the one REAL contrast the board already makes.**
+`models/robustness/attacked_capture_s3_phase_split.py`. Every capture contains
+`dbg_phase=0` (unprotected, real TVLA |t| 8.94) and `dbg_phase=1` (plaintext-
+masked, 2.44). That is **countermeasure-OFF vs countermeasure-ON**, *not*
+attacked-vs-benign, and the evidence file carries a top-level
+`NOT_AN_ATTACKED_CAPTURE` key plus a test so the framing cannot quietly drift.
+
+Deployable (front-end in-process, flag never set) regime: **not separable**,
+Mann-Whitney p **0.967** (canonical six) and **0.724** (item-3 five). Three of 240
+windows are not a confident `NO_ATTACK`, all three in the unprotected phase — and
+**all three are the FIRST window of their capture** (`run06` w0 FAULT/block,
+`timed run01` w0 DPA/block, `timed run11` w0 quarantine at margin 0.098). The
+leading explanation is the `S_WARMUP` / ring-oscillator settling transient at
+campaign start, which phase 1 never repeats because the RO is warm by the phase
+switch. It is computed in the JSON as `start_of_campaign_confound`, not argued in
+prose, precisely because it is what stops the phase contrast being read as
+leakage detection.
+
+The **raw** regime saturates completely — every window `UNKNOWN` at confidence
+~1.0 and margin **exactly 1.0**, in *both* phases, with 10:3 firing 43/45 and
+73/75. That is the documented real-vs-synthetic scale mismatch (~2860 vs ~1.6),
+the thing the affine front-end exists for. It is vacuous for the phase question
+and is reported anyway, because the two-regime convention exists to stop the
+flattering half being reported alone.
+
+**The band's first real-silicon hit: 1 in 240.** §4.8 read 0/183 and 0/123. The
+one window is margin 0.098 in `timed_runs/run11`, and by the paragraph above is
+most likely the campaign-start transient. "INERT on real silicon" survives; it
+now has a floor rather than a zero. **The band was not re-tuned** (I5).
+
+### A census defect in the canonical six — found here
+
+Applying the plan's admissibility bar (2048 rows, `dbg_phase` 1024/1024) to the
+canonical six for the first time: **`run01`, `run08` and `run11` are 2048 rows but
+2047 strobes, splitting 1024/1023.** That is the ILA trigger-position artefact
+`QUEUE_VOLUME_RESULT.md` §4c characterised and used to reject arms 03/04/23. It
+went unseen because the bar postdates the captures — the V8.4 procedure only
+required a full ILA buffer.
+
+**Impact, not minimised:** the artefact row carries `dbg_strobe = 0`, and every
+consumer filters `dbg_strobe == "1"` (`v5rs_bridge.py:77` and everything
+downstream of `load_real_sequences`), so the null sample never entered a feature
+vector. The material effect is 1023 masked encryptions instead of 1024 — 0.05 %
+of the campaign. No committed number is materially affected and none was
+recomputed. But half the canonical set failing a bar the project wrote itself is
+something to know before quoting `n`.
+
+### New apparatus trap — do not declare a board absent on one sample
+
+`vlsi/syn/vivado/v84_scan_only.tcl` (new, strictly read-only: no programming, no
+reset, no ILA). The **first** `get_hw_targets` after a cold `connect_hw_server`
+returned empty and raised `ERROR: [Labtoolstcl 44-199] No matching targets found
+on connected servers: localhost`. The FTDI was enumerated at the OS the whole
+time (`VID_0403 PID_6010`, composite serial `210292B578F2`, COM3 on channel B).
+The second attempt seconds later found `Digilent/210292B578F2A` and
+`xc7a50t_0`: **hw_server was still enumerating.** The script now retries 5×.
+Believing the first sample would have put a false "the board did not enumerate"
+into a result document.
+
+Also worth knowing for a future thermal item: the device exposes
+`IS_SYSMON_SUPPORTED` and an over-temp alarm bit in `REGISTER.CONFIG_STATUS`
+over JTAG, so die temperature is at least *observable* without re-synthesis. It
+remains **stress**, not attack, and plan §7 forbids sustained thermal abuse of
+the only board.
+
+### What would actually close it
+
+`ATTACKED_CAPTURE_RESULT.md` §6 costs P1–P4: near-field EM probe set + LNA, a
+voltage/clock glitcher, a second Nexys A7, and a bench supply with a current
+probe. **P1 or P2 alone converts item (4) into a one-session job** — both give a
+naturally dialable amplitude ladder, which is what plan §2(a) demanded and what
+nothing on this desk can provide. Until then AM-CPA, PJDL, SSEM-PN, markov and
+all ten novel vectors stay **SYNTHETIC**, and the risk register in
+`docs/security_audit_report.md` stays correct as written.

@@ -1,0 +1,2660 @@
+{
+  "study": "ATTACKED_CAPTURE_PLAN \u00a76 (S3) \u2014 deployed v6 path on REAL countermeasure-OFF vs countermeasure-ON silicon",
+  "generated_utc": "2026-08-06T17:55:38.163477+00:00",
+  "NOT_AN_ATTACKED_CAPTURE": "phase 0 is UNPROTECTED AES, phase 1 is PLAINTEXT-MASKED AES. Both are the board running its own campaign; no adversary is present in either. This is a countermeasure contrast, not attacked-vs-benign traffic, and no row here may be relabelled as an attack. The real attacked corpus remains EMPTY \u2014 see ATTACKED_CAPTURE_RESULT.md \u00a72 (task S0).",
+  "data_label": "REAL SILICON (Nexys A7-50T, one board, serial 210292B578F2A). No synthetic cohort in this file.",
+  "model_version_env": "v6",
+  "window_alert_env": "10:3",
+  "band_scope": "PROCESS-SCOPED os.environ only. Not setx-ed, not re-tuned (invariant I5). Rollback: the process exited.",
+  "windowing": {
+    "win_len": 128,
+    "stride": 64,
+    "note": "identical to vlsi/sca/v5rs_bridge.py"
+  },
+  "admissibility": {
+    "canonical_six": [
+      {
+        "capture": "run01.csv",
+        "rows_total": 2048,
+        "strobes": 2047,
+        "phase0": 1024,
+        "phase1": 1023,
+        "admissible": false
+      },
+      {
+        "capture": "run02.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      {
+        "capture": "run03.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      {
+        "capture": "run06.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      {
+        "capture": "run08.csv",
+        "rows_total": 2048,
+        "strobes": 2047,
+        "phase0": 1024,
+        "phase1": 1023,
+        "admissible": false
+      },
+      {
+        "capture": "run11.csv",
+        "rows_total": 2048,
+        "strobes": 2047,
+        "phase0": 1024,
+        "phase1": 1023,
+        "admissible": false
+      }
+    ],
+    "item3_admissible": [
+      {
+        "capture": "run01.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      {
+        "capture": "run11.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      {
+        "capture": "run12.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      {
+        "capture": "run13.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      {
+        "capture": "run22.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      }
+    ]
+  },
+  "passes": {
+    "raw::canonical_six::unprotected": {
+      "cohort": "raw::canonical_six::unprotected",
+      "label": "REAL SILICON",
+      "board_serial": "210292B578F2A",
+      "regime": "raw \u2014 device scale/offset untouched, no front-end",
+      "band": "0.0:0.20",
+      "band_armed_in_engine": [
+        0.0,
+        0.2
+      ],
+      "backend": "tflite",
+      "n_windows": 45,
+      "class_counts": {
+        "UNKNOWN": 45
+      },
+      "attack_predictions": 45,
+      "window_alerts_10_3": 43,
+      "quarantine_decisions": 0,
+      "queue_rows": 0,
+      "band_occupancy_rate": 0.0,
+      "margin_min": 1.0,
+      "margin_p05": 1.0,
+      "margin_median": 1.0,
+      "margin_max": 1.0,
+      "margin_frac_below_0.20": 0.0,
+      "captures_in_order": [
+        "run02.csv",
+        "run03.csv",
+        "run06.csv"
+      ],
+      "windows_per_capture": 15,
+      "notable_windows": [
+        {
+          "window_index": 0,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 1,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 2,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 3,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 4,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 5,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 6,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 7,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 8,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 9,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 10,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 11,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 12,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 13,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 14,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 15,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 16,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 17,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 18,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 19,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 20,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 21,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 22,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 23,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 24,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 25,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 26,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 27,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 28,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 29,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 30,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 31,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 32,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 33,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 34,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 35,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 36,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 37,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 38,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 39,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 40,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 41,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 42,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 43,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 44,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        }
+      ]
+    },
+    "raw::canonical_six::masked": {
+      "cohort": "raw::canonical_six::masked",
+      "label": "REAL SILICON",
+      "board_serial": "210292B578F2A",
+      "regime": "raw \u2014 device scale/offset untouched, no front-end",
+      "band": "0.0:0.20",
+      "band_armed_in_engine": [
+        0.0,
+        0.2
+      ],
+      "backend": "tflite",
+      "n_windows": 45,
+      "class_counts": {
+        "UNKNOWN": 45
+      },
+      "attack_predictions": 45,
+      "window_alerts_10_3": 43,
+      "quarantine_decisions": 0,
+      "queue_rows": 0,
+      "band_occupancy_rate": 0.0,
+      "margin_min": 1.0,
+      "margin_p05": 1.0,
+      "margin_median": 1.0,
+      "margin_max": 1.0,
+      "margin_frac_below_0.20": 0.0,
+      "captures_in_order": [
+        "run02.csv",
+        "run03.csv",
+        "run06.csv"
+      ],
+      "windows_per_capture": 15,
+      "notable_windows": [
+        {
+          "window_index": 0,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 1,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 2,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 3,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 4,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 5,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 6,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 7,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 8,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 9,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 10,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 11,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 12,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 13,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 14,
+          "capture": "run02.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 15,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 16,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 17,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 18,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 19,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 20,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 21,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 22,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 23,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 24,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 25,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 26,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 27,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 28,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 29,
+          "capture": "run03.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 30,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 31,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 32,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 33,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 34,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 35,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 36,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 37,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 38,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 39,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 40,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 41,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 42,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 43,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 44,
+          "capture": "run06.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        }
+      ]
+    },
+    "raw::item3_admissible::unprotected": {
+      "cohort": "raw::item3_admissible::unprotected",
+      "label": "REAL SILICON",
+      "board_serial": "210292B578F2A",
+      "regime": "raw \u2014 device scale/offset untouched, no front-end",
+      "band": "0.0:0.20",
+      "band_armed_in_engine": [
+        0.0,
+        0.2
+      ],
+      "backend": "tflite",
+      "n_windows": 75,
+      "class_counts": {
+        "UNKNOWN": 75
+      },
+      "attack_predictions": 75,
+      "window_alerts_10_3": 73,
+      "quarantine_decisions": 0,
+      "queue_rows": 0,
+      "band_occupancy_rate": 0.0,
+      "margin_min": 1.0,
+      "margin_p05": 1.0,
+      "margin_median": 1.0,
+      "margin_max": 1.0,
+      "margin_frac_below_0.20": 0.0,
+      "captures_in_order": [
+        "run01.csv",
+        "run11.csv",
+        "run12.csv",
+        "run13.csv",
+        "run22.csv"
+      ],
+      "windows_per_capture": 15,
+      "notable_windows": [
+        {
+          "window_index": 0,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 1,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 2,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 3,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 4,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 5,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 6,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 7,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 8,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 9,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 10,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 11,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 12,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 13,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 14,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 15,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 16,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 17,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 18,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 19,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 20,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 21,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 22,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 23,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 24,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 25,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 26,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 27,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 28,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 29,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 30,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 31,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 32,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 33,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 34,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 35,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 36,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 37,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 38,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 39,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 40,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 41,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 42,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 43,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 44,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 45,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 46,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 47,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 48,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 49,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 50,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 51,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 52,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 53,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 54,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 55,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 56,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 57,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 58,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 59,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 60,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 61,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 62,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 63,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 64,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 65,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 66,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 67,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 68,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 69,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 70,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 71,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 72,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 73,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 74,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        }
+      ]
+    },
+    "raw::item3_admissible::masked": {
+      "cohort": "raw::item3_admissible::masked",
+      "label": "REAL SILICON",
+      "board_serial": "210292B578F2A",
+      "regime": "raw \u2014 device scale/offset untouched, no front-end",
+      "band": "0.0:0.20",
+      "band_armed_in_engine": [
+        0.0,
+        0.2
+      ],
+      "backend": "tflite",
+      "n_windows": 75,
+      "class_counts": {
+        "UNKNOWN": 75
+      },
+      "attack_predictions": 75,
+      "window_alerts_10_3": 73,
+      "quarantine_decisions": 0,
+      "queue_rows": 0,
+      "band_occupancy_rate": 0.0,
+      "margin_min": 1.0,
+      "margin_p05": 1.0,
+      "margin_median": 1.0,
+      "margin_max": 1.0,
+      "margin_frac_below_0.20": 0.0,
+      "captures_in_order": [
+        "run01.csv",
+        "run11.csv",
+        "run12.csv",
+        "run13.csv",
+        "run22.csv"
+      ],
+      "windows_per_capture": 15,
+      "notable_windows": [
+        {
+          "window_index": 0,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 1,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 2,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 3,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 4,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 5,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 6,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 7,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 8,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 9,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 10,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 11,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 12,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 13,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 14,
+          "capture": "run01.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 15,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 16,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 17,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 18,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 19,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 20,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 21,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 22,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 23,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 24,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 25,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 26,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 27,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 28,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 29,
+          "capture": "run11.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 30,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 31,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 32,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 33,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 34,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 35,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 36,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 37,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 38,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 39,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 40,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 41,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 42,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 43,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 44,
+          "capture": "run12.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 45,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 46,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 47,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 48,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 49,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 50,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 51,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 52,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 53,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 54,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 55,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 56,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 57,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 58,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 59,
+          "capture": "run13.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 60,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 61,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 62,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 63,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 64,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 65,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 66,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 67,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 68,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 69,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 70,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 71,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 72,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 73,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 74,
+          "capture": "run22.csv",
+          "class_name": "UNKNOWN",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": true,
+          "decision": "block"
+        }
+      ]
+    },
+    "frontend::canonical_six::unprotected": {
+      "cohort": "frontend::canonical_six::unprotected",
+      "label": "REAL SILICON",
+      "board_serial": "210292B578F2A",
+      "regime": "frontend \u2014 benign-calibrated affine normalisation applied in-process (DEPLOYABLE regime; the ZT_RAW_FRONTEND flag stays unset on this host)",
+      "band": "0.0:0.20",
+      "band_armed_in_engine": [
+        0.0,
+        0.2
+      ],
+      "backend": "tflite",
+      "n_windows": 45,
+      "class_counts": {
+        "NO_ATTACK": 44,
+        "FAULT": 1
+      },
+      "attack_predictions": 1,
+      "window_alerts_10_3": 0,
+      "quarantine_decisions": 0,
+      "queue_rows": 0,
+      "band_occupancy_rate": 0.0,
+      "margin_min": 0.823256,
+      "margin_p05": 0.999993,
+      "margin_median": 0.999998,
+      "margin_max": 1.0,
+      "margin_frac_below_0.20": 0.0,
+      "captures_in_order": [
+        "run02.csv",
+        "run03.csv",
+        "run06.csv"
+      ],
+      "windows_per_capture": 15,
+      "notable_windows": [
+        {
+          "window_index": 30,
+          "capture": "run06.csv",
+          "class_name": "FAULT",
+          "confidence": 0.9039145112037659,
+          "margin": 0.8232560083270073,
+          "is_attack": true,
+          "decision": "block"
+        }
+      ]
+    },
+    "frontend::canonical_six::masked": {
+      "cohort": "frontend::canonical_six::masked",
+      "label": "REAL SILICON",
+      "board_serial": "210292B578F2A",
+      "regime": "frontend \u2014 benign-calibrated affine normalisation applied in-process (DEPLOYABLE regime; the ZT_RAW_FRONTEND flag stays unset on this host)",
+      "band": "0.0:0.20",
+      "band_armed_in_engine": [
+        0.0,
+        0.2
+      ],
+      "backend": "tflite",
+      "n_windows": 45,
+      "class_counts": {
+        "NO_ATTACK": 45
+      },
+      "attack_predictions": 0,
+      "window_alerts_10_3": 0,
+      "quarantine_decisions": 0,
+      "queue_rows": 0,
+      "band_occupancy_rate": 0.0,
+      "margin_min": 0.998331,
+      "margin_p05": 0.999988,
+      "margin_median": 0.999998,
+      "margin_max": 1.0,
+      "margin_frac_below_0.20": 0.0,
+      "captures_in_order": [
+        "run02.csv",
+        "run03.csv",
+        "run06.csv"
+      ],
+      "windows_per_capture": 15,
+      "notable_windows": []
+    },
+    "frontend::item3_admissible::unprotected": {
+      "cohort": "frontend::item3_admissible::unprotected",
+      "label": "REAL SILICON",
+      "board_serial": "210292B578F2A",
+      "regime": "frontend \u2014 benign-calibrated affine normalisation applied in-process (DEPLOYABLE regime; the ZT_RAW_FRONTEND flag stays unset on this host)",
+      "band": "0.0:0.20",
+      "band_armed_in_engine": [
+        0.0,
+        0.2
+      ],
+      "backend": "tflite",
+      "n_windows": 75,
+      "class_counts": {
+        "NO_ATTACK": 74,
+        "DPA": 1
+      },
+      "attack_predictions": 1,
+      "window_alerts_10_3": 0,
+      "quarantine_decisions": 1,
+      "queue_rows": 1,
+      "band_occupancy_rate": 0.013333,
+      "margin_min": 0.098343,
+      "margin_p05": 0.928017,
+      "margin_median": 0.999999,
+      "margin_max": 1.0,
+      "margin_frac_below_0.20": 0.013333,
+      "captures_in_order": [
+        "run01.csv",
+        "run11.csv",
+        "run12.csv",
+        "run13.csv",
+        "run22.csv"
+      ],
+      "windows_per_capture": 15,
+      "notable_windows": [
+        {
+          "window_index": 0,
+          "capture": "run01.csv",
+          "class_name": "DPA",
+          "confidence": 0.8183252811431885,
+          "margin": 0.6791223883628845,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "window_index": 15,
+          "capture": "run11.csv",
+          "class_name": "NO_ATTACK",
+          "confidence": 0.48911556601524353,
+          "margin": 0.09834334254264832,
+          "is_attack": false,
+          "decision": "quarantine"
+        }
+      ]
+    },
+    "frontend::item3_admissible::masked": {
+      "cohort": "frontend::item3_admissible::masked",
+      "label": "REAL SILICON",
+      "board_serial": "210292B578F2A",
+      "regime": "frontend \u2014 benign-calibrated affine normalisation applied in-process (DEPLOYABLE regime; the ZT_RAW_FRONTEND flag stays unset on this host)",
+      "band": "0.0:0.20",
+      "band_armed_in_engine": [
+        0.0,
+        0.2
+      ],
+      "backend": "tflite",
+      "n_windows": 75,
+      "class_counts": {
+        "NO_ATTACK": 75
+      },
+      "attack_predictions": 0,
+      "window_alerts_10_3": 0,
+      "quarantine_decisions": 0,
+      "queue_rows": 0,
+      "band_occupancy_rate": 0.0,
+      "margin_min": 0.999982,
+      "margin_p05": 0.999992,
+      "margin_median": 0.999998,
+      "margin_max": 1.0,
+      "margin_frac_below_0.20": 0.0,
+      "captures_in_order": [
+        "run01.csv",
+        "run11.csv",
+        "run12.csv",
+        "run13.csv",
+        "run22.csv"
+      ],
+      "windows_per_capture": 15,
+      "notable_windows": []
+    }
+  },
+  "comparison": {
+    "raw": {
+      "canonical_six": {
+        "notable_unprotected": 45,
+        "notable_masked": 45,
+        "fisher_p_notable": 1.0,
+        "fisher_note": "Both phases saturate identically; the split carries no information here.",
+        "available": true,
+        "n_unprotected": 45,
+        "n_masked": 45,
+        "median_margin_unprotected": 1.0,
+        "median_margin_masked": 1.0,
+        "band_occupancy_unprotected": 0.0,
+        "band_occupancy_masked": 0.0,
+        "mannwhitney_u": 1012.5,
+        "mannwhitney_p": 1.0,
+        "separable_at_0.01": false
+      },
+      "item3_admissible": {
+        "notable_unprotected": 75,
+        "notable_masked": 75,
+        "fisher_p_notable": 1.0,
+        "fisher_note": "Both phases saturate identically; the split carries no information here.",
+        "available": true,
+        "n_unprotected": 75,
+        "n_masked": 75,
+        "median_margin_unprotected": 1.0,
+        "median_margin_masked": 1.0,
+        "band_occupancy_unprotected": 0.0,
+        "band_occupancy_masked": 0.0,
+        "mannwhitney_u": 2812.5,
+        "mannwhitney_p": 1.0,
+        "separable_at_0.01": false
+      }
+    },
+    "frontend": {
+      "canonical_six": {
+        "notable_unprotected": 1,
+        "notable_masked": 0,
+        "fisher_p_notable": 1.0,
+        "fisher_note": "Every non-NO_ATTACK window in this set falls in the UNPROTECTED phase \u2014 but at these counts that is a DIRECTION, not a result.",
+        "available": true,
+        "n_unprotected": 45,
+        "n_masked": 45,
+        "median_margin_unprotected": 0.999998,
+        "median_margin_masked": 0.999998,
+        "band_occupancy_unprotected": 0.0,
+        "band_occupancy_masked": 0.0,
+        "mannwhitney_u": 1018.0,
+        "mannwhitney_p": 0.9671779082675283,
+        "separable_at_0.01": false
+      },
+      "item3_admissible": {
+        "notable_unprotected": 2,
+        "notable_masked": 0,
+        "fisher_p_notable": 0.496644,
+        "fisher_note": "Every non-NO_ATTACK window in this set falls in the UNPROTECTED phase \u2014 but at these counts that is a DIRECTION, not a result.",
+        "available": true,
+        "n_unprotected": 75,
+        "n_masked": 75,
+        "median_margin_unprotected": 0.999999,
+        "median_margin_masked": 0.999998,
+        "band_occupancy_unprotected": 0.013333,
+        "band_occupancy_masked": 0.0,
+        "mannwhitney_u": 2720.5,
+        "mannwhitney_p": 0.7244952280164139,
+        "separable_at_0.01": false
+      }
+    }
+  },
+  "start_of_campaign_confound": {
+    "notable_windows_total": 3,
+    "of_which_first_window_of_a_capture": 3,
+    "windows_per_capture": {
+      "frontend::canonical_six::unprotected": 15,
+      "frontend::canonical_six::masked": 15,
+      "frontend::item3_admissible::unprotected": 15,
+      "frontend::item3_admissible::masked": 15
+    },
+    "verdict": "ALL of them. The non-NO_ATTACK windows are the FIRST window of an unprotected-phase campaign \u2014 the S_WARMUP / ring-oscillator settling transient at campaign start, which phase 1 does not repeat because the RO is already warm by the phase switch. This is the leading explanation and it is NOT leakage detection. Any claim that the detector 'sees' the unprotected phase must first exclude it."
+  },
+  "reading": "In the DEPLOYABLE (front-end) regime the deployed path does NOT separate real leaking silicon from real masked silicon: margins overlap and band occupancy is unchanged. Read next to the \u00a74.8 finding \u2014 the band is inert on real silicon even when the device's own measured TVLA leakage changes by 3.67x between the two cohorts.",
+  "raw_regime_note": "The `raw` regime saturates: every window is UNKNOWN at confidence ~1.0 and margin exactly 1.0, in BOTH phases. That is the documented raw-regime mismatch (real device mean ~2860 vs the synthetic substrate's ~1.6), the same effect the affine front-end was built for \u2014 it is NOT evidence about the phases, and the phase comparison in that regime is vacuous by construction. It is reported because suppressing the worst case would be the dishonest half of a two-regime convention."
+}

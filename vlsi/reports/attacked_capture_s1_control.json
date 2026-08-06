@@ -1,0 +1,70 @@
+{
+  "study": "ATTACKED_CAPTURE_PLAN \u00a74 (S1) \u2014 positive control for the quarantine producer at the DEPLOYED band",
+  "generated_utc": "2026-08-06T17:40:47.445535+00:00",
+  "model_version_env": "v6",
+  "window_alert_env": "10:3",
+  "data_label": "SYNTHETIC \u2014 both cohorts are generated, no real silicon here",
+  "band_scope": "PROCESS-SCOPED os.environ only. Nothing setx-ed; the rollback is that the process exited. The band was NOT tuned (I5).",
+  "queue_db": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\s1_control_queue.sqlite",
+  "seed": 20260806,
+  "passes": [
+    {
+      "cohort": "benign_vripple_s1.0",
+      "label": "SYNTHETIC",
+      "band": "0.0:0.20",
+      "band_armed_in_engine": [
+        0.0,
+        0.2
+      ],
+      "backend": "tflite",
+      "n_served": 2048,
+      "quarantine_decisions": 178,
+      "quarantine_rate_per_trace": 0.086914,
+      "expected_rate_committed": 0.0776,
+      "rate_note": "The committed rate is a DIFFERENT DRAW (seed 20260731, and scored through evaluate_ood.Predictor rather than the serving pipeline). It is an order-of-magnitude expectation for this control, not a value to reproduce \u2014 and nothing here is tuned to make the two agree.",
+      "queue_rows_written": 178,
+      "attacks": 240,
+      "window_alerts": 103,
+      "margin_min": 0.000687,
+      "margin_p05": 0.110434,
+      "margin_median": 0.839423,
+      "margin_frac_below_0.20": 0.102051,
+      "persisted_margin_max": 0.197688,
+      "first_row_feature_len": 88,
+      "elapsed_s": 12.714
+    },
+    {
+      "cohort": "benign_plain",
+      "label": "SYNTHETIC",
+      "band": "0.0:0.20",
+      "band_armed_in_engine": [
+        0.0,
+        0.2
+      ],
+      "backend": "tflite",
+      "n_served": 2048,
+      "quarantine_decisions": 2,
+      "quarantine_rate_per_trace": 0.000977,
+      "expected_rate_committed": 0.0,
+      "rate_note": "The committed rate is a DIFFERENT DRAW (seed 20260731, and scored through evaluate_ood.Predictor rather than the serving pipeline). It is an order-of-magnitude expectation for this control, not a value to reproduce \u2014 and nothing here is tuned to make the two agree.",
+      "queue_rows_written": 2,
+      "attacks": 23,
+      "window_alerts": 0,
+      "margin_min": 0.032499,
+      "margin_p05": 0.981493,
+      "margin_median": 0.997503,
+      "margin_frac_below_0.20": 0.001465,
+      "persisted_margin_max": 0.119568,
+      "first_row_feature_len": 88,
+      "elapsed_s": 10.594
+    }
+  ],
+  "gate_A2": {
+    "positive_control_fires": true,
+    "rows_reached_the_queue": true,
+    "features_persisted": true,
+    "null_cohort_stays_quiet": true,
+    "PASS": true
+  },
+  "reading": "The deployed band (0.0, 0.20) CAN route traffic to the queue through the live MonitoringPipeline path, and the queue CAN persist it with its 88 features. Any subsequent zero on real silicon is therefore a statement about the substrate, not about a dead producer."
+}

@@ -1,0 +1,310 @@
+# ATTACKED-BOARD CAPTURE — close-out item (4), CLOSED 2026-08-06
+
+## 0. The answer in four lines
+
+**There is no honest attack stimulus reachable on this host, and the reason is
+structural, not budgetary: the committed bitstream has exactly three inputs — the
+onboard oscillator, CPU_RESETN and BTNU — so no disturbance can enter the design
+at all without re-synthesis, which is forbidden.** Every other candidate is either
+benign *stress* (thermal, supply), instrument-side, or needs gear that does not
+exist here. **The attacked corpus is therefore still EMPTY, and that is the
+finding.** Task S0 stopped the item exactly where plan §3 said it should. Two
+things were nonetheless obtained and are worth more than a manufactured attack:
+the **positive control the §4.8 zero never had** (Gate A2, at the *deployed* band),
+and the deployed path's behaviour on the **one real countermeasure contrast** the
+board already produces — which is null, and which turned up a **census defect in
+three of the six canonical captures**.
+
+**Nothing promoted. Five md5s unchanged. Band never armed on the host. Suite 671
+passed / 0 failed** (659 + **12 ADDED**; none deleted, skipped, xfailed or relaxed).
+
+---
+
+## 1. Scope note, because the deliverable was never "catch an attack"
+
+Plan §1: *when a real board is genuinely disturbed, what does the deployed v6 path
+actually output, and does any of it land where a human would have to adjudicate
+it?* The honest answer this session produces is that **the board cannot be
+genuinely disturbed with what is on this desk**, plus everything that could be
+learned without disturbing it.
+
+---
+
+## 2. Task S0 — the stimulus inventory. GATE A1: see §2.3
+
+### 2.1 The structural fact that decides it
+
+`vlsi/rtl/top/v84_fpga_top.sv` and `vlsi/constraints/nexys_a7_v84.xdc` were read in
+full. The module's **entire input surface is three pins**:
+
+| pin | net | what it is |
+|---|---|---|
+| E3 | `clk_100m` | the board's own 100 MHz oscillator. No external clock path. |
+| C12 | `btn_rstn` | CPU_RESETN, active low |
+| M18 | `btn_start` | BTNU, active high |
+
+Outputs are `uart_txd` (C4) and four LEDs. **No switches, no PMOD, no external
+clock input, no exposed core rail.** Unconstrained board I/O is not routed into the
+design, so driving it does nothing.
+
+Therefore **every in-fabric vector is out of reach by construction** — no glitch
+FSM, no software trigger, no clock manipulation, no new stimulus mode — and adding
+one means re-synthesising `v84_ila.bit`, which `QUEUE_VOLUME_PLAN.md` §3 and this
+plan's §7 both forbid. This is not a judgement call; it is the pin list.
+
+### 2.2 The inventory
+
+Every disturbance reachable without re-synthesis and without buying anything:
+
+| candidate | what it physically does | dialable? | attack or stress? | verdict |
+|---|---|---|---|---|
+| The campaign's own TVLA/DPA acquisition pattern | The FSM emits fixed-vs-random plaintexts — the canonical first-order DPA acquisition setup. Real-silicon TVLA \|t\| = 8.94 unprotected | **no** — `N_FIXED`/`N_RANDOM`/`phase_sel` are `localparam`s in RTL | **attack** (acquisition side) | **already in hand, already captured, not dialable.** Scored in §4 |
+| BTNU re-press during a campaign | Nothing. `btn_start` is sampled only in `S_IDLE` (`v84_fpga_top.sv:239–246`); in every other state the press is a literal no-op | n/a | neither | **verified null** |
+| CPU_RESETN (C12) | Aborts the campaign; the ILA still reads back "clean" with zero encryptions | n/a | neither | **forbidden.** 0/8 vs 4/8 in item (3) |
+| Thermal | Sustained load / external heat. The device does expose `IS_SYSMON_SUPPORTED` and an over-temp alarm bit over JTAG, so it is at least *measurable* without re-synthesis | crudely | **stress**, not attack | plan §7 forbids sustained thermal abuse of the only board |
+| Supply perturbation | USB VBUS quality, powered hub, hot-plug | crudely, and not reproducibly | **stress** — and this is the **VRIPPLE** axis, where a *false alarm* is the failure, not a miss | not an attack; relabelling it as one is exactly what plan §2 forbids |
+| RO-induced EMI | The design's own ring oscillators corrupted **8 of 16** JTAG readbacks in item (3). A real, measured, in-band EM disturbance | **no** — it is a by-product, with no control input | ambiguous, and it disturbs the **instrument**, not the AES | documented; not usable as a stimulus |
+| Concurrent JTAG / debug-hub activity | On-die switching from the debug hub during a campaign. Dialable via `CORE_REFRESH_RATE_MS` and poll rate | yes | **instrument-side**, not an attack | rejected: a 1 MHz TCK hub against a 25 MHz AES core is far below the RO sensor's resolution, and raising it *lowers capture yield*, spending the operator's time to measure the apparatus |
+| EM probe / injection, voltage or clock glitcher | The only genuine fault-injection vectors | yes | **attack** | **needs gear. Costed in §6, not faked** |
+
+### 2.3 Gate A1 — NOT MET as literally written, and that is the result
+
+A1 asks for *"chosen stimulus dialable with ≥ 3 levels"*. **There is no admissible
+stimulus to choose**, so A1 as written cannot pass. It is recorded here as
+**NOT MET, with cause**, in exactly the way item (3) recorded `G2`-literal as
+FAIL-with-cause rather than hiding it. Plan §3's own escape clause is what applies:
+
+> *If nothing in the inventory is honestly an attack, say so and stop at S0 — that
+> is the finding.*
+
+**Said. Stopped.** No benign stress was relabelled, and no stimulus was
+manufactured to avoid writing this paragraph.
+
+### 2.4 The board leg is alive — checked, not assumed
+
+`vlsi/syn/vivado/v84_scan_only.tcl` (new, **read-only**: no programming, no reset,
+no ILA) → `vlsi/reports/board_scan_20260806.txt`. Target
+`Digilent/210292B578F2A`, device `xc7a50t_0`, part `xc7a50t`. **So Gate A3 is N/A
+because S0 stopped the campaign, NOT because the board was unavailable.**
+
+**New apparatus trap, measured today.** The **first** `get_hw_targets` after a cold
+`connect_hw_server` returned empty and raised `Labtoolstcl 44-199 No matching
+targets found`. The second attempt, seconds later, found the board: hw_server was
+still enumerating. **One empty scan is not evidence that a board is absent** — the
+script now retries 5× before saying so. Had this been believed on the first sample,
+this document would have contained a false "the board did not enumerate".
+
+---
+
+## 3. Task S1 — the positive control. GATE A2: **PASS**
+
+`models/robustness/attacked_capture_s1_control.py` →
+`vlsi/reports/attacked_capture_s1_control.json`.
+
+§4.8 read 0/183 and 0/123 partly because `enqueue()` had **no producer at all**.
+Its own positive control used a **degenerate** band, `(0.0, 1.01)`, which
+quarantines every non-attack window by construction — that proves wiring, not that
+the **deployed operating point** can ever route anything. This control closes that
+gap: it runs at the **deployed** `(0.0, 0.20)`.
+
+Command:
+
+```
+python models/robustness/attacked_capture_s1_control.py
+```
+
+| cohort (**SYNTHETIC**) | n | quarantined | queue rows | feature len | margin p05 |
+|---|---:|---:|---:|---:|---:|
+| `benign_vripple_s1.0` — **expected to fire** | 2048 | **178** (0.0869) | **178** | **88** | 0.1104 |
+| `benign_plain` — **expected null** | 2048 | 2 (0.00098) | 2 | 88 | 0.9815 |
+
+The committed per-trace rate for VRIPPLE s1.0 is 0.0776 (`triage_band_verify.json`).
+This is **a different draw** — seed 20260806, and scored through the *serving*
+pipeline rather than `evaluate_ood.Predictor` — so 0.0869 is an order-of-magnitude
+agreement, not a reproduction, and nothing was tuned to make the two match.
+
+**What A2 buys:** the deployed band *can* route real traffic to the queue through
+`MonitoringPipeline.process_trace`, and the queue *does* persist the 88 features.
+Every zero in §4 is therefore a statement about the substrate, not a dead producer.
+The null cohort matters just as much: a control that fires on everything proves
+nothing, which was §4.8's original failure mode wearing the opposite coat.
+
+Flags were **process-scoped `os.environ` only** — nothing `setx`-ed, rollback is
+"the process exited". The queue DB is a throwaway under `vlsi/reports/`, never the
+deployed dashboard's sqlite.
+
+---
+
+## 4. Task S3 — the deployed path on the one REAL contrast available
+
+`models/robustness/attacked_capture_s3_phase_split.py` →
+`vlsi/reports/attacked_capture_s3_phase_split.json`.
+
+### 4.1 What this is, and what it is NOT
+
+Every capture ever taken contains both campaign phases:
+
+* `dbg_phase == 0` — **unprotected**. Real-silicon TVLA **\|t\| = 8.94: leaking.**
+* `dbg_phase == 1` — **plaintext-masked**. Real-silicon TVLA **\|t\| = 2.44:
+  suppressed.** A 3.67× reduction, the project's strongest patent evidence.
+
+That is **countermeasure-OFF vs countermeasure-ON on real silicon**. It is **NOT**
+attacked-vs-benign: both phases are the board running its own campaign and no
+adversary is present in either. The evidence JSON carries a top-level
+`NOT_AN_ATTACKED_CAPTURE` key saying so, and a test asserts it is still there. It
+is scored because it is the only contrast in the project where the
+security-relevant physical property genuinely differs **and both sides are REAL**.
+
+### 4.2 A census defect in the canonical six — found here, reported here
+
+The plan's admissibility bar (2048 rows, `dbg_phase` splitting 1024/1024) was
+applied to the canonical six for the first time:
+
+| capture | rows | strobes | phase 0 / 1 | admissible |
+|---|---:|---:|---|---|
+| `factor3_runs/run01.csv` | 2048 | **2047** | 1024 / **1023** | ✗ |
+| `factor3_runs/run02.csv` | 2048 | 2048 | 1024 / 1024 | ✅ |
+| `factor3_runs/run03.csv` | 2048 | 2048 | 1024 / 1024 | ✅ |
+| `factor3_runs/run06.csv` | 2048 | 2048 | 1024 / 1024 | ✅ |
+| `factor3_runs/run08.csv` | 2048 | **2047** | 1024 / **1023** | ✗ |
+| `factor3_runs/run11.csv` | 2048 | **2047** | 1024 / **1023** | ✗ |
+| `timed_runs/` run01, 11, 12, 13, 22 | 2048 | 2048 | 1024 / 1024 | ✅ ×5 |
+
+**Three of the six canonical captures carry the ILA trigger-position artefact** —
+the same defect `QUEUE_VOLUME_RESULT.md` §4c characterised and used to reject arms
+03, 04 and 23. It went unnoticed because the bar postdates the captures: the V8.4
+procedure required a full ILA buffer, not a 1024/1024 split.
+
+**Impact assessment, stated plainly and not minimised:** the artefact row carries
+`dbg_strobe = 0`, and **every consumer in the repository filters on
+`dbg_strobe == "1"`** (`v5rs_bridge.py:77`, and everything downstream of
+`load_real_sequences`). So the null sample never entered a feature vector. The only
+material effect is that those three captures contain **1023 masked encryptions
+instead of 1024** — 0.05 % of the campaign. **No committed number is materially
+affected**, and none was recomputed to make anything agree. It is recorded because
+half of the canonical set failing a bar the project itself wrote is something the
+next person must know before quoting *n*.
+
+### 4.3 The result, in the DEPLOYABLE regime — **REAL SILICON**
+
+Band armed **process-scoped** at the deployed `(0.0, 0.20)`; `ZT_RAW_FRONTEND`
+never set, the affine front-end applied **in-process** exactly as §4.8 L2/L3 did.
+Windowing identical to `v5rs_bridge.py` (len 128, stride 64).
+
+| cohort (**REAL**) | n | classes | quarantined | window alerts 10:3 | margin p05 | median |
+|---|---:|---|---:|---:|---:|---:|
+| canonical six — **unprotected** | 45 | 44 NO_ATTACK, 1 FAULT | 0 | 0 | 0.99999 | 0.999998 |
+| canonical six — **masked** | 45 | 45 NO_ATTACK | 0 | 0 | 0.99999 | 0.999998 |
+| item (3) five — **unprotected** | 75 | 74 NO_ATTACK, 1 DPA | **1** | 0 | 0.9280 | 0.999999 |
+| item (3) five — **masked** | 75 | 75 NO_ATTACK | 0 | 0 | 0.99999 | 0.999998 |
+
+**The phases are not separable.** Mann-Whitney on the margins: p = **0.967**
+(canonical six) and **0.724** (item 3). Band occupancy is 0 vs 0 and 0.0133 vs 0.
+Fisher on the non-`NO_ATTACK` counts: p = 1.0 and **0.497**.
+
+**Three windows out of 240 are not a confident `NO_ATTACK`, and all three fall in
+the unprotected phase** — which is the direction leakage would predict, and which
+**is not a result**: at these counts it is not significant, and there is a simpler
+explanation that the evidence file checks explicitly.
+
+**The start-of-campaign confound. All three are the FIRST window of their
+capture.** `run06` window 0 (FAULT, blocked), `timed run01` window 0 (DPA,
+blocked), `timed run11` window 0 (`NO_ATTACK` at confidence 0.489, margin 0.098 —
+quarantined). The leading explanation is the `S_WARMUP` / ring-oscillator settling
+transient at campaign start, which phase 1 never repeats because the RO is already
+warm at the phase switch. **This is not leakage detection**, and any future claim
+that the detector "sees" the unprotected phase has to exclude it first. The check
+is computed in the JSON (`start_of_campaign_confound`), not asserted in prose.
+
+**The first real-silicon window ever to land in the triage band.** §4.8 reported
+0/183 offline and 0/123 live. This is **1 in 240** — one window, at margin 0.098,
+in `timed_runs/run11`, and by the paragraph above it is most likely a campaign-start
+transient. It does not overturn "the band is INERT on real silicon"; it puts a
+non-zero floor under it. **The band was not re-tuned in response (invariant I5).**
+
+### 4.4 The raw regime, reported because suppressing it would be dishonest
+
+In the `raw` regime (device scale and offset untouched, no front-end) **every**
+window in **both** phases is `UNKNOWN` at confidence ~1.0 and margin **exactly
+1.0**, and the 10:3 consensus fires on 43/45 and 73/75. That is the documented
+raw-regime mismatch — real device mean ~2860 against a synthetic substrate near
+1.6 — the exact effect the affine front-end exists to correct. It is **not**
+evidence about the phases, and the phase comparison in that regime is vacuous by
+construction. It is in the evidence file because the project's two-regime
+convention reports the worst case, not only the flattering one.
+
+---
+
+## 5. Gates
+
+| # | gate | outcome |
+|---|---|---|
+| **A1** | stimulus inventory; chosen stimulus dialable, ≥ 3 levels, labelled | **NOT MET AS WRITTEN, with cause.** Inventory written (§2.2) and every row labelled; **no admissible stimulus exists**, so plan §3's escape clause applies. Recorded as a fail, not hidden |
+| **A2** | positive control fires > 0 through the identical path | **PASS** — 178/2048 at the **deployed** band, 178 queue rows, 88 features; null cohort 2/2048 |
+| **A3** | ≥ 4 admissible captures, ≥ 2 stimulus levels, every failed arm reported | **N/A — no board campaign was run**, because S0 stopped it. Zero arms attempted, so zero arms to report. The board leg was verified alive (§2.4) |
+| **A4** | margins + band occupancy per capture, band not armed | **PASS** — §4.3/§4.4, both regimes, band process-scoped only |
+| **A5** | every row labelled REAL vs SYNTHETIC, disturbed vs undisturbed | **PASS** — §3 SYNTHETIC, §4 REAL; and "disturbed" is explicitly refused as a label, since nothing was disturbed |
+| **A6** | suite does not regress; tests added, none removed | **PASS** — **671 passed / 0 failed** (659 + 12 added) |
+| **A7** | five md5s unchanged before AND after | **PASS** — `vlsi/sca/ep2_guard.py`, both ends |
+| **A8** | nothing promoted; no `setx`; the five untracked 2026-08-04 files untouched | **PASS** |
+
+---
+
+## 6. What it would take to close this properly — a costed procurement item
+
+This is the sentence plan §2 said was a legitimate and valuable close. Filed
+alongside §2.6 and §2.8 as a funding decision, **not** as engineering work:
+
+| # | item | buys | rough cost |
+|---|---|---|---|
+| **P1** | **Near-field EM probe set + LNA** (H-field loops, ~1 mm–10 mm, 30 dB preamp) | EM *acquisition* at the die, and with a pulse source, EM fault **injection** — a genuinely dialable attack with a natural amplitude ladder, exactly like the AM-CPA depth sweep | low hundreds USD (probe set + preamp) |
+| **P2** | **Voltage/clock glitcher** (ChipWhisperer-class, or Husky) | Dialable fault injection with glitch width/offset as the two swept axes. The canonical hardware-attack corpus | mid hundreds USD |
+| **P3** | **A second Nexys A7** | Removes the "only board the project has" constraint that rules out every irreversible stimulus, and gives a second real substrate against the one-board caveat that qualifies every real number in this repo | ~ USD 300 |
+| **P4** | Bench supply + shunt / current probe | Reproducible, *calibrated* supply perturbation — turns the VRIPPLE axis from "crudely dialable" into a measurement | low hundreds USD |
+
+**P1 or P2 alone converts item (4) from impossible into a one-session job**, since
+S1 (the positive control) and the scoring path are now both banked and tested.
+Until then, **AM-CPA, PJDL, SSEM-PN, markov and all ten novel vectors remain
+SYNTHETIC**, and `docs/security_audit_report.md`'s risk register stays correct.
+
+---
+
+## 7. What this changes, and what it does not
+
+* **`FUTURE_WORK` §4.8's finding stands and is now narrower.** The band is inert on
+  real silicon; the floor is 1 in 240, not 0 in 306, and the one firing has a
+  mundane explanation.
+* **The §4.8 zero is now interpretable.** A2 proves the producer fires at the
+  deployed band. It did not, before today.
+* **No detector claim changed.** No weights, thresholds, generators or bars were
+  touched. The band was not re-tuned. Nothing was promoted.
+* **The canonical six needs a footnote** wherever *n* is quoted (§4.2).
+
+---
+
+## 8. Artefacts
+
+| path | what |
+|---|---|
+| `models/robustness/attacked_capture_s1_control.py` | S1, the positive control at the deployed band |
+| `models/robustness/attacked_capture_s3_phase_split.py` | S3, the deployed path on the real countermeasure contrast |
+| `vlsi/syn/vivado/v84_scan_only.tcl` | read-only JTAG presence check, with the enumeration retry |
+| `vlsi/reports/attacked_capture_s1_control.json` | S1 evidence (Gate A2) |
+| `vlsi/reports/attacked_capture_s3_phase_split.json` | S3 evidence: census, margins, band occupancy, confound check |
+| `vlsi/reports/board_scan_20260806.txt` | board-leg scan log, including the failed first attempt |
+| `tests/unit/test_attacked_capture.py` | 12 added tests: census, confound, gate A2, labelling |
+
+Throwaway queue DBs (`vlsi/reports/s1_control_queue.sqlite`,
+`s3_phase_queue.sqlite`) are run scratch and are not committed.
+
+---
+
+## 9. Open, and deliberately not decided here
+
+1. **Sampling vs batching vs slowing the poll vs more staffing** — owed since item
+   (3) and still the user's call. Nothing this session moves it: the real queue
+   rate is now 1 in 240 rather than 0, which is still far inside any budget.
+2. **Whether §2.6 / §2.8 get funded or ship as documented limitations** — §6 above
+   now adds P1–P4 to that same decision.
+
+Next in the close-out order: **§2.7, the production CA.**

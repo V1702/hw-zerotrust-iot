@@ -2,6 +2,38 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
+## ITEM (4) ATTACKED CAPTURE CLOSED 2026-08-06, NEGATIVE -> ATTACKED_CAPTURE_RESULT.md
+Evidence: vlsi/reports/attacked_capture_s1_control.json, attacked_capture_s3_phase_split.json,
+board_scan_20260806.txt. NOTHING PROMOTED, 5 md5s unchanged before+after, band NEVER armed.
+- S0 THE FINDING: no honest attack stimulus is reachable, and the cause is STRUCTURAL.
+  v84_fpga_top has exactly THREE inputs — E3 osc, C12 CPU_RESETN, M18 BTNU. No switches, no
+  PMOD, no external clock, no exposed core rail => NO disturbance can enter the design at all
+  without re-synthesis (forbidden). BTNU mid-campaign is a VERIFIED no-op (sampled only in
+  S_IDLE, v84_fpga_top.sv:239). Thermal/supply = honest STRESS (VRIPPLE axis), not attack.
+  RO-EMI disturbs the INSTRUMENT, not the AES. EM/voltage/clock injection NEEDS GEAR.
+  Gate A1 recorded NOT-MET-WITH-CAUSE per plan §3's own escape clause. Nothing manufactured.
+- PROCUREMENT P1-P4 (result §6): near-field probe+LNA / glitcher / 2nd board / bench supply.
+  P1 or P2 ALONE makes this a one-session job — S1 and the scoring path are now banked.
+- S1 GATE A2 PASS — the positive control §4.8 never had, at the DEPLOYED band (0.0,0.20):
+  SYNTHETIC vripple_s1.0 178/2048 quarantined, 178 queue rows, 88 features persisted; null
+  cohort benign_plain 2/2048. §4.8's zero is now interpretable, not possibly a dead producer.
+- S3 REAL silicon, unprotected (TVLA |t|=8.94) vs masked (2.44), deployable front-end regime:
+  NOT SEPARABLE. Mann-Whitney p 0.967 (canonical six) / 0.724 (item-3 five). 3 of 240 windows
+  are not a confident NO_ATTACK, all 3 unprotected — AND ALL 3 ARE THE FIRST WINDOW OF THEIR
+  CAPTURE (S_WARMUP / RO settling transient, computed in the JSON). NOT leakage detection.
+  RAW regime saturates: every window UNKNOWN at margin exactly 1.0 in BOTH phases (documented
+  scale mismatch, ~2860 vs ~1.6) — reported, and vacuous for the phase question.
+- FIRST real-silicon window EVER in the band: 1 in 240, margin 0.098, timed_runs/run11 w0.
+  §4.8's inertness has a FLOOR now, not a zero. Band NOT re-tuned (I5).
+- CENSUS DEFECT: 3 of the CANONICAL SIX (run01, run08, run11) are 2048 rows / 2047 strobes /
+  1024+1023 — the ILA trigger-position artefact item (3) rejected 3 arms for. Every consumer
+  filters dbg_strobe=="1", so NO committed number is materially affected, but footnote n.
+- Board leg VERIFIED ALIVE (210292B578F2A, xc7a50t_0) => A3 is N/A because S0 stopped the
+  campaign, NOT because the board was missing. NEW TRAP: the FIRST get_hw_targets after a cold
+  connect_hw_server returns EMPTY (Labtoolstcl 44-199); retry before declaring a board absent.
+- Suite 671 passed / 0 failed (659 + 12 ADDED; none deleted/skipped/xfailed/relaxed).
+- NEXT: §2.7, the production CA.
+
 ## ITEM (3) QUEUE VOLUME CLOSED 2026-08-06 -> QUEUE_VOLUME_RESULT.md
 Evidence: vlsi/reports/campaign_cadence.json, queue_volume.json, timed_runs_validation.json,
 timed_runs/ (8 CSVs + 6 fill traces). NOTHING PROMOTED, 5 md5s unchanged before+after.
@@ -25,8 +57,8 @@ timed_runs/ (8 CSVs + 6 fill traces). NOTHING PROMOTED, 5 md5s unchanged before+
   (mixture) / 200.7 s (vripple) / 86.4 s (REAL 95% upper bound). Band NOT re-tuned (I5).
   SAMPLING vs BATCHING vs SLOWER POLL = USER'S CALL, put to them, not chosen.
 - Suite 659 passed / 0 failed (644 + 15 ADDED; none deleted/skipped/xfailed/relaxed).
-- NEXT: item (4), the ATTACKED-BOARD capture. Yield was 31% (16 arms -> 5) — budget ~3 arms
-  per good capture, ~20 arms for a 6-capture corpus.
+- ~~NEXT: item (4)~~ — item (4) CLOSED 2026-08-06, see the block above. The 31% yield / ~3
+  arms per good capture budget was never spent: S0 stopped the campaign before any arm.
 
 ## config/boards.yaml REPAIRED 2026-08-06 — D6's registry loads for the first time
 -> BOARDS_YAML_FIX_PLAN.md, evidence vlsi/reports/boards_yaml_fix.json (NEW). Both changed

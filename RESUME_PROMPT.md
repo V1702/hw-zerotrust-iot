@@ -1,11 +1,57 @@
 # RESUME PROMPT — paste the block below into a fresh session
 
 Updated **2026-08-06** after the **`config/boards.yaml` repair**, the item (2) answer
-(**(a) promote nothing yet**), and the **closure of close-out item (3), queue volume**.
-Keep this file updated when the state changes; it is the one thing that has to be right for
-a cold start.
+(**(a) promote nothing yet**), and the closure of close-out items **(3) queue volume** and
+**(4) the attacked-board capture**. Keep this file updated when the state changes; it is the
+one thing that has to be right for a cold start.
 
-> ## ITEM (3) IS CLOSED — QUEUE VOLUME ANSWERED, 2026-08-06. ITEM (4) IS NEXT
+> ## ITEM (4) IS CLOSED — NEGATIVE, 2026-08-06. §2.7 (PRODUCTION CA) IS NEXT
+>
+> Result: **`ATTACKED_CAPTURE_RESULT.md`**. Evidence
+> `vlsi/reports/attacked_capture_s1_control.json`,
+> `attacked_capture_s3_phase_split.json`, `board_scan_20260806.txt`.
+> **NOTHING PROMOTED, five md5s unchanged, band NEVER armed on the host, suite 671 passed /
+> 0 failed** (659 + **12 ADDED**; none deleted, skipped, xfailed or relaxed).
+>
+> **THE ATTACKED CORPUS STAYS EMPTY, AND THE REASON IS STRUCTURAL, NOT BUDGETARY.**
+> `v84_fpga_top` has **exactly three inputs** — the onboard oscillator (E3), CPU_RESETN (C12)
+> and BTNU (M18). No switches, no PMOD, no external clock, no exposed core rail. So **no
+> disturbance can enter the design at all** without re-synthesising the patent-evidence
+> bitstream, which is forbidden. BTNU mid-campaign is a **verified no-op** (sampled only in
+> `S_IDLE`, `v84_fpga_top.sv:239`); thermal and supply are honest **stress** on the VRIPPLE
+> axis, not attack; RO-EMI disturbs the **instrument**, not the AES; EM / voltage / clock
+> injection **needs gear**. **Gate A1 is recorded NOT-MET-WITH-CAUSE** under plan §3's own
+> escape clause — no stimulus was manufactured and no benign stress was relabelled.
+> **Procurement P1–P4 in §6**; **P1 or P2 alone makes this a one-session job**, because S1
+> and the scoring path are now banked.
+>
+> **GATE A2 PASS — the positive control §4.8 never had**, at the **deployed** band
+> `(0.0, 0.20)`, not §4.8's degenerate 1.01: SYNTHETIC `vripple_s1.0` **178/2048**
+> quarantined, **178 queue rows, 88 features persisted**, null cohort `benign_plain`
+> **2/2048**. §4.8's zero is now *interpretable* instead of possibly a dead producer.
+>
+> **REAL SILICON, unprotected (TVLA |t| 8.94) vs masked (2.44): NOT SEPARABLE.**
+> Mann-Whitney p **0.967** / **0.724**. 3 of 240 windows are not a confident `NO_ATTACK`, all
+> 3 in the unprotected phase — **and all 3 are the FIRST window of their capture**, i.e. the
+> `S_WARMUP` / RO-settling transient. **That is not leakage detection**, and the check is
+> computed in the evidence, not asserted in prose. The **raw** regime saturates (every window
+> UNKNOWN at margin exactly 1.0 in both phases) — reported, and vacuous for this question.
+>
+> **FIRST real-silicon window ever to land in the band: 1 in 240** (margin 0.098,
+> `timed_runs/run11` w0). §4.8's inertness now has a **floor**, not a zero. **Band NOT
+> re-tuned** (I5).
+>
+> **CENSUS DEFECT, found here: 3 of the CANONICAL SIX** (`run01`, `run08`, `run11`) are 2048
+> rows but **2047 strobes, 1024/1023** — the ILA trigger-position artefact item (3) rejected
+> three arms for. Every consumer filters `dbg_strobe == "1"`, so **no committed number is
+> materially affected**, but **footnote `n` whenever the six are quoted**.
+>
+> **NEW APPARATUS TRAP:** the **first** `get_hw_targets` after a cold `connect_hw_server`
+> returns EMPTY (`Labtoolstcl 44-199`). The second attempt found the board. **Retry before
+> declaring a board absent.** Board leg verified alive (`210292B578F2A`, `xc7a50t_0`), so
+> **A3 is N/A because S0 stopped the campaign, not because the board was missing.**
+
+> ## ITEM (3) IS CLOSED — QUEUE VOLUME ANSWERED, 2026-08-06
 >
 > Result: **`QUEUE_VOLUME_RESULT.md`**. Evidence `vlsi/reports/campaign_cadence.json`,
 > `queue_volume.json`, `timed_runs_validation.json`, `vlsi/reports/timed_runs/`.
@@ -54,7 +100,8 @@ a cold start.
 > `campaign_cadence.json` and `timed_runs_validation.json` were re-verified as
 > **byte-identical** to what `e2a810b` committed. **Suite baseline is now 659.**
 >
-> **VERIFIED GREEN 2026-08-06 (re-run, not quoted):** suite **659 / 0**, `verify_v5_gates`
+> **VERIFIED GREEN 2026-08-06 (re-run, not quoted; suite baseline now 671 after item (4)):**
+> suite **659 / 0** at the time of item (3), `verify_v5_gates`
 > **10/10**, `verify_g10_pjdl_closure` **PASS** (1.0000/1.0000), `verify_workstream_d`
 > (no `--fast`) **PASS all checks**, `gateway --check` **ready: true**, five md5s unchanged.
 > Flags: `ZT_MODEL_VERSION=v6`, `ZT_TRIAGE_UI=1`, `ZT_WINDOW_ALERT=10:3`; band, raw
@@ -65,12 +112,12 @@ a cold start.
 > false`, so readiness still passes). Fine for dev — **live traffic needs all four up**, and
 > that has never been exercised.
 >
-> **NEXT: item (4), the ATTACKED-BOARD capture. THE PLAN IS COMMITTED:
-> `ATTACKED_CAPTURE_PLAN.md`** — read it in full, especially §2 (the framing trap: an
-> obvious attack proves nothing, and the stimulus is severely constrained by the
-> no-re-synthesis rule), §3 (task S0, the stimulus inventory, which gates everything),
-> §4 (the positive control — §4.8's lesson), §7 (out of scope), §9 (traps) and §10 (the
-> stuck protocol). `QUEUE_VOLUME_RESULT.md` §8 lists the board-time budget.
+> ~~**NEXT: item (4), the ATTACKED-BOARD capture**~~ — **DONE, see the top box.** It closed
+> at task S0 with a negative finding; the board-time budget in `QUEUE_VOLUME_RESULT.md` §8
+> was never spent, and stays valid for whenever P1/P2 gear arrives.
+>
+> **NEXT: §2.7, the production CA.** No plan is committed for it yet — write one first
+> (`feedback_plans_live_in_repo`).
 
 > ## boards.yaml IS FIXED — D6's REGISTRY LOADS FOR THE FIRST TIME (2026-08-06)
 >

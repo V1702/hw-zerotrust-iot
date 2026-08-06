@@ -104,3 +104,6 @@ vlsi/tb/sca_monitor/results_hf2.xml
 vlsi/tb/sca_monitor/sim_build_hf/
 models/trained/_s31/
 models/robustness/reports/triage_live_queue.sqlite
+# item (4) S1/S3 throwaway adjudication queues -- run scratch, never evidence
+vlsi/reports/s1_control_queue.sqlite
+vlsi/reports/s3_phase_queue.sqlite
