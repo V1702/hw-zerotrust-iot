@@ -2,6 +2,32 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
+## ITEM (3) QUEUE VOLUME CLOSED 2026-08-06 -> QUEUE_VOLUME_RESULT.md
+Evidence: vlsi/reports/campaign_cadence.json, queue_volume.json, timed_runs_validation.json,
+timed_runs/ (8 CSVs + 6 fill traces). NOTHING PROMOTED, 5 md5s unchanged before+after.
+- L1 DERIVED from committed RTL: 8688 cyc/enc = 347.52 us, 2877.5 strobes/s, 44.96 win/s at
+  stride 64 -> 3,884,669 windows/board/day; campaign 711.6 ms. Every constant file:line (G1).
+  LABEL: HARNESS CADENCE (REAL silicon, UART-throttled wrapper) — NEVER "fielded cadence".
+- The plan's own 607.6 us estimate was WRONG; derivation won. uart_tx.busy is a REGISTER so
+  ready is still high the cycle a byte is accepted -> the FSM fires again and frame[1,3,5]
+  are dropped. 4 of 7 bytes reach the wire => 4 byte-slots, not 7. RECORDED, NOT FIXED
+  (fixing = re-synthesising the patent-evidence bitstream). ILA strobe path unaffected.
+- L2 BOARD: 16 arms, 5 admissible. G2_direct PASS — fill-rate fit 2850.7 vs derived 2877.5
+  strobes/s, ratio 0.991, r2 0.9989 (supporting fit 2898.5). G2-as-written FAIL 7.41x, cause
+  MEASURED: arm->full carries reaction (excess 4558 ms vs measured reaction 4781 ms).
+  Derivation NOT adjusted. 3 captures inadmissible at 1025/1023 (ILA trigger-position null
+  sample); bar NOT relaxed.
+- TWO INSTRUMENT TRAPS: property is STATUS.CORE_STATUS (bare CORE_STATUS does not exist);
+  STATUS.SAMPLE_COUNT is FROZEN between refreshes -> set CORE_REFRESH_RATE_MS 10 before arming.
+- L3 THE FINDING (negative, and it IS the deliverable): at that cadence the queue takes
+  25,911 (benign_mixture) / 180,443 (vripple) items/board/day => NO plausible continuous
+  cadence is adjudicable. INVERSION at 20 items/board/day: poll at most 1 window per 28.8 s
+  (mixture) / 200.7 s (vripple) / 86.4 s (REAL 95% upper bound). Band NOT re-tuned (I5).
+  SAMPLING vs BATCHING vs SLOWER POLL = USER'S CALL, put to them, not chosen.
+- Suite 658 passed / 0 failed (644 + 14 ADDED; none deleted/skipped/xfailed/relaxed).
+- NEXT: item (4), the ATTACKED-BOARD capture. Yield was 31% (16 arms -> 5) — budget ~3 arms
+  per good capture, ~20 arms for a 6-capture corpus.
+
 ## config/boards.yaml REPAIRED 2026-08-06 — D6's registry loads for the first time
 -> BOARDS_YAML_FIX_PLAN.md, evidence vlsi/reports/boards_yaml_fix.json (NEW). Both changed
 files are config + tests: config/boards.yaml, tests/unit/test_board_registry.py. No model,

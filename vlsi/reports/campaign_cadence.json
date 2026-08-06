@@ -1,0 +1,159 @@
+{
+  "what": "HARNESS CADENCE (REAL silicon, UART-throttled test wrapper)",
+  "not_what": "NOT the fielded cadence \u2014 see QUEUE_VOLUME_PLAN.md \u00a73",
+  "provenance": "DERIVED from committed RTL by cycle-accurate control-path model; no board run, no measurement",
+  "constants": {
+    "clk_100m_hz": {
+      "value": 100000000,
+      "source": "vlsi/constraints/nexys_a7_v84.xdc:15",
+      "note": "create_clock -name clk_100m -period 10.000 (board oscillator E3)"
+    },
+    "clk_divide": {
+      "value": 4,
+      "source": "vlsi/rtl/top/v84_fpga_top.sv:62-68",
+      "note": "2-bit free-running counter, BUFG on div_cnt[1] -> /4"
+    },
+    "clk_25m_hz": {
+      "value": 25000000,
+      "source": "derived: clk_100m_hz / clk_divide",
+      "note": "the FSM/AES/UART/sensor clock domain"
+    },
+    "N_FIXED": {
+      "value": 512,
+      "source": "vlsi/rtl/top/v84_fpga_top.sv:80",
+      "note": "fixed-plaintext encryptions per phase"
+    },
+    "N_RANDOM": {
+      "value": 512,
+      "source": "vlsi/rtl/top/v84_fpga_top.sv:81",
+      "note": "random-plaintext encryptions per phase"
+    },
+    "N_ENC_PER_PHASE": {
+      "value": 1024,
+      "source": "vlsi/rtl/top/v84_fpga_top.sv:82",
+      "note": "N_FIXED + N_RANDOM"
+    },
+    "N_PHASES": {
+      "value": 2,
+      "source": "vlsi/rtl/top/v84_fpga_top.sv:301-315",
+      "note": "S_NEXT re-runs the whole loop once with phase_sel=1"
+    },
+    "WARMUP_CYCLES": {
+      "value": 256,
+      "source": "vlsi/rtl/top/v84_fpga_top.sv:248-252",
+      "note": "warmup_cnt 0..8'hFF, once per phase (RO settle)"
+    },
+    "GATE_LEN": {
+      "value": 24,
+      "source": "vlsi/rtl/top/v84_fpga_top.sv:206,258,327",
+      "note": "measurement-gate width; reloaded in S_START, meas_gate = (gate_cnt != 0)"
+    },
+    "AES_NR": {
+      "value": 14,
+      "source": "vlsi/rtl/crypto/aes256_core.sv:39",
+      "note": "AES-256 rounds; iterative core, one round per cycle"
+    },
+    "UART_BYTES_PER_FRAME": {
+      "value": 7,
+      "source": "vlsi/rtl/top/v84_fpga_top.sv:181",
+      "note": "frame[0:6] = {SOF, phase, group, pp_hi, pp_lo, ct_xor, EOF}"
+    },
+    "UART_DIV": {
+      "value": 217,
+      "source": "vlsi/rtl/misc/uart_tx.sv:28 with params at vlsi/rtl/top/v84_fpga_top.sv:171",
+      "note": "DIV = CLK_HZ/BAUD = 25e6/115200 = 217 clocks per bit (integer division)"
+    },
+    "UART_BITS_PER_BYTE": {
+      "value": 10,
+      "source": "vlsi/rtl/misc/uart_tx.sv:30,56",
+      "note": "8-N-1: start + 8 data + stop; bit_cnt runs 0..9"
+    },
+    "SENSOR_SETTLE": {
+      "value": 4,
+      "source": "vlsi/rtl/sca_monitor/power_proxy_sensor.sv:212-221",
+      "note": "gate-fall settle countdown before sample_valid; CDC drain"
+    },
+    "SENSOR_WINDOW_unused_in_fpga": {
+      "value": 8,
+      "source": "vlsi/rtl/top/v84_fpga_top.sv:155 / power_proxy_sensor.sv:72-92",
+      "note": "SENSOR_WINDOW gates only the g_sim path and the dither LFSR; the SIM_MODE=0 g_fpga sample is emitted by the gate-fall settle path, NOT by window_end. It does not enter the cadence."
+    },
+    "WIN_LEN": {
+      "value": 128,
+      "source": "vlsi/sca/v5rs_bridge.py",
+      "note": "windowing of the captured strobe stream"
+    },
+    "WIN_STRIDE": {
+      "value": 64,
+      "source": "vlsi/sca/v5rs_bridge.py",
+      "note": "one window per 64 strobes in steady state"
+    }
+  },
+  "clk_hz": 25000000,
+  "steady_state": {
+    "cycles_per_encryption": 8688,
+    "strobe_period_us": 347.52,
+    "strobes_per_s": 2877.5322283609576,
+    "windows_per_s_at_stride64": 44.96144106813996,
+    "windows_per_day_at_stride64": 3884668.508287293,
+    "per_state_cycles": {
+      "S_START": 1,
+      "S_WAIT_DONE": 1,
+      "S_WAIT_SAMP": 29,
+      "S_SEND": 8655,
+      "S_WAIT_TX": 1,
+      "S_NEXT": 1
+    },
+    "inter_strobe_gap_histogram": {
+      "6550": 1,
+      "8432": 1,
+      "8688": 2044,
+      "8944": 1
+    },
+    "off_period_gaps": {
+      "count": 3,
+      "values": [
+        6550,
+        8944,
+        8432
+      ],
+      "explanation": [
+        "gap 0 is SHORT by one UART byte slot: at campaign start the transmitter is idle, so the first encryption does not wait out a previous frame's trailing byte",
+        "gap 1023 is LONG by WARMUP_CYCLES: the phase-0 -> phase-1 boundary inserts S_WARMUP",
+        "gap 1024 is SHORT by WARMUP_CYCLES: the warm-up ran concurrently with the UART draining that trailing byte, so it is given straight back"
+      ],
+      "warmup_is_free": true
+    }
+  },
+  "uart_accounting": {
+    "cycles_per_uart_byte_busy": 2170,
+    "cycles_per_uart_byte_slot": 2172,
+    "uart_byte_times_per_encryption": 4.0,
+    "bytes_accepted_by_uart": 8192,
+    "bytes_dropped_valid_while_busy": 6144,
+    "frame_bytes_declared": 7,
+    "uart_wait_fraction": 0.996316758747698,
+    "note": "See QUEUE_VOLUME_RESULT.md: the FSM re-asserts tx_valid on the cycle after acceptance, while `ready` is still high, so every second frame byte is presented while the transmitter is busy and is dropped. 4 of 7 bytes reach the wire, so the period is 4 UART byte-times, not 7. The UART line is dead on this host and the ILA strobe path is unaffected."
+  },
+  "campaign": {
+    "total_strobes": 2048,
+    "expected_strobes": 2048,
+    "strobes_match": true,
+    "first_to_last_strobe_cycles": 17790886,
+    "campaign_duration_s": 0.71163544,
+    "arm_to_done_cycles": 17791148,
+    "arm_to_done_s": 0.71164592,
+    "windows_per_campaign_at_stride64": 31
+  },
+  "fsm_state_cycles_whole_campaign": {
+    "S_IDLE": 5,
+    "S_WARMUP": 512,
+    "S_START": 2048,
+    "S_WAIT_DONE": 2064,
+    "S_WAIT_SAMP": 59376,
+    "S_SEND": 17723046,
+    "S_WAIT_TX": 2048,
+    "S_NEXT": 2048,
+    "S_DONE": 1
+  }
+}

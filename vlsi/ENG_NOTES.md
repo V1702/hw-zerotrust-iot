@@ -1381,3 +1381,86 @@ invariant 9 and becomes HOLD for the reason that was always the real one: with a
 registry on a board-less host it no longer fails closed, it APPLIES the affine front-end,
 which is measured here at benign FP 0.0000 -> 1.0000. Failing closed had been hiding a
 correct decision behind a broken one. It is promotable on a host wired to 210292B578F2A.
+
+================================================================================
+2026-08-06 — CLOSE-OUT ITEM (3), QUEUE VOLUME. Plan QUEUE_VOLUME_PLAN.md,
+result QUEUE_VOLUME_RESULT.md. Nothing promoted; 5 md5s unchanged before+after.
+================================================================================
+
+WHY A DERIVATION AND NOT A CAMPAIGN TIMING. The v84 campaign FSM has no data-dependent
+stalls anywhere in the loop, so the strobe period is a CONSTANT OF THE COMMITTED RTL, not
+a distribution to sample. vlsi/sca/campaign_cadence.py is a cycle-accurate control-path
+model of the five modules involved (top FSM, aes256_core, uart_tx, power_proxy_sensor
+g_fpga path, /4 divider). The board then VALIDATES it rather than being the sole source.
+
+THE NUMBER: 8688 cycles/encryption at 25 MHz = 347.52 us; 2877.5 strobes/s; 44.96
+windows/s at WIN_STRIDE=64; 2048-strobe campaign = 711.6 ms. Per-state, steady:
+S_START 1, S_WAIT_DONE 1, S_WAIT_SAMP 29, S_SEND 8655, S_WAIT_TX 1, S_NEXT 1.
+ALWAYS labelled HARNESS CADENCE (REAL silicon, UART-throttled test wrapper). 99.63% of
+the period is UART wait. It is NOT the fielded cadence and must never be quoted as one.
+
+THE PLAN'S OWN §3 ESTIMATE (607.6 us, from 7 bytes x 217 clk/bit x 10 bits) WAS WRONG,
+AND THE DERIVATION WON — which is what §6/L1 said should happen. Only 4 of the 7 frame
+bytes reach the wire. Mechanism, v84_fpga_top.sv:286-295 against uart_tx.sv:37,46:
+  1. S_SEND sees tx_ready, registers tx_valid<=1 / tx_data<=frame[i].
+  2. Next cycle the transmitter accepts it — but `busy` is a REGISTER, so `ready` is
+     STILL HIGH on that same cycle.
+  3. The FSM, still in S_SEND, fires again immediately with frame[i+1].
+  4. One cycle later `busy` is finally high, so frame[i+1] is DROPPED.
+frame[1] (phase), frame[3] (pp_sample[15:8]) and frame[5] (ct_xor) are lost: 8192 bytes
+accepted, 6144 dropped per campaign, period = exactly 4.00 UART byte-slots.
+NOT FIXED, DELIBERATELY. No committed evidence is affected — dbg_strobe is raised once
+per encryption in S_WAIT_SAMP regardless, every real capture came over JTAG/ILA, and the
+UART line is dead on this host. Fixing it means re-synthesising the artefact behind the
+project's strongest patent evidence, which QUEUE_VOLUME_PLAN.md §3 forbids. But the
+serial frame IS malformed: do not revive the UART readout path without fixing this first.
+
+TWO NICE BY-PRODUCTS OF THE DERIVATION:
+- S_WAIT_DONE is 1 cycle, not ~17, for every encryption after the first: aes256_core
+  holds `done` high until the next start, so the FSM sees the PREVIOUS encryption's done
+  before the core drops it. This is exactly why the measurement gate is a fixed GATE_LEN
+  counter and not a level decode of S_WAIT_DONE (v84_fpga_top.sv:323-327).
+- The per-phase 256-cycle S_WARMUP COSTS THE CAMPAIGN NOTHING. Exactly 3 of the 2047
+  inter-strobe gaps differ from 8688, and the two phase-boundary gaps sum to EXACTLY
+  2 x 8688: the warm-up runs concurrently with the UART draining the previous frame's
+  trailing byte, so it is given straight back. Asserted in tests, not just prose.
+
+BOARD LEG — 16 ARMS, 5 ADMISSIBLE (31% yield, worse than the ~50% the plan assumed).
+G2_direct PASS: ILA fill-rate fit 2850.7 strobes/s vs derived 2877.5, ratio 0.991,
+r2 0.9989 over 1177 points (supporting fit from a non-admissible arm: 2898.5). Two
+independent fits bracket the derivation.
+G2 as literally written (min arm->full within [1x,4x]) FAILS at 7.41x — and the cause is
+MEASURED, not argued: arm->full = human reaction + campaign, the excess over derived is
+4558 ms and the measured arm->trig on that same run is 4781 ms. Plan §9's ">4x means the
+FSM model is wrong" reading is FALSIFIED by the direct rate measurement. THE DERIVATION
+WAS NOT ADJUSTED TO MATCH ANYTHING.
+
+THREE INSTRUMENT TRAPS, ALL IN THE APPARATUS, NONE IN THE RTL:
+1. CORE_STATUS DOES NOT EXIST on hw_ila — the property is STATUS.CORE_STATUS. A bare
+   get_property CORE_STATUS raises Labtoolstcl 44-155; a catch around it silently costs
+   you the whole measurement (it cost batch 1 entirely). list_property settles it.
+2. STATUS.SAMPLE_COUNT IS FROZEN BETWEEN ILA STATUS REFRESHES. At the default refresh it
+   held ONE constant value for a whole capture then jumped to FULL, so trig->full came
+   out 495/489/488 ms on three runs — that is THE REFRESH PERIOD WEARING THE CAMPAIGN'S
+   CLOTHES. set_property CORE_REFRESH_RATE_MS 10 before arming makes it move (41-45
+   distinct levels). validate_timed_runs.py now REFUSES a frozen trace instead of
+   fitting a flat line through it.
+3. THE ILA STORES ITS TRIGGER-POSITION SAMPLE even when the capture qualifier is false.
+   Row 0 comes back dbg_strobe=0, dbg_sample=0, consuming a buffer slot and pushing
+   phase 1's last strobe out -> 2048 rows but dbg_phase 1025/1023. Three captures
+   (03, 04, 23) went this way. They are 2047 real strobes plus a null, NOT campaigns;
+   excluded, bar not relaxed. ALSO: a stale FULL on the first poll after arming means the
+   previous arm left the readback wedged (arms 15, 21) — reprogram, do not trust it.
+   AND: press AFTER the arm, not before — arm 23 shows arm->trig = 5 ms and came out
+   inadmissible.
+
+THE VOLUME FINDING IS NEGATIVE AND IT IS THE DELIVERABLE. At the harness cadence the
+queue takes 0 / 25,911 / 180,443 items/board/day (benign_plain / mixture / vripple,
+SYNTHETIC, tumbling) and <= 77,693 on the REAL 95% upper bound. Even the repo's own
+MonitoringPipeline default interval_s=0.05 (1.73M windows/day) is 3-4 ORDERS OF MAGNITUDE
+above what a 20-items/day budget allows. THE INVERSION is the decision-relevant number:
+at 20 items/board/day, poll at most 1 window per 28.8 s (mixture) / 200.7 s (vripple) /
+86.4 s (REAL bound). The band was NOT re-tuned to make this look better (I5), and the
+choice between SAMPLING, BATCHING, SLOWING THE POLL and MORE STAFF was PUT TO THE USER,
+not made. Not load-bearing for safety: the real queue rate is 0 (0/183 offline, 0/123
+live), so today the queue is empty and the choice can wait for live traffic.

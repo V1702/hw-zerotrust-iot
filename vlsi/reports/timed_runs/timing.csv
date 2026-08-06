@@ -1,0 +1,23 @@
+run,outcome,arm_to_full_ms,trig_to_full_ms,arm_to_trig_ms,polls,poll_rtt_ms,note
+01,CAPTURED,189888,-1,-1,1,4,poll-error
+02,CORRUPTED,151,-1,-1,1,2,ERROR: [Labtools 27-3176] hw_server failed during internal command.
+Resolution: Check that the hw_server is running and the hardware connectivity to the target
+
+03,CAPTURED,585443,-1,-1,1,1,poll-error
+04,CAPTURED,5420,-1,-1,1,1,poll-error
+05,CORRUPTED,286710,-1,-1,1,1,ERROR: [Labtools 27-3176] hw_server failed during internal command.
+Resolution: Check that the hw_server is running and the hardware connectivity to the target
+
+06,CORRUPTED,33,-1,-1,1,1,ERROR: [Labtools 27-3176] hw_server failed during internal command.
+Resolution: Check that the hw_server is running and the hardware connectivity to the target
+
+11,CAPTURED,164638,495,164143,7155,1,ok
+12,CAPTURED,5270,489,4781,1288,1,ok
+13,CAPTURED,16410,488,15922,1899,1,ok
+14,CORRUPTED,3252,-1,-1,891,0,ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target 
+15,CORRUPTED,32,-1,-1,1,0,ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target 
+16,CORRUPTED,29567,-1,-1,74599,0,ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target 
+21,CORRUPTED,64,-1,-1,1,0,ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target 
+22,CAPTURED,89848,697,89151,4458,0,ok
+23,CAPTURED,5556,5551,5,9557,1,ok
+24,CORRUPTED,1888,-1,-1,1973,0,ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target 

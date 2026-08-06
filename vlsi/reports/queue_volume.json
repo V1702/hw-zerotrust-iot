@@ -1,0 +1,235 @@
+{
+  "question": "items reaching the human adjudication queue per board per day, and its inversion",
+  "band": "0.0:0.20",
+  "consensus": "10:3",
+  "duty_cycle": 1.0,
+  "printed_semantics": "sliding",
+  "rate_provenance": {
+    "synthetic_rates": "vlsi/reports/triage_band_verify.json (SYNTHETIC)",
+    "real_rate": "models/robustness/reports/triage_band_adjudicate.json"
+  },
+  "cadence_provenance": "vlsi/reports/campaign_cadence.json \u2014 L1 DERIVED HARNESS CADENCE (REAL silicon, UART-throttled test wrapper); NOT a fielded cadence, see QUEUE_VOLUME_PLAN.md \u00a73",
+  "cadence_rows": [
+    {
+      "label": "measured",
+      "windows_per_day": 3884668.508287293
+    }
+  ],
+  "by_semantics": {
+    "tumbling": {
+      "rates": {
+        "benign_plain": 0.0,
+        "benign_mixture": 0.00667,
+        "benign_vripple_s1.0": 0.04645
+      },
+      "volume": [
+        {
+          "cohort": "benign_plain",
+          "label": "SYNTHETIC",
+          "rate": 0.0,
+          "items_per_day": {
+            "measured": 0.0
+          }
+        },
+        {
+          "cohort": "benign_mixture",
+          "label": "SYNTHETIC",
+          "rate": 0.00667,
+          "items_per_day": {
+            "measured": 25910.73895027624
+          }
+        },
+        {
+          "cohort": "benign_vripple_s1.0",
+          "label": "SYNTHETIC",
+          "rate": 0.04645,
+          "items_per_day": {
+            "measured": 180442.85220994474
+          }
+        },
+        {
+          "cohort": "real_silicon_ci95_upper",
+          "label": "REAL",
+          "rate": 0.02,
+          "rate_kind": "95% UPPER BOUND on a 0/183 observation \u2014 NOT a measured positive rate",
+          "observed_rate": 0.0,
+          "evidence": "L2: 0/183 real windows quarantined at band 0.0:0.20, CI95 [0.0000, 0.0200]",
+          "semantics_note": "the real observation is per served window and is not split by tumbling/sliding; the same bound is carried into both",
+          "items_per_day": {
+            "measured": 77693.37016574586
+          }
+        }
+      ],
+      "inversion_items_per_day": {
+        "20.0": {
+          "benign_plain (SYNTHETIC)": {
+            "rate": 0.0,
+            "max_windows_per_day": null,
+            "max_windows_per_s": null,
+            "seconds_between_windows": null,
+            "note": "rate is 0 in this cohort \u2014 no cadence bound follows from it; use a cohort with a positive rate, or the REAL row's 95% upper bound"
+          },
+          "benign_mixture (SYNTHETIC)": {
+            "rate": 0.00667,
+            "max_windows_per_day": 2998.5007496251874,
+            "max_windows_per_s": 0.034704869787328556,
+            "seconds_between_windows": 28.814400000000003,
+            "note": ""
+          },
+          "benign_vripple_s1.0 (SYNTHETIC)": {
+            "rate": 0.04645,
+            "max_windows_per_day": 430.5705059203445,
+            "max_windows_per_s": 0.004983454929633617,
+            "seconds_between_windows": 200.664,
+            "note": ""
+          },
+          "real_silicon_ci95_upper (REAL, bound)": {
+            "rate": 0.02,
+            "max_windows_per_day": 1000.0,
+            "max_windows_per_s": 0.011574074074074073,
+            "seconds_between_windows": 86.4,
+            "note": ""
+          }
+        },
+        "100.0": {
+          "benign_plain (SYNTHETIC)": {
+            "rate": 0.0,
+            "max_windows_per_day": null,
+            "max_windows_per_s": null,
+            "seconds_between_windows": null,
+            "note": "rate is 0 in this cohort \u2014 no cadence bound follows from it; use a cohort with a positive rate, or the REAL row's 95% upper bound"
+          },
+          "benign_mixture (SYNTHETIC)": {
+            "rate": 0.00667,
+            "max_windows_per_day": 14992.503748125937,
+            "max_windows_per_s": 0.17352434893664279,
+            "seconds_between_windows": 5.76288,
+            "note": ""
+          },
+          "benign_vripple_s1.0 (SYNTHETIC)": {
+            "rate": 0.04645,
+            "max_windows_per_day": 2152.8525296017224,
+            "max_windows_per_s": 0.02491727464816808,
+            "seconds_between_windows": 40.1328,
+            "note": ""
+          },
+          "real_silicon_ci95_upper (REAL, bound)": {
+            "rate": 0.02,
+            "max_windows_per_day": 5000.0,
+            "max_windows_per_s": 0.05787037037037037,
+            "seconds_between_windows": 17.28,
+            "note": ""
+          }
+        }
+      }
+    },
+    "sliding": {
+      "rates": {
+        "benign_plain": 0.0,
+        "benign_mixture": 0.00467,
+        "benign_vripple_s1.0": 0.04321
+      },
+      "volume": [
+        {
+          "cohort": "benign_plain",
+          "label": "SYNTHETIC",
+          "rate": 0.0,
+          "items_per_day": {
+            "measured": 0.0
+          }
+        },
+        {
+          "cohort": "benign_mixture",
+          "label": "SYNTHETIC",
+          "rate": 0.00467,
+          "items_per_day": {
+            "measured": 18141.401933701658
+          }
+        },
+        {
+          "cohort": "benign_vripple_s1.0",
+          "label": "SYNTHETIC",
+          "rate": 0.04321,
+          "items_per_day": {
+            "measured": 167856.52624309392
+          }
+        },
+        {
+          "cohort": "real_silicon_ci95_upper",
+          "label": "REAL",
+          "rate": 0.02,
+          "rate_kind": "95% UPPER BOUND on a 0/183 observation \u2014 NOT a measured positive rate",
+          "observed_rate": 0.0,
+          "evidence": "L2: 0/183 real windows quarantined at band 0.0:0.20, CI95 [0.0000, 0.0200]",
+          "semantics_note": "the real observation is per served window and is not split by tumbling/sliding; the same bound is carried into both",
+          "items_per_day": {
+            "measured": 77693.37016574586
+          }
+        }
+      ],
+      "inversion_items_per_day": {
+        "20.0": {
+          "benign_plain (SYNTHETIC)": {
+            "rate": 0.0,
+            "max_windows_per_day": null,
+            "max_windows_per_s": null,
+            "seconds_between_windows": null,
+            "note": "rate is 0 in this cohort \u2014 no cadence bound follows from it; use a cohort with a positive rate, or the REAL row's 95% upper bound"
+          },
+          "benign_mixture (SYNTHETIC)": {
+            "rate": 0.00467,
+            "max_windows_per_day": 4282.655246252677,
+            "max_windows_per_s": 0.04956776905385043,
+            "seconds_between_windows": 20.1744,
+            "note": ""
+          },
+          "benign_vripple_s1.0 (SYNTHETIC)": {
+            "rate": 0.04321,
+            "max_windows_per_day": 462.8558204119417,
+            "max_windows_per_s": 0.00535712755106414,
+            "seconds_between_windows": 186.66719999999998,
+            "note": ""
+          },
+          "real_silicon_ci95_upper (REAL, bound)": {
+            "rate": 0.02,
+            "max_windows_per_day": 1000.0,
+            "max_windows_per_s": 0.011574074074074073,
+            "seconds_between_windows": 86.4,
+            "note": ""
+          }
+        },
+        "100.0": {
+          "benign_plain (SYNTHETIC)": {
+            "rate": 0.0,
+            "max_windows_per_day": null,
+            "max_windows_per_s": null,
+            "seconds_between_windows": null,
+            "note": "rate is 0 in this cohort \u2014 no cadence bound follows from it; use a cohort with a positive rate, or the REAL row's 95% upper bound"
+          },
+          "benign_mixture (SYNTHETIC)": {
+            "rate": 0.00467,
+            "max_windows_per_day": 21413.276231263386,
+            "max_windows_per_s": 0.24783884526925215,
+            "seconds_between_windows": 4.034879999999999,
+            "note": ""
+          },
+          "benign_vripple_s1.0 (SYNTHETIC)": {
+            "rate": 0.04321,
+            "max_windows_per_day": 2314.2791020597083,
+            "max_windows_per_s": 0.0267856377553207,
+            "seconds_between_windows": 37.33344,
+            "note": ""
+          },
+          "real_silicon_ci95_upper (REAL, bound)": {
+            "rate": 0.02,
+            "max_windows_per_day": 5000.0,
+            "max_windows_per_s": 0.05787037037037037,
+            "seconds_between_windows": 17.28,
+            "note": ""
+          }
+        }
+      }
+    }
+  },
+  "read_only": "no model, no training, no artefact written"
+}

@@ -1,0 +1,340 @@
+{
+  "provenance": "REAL silicon, Nexys A7 (JTAG serial 210292B578F2A), HARNESS CADENCE \u2014 UART-throttled characterisation wrapper",
+  "derived_campaign_duration_s": 0.71163544,
+  "arms_attempted": 16,
+  "runs_written": 8,
+  "runs_admissible": 5,
+  "runs_corrupted_or_inadmissible": 11,
+  "corrupted_arms": [
+    {
+      "run": "02",
+      "outcome": "CORRUPTED",
+      "arm_to_full_ms": "151",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "1",
+      "poll_rtt_ms": "2",
+      "note": "ERROR: [Labtools 27-3176] hw_server failed during internal command."
+    },
+    {
+      "run": "05",
+      "outcome": "CORRUPTED",
+      "arm_to_full_ms": "286710",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "1",
+      "poll_rtt_ms": "1",
+      "note": "ERROR: [Labtools 27-3176] hw_server failed during internal command."
+    },
+    {
+      "run": "06",
+      "outcome": "CORRUPTED",
+      "arm_to_full_ms": "33",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "1",
+      "poll_rtt_ms": "1",
+      "note": "ERROR: [Labtools 27-3176] hw_server failed during internal command."
+    },
+    {
+      "run": "14",
+      "outcome": "CORRUPTED",
+      "arm_to_full_ms": "3252",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "891",
+      "poll_rtt_ms": "0",
+      "note": "ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target "
+    },
+    {
+      "run": "15",
+      "outcome": "CORRUPTED",
+      "arm_to_full_ms": "32",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "1",
+      "poll_rtt_ms": "0",
+      "note": "ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target "
+    },
+    {
+      "run": "16",
+      "outcome": "CORRUPTED",
+      "arm_to_full_ms": "29567",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "74599",
+      "poll_rtt_ms": "0",
+      "note": "ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target "
+    },
+    {
+      "run": "21",
+      "outcome": "CORRUPTED",
+      "arm_to_full_ms": "64",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "1",
+      "poll_rtt_ms": "0",
+      "note": "ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target "
+    },
+    {
+      "run": "24",
+      "outcome": "CORRUPTED",
+      "arm_to_full_ms": "1888",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "1973",
+      "poll_rtt_ms": "0",
+      "note": "ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target "
+    }
+  ],
+  "per_run": [
+    {
+      "file": "run01.csv",
+      "admissible": true,
+      "reason": "ok",
+      "rows": 2048,
+      "phase0": 1024,
+      "phase1": 1024,
+      "strobe_rows": 2048,
+      "arm_to_full_ms": 189888.0,
+      "trig_to_full_ms": -1.0,
+      "arm_to_trig_ms": -1.0,
+      "poll_note": "poll-error",
+      "fill_fit": null
+    },
+    {
+      "file": "run03.csv",
+      "admissible": false,
+      "reason": "rows=2048 (want 2048), phase0=1025 phase1=1023 (want 1024/1024), dbg_strobe==1 rows=2047",
+      "rows": 2048,
+      "phase0": 1025,
+      "phase1": 1023,
+      "strobe_rows": 2047,
+      "arm_to_full_ms": 585443.0,
+      "trig_to_full_ms": -1.0,
+      "arm_to_trig_ms": -1.0,
+      "poll_note": "poll-error",
+      "fill_fit": null
+    },
+    {
+      "file": "run04.csv",
+      "admissible": false,
+      "reason": "rows=2048 (want 2048), phase0=1025 phase1=1023 (want 1024/1024), dbg_strobe==1 rows=2047",
+      "rows": 2048,
+      "phase0": 1025,
+      "phase1": 1023,
+      "strobe_rows": 2047,
+      "arm_to_full_ms": 5420.0,
+      "trig_to_full_ms": -1.0,
+      "arm_to_trig_ms": -1.0,
+      "poll_note": "poll-error",
+      "fill_fit": null
+    },
+    {
+      "file": "run11.csv",
+      "admissible": true,
+      "reason": "ok",
+      "rows": 2048,
+      "phase0": 1024,
+      "phase1": 1024,
+      "strobe_rows": 2048,
+      "arm_to_full_ms": 164638.0,
+      "trig_to_full_ms": 495.0,
+      "arm_to_trig_ms": 164143.0,
+      "poll_note": "ok",
+      "fill_fit": {
+        "file": "fill11.csv",
+        "usable": false,
+        "n_points_in_fill_region": 1419,
+        "distinct_counts": [
+          1014.0
+        ],
+        "reason": "REFRESH-LIMITED: SAMPLE_COUNT is frozen (only 1 distinct value(s) across 1419 polls). trig_to_full here measures the ILA status refresh period, NOT the campaign. Re-run with a lower CORE_REFRESH_RATE_MS."
+      }
+    },
+    {
+      "file": "run12.csv",
+      "admissible": true,
+      "reason": "ok",
+      "rows": 2048,
+      "phase0": 1024,
+      "phase1": 1024,
+      "strobe_rows": 2048,
+      "arm_to_full_ms": 5270.0,
+      "trig_to_full_ms": 489.0,
+      "arm_to_trig_ms": 4781.0,
+      "poll_note": "ok",
+      "fill_fit": {
+        "file": "fill12.csv",
+        "usable": false,
+        "n_points_in_fill_region": 1135,
+        "distinct_counts": [
+          1181.0
+        ],
+        "reason": "REFRESH-LIMITED: SAMPLE_COUNT is frozen (only 1 distinct value(s) across 1135 polls). trig_to_full here measures the ILA status refresh period, NOT the campaign. Re-run with a lower CORE_REFRESH_RATE_MS."
+      }
+    },
+    {
+      "file": "run13.csv",
+      "admissible": true,
+      "reason": "ok",
+      "rows": 2048,
+      "phase0": 1024,
+      "phase1": 1024,
+      "strobe_rows": 2048,
+      "arm_to_full_ms": 16410.0,
+      "trig_to_full_ms": 488.0,
+      "arm_to_trig_ms": 15922.0,
+      "poll_note": "ok",
+      "fill_fit": {
+        "file": "fill13.csv",
+        "usable": false,
+        "n_points_in_fill_region": 1388,
+        "distinct_counts": [
+          1326.0
+        ],
+        "reason": "REFRESH-LIMITED: SAMPLE_COUNT is frozen (only 1 distinct value(s) across 1388 polls). trig_to_full here measures the ILA status refresh period, NOT the campaign. Re-run with a lower CORE_REFRESH_RATE_MS."
+      }
+    },
+    {
+      "file": "run22.csv",
+      "admissible": true,
+      "reason": "ok",
+      "rows": 2048,
+      "phase0": 1024,
+      "phase1": 1024,
+      "strobe_rows": 2048,
+      "arm_to_full_ms": 89848.0,
+      "trig_to_full_ms": 697.0,
+      "arm_to_trig_ms": 89151.0,
+      "poll_note": "ok",
+      "fill_fit": {
+        "file": "fill22.csv",
+        "usable": true,
+        "n_points_in_fill_region": 1177,
+        "span_ms": 600.0,
+        "strobes_per_s": 2850.725804410477,
+        "r2": 0.998900337917072,
+        "implied_campaign_duration_s": 0.7184135341362728
+      }
+    },
+    {
+      "file": "run23.csv",
+      "admissible": false,
+      "reason": "rows=2048 (want 2048), phase0=1025 phase1=1023 (want 1024/1024), dbg_strobe==1 rows=2047",
+      "rows": 2048,
+      "phase0": 1025,
+      "phase1": 1023,
+      "strobe_rows": 2047,
+      "arm_to_full_ms": 5556.0,
+      "trig_to_full_ms": 5551.0,
+      "arm_to_trig_ms": 5.0,
+      "poll_note": "ok",
+      "fill_fit": {
+        "file": "fill23.csv",
+        "usable": true,
+        "n_points_in_fill_region": 983,
+        "span_ms": 602.0,
+        "strobes_per_s": 2881.1711621553613,
+        "r2": 0.9990893854684078,
+        "implied_campaign_duration_s": 0.7108220528168557
+      }
+    }
+  ],
+  "supporting_fits_from_inadmissible_arms": [
+    {
+      "file": "fill14.csv",
+      "usable": false,
+      "n_points_in_fill_region": 804,
+      "distinct_counts": [
+        953.0
+      ],
+      "reason": "REFRESH-LIMITED: SAMPLE_COUNT is frozen (only 1 distinct value(s) across 804 polls). trig_to_full here measures the ILA status refresh period, NOT the campaign. Re-run with a lower CORE_REFRESH_RATE_MS.",
+      "note": "arm has NO admissible capture (readback failed); reported as supporting evidence only, excluded from G2"
+    },
+    {
+      "file": "fill15.csv",
+      "usable": false,
+      "n_points_in_fill_region": 0,
+      "reason": "SAMPLE_COUNT did not report intermediate fill levels (it went 0 -> full between polls), so no rate can be fitted from this run",
+      "note": "arm has NO admissible capture (readback failed); reported as supporting evidence only, excluded from G2"
+    },
+    {
+      "file": "fill16.csv",
+      "usable": false,
+      "n_points_in_fill_region": 74598,
+      "distinct_counts": [
+        1.0,
+        1161.0
+      ],
+      "reason": "REFRESH-LIMITED: SAMPLE_COUNT is frozen (only 2 distinct value(s) across 74598 polls). trig_to_full here measures the ILA status refresh period, NOT the campaign. Re-run with a lower CORE_REFRESH_RATE_MS.",
+      "note": "arm has NO admissible capture (readback failed); reported as supporting evidence only, excluded from G2"
+    },
+    {
+      "file": "fill21.csv",
+      "usable": false,
+      "n_points_in_fill_region": 0,
+      "reason": "SAMPLE_COUNT did not report intermediate fill levels (it went 0 -> full between polls), so no rate can be fitted from this run",
+      "note": "arm has NO admissible capture (readback failed); reported as supporting evidence only, excluded from G2"
+    },
+    {
+      "file": "fill24.csv",
+      "usable": true,
+      "n_points_in_fill_region": 623,
+      "span_ms": 618.0,
+      "strobes_per_s": 2898.5066904838036,
+      "r2": 0.99848760615012,
+      "implied_campaign_duration_s": 0.7065707340693281,
+      "note": "arm has NO admissible capture (readback failed); reported as supporting evidence only, excluded from G2"
+    }
+  ],
+  "arm_to_full_ms_all": [
+    189888.0,
+    164638.0,
+    5270.0,
+    16410.0,
+    89848.0
+  ],
+  "trig_to_full_ms_usable": [
+    697.0
+  ],
+  "trig_to_full_ms_rejected_refresh_limited": [
+    495.0,
+    489.0,
+    488.0
+  ],
+  "arm_to_trig_ms_all": [
+    164143.0,
+    4781.0,
+    15922.0,
+    89151.0
+  ],
+  "min_arm_to_trig_ms": 4781.0,
+  "note_on_arm_to_full": "arm->full = human reaction + campaign. The reaction component is MEASURED here (arm->trig), so any excess over the derived campaign duration is attributable, not speculative.",
+  "tightest_upper_bound_s": 5.27,
+  "tightest_upper_bound_kind": "arm_to_full",
+  "ratio_measured_over_derived": 7.405477163981602,
+  "G2": "FAIL",
+  "G2_note": "measured exceeds 4x derived. arm->full carries the human's reaction inside it: excess over derived is 4558 ms and the MEASURED reaction on that run is 4781 ms \u2014 the excess is fully attributable to the human, NOT to a wrong model of the FSM loop. See G2_direct, which measures the campaign itself.",
+  "G2_excess_attributable_to_reaction": true,
+  "G3": "5/8 written runs admissible; rest reported above",
+  "fill_rate_fits": [
+    {
+      "file": "fill22.csv",
+      "usable": true,
+      "n_points_in_fill_region": 1177,
+      "span_ms": 600.0,
+      "strobes_per_s": 2850.725804410477,
+      "r2": 0.998900337917072,
+      "implied_campaign_duration_s": 0.7184135341362728
+    }
+  ],
+  "derived_strobes_per_s": 2877.5322283609576,
+  "measured_strobes_per_s_all": [
+    2850.725804410477
+  ],
+  "measured_strobes_per_s_median": 2850.725804410477,
+  "G2_direct_ratio_measured_over_derived": 0.990684231548729,
+  "G2_direct": "PASS",
+  "G2_direct_note": "reaction-free: fitted from ILA STATUS.SAMPLE_COUNT while the campaign was filling. Best single-run r2 0.9989. This measures the campaign, not the human."
+}

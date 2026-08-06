@@ -1,32 +1,54 @@
 # RESUME PROMPT — paste the block below into a fresh session
 
 Updated **2026-08-06** after the **`config/boards.yaml` repair**, the item (2) answer
-(**(a) promote nothing yet**), and the **opening of close-out item (3), queue volume**.
+(**(a) promote nothing yet**), and the **closure of close-out item (3), queue volume**.
 Keep this file updated when the state changes; it is the one thing that has to be right for
 a cold start.
 
-> ## ITEM (3) IS OPEN — PLAN COMMITTED, NOTHING EXECUTED (2026-08-06)
+> ## ITEM (3) IS CLOSED — QUEUE VOLUME ANSWERED, 2026-08-06. ITEM (4) IS NEXT
 >
-> Plan of record: **`QUEUE_VOLUME_PLAN.md`**; kickoff prompt is its §11. **No hardware run
-> has happened; no number has been produced.** The board *is* attached and ready (FTDI
-> 0403:6010, JTAG serial `210292B578F2A` — the serial the repaired registry is keyed on),
-> Vivado 2025.2 at `F:\2025.2\Vivado\bin`, `vlsi/syn/vivado/v84_ila.bit` + `.ltx` on disk.
+> Result: **`QUEUE_VOLUME_RESULT.md`**. Evidence `vlsi/reports/campaign_cadence.json`,
+> `queue_volume.json`, `timed_runs_validation.json`, `vlsi/reports/timed_runs/`.
+> **NOTHING PROMOTED, five md5s unchanged, suite 658 passed / 0 failed** (644 + **14
+> ADDED**; none deleted, skipped, xfailed or relaxed).
 >
-> **Read §3 of the plan before measuring anything.** The board's strobe cadence is ~**97%
-> UART wait** — `v84_fpga_top` blocks on a 7-byte frame at 115 200 baud, 217 clk/bit × 10
-> bits × 7 = 15 190 clocks ≈ **607.6 µs per encryption** at 25 MHz, against ~40 clocks of
-> real AES + sensor work. So a timed campaign measures the **characterisation harness**, not
-> a fielded node, and precision past a few percent buys nothing. **Do not re-synthesise the
-> bitstream to add a timestamp probe** — that rebuilds the artefact behind the project's
-> strongest patent evidence to sharpen the wrong number.
+> **The cadence, DERIVED exactly from the committed RTL** (the FSM has no data-dependent
+> stalls, so the period is a constant of the source): **8 688 cycles/encryption =
+> 347.52 µs**, **2 877.5 strobes/s**, **44.96 windows/s** at stride 64 →
+> **3 884 669 windows/board/day**; a 2048-strobe campaign is **711.6 ms**. Always labelled
+> **HARNESS CADENCE (REAL silicon, UART-throttled test wrapper)** — 99.63 % of the period
+> is UART wait. **Never quote it as the fielded cadence.**
 >
-> Because the FSM has **no data-dependent stalls**, the strobe period is a constant of the
-> committed RTL: L1 *derives* it from source, L2 only *validates* it on the board (coarsely
-> — arm→full includes human reaction time), and L3 delivers the decision-relevant answer,
-> which is the **inversion**: the maximum cadence at which the queue stays adjudicable.
+> **VALIDATED ON THE BOARD to 0.9 %.** ILA `STATUS.SAMPLE_COUNT` fill-rate fit
+> **2 850.7 strobes/s**, r² **0.9989** (supporting fit 2 898.5) vs derived 2 877.5.
+> 16 arms → 5 admissible; every corrupted/inadmissible arm reported, none dropped.
+> `G2` *as literally written* fails at 7.41× **because `arm→full` contains the operator** —
+> excess 4 558 ms vs **measured** reaction 4 781 ms. **The derivation was not adjusted.**
 >
-> **L2 needs a human BTNU (M18) press — never CPU-RESET.** Execution therefore waits for a
-> session with the user at the board.
+> **The plan's own §3 estimate (607.6 µs) was WRONG and the derivation won.** `uart_tx.busy`
+> is a *register*, so `ready` is still high the cycle a byte is accepted; the FSM fires
+> again and **frame[1], frame[3], frame[5] are dropped**. 4 of 7 bytes reach the wire ⇒
+> **4 byte-slots, not 7**. **RECORDED, NOT FIXED** — fixing it means re-synthesising the
+> patent-evidence bitstream. No committed evidence is affected (ILA path is independent,
+> all captures came over JTAG), but **do not revive the UART readout without fixing it**.
+>
+> **THE FINDING IS NEGATIVE AND IT IS THE DELIVERABLE.** At that cadence the queue takes
+> **25 911** (benign_mixture) / **180 443** (vripple) items/board/day ⇒ **no plausible
+> continuous cadence is adjudicable**; even the repo's own `interval_s=0.05` default is
+> 3–4 orders of magnitude too fast. The decision-relevant number is the **inversion**: at a
+> **20 items/board/day** budget, poll at most **1 window per 28.8 s** (mixture) /
+> **200.7 s** (vripple) / **86.4 s** (REAL 95 % upper bound). Band **NOT re-tuned** (I5).
+> **SAMPLING vs BATCHING vs SLOWING THE POLL IS THE USER'S OPEN CHOICE — put to them,
+> deliberately not made.** Not load-bearing for safety: real queue rate is **0**.
+>
+> **THREE INSTRUMENT TRAPS for item (4)** (all apparatus, none RTL): the property is
+> **`STATUS.CORE_STATUS`**, not `CORE_STATUS`; **`STATUS.SAMPLE_COUNT` is frozen between
+> refreshes** — set **`CORE_REFRESH_RATE_MS 10`** before arming; and the ILA **stores its
+> trigger-position sample** (`dbg_strobe=0`), giving 2048 rows at **1025/1023** — 3 captures
+> died this way. Yield was **31 %**: budget **~3 arms per good capture**.
+>
+> **NEXT: item (4), the ATTACKED-BOARD capture.** Its own kickoff; see
+> `QUEUE_VOLUME_RESULT.md` §8 for what it will need.
 
 > ## boards.yaml IS FIXED — D6's REGISTRY LOADS FOR THE FIRST TIME (2026-08-06)
 >
