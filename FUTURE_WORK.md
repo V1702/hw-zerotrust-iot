@@ -16,7 +16,13 @@ waste a session on this project.
 
 ---
 
-## STATUS AT A GLANCE — updated 2026-08-06
+## STATUS AT A GLANCE — updated 2026-08-07 (item 4c closed)
+
+**Count: 17 done · 4 open · 0 blocked.** Of the 4 open, **3 are gated on money or
+hardware** (§2.6 HSM, §2.8 a second board, and §2.9 which is only worth doing if a
+future campaign is arm-limited). **§2.7, the production CA, is the only open item that
+is pure work and is NEXT.** §5 additionally holds **6 closed-negative approaches that
+must not be re-run**.
 
 Legend: ✅ done · ⬜ open, not started · 🟨 blocked on an input someone else owns
 
