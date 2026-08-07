@@ -1,0 +1,5 @@
+run,stage,attempt,elapsed_ms,result,detail
+15,S0-direct,1,136,FAIL,ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target 
+15,S1-retry,1,675,FAIL,ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target 
+15,S1-retry,2,2311,OK,upload succeeded on retry
+15,RESULT,1,2313,OK,salvaged via S1-retry; faces the same census

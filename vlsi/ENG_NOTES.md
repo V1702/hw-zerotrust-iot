@@ -1738,3 +1738,164 @@ the 0/183 rate stand and were not recomputed.
 **predates** the 1024/1024 rule and required only a full ILA buffer — which is how
 the defect got in — so it now states the bar, says to validate by strobe count, and
 points at `vlsi/sca/census_repair_runs.py`.
+
+## Item (4c) — the capture repair, 2026-08-07. Salvaging a corrupted ILA readback
+
+Close-out item (4c), plan `CAPTURE_REPAIR_PLAN.md`, result
+`ATTACKED_CAPTURE_RESULT.md` §11. Board work only. This entry is the long form:
+what the failure actually was, why the old recovery path was self-defeating, and
+the traps met on the way.
+
+### The mechanism, stated precisely
+
+`ERROR: [Labtools 27-3176] hw_server failed during internal command` is a
+**JTAG transaction failure during readback**. It is *not* a failure of the
+capture. By the time it can be raised:
+
+* the ILA trigger has fired,
+* the campaign has run to completion,
+* the 2048-deep capture buffer is **full**, and
+* that buffer is **fabric BRAM inside the configured FPGA** — it is not in
+  hw_server, not on the host, and not in the JTAG cable.
+
+So the data still exists on the board when the error is reported. What failed is
+the transport. The fast 16× 3-stage ring oscillators inject EMI into the capture
+clock domain, which is why 1 MHz is the JTAG frequency this design needs at all
+(item 3), and occasionally that EMI corrupts a transfer.
+
+Item (4b)'s recovery path was:
+
+```
+close_hw_target -> close/open manager -> connect -> program_hw_devices -> continue
+```
+
+`program_hw_devices` **reconfigures the fabric**, which clears every BRAM in it,
+including the capture buffer. So the recovery routine destroyed the data it had
+just failed to read — and since only a *press-costing* arm can reach that code
+path, each corruption threw away a press that had already succeeded. Three of
+item (4b)'s five presses died this way.
+
+### The ladder, and why each rung is safe
+
+```
+S1  upload_hw_ila_data + write_hw_ila_data, x3, back-off 500/1500/3000 ms
+S2  close_hw_target / open_hw_target, re-acquire hw_ila, retry x2
+S3  as S2 but PARAM.FREQUENCY_HZ 500000, retry x2
+S4  give up: log CORRUPTED, reprogram, next arm
+```
+
+* **S1** costs nothing and assumes the least: the handle and link are fine and
+  the transaction was simply unlucky. This is the rung that actually worked.
+* **S2** rebuilds the *link*. **Closing a JTAG target does not unconfigure the
+  FPGA.** The bitstream stays loaded and the capture buffer stays full. If
+  `open_hw_target` fails, the ladder escalates to a manager-level rebuild
+  (`close_hw_manager` / `open_hw_manager` / `connect_hw_server`) — still without
+  programming anything. Re-acquiring the ILA uses
+  `refresh_hw_device -update_hw_probes false`, which **reads** device status;
+  `program_hw_devices` is what **writes** configuration, and only the read is
+  safe here.
+* **S3** halves the JTAG clock. 1 MHz is what makes the readback survive the RO
+  EMI at all, so slower should survive more of it. This is an **instrument**
+  setting, not a design change, and the next arm restores 1 MHz via a `JTAGLOW`
+  flag before it captures anything.
+* **S4** is the only rung allowed to reprogram, and by then the arm is genuinely
+  lost.
+
+`try_upload` deliberately contains **no** `reset_hw_ila`, `run_hw_ila` or
+`program_hw_devices` — all three clear the buffer, and it is called repeatedly
+on a full one. A test asserts that, and a second test asserts
+`program_hw_devices` has **exactly one call site** in the whole script (the
+arming path). Comment lines are stripped before that count, because the header
+discusses `program_hw_devices` at length.
+
+### What it measured
+
+Arm 15: direct read failed at +136 ms, S1 retry 1 failed at +675 ms, **S1 retry
+2 succeeded at +2311 ms**. 2.3 seconds of link time, zero presses, one fully
+admissible capture. `trig_to_full` 700 ms — in family with `run09`'s 674 ms and
+`run19`'s 704 ms, all three independently corroborating item (3)'s derived
+712 ms campaign.
+
+**1 of 1 faulted arms recovered.** That is a confirmed mechanism on n = 1, not a
+rate. Reported that way everywhere.
+
+### Verifying a salvaged capture — why the bar alone is not enough
+
+A salvaged readback earns no leniency, but "passes the bar" is a weaker
+statement than it looks. `admissibility()` counts: 2048 stored rows, `dbg_phase`
+splitting 1024/1024. A readback that dropped a chunk and repeated another could
+in principle still satisfy all three counts.
+
+`census_repair_runs.py` therefore grew `capture_shape()` + `family_check()`,
+testing structure the bar does not look at:
+
+| check | catches |
+|---|---|
+| `Sample in Buffer` == 0..N-1 exactly | dropped or reordered chunks |
+| no duplicate buffer indices | repeated chunks |
+| phase runs == `[[0,1024],[1,1024]]` | interleaving; counts alone can't see order |
+| group runs == `[[0,512],[1,512],[0,512],[1,512]]` | the same, one level finer |
+| 256 distinct `dbg_ctxor` | a partial campaign |
+| `dbg_sample` mean within ±4 ref SD, sd within [0.5x, 2x] | a different physical regime |
+
+It **never overrides admissibility in either direction** — it sits beside it.
+
+**The check was given teeth rather than asserted.** Two synthetic captures in
+`tests/unit/test_capture_repair_4c.py` are built to **pass `admissibility()`**
+(the test asserts that first, so the premise cannot rot) and must still be
+rejected: one with a duplicated + skipped buffer index, one with the phase
+blocks interleaved. `run02` is the free negative control on real data — it is in
+family on every axis except the two that its missing strobe breaks.
+
+On real captures: `run15` (salvaged) sits *between* `run09` and `run19`
+(directly read) on `dbg_sample` mean and sd, with all 256 ctxor values and a
+gap-free index.
+
+### §2.2 was not built, and the reasoning is worth keeping
+
+The plan ranked "re-arm pre-triggered arms instead of reprogramming" second and
+said to re-measure after §2.1 landed, since it might disappear. It did not — it
+got **worse**: 6 of 10 arms pre-triggered in (4c) vs 4 of 12 in (4b).
+
+It was still not built, because **a pre-triggered arm is caught at arming and
+costs no press**. It costs a ~15 s reprogram. With 16 arms left against 11
+presses, arms were not the binding constraint, so running more arms beat writing
+and validating new recovery code against the only board the project has. Had the
+arm budget been the scarce side the trade reverses. Carried to `FUTURE_WORK.md`
+§2.9, including the unexplained clustering — pre-triggered and wedged arms
+arrive in runs rather than independently, and nothing here explains that.
+
+### Traps met or re-confirmed this session
+
+* **`STATUS.` prefix** on `CORE_STATUS` / `SAMPLE_COUNT`; `CORE_REFRESH_RATE_MS 10`
+  before arming. Both held.
+* **Vivado `-log`/`-journal` before `-tclargs`.** Used correctly this time; the
+  integer guard stayed in and was never triggered.
+* **A `FULL` on the first poll is re-read after a settle.** Arms 20 and 22 both
+  reported `FULL` on the first read *and* after the settle — genuine wedges,
+  correctly condemned. The re-read is what makes that credible.
+* **`POST-TRIGGER CAPTURE` with `count=1` at arming** is the pre-trigger
+  signature seen in practice; the status string differs from the wedge case
+  (`FULL`, count 2048), so the two are distinguishable before any press.
+* **Never point `OUTDIR` back at `timed_runs/`.** Verified after the campaign:
+  `timed_runs/`, `factor3_runs/` and `timed_runs_validation.json` all clean in
+  `git status`, and `validate_timed_runs.py --check` still reports "matches the
+  recomputed result". A test now pins the `OUTDIR` line too.
+* **BTNU (M18) only, never CPU-RESET (C12).** Held; validated by strobe count as
+  always.
+
+### Dry-running Tcl without a board
+
+Before spending a single press, the whole script was executed in a **stubbed Tcl
+interpreter** (`tkinter.Tcl()`, every Vivado hardware command replaced by a
+stub) across seven scenarios: clean arm, faults recovered at S1 / S2 / S3, total
+failure to S4, a pre-triggered arm, and press-cap exhaustion. The assertion that
+mattered: **`program_hw_devices` was called exactly once per arm — at arming —
+in every salvage scenario**, so no rung of the ladder destroys the buffer. It
+also confirmed the JTAG frequency is restored to 1 MHz after an S3 salvage, and
+that the script writes nowhere but `reports/repair_runs` (it was run in a temp
+cwd, so a stray write would have landed visibly).
+
+This is cheap and repeatable and should be the default before any future change
+to a board script: the operator's presses are the scarce resource, and control
+flow bugs do not need silicon to find.

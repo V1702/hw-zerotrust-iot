@@ -1,21 +1,134 @@
 {
-  "study": "close-out item (4b) task R1 \u2014 admissibility census of the repair capture arms",
+  "study": "close-out items (4b) R1 + (4c) \u2014 admissibility census of the repair capture arms, with the item (4c) salvage ladder and family check",
   "outcomes": {
-    "WEDGED": 3,
-    "CAPTURED": 2,
+    "WEDGED": 5,
+    "CAPTURED": 3,
     "CORRUPTED": 3,
-    "PRE-TRIGGERED": 4
+    "PRE-TRIGGERED": 10,
+    "RECOVERED": 1
   },
-  "presses_requested": 5,
-  "arms_skipped_without_a_press": 7,
-  "yield_per_press": 0.2,
-  "generated_utc": "2026-08-07T06:02:14.462708+00:00",
+  "presses_requested": 7,
+  "arms_skipped_without_a_press": 15,
+  "yield_per_press": 0.4286,
+  "generated_utc": "2026-08-07T17:37:57.226994+00:00",
   "data_label": "REAL SILICON (Nexys A7-50T, one board, serial 210292B578F2A). No synthetic rows in this file.",
   "bar": "2048 stored rows, dbg_phase splitting exactly 1024/1024. Imported from attacked_capture_s3_phase_split.admissibility(); not restated and not relaxed.",
-  "arm_budget": 12,
+  "arm_budget": 32,
+  "arm_budget_4b": 12,
+  "arm_budget_4c": 20,
+  "press_budget_4c": 12,
   "target_admissible": 3,
-  "arms_attempted": 12,
-  "arms_producing_a_csv": 2,
+  "salvage": {
+    "what": "close-out item (4c) \u00a72.1 \u2014 when Labtools 27-3176 fires the press has already happened and the ILA buffer is already full; only the JTAG readback failed. The upload is retried, then the link is reconnected, then slowed to 500 kHz, and the device is reprogrammed only after all of that fails, because programming destroys the data.",
+    "attempts_by_stage": {
+      "S0-direct": {
+        "OK": 0,
+        "FAIL": 1
+      },
+      "S1-retry": {
+        "OK": 1,
+        "FAIL": 1
+      },
+      "RESULT": {
+        "OK": 1,
+        "FAIL": 0
+      }
+    },
+    "arms_that_raised_a_readback_fault": [
+      "15"
+    ],
+    "arms_salvaged": [
+      "15"
+    ],
+    "salvage_rate": 1.0,
+    "recovery_log": [
+      {
+        "run": "15",
+        "stage": "S0-direct",
+        "attempt": "1",
+        "elapsed_ms": "136",
+        "result": "FAIL",
+        "detail": "ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target "
+      },
+      {
+        "run": "15",
+        "stage": "S1-retry",
+        "attempt": "1",
+        "elapsed_ms": "675",
+        "result": "FAIL",
+        "detail": "ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target "
+      },
+      {
+        "run": "15",
+        "stage": "S1-retry",
+        "attempt": "2",
+        "elapsed_ms": "2311",
+        "result": "OK",
+        "detail": "upload succeeded on retry"
+      },
+      {
+        "run": "15",
+        "stage": "RESULT",
+        "attempt": "1",
+        "elapsed_ms": "2313",
+        "result": "OK",
+        "detail": "salvaged via S1-retry; faces the same census"
+      }
+    ],
+    "no_leniency": "A salvaged capture faces the SAME unrelaxed admissibility() as every other capture here, plus the family check (gate C4)."
+  },
+  "family_check": {
+    "gate": "C4 \u2014 a recovered capture must be identical IN KIND to a normally-read one, not merely pass the bar.",
+    "reference": "run09.csv",
+    "reference_shape": {
+      "empty": false,
+      "buffer_index_gapfree": true,
+      "buffer_index_duplicates": 0,
+      "phase_runs": [
+        [
+          0,
+          1024
+        ],
+        [
+          1,
+          1024
+        ]
+      ],
+      "group_runs": [
+        [
+          0,
+          512
+        ],
+        [
+          1,
+          512
+        ],
+        [
+          0,
+          512
+        ],
+        [
+          1,
+          512
+        ]
+      ],
+      "ctxor_unique": 256,
+      "ctxor_mean": 142.3057,
+      "ctxor_sd": 68.0014,
+      "dbg_sample_mean": 2860.52,
+      "dbg_sample_sd": 2.0157,
+      "dbg_sample_min": 2854,
+      "dbg_sample_max": 2867
+    },
+    "admissible_but_not_in_family": [],
+    "all_admissible_in_family": true
+  },
+  "n_recovered": 1,
+  "recovered_captures": [
+    "run15.csv"
+  ],
+  "arms_attempted": 22,
+  "arms_producing_a_csv": 4,
   "arms_without_a_csv": [
     {
       "run": "01",
@@ -66,6 +179,46 @@
       "run": "12",
       "outcome": "PRE-TRIGGERED",
       "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "13",
+      "outcome": "PRE-TRIGGERED",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "14",
+      "outcome": "PRE-TRIGGERED",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "16",
+      "outcome": "PRE-TRIGGERED",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "17",
+      "outcome": "PRE-TRIGGERED",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "18",
+      "outcome": "PRE-TRIGGERED",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "20",
+      "outcome": "WEDGED",
+      "note": "FULL persisted after settled re-read; readback wedged; no press requested; not uploaded"
+    },
+    {
+      "run": "21",
+      "outcome": "PRE-TRIGGERED",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "22",
+      "outcome": "WEDGED",
+      "note": "FULL persisted after settled re-read; readback wedged; no press requested; not uploaded"
     }
   ],
   "arm_log": [
@@ -188,6 +341,106 @@
       "polls": "2",
       "poll_rtt_ms": "-1",
       "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "13",
+      "outcome": "PRE-TRIGGERED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "14",
+      "outcome": "PRE-TRIGGERED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "15",
+      "outcome": "RECOVERED",
+      "arm_to_full_ms": "34019",
+      "trig_to_full_ms": "700",
+      "arm_to_trig_ms": "33319",
+      "polls": "2355",
+      "poll_rtt_ms": "1",
+      "note": "salvaged via S1-retry; ok"
+    },
+    {
+      "run": "16",
+      "outcome": "PRE-TRIGGERED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "17",
+      "outcome": "PRE-TRIGGERED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "18",
+      "outcome": "PRE-TRIGGERED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "19",
+      "outcome": "CAPTURED",
+      "arm_to_full_ms": "19010",
+      "trig_to_full_ms": "704",
+      "arm_to_trig_ms": "18306",
+      "polls": "1824",
+      "poll_rtt_ms": "0",
+      "note": "ok"
+    },
+    {
+      "run": "20",
+      "outcome": "WEDGED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "note": "FULL persisted after settled re-read; readback wedged; no press requested; not uploaded"
+    },
+    {
+      "run": "21",
+      "outcome": "PRE-TRIGGERED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "22",
+      "outcome": "WEDGED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "note": "FULL persisted after settled re-read; readback wedged; no press requested; not uploaded"
     }
   ],
   "census": [
@@ -198,7 +451,65 @@
       "phase0": 1024,
       "phase1": 1023,
       "admissible": false,
-      "path": "vlsi/reports/repair_runs/run02.csv"
+      "path": "vlsi/reports/repair_runs/run02.csv",
+      "readback": "direct",
+      "shape": {
+        "empty": false,
+        "buffer_index_gapfree": true,
+        "buffer_index_duplicates": 0,
+        "phase_runs": [
+          [
+            0,
+            1024
+          ],
+          [
+            1,
+            1023
+          ]
+        ],
+        "group_runs": [
+          [
+            0,
+            512
+          ],
+          [
+            1,
+            512
+          ],
+          [
+            0,
+            512
+          ],
+          [
+            1,
+            511
+          ]
+        ],
+        "ctxor_unique": 256,
+        "ctxor_mean": 142.3185,
+        "ctxor_sd": 68.0155,
+        "dbg_sample_mean": 2858.8271,
+        "dbg_sample_sd": 1.974,
+        "dbg_sample_min": 2851,
+        "dbg_sample_max": 2866
+      },
+      "family": {
+        "checked": true,
+        "checks": {
+          "buffer_index_gapfree": true,
+          "no_duplicate_buffer_indices": true,
+          "phase_blocks_contiguous_1024_1024": false,
+          "group_blocks_512x4": false,
+          "ctxor_covers_all_256": true,
+          "dbg_sample_mean_in_family": true,
+          "dbg_sample_sd_in_family": true
+        },
+        "in_family": false,
+        "failed": [
+          "phase_blocks_contiguous_1024_1024",
+          "group_blocks_512x4"
+        ]
+      }
     },
     {
       "capture": "run09.csv",
@@ -207,14 +518,199 @@
       "phase0": 1024,
       "phase1": 1024,
       "admissible": true,
-      "path": "vlsi/reports/repair_runs/run09.csv"
+      "path": "vlsi/reports/repair_runs/run09.csv",
+      "readback": "direct",
+      "shape": {
+        "empty": false,
+        "buffer_index_gapfree": true,
+        "buffer_index_duplicates": 0,
+        "phase_runs": [
+          [
+            0,
+            1024
+          ],
+          [
+            1,
+            1024
+          ]
+        ],
+        "group_runs": [
+          [
+            0,
+            512
+          ],
+          [
+            1,
+            512
+          ],
+          [
+            0,
+            512
+          ],
+          [
+            1,
+            512
+          ]
+        ],
+        "ctxor_unique": 256,
+        "ctxor_mean": 142.3057,
+        "ctxor_sd": 68.0014,
+        "dbg_sample_mean": 2860.52,
+        "dbg_sample_sd": 2.0157,
+        "dbg_sample_min": 2854,
+        "dbg_sample_max": 2867
+      },
+      "family": {
+        "checked": true,
+        "checks": {
+          "buffer_index_gapfree": true,
+          "no_duplicate_buffer_indices": true,
+          "phase_blocks_contiguous_1024_1024": true,
+          "group_blocks_512x4": true,
+          "ctxor_covers_all_256": true,
+          "dbg_sample_mean_in_family": true,
+          "dbg_sample_sd_in_family": true
+        },
+        "in_family": true,
+        "failed": []
+      }
+    },
+    {
+      "capture": "run15.csv",
+      "rows_total": 2048,
+      "strobes": 2048,
+      "phase0": 1024,
+      "phase1": 1024,
+      "admissible": true,
+      "path": "vlsi/reports/repair_runs/run15.csv",
+      "readback": "salvaged",
+      "shape": {
+        "empty": false,
+        "buffer_index_gapfree": true,
+        "buffer_index_duplicates": 0,
+        "phase_runs": [
+          [
+            0,
+            1024
+          ],
+          [
+            1,
+            1024
+          ]
+        ],
+        "group_runs": [
+          [
+            0,
+            512
+          ],
+          [
+            1,
+            512
+          ],
+          [
+            0,
+            512
+          ],
+          [
+            1,
+            512
+          ]
+        ],
+        "ctxor_unique": 256,
+        "ctxor_mean": 142.3057,
+        "ctxor_sd": 68.0014,
+        "dbg_sample_mean": 2859.5615,
+        "dbg_sample_sd": 1.895,
+        "dbg_sample_min": 2854,
+        "dbg_sample_max": 2868
+      },
+      "family": {
+        "checked": true,
+        "checks": {
+          "buffer_index_gapfree": true,
+          "no_duplicate_buffer_indices": true,
+          "phase_blocks_contiguous_1024_1024": true,
+          "group_blocks_512x4": true,
+          "ctxor_covers_all_256": true,
+          "dbg_sample_mean_in_family": true,
+          "dbg_sample_sd_in_family": true
+        },
+        "in_family": true,
+        "failed": []
+      }
+    },
+    {
+      "capture": "run19.csv",
+      "rows_total": 2048,
+      "strobes": 2048,
+      "phase0": 1024,
+      "phase1": 1024,
+      "admissible": true,
+      "path": "vlsi/reports/repair_runs/run19.csv",
+      "readback": "direct",
+      "shape": {
+        "empty": false,
+        "buffer_index_gapfree": true,
+        "buffer_index_duplicates": 0,
+        "phase_runs": [
+          [
+            0,
+            1024
+          ],
+          [
+            1,
+            1024
+          ]
+        ],
+        "group_runs": [
+          [
+            0,
+            512
+          ],
+          [
+            1,
+            512
+          ],
+          [
+            0,
+            512
+          ],
+          [
+            1,
+            512
+          ]
+        ],
+        "ctxor_unique": 256,
+        "ctxor_mean": 142.3057,
+        "ctxor_sd": 68.0014,
+        "dbg_sample_mean": 2859.207,
+        "dbg_sample_sd": 1.9563,
+        "dbg_sample_min": 2854,
+        "dbg_sample_max": 2868
+      },
+      "family": {
+        "checked": true,
+        "checks": {
+          "buffer_index_gapfree": true,
+          "no_duplicate_buffer_indices": true,
+          "phase_blocks_contiguous_1024_1024": true,
+          "group_blocks_512x4": true,
+          "ctxor_covers_all_256": true,
+          "dbg_sample_mean_in_family": true,
+          "dbg_sample_sd_in_family": true
+        },
+        "in_family": true,
+        "failed": []
+      }
     }
   ],
-  "n_admissible": 1,
+  "n_admissible": 3,
   "admissible_captures": [
-    "run09.csv"
+    "run09.csv",
+    "run15.csv",
+    "run19.csv"
   ],
-  "yield": 0.0833,
-  "goal_met": false,
+  "yield": 0.1364,
+  "goal_met": true,
   "relationship_to_the_canonical_six": "These captures do NOT replace the canonical six and are NOT pooled into it. factor3_runs/ and timed_runs/ are untouched, including the three defective captures \u2014 they are the evidence that the defect was real. Any number computed on this set must say which set it is on."
 }

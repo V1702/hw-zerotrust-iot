@@ -5,7 +5,51 @@ Updated **2026-08-06** after the **`config/boards.yaml` repair**, the item (2) a
 **(4) the attacked-board capture**. Keep this file updated when the state changes; it is the
 one thing that has to be right for a cold start.
 
-> ## ITEM (4b) CLOSED 2026-08-07 — LOOSE ENDS. §2.7 (PRODUCTION CA) IS STILL NEXT
+> ## ITEM (4c) CLOSED 2026-08-07 — CAPTURE REPAIR, **GOAL MET 3/3**. §2.7 (PRODUCTION CA) IS NEXT
+>
+> Result: **`ATTACKED_CAPTURE_RESULT.md` §11**. Evidence
+> `vlsi/reports/repair_runs_census.json`, `vlsi/reports/repair_runs/`
+> (`run15.csv`, `run19.csv`, `recovery.csv`).
+> **NOTHING PROMOTED, five md5s unchanged, band NEVER armed, suite 700 passed /
+> 0 failed** (684 + **16 ADDED**; none deleted, skipped, xfailed or relaxed).
+>
+> **THE FIX, AND IT WORKED ON SILICON.** When `Labtools 27-3176` fires the operator
+> has **already pressed** and the ILA buffer is **already full** — only the JTAG
+> readback failed. Item (4b)'s script then ran `program_hw_devices`, which
+> reconfigures the fabric and **destroys the very data it was reading**; that threw
+> away 3 of its 5 presses. `v84_ila_repair.tcl` now escalates **S1** retry ×3 →
+> **S2** relink (`close_hw_target`/`open_hw_target`, no reprogram) → **S3** the
+> same at 500 kHz → **S4** only then reprogram. **Arm 15 faulted and was salvaged
+> via S1-retry in 2.3 s**, and its capture is fully admissible. `program_hw_devices`
+> now has **exactly one call site** and a test pins that.
+>
+> **GOAL MET — a fully-admissible THREE exists.** `run09` (4b, direct) + **`run15`
+> (4c, salvaged)** + **`run19` (4c, direct)**, each 2048 strobes splitting
+> 1024/1024. `trig_to_full` **674 / 700 / 704 ms** against the item (3) derived
+> campaign of 712 ms. **10 arms and 2 presses** against a budget of 20 and 12 — the
+> campaign stopped the moment the third capture existed.
+>
+> **STILL AN ADDITIONAL SET, AND THIS MATTERS.** `CANONICAL_SIX` resolves to the
+> same six files, nothing is pooled, **no committed number was recomputed**, and the
+> three defective canonical captures are untouched — they are the evidence the
+> defect was real. The R2 footnote remains *their* mitigation; (4c) did not repair
+> them and never intended to.
+>
+> **GATE C4 WAS GIVEN TEETH.** A salvaged readback earns no leniency, and the bar
+> alone cannot see a *subtly* mis-assembled upload that still lands on 2048 and
+> 1024/1024. `family_check()` adds gap-free buffer index, contiguous 1024/1024
+> phase and 512×4 group blocks, 256 `dbg_ctxor` values and `dbg_sample` within ±4
+> SD — and **two synthetic captures that PASS `admissibility()` are rejected by
+> it** in the test suite. `run15` sits between `run09` and `run19` on every axis.
+>
+> **§2.2 WAS NOT BUILT, DELIBERATELY.** Pre-triggering did not disappear once §2.1
+> landed — it got **worse (6 of 10 arms, vs 4 of 12)**. But a pre-triggered arm is
+> caught at arming and **costs no press**, and arms were not the binding
+> constraint (16 left against 11 presses), so running more arms beat writing new
+> recovery code for the only board the project has. It is **carried in
+> `FUTURE_WORK.md`, not closed** — including the unexplained clustering.
+>
+> ## ITEM (4b) CLOSED 2026-08-07 — LOOSE ENDS
 >
 > Result: **`ATTACKED_CAPTURE_RESULT.md` §10**. Evidence
 > `vlsi/reports/attacked_capture_s3_confound_curve.json`,

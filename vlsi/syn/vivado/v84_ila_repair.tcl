@@ -28,6 +28,32 @@
 # EMI), same CORE_REFRESH_RATE_MS 10 (without it STATUS.SAMPLE_COUNT is frozen
 # between refreshes and the poll measures the refresh period, not the campaign).
 #
+# CLOSE-OUT ITEM (4c), 2026-08-07 — THE SALVAGE PATH (CAPTURE_REPAIR_PLAN.md §2.1).
+# Item (4b) lost 3 of its 5 press-costing arms to Labtools 27-3176.  When that
+# error fires the operator HAS ALREADY PRESSED and the ILA buffer IS ALREADY
+# FULL — only the JTAG readback failed.  The old recovery path then ran
+# program_hw_devices, which RECONFIGURES THE FABRIC AND DESTROYS THE VERY DATA
+# IT WAS TRYING TO READ.  Every corruption therefore threw away a press that had
+# already succeeded.
+#
+# The upload is now retried in escalating stages and the device is NEVER
+# reprogrammed until all of them have failed:
+#   S1  retry upload_hw_ila_data + write_hw_ila_data x3 with a back-off.  The
+#       buffer is still full; the JTAG transaction is what failed.
+#   S2  close_hw_target / open_hw_target — reconnect the LINK only — re-acquire
+#       the hw_ila handle and retry.  STILL no program_hw_devices.  Closing a
+#       JTAG target does not unconfigure the FPGA; the capture buffer is fabric
+#       BRAM and survives.
+#   S3  same, with PARAM.FREQUENCY_HZ dropped to 500 kHz for the retry only.
+#       1 MHz is what makes the readback survive the RO EMI at all, so slower
+#       should survive more of it.  This is an INSTRUMENT setting, not a design
+#       change; the next arm restores 1 MHz.
+#   S4  only now: log CORRUPTED, reprogram, move on.  The arm is genuinely lost.
+# A salvaged capture is written to run<NN>.csv exactly like a normal one, logged
+# RECOVERED with its stage, and then faces THE SAME UNRELAXED CENSUS.  A
+# salvaged readback earns no leniency: if it comes back subtly truncated the
+# census must catch it, which is why the bar lives in one place and not here.
+#
 # THREE THINGS THIS ADDS OVER v84_ila_timed.tcl, all measured failures:
 #   1. get_hw_targets RETRY.  The FIRST get_hw_targets after a cold
 #      connect_hw_server returns EMPTY and raises Labtoolstcl 44-199 — hw_server
@@ -52,12 +78,20 @@
 # Validate every capture by STROBE COUNT before use.  Never relax the bar, never
 # silently drop a corrupted arm — every arm lands in the log.
 #
-# Run from vlsi/:
-#   vivado -mode batch -source syn/vivado/v84_ila_repair.tcl -tclargs 12 1 1
-#     tclargs: <num_arms> <start_index> <poll 0|1> [refresh_ms]
+# Run from vlsi/ (VIVADO'S OWN FLAGS MUST COME BEFORE -tclargs, see below):
+#   vivado -mode batch -log x.log -journal x.jou \
+#          -source syn/vivado/v84_ila_repair.tcl -tclargs 4 13 1 10 12
+#     tclargs: <num_arms> <start_index> <poll 0|1> [refresh_ms] [press_cap]
+#
+# THE PRESS CAP IS THE REAL BUDGET — the operator physically presses BTNU for
+# every arm that gets past triage.  The script stops asking when it is reached.
+# EARLY STOP IS DELIBERATELY NOT DONE HERE: whether a capture is admissible is
+# decided by ONE function (census_repair_runs.py -> admissibility()), and a Tcl
+# copy of the 1024/1024 bar would be a second chance to get the bar wrong.  Run
+# in small batches and census between them instead.
 #
 # Output: reports/repair_runs/run<NN>.csv  +  reports/repair_runs/timing.csv
-#         reports/repair_runs/fill<NN>.csv
+#         reports/repair_runs/fill<NN>.csv +  reports/repair_runs/recovery.csv
 # =====================================================================
 set BIT "syn/vivado/v84_ila.bit"
 set LTX "syn/vivado/v84_ila.ltx"
@@ -70,17 +104,23 @@ set NRUNS   12
 set START   1
 set POLL    1
 set REFRESH 10
-set ARMCAP  12
-if {[llength $argv] >= 1} { set NRUNS   [lindex $argv 0] }
-if {[llength $argv] >= 2} { set START   [lindex $argv 1] }
-if {[llength $argv] >= 3} { set POLL    [lindex $argv 2] }
-if {[llength $argv] >= 4} { set REFRESH [lindex $argv 3] }
+# Item (4c) budget: 20 arms AND 12 presses, whichever comes first
+# (CAPTURE_REPAIR_PLAN.md §3).  ARMCAP is per invocation; the campaign total is
+# tracked in the arm log, which is append-only and never rewritten.
+set ARMCAP    20
+set PRESSCAP  12
+if {[llength $argv] >= 1} { set NRUNS    [lindex $argv 0] }
+if {[llength $argv] >= 2} { set START    [lindex $argv 1] }
+if {[llength $argv] >= 3} { set POLL     [lindex $argv 2] }
+if {[llength $argv] >= 4} { set REFRESH  [lindex $argv 3] }
+if {[llength $argv] >= 5} { set PRESSCAP [lindex $argv 4] }
 # MEASURED THE HARD WAY 2026-08-07: `-log`/`-journal` placed AFTER `-tclargs` are
 # swallowed into argv, so REFRESH silently became "-log", set_property
 # CORE_REFRESH_RATE_MS failed into its catch, and the run would have proceeded
 # with the FROZEN SAMPLE_COUNT this script exists to avoid. Vivado's own flags
 # must come BEFORE -tclargs. Refuse the run rather than degrade it quietly.
-foreach {vn vv} [list NRUNS $NRUNS START $START POLL $POLL REFRESH $REFRESH] {
+foreach {vn vv} [list NRUNS $NRUNS START $START POLL $POLL REFRESH $REFRESH \
+                      PRESSCAP $PRESSCAP] {
     if {![string is integer -strict $vv]} {
         puts "\[repair\] FATAL: $vn = '$vv' is not an integer."
         puts "\[repair\] Vivado flags (-log/-journal) must come BEFORE -tclargs."
@@ -102,6 +142,69 @@ proc logrow {log row} {
     set fh [open $log a]
     puts $fh $row
     close $fh
+}
+
+# Item (4c) §2.1.  EVERY recovery attempt and its outcome is logged, including
+# the ones that failed — gate C2.  Separate file so the arm log keeps one row
+# per arm and stays readable by the census.
+set RECLOG "$OUTDIR/recovery.csv"
+if {![file exists $RECLOG]} {
+    set fh [open $RECLOG w]
+    puts $fh "run,stage,attempt,elapsed_ms,result,detail"
+    close $fh
+}
+proc recrow {run stage attempt ms result detail} {
+    logrow $::RECLOG "$run,$stage,$attempt,$ms,$result,[string map [list , {;} \n { } \r {}] $detail]"
+}
+
+# One upload attempt.  Returns "" on success, the Vivado error otherwise.
+# NOTE what is NOT here: no reset_hw_ila, no run_hw_ila, no program_hw_devices.
+# All three would clear the buffer we are trying to read.
+proc try_upload {ila csv} {
+    if {[catch {
+        upload_hw_ila_data $ila
+        write_hw_ila_data -csv_file $csv -force [current_hw_ila_data]
+    } e]} { return $e }
+    return ""
+}
+
+# Reconnect the JTAG LINK at $freq without touching the configuration.
+# close_hw_target does not unconfigure the FPGA — the bitstream stays loaded and
+# the ILA capture buffer, which lives in fabric BRAM, stays full.  Returns 1 if
+# the link came back.
+proc relink {freq} {
+    catch { close_hw_target }
+    catch { set_property PARAM.FREQUENCY_HZ $freq [current_hw_target] }
+    if {![catch { open_hw_target }]} { return 1 }
+    # The link may be dead at the manager level.  Rebuild it — still WITHOUT
+    # programming anything.
+    catch { close_hw_manager }
+    catch { open_hw_manager }
+    catch { connect_hw_server -allow_non_jtag }
+    set tgts {}
+    for {set try 1} {$try <= 5} {incr try} {
+        catch { set tgts [get_hw_targets] }
+        if {[llength $tgts] > 0} { break }
+        after 3000
+    }
+    if {[llength $tgts] == 0} { return 0 }
+    current_hw_target [lindex $tgts 0]
+    catch { set_property PARAM.FREQUENCY_HZ $freq [current_hw_target] }
+    if {[catch { open_hw_target }]} { return 0 }
+    return 1
+}
+
+# Re-acquire the device and hw_ila handles after a relink.  refresh_hw_device
+# READS device status; program_hw_devices CONFIGURES THE FABRIC.  Only the first
+# is safe here, and -update_hw_probes false keeps the probe set we already have.
+proc reacquire_ila {devName} {
+    upvar 1 $devName dev
+    set dev [lindex [get_hw_devices xc7a*] 0]
+    current_hw_device $dev
+    catch { set_property PROBES.FILE      $::LTX $dev }
+    catch { set_property FULL_PROBES.FILE $::LTX $dev }
+    catch { refresh_hw_device -update_hw_probes false $dev }
+    return [lindex [get_hw_ilas -of_objects $dev] 0]
 }
 
 # Cold-connect enumeration retry.  One empty get_hw_targets is not evidence that
@@ -137,10 +240,40 @@ set_property PROGRAM.FILE      $BIT $dev
 set_property PROBES.FILE       $LTX $dev
 set_property FULL_PROBES.FILE  $LTX $dev
 
+# Presses spent in THIS invocation.  The operator's time is the real budget
+# (CAPTURE_REPAIR_PLAN.md §3); arms that die at triage cost none.
+set PRESSES 0
+# Set when stage S3 has dropped the link to 500 kHz, so the next arm restores
+# the documented 1 MHz before it captures anything.
+set JTAGLOW 0
+
 for {set i 0} {$i < $NRUNS} {incr i} {
     set idx [expr {$START + $i}]
     set nn  [format "%02d" $idx]
     set CSV "$OUTDIR/run$nn.csv"
+
+    if {$PRESSES >= $PRESSCAP} {
+        puts "\n\[repair\] PRESS BUDGET EXHAUSTED ($PRESSES/$PRESSCAP). Stopping"
+        puts "\[repair\] rather than asking the operator for more presses."
+        flush stdout
+        break
+    }
+
+    if {$JTAGLOW} {
+        puts "\[repair\] restoring JTAG to 1 MHz after a 500 kHz salvage"
+        flush stdout
+        if {![relink 1000000]} {
+            puts "\[repair\] link did not come back at 1 MHz; stopping"
+            exit 1
+        }
+        set JTAGLOW 0
+        # The relink invalidated the device handle and its file properties.
+        set dev [lindex [get_hw_devices xc7a*] 0]
+        current_hw_device $dev
+        set_property PROGRAM.FILE      $BIT $dev
+        set_property PROBES.FILE       $LTX $dev
+        set_property FULL_PROBES.FILE  $LTX $dev
+    }
 
     puts "\n===== ARM $nn  ([expr {$i+1}]/$NRUNS) : programming device ====="
     flush stdout
@@ -241,7 +374,8 @@ for {set i 0} {$i < $NRUNS} {incr i} {
     # Arm 23 of item (3) triggered on a stray strobe 5 ms after arming and came
     # out inadmissible.  Give the ILA a settling window before the press.
     after 5000
-    puts ">>> ARM $nn : PRESS BTNU NOW <<<"
+    incr PRESSES
+    puts ">>> ARM $nn : PRESS BTNU NOW <<<   (press $PRESSES of $PRESSCAP)"
     flush stdout
 
     set t_trig -1
@@ -288,17 +422,102 @@ for {set i 0} {$i < $NRUNS} {incr i} {
         flush stdout
     }
 
-    # The fast 16x 3-stage rings intermittently inject EMI into the capture clock
-    # -> corrupted JTAG readback (~50 %).  Catch it, LOG it, and continue; the
-    # next iteration reprograms and re-arms cleanly.  Corrupted arms are
-    # REPORTED, never silently dropped.
-    if {[catch {
-        wait_on_hw_ila -timeout 300 $ila
-        upload_hw_ila_data $ila
-        write_hw_ila_data -csv_file $CSV -force [current_hw_ila_data]
-    } emsg]} {
+    # ---------------------------------------------------------------------- #
+    # READBACK, WITH THE ITEM-(4c) SALVAGE LADDER.                            #
+    #                                                                         #
+    # The fast 16x 3-stage rings intermittently inject EMI into the capture   #
+    # clock -> corrupted JTAG readback (Labtools 27-3176, 3 of 5 press-       #
+    # costing arms in item 4b).  THE PRESS HAS ALREADY HAPPENED AND THE       #
+    # BUFFER IS ALREADY FULL when this fires: only the JTAG transaction       #
+    # failed.  So retry, then reconnect the link, then slow the link — and    #
+    # reprogram ONLY when every one of those has failed, because programming  #
+    # destroys the data.  Every attempt is logged, successes and failures     #
+    # alike.                                                                  #
+    # ---------------------------------------------------------------------- #
+    set t_sal [clock milliseconds]
+    # wait_on_hw_ila is only a status wait.  If it errors that is not evidence
+    # the buffer is unreadable, so it is caught SEPARATELY and the upload is
+    # still attempted.
+    if {[catch { wait_on_hw_ila -timeout 300 $ila } wmsg]} {
+        puts "\[repair\] arm $nn wait_on_hw_ila failed (trying the upload anyway): $wmsg"
+        flush stdout
+        recrow $nn S0-wait 1 [expr {[clock milliseconds] - $t_sal}] FAIL $wmsg
+    }
+
+    set emsg [try_upload $ila $CSV]
+    set stage "direct"
+    if {$emsg ne ""} {
+        puts "\[repair\] arm $nn readback failed: $emsg"
+        puts "\[repair\] SALVAGING — the buffer is still full; NOT reprogramming yet."
+        flush stdout
+        recrow $nn S0-direct 1 [expr {[clock milliseconds] - $t_sal}] FAIL $emsg
+
+        # S1 — retry in place.  The handle and the link are probably fine.
+        foreach backoff {500 1500 3000} {
+            if {$emsg eq ""} { break }
+            after $backoff
+            set a [expr {[lsearch {500 1500 3000} $backoff] + 1}]
+            puts "\[repair\] arm $nn S1 retry $a/3 (after ${backoff} ms)"
+            flush stdout
+            set emsg [try_upload $ila $CSV]
+            recrow $nn S1-retry $a [expr {[clock milliseconds] - $t_sal}] \
+                   [expr {$emsg eq "" ? "OK" : "FAIL"}] \
+                   [expr {$emsg eq "" ? "upload succeeded on retry" : $emsg}]
+            if {$emsg eq ""} { set stage "S1-retry" }
+        }
+
+        # S2 — reconnect the LINK at 1 MHz.  Still no program_hw_devices.
+        for {set a 1} {$a <= 2 && $emsg ne ""} {incr a} {
+            puts "\[repair\] arm $nn S2 relink $a/2 at 1 MHz (no reprogram)"
+            flush stdout
+            if {![relink 1000000]} {
+                recrow $nn S2-relink $a [expr {[clock milliseconds] - $t_sal}] \
+                       FAIL "link did not come back"
+                break
+            }
+            set ila [reacquire_ila dev]
+            if {$ila eq ""} {
+                recrow $nn S2-relink $a [expr {[clock milliseconds] - $t_sal}] \
+                       FAIL "no hw_ila after relink"
+                continue
+            }
+            set emsg [try_upload $ila $CSV]
+            recrow $nn S2-relink $a [expr {[clock milliseconds] - $t_sal}] \
+                   [expr {$emsg eq "" ? "OK" : "FAIL"}] \
+                   [expr {$emsg eq "" ? "upload succeeded after relink" : $emsg}]
+            if {$emsg eq ""} { set stage "S2-relink" }
+        }
+
+        # S3 — same, at 500 kHz.  INSTRUMENT setting only; restored next arm.
+        for {set a 1} {$a <= 2 && $emsg ne ""} {incr a} {
+            puts "\[repair\] arm $nn S3 relink $a/2 at 500 kHz (no reprogram)"
+            flush stdout
+            if {![relink 500000]} {
+                recrow $nn S3-slowjtag $a [expr {[clock milliseconds] - $t_sal}] \
+                       FAIL "link did not come back at 500 kHz"
+                break
+            }
+            set JTAGLOW 1
+            set ila [reacquire_ila dev]
+            if {$ila eq ""} {
+                recrow $nn S3-slowjtag $a [expr {[clock milliseconds] - $t_sal}] \
+                       FAIL "no hw_ila after 500 kHz relink"
+                continue
+            }
+            set emsg [try_upload $ila $CSV]
+            recrow $nn S3-slowjtag $a [expr {[clock milliseconds] - $t_sal}] \
+                   [expr {$emsg eq "" ? "OK" : "FAIL"}] \
+                   [expr {$emsg eq "" ? "upload succeeded at 500 kHz" : $emsg}]
+            if {$emsg eq ""} { set stage "S3-slowjtag" }
+        }
+    }
+
+    # S4 — genuinely lost.  Only NOW is it safe to reprogram.
+    if {$emsg ne ""} {
         set t_end [clock milliseconds]
-        puts "\[repair\] arm $nn CORRUPTED/skipped: $emsg"
+        recrow $nn S4-giveup 1 [expr {$t_end - $t_sal}] FAIL \
+               "every salvage stage failed; reprogramming and moving on"
+        puts "\[repair\] arm $nn CORRUPTED — salvage exhausted: $emsg"
         flush stdout
         # flatten commas AND newlines: a multi-line Vivado error would otherwise
         # split into bogus extra CSV rows
@@ -330,7 +549,18 @@ for {set i 0} {$i < $NRUNS} {incr i} {
         puts "\[repair\] arm-23 signature (stray strobe at arming).  Expect inadmissible."
     }
     flush stdout
-    logrow $LOG "$nn,CAPTURED,$a2f,$t2f,$a2t,$polls,$rtt,$pnote"
+    if {$stage eq "direct"} {
+        logrow $LOG "$nn,CAPTURED,$a2f,$t2f,$a2t,$polls,$rtt,$pnote"
+    } else {
+        # RECOVERED is a separate outcome from CAPTURED so that the census can
+        # count it separately and gate C4 can compare the two populations.  It
+        # is NOT a weaker kind of admissible: the capture goes through exactly
+        # the same unrelaxed census as every other CSV in this directory.
+        recrow $nn RESULT 1 [expr {$t_end - $t_sal}] OK "salvaged via $stage; faces the same census"
+        puts "\[repair\] arm $nn RECOVERED via $stage — a press that item (4b) would have thrown away."
+        flush stdout
+        logrow $LOG "$nn,RECOVERED,$a2f,$t2f,$a2t,$polls,$rtt,salvaged via $stage; $pnote"
+    }
 }
 
 close_hw_target

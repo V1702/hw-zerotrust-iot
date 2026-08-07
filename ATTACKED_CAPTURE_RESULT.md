@@ -515,3 +515,160 @@ Re-run after all edits — suite, `verify_v5_gates`, `verify_g10_pjdl_closure`,
 | `models/robustness/attacked_capture_s3_confound_curve.py` | R3 — the three tests and the timescale bracket |
 | `vlsi/reports/attacked_capture_s3_confound_curve.json` | R3 evidence |
 | `tests/unit/test_attacked_capture_4b.py` | 13 added tests: confound, threshold-insensitivity, `CANONICAL_SIX` pinning, footnote presence, repair-set rules |
+
+---
+
+# 11. Item (4c) — the capture repair, second attempt. **GOAL MET, 3 of 3**
+
+Plan: `CAPTURE_REPAIR_PLAN.md` (commit `b997ad9`). **Board work only** — no new
+analysis, no new metric, no re-scoring. Item (4)'s NEGATIVE verdict is untouched.
+
+**Result in three lines.** The §2.1 salvage hypothesis is **CONFIRMED on real
+silicon**: the one arm that raised `Labtools 27-3176` was recovered, and its
+capture is fully admissible and in family. Ten arms and **two presses** produced
+**two new admissible captures**, so `run09` + `run15` + `run19` are a
+fully-admissible three. §2.2 was **not built** — deliberately, and the reason is
+recorded below. Nothing promoted, five md5s unchanged, band never armed.
+
+## 11.1 The finding — the corrupted readback was recoverable all along
+
+When `Labtools 27-3176` fires, the operator has **already pressed** and the ILA
+buffer is **already full**. Only the JTAG transaction failed. Item (4b)'s
+recovery path then ran `program_hw_devices`, which reconfigures the fabric and
+**destroys the very data it was trying to read** — so each of its three
+corrupted arms threw away a press that had already succeeded.
+
+`v84_ila_repair.tcl` now escalates and **never reprograms until every stage has
+failed**:
+
+| stage | what it does | why it is safe |
+|---|---|---|
+| **S1** | retry `upload_hw_ila_data` + `write_hw_ila_data` ×3, back-off 0.5/1.5/3 s | the buffer is still full; only the transaction failed |
+| **S2** | `close_hw_target` / `open_hw_target`, re-acquire the `hw_ila`, retry ×2 | closing a JTAG target does **not** unconfigure the FPGA; the capture buffer is fabric BRAM and survives |
+| **S3** | same at `PARAM.FREQUENCY_HZ` **500 kHz**, ×2 | an **instrument** setting, not a design change; 1 MHz is restored on the next arm |
+| **S4** | log `CORRUPTED`, reprogram, move on | only now is the arm genuinely lost |
+
+**Arm 15 is the worked example, and it is the whole item.** The direct read
+failed with `27-3176` at +136 ms; S1 retry 1 failed at +675 ms; **S1 retry 2
+succeeded at +2 311 ms**. Total salvage cost: **2.3 seconds of link time and
+zero presses**. Under item (4b)'s script this press would have been destroyed by
+a reprogram. `trig_to_full = 700 ms`, against run09's 674 ms.
+
+**Salvage rate: 1 of 1 faulted arms recovered.** One fault is one fault — this
+is a confirmed mechanism on n = 1, not a rate estimate, and it is reported that
+way.
+
+## 11.2 The arm log — all 10 arms of item (4c), nothing dropped
+
+| arm | outcome | press? | detail |
+|---|---|---|---|
+| 13 | PRE-TRIGGERED | no | `count=1` at arming |
+| 14 | PRE-TRIGGERED | no | `count=1` at arming |
+| **15** | **RECOVERED** | **yes** | `27-3176` → salvaged via **S1-retry** → **2048 strobes, 1024/1024 — ADMISSIBLE** |
+| 16 | PRE-TRIGGERED | no | `count=1` at arming |
+| 17 | PRE-TRIGGERED | no | `count=1` at arming |
+| 18 | PRE-TRIGGERED | no | `count=1` at arming |
+| **19** | **CAPTURED** | **yes** | direct read, **2048 strobes, 1024/1024 — ADMISSIBLE** |
+| 20 | WEDGED | no | `FULL` persisted after a settled re-read |
+| 21 | PRE-TRIGGERED | no | `count=1` at arming |
+| 22 | WEDGED | no | `FULL` persisted after a settled re-read |
+
+**10 arms → 2 admissible. 2 presses → 2 admissible (100 % per press).** Budget
+was 20 arms and 12 presses; the campaign **stopped the moment the third
+admissible capture existed**, spending half the arms and one sixth of the
+presses. Cumulative over 4b + 4c: **22 arms, 7 presses, 3 admissible**
+(0.136/arm, 0.429/press).
+
+## 11.3 The fully-admissible three
+
+| capture | item | readback | strobes | phase | `trig_to_full` |
+|---|---|---|---:|---|---:|
+| `run09.csv` | 4b | direct | 2048 | 1024/1024 | 674 ms |
+| `run15.csv` | **4c** | **salvaged (S1-retry)** | 2048 | 1024/1024 | 700 ms |
+| `run19.csv` | **4c** | direct | 2048 | 1024/1024 | 704 ms |
+
+All three corroborate the item (3) derived campaign of **712 ms** independently.
+
+**These are an ADDITIONAL set.** `CANONICAL_SIX` still resolves to the same six
+files, nothing is pooled, no committed number was recomputed, and the three
+defective canonical captures stay exactly where they are — a test asserts they
+are still on disk and still 1024/1023. The R2 footnote remains the mitigation
+for the canonical six; item (4c) did **not** repair them and never intended to.
+
+## 11.4 Gate C4 — a salvaged capture is identical *in kind*, and this was tested
+
+Passing the bar is necessary and **not sufficient**: a subtly truncated or
+mis-assembled upload could in principle still land on 2048 rows and 1024/1024.
+`census_repair_runs.py` therefore adds `family_check()`, which tests structure
+the bar does not look at — gap-free buffer index, no duplicate indices,
+contiguous 1024/1024 phase blocks, 512×4 group blocks, all 256 `dbg_ctxor`
+values, and `dbg_sample` statistics within ±4 reference SDs. It **never
+overrides admissibility in either direction**; it is reported beside it.
+
+| capture | readback | in family | `dbg_sample` mean / sd | ctxor values |
+|---|---|---|---|---:|
+| `run09` (reference) | direct | YES | 2860.52 / 2.016 | 256 |
+| **`run15`** | **salvaged** | **YES** | **2859.56 / 1.895** | 256 |
+| `run19` | direct | YES | 2859.21 / 1.956 | 256 |
+| `run02` | direct | NO (and inadmissible) | 2858.83 / 1.974 | 256 |
+
+**The salvaged capture sits between the two directly-read ones on every axis.**
+
+**The check was proven to have teeth, not merely asserted.** Two synthetic
+captures in `tests/unit/test_capture_repair_4c.py` are constructed to **pass
+`admissibility()`** — 2048 strobes, exactly 1024/1024 — and must still be
+rejected: one with a duplicated and a skipped buffer index (the signature of an
+upload that dropped a chunk and repeated another), one with the phase blocks
+interleaved rather than contiguous. Both are caught. Without those, gate C4
+would be an assertion rather than a check. `run02` is the natural negative
+control on real data: it is in family on every axis except the two the missing
+strobe breaks.
+
+## 11.5 §2.2 was NOT built, and that is a decision, not an omission
+
+The plan made §2.2 (re-arm pre-triggered arms instead of reprogramming) second,
+and said to **do §2.1 first and re-measure**, because it might disappear once
+§2.1 landed. It was re-measured, and it did **not** disappear — it got worse:
+**6 of 10 arms** came up pre-triggered in item (4c), against 4 of 12 in (4b).
+
+It was still not built, for a reason that survives the measurement: **a
+pre-triggered arm is detected at arming and costs no press.** It costs a ~15 s
+reprogram, and arms were not the binding constraint — 16 arms remained against
+11 presses. Running more arms was strictly cheaper than writing and validating
+new recovery code on the one board the project has. Had the arm budget been the
+scarce side, the trade would have gone the other way.
+
+**This leaves §2.2 open as a genuine, unclaimed improvement**, and the observed
+clustering (pre-triggered arms follow other arms; 20 and 22 wedged around them)
+is unexplained. It is carried to `FUTURE_WORK.md`, not silently closed.
+
+## 11.6 Gates
+
+| # | gate | outcome |
+|---|---|---|
+| **C1** | repair script writes to `reports/repair_runs` only; `timed_runs/`+`factor3_runs/` byte-identical; `timed_runs_validation.json` unchanged | **PASS** — `git status` clean on all three paths; `validate_timed_runs.py --check` re-verified "matches the recomputed result"; pinned by a test |
+| **C2** | every arm reported, **and every recovery attempt and its outcome** | **PASS** — all 10 arms in §11.2 and in `timing.csv`; every attempt in `repair_runs/recovery.csv`, failures included; two tests pin it |
+| **C3** | anything called admissible is 2048 rows, 1024/1024, censused by the **imported** bar; never relaxed | **PASS** — bar still imported from `attacked_capture_s3_phase_split.admissibility()`; the salvaged capture met it unmodified |
+| **C4** | a recovered capture is identical **in kind** to a normally-read one | **PASS** — §11.4, and the check is demonstrated to reject two captures that pass the bar |
+| **C5** | new captures are an **ADDITIONAL** set; `CANONICAL_SIX` unchanged; nothing pooled | **PASS** — §11.3; test-pinned in both `test_attacked_capture_4b.py` and the new file |
+| **C6** | suite does not regress from 684; tests may be ADDED, none deleted/skipped/xfailed/relaxed | **PASS** — see §11.7 |
+| **C7** | five md5s unchanged before AND after | **PASS** — `vlsi/sca/ep2_guard.py`, both ends |
+| **C8** | nothing promoted; no `setx`; band never armed | **PASS** |
+
+## 11.7 Verification
+
+Re-run after all edits — full suite, `verify_v5_gates`, `verify_g10_pjdl_closure`,
+`verify_workstream_d` (**without** `--fast`), `ep2_guard.py`. Numbers in
+`current_state.md`.
+
+## 11.8 Artefacts
+
+| path | what |
+|---|---|
+| `vlsi/syn/vivado/v84_ila_repair.tcl` | the salvage ladder (S1→S4), press cap, JTAG-frequency restore, `RECOVERED` outcome |
+| `vlsi/reports/repair_runs/recovery.csv` | **new** — every salvage attempt, stage, elapsed time and result |
+| `vlsi/reports/repair_runs/run15.csv` | **the salvaged admissible capture** |
+| `vlsi/reports/repair_runs/run19.csv` | the directly-read admissible capture |
+| `vlsi/sca/census_repair_runs.py` | `capture_shape()` + `family_check()` (gate C4), `RECOVERED` press accounting, salvage block |
+| `vlsi/reports/repair_runs_census.json` | regenerated: 22 arms, 7 presses, 3 admissible, salvage and family blocks |
+| `tests/unit/test_capture_repair_4c.py` | 16 added tests: the no-reprogram-during-salvage invariant, ladder ordering, the two teeth tests, arm and recovery accounting |

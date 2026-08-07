@@ -1,6 +1,9 @@
 # CAPTURE REPAIR — close-out item (4c). Board work only.
 
-**Status: PLANNED 2026-08-07, not started.** Predecessor: `ATTACKED_CAPTURE_RESULT.md`
+**Status: EXECUTED 2026-08-07 — GOAL MET, 3 of 3 admissible.** Result:
+`ATTACKED_CAPTURE_RESULT.md` **§11**. §2.1 landed and is confirmed on silicon;
+**§2.2 was deliberately not built** and is carried to `FUTURE_WORK.md` §2.9
+(§11.5 has the reasoning). Predecessor: `ATTACKED_CAPTURE_RESULT.md`
 §10.1 (item 4b task R1), commit `7bc492b`.
 
 ## 0. The one-line goal

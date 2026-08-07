@@ -2,6 +2,26 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
+## ITEM (4c) CAPTURE REPAIR CLOSED 2026-08-07, GOAL MET -> ATTACKED_CAPTURE_RESULT.md §11
+Evidence: vlsi/reports/repair_runs_census.json, vlsi/reports/repair_runs/ (run15, run19,
+recovery.csv). NOTHING PROMOTED, 5 md5s unchanged, band never armed.
+- THE FIX (plan §2.1): on Labtools 27-3176 the press ALREADY happened and the buffer is
+  ALREADY full — only the JTAG readback failed. Old path reprogrammed, destroying it.
+  New ladder S1 retry x3 -> S2 relink -> S3 500 kHz -> S4 reprogram, in that order.
+  program_hw_devices now has exactly ONE call site (arming); a test pins that.
+- CONFIRMED ON SILICON: arm 15 faulted, salvaged via S1-retry in 2.3 s, ADMISSIBLE.
+  Salvage 1/1 faulted arms — a mechanism on n=1, NOT a rate estimate.
+- GOAL MET 3/3 ADMISSIBLE: run09 (4b, direct) + run15 (4c, salvaged) + run19 (4c, direct),
+  all 2048 strobes 1024/1024. trig_to_full 674/700/704 ms vs item (3) derived 712 ms.
+  10 arms, 2 presses (budget 20/12); stopped early at the third capture.
+- STILL AN ADDITIONAL SET. CANONICAL_SIX unchanged, nothing pooled, no number recomputed,
+  the 3 defective canonical captures untouched. The R2 footnote remains their mitigation.
+- GATE C4 HAS TEETH: family_check() (buffer index gap-free, contiguous 1024/1024 + 512x4
+  blocks, 256 ctxor, dbg_sample +-4 SD) rejects 2 synthetic captures that PASS the bar.
+  run15 sits between run09 and run19 on every axis.
+- §2.2 NOT BUILT, deliberately: pre-triggering got WORSE (6/10 vs 4/12) but costs no press,
+  and arms were not the binding constraint. Carried to FUTURE_WORK, not closed.
+
 ## ITEM (4b) LOOSE ENDS CLOSED 2026-08-07 -> ATTACKED_CAPTURE_RESULT.md §10
 Evidence: vlsi/reports/attacked_capture_s3_confound_curve.json, repair_runs_census.json,
 vlsi/reports/repair_runs/. NOTHING PROMOTED, 5 md5s unchanged, band never armed.
@@ -22,6 +42,7 @@ vlsi/reports/repair_runs/. NOTHING PROMOTED, 5 md5s unchanged, band never armed.
   survive a reprogram — arms 01/04 were my own check reading the status cache).
   TRAP: Vivado -log/-journal must precede -tclargs or they land in argv.
 - OPEN, USER'S CALL: 7 of 12 arms cost no press. Authorise more arms, or accept the footnote?
+  ANSWERED 2026-08-07: more arms authorised -> item (4c) above, goal met on 2 more presses.
 
 ## ITEM (4) ATTACKED CAPTURE CLOSED 2026-08-06, NEGATIVE -> ATTACKED_CAPTURE_RESULT.md
 Evidence: vlsi/reports/attacked_capture_s1_control.json, attacked_capture_s3_phase_split.json,

@@ -11,3 +11,13 @@ run,outcome,arm_to_full_ms,trig_to_full_ms,arm_to_trig_ms,polls,poll_rtt_ms,note
 10,WEDGED,-1,-1,-1,2,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
 11,CORRUPTED,11785,-1,-1,1973,1,ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target 
 12,PRE-TRIGGERED,-1,-1,-1,2,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+13,PRE-TRIGGERED,-1,-1,-1,2,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+14,PRE-TRIGGERED,-1,-1,-1,2,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+15,RECOVERED,34019,700,33319,2355,1,salvaged via S1-retry; ok
+16,PRE-TRIGGERED,-1,-1,-1,2,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+17,PRE-TRIGGERED,-1,-1,-1,2,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+18,PRE-TRIGGERED,-1,-1,-1,2,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+19,CAPTURED,19010,704,18306,1824,0,ok
+20,WEDGED,-1,-1,-1,2,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+21,PRE-TRIGGERED,-1,-1,-1,2,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+22,WEDGED,-1,-1,-1,2,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
