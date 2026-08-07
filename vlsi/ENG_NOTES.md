@@ -1616,3 +1616,125 @@ naturally dialable amplitude ladder, which is what plan §2(a) demanded and what
 nothing on this desk can provide. Until then AM-CPA, PJDL, SSEM-PN, markov and
 all ten novel vectors stay **SYNTHETIC**, and the risk register in
 `docs/security_audit_report.md` stays correct as written.
+
+---
+
+## Close-out item (4b) — the loose ends item (4) left, 2026-08-07
+
+Item (4) stays **CLOSED and NEGATIVE**. 4b touched none of its verdict: the
+stimulus inventory was not re-derived, no attack vector was sought, nothing was
+re-synthesised. It exists for the two things item (4) left behind — a census
+defect that board time could address, and a §4.3 explanation that had been
+labelled *leading* rather than proven. Full write-up in
+`ATTACKED_CAPTURE_RESULT.md` §10.
+
+### R3 — the start-of-campaign confound, and why the published mechanism was wrong
+
+§4.3 reported that all three non-`NO_ATTACK` windows the deployed path produced on
+real silicon are the FIRST window of their capture, and attributed it to the
+`S_WARMUP` / RO-settling transient. The conclusion was right. **The mechanism was
+not**, and the RTL says so plainly: `S_NEXT` re-enters `S_WARMUP` on the phase
+switch (`v84_fpga_top.sv:305-309`), so **both** phases begin with the same ~10.2 µs
+warmup (256 cycles at 25 MHz). If `S_WARMUP` were the cause, phase 1 would show it.
+It does not — the masked phase has **no material margin dip at any position**.
+
+Three tests, in `models/robustness/attacked_capture_s3_confound_curve.py`:
+
+1. **Drop window 0 of every capture-phase and re-score** through a fresh pipeline
+   (the 10:3 consensus is stateful, so this has to be a real second pass, not a
+   filter over the first pass's records). Notable **3 → 0**, nothing new appears.
+2. **Position 0 vs the rest, per phase.** Unprotected: p = 0.0052 (canonical) and
+   0.0011 (item-3). Masked: 0.16 and 0.36.
+3. **The margin-position curve.** A **step**, not a decay — position 1 is already
+   back at the pinned baseline. With the committed campaign timing (347.52 µs per
+   strobe × 128 per window) that brackets the transient to
+   **10.2 µs < τ < 44.5 ms**: too slow for `S_WARMUP`, too fast to survive into
+   the second window.
+
+What the evidence supports is a transient that a long `S_IDLE` sets up and that
+1024 back-to-back encryptions have already worked off. **The physical mechanism was
+not instrumented and is not claimed** — the bracket is published so the next person
+can test a specific one rather than inherit a guess. (A sub-window bracket is, for
+what it is worth, far too fast for die-thermal settling.)
+
+Two things deliberately not swept under the rug. The "material dip" threshold used
+to read the curve is **descriptive, not a detection bar**, and a sensitivity table
+shows every threshold in [0.9, 0.999] gives the identical partition — the earlier
+draft used a 1e-6 tolerance against the baseline and duly labelled float noise as
+structure, which is why the threshold is now explicit and tested. And **position 13
+of the unprotected phase also dips** (margin 0.761) while sitting nowhere near a
+campaign start; it stays a confident `NO_ATTACK`, never reaches the band, and does
+not disturb test 1, but a pure position-0 story is an approximation.
+
+`attacked_capture_s3_phase_split.json` was **patched surgically** — only the
+`start_of_campaign_confound` block — and the diff was printed to prove nothing else
+moved. Re-running the S3 main to regenerate committed evidence would have been
+indistinguishable from covering a regression.
+
+### R1 — the census repair, and the three apparatus facts it bought
+
+**Goal not met: 12 arms → 1 admissible, target 3.** `run09` (2048 strobes,
+1024/1024) is the one good capture, and it corroborates the item (3) cadence
+independently: `trig_to_full` 674 ms against a derived campaign of 712 ms. Item
+(3)'s 31 % per-arm yield was not reproduced. Outcomes: 3 WEDGED, 4 PRE-TRIGGERED,
+3 CORRUPTED, 2 CAPTURED (one of which was inadmissible). **Only 5 arms ever asked
+for a press**; 3 of those 5 were lost to RO-EMI readback corruption
+(`Labtools 27-3176`), which no script change touches and which remains the binding
+constraint on this board.
+
+So **no fully-admissible six exists**, and the R2 footnote is the mitigation — the
+plan named that an acceptable close in advance. `run09` is banked as an
+**ADDITIONAL** capture and is never pooled into the canonical six.
+
+1. **`PRE-TRIGGERED` is arithmetic, not a heuristic.** If `STATUS.SAMPLE_COUNT > 0`
+   before the operator presses, the ILA has stored its trigger-position null. The
+   buffer is 2048 slots, one is spent, the campaign emits 2048 real strobes — so at
+   most 2047 can be stored and the capture **must** come out 1024/1023. Arm 02 is
+   the worked example (count=1 at arming → 2047 strobes in the CSV). Four later
+   arms were skipped on this test without spending a press. It detects a doomed
+   arm; it does not relax the bar, and nothing was ever accepted at 1024/1023.
+2. **A `FULL` on the first poll after arming must be RE-READ before it is
+   believed.** A genuine FULL cannot survive `program_hw_devices` +
+   `reset_hw_ila` + `run_hw_ila` — configuring the fabric clears the ILA. What
+   survives is the **status cache**, refreshed only on the `CORE_REFRESH_RATE_MS`
+   cadence (the same freeze §4b found in `SAMPLE_COUNT`). Arms 01 and 04 were
+   condemned on that stale read; arm 04 within milliseconds of a full reconnect and
+   reprogram, which cannot leave a real FULL behind. After a 300 ms settle and a
+   re-read, arm 10's FULL persisted and is a genuine wedge. The old note ("a stale
+   FULL means the previous arm wedged the readback") is right about the condition
+   and wrong about how to test it.
+3. **Vivado's `-log`/`-journal` must come BEFORE `-tclargs`.** Placed after, they
+   are swallowed into `argv`; `REFRESH` silently became `"-log"`,
+   `set_property CORE_REFRESH_RATE_MS` failed into its `catch`, and the run would
+   have proceeded with exactly the frozen-`SAMPLE_COUNT` trap the script exists to
+   avoid. Caught before a press was spent. `v84_ila_repair.tcl` now refuses to
+   start on a non-integer argument rather than degrade quietly.
+
+`v84_ila_repair.tcl` is a **copy** of `v84_ila_timed.tcl` with `OUTDIR` changed to
+`reports/repair_runs`, and that is the single most important line in it:
+`v84_ila_timed.tcl` appends to `reports/timed_runs/timing.csv` and writes
+`run<NN>.csv` there, both tracked, and `validate_timed_runs.py --check` recomputes
+`timed_runs_validation.json` from that directory inside a committed test. One new
+file there turns the suite red, and regenerating the evidence to fix it would look
+exactly like covering a regression. Verified after the campaign: 31/31 tracked
+capture files md5-identical, `--check` still reports "matches the recomputed
+result", `git status` clean on both directories.
+
+### R2 — the footnote sweep, and the one real correction in it
+
+Ten sites now carry the census footnote. The rules mattered more than the sweep:
+**no committed number was recomputed** (the footnote sits beside each figure),
+**`CANONICAL_SIX` still resolves to the same six files** in both modules that
+define it (test-pinned — editing the list would silently change every published
+figure), and **the three defective captures stay exactly where they are**, since
+they are the evidence that the defect was real.
+
+One genuine error surfaced: `TRIAGE_BAND_LIVE_RESULT.md` asserted the fresh
+captures matched the canonical six at "1024/1024 phase split". True of the fresh
+captures, **false for three of the six**. Footnoted in place; the comparison and
+the 0/183 rate stand and were not recomputed.
+
+`V8_4_fpga_capture_procedure.md` now carries the admissibility bar. That procedure
+**predates** the 1024/1024 rule and required only a full ILA buffer — which is how
+the defect got in — so it now states the bar, says to validate by strobe count, and
+points at `vlsi/sca/census_repair_runs.py`.

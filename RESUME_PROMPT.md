@@ -5,7 +5,54 @@ Updated **2026-08-06** after the **`config/boards.yaml` repair**, the item (2) a
 **(4) the attacked-board capture**. Keep this file updated when the state changes; it is the
 one thing that has to be right for a cold start.
 
-> ## ITEM (4) IS CLOSED — NEGATIVE, 2026-08-06. §2.7 (PRODUCTION CA) IS NEXT
+> ## ITEM (4b) CLOSED 2026-08-07 — LOOSE ENDS. §2.7 (PRODUCTION CA) IS STILL NEXT
+>
+> Result: **`ATTACKED_CAPTURE_RESULT.md` §10**. Evidence
+> `vlsi/reports/attacked_capture_s3_confound_curve.json`,
+> `repair_runs_census.json`, `vlsi/reports/repair_runs/`.
+> **NOTHING PROMOTED, five md5s unchanged, band NEVER armed, suite 684 passed /
+> 0 failed** (671 + **13 ADDED**; none deleted, skipped, xfailed or relaxed).
+>
+> **R3 — THE §4.3 CONFOUND IS CONFIRMED, AND ITS STATED MECHANISM WAS WRONG.**
+> Dropping window 0 of every capture-phase takes the notable count **3 → 0** with
+> nothing new appearing. Position 0 is distinguishable from the rest of its phase
+> in **both unprotected** cohorts (p **0.0052** / **0.0011**) and in **neither
+> masked** one (0.16 / 0.36) — the masked phase has **no material margin dip at any
+> position**. The curve is a **step**, not a decay. **It is NOT `S_WARMUP`:** the
+> RTL runs `S_WARMUP` before *both* phases (`v84_fpga_top.sv:305-309`) and it
+> leaves no mark on phase 1. Measured bracket **10.2 µs < τ < 44.5 ms**. The
+> physical mechanism was **not instrumented and is not claimed.** Caveat kept in
+> the open: unprotected position 13 also dips (0.761) and is not at a campaign
+> start, so a pure position-0 story is an approximation.
+>
+> **R1 — THE CENSUS REPAIR FELL SHORT. 12 arms → 1 admissible, target was 3.**
+> `run09` is clean (2048 strobes, 1024/1024) and corroborates the item (3) cadence
+> (`trig_to_full` 674 ms vs derived 712 ms). **No fully-admissible six exists, and
+> the R2 footnote is the mitigation** — the plan named this an acceptable close.
+> `run09` is an **ADDITIONAL** capture: it does not join, replace or dilute the
+> canonical six, and no published number is computed on it. 3 of the 5
+> press-requesting arms were lost to **RO-EMI readback corruption**, which no
+> script change touches.
+>
+> **TWO NEW APPARATUS FACTS, both cheap and both worth reusing.** (1) **`count > 0`
+> at arming ⇒ the capture is arithmetically doomed to 1024/1023** — the
+> trigger-position null already holds one of 2048 slots, so skip the arm *before*
+> asking for a press (4 arms skipped free this way). (2) **A `FULL` on the first
+> poll after arming MUST be re-read after a settle** — a genuine FULL cannot
+> survive a reprogram, so an immediate read is the *status cache* (§4b), and two
+> arms were wrongly condemned by it. (3) **Vivado `-log`/`-journal` must come
+> BEFORE `-tclargs`** or they land in `argv` and silently break
+> `CORE_REFRESH_RATE_MS`.
+>
+> **R2 — FOOTNOTE SWEEP DONE, 10 sites.** `CANONICAL_SIX` **unchanged** and
+> test-pinned; **no committed number recomputed**; the three defective captures
+> untouched on disk. One real correction: `TRIAGE_BAND_LIVE_RESULT.md` claimed the
+> canonical six all split 1024/1024, which is false for three of them.
+>
+> **OWED TO THE USER:** 7 of the 12 arms never asked for a press, so the true cost
+> was **5 presses**. Whether to authorise more board time is their decision.
+
+> ## ITEM (4) IS CLOSED — NEGATIVE, 2026-08-06
 >
 > Result: **`ATTACKED_CAPTURE_RESULT.md`**. Evidence
 > `vlsi/reports/attacked_capture_s1_control.json`,

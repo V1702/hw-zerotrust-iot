@@ -68,6 +68,17 @@ def load_real_sequences(files: list[str] | None = None) -> dict[str, list[np.nda
     includes (213 windows instead of the 183 every published six-capture figure
     assumes), so a caller that needs a defensible n must be able to say which
     captures it means. See §4.8 L2.
+
+    CENSUS FOOTNOTE (close-out item (4b), 2026-08-07). Three of the canonical six
+    captures — ``run01``, ``run08`` and ``run11`` — hold 2048 rows but only 2047
+    strobes, splitting ``dbg_phase`` 1024/1023 rather than 1024/1024. That is the
+    ILA trigger-position artefact (``ATTACKED_CAPTURE_RESULT.md`` §4.2,
+    ``QUEUE_VOLUME_RESULT.md`` §4c). **This function is why it changes nothing:**
+    the artefact row carries ``dbg_strobe = 0`` and the filter below keeps only
+    ``dbg_strobe == "1"``, so the null sample never reaches a feature vector. The
+    sole material effect is 1023 masked encryptions instead of 1024 in those three
+    captures. Do NOT "fix" this by relaxing the filter, and do not drop the three
+    captures: every published real-silicon figure reproduces from all six.
     """
     seqs = {"all": [], "unprotected": [], "masked": []}
     files = sorted(files) if files else sorted(glob.glob(str(FACTOR3 / "run*.csv")))

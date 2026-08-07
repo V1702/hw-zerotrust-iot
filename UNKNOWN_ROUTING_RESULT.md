@@ -257,7 +257,9 @@ problem and not a loss-function problem.
 "the aux gate is inert on nine of ten novel vectors" is a statement about ten
 generators someone in this project wrote; it is evidence about the gate's
 narrowness, not proof that it is narrow on real silicon, which remains
-six captures on one board.
+six captures on one board. *(Census footnote, 2026-08-07: three of those six
+carry the ILA trigger-position artefact — 2047 strobes, `dbg_phase` 1024/1023,
+`ATTACKED_CAPTURE_RESULT.md` §4.2. Not materially affected, not recomputed.)*
 
 ---
 

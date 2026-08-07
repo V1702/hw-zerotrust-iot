@@ -170,6 +170,15 @@ false and carrying `dbg_sample = 0`. It consumes a buffer slot, so phase 1's fin
 is pushed out. These are **2047 real strobes plus a null**, not full campaigns, and the
 plan's rule (2048 rows, `dbg_phase` 1024/1024) excludes them. **The bar was not relaxed.**
 
+> **FOLLOW-UP, 2026-08-07 (close-out item (4b)):** this same artefact was later
+> found in **three of the six canonical `factor3_runs` captures** — `run01`,
+> `run08`, `run11` (`ATTACKED_CAPTURE_RESULT.md` §4.2). They predate this bar, so
+> nothing was rejected retroactively and **no committed number was recomputed**:
+> every consumer filters `dbg_strobe == "1"`, so the null never entered a feature
+> vector. The three defective captures stay exactly where they are — they are the
+> evidence that the defect was real. See `ATTACKED_CAPTURE_RESULT.md` §10 for the
+> footnote sweep and the repair attempt.
+
 ---
 
 ## 5. L3 — the volume, and the inversion (G4)

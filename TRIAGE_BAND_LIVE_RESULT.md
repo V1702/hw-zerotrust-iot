@@ -16,6 +16,11 @@ terminal state.
 > **0 / 183** windows at L2 (CI95 [0.0000, 0.0200]) and **0 / 123** fresh windows
 > served live at L3. Every prior band rate in this project was SYNTHETIC
 > (0.0433/trace, 0.0067 at 10:3 consensus).
+>
+> *Census footnote (2026-08-07): the n = 183 is over the **canonical six**, three
+> of which carry the ILA trigger-position artefact — see the footnote in
+> "Verification at close-out" below. The rate is **not** materially affected and
+> was **not** recomputed.*
 
 Real benign margins are pinned at the ceiling: **median 0.999999, p05 0.999987,
 min 0.4395**. The whole distribution clears the 0.20 bound by better than 2×;
@@ -156,6 +161,17 @@ Empty captures were moved to `vlsi/reports/factor3_runs/rejected/` so the
 Fresh captures are statistically indistinguishable from the canonical six:
 1024/1024 phase split, mean 2864–2866 sd 1.8–1.9 vs 2858–2860 sd 1.9–2.0. The
 ~+5 LSB offset is the documented per-session thermal DC drift.
+
+> **CENSUS FOOTNOTE, added 2026-08-07 (close-out item (4b)).** The clause
+> "1024/1024 phase split" is true of the **fresh** captures but **not of all six
+> canonical ones**: `run01`, `run08` and `run11` hold 2048 rows but only **2047
+> strobes, splitting 1024/1023** — the ILA trigger-position artefact
+> (`ATTACKED_CAPTURE_RESULT.md` §4.2, `QUEUE_VOLUME_RESULT.md` §4c). **The
+> comparison above still stands and no number on this page was recomputed:** the
+> artefact row carries `dbg_strobe = 0` and every consumer filters
+> `dbg_strobe == "1"` (`v5rs_bridge.py:77`), so the null never entered a feature
+> vector — the mean/sd and the 0/183 rate are unaffected. The only material
+> effect is 1023 masked encryptions instead of 1024 in those three captures.
 
 ## Verification at close-out
 

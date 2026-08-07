@@ -1,7 +1,11 @@
 """FUTURE_WORK §4.8 L3 — arm the band and serve REAL board traffic, live.
 
 L2 measured the band offline against the deployed engine and got **0 of 183**
-real windows quarantined. That number is what makes this run delicate: the
+real windows quarantined. (Census footnote, close-out item (4b) 2026-08-07: that
+183 is over the canonical six, three of which carry the ILA trigger-position
+artefact — 2047 strobes, `dbg_phase` 1024/1023, `ATTACKED_CAPTURE_RESULT.md`
+§4.2. Every consumer filters `dbg_strobe == "1"`, so the count is not materially
+affected and was not recomputed.) That number is what makes this run delicate: the
 expected live outcome is an EMPTY queue, and an empty queue is exactly what a
 BROKEN PRODUCER also looks like. This script therefore runs two passes:
 

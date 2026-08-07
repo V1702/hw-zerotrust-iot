@@ -2,6 +2,27 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
+## ITEM (4b) LOOSE ENDS CLOSED 2026-08-07 -> ATTACKED_CAPTURE_RESULT.md §10
+Evidence: vlsi/reports/attacked_capture_s3_confound_curve.json, repair_runs_census.json,
+vlsi/reports/repair_runs/. NOTHING PROMOTED, 5 md5s unchanged, band never armed.
+- R3 CONFOUND CONFIRMED on a curve, and §4.3's MECHANISM WAS WRONG. Drop w0: notable 3->0,
+  nothing new. Position 0 distinguishable in BOTH unprotected cohorts (p 0.0052/0.0011),
+  in NEITHER masked one (0.16/0.36); masked has no material dip at any position. It is a
+  STEP not a decay. NOT S_WARMUP — the RTL runs it before BOTH phases (v84_fpga_top.sv:
+  305-309) and it leaves no mark on phase 1. Bracket 10.2us < tau < 44.5ms. Mechanism NOT
+  instrumented, NOT claimed. Caveat: unprotected pos13 also dips (0.761), not at a start.
+- R2 SWEEP DONE, 10 sites footnoted. CANONICAL_SIX UNCHANGED + test-pinned; no committed
+  number recomputed. Found+fixed a false claim in TRIAGE_BAND_LIVE_RESULT (it said the six
+  all split 1024/1024). V8_4 capture procedure now carries the bar that postdates it.
+- R1 GOAL NOT MET: 12 arms -> 1 admissible (run09, 1024/1024), target 3. 5 presses, 3 lost
+  to RO-EMI readback corruption. So NO fully-admissible six exists; THE FOOTNOTE IS THE
+  MITIGATION (plan-sanctioned close). run09 is an ADDITIONAL capture, never pooled.
+  2 apparatus findings: PRE-TRIGGERED (count>0 at arming) is arithmetic-certain 1024/1023,
+  detectable before the press; a stale FULL MUST be re-read after settle (a real FULL cannot
+  survive a reprogram — arms 01/04 were my own check reading the status cache).
+  TRAP: Vivado -log/-journal must precede -tclargs or they land in argv.
+- OPEN, USER'S CALL: 7 of 12 arms cost no press. Authorise more arms, or accept the footnote?
+
 ## ITEM (4) ATTACKED CAPTURE CLOSED 2026-08-06, NEGATIVE -> ATTACKED_CAPTURE_RESULT.md
 Evidence: vlsi/reports/attacked_capture_s1_control.json, attacked_capture_s3_phase_split.json,
 board_scan_20260806.txt. NOTHING PROMOTED, 5 md5s unchanged before+after, band NEVER armed.
@@ -20,7 +41,8 @@ board_scan_20260806.txt. NOTHING PROMOTED, 5 md5s unchanged before+after, band N
 - S3 REAL silicon, unprotected (TVLA |t|=8.94) vs masked (2.44), deployable front-end regime:
   NOT SEPARABLE. Mann-Whitney p 0.967 (canonical six) / 0.724 (item-3 five). 3 of 240 windows
   are not a confident NO_ATTACK, all 3 unprotected — AND ALL 3 ARE THE FIRST WINDOW OF THEIR
-  CAPTURE (S_WARMUP / RO settling transient, computed in the JSON). NOT leakage detection.
+  CAPTURE. NOT leakage detection. [CONFIRMED 2026-08-07 by 4b/R3 above; the mechanism named
+  here originally — S_WARMUP — was WRONG, see §10.3.]
   RAW regime saturates: every window UNKNOWN at margin exactly 1.0 in BOTH phases (documented
   scale mismatch, ~2860 vs ~1.6) — reported, and vacuous for the phase question.
 - FIRST real-silicon window EVER in the band: 1 in 240, margin 0.098, timed_runs/run11 w0.
@@ -28,6 +50,7 @@ board_scan_20260806.txt. NOTHING PROMOTED, 5 md5s unchanged before+after, band N
 - CENSUS DEFECT: 3 of the CANONICAL SIX (run01, run08, run11) are 2048 rows / 2047 strobes /
   1024+1023 — the ILA trigger-position artefact item (3) rejected 3 arms for. Every consumer
   filters dbg_strobe=="1", so NO committed number is materially affected, but footnote n.
+  [4b/R2 2026-08-07: footnoted everywhere. Repair attempt fell short — see §10.1.]
 - Board leg VERIFIED ALIVE (210292B578F2A, xc7a50t_0) => A3 is N/A because S0 stopped the
   campaign, NOT because the board was missing. NEW TRAP: the FIRST get_hw_targets after a cold
   connect_hw_server returns EMPTY (Labtoolstcl 44-199); retry before declaring a board absent.

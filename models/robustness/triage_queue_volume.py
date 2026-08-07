@@ -72,6 +72,13 @@ def load_real_rate() -> dict | None:
     upper bound. Zero is not a rate you can cost a queue against, so the UPPER
     BOUND is what gets carried through — and it is labelled as a bound, never as
     a measured positive rate.
+
+    CENSUS FOOTNOTE (close-out item (4b), 2026-08-07): the n = 183 is over the
+    canonical six, three of which (``run01``, ``run08``, ``run11``) carry the ILA
+    trigger-position artefact — 2048 rows, 2047 strobes, ``dbg_phase`` 1024/1023
+    (``ATTACKED_CAPTURE_RESULT.md`` §4.2). Every consumer filters
+    ``dbg_strobe == "1"``, so the null never entered a feature vector and this n
+    is **not materially affected**. It was not recomputed.
     """
     if not REAL_EVIDENCE.exists():
         return None

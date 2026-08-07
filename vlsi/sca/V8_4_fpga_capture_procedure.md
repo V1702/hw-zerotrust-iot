@@ -17,6 +17,28 @@ on-chip RO power-proxy monitor — the strongest patent evidence in the project.
 > Single N=512 campaigns are under-powered on real silicon (per-campaign |t_u|
 > ranged 0.8–7.5); pooling gives the stable estimate (standard TVLA practice).
 
+> **CENSUS FOOTNOTE, added 2026-08-07 (close-out item (4b)) — this procedure has
+> no admissibility check, and that is how the defect got in.** The bar that later
+> sessions apply is **2048 stored rows with `dbg_phase` splitting exactly
+> 1024/1024**, validated by STROBE COUNT. This procedure predates it and required
+> only a full ILA buffer, so three of the six `factor3_runs` captures it produced
+> — **`run01`, `run08`, `run11`** — hold 2048 rows but only **2047 strobes,
+> splitting 1024/1023**. That extra row is the ILA's trigger-position sample,
+> stored with `dbg_strobe = 0` despite the capture qualifier being false
+> (`QUEUE_VOLUME_RESULT.md` §4c, `ATTACKED_CAPTURE_RESULT.md` §4.2).
+>
+> **Nothing measured by this procedure is materially affected** — every consumer
+> filters `dbg_strobe == "1"`, so the null never entered a feature vector, and the
+> |t| numbers above were **not** recomputed. The effect is 1023 masked
+> encryptions instead of 1024 in those three captures.
+>
+> **If you run a new capture: validate it by strobe count before use.** Set
+> `CORE_REFRESH_RATE_MS 10` before arming, poll `STATUS.CORE_STATUS` /
+> `STATUS.SAMPLE_COUNT` *with the prefix*, and reject anything that is not
+> 1024/1024. `vlsi/sca/census_repair_runs.py` applies the bar;
+> `vlsi/syn/vivado/v84_ila_repair.tcl` is a capture script that already carries
+> the arming settings, the enumeration retry and the stale-FULL check.
+
 ## Steps
 1. **Program the V7 bitstream.** Build a board-level wrapper that instantiates
    `security_soc_top` with `power_proxy_sensor` in `SIM_MODE=0` (real N_RO

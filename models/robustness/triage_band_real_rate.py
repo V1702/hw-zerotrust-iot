@@ -62,6 +62,23 @@ from vlsi.sca.v5rs_bridge import FACTOR3, load_real_sequences, window  # noqa: E
 OUT = REPO / "models" / "robustness" / "reports" / "triage_band_real_rate.json"
 
 #: The six captures every published real-silicon number in this project is based on.
+#:
+#: CENSUS FOOTNOTE (close-out item (4b), 2026-08-07). Three of these six —
+#: ``run01``, ``run08`` and ``run11`` — carry the ILA trigger-position artefact:
+#: 2048 stored rows but only 2047 strobes, splitting ``dbg_phase`` 1024/1023
+#: instead of 1024/1024 (ATTACKED_CAPTURE_RESULT.md §4.2, the same defect
+#: QUEUE_VOLUME_RESULT.md §4c rejected three item-(3) arms for). The artefact row
+#: carries ``dbg_strobe = 0`` and every consumer filters ``dbg_strobe == "1"``,
+#: so **the null never entered a feature vector and no number computed here is
+#: materially affected** — the only effect is 1023 masked encryptions instead of
+#: 1024 in those three captures, 0.05 % of a campaign.
+#:
+#: THIS LIST IS NOT CHANGED, and must not be. Every published figure reproduces
+#: from exactly these six files and has to keep reproducing. A fully-admissible
+#: capture set was pursued separately as an ADDITIONAL cohort
+#: (``vlsi/reports/repair_runs/``, ``vlsi/sca/census_repair_runs.py``); it does
+#: not replace the canonical six and is never pooled into it. Any number must
+#: say which set it is on.
 CANONICAL_SIX = ["run01", "run02", "run03", "run06", "run08", "run11"]
 
 #: The recommended operating point (`triage_band.RECOMMENDED_*`). NOT applied to

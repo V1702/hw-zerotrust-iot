@@ -210,11 +210,24 @@ explanation that the evidence file checks explicitly.
 **The start-of-campaign confound. All three are the FIRST window of their
 capture.** `run06` window 0 (FAULT, blocked), `timed run01` window 0 (DPA,
 blocked), `timed run11` window 0 (`NO_ATTACK` at confidence 0.489, margin 0.098 —
-quarantined). The leading explanation is the `S_WARMUP` / ring-oscillator settling
-transient at campaign start, which phase 1 never repeats because the RO is already
-warm at the phase switch. **This is not leakage detection**, and any future claim
-that the detector "sees" the unprotected phase has to exclude it first. The check
-is computed in the JSON (`start_of_campaign_confound`), not asserted in prose.
+quarantined). **This is not leakage detection**, and any future claim that the
+detector "sees" the unprotected phase has to exclude it first. The check is
+computed in the JSON (`start_of_campaign_confound`), not asserted in prose.
+
+> **CONFIRMED 2026-08-07 by close-out item (4b) task R3 — §10.3.** This paragraph
+> originally called the transient the *leading explanation* and deliberately did
+> not prove it. It has now been tested on a curve rather than on three points and
+> **the confound is real**: dropping position 0 of every capture-phase takes the
+> notable count from **3 → 0 with nothing new appearing**, and position 0 is
+> distinguishable from the rest of its phase in **both unprotected cohorts**
+> (p = 0.0052 / 0.0011) and in **neither masked cohort** (p = 0.16 / 0.36).
+> **The mechanism is refined, not confirmed as written:** `S_WARMUP` runs before
+> *both* phases (`v84_fpga_top.sv:305-309`) and leaves no mark on phase 1, so
+> `S_WARMUP` is **not** the cause. The measured bracket is
+> **10.2 µs < τ < 44.5 ms** — it outlasts `S_WARMUP` and is gone within one
+> window. What the evidence supports is a transient that a long `S_IDLE` sets up
+> and that continuous operation has already worked off; **the physical mechanism
+> was not instrumented and is not claimed.**
 
 **The first real-silicon window ever to land in the triage band.** §4.8 reported
 0/183 offline and 0/123 live. This is **1 in 240** — one window, at margin 0.098,
@@ -308,3 +321,197 @@ Throwaway queue DBs (`vlsi/reports/s1_control_queue.sqlite`,
    now adds P1–P4 to that same decision.
 
 Next in the close-out order: **§2.7, the production CA.**
+
+---
+
+# 10. Item (4b) — loose ends, 2026-08-07
+
+Item (4) is **CLOSED and NEGATIVE and stays that way**: nothing below re-opens the
+stimulus inventory, and no attack vector was sought. 4b exists because §4.2 turned
+up a defect that board time *can* address, and because task S0 stopped the
+campaign before a single arm — so the board time budgeted for item (4) was never
+spent.
+
+**Result in three lines.** The confound of §4.3 is **CONFIRMED on a curve** and its
+mechanism **corrected** (R3). The footnote sweep is **done**, with `CANONICAL_SIX`
+unchanged (R2). The census repair **fell short**: 12 arms produced **one**
+fully-admissible capture, not three, so **the canonical six could not be repaired
+within budget and the footnote is the mitigation** (R1). Nothing promoted, five
+md5s unchanged, band never armed on the host.
+
+## 10.1 R1 — the census repair. **GOAL NOT MET**, 1 of 3
+
+`vlsi/syn/vivado/v84_ila_repair.tcl` → `vlsi/reports/repair_runs/`, censused by
+`vlsi/sca/census_repair_runs.py` → `vlsi/reports/repair_runs_census.json`. The bar
+is **imported**, not restated: `admissibility()` from
+`attacked_capture_s3_phase_split.py`, the same function that produced §4.2.
+
+**Every arm, including the ones that produced nothing:**
+
+| arm | outcome | press? | detail |
+|---|---|---|---|
+| 01 | WEDGED | no | stale `FULL`, count 2048 at arming |
+| 02 | CAPTURED | **yes** | 2048 rows, **2047 strobes, 1024/1023 — INADMISSIBLE** |
+| 03 | CORRUPTED | **yes** | `Labtools 27-3176` hw_server failed during readback |
+| 04 | WEDGED | no | stale `FULL` |
+| 05 | PRE-TRIGGERED | no | `count=1` at arming |
+| 06 | CORRUPTED | **yes** | `Labtools 27-3176` |
+| 07 | PRE-TRIGGERED | no | `count=1` at arming |
+| 08 | PRE-TRIGGERED | no | `count=1` at arming |
+| **09** | **CAPTURED** | **yes** | **2048 rows, 2048 strobes, 1024/1024 — ADMISSIBLE** |
+| 10 | WEDGED | no | `FULL` persisted after a settled re-read |
+| 11 | CORRUPTED | **yes** | `Labtools 27-3176` |
+| 12 | PRE-TRIGGERED | no | `count=1` at arming |
+
+**12 arms → 1 admissible (8.3 %). 5 presses → 1 admissible (20 %).** Item (3)'s
+31 % per-arm yield was **not** reproduced; the dominant failure was RO-EMI readback
+corruption, **3 of the 5 press-requesting arms**, which no script change touches.
+
+**`run09` is the one good capture**, and it independently corroborates the item (3)
+cadence: `trig_to_full = 674 ms` against a derived campaign of **712 ms**.
+
+Two apparatus findings, both worth more than the arm they cost:
+
+1. **`PRE-TRIGGERED` is detectable at arming, and it is arithmetic, not a
+   heuristic.** If `STATUS.SAMPLE_COUNT > 0` before the operator presses anything,
+   the ILA has already stored its trigger-position null (§4c's mechanism). The
+   buffer holds 2048 slots, one is spent, and the campaign emits 2048 real
+   strobes — so **at most 2047 can be stored and the capture must come out
+   1024/1023**. Arm 02 is the worked example: `count=1` at arming, 2047 strobes in
+   the CSV. Four later arms were skipped on this test **without spending a press**.
+   *This detects a doomed arm; it does not relax the bar, and no arm was ever
+   accepted at 1024/1023.*
+2. **A `FULL` on the first poll after arming must be RE-READ before it is
+   believed.** A genuine `FULL` cannot survive `program_hw_devices` +
+   `reset_hw_ila` + `run_hw_ila` — configuring the fabric clears the ILA. What
+   survives is the **status cache**, which §4b established is refreshed only on the
+   `CORE_REFRESH_RATE_MS` cadence. Arms 01 and 04 were declared WEDGED on that
+   stale read, arm 04 within milliseconds of a full reconnect and reprogram. After
+   a 300 ms settle plus a re-read, arm 10's `FULL` persisted and is a real wedge.
+   The original guidance ("a stale FULL means the previous arm wedged the
+   readback") is **right about the condition and wrong about how to test it**.
+
+A third, banal one: **Vivado's `-log`/`-journal` must precede `-tclargs`.** Placed
+after, they are swallowed into `argv`, `CORE_REFRESH_RATE_MS` silently became
+`"-log"` and failed into its `catch` — reintroducing the frozen-`SAMPLE_COUNT`
+trap §4b exists to prevent. Caught before any press was spent; the script now
+refuses to start on a non-integer argument.
+
+**Verdict, stated as the plan requires.** Three admissible captures were not
+obtained inside the 12-arm budget, so **a fully-admissible six does not exist**.
+Per the plan's own escape clause this is a **legitimate and complete close**: the
+canonical six could not be repaired within budget, and **the R2 footnote is the
+mitigation**. `run09` is banked as an **ADDITIONAL** fully-admissible capture — it
+does **not** join, replace or dilute the canonical six, and no published number is
+computed on it.
+
+> **Open, and the user's call, not mine:** 7 of the 12 arms never asked for a
+> press, so the real operator cost was **5 presses**. Whether to authorise a
+> further budget is a decision about their time; the arm log above is what that
+> decision should be made on.
+
+## 10.2 R2 — the footnote sweep. **DONE**
+
+The census footnote now sits beside every place that quotes the six or *n* = 183:
+`TRIAGE_BAND_LIVE_RESULT.md` (headline and close-out), `FUTURE_WORK.md` §4.8,
+`QUEUE_VOLUME_RESULT.md` §4c, `docs/security_audit_report.md` risk register,
+`UNKNOWN_ROUTING_RESULT.md`, `vlsi/sca/V8_4_fpga_capture_procedure.md`,
+`vlsi/sca/v5rs_bridge.py`, `models/robustness/triage_band_real_rate.py`,
+`models/robustness/triage_queue_volume.py`,
+`models/robustness/triage_band_live_run.py`.
+
+**Rules kept, and they mattered more than the sweep:**
+
+* **No committed number was recomputed.** The footnote sits *beside* each figure.
+* **`CANONICAL_SIX` still resolves to the same six files** in both modules that
+  define it, and a test pins that. Editing the list would silently change every
+  published figure; the footnote is the mitigation, not the edit.
+* **No admissible-only default path was introduced.** The repair set writes to its
+  own directory and its own evidence file.
+* **The three defective captures stay exactly where they are** — they are the
+  evidence that the defect was real. A test asserts they are still on disk and
+  still 1024/1023.
+
+**One real correction surfaced.** `TRIAGE_BAND_LIVE_RESULT.md` asserted that the
+fresh captures matched the canonical six at "1024/1024 phase split". That is true
+of the fresh captures but **false for three of the six**. Footnoted in place; the
+comparison and the 0/183 rate stand and were not recomputed.
+
+**The procedure that produced the defect now carries the bar.**
+`V8_4_fpga_capture_procedure.md` predates the 1024/1024 rule and required only a
+full ILA buffer — which is *how the defect got in*. It now states the bar, says to
+validate by strobe count, and points at the census script.
+
+## 10.3 R3 — the start-of-campaign confound. **CONFIRMED, mechanism corrected**
+
+`models/robustness/attacked_capture_s3_confound_curve.py` →
+`vlsi/reports/attacked_capture_s3_confound_curve.json`. **REAL SILICON**,
+deployable (front-end) regime, band process-scoped at the deployed `(0.0, 0.20)`,
+never re-tuned. The `raw` regime saturates at margin exactly 1.0 in both phases and
+is vacuous here (§4.4). **A new script writing a new file** — re-running the S3 main
+to regenerate committed evidence would be indistinguishable from covering a
+regression. Only the `start_of_campaign_confound` block of the S3 JSON was patched.
+
+| test | result |
+|---|---|
+| **1.** drop window 0 of every capture-phase, re-score | notable **3 → 0**, and **nothing new appears** |
+| **2.** position 0 vs rest, **unprotected** | distinguishable, p = **0.0052** / **0.0011** |
+| **2.** position 0 vs rest, **masked** | **not** distinguishable, p = 0.16 / 0.36 |
+| **2.** any material margin dip anywhere in **masked** | **none, at any position** |
+| **3.** shape of the curve | a **step**: position 1 is already back at the pinned baseline |
+
+**The confound is real.** §4.3's three windows are a start-of-campaign artefact and
+**not leakage detection**. §4.3's wording is tightened from *leading explanation* to
+confirmed, and the evidence JSON matches.
+
+**But §4.3's stated mechanism was wrong, and that is the substantive finding.** The
+RTL runs `S_WARMUP` before **both** phases — `S_NEXT` re-enters it on the phase
+switch (`v84_fpga_top.sv:305-309`) — and it leaves **no mark whatsoever** on the
+masked phase. So `S_WARMUP` cannot be the cause. What differs is what *precedes*
+each phase: phase 0 follows an arbitrarily long `S_IDLE`, phase 1 follows 1024
+back-to-back encryptions. The step shape plus the committed campaign timing
+brackets the transient to **10.2 µs < τ < 44.5 ms** — it outlasts `S_WARMUP` and is
+gone within one window (128 encryptions × 347.52 µs). **The physical mechanism was
+not instrumented and is not claimed**; the bracket is published so the next person
+can test a specific one.
+
+**Not oversold.** The "material dip" line used to read the curve is **descriptive,
+not a detection bar**, and a sensitivity table shows every threshold in [0.9, 0.999]
+gives the same partition. And position 0 does **not** explain every dip: position 13
+of the unprotected phase also dips (margin 0.761), nowhere near a campaign start.
+It stays a confident `NO_ATTACK`, never reaches the band, and does not disturb
+test 1 — but a pure position-0 story is an approximation, not the whole curve.
+
+## 10.4 Gates
+
+| # | gate | outcome |
+|---|---|---|
+| **B1** | repair script writes to `reports/repair_runs` only; `timed_runs/`+`factor3_runs/` byte-identical; `timed_runs_validation.json` unchanged | **PASS** — 31/31 tracked capture files md5-identical before and after; `validate_timed_runs.py --check` re-verified "matches the recomputed result"; `git status` clean on all three paths |
+| **B2** | every arm reported, including corrupted and inadmissible | **PASS** — all 12 in §10.1 and in `repair_runs/timing.csv`; nothing dropped |
+| **B3** | anything called admissible is 2048 rows, 1024/1024; bar not relaxed | **PASS** — `run09` only; `run02` recorded INADMISSIBLE and kept; bar imported from §4.2's own function |
+| **B4** | sweep done; no committed number recomputed; `CANONICAL_SIX` unchanged; admissible-only path opt-in and elsewhere | **PASS** — §10.2, test-pinned |
+| **B5** | confound confirmed on a curve or falsified, and §4.3 matches | **PASS** — §10.3; §4.3 and the evidence JSON both updated |
+| **B6** | suite does not regress from 671; tests may be added, none removed | **PASS** — see §10.5 |
+| **B7** | five md5s unchanged before AND after | **PASS** — `vlsi/sca/ep2_guard.py`, both ends |
+| **B8** | nothing promoted, no `setx`, the five 2026-08-04 untracked files untouched | **PASS** |
+
+**R1's goal is NOT MET and is recorded as such** — 1 admissible of 3. B1–B3 are
+about how the attempt was conducted, and they hold; the *goal* is a separate line,
+and the plan named this outcome an acceptable close in advance.
+
+## 10.5 Verification
+
+Re-run after all edits — suite, `verify_v5_gates`, `verify_g10_pjdl_closure`,
+`verify_workstream_d` (**without** `--fast`), `ep2_guard.py`. Numbers in §10.6.
+
+## 10.6 Artefacts
+
+| path | what |
+|---|---|
+| `vlsi/syn/vivado/v84_ila_repair.tcl` | R1 capture script — own OUTDIR, enumeration retry, settled stale-FULL re-read, pre-trigger skip, integer-arg guard |
+| `vlsi/sca/census_repair_runs.py` | R1 census; imports the §4.2 bar rather than restating it |
+| `vlsi/reports/repair_runs/` | `run02.csv` (inadmissible, kept), **`run09.csv` (admissible)**, `timing.csv` arm log, `fill*.csv`, Vivado logs |
+| `vlsi/reports/repair_runs_census.json` | R1 evidence: every arm, press accounting, yield |
+| `models/robustness/attacked_capture_s3_confound_curve.py` | R3 — the three tests and the timescale bracket |
+| `vlsi/reports/attacked_capture_s3_confound_curve.json` | R3 evidence |
+| `tests/unit/test_attacked_capture_4b.py` | 13 added tests: confound, threshold-insensitivity, `CANONICAL_SIX` pinning, footnote presence, repair-set rules |

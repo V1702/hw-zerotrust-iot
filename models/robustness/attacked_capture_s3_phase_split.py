@@ -73,6 +73,15 @@ TIMED = REPO / "vlsi" / "reports" / "timed_runs"
 
 #: The six captures every published real-silicon number in this project rests on.
 #: Pinned explicitly — the run*.csv glob is NOT stable (§4.8 L2, run20.csv).
+#:
+#: CENSUS FOOTNOTE (close-out item (4b), 2026-08-07): ``run01``, ``run08`` and
+#: ``run11`` carry the ILA trigger-position artefact — 2048 rows, 2047 strobes,
+#: ``dbg_phase`` 1024/1023 (§4.2 below is where this was found). They are
+#: INADMISSIBLE under ``admissibility()`` and this file already excludes them
+#: from scoring, which is why the canonical-six cohort contributes three
+#: captures. No committed number is materially affected: every consumer filters
+#: ``dbg_strobe == "1"``, so the null never entered a feature vector. The list is
+#: deliberately NOT edited — it is what published figures reproduce from.
 CANONICAL_SIX = ["run01", "run02", "run03", "run06", "run08", "run11"]
 
 #: The five admissible arms of close-out item (3), listed in QUEUE_VOLUME_RESULT

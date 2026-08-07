@@ -1,0 +1,220 @@
+{
+  "study": "close-out item (4b) task R1 \u2014 admissibility census of the repair capture arms",
+  "outcomes": {
+    "WEDGED": 3,
+    "CAPTURED": 2,
+    "CORRUPTED": 3,
+    "PRE-TRIGGERED": 4
+  },
+  "presses_requested": 5,
+  "arms_skipped_without_a_press": 7,
+  "yield_per_press": 0.2,
+  "generated_utc": "2026-08-07T06:02:14.462708+00:00",
+  "data_label": "REAL SILICON (Nexys A7-50T, one board, serial 210292B578F2A). No synthetic rows in this file.",
+  "bar": "2048 stored rows, dbg_phase splitting exactly 1024/1024. Imported from attacked_capture_s3_phase_split.admissibility(); not restated and not relaxed.",
+  "arm_budget": 12,
+  "target_admissible": 3,
+  "arms_attempted": 12,
+  "arms_producing_a_csv": 2,
+  "arms_without_a_csv": [
+    {
+      "run": "01",
+      "outcome": "WEDGED",
+      "note": "stale FULL on first poll after arming; previous arm left readback wedged; not uploaded"
+    },
+    {
+      "run": "03",
+      "outcome": "CORRUPTED",
+      "note": "ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target "
+    },
+    {
+      "run": "04",
+      "outcome": "WEDGED",
+      "note": "stale FULL on first poll after arming; previous arm left readback wedged; not uploaded"
+    },
+    {
+      "run": "05",
+      "outcome": "PRE-TRIGGERED",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "06",
+      "outcome": "CORRUPTED",
+      "note": "ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target "
+    },
+    {
+      "run": "07",
+      "outcome": "PRE-TRIGGERED",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "08",
+      "outcome": "PRE-TRIGGERED",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "10",
+      "outcome": "WEDGED",
+      "note": "FULL persisted after settled re-read; readback wedged; no press requested; not uploaded"
+    },
+    {
+      "run": "11",
+      "outcome": "CORRUPTED",
+      "note": "ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target "
+    },
+    {
+      "run": "12",
+      "outcome": "PRE-TRIGGERED",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    }
+  ],
+  "arm_log": [
+    {
+      "run": "01",
+      "outcome": "WEDGED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "1",
+      "poll_rtt_ms": "-1",
+      "note": "stale FULL on first poll after arming; previous arm left readback wedged; not uploaded"
+    },
+    {
+      "run": "02",
+      "outcome": "CAPTURED",
+      "arm_to_full_ms": "38621",
+      "trig_to_full_ms": "33569",
+      "arm_to_trig_ms": "5052",
+      "polls": "95846",
+      "poll_rtt_ms": "1",
+      "note": "ok"
+    },
+    {
+      "run": "03",
+      "outcome": "CORRUPTED",
+      "arm_to_full_ms": "20369",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2088",
+      "poll_rtt_ms": "0",
+      "note": "ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target "
+    },
+    {
+      "run": "04",
+      "outcome": "WEDGED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "1",
+      "poll_rtt_ms": "-1",
+      "note": "stale FULL on first poll after arming; previous arm left readback wedged; not uploaded"
+    },
+    {
+      "run": "05",
+      "outcome": "PRE-TRIGGERED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "06",
+      "outcome": "CORRUPTED",
+      "arm_to_full_ms": "40288",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2502",
+      "poll_rtt_ms": "1",
+      "note": "ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target "
+    },
+    {
+      "run": "07",
+      "outcome": "PRE-TRIGGERED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "08",
+      "outcome": "PRE-TRIGGERED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "09",
+      "outcome": "CAPTURED",
+      "arm_to_full_ms": "31250",
+      "trig_to_full_ms": "674",
+      "arm_to_trig_ms": "30576",
+      "polls": "2013",
+      "poll_rtt_ms": "2",
+      "note": "ok"
+    },
+    {
+      "run": "10",
+      "outcome": "WEDGED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "note": "FULL persisted after settled re-read; readback wedged; no press requested; not uploaded"
+    },
+    {
+      "run": "11",
+      "outcome": "CORRUPTED",
+      "arm_to_full_ms": "11785",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "1973",
+      "poll_rtt_ms": "1",
+      "note": "ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target "
+    },
+    {
+      "run": "12",
+      "outcome": "PRE-TRIGGERED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    }
+  ],
+  "census": [
+    {
+      "capture": "run02.csv",
+      "rows_total": 2048,
+      "strobes": 2047,
+      "phase0": 1024,
+      "phase1": 1023,
+      "admissible": false,
+      "path": "vlsi/reports/repair_runs/run02.csv"
+    },
+    {
+      "capture": "run09.csv",
+      "rows_total": 2048,
+      "strobes": 2048,
+      "phase0": 1024,
+      "phase1": 1024,
+      "admissible": true,
+      "path": "vlsi/reports/repair_runs/run09.csv"
+    }
+  ],
+  "n_admissible": 1,
+  "admissible_captures": [
+    "run09.csv"
+  ],
+  "yield": 0.0833,
+  "goal_met": false,
+  "relationship_to_the_canonical_six": "These captures do NOT replace the canonical six and are NOT pooled into it. factor3_runs/ and timed_runs/ are untouched, including the three defective captures \u2014 they are the evidence that the defect was real. Any number computed on this set must say which set it is on."
+}

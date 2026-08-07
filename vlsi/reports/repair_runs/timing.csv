@@ -1,0 +1,13 @@
+run,outcome,arm_to_full_ms,trig_to_full_ms,arm_to_trig_ms,polls,poll_rtt_ms,note
+01,WEDGED,-1,-1,-1,1,-1,stale FULL on first poll after arming; previous arm left readback wedged; not uploaded
+02,CAPTURED,38621,33569,5052,95846,1,ok
+03,CORRUPTED,20369,-1,-1,2088,0,ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target 
+04,WEDGED,-1,-1,-1,1,-1,stale FULL on first poll after arming; previous arm left readback wedged; not uploaded
+05,PRE-TRIGGERED,-1,-1,-1,2,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+06,CORRUPTED,40288,-1,-1,2502,1,ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target 
+07,PRE-TRIGGERED,-1,-1,-1,2,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+08,PRE-TRIGGERED,-1,-1,-1,2,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+09,CAPTURED,31250,674,30576,2013,2,ok
+10,WEDGED,-1,-1,-1,2,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+11,CORRUPTED,11785,-1,-1,1973,1,ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target 
+12,PRE-TRIGGERED,-1,-1,-1,2,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed

@@ -2653,7 +2653,25 @@
       "frontend::item3_admissible::unprotected": 15,
       "frontend::item3_admissible::masked": 15
     },
-    "verdict": "ALL of them. The non-NO_ATTACK windows are the FIRST window of an unprotected-phase campaign \u2014 the S_WARMUP / ring-oscillator settling transient at campaign start, which phase 1 does not repeat because the RO is already warm by the phase switch. This is the leading explanation and it is NOT leakage detection. Any claim that the detector 'sees' the unprotected phase must first exclude it."
+    "verdict": "ALL of them. The non-NO_ATTACK windows are the FIRST window of an unprotected-phase campaign. CLOSED BY close-out item (4b) task R3 (2026-08-07): this was recorded here as the LEADING explanation and it has since been TESTED and CONFIRMED on a curve rather than on three points \u2014 see vlsi/reports/attacked_capture_s3_confound_curve.json. It is NOT leakage detection. The mechanism is REFINED by that test: it is not S_WARMUP, which the RTL runs before BOTH phases (v84_fpga_top.sv:305-309) and which leaves no mark on the masked phase.",
+    "r3_closure": {
+      "closed": "2026-08-07, close-out item (4b) task R3",
+      "evidence": "vlsi/reports/attacked_capture_s3_confound_curve.json",
+      "status": "CONFIRMED \u2014 the confound is real; \u00a74.3's three windows are a start-of-campaign artefact",
+      "test1_drop_window0": {
+        "notable_with_window0": 3,
+        "notable_without_window0": 0,
+        "survives": true
+      },
+      "test2_masked_first_window": {
+        "unprotected_position0_anomalous": true,
+        "masked_position0_anomalous": false,
+        "note": "The RTL runs S_WARMUP before both phases, so a pure S_WARMUP transient should mark phase 1 too. It does not."
+      },
+      "test3_timescale_bracket": "Position 0 is materially depressed in EVERY unprotected cohort and NO position is materially depressed anywhere in the masked phase. Position 1 is already back at the pinned baseline, so the position-0 effect is a STEP, not a decay. The transient therefore outlasts S_WARMUP (10.2 us, which runs before both phases and does not remove it) and is gone within one window (44.483 ms): roughly 10 us < tau < 44.483 ms. CAVEAT, and it is not swept under the rug: position(s) [13] of the unprotected phase are also materially depressed while sitting nowhere near a campaign start. That is not explained by a start-of-campaign transient. It does not disturb test 1 \u2014 those windows stay a confident NO_ATTACK, never reach the band, and are not notable windows \u2014 but a pure position-0 story is an approximation, not the whole curve.",
+      "caveat": "The confirmation covers the three notable windows \u00a74.3 is about. It is not a claim that position 0 explains every margin dip in the curve: position 13 of the unprotected phase also dips materially and is not at a campaign start. That window stays a confident NO_ATTACK and never reaches the band.",
+      "nothing_redefined": "No bar, band, threshold or metric was redefined, and no committed number was recomputed. Only this block changed in this file."
+    }
   },
   "reading": "In the DEPLOYABLE (front-end) regime the deployed path does NOT separate real leaking silicon from real masked silicon: margins overlap and band occupancy is unchanged. Read next to the \u00a74.8 finding \u2014 the band is inert on real silicon even when the device's own measured TVLA leakage changes by 3.67x between the two cohorts.",
   "raw_regime_note": "The `raw` regime saturates: every window is UNKNOWN at confidence ~1.0 and margin exactly 1.0, in BOTH phases. That is the documented raw-regime mismatch (real device mean ~2860 vs the synthetic substrate's ~1.6), the same effect the affine front-end was built for \u2014 it is NOT evidence about the phases, and the phase comparison in that regime is vacuous by construction. It is reported because suppressing the worst case would be the dishonest half of a two-regime convention."

@@ -1,0 +1,808 @@
+{
+  "study": "close-out item (4b) task R3 \u2014 falsify or confirm the start-of-campaign confound of ATTACKED_CAPTURE_RESULT.md \u00a74.3",
+  "generated_utc": "2026-08-07T05:35:45.404476+00:00",
+  "data_label": "REAL SILICON (Nexys A7-50T, one board, serial 210292B578F2A). No synthetic cohort in this file.",
+  "regime": "frontend \u2014 benign-calibrated affine normalisation applied in-process (DEPLOYABLE regime). The raw regime saturates at margin exactly 1.0 in both phases and is vacuous here (\u00a74.4).",
+  "band": "0.0:0.20",
+  "band_scope": "PROCESS-SCOPED os.environ only. Not setx-ed, not re-tuned (invariant I5). Rollback: the process exited.",
+  "model_version_env": "v6",
+  "window_alert_env": "10:3",
+  "captures_used": {
+    "canonical_six::unprotected": [
+      "run02.csv",
+      "run03.csv",
+      "run06.csv"
+    ],
+    "canonical_six::masked": [
+      "run02.csv",
+      "run03.csv",
+      "run06.csv"
+    ],
+    "item3_admissible::unprotected": [
+      "run01.csv",
+      "run11.csv",
+      "run12.csv",
+      "run13.csv",
+      "run22.csv"
+    ],
+    "item3_admissible::masked": [
+      "run01.csv",
+      "run11.csv",
+      "run12.csv",
+      "run13.csv",
+      "run22.csv"
+    ]
+  },
+  "census_note": "Only ADMISSIBLE captures are scored, which is why the canonical six contributes three captures and not six: run01, run08 and run11 of factor3_runs carry the 1024/1023 trigger-position artefact (ATTACKED_CAPTURE_RESULT.md \u00a74.2). The bar was not relaxed to widen this cohort.",
+  "test1_drop_window0": {
+    "question": "Drop window 0 of every capture-phase and re-score. Do the notable windows disappear, and does nothing new appear?",
+    "notable_with_window0": 3,
+    "notable_without_window0": 0,
+    "notable_windows_after_drop": {
+      "canonical_six::unprotected": [],
+      "canonical_six::masked": [],
+      "item3_admissible::unprotected": [],
+      "item3_admissible::masked": []
+    },
+    "survives": true,
+    "verdict": "Every notable window is removed by dropping position 0, and no new one appears. The transient explanation SURVIVES this test."
+  },
+  "test2_masked_first_window": {
+    "question": "Is the FIRST window of the MASKED phase anomalous by any margin measure? The RTL runs S_WARMUP before BOTH phases (v84_fpga_top.sv:305-309), so a pure S_WARMUP transient should appear in phase 1 too.",
+    "masked": {
+      "canonical_six::masked": {
+        "n_position0": 3,
+        "n_rest": 42,
+        "median_position0": 0.999999,
+        "median_rest": 0.999998,
+        "min_position0": 0.999999,
+        "min_rest": 0.998331,
+        "mannwhitney_p": 0.164776,
+        "distinguishable_at_0.05": false
+      },
+      "item3_admissible::masked": {
+        "n_position0": 5,
+        "n_rest": 70,
+        "median_position0": 0.999995,
+        "median_rest": 0.999998,
+        "min_position0": 0.999984,
+        "min_rest": 0.999982,
+        "mannwhitney_p": 0.358174,
+        "distinguishable_at_0.05": false
+      }
+    },
+    "unprotected": {
+      "canonical_six::unprotected": {
+        "n_position0": 3,
+        "n_rest": 42,
+        "median_position0": 0.999986,
+        "median_rest": 0.999998,
+        "min_position0": 0.823256,
+        "min_rest": 0.999993,
+        "mannwhitney_p": 0.005156,
+        "distinguishable_at_0.05": true
+      },
+      "item3_admissible::unprotected": {
+        "n_position0": 5,
+        "n_rest": 70,
+        "median_position0": 0.758602,
+        "median_rest": 0.999999,
+        "min_position0": 0.098343,
+        "min_rest": 0.761135,
+        "mannwhitney_p": 0.001058,
+        "distinguishable_at_0.05": true
+      }
+    },
+    "masked_position0_anomalous": false,
+    "unprotected_position0_anomalous": true,
+    "implication": "Position 0 is distinguishable in the UNPROTECTED phase but not in the MASKED phase, even though the RTL gives both phases the same ~10.2 us S_WARMUP (v84_fpga_top.sv:248-252, 256 cycles at 25 MHz). So the effect is NOT S_WARMUP as such \u2014 S_WARMUP runs before the masked phase too and leaves no mark there. What differs is what PRECEDES each phase: phase 0 follows an arbitrarily long S_IDLE, phase 1 follows 1024 back-to-back encryptions. The evidence therefore supports a transient that a long idle sets up and that continuous operation has already worked off \u2014 a START-OF-CAMPAIGN effect, not a per-phase one. THE PHYSICAL MECHANISM WAS NOT INSTRUMENTED HERE and is not claimed; what IS measured is the timescale bracket in `transient_timescale`, which excludes S_WARMUP at the fast end and excludes anything slow enough to persist into the second window at the slow end."
+  },
+  "test3_margin_by_position": {
+    "canonical_six::unprotected": {
+      "windows_per_capture": 15,
+      "n_captures": 3,
+      "by_position": [
+        {
+          "position": 0,
+          "n": 3,
+          "margin_min": 0.823256,
+          "margin_median": 0.999986,
+          "margin_mean": 0.941079
+        },
+        {
+          "position": 1,
+          "n": 3,
+          "margin_min": 0.999997,
+          "margin_median": 0.999999,
+          "margin_mean": 0.999998
+        },
+        {
+          "position": 2,
+          "n": 3,
+          "margin_min": 0.999998,
+          "margin_median": 0.999999,
+          "margin_mean": 0.999999
+        },
+        {
+          "position": 3,
+          "n": 3,
+          "margin_min": 0.999994,
+          "margin_median": 0.999998,
+          "margin_mean": 0.999997
+        },
+        {
+          "position": 4,
+          "n": 3,
+          "margin_min": 0.999997,
+          "margin_median": 0.999998,
+          "margin_mean": 0.999998
+        },
+        {
+          "position": 5,
+          "n": 3,
+          "margin_min": 0.999996,
+          "margin_median": 0.999999,
+          "margin_mean": 0.999998
+        },
+        {
+          "position": 6,
+          "n": 3,
+          "margin_min": 0.999998,
+          "margin_median": 0.999999,
+          "margin_mean": 0.999999
+        },
+        {
+          "position": 7,
+          "n": 3,
+          "margin_min": 0.999998,
+          "margin_median": 1.0,
+          "margin_mean": 0.999999
+        },
+        {
+          "position": 8,
+          "n": 3,
+          "margin_min": 0.999998,
+          "margin_median": 0.999998,
+          "margin_mean": 0.999998
+        },
+        {
+          "position": 9,
+          "n": 3,
+          "margin_min": 0.999998,
+          "margin_median": 0.999999,
+          "margin_mean": 0.999999
+        },
+        {
+          "position": 10,
+          "n": 3,
+          "margin_min": 0.999995,
+          "margin_median": 0.999998,
+          "margin_mean": 0.999998
+        },
+        {
+          "position": 11,
+          "n": 3,
+          "margin_min": 0.999993,
+          "margin_median": 0.999997,
+          "margin_mean": 0.999996
+        },
+        {
+          "position": 12,
+          "n": 3,
+          "margin_min": 0.999997,
+          "margin_median": 0.999999,
+          "margin_mean": 0.999999
+        },
+        {
+          "position": 13,
+          "n": 3,
+          "margin_min": 0.999993,
+          "margin_median": 0.999996,
+          "margin_mean": 0.999996
+        },
+        {
+          "position": 14,
+          "n": 3,
+          "margin_min": 0.999998,
+          "margin_median": 0.999998,
+          "margin_mean": 0.999998
+        }
+      ],
+      "position0_vs_rest": {
+        "n_position0": 3,
+        "n_rest": 42,
+        "median_position0": 0.999986,
+        "median_rest": 0.999998,
+        "min_position0": 0.823256,
+        "min_rest": 0.999993,
+        "mannwhitney_p": 0.005156,
+        "distinguishable_at_0.05": true
+      }
+    },
+    "canonical_six::masked": {
+      "windows_per_capture": 15,
+      "n_captures": 3,
+      "by_position": [
+        {
+          "position": 0,
+          "n": 3,
+          "margin_min": 0.999999,
+          "margin_median": 0.999999,
+          "margin_mean": 0.999999
+        },
+        {
+          "position": 1,
+          "n": 3,
+          "margin_min": 0.999997,
+          "margin_median": 0.999998,
+          "margin_mean": 0.999998
+        },
+        {
+          "position": 2,
+          "n": 3,
+          "margin_min": 0.999994,
+          "margin_median": 0.999999,
+          "margin_mean": 0.999998
+        },
+        {
+          "position": 3,
+          "n": 3,
+          "margin_min": 0.99999,
+          "margin_median": 0.999999,
+          "margin_mean": 0.999996
+        },
+        {
+          "position": 4,
+          "n": 3,
+          "margin_min": 0.999988,
+          "margin_median": 0.999997,
+          "margin_mean": 0.999995
+        },
+        {
+          "position": 5,
+          "n": 3,
+          "margin_min": 0.999998,
+          "margin_median": 1.0,
+          "margin_mean": 0.999999
+        },
+        {
+          "position": 6,
+          "n": 3,
+          "margin_min": 0.999993,
+          "margin_median": 0.999998,
+          "margin_mean": 0.999997
+        },
+        {
+          "position": 7,
+          "n": 3,
+          "margin_min": 0.998331,
+          "margin_median": 0.999993,
+          "margin_mean": 0.999441
+        },
+        {
+          "position": 8,
+          "n": 3,
+          "margin_min": 0.999993,
+          "margin_median": 0.999994,
+          "margin_mean": 0.999995
+        },
+        {
+          "position": 9,
+          "n": 3,
+          "margin_min": 0.999998,
+          "margin_median": 0.999999,
+          "margin_mean": 0.999999
+        },
+        {
+          "position": 10,
+          "n": 3,
+          "margin_min": 0.999996,
+          "margin_median": 0.999998,
+          "margin_mean": 0.999998
+        },
+        {
+          "position": 11,
+          "n": 3,
+          "margin_min": 0.999988,
+          "margin_median": 0.999998,
+          "margin_mean": 0.999995
+        },
+        {
+          "position": 12,
+          "n": 3,
+          "margin_min": 0.999974,
+          "margin_median": 0.999999,
+          "margin_mean": 0.999991
+        },
+        {
+          "position": 13,
+          "n": 3,
+          "margin_min": 0.999997,
+          "margin_median": 0.999998,
+          "margin_mean": 0.999998
+        },
+        {
+          "position": 14,
+          "n": 3,
+          "margin_min": 0.999991,
+          "margin_median": 0.999997,
+          "margin_mean": 0.999996
+        }
+      ],
+      "position0_vs_rest": {
+        "n_position0": 3,
+        "n_rest": 42,
+        "median_position0": 0.999999,
+        "median_rest": 0.999998,
+        "min_position0": 0.999999,
+        "min_rest": 0.998331,
+        "mannwhitney_p": 0.164776,
+        "distinguishable_at_0.05": false
+      }
+    },
+    "item3_admissible::unprotected": {
+      "windows_per_capture": 15,
+      "n_captures": 5,
+      "by_position": [
+        {
+          "position": 0,
+          "n": 5,
+          "margin_min": 0.098343,
+          "margin_median": 0.758602,
+          "margin_mean": 0.707191
+        },
+        {
+          "position": 1,
+          "n": 5,
+          "margin_min": 0.999995,
+          "margin_median": 0.999999,
+          "margin_mean": 0.999998
+        },
+        {
+          "position": 2,
+          "n": 5,
+          "margin_min": 0.999996,
+          "margin_median": 0.999998,
+          "margin_mean": 0.999998
+        },
+        {
+          "position": 3,
+          "n": 5,
+          "margin_min": 0.999985,
+          "margin_median": 0.999998,
+          "margin_mean": 0.999996
+        },
+        {
+          "position": 4,
+          "n": 5,
+          "margin_min": 0.999998,
+          "margin_median": 0.999999,
+          "margin_mean": 0.999999
+        },
+        {
+          "position": 5,
+          "n": 5,
+          "margin_min": 0.999997,
+          "margin_median": 1.0,
+          "margin_mean": 0.999999
+        },
+        {
+          "position": 6,
+          "n": 5,
+          "margin_min": 0.999999,
+          "margin_median": 0.999999,
+          "margin_mean": 0.999999
+        },
+        {
+          "position": 7,
+          "n": 5,
+          "margin_min": 0.99999,
+          "margin_median": 0.999999,
+          "margin_mean": 0.999997
+        },
+        {
+          "position": 8,
+          "n": 5,
+          "margin_min": 0.999998,
+          "margin_median": 0.999999,
+          "margin_mean": 0.999999
+        },
+        {
+          "position": 9,
+          "n": 5,
+          "margin_min": 0.999998,
+          "margin_median": 0.999999,
+          "margin_mean": 0.999999
+        },
+        {
+          "position": 10,
+          "n": 5,
+          "margin_min": 0.999538,
+          "margin_median": 0.999998,
+          "margin_mean": 0.999906
+        },
+        {
+          "position": 11,
+          "n": 5,
+          "margin_min": 0.999977,
+          "margin_median": 0.999998,
+          "margin_mean": 0.999994
+        },
+        {
+          "position": 12,
+          "n": 5,
+          "margin_min": 0.999995,
+          "margin_median": 0.999999,
+          "margin_mean": 0.999998
+        },
+        {
+          "position": 13,
+          "n": 5,
+          "margin_min": 0.761135,
+          "margin_median": 0.999999,
+          "margin_mean": 0.952226
+        },
+        {
+          "position": 14,
+          "n": 5,
+          "margin_min": 0.999987,
+          "margin_median": 0.999998,
+          "margin_mean": 0.999996
+        }
+      ],
+      "position0_vs_rest": {
+        "n_position0": 5,
+        "n_rest": 70,
+        "median_position0": 0.758602,
+        "median_rest": 0.999999,
+        "min_position0": 0.098343,
+        "min_rest": 0.761135,
+        "mannwhitney_p": 0.001058,
+        "distinguishable_at_0.05": true
+      }
+    },
+    "item3_admissible::masked": {
+      "windows_per_capture": 15,
+      "n_captures": 5,
+      "by_position": [
+        {
+          "position": 0,
+          "n": 5,
+          "margin_min": 0.999984,
+          "margin_median": 0.999995,
+          "margin_mean": 0.999995
+        },
+        {
+          "position": 1,
+          "n": 5,
+          "margin_min": 0.999993,
+          "margin_median": 0.999996,
+          "margin_mean": 0.999996
+        },
+        {
+          "position": 2,
+          "n": 5,
+          "margin_min": 0.99999,
+          "margin_median": 0.999998,
+          "margin_mean": 0.999997
+        },
+        {
+          "position": 3,
+          "n": 5,
+          "margin_min": 0.999994,
+          "margin_median": 0.999998,
+          "margin_mean": 0.999997
+        },
+        {
+          "position": 4,
+          "n": 5,
+          "margin_min": 0.999982,
+          "margin_median": 0.999998,
+          "margin_mean": 0.999995
+        },
+        {
+          "position": 5,
+          "n": 5,
+          "margin_min": 0.999997,
+          "margin_median": 1.0,
+          "margin_mean": 0.999999
+        },
+        {
+          "position": 6,
+          "n": 5,
+          "margin_min": 0.999998,
+          "margin_median": 1.0,
+          "margin_mean": 0.999999
+        },
+        {
+          "position": 7,
+          "n": 5,
+          "margin_min": 0.999998,
+          "margin_median": 0.999999,
+          "margin_mean": 0.999999
+        },
+        {
+          "position": 8,
+          "n": 5,
+          "margin_min": 0.999998,
+          "margin_median": 0.999999,
+          "margin_mean": 0.999999
+        },
+        {
+          "position": 9,
+          "n": 5,
+          "margin_min": 0.999989,
+          "margin_median": 0.999998,
+          "margin_mean": 0.999996
+        },
+        {
+          "position": 10,
+          "n": 5,
+          "margin_min": 0.999998,
+          "margin_median": 0.999999,
+          "margin_mean": 0.999999
+        },
+        {
+          "position": 11,
+          "n": 5,
+          "margin_min": 0.999996,
+          "margin_median": 0.999998,
+          "margin_mean": 0.999998
+        },
+        {
+          "position": 12,
+          "n": 5,
+          "margin_min": 0.999998,
+          "margin_median": 0.999998,
+          "margin_mean": 0.999999
+        },
+        {
+          "position": 13,
+          "n": 5,
+          "margin_min": 0.999997,
+          "margin_median": 0.999998,
+          "margin_mean": 0.999998
+        },
+        {
+          "position": 14,
+          "n": 5,
+          "margin_min": 0.999995,
+          "margin_median": 0.999998,
+          "margin_mean": 0.999998
+        }
+      ],
+      "position0_vs_rest": {
+        "n_position0": 5,
+        "n_rest": 70,
+        "median_position0": 0.999995,
+        "median_rest": 0.999998,
+        "min_position0": 0.999984,
+        "min_rest": 0.999982,
+        "mannwhitney_p": 0.358174,
+        "distinguishable_at_0.05": false
+      }
+    }
+  },
+  "transient_timescale": {
+    "window_span_ms": 44.483,
+    "window_span_note": "128 encryptions x 347.52 us steady-state strobe period (campaign_cadence.json). Stride is 64, so position 1 ends 66.7 ms into the phase.",
+    "campaign_duration_s": 0.71163544,
+    "s_warmup_us": 10.24,
+    "shape_per_cohort": {
+      "canonical_six::unprotected": {
+        "baseline_min_margin_positions_1plus": 0.999997,
+        "material_dip_threshold": 0.99,
+        "positions_materially_depressed": [
+          0
+        ],
+        "position0_depressed": true,
+        "recovered_by_position": 1,
+        "step_not_decay": true,
+        "other_depressed_positions": [],
+        "min_margin_by_position": [
+          0.823256,
+          0.999997,
+          0.999998,
+          0.999994,
+          0.999997,
+          0.999996,
+          0.999998,
+          0.999998,
+          0.999998,
+          0.999998,
+          0.999995,
+          0.999993,
+          0.999997,
+          0.999993,
+          0.999998
+        ]
+      },
+      "canonical_six::masked": {
+        "baseline_min_margin_positions_1plus": 0.999993,
+        "material_dip_threshold": 0.99,
+        "positions_materially_depressed": [],
+        "position0_depressed": false,
+        "recovered_by_position": null,
+        "step_not_decay": false,
+        "other_depressed_positions": [],
+        "min_margin_by_position": [
+          0.999999,
+          0.999997,
+          0.999994,
+          0.99999,
+          0.999988,
+          0.999998,
+          0.999993,
+          0.998331,
+          0.999993,
+          0.999998,
+          0.999996,
+          0.999988,
+          0.999974,
+          0.999997,
+          0.999991
+        ]
+      },
+      "item3_admissible::unprotected": {
+        "baseline_min_margin_positions_1plus": 0.999995,
+        "material_dip_threshold": 0.99,
+        "positions_materially_depressed": [
+          0,
+          13
+        ],
+        "position0_depressed": true,
+        "recovered_by_position": null,
+        "step_not_decay": false,
+        "other_depressed_positions": [
+          13
+        ],
+        "min_margin_by_position": [
+          0.098343,
+          0.999995,
+          0.999996,
+          0.999985,
+          0.999998,
+          0.999997,
+          0.999999,
+          0.99999,
+          0.999998,
+          0.999998,
+          0.999538,
+          0.999977,
+          0.999995,
+          0.761135,
+          0.999987
+        ]
+      },
+      "item3_admissible::masked": {
+        "baseline_min_margin_positions_1plus": 0.999996,
+        "material_dip_threshold": 0.99,
+        "positions_materially_depressed": [],
+        "position0_depressed": false,
+        "recovered_by_position": null,
+        "step_not_decay": false,
+        "other_depressed_positions": [],
+        "min_margin_by_position": [
+          0.999984,
+          0.999993,
+          0.99999,
+          0.999994,
+          0.999982,
+          0.999997,
+          0.999998,
+          0.999998,
+          0.999998,
+          0.999989,
+          0.999998,
+          0.999996,
+          0.999998,
+          0.999997,
+          0.999995
+        ]
+      }
+    },
+    "threshold_sensitivity": {
+      "0.9": {
+        "canonical_six::unprotected": [
+          0
+        ],
+        "canonical_six::masked": [],
+        "item3_admissible::unprotected": [
+          0,
+          13
+        ],
+        "item3_admissible::masked": []
+      },
+      "0.95": {
+        "canonical_six::unprotected": [
+          0
+        ],
+        "canonical_six::masked": [],
+        "item3_admissible::unprotected": [
+          0,
+          13
+        ],
+        "item3_admissible::masked": []
+      },
+      "0.99": {
+        "canonical_six::unprotected": [
+          0
+        ],
+        "canonical_six::masked": [],
+        "item3_admissible::unprotected": [
+          0,
+          13
+        ],
+        "item3_admissible::masked": []
+      },
+      "0.999": {
+        "canonical_six::unprotected": [
+          0
+        ],
+        "canonical_six::masked": [
+          7
+        ],
+        "item3_admissible::unprotected": [
+          0,
+          13
+        ],
+        "item3_admissible::masked": []
+      }
+    },
+    "threshold_sensitivity_note": "Positions whose minimum margin falls below each candidate threshold. The margins are pinned at ~0.99999 and the candidate windows sit at 0.098 / 0.761 / 0.823, so any threshold in [0.9, 0.999] gives the same reading. The descriptive threshold was not tuned to a result.",
+    "position0_depressed_in_every_unprotected_cohort": true,
+    "no_material_dip_anywhere_in_masked": true,
+    "extra_depressed_unprotected_positions": [
+      13
+    ],
+    "decay_shape": "step at position 0; position 1 is already back at the pinned baseline",
+    "bracket": "Position 0 is materially depressed in EVERY unprotected cohort and NO position is materially depressed anywhere in the masked phase. Position 1 is already back at the pinned baseline, so the position-0 effect is a STEP, not a decay. The transient therefore outlasts S_WARMUP (10.2 us, which runs before both phases and does not remove it) and is gone within one window (44.483 ms): roughly 10 us < tau < 44.483 ms. CAVEAT, and it is not swept under the rug: position(s) [13] of the unprotected phase are also materially depressed while sitting nowhere near a campaign start. That is not explained by a start-of-campaign transient. It does not disturb test 1 \u2014 those windows stay a confident NO_ATTACK, never reach the band, and are not notable windows \u2014 but a pure position-0 story is an approximation, not the whole curve.",
+    "what_this_rules_out": "A sub-window bracket is too fast for die-thermal settling, which is a seconds-scale process, and too slow for S_WARMUP. Naming the mechanism would go beyond this evidence; the bracket is reported so that the next person can test a specific one.",
+    "non_position0_dips": {
+      "cohorts": {
+        "item3_admissible::unprotected": [
+          13
+        ]
+      },
+      "note": "Margins below the position-1+ baseline also occur away from position 0 (reported here so the curve is not oversold). None of them is a notable window: all stay a confident NO_ATTACK and none reaches the deployed band's 0.20 upper edge."
+    }
+  },
+  "notable_windows_with_window0": {
+    "canonical_six::unprotected": [
+      {
+        "window_index": 30,
+        "capture": "run06.csv",
+        "class_name": "FAULT",
+        "confidence": 0.9039145112037659,
+        "margin": 0.8232560083270073,
+        "is_attack": true,
+        "decision": "block"
+      }
+    ],
+    "canonical_six::masked": [],
+    "item3_admissible::unprotected": [
+      {
+        "window_index": 0,
+        "capture": "run01.csv",
+        "class_name": "DPA",
+        "confidence": 0.8183252811431885,
+        "margin": 0.6791223883628845,
+        "is_attack": true,
+        "decision": "block"
+      },
+      {
+        "window_index": 15,
+        "capture": "run11.csv",
+        "class_name": "NO_ATTACK",
+        "confidence": 0.48911556601524353,
+        "margin": 0.09834334254264832,
+        "is_attack": false,
+        "decision": "quarantine"
+      }
+    ],
+    "item3_admissible::masked": []
+  },
+  "confound_confirmed": true,
+  "verdict": "CONFIRMED, on a curve rather than on three points. Dropping position 0 removes every notable window and introduces none; position 0 of the unprotected phase is distinguishable from the rest of that phase, and position 0 of the masked phase is not. The three non-NO_ATTACK windows are a start-of-campaign artefact, NOT leakage detection. \u00a74.3's 'leading explanation' can be tightened to 'confirmed as a position-0 effect', with the mechanism refined: it is not S_WARMUP, which both phases run. The confirmation is about the THREE NOTABLE WINDOWS, which is what \u00a74.3 claimed; it is not a claim that position 0 explains every margin dip in the curve \u2014 see `transient_timescale.extra_depressed_unprotected_positions`.",
+  "what_this_does_NOT_establish": "Nothing here makes the deployed path a leakage detector, and nothing here is an attacked capture. Both phases are the board running its own benign campaign; no adversary is present in either. No bar, band, threshold or metric was redefined to reach this verdict, and no committed number was recomputed."
+}
