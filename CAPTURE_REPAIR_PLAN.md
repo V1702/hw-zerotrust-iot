@@ -128,6 +128,15 @@ disappear on its own — so **do 2.1 first and re-measure before building 2.2.**
   strobe (the arm-23 signature, `arm→trig` a few ms).
 * **Do not damage the board — it is the only one the project has.**
 
+## 5a. Working tree
+
+**The tree is clean as of 2026-08-07.** The five untracked 2026-08-04 files that had
+survived six sessions were the user's own throwaway v6 readiness test run via an
+external model; they were **deleted on the user's instruction** after their three
+FAILs were checked and found spurious (two invented bars, plus raw ASCAD with no
+domain adaptation — the documented raw-regime saturation). Nothing is owed here, and
+that harness should not be resurrected.
+
 ## 6. Out of scope
 
 Do not re-open item (4)'s NEGATIVE verdict · do not re-derive the stimulus
