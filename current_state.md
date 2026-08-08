@@ -2,6 +2,41 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
+## §3 V7 PROGRAMME SCOPED + CLOSED NO-GO 2026-08-08 -> V7_PROGRAM_PLAN.md
+NO v7 TRAINED. Planning + measurement only. 5 md5s unchanged, verify_v5_gates 10/10,
+ep2_guard ALL FIVE UNCHANGED. NOTHING PROMOTED. THE BACKLOG IS NOW EMPTY OF UNBLOCKED
+WORK -> next is the BATCHED PROMOTION, then live traffic.
+- SUITE 761 passed / 1 failed, and it is PRE-EXISTING AT HEAD, NOT A REGRESSION. Repro'd
+  on a stashed clean tree at cf0bf2e; this session touched only .md and the guard scans
+  git ls-files *.py/*.sh/*.ps1. test_no_unlabelled_verification_disabling_call_remains
+  matches a DOCSTRING at tests/security/test_pki_issuance.py:11 that DESCRIBES the closed
+  tls_insecure_set(True) defect; LABEL (NOT a weakening|dev-only|D4 audit) is absent from
+  the 8-line context. §2.7's "762/0" was in good faith: the guard enumerates TRACKED files
+  and that test file was created by §2.7 P5 in the same commit, so a run before git add
+  could not see it. 762 collected either way. REPORTED NOT LANDED — relaxing the regex
+  edits a security gate and inserting dev-only defeats the guard by keyword on prose about
+  a CLOSED defect. Correct fix: make the guard ignore docstrings. Owner: that gate.
+- PREMISE CHECK, 2 of 3 hold: acc8 0.9978 ceiling = base (structural, OR-gate only
+  subtracts) OK; markov confident misses = base (1068-2517 gate units below tau) OK;
+  **AM-CPA d0.05-0.08 headroom is NOT the base** — ledger §3 + AUX_TAIL §7 say aux
+  HEAD-CLASS, and a tree clears all 3 bars ON THE FROZEN 88 DIMS. So AMCPA_LOW_DEPTH §6's
+  "aim at d0.05-0.08" does NOT transfer to a base retrain; AM-CPA = no-regress guard.
+  Never restate the head-class limit as a feature-space collision (ledger §2.3).
+- COST MEASURED (CPU-only; TF 2.21 GPU=[] on native Windows). stage-1 epoch 25.1 s
+  (22740x100x88, batch 256, 89 steps); base retrain ~48 min; re-validation ~1.0 h;
+  iteration ~1.8 h; 16-iter ~24-29 h, 25-iter ~37-45 h. COMPUTE DOES NOT KILL IT.
+- WSL2: installed (v2) + /dev/dxg + libcuda.so present, GTX 1050 Ti driver 582.66 CUDA
+  13.0 — BUT only distro is docker-desktop (no python/TF) and 1050 Ti is Pascal vs CUDA
+  13. Reported, nothing proposed.
+- SURVIVING MECHANISMS: M1 open-set curriculum for the BASE's own UNKNOWN head; M2
+  class-spread/calibration shaping in the STAGE-1 objective. 9 others disqualified, each
+  naming its §5 entry. Both survivors narrow -> NO-GO on VALUE, not compute.
+- Feature contract: branch A (keep 88) recommended; B's blast radius enumerated. Bars +
+  5-way KILL PROPOSED not applied (invariant 7). If overruled: M1 alone, 2 iters ~3.6 h.
+- NEW TRAP: `train_model_v5.py --stage clean` OVERWRITES models/trained/zerotrust_ai_v5.h5
+  (:292-294). Different from the calib|adv 6-artifact clobber and worse. Never time or
+  probe through the driver; use build_model_v2 on a scratchpad V2Trainer, never .save().
+
 ## §2.7 PRODUCTION CA CLOSED 2026-08-08, P0-P6 ALL LANDED -> PRODUCTION_CA_RESULT.md
 Suite 762 passed / 0 failed (700 + 62 ADDED) AND 762/0 with ZT_PKI_STRICT=1.
 NOTHING PROMOTED, no setx, 5 md5s unchanged. Migration is now config, not code.

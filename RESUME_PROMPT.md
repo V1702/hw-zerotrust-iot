@@ -1,7 +1,70 @@
 # RESUME PROMPT — paste the block below into a fresh session
 
-Updated **2026-08-08** after the closure of **§2.7, the production CA**. Keep this file
+Updated **2026-08-08** after the **v7 programme was scoped and closed NO-GO**. Keep this file
 updated when the state changes; it is the one thing that has to be right for a cold start.
+
+> ## §3 CLOSED 2026-08-08 — THE V7 PROGRAMME IS A **NO-GO**. **FUTURE_WORK IS NOW EMPTY OF UNBLOCKED WORK.**
+>
+> Deliverable: **`V7_PROGRAM_PLAN.md`**. **No v7 was trained** — planning and measurement
+> only. Five md5s unchanged, `verify_v5_gates.py` **10/10**, `ep2_guard.py` **ALL FIVE
+> UNCHANGED**, **NOTHING PROMOTED**.
+>
+> **Suite reads 761 passed / 1 failed, and that failure is PRE-EXISTING AT HEAD — not a
+> regression, and not fixed here.** It reproduces on a stashed clean tree at `cf0bf2e`;
+> this session touched only Markdown while the guard scans `git ls-files "*.py" "*.sh"
+> "*.ps1"`. `test_no_unlabelled_verification_disabling_call_remains` matches a **docstring**
+> at `tests/security/test_pki_issuance.py:11` that *describes* the closed
+> `tls_insecure_set(True)` defect. §2.7's "762 / 0" was recorded in good faith — the guard
+> enumerates **tracked** files, and that test file was created by §2.7 P5 in the same
+> commit, so a run made before `git add` could not see it. **Reported, not landed:**
+> relaxing the regex edits a security gate and inserting `dev-only` defeats the guard by
+> keyword on prose about a *closed* defect. **Do not "fix" it by either route.**
+>
+> **NEXT: the BATCHED PROMOTION (`PROMOTION_DECISION.md`), then live traffic — last.**
+> There is no pure-work item left in §2 or §3; §2.6 / §2.8 / §2.9 all need money or hardware.
+>
+> **The premise correction is the finding, and it must not be rediscovered.** Of the three
+> deficits attributed to the frozen v5 CNN base, **two hold and one does not**:
+> the **acc8 0.9978 ceiling** ✅ (structural — the aux gate is an OR-term and can only
+> *subtract*, ledger §1) and **markov's confident misses** ✅ (measured — 1068–2517 gate
+> units below threshold, `MARKOV_CONFIDENT_MISS_RESULT.md` §5). But the **AM-CPA
+> d0.05–0.08 headroom is NOT a base limit** — `V6_AUX_GATE_LEDGER.md` §3 and
+> `AUX_TAIL_OBJECTIVE_RESULT.md` §7 attribute it to the **aux head class**, and a tree
+> score provably clears all three bars **on the frozen 88 dims**. **Therefore
+> `AMCPA_LOW_DEPTH_FRONTIER_RESULT.md` §6's "aim at d0.05–0.08" does not transfer to a base
+> retrain** (it was written for the *aux* retrain); its *unit* — window rate, not trace rate
+> — does. AM-CPA is a **no-regress guard** for any v7. **Never restate the head-class limit
+> as a feature-space collision** (ledger §2.3).
+>
+> **Compute was measured and is NOT the obstacle.** CPU-only (TF 2.21,
+> `list_physical_devices('GPU')` → `[]` on native Windows). Stage-1 epoch **25.1 s** at the
+> real shapes (22 740 × 100 × 88, batch 256, 89 steps); full base retrain **≈48 min**;
+> re-validation battery **≈1.0 h**; one iteration **≈1.8 h**; a 16/25-iteration programme
+> **≈24–29 h / 37–45 h**. WSL2 **is** installed (v2, `/dev/dxg` + `libcuda.so` present,
+> GTX 1050 Ti, driver 582.66, CUDA 13.0) — but the only distro is `docker-desktop` (no
+> Python, no CUDA TF) and the 1050 Ti is **Pascal** against CUDA 13.x. Reported; **nothing
+> proposed**.
+>
+> **The NO-GO is on value, not compute.** Two mechanisms survive §5 — **M1** (open-set
+> curriculum for the *base's own* UNKNOWN head) and **M2** (class-spread / calibration
+> shaping in the **stage-1** objective) — and both are narrow: M1 buys claim strength on a
+> metric that is explicitly *not a miss*, M2 buys the single-trace customer on a family
+> already at **0.9959** under the deployed 10:3 consensus, and acc8 is **3 synthetic traces
+> in 3 200**, inside its own noise and *inverted* on real silicon. Nine other proposals are
+> disqualified, each naming the §5 entry it collides with. Feature contract: **branch A
+> (keep 88)** recommended, B's blast radius enumerated. Bars and a five-way KILL are
+> **PROPOSED, never applied** (invariant 7).
+>
+> **If you overrule it, do M1 ALONE — 2 iterations ≈ 3.6 h**, with the VRIPPLE kill checked
+> on the first candidate. The kickoff prompt is §6.1 of the plan.
+>
+> **NEW TRAP, and it is the dangerous one:** `models/train_model_v5.py --stage clean`
+> **overwrites `models/trained/zerotrust_ai_v5.h5`** (`:292-294`) — the frozen v5 core of
+> the live v6, invariant 3's `ED267812…`. That is a **different and worse** clobber than
+> invariant 10's `calib|adv` six-artifact one. **Never time or probe through the driver
+> script**; build with `build_model_v2` on a scratchpad `V2Trainer` and never call `.save()`.
+
+---
 
 > ## §2.7 PRODUCTION CA CLOSED 2026-08-08 — P0–P6 ALL LANDED. **NO PURE-WORK ITEM REMAINS IN §2**
 >

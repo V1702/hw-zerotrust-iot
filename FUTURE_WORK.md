@@ -16,14 +16,16 @@ waste a session on this project.
 
 ---
 
-## STATUS AT A GLANCE — updated 2026-08-08 (§2.7 production CA closed)
+## STATUS AT A GLANCE — updated 2026-08-08 (§3 v7 scoping closed NO-GO)
 
-**Count: 18 done · 3 open · 0 blocked.** **All 3 remaining open items are gated on
+**Count: 19 done · 3 open · 0 blocked.** **All 3 remaining open items are gated on
 money or hardware** — §2.6 HSM, §2.8 a second board, and §2.9 which is only worth
 doing if a future campaign is arm-limited. ~~§2.7, the production CA, is the only open
 item that is pure work~~ — **§2.7 CLOSED 2026-08-08 (`PRODUCTION_CA_RESULT.md`): P0–P6
-all landed, nothing promoted.** There is **no pure-work item left in §2**; what remains
-is the §3 research row and then the batched promotion. §5 additionally holds **6
+all landed, nothing promoted.** There is **no pure-work item left in §2**, and as of
+2026-08-08 **none left in §3 either**: the v7 programme was scoped, costed and closed
+**NO-GO** (`V7_PROGRAM_PLAN.md`). **The backlog is now empty of unblocked work — the
+order hands to the batched promotion, then live traffic.** §5 additionally holds **6
 closed-negative approaches that must not be re-run**.
 
 Legend: ✅ done · ⬜ open, not started · 🟨 blocked on an input someone else owns
@@ -48,8 +50,9 @@ Legend: ✅ done · ⬜ open, not started · 🟨 blocked on an input someone el
 | ⬜ | **§2.8 Fleet silicon evidence** | open | hardware; **one** board. ~~no serial recorded~~ — corrected 2026-08-06: the serial **is** recorded (`210292B578F2A`, JTAG, `vlsi/sca/v5rs_bridge.py:104`) and is now the registry key. What is missing is a **second** board, not the first one's identity. **2026-08-06:** item (4) adds **P1–P4** (`ATTACKED_CAPTURE_RESULT.md` §6) to this same funding decision — a near-field EM probe or a glitcher is what converts the attacked-corpus gap from impossible into a one-session job |
 | ⬜ | **§2.9 ILA pre-trigger and wedge clustering** (from item 4c plan §2.2) | **open — carried, NOT closed** | Apparatus only; no model, no RTL. **6 of 10 arms** in item (4c) came up `SAMPLE_COUNT > 0` at arming (vs 4 of 12 in 4b), which is arithmetically doomed to 1024/1023, plus 2 wedged arms. They are caught at arming and **cost no press**, so item (4c) correctly spent arms instead of building this — arms were not the binding constraint. Two things remain genuinely unknown: whether `reset_hw_ila` -> `run_hw_ila` -> re-poll (x3) clears a pre-triggered arm without a ~15 s reprogram, and **why the pre-triggered and wedged arms cluster** rather than arriving independently. Worth doing only if a future campaign is **arm**-limited rather than press-limited. `CAPTURE_REPAIR_PLAN.md` §2.2 |
 | ✅ | **§3.1 aux score function** — the "strongest lead in the whole document" | **CLOSED (negative) 2026-08-01** | `AUX_TAIL_OBJECTIVE_RESULT.md` — all four designed steps run; dense heads close only **9–17%** of the tree gap and *less* nearer the operating point. A rank-loss head hit **full parity for the first time** (acc8 0.9978, 0 fires) at d0.10 **0.8652** — still inside the old 0-fire band, **frontier did not move**. Pre-registered KILL |
-| ✅ | **§3.1 remainder** — base-model leads only | **CLOSED 2026-08-03** | `EP2_G3_FINETUNE_RESULT.md` — **the lead's premise was false.** ep2 does not fail G3: the 0.0067 miss came from a seed-mismatched table (`20260714` vs `20260702`) read on the pre-amendment legacy PGD key. On the gate as committed, **ep2 0.1100 vs ep6 0.1233, bar ≤0.21** — ep2 passes and beats the deployed model. Fine-tune **not run**; ep2 screens **10/10 + PJDL 12/12** unmodified. **NOT ADOPTED** (v5-lineage vs deployed v6 — adoption re-bases the aux gate's frozen core). **No base-model lead remains.** "Attack the real ceiling" is still v7-scale |
+| ✅ | **§3.1 remainder** — base-model leads only | **CLOSED 2026-08-03** | `EP2_G3_FINETUNE_RESULT.md` — **the lead's premise was false.** ep2 does not fail G3: the 0.0067 miss came from a seed-mismatched table (`20260714` vs `20260702`) read on the pre-amendment legacy PGD key. On the gate as committed, **ep2 0.1100 vs ep6 0.1233, bar ≤0.21** — ep2 passes and beats the deployed model. Fine-tune **not run**; ep2 screens **10/10 + PJDL 12/12** unmodified. **NOT ADOPTED** (v5-lineage vs deployed v6 — adoption re-bases the aux gate's frozen core). **No base-model lead remains.** ~~"Attack the real ceiling" is still v7-scale~~ — **that v7 programme was scoped and closed NO-GO 2026-08-08, `V7_PROGRAM_PLAN.md`** |
 | ✅ | **§3.2-2 `stochastic_markov_glitch` confident misses** | MEASURED 2026-08-01 | `MARKOV_CONFIDENT_MISS_RESULT.md` — **0.9959 at the deployed 10:3 consensus** (0.6562 per trace, *worse* than the published 0.8567); confident miss **4.61%**, not 7.33% (under-powered draw). Closed as a documentation + threshold finding; **no retrain** |
+| ✅ | **§3 "attack the real ceiling" — the v7 programme** | **SCOPED, COSTED, CLOSED NO-GO 2026-08-08 — `V7_PROGRAM_PLAN.md`. No v7 was trained.** | **The premise check killed it, not the compute.** Of the three findings attributed to the frozen v5 CNN base, **two hold and one does not**: the 0.9978 acc8 ceiling ✅ (structural — the aux gate is an OR-term and can only subtract, ledger §1) and markov's confident misses ✅ (measured — 1068–2517 gate units below threshold, `MARKOV_CONFIDENT_MISS_RESULT.md` §5), but **the AM-CPA d0.05–0.08 headroom is NOT a base limit** — ledger §3 and `AUX_TAIL_OBJECTIVE_RESULT.md` §7 both attribute it to the **aux head class**, with a tree score that provably clears all three bars **on the frozen 88 dims**. So the largest of the three motivations cannot be addressed by a new base, and `AMCPA_LOW_DEPTH_FRONTIER_RESULT.md` §6's aim point (d0.05–0.08) was written for an *aux* retrain and does not transfer; AM-CPA is demoted to a **no-regress guard**. **COMPUTE IS MEASURED AND DOES NOT KILL IT** (CPU-only, TF 2.21 has no GPU on native Windows; WSL2 + `/dev/dxg` + `libcuda.so` are present but the only distro is `docker-desktop` — no Python, no CUDA TF, and the GTX 1050 Ti is Pascal against CUDA 13.0): **stage-1 epoch 25.1 s measured**, full base retrain **≈48 min**, re-validation **≈1.0 h**, one iteration **≈1.8 h**, a 16/25-iteration programme **≈24–29 h / 37–45 h**. **Two mechanisms survive §5** — M1 (open-set curriculum for the *base's own* UNKNOWN head) and M2 (class-spread/calibration shaping in the stage-1 objective); nine proposals are disqualified with the §5 entry each collides with. **Both survivors are narrow**: M1 buys claim strength on a metric that is explicitly *not a miss*, M2 buys the single-trace customer on a family already at 0.9959 under the deployed 10:3 consensus, and acc8 is 3 synthetic traces inside its own noise and *inverted* on real silicon. **Feature-contract fork: branch A (keep 88) recommended**, B's blast radius enumerated (ledger §2.6 + the §2.5/fv3 retirement). Bars + a 5-way KILL are **PROPOSED, not applied** (invariant 7). **If overruled, do M1 alone: 2 iterations ≈ 3.6 h.** Suite **761 passed / 1 failed**, and the failure is **PRE-EXISTING at HEAD, not a regression** — `test_no_unlabelled_verification_disabling_call_remains` matches a **docstring** at `tests/security/test_pki_issuance.py:11` that *describes* the closed `tls_insecure_set(True)` defect; it reproduces on a stashed clean tree at `cf0bf2e`, and this session touched only Markdown while the guard scans `git ls-files "*.py" "*.sh" "*.ps1"`. §2.7's "762 / 0" was recorded in good faith — the guard enumerates **tracked** files and that test file was created by §2.7 P5 in the same commit, so a run made before `git add` could not see it. **REPORTED, NOT LANDED:** both fixes are out of scope (relaxing the regex edits a security gate; inserting `dev-only` defeats the guard by keyword on documentation of a *closed* defect). The correct fix — make the guard ignore matches inside docstrings — belongs to whoever owns that gate. Five md5s unchanged, `verify_v5_gates` 10/10, `ep2_guard` clean, **NOTHING PROMOTED** |
 | ✅ | **§3.2-3 UNKNOWN-head routing rate** | MEASURED 2026-08-02 | `UNKNOWN_ROUTING_RESULT.md` — 46.67% **survives** (0.4788 [0.4634, 0.4942] at B=4096, the first §3.2 figure that does) but it is **one vector, not a system metric**: the aux gate adds +0.479 on `voltage_glitch_novel` and **~0 on the other nine**, whose UNKNOWNs are the frozen v5 base's own head. Exact τ frontier: nine of ten vectors **do not move** while benign fires go 0.7%→37.6%. Routing is **non-monotone** in severity (0.0112 @ s=2.00 vs 0.5147 @ s=0.70). Head-class limit ⇒ pre-registered KILL; **no retrain**, nothing promoted |
 
 **One capability limit remains open, and it is now bounded from both sides** — the AM-CPA
@@ -231,6 +234,38 @@ UNKNOWN → known class (3795/3800 traces). Never fp16 v6.
 
 ## 3. New goals (user-requested, 2026-07-26) — accuracy + novel-attack detection
 
+> ## ✅ §3 IS CLOSED AS OF 2026-08-08. `V7_PROGRAM_PLAN.md`, recommendation **NO-GO**.
+>
+> Every measurable item in §3.1 and §3.2 was closed between 2026-08-01 and 2026-08-03. What
+> was left — "attack the real ceiling", a **v7-scale programme** — was scoped, costed and
+> **declined on the merits**. No v7 was trained.
+>
+> **The decisive finding is a premise correction, and it is recorded here so it is not
+> rediscovered:** of the three deficits attributed to the frozen v5 CNN base, **the AM-CPA
+> d0.05–0.08 headroom is not one of them.** `V6_AUX_GATE_LEDGER.md` §3 and
+> `AUX_TAIL_OBJECTIVE_RESULT.md` §7 both attribute it to the **aux head class**, and a tree
+> score provably clears all three bars **on the frozen 88 dims** (§2.4, independently
+> re-run). A new base cannot address it. **Consequently
+> `AMCPA_LOW_DEPTH_FRONTIER_RESULT.md` §6's "aim at d0.05–0.08" does NOT transfer to a base
+> retrain** — it was written for the *aux* retrain, and §6's *unit* (window rate, not trace
+> rate) is the part that carries over. The acc8 ceiling ✅ and markov's confident misses ✅
+> **do** hold as base-attributed.
+>
+> **Compute was measured and is not the obstacle:** stage-1 epoch **25.1 s**, full base
+> retrain **≈48 min**, one full iteration **≈1.8 h**, a V4/V5-scale programme **≈24–45 h**.
+> The NO-GO rests on **value**, which is the stronger place for it.
+>
+> **Two mechanisms survive §5 and are recorded for anyone who re-opens this:** **M1** —
+> open-set curriculum for the *base's own* UNKNOWN head (the aux gate adds ~0 on nine of ten
+> vectors, so those UNKNOWNs are the base's); **M2** — class-spread / calibration shaping in
+> the **stage-1** objective (markov's binding constraint is measured to be the confidence
+> threshold and class spread, not attack strength). Both are narrow. Nine other proposals are
+> disqualified in §2.4 of the plan, each naming the §5 entry it collides with.
+>
+> **If this is ever re-opened, do M1 alone — 2 iterations, ≈3.6 h** — and honour the plan's
+> pre-registered KILL, whose first trigger is a VRIPPLE regression on the first candidate
+> (§5-5 re-opens VRIPPLE *every single time* the CNN moves).
+
 **Runs LAST as of the 2026-07-29 re-ordering** (was third). Nothing here changed on the
 merits — the posture did. One exception worth pulling forward out of order: §3.2 item 1, the
 AM-CPA low-depth frontier measurement, is pure evaluation with no new weights and can be run
@@ -319,10 +354,17 @@ Three concrete targets:
    and the residual confident misses sit **1068–2517 aux-gate units below threshold** versus
    −172 for median benign, so **§3.1's aux retrain cannot address this family** — do not merge
    the two.
-3. **UNKNOWN-head routing rate.** Novel attacks mostly get absorbed into semantically adjacent
-   *known* classes (chirps → `EM`, glitches → `FAULT`) rather than routed to UNKNOWN. Detection
-   still fires, so this is not a miss — but a higher routing rate is what makes the open-set
-   claim strong rather than incidental.
+3. ~~**UNKNOWN-head routing rate.**~~ **MEASURED 2026-08-02 (`UNKNOWN_ROUTING_RESULT.md`) and
+   the only remaining lever CLOSED NO-GO 2026-08-08 (`V7_PROGRAM_PLAN.md`).** Novel attacks
+   mostly get absorbed into semantically adjacent *known* classes (chirps → `EM`, glitches →
+   `FAULT`) rather than routed to UNKNOWN. Detection still fires, so this is not a miss — but a
+   higher routing rate is what makes the open-set claim strong rather than incidental. The 2026-08-02
+   measurement showed the aux gate adds ~0 on **nine of the ten** vectors, so those UNKNOWNs are
+   the **frozen base's own head** and no τ reaches them — which makes this the one deficit with
+   a live *base-side* mechanism (**M1** in the v7 plan). It was declined on value, not on
+   feasibility: a claim-strength metric that is explicitly **not a miss**, against a programme
+   that re-bases every frozen artefact in the project. **Pre-costed at 2 iterations ≈ 3.6 h if
+   the user ever wants it.**
 
 ---
 

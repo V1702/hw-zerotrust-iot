@@ -6,6 +6,200 @@ Bugs → vlsi/BUGS_FIXED.md.
 
 ---
 
+## §3 V7 PROGRAMME — scoped, costed, closed **NO-GO** 2026-08-08 (`V7_PROGRAM_PLAN.md`)
+
+Planning and measurement only. **No v7 was trained.** The only training that ran was a
+throwaway timing harness on random data in the scratchpad. Five md5s unchanged,
+`verify_v5_gates.py` 10/10, `ep2_guard.py` ALL FIVE UNCHANGED, nothing promoted, no flag
+set, no bar amended.
+
+**Suite 761 passed / 1 failed — PRE-EXISTING AT HEAD, not a regression.**
+`tests/security/test_tls_verification.py::test_no_unlabelled_verification_disabling_call_remains`
+reproduces on a stashed clean tree at `cf0bf2e`; this session touched only Markdown and the
+guard scans `git ls-files "*.py" "*.sh" "*.ps1"`. The offender is **prose**: a docstring at
+`tests/security/test_pki_issuance.py:11` *describing* the closed `tls_insecure_set(True)`
+defect, where `DANGEROUS` matches the literal and `LABEL`
+(`NOT a weakening|dev-only|D4 audit`) is absent from the 8-line context window. §2.7's
+"762 / 0" was recorded in good faith — the guard enumerates **tracked** files and that test
+file was created by §2.7 P5 in the same commit, so a run made before `git add` could not see
+it; 762 are collected either way, it is the *pass* line that is stale. **Reported, not
+landed** (§2.7 P1's precedent): relaxing the regex edits a **security gate**, and inserting
+`dev-only` defeats the guard by keyword on documentation of a *closed* defect. The correct
+fix is to make the guard ignore matches inside docstrings, and it belongs to that gate's
+owner.
+
+### The premise check — 2 of 3 attributions hold
+
+Three closed findings had been attributed to the **frozen v5 CNN base** rather than to the
+aux gate. Checked against each finding's own evidence file:
+
+1. **acc8 0.9978 ceiling → base. ✅ SUPPORTED, structurally.** `V6_AUX_GATE_LEDGER.md` §1:
+   v6 is frozen-v5 + an **OR**-term aux gate routing to UNKNOWN, so it can only ever
+   *subtract* from 8-class accuracy. v5's 0.9978 is a hard upper bound on any v6-shaped
+   model. `AUX_TAIL_OBJECTIVE_RESULT.md` §7 lists it as one of the four things the aux work
+   does not settle.
+2. **markov confident misses → base. ✅ SUPPORTED, measured.**
+   `MARKOV_CONFIDENT_MISS_RESULT.md` §5: the 189 confident misses sit **1068–2517 aux-gate
+   units below threshold** (z = 50·(logit − τ)) versus **−172** for median benign and
+   **+62** for the loudest benign trace. The aux gate has no opinion on the family at the
+   published severity; detection is essentially all frozen-CNN. That file draws the
+   conclusion itself: "§3.1's aux-head retrain cannot fix markov."
+3. **AM-CPA d0.05–0.08 headroom → base. ❌ NOT SUPPORTED — the repo says the opposite,
+   twice.** `V6_AUX_GATE_LEDGER.md` §3 keeps two claims deliberately separate: (1) a rule
+   clearing all three bars **provably exists on the frozen 88-dim features** (HGB(400), tau
+   on a held-out benign pool, independently re-run — §2.4); (2) no graftable dense head
+   realizes it. `AUX_TAIL_OBJECTIVE_RESULT.md` §7 states the kill as a **head-class limit
+   with the tree ROC as the documented gap**, and §7.2 measures the teacher on the students'
+   own axis: at zero eval-benign FP the tree reaches d0.05 **0.2231** / d0.10 **0.9531**
+   against the best dense head's 0.0586 / 0.6729, and **the gap widens toward the operating
+   point** — the opposite of a loss-limited signature. Ledger §2.6 rejects the
+   feature-contract framing from the other side: the axis is **already in the contract** as
+   `comb_ac` (dim 87, AUC 0.906 alone).
+
+**Three consequences.** (a) AM-CPA is demoted from an **aim** to a **no-regress guard** for
+any v7. (b) `AMCPA_LOW_DEPTH_FRONTIER_RESULT.md` §6 — "aim at d0.05–0.08, not the saturated
+d0.10" — was written for the **aux** retrain and **does not transfer** to a base retrain;
+what does transfer is its *unit*, the **window** rate rather than the trace rate. (c) The
+one thing that would realize the tree ROC is a deployable non-dense score function, and it
+is **not** a v7 — ledger §7.5 measures the teacher's own **PJDL collapse** (aux fire 0.2266
+at eval benign 0.0054, 0.0215 at 0.0000, vs deployed ~0.87), so the tree is not promotable
+as-is either. **Never restate the head-class limit as a feature-space collision**
+(ledger §2.3 — that error has been made and corrected once).
+
+A **fourth** premise arrived with the task and is flagged rather than inherited: that
+keeping the 88-dim contract "inherits the ceiling's likeliest cause". **Nothing in the repo
+attributes the acc8 ceiling to the feature contract.** Its cause is **unattributed** — no
+experiment here has varied trunk capacity, feature width or curriculum against acc8.
+
+### The measured cost — CPU-only on this host
+
+`tf.config.list_physical_devices('GPU')` → **`[]`**; TF **2.21.0** emits its own
+"GPU support is not available on native Windows for TensorFlow >= 2.11" warning. Host:
+i5-8300H, **4C/8T**, 15.9 GB.
+
+Method: a **private scratchpad harness**, never the driver script. Real architecture
+(`build_model_v2`, 405 369 params), real shape `(100, 88)`, 9 classes, batch 256, real
+sequence counts derived from the driver's own constants (`--seq-per-class 1200` ×
+`OVERSAMPLE {CACHE 3.0, TIMING 6.75, NO_ATTACK 4.0, UNKNOWN 0.20}` = **22 740 train**,
+89 steps; **2 250 val**; 800 MB / 79 MB), random data, `V2Trainer(model_dir=<scratchpad>)`,
+`trainer.save()` never called.
+
+| quantity | value | basis |
+|---|---|---|
+| stage-1 epoch | 46.1 s (ep1, warm-up) → **25.1 s / 25.0 s** steady, 283 ms/step | MEASURED |
+| 30-epoch stage 1 | **12.9 min** (a cap — `EarlyStopping(patience=8)`) | derived |
+| `pool_with_unknown` | 0.9 s @50 · 0.9 s @100 · 1.2 s @200 · **9.24 s @1000** · **19.38 s @2000** ⇒ **10.14 ms per per_class unit** above ~500 | MEASURED |
+| data prep at driver defaults | 90 s (train 9000/cls, EXTRAP) + 19.4 s (val 2000/cls) + 4.05 s (seq build, real size) + 13 s (adv pool, EXTRAP) ≈ **2.1 min** | mixed |
+| stage-2 PGD epoch | 1/10 scale: 71 s ep1 (**~55 s of it is `tf.function` tracing**) → **16 s** ep2; 1/5 scale ep1 92.6 s ⇒ ~37 s net = 2.3× ⇒ **linear** | MEASURED |
+| real-scale stage-2 epoch | **≈160 s**; 10 epochs ≈ **27.6 min** | EXTRAPOLATED ×10 |
+| **full base retrain** | **≈48 min** (42.6 measured/extrapolated + **5 min ESTIMATE** for calib/finalize, deliberately not measured — that path clobbers) | mixed |
+| `eval_amcpa_gate` AM-1..AM-6 on v6 | **27 s** (blockers PASS, AM-3 PASS) | MEASURED |
+| `pjdl_eval` 3 stages on v6 | **115 s** wall / 96.3 s internal (single 1.0000, campaign 1.0000, vripple 0.905) | MEASURED |
+| `evaluate_robustness` / `_ood` / `deployment_readiness` | **1128.5 / 174.9 / 238.8 s** (v6live, 2026-08-03) | RECORDED `elapsed_s` |
+| `verify_v5_gates.py` | **< 1 s — it is a READER** over committed JSONs | MEASURED |
+| **re-validation battery** | **≈1.0 h** (28 min measured/recorded, 26 min estimated) | mixed |
+| **one iteration / 16 iters / 25 iters** | **≈1.8 h / ≈24–29 h / ≈37–45 h** (many V4/V5 iterations were adv-only resumes at ~28 min, which is where the range comes from) | derived |
+
+**So compute does NOT kill the programme** — the stuck-protocol branch did not fire, and the
+NO-GO rests on value instead, which is a stronger place for it.
+
+**WSL2, checked and reported, nothing proposed:** `wsl --status` → Default Version **2**;
+`wsl -l -v` → the **only** distro is `docker-desktop`; inside it `/dev/dxg` is present and
+`/usr/lib/wsl/lib` holds `libcuda.so{,.1,.1.1}`, `libd3d12core.so`, `libnvcuvid.so`;
+`nvidia-smi` → **GTX 1050 Ti**, 4096 MiB, driver **582.66**, **CUDA 13.0**. The plumbing
+exists; no environment that could use it does (no general-purpose distro, no Python, no CUDA
+TF anywhere). Two unverified checks anyone acting on this must run first: the 1050 Ti is
+**Pascal (CC 6.1)** and **CUDA 13.x dropped pre-Turing**, and 4 GB VRAM is a separate
+constraint. Standing such an environment up is **unpriced** and in no figure above.
+
+### Mechanisms — 2 survive §5, 9 disqualified
+
+Every v7 mechanism collides first with **§5's fifth entry, "any unfrozen-CNN movement
+(iter-11/13/15) — re-opens the VRIPPLE benign-supply-noise false alarms every single time"**,
+because a v7 *is* CNN movement. The distinction each must earn: iter-11/13/15 were
+**fine-tune drift** off an already-tuned stage-1 checkpoint in stage 2; a v7 is a
+**from-scratch stage-1 retrain on a modified curriculum** with VRIPPLE carried as a
+first-class bar from the first candidate. Real distinction, **not a licence** — the risk is
+identical, which is why the VRIPPLE tripwire is the plan's **first** kill.
+
+- **M1 — open-set curriculum for the base's own UNKNOWN head.** Broaden the *family
+  diversity* of the stage-1 UNKNOWN pool (`build_unknown_pool`, `UNKNOWN_POOL_FRAC = 0.6`,
+  `SPREAD_FRAC_V4 = 0.7`) under a **leave-one-family-out** protocol. Not §5-1 (that mines
+  *negatives* into the *aux* pool; this adds *positives* to the *base's* 9th class), not a
+  τ sweep, not the aux head class, not ep2. Deficit is measured: `UNKNOWN_ROUTING_RESULT.md`
+  — the aux gate adds **+0.479 on `voltage_glitch_novel` and ~0 on the other nine**, and no
+  τ reaches them while benign fires go 0.7% → 37.6%, so those UNKNOWNs are the **base's own
+  head**. Predicts routing ≥ 0.30 on ≥ 3 of the nine, held-out families, B ≥ 4096 + CP.
+  Falsified by no movement on held-out families, any VRIPPLE regression, acc8 < 0.9978.
+  **Honest limit: absorbed novel attacks still fire detection — this is not a miss.**
+- **M2 — class-spread / calibration shaping in the stage-1 objective.** Deficit measured:
+  `MARKOV_CONFIDENT_MISS_RESULT.md` §4 — **R2 never reaches 0.90 at any severity**, even at
+  1.5× published loudness, "because the constraint is the confidence threshold and the class
+  spread, not attack strength". The §3.1 aux lead changed the **aux** head's loss; nothing in
+  §5 touches the **base's** 8+1-class objective. Predicts per-trace 0.6562 → ≥ 0.80 and
+  confident-miss 0.0461 → ≤ 0.02 at fixed benign FP. **Honest limit: the family is already
+  0.9959 under the deployed 10:3 consensus — M2 buys only the single-trace customer.**
+- **M3 — trunk capacity vs the acc8 ceiling: raised and DROPPED on its own merits**, not on
+  §5 (no §5 entry covers trunk width; §5-1's HID128 is the *aux* head). 0.9978 vs 0.9969 is
+  **3 traces in 3 200**, and ledger P3 measured those counts as **~1.5σ apart at n=400** —
+  the effect is the size of its own observation noise. On **REAL** silicon v6's
+  domain-matched benign FP is **0.94%**, *lower* than v5's 1.09%, and both bag-mode 1.000.
+- **Disqualified, each naming its §5 collision:** aux τ/TAU_Q/FP-budget (§5-1) · aux
+  hard-negative mining (§5-1) · HID128 / wider / deeper aux (§5-1) · the F1 retrain, whose
+  `--square` measured a **null** (§5-1 + AUX_TAIL §7.3a) · any new aux loss — rank, pAUC,
+  distillation (the §3.1 aux lead, pre-registered kill) · unfrozen-CNN stage-2 drift (§5-5) ·
+  the ep2 G3 fine-tune (§5-6) · p-e strict closure retry (§5-2) · re-selection from the
+  31-checkpoint Pareto set (§5-3) · PJDL via optimizer- or head-space (§5-4). Plus a
+  `comb_ac`-threshold rule, barred by ledger §2.4's own caveat (fires on ~100% of benign
+  families alone).
+
+### Feature contract — branch A recommended, neither implemented
+
+`POWER_DIM = 80` / `POWER_DIM_V2 = 88` at `core/sidechannel/feature_extractor.py:44-49`;
+v4/v5/v6 all share `(100, 88)`; ledger **I6** already prices a change as a v7 programme.
+Branch **B**'s blast radius, enumerated: `POWER_DIM_BY_VERSION` + `_spectral_extra_features` ·
+`core/model_registry.py:42,:129` and **all 11 callers of `active_feature_version()`**
+(invariant 9 forbids hardcoding the width) · `build_v6_raw88.py:88` `AUX_DIM` and
+`graft_aux`'s folded z-scoring · **`REF_MEAN` / `REF_STD`** in `vlsi/sca/raw_frontend.py` ·
+all four 88-dim frozen md5s **plus `zerotrust_ai_v1.h5`, which is 80-dim and is the rollback
+path** (invariant 4, hardcoded at `verify_phase12_FINAL.py:68`) — a third width makes the
+rollback cross-width · `vlsi/reports/frontend_calibration.json` + `config/boards.yaml`
+(repaired only on 2026-08-06) · `gateway/db/schema.sql:92`, where every already-adjudicated
+triage row is an 88-dim payload · and **every** gate re-runs. Recommend **A**, on ledger
+§2.6 (the discriminating axis is *already in* the contract) and on the §2.5/fv3 retirement
+of 2026-08-03, which declined this exact trade.
+
+### Bars + KILL — PROPOSED, never applied (invariant 7)
+
+Aim: **V7-A1** UNKNOWN routing ≥ 0.30 on ≥ 3 of the nine inert vectors, held-out families,
+at benign UNKNOWN fire **≤ 0.036** — the deployed gate's *real* budget per ledger §7.1, not
+the 0.02 that `TAU_Q=0.980` reads as. **V7-A2** markov per-trace ≥ 0.80 and confident-miss
+≤ 0.02 at fixed benign FP. Both at **B ≥ 4096 + Clopper–Pearson** (ledger P3).
+No-regress: **V7-N1** VRIPPLE benign FP ≤ current G10 at every severity · N2 ten v5 gates ·
+N3 PJDL 12/12 · N4 AM blockers + AM-3 **at the window rate** · N5 acc8 ≥ 0.9978 · N6
+real-silicon on all 10 REAL captures · N7 suite ≥ 762/0 + five md5s.
+KILL: **K1** VRIPPLE fails on either of the first two from-scratch bases → stop (first and
+most likely) · K2 six iterations with neither aim gap half-closed → stop · K3 any bar
+amendment needed → stop, and do not ask · K4 20 iterations / ~35 h → stop · K5 a gain that
+appears only at a non-incumbent benign-FP setting is a threshold slide, not a gain → stop.
+
+> **One incumbent-number trap, applying §5's own transferable rule to this work:** v6's
+> d0.10 is **0.9570** in ledger §2.2 (B=1024, readiness path) and **0.9629** in
+> `AMCPA_LOW_DEPTH_FRONTIER_RESULT.md` (B=4096). Same quantity, two powers. Quote one, cite
+> it, never mix them.
+
+### New traps, each cost time once
+
+| trap | rule |
+|---|---|
+| **`train_model_v5.py --stage clean` overwrites the deployed `zerotrust_ai_v5.h5`** (`:292-294` — `trainer.save(H5_PATH)`) | It is a **different and worse** clobber than invariant 10's `calib\|adv` six-artifact one: it hits the frozen v5 core of the live v6 (`ED267812…`). **Never time or probe through the driver script.** Build with `build_model_v2` on a scratchpad `V2Trainer`; never call `.save()`. |
+| `fit_adversarial` raises `FileNotFoundError` at the **end** of epoch 1 | Its `ModelCheckpoint` path is `model_dir`, which must already exist. `mkdir -p` before the expensive part. |
+| Timing `verify_v5_gates.py` tells you nothing | **< 1 s — it is a reader** over committed JSONs. The re-validation cost lives entirely in the report generators that feed it. |
+| Measuring a candidate without touching tracked reports | `eval_amcpa_gate.run_gate(tag=…)` and `pjdl_eval --out-prefix` both write `reports/<tag>.json` — use a `_tmp` tag and delete it. The safe analogue of AUX_TAIL §7.6's `--plot-prefix` rule for `deployment_readiness`. |
+| Reading a stage-2 epoch-1 time as an epoch cost | PGD carries **~55 s of one-off `tf.function` tracing**. Always take epoch 2. |
+
+---
+
 ## §2.7 PRODUCTION CA — closed 2026-08-08 (`PRODUCTION_CA_RESULT.md`)
 
 Software + docs only; no board, no presses. P0–P6 all landed, nothing promoted.
