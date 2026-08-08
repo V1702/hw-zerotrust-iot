@@ -43,6 +43,14 @@ LIVE = {"ZT_MODEL_VERSION": "v6", "ZT_WINDOW_ALERT": "10:3", "ZT_TRIAGE_UI": "1"
 # that passes needs the full suite behind it.
 TARGETED = [
     "tests/security/test_tls_verification.py",
+    # §2.7 added these three: the trust-anchor resolver, CRL revocation and
+    # what gen_pki.sh issues. They ARE the surface ZT_PKI_STRICT and
+    # ZT_PKI_CRL touch, so a targeted run that omitted them would report the
+    # flag clean without having exercised the code the flag governs.
+    "tests/security/test_trust_anchor.py",
+    "tests/security/test_crl_revocation.py",
+    "tests/security/test_pki_issuance.py",
+    "tests/unit/test_check_pki.py",
     "tests/unit/test_zerotrust.py",
     "tests/unit/test_hsm.py",
     "tests/unit/test_alert_channels.py",

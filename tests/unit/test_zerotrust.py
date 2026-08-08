@@ -316,18 +316,33 @@ def test_cn_from_peercert_helper():
     assert MTLSConfig._cn_from_peercert({"subject": ()}) == ""
 
 
-@pytest.mark.skipif(not (CERTS / "gateway.crt").exists(),
-                    reason="dev PKI not generated (run deployment/scripts/gen_pki.sh)")
-def test_mtls_handshake_simulation():
-    """Real TLS 1.3 mutual handshake over loopback using the dev PKI."""
+def test_mtls_handshake_simulation(throwaway_pki):
+    """Real TLS 1.3 mutual handshake over loopback.
+
+    §2.7 P2: this used the **dev PKI** without labelling itself a dev-PKI test,
+    so under ``ZT_PKI_STRICT=1`` the context factory correctly refused the
+    self-signed ZTIOT root and the test failed. That single failure is why five
+    documents recorded the flag as "regresses the suite" and "inadmissible on
+    invariant 9".
+
+    The flag was right and the test was under-specified. It now runs against an
+    ephemeral, genuinely non-development CA (``tests/pki_factory.py``), so the
+    handshake is proven **whether or not strict mode is on** — more coverage
+    than before, not less. Every assertion below is unchanged; the leaf CNs are
+    minted to match the dev PKI's so they carry over verbatim.
+
+    The dev-PKI path is still covered, deliberately, by
+    ``tests/security/test_tls_verification.py`` (which clears the flag in an
+    autouse fixture and says so).
+    """
     cfg = MTLSConfig()
-    ca_chain = str(CERTS / "ca-chain.crt")
+    ca_chain = throwaway_pki["ca"]
     server_ctx = cfg.generate_ssl_context(
-        ca_chain, str(CERTS / "gateway.crt"), str(CERTS / "gateway.key"),
+        ca_chain, throwaway_pki["gateway_cert"], throwaway_pki["gateway_key"],
         server_side=True)
     client_ctx = cfg.generate_ssl_context(
-        ca_chain, str(CERTS / "device_001.crt"), str(CERTS / "device_001.key"),
-        server_side=False)
+        ca_chain, throwaway_pki["device_001_cert"],
+        throwaway_pki["device_001_key"], server_side=False)
 
     assert server_ctx.minimum_version == ssl.TLSVersion.TLSv1_3
     assert server_ctx.verify_mode == ssl.CERT_REQUIRED

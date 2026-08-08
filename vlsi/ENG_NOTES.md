@@ -4,6 +4,179 @@ Reference detail that should NOT bloat current_state.md (which stays short:
 state only). Per-phase narrative also lives in git log / commit messages.
 Bugs → vlsi/BUGS_FIXED.md.
 
+---
+
+## §2.7 PRODUCTION CA — closed 2026-08-08 (`PRODUCTION_CA_RESULT.md`)
+
+Software + docs only; no board, no presses. P0–P6 all landed, nothing promoted.
+Suite 700 → **762 passed / 0 failed** (+62 added), and **0 failed with
+`ZT_PKI_STRICT=1`** as well.
+
+### The shape of the item
+
+The backlog framed §2.7 as ops work blocked on buying a CA. About a fifth of it
+was: the rest was a false claim, two real code defects, and three limitations
+that were entirely local. Separating those was most of the value. The residue
+that genuinely needs a purchase is now named precisely and costed, rather than
+standing in front of work that could have been done at any time.
+
+### A checkably-wrong security claim is worth less than an alarming one
+
+Four documents and a docstring said `certs/ca.key` was committed. It never was —
+`certs/` is gitignored and `git log --all` over `certs/*.key` and `*.crt` is
+empty. The temptation with a correction like this is to soften the finding on
+the way through. The opposite is correct: the key sits **unprotected on the
+gateway host** with no HSM, no passphrase and no custody record, and because the
+directory is gitignored there is **no commit history to audit and no canonical
+copy to destroy**. Every machine that ever ran `gen_pki.sh` holds a live CA key
+until wiped. In that one respect it is worse than a committed key, which can at
+least be found.
+
+Also worth stating plainly, because it bounds what the guardrail can promise:
+strict mode identifies the dev root by **subject name** (`DEV_ROOT_MARKERS`),
+not by key identity. A real CA named `CN=ZTIOT Root CA` would be refused; a dev
+root renamed locally would be accepted.
+
+The correction is pinned by two tests, and the doc-scanning one was itself
+**positive-controlled** against three historical phrasings. The first draft
+passed the current text while missing "anyone with the repo can mint" — the same
+false claim expressed as a consequence rather than a location. A guard regex
+that has not been shown to fail on the thing it bans is not a guard.
+
+### When a guardrail and a test disagree, check which makes the weaker claim
+
+`ZT_PKI_STRICT=1` failed one test, and that single failure had propagated into
+five documents as "regresses the suite", "inadmissible on invariant 9",
+"**NEVER** promote". The flag was correct throughout.
+`test_mtls_handshake_simulation` performed a real handshake **on the dev PKI**
+without labelling itself a dev-PKI test, so a correct refusal looked like a
+regression.
+
+The fix was to give the test a genuinely non-development CA
+(`tests/pki_factory.py`, minted per session into `tmp_path`), which proves the
+handshake **under** strict mode — more coverage than before, not less. Nothing
+about the refusal was weakened.
+
+Two mechanical notes:
+
+* the test is collected **twice**. `tests/unit/test_zerotrust_policy.py` does
+  `from tests.unit.test_zerotrust import *` for package coverage, so one defect
+  reports as two failures. Fixing one file fixed both.
+* hand-built certificates need explicit **SKI on the CA and AKI on every leaf**,
+  or OpenSSL rejects the chain with `Missing Authority Key Identifier`.
+  `openssl x509 -req` supplies these for free, which is why the dev PKI never
+  needed them written down.
+
+### Positive controls, for the fourth item running
+
+Two of the three properties proven here are only meaningful because of their
+controls, and both controls were cheap:
+
+* **Revocation.** Measured: with no `verify_flags` bit set, a revoked
+  certificate **connects**. So "device_001 still works and device_002 is
+  refused" is, on its own, equally consistent with device_002 being broken for
+  some unrelated reason. The third arm — device_002 with the CRL *withheld*,
+  which connects — is what makes the first two evidence.
+* **Name constraints.** Every valid leaf still verifying is equally consistent
+  with the constraint doing nothing. The control mints a leaf for
+  `evil.example.com` **with the real intermediate key**, simulating a leaked
+  issuing CA, and asserts `permitted subtree violation`.
+
+This is the same lesson as §4.8's uninterpretable zero and item (4c)'s gate C4.
+It keeps arriving because the failing version of each test passes.
+
+### CRL: `CHECK_LEAF`, not `CHECK_CHAIN` — a deviation from the plan, with cause
+
+The plan proposed `ssl.VERIFY_CRL_CHECK_CHAIN`. Both flags were measured and
+both reject the revoked leaf, but `CHECK_CHAIN` requires a CRL for **every** CA
+in the path. This chain is root → intermediate → leaf, so it would need an
+intermediate-issued CRL covering the leaves *and* a root-issued one covering the
+intermediate; supply only the first and **valid** certificates begin failing
+with `unable to get certificate CRL`. Leaf revocation is what a device CRL is
+for — revoking the intermediate is a re-key-the-fleet event.
+
+`CHECK_CHAIN` also produced a less deterministic client-side error on Windows
+(connection reset rather than a clean `certificate revoked` alert). The
+server-side error is authoritative either way and is what the test asserts.
+
+An unloadable CRL raises rather than warns. A revocation list that silently
+fails to load leaves the gateway accepting revoked certificates while every
+config file claims revocation is on.
+
+### The `CERT_OPTIONAL` finding — investigated, reported, deliberately not fixed
+
+The listener carried `# mTLS required on device routes`. It was false. The only
+consumer of client-certificate identity reads the **`X-Client-Cert-CN` request
+header** — client-settable, never compared against the TLS peer certificate, and
+used only to key the rate limiter. Protected routes are gated by JWT. Nothing
+calls `getpeercert()`.
+
+It was still left alone, and that is the interesting part: `CERT_OPTIONAL` is
+**load-bearing for `ZT_TRIAGE_UI`**, the one thing actually promoted. A browser
+opening `/ui/triage` as a top-level navigation cannot present a client
+certificate, so `CERT_REQUIRED` at the listener would make the dashboard
+unreachable — a live regression, not a test failure. The fix is a design change
+(a second, mTLS-required listener for device routes) and belongs in its own
+item. Both halves are pinned by a test that fails if real enforcement is ever
+added, so the comment gets rewritten deliberately rather than drifting again.
+
+### Name constraints have a non-obvious cost
+
+Constraining the intermediate to `.ztiot.local` makes any leaf carrying a name
+outside the permitted subtrees **unverifiable** — including valid ones. Two
+names had to be permitted explicitly (`localhost`, `127.0.0.1`) to preserve the
+D4 gateway SAN, and the device SANs had to move from the bare
+`ztiot-device-001` to `ztiot-device-001.ztiot.local`, because a bare label is
+not inside the namespace.
+
+The **CN was left unchanged**, which is what kept the blast radius at zero:
+`get_device_id_from_cert()` and the policy engine key on CN, and client
+certificates are never hostname-checked, so the SAN is an identifier rather than
+a reachability claim. The constraint is also **not** marked critical — a
+critical `nameConstraints` is rejected outright by verifiers that do not
+implement it, and OpenSSL enforces it either way.
+
+### Apparatus notes
+
+* **`certs/` is untracked, so a broken regeneration leaves no trace in
+  `git status`.** Backed up before running `gen_pki.sh`, per the plan's first
+  trap. Worth keeping as standing practice.
+* **`certs/crl-db/` did show up in `git status`** — the `openssl ca` database
+  backing `-gencrl` is not matched by the `*.key`/`*.crt`/`*.pem` patterns.
+  Added to `.gitignore`. A new PKI artefact type is a new ignore rule.
+* **A positional test assertion broke on an additive change.**
+  `test_check_exits_zero_and_reports_ready` asserted `report["core"][-1]`,
+  assuming the AI-model check was last; appending `check_pki()` moved it.
+  Readiness itself was unaffected. Fixed to look up **by name** and extended —
+  stricter than before, not relaxed.
+* **The two `test_single_latency_under_target` tests are wall-clock threshold
+  tests and are load-sensitive.** They failed twice in this session while other
+  commands ran concurrently and passed every time the suite had the machine to
+  itself. **Run the full suite alone.** A failure there under contention is not
+  a regression, and mistaking it for one would burn a session.
+
+### The recommendation, and why it is not the "stronger" option
+
+C1 (offline root + HSM) looks like the rigorous answer and is the wrong one
+here. Its real cost is not the HSM — it is the **ceremony**, which needs
+custodians, a witnessed procedure and separate storage. This project has one
+operator. A one-person ceremony with the HSM in the same drawer as the laptop
+delivers the *paperwork* of an offline root and none of its security, which
+would be a more elaborate version of exactly the finding P0 just corrected: a
+control that reads stronger than it measures.
+
+C2 (managed private CA, ~$400/mo) removes the part that cannot be staffed and
+brings hosted OCSP and an issuance API — the prerequisite for the automated
+re-enrolment that remains undone. C3 (ACME for the gateway leaf) is worth
+layering on once there is a public DNS name, because the gateway leaf is the one
+certificate whose expiry takes the whole fleet down.
+
+C1 becomes right only when an external trust anchor is unacceptable — an
+air-gapped customer, or a certification regime requiring custody of the root.
+That is a decision to take on staffing, not a default.
+
+---
+
 ## Toolchain
 - **Vivado 2025.2** native (Windows): `F:\2025.2\Vivado\bin\vivado.BAT` —
   synth / impl / power.

@@ -2,6 +2,41 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
+## §2.7 PRODUCTION CA CLOSED 2026-08-08, P0-P6 ALL LANDED -> PRODUCTION_CA_RESULT.md
+Suite 762 passed / 0 failed (700 + 62 ADDED) AND 762/0 with ZT_PKI_STRICT=1.
+NOTHING PROMOTED, no setx, 5 md5s unchanged. Migration is now config, not code.
+- P0: "certs/ca.key is in the repo" was FALSE (git ls-files certs/ -> .gitkeep only; log
+  empty). Swept from 5 sites. NOT a downgrade: key sits unprotected on the HOST, no custody
+  record, no commit history to audit, and strict mode matches SUBJECT NAME not key identity.
+- P1: one resolve_trust_anchor(); uvicorn_tls_kwargs + broker_config + MTLSConfig all use it.
+  SPLIT POSTURE CLOSED (gateway now refuses to start). broker previously had NO env override.
+  Unset = byte-identical (asserted as literal dicts).
+- P1 finding, REPORTED NOT LANDED: ssl_cert_reqs=CERT_OPTIONAL. The comment "mTLS required on
+  device routes" was FALSE — nothing enforces a client cert at the route layer; X-Client-Cert-CN
+  is an attacker-settable HEADER used only for rate-limit identity; routes are JWT-gated.
+  NOT changed: a browser cannot present a client cert to /ui, so CERT_REQUIRED breaks
+  ZT_TRIAGE_UI (the one promoted thing). Proposal = separate mTLS listener for device routes.
+- P2: ZT_PKI_STRICT SUITE-CLEAN. The failing test was an unlabelled dev-PKI test; now runs on
+  an ephemeral non-dev CA (tests/pki_factory.py) and is proven UNDER strict mode. Nothing
+  weakened. promotion_suite_under_flag.json regenerated: pki_strict 1 failed -> 0, targeted
+  283/0, target list widened 9 -> 13 files. Flag STAYS UNSET (no CA to point it at).
+- P3: ZT_PKI_CRL=<path> arms VERIFY_CRL_CHECK_LEAF. POSITIVE CONTROL: device_002 revoked =>
+  REJECTED, device_001 connects, AND device_002 connects with the CRL withheld. Unloadable CRL
+  raises (fail closed). CHECK_LEAF not CHECK_CHAIN: CHAIN needs a CRL for every CA in the path.
+- P4: check_pki() = CORE readiness check. Real not_after + days_remaining, 30-day warn,
+  absent PKI ok/configured:false, malformed fails visibly. Expired => --check exits non-zero;
+  BOTH directions tested. Also on /metrics.
+- P5: gen_pki.sh nameConstraints (.ztiot.local + localhost + 127.0.0.1), 90-day leaves,
+  crl.pem + crlDistributionPoints. D4 SAN and split EKUs KEPT, pathlen:0 verified not re-added.
+  POSITIVE CONTROL: leaf minted with the REAL intermediate key for evil.example.com is rejected
+  ("permitted subtree violation"). Device SAN moved to <id>.ztiot.local; CN unchanged.
+  New .gitignore entry certs/crl-db/.
+- P6: C1/C2/C3 costed in docs/PKI_PRODUCTION.md §Options. RECOMMEND C2 (managed private CA),
+  C3 later. Reason is staffing, not price: a one-person "offline root" ceremony is paperwork.
+  Still open: the CA itself, automated re-enrolment, OCSP.
+- SUITE NOTE: the two test_single_latency_under_target tests are wall-clock and LOAD-SENSITIVE.
+  They fail if anything else runs concurrently. Run the suite alone.
+
 ## ITEM (4c) CAPTURE REPAIR CLOSED 2026-08-07, GOAL MET -> ATTACKED_CAPTURE_RESULT.md §11
 Evidence: vlsi/reports/repair_runs_census.json, vlsi/reports/repair_runs/ (run15, run19,
 recovery.csv). NOTHING PROMOTED, 5 md5s unchanged, band never armed.
@@ -153,15 +188,17 @@ Scripts models/robustness/promotion_flag_probe.py + promotion_suite_under_flag.p
 5 md5s unchanged before+after. All cohorts SYNTHETIC.
 RECOMMENDATION: promote NONE of the 8. 5 depend on hardware/infra that does not exist, 2 are
 the triage pair (measured INERT on real silicon: 0/183 + 0/123), 1 is a no-op.
-- ADMISSIBILITY (targeted 218 tests): band PASS / band+persist PASS / alerts=websocket PASS;
-  ZT_PKI_STRICT 1 FAILED (test_mtls_handshake_simulation); ZT_HSM_BACKEND=pkcs11 1 failed +
-  25 errors; ZT_BOARD_SERIAL 1 FAILED -> now 221/0, FIXED 2026-08-06. TWO flags remain
-  inadmissible on invariant 9 (was three). FULL suite: control 641 passed; band+persist 641.
+- ADMISSIBILITY (targeted, now 283 tests): band PASS / band+persist PASS / alerts=websocket
+  PASS; ZT_PKI_STRICT 283/0 PASS (was 1 FAILED, fixed 2026-08-08 §2.7 P2);
+  ZT_HSM_BACKEND=pkcs11 1 failed + 25 errors; ZT_BOARD_SERIAL FIXED 2026-08-06.
+  ONE flag remains inadmissible on invariant 9 (was three): ZT_HSM_BACKEND only.
 - describe() delta measured per flag. ZT_PKI_STRICT + ZT_ALERT_CHANNELS change behaviour and
   are INVISIBLE in describe() AND in readiness => describe() is not a complete flag audit.
-- ZT_PKI_STRICT=1: gateway --check STILL ready true, but every MTLSConfig context on the dev
-  root raises => hw_sim/hil_runner.py:78 + device_sim.py:70 break. uvicorn TLS unaffected
-  (uvicorn_tls_kwargs never asserts) = split posture.
+- ZT_PKI_STRICT=1: every MTLSConfig context on the dev root raises => hw_sim/hil_runner.py:78
+  + device_sim.py:70 break (correct, that is the feature). SPLIT POSTURE CLOSED 2026-08-08
+  (§2.7 P1): uvicorn_tls_kwargs + broker _tls_context now assert too, so the gateway refuses
+  to start instead of serving the dev root. check_pki() added to --check, so PKI is no longer
+  invisible there.
 - ZT_ALERT_CHANNELS=slack: --check ready TRUE. The abort is in start_monitoring() i.e.
   --serve. "unknown value => startup abort" is right about --serve, WRONG about --check.
 - ZT_RAW_FRONTEND RE-DERIVED (not cited): 50 synthetic benign, mean 1.5987 -> -337.9858,

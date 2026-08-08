@@ -154,10 +154,14 @@ about:
   `docs/HSM_HARDWARE_BRINGUP.md`.
 
 - **No production CA.** The PKI root is self-signed and `certs/ca.key` is
-  generated locally, so anyone with the repo can mint a trusted certificate.
-  No CRL, no OCSP, 1-year leaves, no rotation automation. `ZT_PKI_STRICT=1`
-  exists to make this fail loudly in a real environment, but the migration
-  itself is not done. See `docs/PKI_PRODUCTION.md`.
+  generated locally and left unprotected on the gateway host, so anyone with
+  read access to that host can mint a trusted certificate. ~~anyone with the
+  repo~~ — corrected 2026-08-08: `certs/` is gitignored and was never
+  committed. `ZT_PKI_STRICT=1` exists to make this fail loudly in a real
+  environment. ~~No CRL, no OCSP, 1-year leaves, no rotation automation~~ —
+  §2.7 landed CRL checking (`ZT_PKI_CRL`), 90-day leaves, name constraints and
+  expiry reporting; what remains is the CA itself, which is ops. See
+  `docs/PKI_PRODUCTION.md` and `PRODUCTION_CA_RESULT.md`.
 
 - **Fleet silicon evidence is a single board.** `config/boards.yaml` has one
   entry, and it is keyed by a *logical name*, not a hardware serial — no serial

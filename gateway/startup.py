@@ -117,6 +117,110 @@ def check_hsm() -> dict:
                 "detail": str(exc)[:200]}
 
 
+#: Days before expiry at which check_pki() starts warning while still ok.
+#: 30 days is one renewal cycle of slack against the 90-day leaves gen_pki.sh
+#: now issues -- long enough to notice, short enough not to be background noise.
+PKI_EXPIRY_WARN_DAYS = 30
+
+
+def check_pki() -> dict:
+    """Trust-anchor and leaf-certificate readiness, shaped like ``check_hsm()``.
+
+    Reports what an operator otherwise has to infer: which anchor was actually
+    resolved, whether it is the development root, the subject CNs, and
+    ``not_after`` plus **days remaining** for the gateway leaf and each chain
+    certificate.
+
+    Why it gates readiness (``core``, not ``services``): an expired anchor or
+    leaf is not a degraded dependency, it is a gateway that will refuse every
+    device connection at the TLS layer while cheerfully reporting itself ready.
+    Before §2.7, "1-year leaves, no rotation automation" meant expiry presented
+    as a fleet-wide outage with no prior signal anywhere in the system. This is
+    that signal. The deliberate consequence: an expired-cert host now reports
+    ``ready: false`` and ``python -m gateway --check`` exits non-zero.
+
+    Expiring is not expired. Inside ``PKI_EXPIRY_WARN_DAYS`` the check stays
+    ``ok: true`` and adds a ``warning`` field.
+
+    A **missing** PKI is ``ok: true`` with ``configured: false``. The suite and
+    a fresh checkout run without ``certs/``, and D4's plaintext-fallback path is
+    deliberate; turning "no PKI" into "not ready" would be a different decision
+    from the one this item is authorised to make.
+    """
+    from core.zerotrust.mtls_config import (
+        ca_bundle_is_development_root, resolve_trust_anchor)
+
+    paths = resolve_trust_anchor()
+    report: dict = {
+        "name": "pki",
+        "anchor": paths["ca"],
+        "gateway_cert": paths["cert"],
+        "crl": paths["crl"],
+    }
+
+    if not Path(paths["ca"]).exists():
+        return {**report, "ok": True, "configured": False,
+                "detail": "no trust anchor on this host; TLS is not configured"}
+    report["configured"] = True
+
+    try:
+        from cryptography import x509
+    except ImportError:                                   # pragma: no cover
+        return {**report, "ok": True,
+                "detail": "cryptography unavailable; expiry not evaluated"}
+
+    def _load(path: str) -> list:
+        pem = Path(path).read_bytes()
+        out = []
+        for blob in pem.split(b"-----BEGIN CERTIFICATE-----")[1:]:
+            out.append(x509.load_pem_x509_certificate(
+                b"-----BEGIN CERTIFICATE-----" + blob))
+        return out
+
+    import datetime
+    now = datetime.datetime.now(datetime.timezone.utc)
+    entries: list[dict] = []
+    try:
+        targets = [("anchor", p) for p in _load(paths["ca"])]
+        if Path(paths["cert"]).exists():
+            targets += [("gateway_leaf", c) for c in _load(paths["cert"])]
+        for role, cert in targets:
+            not_after = cert.not_valid_after_utc
+            entries.append({
+                "role": role,
+                "subject_cn": next(
+                    (a.value for a in cert.subject
+                     if a.oid.dotted_string == "2.5.4.3"), ""),
+                "not_after": not_after.isoformat(),
+                "days_remaining": (not_after - now).days,
+            })
+    except Exception as exc:  # noqa: BLE001
+        # A bundle that cannot be parsed is not a healthy bundle. Unlike
+        # ca_bundle_is_development_root -- which falls back to a substring scan
+        # and so reports the SAME answer for a malformed file as for a clean
+        # non-dev one -- this fails visibly rather than guessing.
+        return {**report, "ok": False, "error_type": type(exc).__name__,
+                "detail": f"trust anchor could not be parsed: {str(exc)[:160]}"}
+
+    report["is_development_root"] = ca_bundle_is_development_root(paths["ca"])
+    report["certificates"] = entries
+
+    expired = [e for e in entries if e["days_remaining"] < 0]
+    if expired:
+        return {**report, "ok": False,
+                "detail": "expired: " + ", ".join(
+                    f"{e['role']}/{e['subject_cn']} ({e['days_remaining']}d)"
+                    for e in expired)}
+
+    soon = [e for e in entries if e["days_remaining"] < PKI_EXPIRY_WARN_DAYS]
+    if soon:
+        return {**report, "ok": True,
+                "warning": "expiring: " + ", ".join(
+                    f"{e['role']}/{e['subject_cn']} in {e['days_remaining']}d"
+                    for e in soon)}
+    return {**report, "ok": True}
+
+
 def check_ai_model() -> dict:
     """AI defense model artefact present + loadable.
 
@@ -158,11 +262,17 @@ def check_ai_model() -> dict:
 def readiness_report() -> dict:
     """Aggregate readiness across all dependencies (backs ``/ready``).
 
-    Core in-process dependencies (HSM, AI model) gate readiness; the external
-    datastores (DB, MQTT, InfluxDB, Redis) are reported but only gate readiness
-    when ``REQUIRE_SERVICES=1`` so the gateway can serve in dev without Docker.
+    Core in-process dependencies (HSM, AI model, PKI) gate readiness; the
+    external datastores (DB, MQTT, InfluxDB, Redis) are reported but only gate
+    readiness when ``REQUIRE_SERVICES=1`` so the gateway can serve in dev
+    without Docker.
+
+    ``check_pki`` joined ``core`` in §2.7 — see its docstring for why an
+    expired certificate is a readiness failure rather than a warning, and note
+    that an ABSENT PKI stays ``ok: true``, so a host without ``certs/`` is
+    unaffected by the change.
     """
-    core = [check_hsm(), check_ai_model()]
+    core = [check_hsm(), check_ai_model(), check_pki()]
     services = [check_database(), check_mqtt(), check_influxdb(), check_redis()]
     require_services = os.environ.get("REQUIRE_SERVICES", "0") == "1"
     ready = all(c["ok"] for c in core) and (
@@ -307,12 +417,48 @@ def uvicorn_tls_kwargs() -> dict:
 
     Used by the production launcher (not the in-process test client):
         uvicorn.run(app, host=..., port=8443, **uvicorn_tls_kwargs())
+
+    §2.7 changed two things and deliberately did not change a third.
+
+    **Paths come from ``resolve_trust_anchor()``** rather than from three
+    independent ``os.environ.get`` calls, so the HTTPS listener, the MQTT
+    broker and ``MTLSConfig`` cannot drift onto different anchors. With every
+    variable unset the returned dict is byte-identical to the pre-§2.7 one.
+
+    **Strict mode is now honoured here.** It previously gated
+    ``MTLSConfig.generate_ssl_context()`` only, so ``ZT_PKI_STRICT=1`` broke
+    ``hw_sim`` mTLS while uvicorn went on serving HTTPS on the dev root -- the
+    "split posture" recorded three times and fixed zero. The gateway now
+    refuses to start instead of serving.
+
+    **``ssl_cert_reqs`` is unchanged, on purpose.** See the note below.
     """
+    from core.zerotrust.mtls_config import (
+        assert_pki_is_production_grade, resolve_trust_anchor)
+
+    paths = resolve_trust_anchor()
+    # Refuse before a listener trusting the dev root can exist. Unset -> no-op.
+    assert_pki_is_production_grade(paths["ca"])
     return {
-        "ssl_certfile": os.environ.get("GATEWAY_CERT", "certs/gateway.crt"),
-        "ssl_keyfile": os.environ.get("GATEWAY_KEY", "certs/gateway.key"),
-        "ssl_ca_certs": os.environ.get("GATEWAY_CA", "certs/ca-chain.crt"),
-        "ssl_cert_reqs": ssl.CERT_OPTIONAL,   # mTLS required on device routes
+        "ssl_certfile": paths["cert"],
+        "ssl_keyfile": paths["key"],
+        "ssl_ca_certs": paths["ca"],
+        # ssl.CERT_OPTIONAL, NOT CERT_REQUIRED -- and the old comment claiming
+        # "mTLS required on device routes" was FALSE. Measured 2026-08-08:
+        # nothing enforces a client certificate at the route layer. The only
+        # consumer of client-cert identity is gateway/api/main.py:122, which
+        # reads the X-Client-Cert-CN *request header* -- attacker-controlled,
+        # never compared against the TLS peer certificate, and used only to key
+        # the rate limiter. Protected routes are gated by JWT bearer token.
+        #
+        # CERT_OPTIONAL is nonetheless load-bearing and is left alone: with
+        # ZT_TRIAGE_UI=1 (the one thing actually promoted) a browser opens /ui
+        # as a top-level navigation and cannot present a client certificate, so
+        # CERT_REQUIRED here would make the dashboard unreachable. Tightening
+        # it is a real finding with a real design behind it -- a separate
+        # mTLS-required listener for device routes -- and belongs in its own
+        # change, not bundled with this one. See PRODUCTION_CA_RESULT.md §P1.
+        "ssl_cert_reqs": ssl.CERT_OPTIONAL,
     }
 
 

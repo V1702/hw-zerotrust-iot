@@ -20,6 +20,11 @@ certs/*.crt
 certs/*.pem
 certs/*.p12
 certs/*.pfx
+# CA database backing `openssl ca -gencrl` (§2.7 P5). index.txt is the issued/
+# revoked ledger and crlnumber is monotonic state -- local to whichever host ran
+# gen_pki.sh, and not matched by the extension patterns above.
+certs/crl-db/
+certs/*.srl
 !certs/.gitkeep
 
 # Logs

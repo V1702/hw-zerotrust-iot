@@ -42,14 +42,33 @@ def topic_acl_match(device_id: str, topic: str) -> bool:
     return len(parts) >= 3 and parts[0] == "ztiot" and parts[1] == device_id
 
 
+def _anchor(field: str) -> str:
+    """Resolve one PKI path from the single §2.7 resolver.
+
+    These three were hard-coded literals with **no** env override, so a correct
+    ``GATEWAY_CA`` moved the HTTPS listener and left the broker on the dev
+    root. Using ``default_factory`` rather than a class-level default keeps the
+    resolution *per instance*, which matters because the suite (and an
+    operator) set these variables after import.
+    """
+    from core.zerotrust.mtls_config import resolve_trust_anchor
+    return resolve_trust_anchor()[field]
+
+
 @dataclass
 class MQTTBrokerConfig:
-    """Broker-side security configuration."""
+    """Broker-side security configuration.
+
+    The three PKI paths default to ``resolve_trust_anchor()`` — i.e. to
+    ``GATEWAY_CA`` / ``GATEWAY_CERT`` / ``GATEWAY_KEY``, falling back to the
+    same ``certs/`` literals used before §2.7. Explicitly-passed values still
+    win, so every existing caller and test is unaffected.
+    """
     host: str = "0.0.0.0"
     port: int = TLS_PORT
-    ca_chain: str = "certs/ca-chain.crt"
-    server_cert: str = "certs/gateway.crt"
-    server_key: str = "certs/gateway.key"
+    ca_chain: str = field(default_factory=lambda: _anchor("ca"))
+    server_cert: str = field(default_factory=lambda: _anchor("cert"))
+    server_key: str = field(default_factory=lambda: _anchor("key"))
     require_client_cert: bool = True
     tls_min_version: str = "TLSv1.3"
     influx_url: str = "http://localhost:8086"
@@ -92,6 +111,12 @@ def _tls_context(cfg: MQTTBrokerConfig) -> Optional[ssl.SSLContext]:
     """Build a TLS 1.3 client context with mutual-auth, if certs exist."""
     if not (Path(cfg.ca_chain).exists() and Path(cfg.server_cert).exists()):
         return None
+    # §2.7: the third of the three anchor-loading sites now honours strict
+    # mode. Deliberately AFTER the exists() check, so a host with no PKI at all
+    # still takes the documented plaintext-fallback path rather than raising --
+    # strict mode is about refusing the WRONG anchor, not about requiring one.
+    from core.zerotrust.mtls_config import assert_pki_is_production_grade
+    assert_pki_is_production_grade(cfg.ca_chain)
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     ctx.minimum_version = ssl.TLSVersion.TLSv1_3
     ctx.load_verify_locations(cfg.ca_chain)

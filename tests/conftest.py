@@ -5,6 +5,23 @@ from unittest.mock import MagicMock
 
 
 @pytest.fixture(scope="session")
+def throwaway_pki(tmp_path_factory):
+    """A real, ephemeral, NON-development PKI (§2.7 P2).
+
+    Session-scoped because minting RSA keys is the expensive part and the
+    material is immutable. Nothing is revoked in this one — tests that need a
+    revoked leaf mint their own via ``build_test_pki(..., revoked=(...))``, so
+    that "revocation is enforced" is never confused with "this PKI happens to
+    have a revoked cert in it".
+
+    Its root subject deliberately does not match ``DEV_ROOT_MARKERS``, so
+    handshakes built on it survive ``ZT_PKI_STRICT=1``.
+    """
+    from tests.pki_factory import build_test_pki
+    return build_test_pki(tmp_path_factory.mktemp("throwaway_pki"))
+
+
+@pytest.fixture(scope="session")
 def hsm():
     from hw_sim.hsm_sim import PKCS11Bridge
     bridge = PKCS11Bridge(pin="123456")

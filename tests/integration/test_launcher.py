@@ -152,8 +152,15 @@ def test_check_exits_zero_and_reports_ready():
     report = json.loads(proc.stdout)
     assert report["ready"] is True
     assert all(c["ok"] for c in report["core"])
-    # --check serves nothing; the model config is still reported
-    assert report["core"][-1]["model_version"]
+    # --check serves nothing; the model config is still reported.
+    # Looked up BY NAME, not by position: this asserted core[-1] and so broke
+    # when §2.7 appended check_pki() to the core list, even though readiness
+    # itself was unaffected. The set of core checks is allowed to grow.
+    ai = next(c for c in report["core"] if c["name"] == "ai_model")
+    assert ai["model_version"]
+    # and the check that was added is present and reporting
+    pki = next(c for c in report["core"] if c["name"] == "pki")
+    assert pki["ok"] is True and pki["configured"] is True
 
 
 @pytest.mark.integration

@@ -61,10 +61,14 @@
     }
   },
   "cases": {
-    "targeted__control_live_env": {
+    "control_live_env": {
       "env_delta": {},
       "scope": [
         "tests/security/test_tls_verification.py",
+        "tests/security/test_trust_anchor.py",
+        "tests/security/test_crl_revocation.py",
+        "tests/security/test_pki_issuance.py",
+        "tests/unit/test_check_pki.py",
         "tests/unit/test_zerotrust.py",
         "tests/unit/test_hsm.py",
         "tests/unit/test_alert_channels.py",
@@ -74,17 +78,21 @@
         "tests/unit/test_board_registry.py"
       ],
       "returncode": 0,
-      "summary": "============================ 218 passed in 16.27s =============================",
+      "summary": "============================ 283 passed in 49.25s =============================",
       "failed_tests": [],
       "n_failed_reported": 0,
-      "elapsed_s": 20.0
+      "elapsed_s": 51.5
     },
-    "targeted__band": {
+    "band": {
       "env_delta": {
         "ZT_TRIAGE_BAND": "0.0:0.20"
       },
       "scope": [
         "tests/security/test_tls_verification.py",
+        "tests/security/test_trust_anchor.py",
+        "tests/security/test_crl_revocation.py",
+        "tests/security/test_pki_issuance.py",
+        "tests/unit/test_check_pki.py",
         "tests/unit/test_zerotrust.py",
         "tests/unit/test_hsm.py",
         "tests/unit/test_alert_channels.py",
@@ -94,18 +102,22 @@
         "tests/unit/test_board_registry.py"
       ],
       "returncode": 0,
-      "summary": "============================ 218 passed in 15.28s =============================",
+      "summary": "============================ 283 passed in 48.66s =============================",
       "failed_tests": [],
       "n_failed_reported": 0,
-      "elapsed_s": 16.8
+      "elapsed_s": 51.1
     },
-    "targeted__band_persist": {
+    "band_persist": {
       "env_delta": {
         "ZT_TRIAGE_BAND": "0.0:0.20",
         "ZT_TRIAGE_PERSIST": "1"
       },
       "scope": [
         "tests/security/test_tls_verification.py",
+        "tests/security/test_trust_anchor.py",
+        "tests/security/test_crl_revocation.py",
+        "tests/security/test_pki_issuance.py",
+        "tests/unit/test_check_pki.py",
         "tests/unit/test_zerotrust.py",
         "tests/unit/test_hsm.py",
         "tests/unit/test_alert_channels.py",
@@ -115,17 +127,21 @@
         "tests/unit/test_board_registry.py"
       ],
       "returncode": 0,
-      "summary": "============================ 218 passed in 14.84s =============================",
+      "summary": "============================ 283 passed in 47.92s =============================",
       "failed_tests": [],
       "n_failed_reported": 0,
-      "elapsed_s": 16.3
+      "elapsed_s": 50.6
     },
-    "targeted__pki_strict": {
+    "pki_strict": {
       "env_delta": {
         "ZT_PKI_STRICT": "1"
       },
       "scope": [
         "tests/security/test_tls_verification.py",
+        "tests/security/test_trust_anchor.py",
+        "tests/security/test_crl_revocation.py",
+        "tests/security/test_pki_issuance.py",
+        "tests/unit/test_check_pki.py",
         "tests/unit/test_zerotrust.py",
         "tests/unit/test_hsm.py",
         "tests/unit/test_alert_channels.py",
@@ -134,20 +150,22 @@
         "tests/unit/test_quarantine_queue.py",
         "tests/unit/test_board_registry.py"
       ],
-      "returncode": 1,
-      "summary": "======================= 1 failed, 217 passed in 15.23s ========================",
-      "failed_tests": [
-        "FAILED tests/unit/test_zerotrust.py::test_mtls_handshake_simulation - core.ze..."
-      ],
-      "n_failed_reported": 1,
-      "elapsed_s": 16.8
+      "returncode": 0,
+      "summary": "============================ 283 passed in 58.76s =============================",
+      "failed_tests": [],
+      "n_failed_reported": 0,
+      "elapsed_s": 61.8
     },
-    "targeted__hsm_pkcs11": {
+    "hsm_pkcs11": {
       "env_delta": {
         "ZT_HSM_BACKEND": "pkcs11"
       },
       "scope": [
         "tests/security/test_tls_verification.py",
+        "tests/security/test_trust_anchor.py",
+        "tests/security/test_crl_revocation.py",
+        "tests/security/test_pki_issuance.py",
+        "tests/unit/test_check_pki.py",
         "tests/unit/test_zerotrust.py",
         "tests/unit/test_hsm.py",
         "tests/unit/test_alert_channels.py",
@@ -157,7 +175,7 @@
         "tests/unit/test_board_registry.py"
       ],
       "returncode": 1,
-      "summary": "================== 1 failed, 192 passed, 25 errors in 17.71s ==================",
+      "summary": "================== 1 failed, 257 passed, 25 errors in 47.01s ==================",
       "failed_tests": [
         "FAILED tests/unit/test_hsm.py::test_connect_retry_then_fail - core.hsm.hsm_in...",
         "ERROR tests/unit/test_hsm.py::test_connect_and_backend - core.hsm.hsm_interfa...",
@@ -187,14 +205,18 @@
         "ERROR tests/unit/test_hsm.py::test_metadata_store_backend - core.hsm.hsm_inte..."
       ],
       "n_failed_reported": 26,
-      "elapsed_s": 19.4
+      "elapsed_s": 50.3
     },
-    "targeted__alerts_websocket": {
+    "alerts_websocket": {
       "env_delta": {
         "ZT_ALERT_CHANNELS": "websocket"
       },
       "scope": [
         "tests/security/test_tls_verification.py",
+        "tests/security/test_trust_anchor.py",
+        "tests/security/test_crl_revocation.py",
+        "tests/security/test_pki_issuance.py",
+        "tests/unit/test_check_pki.py",
         "tests/unit/test_zerotrust.py",
         "tests/unit/test_hsm.py",
         "tests/unit/test_alert_channels.py",
@@ -204,17 +226,21 @@
         "tests/unit/test_board_registry.py"
       ],
       "returncode": 0,
-      "summary": "============================ 218 passed in 15.22s =============================",
+      "summary": "============================ 283 passed in 50.89s =============================",
       "failed_tests": [],
       "n_failed_reported": 0,
-      "elapsed_s": 17.0
+      "elapsed_s": 53.5
     },
-    "targeted__board_serial": {
+    "board_serial": {
       "env_delta": {
         "ZT_BOARD_SERIAL": "nexys-a7-50t-dev"
       },
       "scope": [
         "tests/security/test_tls_verification.py",
+        "tests/security/test_trust_anchor.py",
+        "tests/security/test_crl_revocation.py",
+        "tests/security/test_pki_issuance.py",
+        "tests/unit/test_check_pki.py",
         "tests/unit/test_zerotrust.py",
         "tests/unit/test_hsm.py",
         "tests/unit/test_alert_channels.py",
@@ -223,34 +249,11 @@
         "tests/unit/test_quarantine_queue.py",
         "tests/unit/test_board_registry.py"
       ],
-      "returncode": 1,
-      "summary": "======================= 1 failed, 217 passed in 15.96s ========================",
-      "failed_tests": [
-        "FAILED tests/unit/test_alert_channels.py::test_start_monitoring_passes_the_configured_channels_through"
-      ],
-      "n_failed_reported": 1,
-      "elapsed_s": 17.5
-    },
-    "control_live_env": {
-      "env_delta": {},
-      "scope": "FULL SUITE",
       "returncode": 0,
-      "summary": "================ 641 passed, 12 warnings in 116.11s (0:01:56) =================",
+      "summary": "============================ 283 passed in 44.74s =============================",
       "failed_tests": [],
       "n_failed_reported": 0,
-      "elapsed_s": 117.8
-    },
-    "band_persist": {
-      "env_delta": {
-        "ZT_TRIAGE_BAND": "0.0:0.20",
-        "ZT_TRIAGE_PERSIST": "1"
-      },
-      "scope": "FULL SUITE",
-      "returncode": 0,
-      "summary": "================ 641 passed, 12 warnings in 110.08s (0:01:50) =================",
-      "failed_tests": [],
-      "n_failed_reported": 0,
-      "elapsed_s": 111.9
+      "elapsed_s": 47.4
     }
   }
 }

@@ -1,11 +1,77 @@
 # RESUME PROMPT — paste the block below into a fresh session
 
-Updated **2026-08-06** after the **`config/boards.yaml` repair**, the item (2) answer
-(**(a) promote nothing yet**), and the closure of close-out items **(3) queue volume** and
-**(4) the attacked-board capture**. Keep this file updated when the state changes; it is the
-one thing that has to be right for a cold start.
+Updated **2026-08-08** after the closure of **§2.7, the production CA**. Keep this file
+updated when the state changes; it is the one thing that has to be right for a cold start.
 
-> ## ITEM (4c) CLOSED 2026-08-07 — CAPTURE REPAIR, **GOAL MET 3/3**. §2.7 (PRODUCTION CA) IS NEXT
+> ## §2.7 PRODUCTION CA CLOSED 2026-08-08 — P0–P6 ALL LANDED. **NO PURE-WORK ITEM REMAINS IN §2**
+>
+> Result: **`PRODUCTION_CA_RESULT.md`**. Plan was `PRODUCTION_CA_PLAN.md`.
+> **NOTHING PROMOTED, no `setx`, five md5s unchanged, suite 762 passed / 0 failed**
+> (700 + **62 ADDED**; none deleted, skipped, xfailed or relaxed) — **and 762 / 0 with
+> `ZT_PKI_STRICT=1` as well**.
+>
+> **The headline: the production-CA migration is now a CONFIGURATION change, not a code
+> change.** `GATEWAY_CA` / `GATEWAY_CERT` / `GATEWAY_KEY` / `ZT_PKI_CRL` / `ZT_PKI_STRICT`,
+> all unset by default and byte-identical to before when unset.
+>
+> **P0 — the backlog's headline claim was FALSE.** "`certs/ca.key` is in the repo" —
+> `git ls-files certs/` returns only `.gitkeep` and the log over `certs/*.key`/`*.crt` is
+> empty. Swept from five sites. **This is not a downgrade:** the key sits *unprotected on
+> the host* with no custody record, there is **no commit history to audit and no canonical
+> copy to destroy**, and strict mode identifies the dev root by **subject name**, not key
+> identity. Two guard tests pin it, one positive-controlled against three historical phrasings.
+>
+> **P1 — the split posture is CLOSED.** One `resolve_trust_anchor()`, honoured by
+> `uvicorn_tls_kwargs()`, `broker_config` (which previously had **no** env override at all)
+> and `MTLSConfig`. Under `ZT_PKI_STRICT=1` the gateway **refuses to start** instead of
+> serving HTTPS on a root its own simulator rejects.
+>
+> **P1 second finding — REPORTED, NOT LANDED.** `ssl_cert_reqs=CERT_OPTIONAL`: the comment
+> "mTLS required on device routes" was **FALSE**. Nothing enforces a client certificate at
+> the route layer — `X-Client-Cert-CN` is an **attacker-settable header** used only for
+> rate-limit identity, and routes are JWT-gated. Left unchanged **on purpose**: a browser
+> cannot present a client certificate to `/ui`, so `CERT_REQUIRED` would break
+> `ZT_TRIAGE_UI`, the one thing actually promoted. Proposal is a separate mTLS-required
+> listener for device routes — its own item.
+>
+> **P2 — `ZT_PKI_STRICT` is SUITE-CLEAN.** It was never the problem: the failing test was an
+> unlabelled *dev-PKI* test. It now runs on an ephemeral non-dev CA and is proven **under**
+> strict mode. Nothing weakened — `assert_pki_is_production_grade` and `DEV_ROOT_MARKERS`
+> untouched. `promotion_suite_under_flag.json` regenerated (`pki_strict` **1 failed → 0**,
+> targeted **283 / 0**, target list widened 9 → 13 files). **The flag still stays UNSET** —
+> suite-clean is not a promotion; there is no real CA to point it at. **Only ONE flag is now
+> inadmissible on invariant 9** (`ZT_HSM_BACKEND`), down from three.
+>
+> **P3 — revocation, with a POSITIVE CONTROL.** `ZT_PKI_CRL=<path>` arms
+> `VERIFY_CRL_CHECK_LEAF`. `device_002` revoked ⇒ **REJECTED**; `device_001` still connects;
+> **and `device_002` connects again with the CRL withheld** — the arm that makes the other
+> two mean anything. `CHECK_LEAF` not `CHECK_CHAIN` (CHAIN needs a CRL for *every* CA in the
+> path, and the chain is root → intermediate → leaf). Unloadable CRL raises, not warns.
+>
+> **P4 — `check_pki()` is a CORE readiness check.** Real `not_after` + days-remaining,
+> 30-day warn, absent PKI stays ok, malformed fails visibly. An expired certificate now makes
+> `--check` exit non-zero — **a deliberate semantic change, tested in both directions.**
+> Also on `/metrics`.
+>
+> **P5 — `gen_pki.sh`:** name constraints, **90-day** leaves, CRL emission. D4 SAN and split
+> EKUs kept, `pathlen:0` verified not re-added. **Positive-controlled:** a leaf minted with
+> the **real intermediate key** for `evil.example.com` is rejected, `permitted subtree
+> violation`. Device SANs moved to `<id>.ztiot.local`; **CN unchanged**, so every identity
+> assertion still passes.
+>
+> **P6 — C2 RECOMMENDED** (managed private CA, ~$400/mo), C3 layered on later. The reason is
+> **staffing, not price**: a one-person offline-root ceremony is the paperwork of custody
+> without the security. Costed table in `docs/PKI_PRODUCTION.md` §Options. Still open: the CA
+> itself, automated re-enrolment, OCSP.
+>
+> **SUITE TRAP:** the two `test_single_latency_under_target` tests are wall-clock and
+> **load-sensitive** — they fail if anything runs concurrently with pytest. Run the suite alone.
+>
+> **What is next:** §2.6 (HSM), §2.8 (second board) and §2.9 are all gated on money or
+> hardware. The remaining pure work is the **§3 research row**; then the **batched
+> promotion**; then **live traffic, last**.
+
+> ## ITEM (4c) CLOSED 2026-08-07 — CAPTURE REPAIR, **GOAL MET 3/3**
 >
 > Result: **`ATTACKED_CAPTURE_RESULT.md` §11**. Evidence
 > `vlsi/reports/repair_runs_census.json`, `vlsi/reports/repair_runs/`
@@ -253,11 +319,13 @@ one thing that has to be right for a cold start.
 > (0/183 offline, 0/123 live); `ZT_ALERT_CHANNELS=websocket` is a measured no-op.
 > **A batch that promotes nothing is the outcome, not a stall.**
 >
-> ~~**Three flags are inadmissible on invariant 9 alone**~~ **TWO, as of the boards.yaml fix
-> above** — with the flag present in the shell (which is what `setx` does, pytest included):
-> `ZT_PKI_STRICT` fails `test_mtls_handshake_simulation`; `ZT_HSM_BACKEND=pkcs11` gives
-> 1 failed + 25 errors. `ZT_BOARD_SERIAL`'s monitoring-test failure was the mis-pointed
-> registry and is **fixed**. **`ZT_TRIAGE_BAND` + `ZT_TRIAGE_PERSIST` pass
+> ~~**Three flags are inadmissible on invariant 9 alone**~~ ~~**TWO, as of the boards.yaml fix
+> above**~~ **ONE, as of 2026-08-08 (§2.7 P2)** — with the flag present in the shell (which is
+> what `setx` does, pytest included): only `ZT_HSM_BACKEND=pkcs11` still regresses, giving
+> 1 failed + 25 errors. ~~`ZT_PKI_STRICT` fails `test_mtls_handshake_simulation`~~ — **fixed:
+> that test was an unlabelled dev-PKI test, now runs on an ephemeral non-dev CA and is proven
+> UNDER strict mode; full suite 0 failed with the flag set.** `ZT_BOARD_SERIAL`'s
+> monitoring-test failure was the mis-pointed registry and is **fixed**. **`ZT_TRIAGE_BAND` + `ZT_TRIAGE_PERSIST` pass
 > the FULL suite, 641 passed** (control 641 too) — so if the user says "arm the band", the
 > precondition evidence already exists.
 >
@@ -269,8 +337,10 @@ one thing that has to be right for a cold start.
 > **Three doc corrections to carry:** (1) `describe()` is **not** a complete flag audit —
 > `ZT_PKI_STRICT` and `ZT_ALERT_CHANNELS` change behaviour and appear in neither it nor
 > readiness. (2) "unknown alert channel ⇒ startup abort" is true of `--serve` and **false of
-> `--check`** (measured `ready: true` with a bad value). (3) `ZT_PKI_STRICT` leaves uvicorn
-> TLS serving the dev root while `hw_sim` refuses it — a split posture.
+> `--check`** (measured `ready: true` with a bad value). (3) ~~`ZT_PKI_STRICT` leaves uvicorn
+> TLS serving the dev root while `hw_sim` refuses it — a split posture.~~ **CLOSED 2026-08-08
+> (§2.7 P1): all three anchor-loading sites honour strict mode; the gateway now refuses to
+> start rather than serving. `check_pki()` also means `--check` is no longer silent on PKI.**
 >
 > **ANSWERED 2026-08-06 — (a) PROMOTE NOTHING YET.** The user's ordering, now explicit and
 > recorded at `PROMOTION_DECISION.md` §10: **work every remaining `FUTURE_WORK.md` item and

@@ -125,7 +125,9 @@ look healthy:
 | `ZT_MODEL_VERSION` | **`v6` (promoted)** | Which detector serves. **Rollback: `=v1`**, which is also the default when unset |
 | `ZT_WINDOW_ALERT` | **`10:3` (promoted)** | Campaign consensus: alert on ≥3 detections in a 10-inference window. Rollback: unset |
 | `ZT_RAW_FRONTEND` | **unset, and must stay unset here** | Per-board affine calibration for real silicon. On this synthetic dev box it *inverts* the failure it fixes (benign FP 0.02 → 1.00, measured). Only correct on a host wired to a board, pointing at that board's calibration file |
-| `ZT_HSM_BACKEND` / `ZT_PKI_STRICT` / `ZT_ALERT_CHANNELS` / `ZT_BOARD_SERIAL` | unset (default OFF) | Workstream D; queued for a batched deployment, not yet promoted |
+| `ZT_HSM_BACKEND` / `ZT_PKI_STRICT` / `ZT_ALERT_CHANNELS` / `ZT_BOARD_SERIAL` | unset (default OFF) | Workstream D; queued for a batched deployment, not yet promoted. `ZT_PKI_STRICT` is **suite-clean** as of §2.7 (it used to fail one test) — no longer inadmissible, still unset because there is no real CA to point it at |
+| `GATEWAY_CA` / `GATEWAY_CERT` / `GATEWAY_KEY` | unset → `certs/ca-chain.crt`, `certs/gateway.crt`, `certs/gateway.key` | The single trust anchor, honoured by the HTTPS listener, the MQTT broker and `MTLSConfig` alike (§2.7). Pointing at a production bundle is a configuration change, not a code change. `docs/PKI_PRODUCTION.md` |
+| `ZT_PKI_CRL` | unset (no revocation checking) | Path to a CRL; arms `ssl.VERIFY_CRL_CHECK_LEAF`. A **path**, not a boolean, so unset is unambiguous. An unloadable CRL raises rather than warns — fail closed |
 | `ZT_MODEL_PATH` / `ZT_FEATURE_VERSION` | unset | Test-only escape hatches to pin one axis without the other |
 
 Key crypto/SLA constants: JWT TTL 15 min, RS256; auth rate-limit 3/5 min; API rate-limit 1000/min; response SLA — CRITICAL ≤100 ms, HIGH ≤200 ms, LOW/MEDIUM ≤500 ms.

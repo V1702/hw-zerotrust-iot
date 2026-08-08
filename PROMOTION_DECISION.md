@@ -36,7 +36,7 @@ Eight flags are unset. **The recommendation is to promote none of them today.**
 | `ZT_BOARD_SERIAL` | **NEVER on this host** ~~— and its registry entry is **broken**~~ (registry **repaired** 2026-08-06 — see the amendment below §5) | ~~the only registry key resolves to a file that is not a calibration and raises `KeyError: 'mu_dev'`; `gateway --check` goes **not ready**~~ → the registry now loads and reads `ready: true`; the flag is **suite-admissible**. It stays HOLD for the *original* reason only: it arms the affine front-end, which is catastrophic on this board-less host. See §5 | `setx ZT_BOARD_SERIAL ""` |
 | `ZT_HSM_BACKEND` | **NEVER until a token exists** | `HSMBackendUnavailableError` (PyKCS11 absent); readiness **not ready**; targeted suite **1 failed + 25 errors** | `setx ZT_HSM_BACKEND ""` |
 | `ZT_HSM_PKCS11_LIB` | **NEVER until a token exists** | inert alone; only read by the `pkcs11` backend, which cannot open | `setx ZT_HSM_PKCS11_LIB ""` |
-| `ZT_PKI_STRICT` | **NEVER until a real CA exists** | every mTLS context on the in-repo root raises; **regresses the suite** (`test_mtls_handshake_simulation`) | `setx ZT_PKI_STRICT ""` |
+| `ZT_PKI_STRICT` | **not until a real CA exists** — but no longer *inadmissible* | every mTLS context on the dev root raises, which is the feature. ~~**regresses the suite** (`test_mtls_handshake_simulation`)~~ **— FIXED 2026-08-08 (§2.7 P2): suite-clean, 0 failed with the flag set.** That test was an unlabelled dev-PKI test; it now runs on an ephemeral non-dev CA and is proven *under* strict mode | `setx ZT_PKI_STRICT ""` |
 | `ZT_ALERT_CHANNELS` | **HOLD** | the only safe value is `websocket`, which is already the default — a measured **no-op** with a startup-abort failure mode attached | `setx ZT_ALERT_CHANNELS ""` |
 
 Plus one candidate that is **not a flag**: `_v5i16b_g3fz_ep2` — §8. Verdict:
@@ -139,7 +139,7 @@ Targeted run, 218 tests over the security / identity / triage surface
 | `ZT_TRIAGE_BAND=0.0:0.20` | **218 passed** |
 | `ZT_TRIAGE_BAND` + `ZT_TRIAGE_PERSIST=1` | **218 passed** |
 | `ZT_ALERT_CHANNELS=websocket` | **218 passed** |
-| `ZT_PKI_STRICT=1` | **1 failed** — `tests/unit/test_zerotrust.py::test_mtls_handshake_simulation` |
+| `ZT_PKI_STRICT=1` | ~~**1 failed** — `tests/unit/test_zerotrust.py::test_mtls_handshake_simulation`~~ **→ 0 failed, re-measured 2026-08-08 (§2.7 P2).** Targeted run **283 passed / 0 failed** with the flag set; `vlsi/reports/promotion_suite_under_flag.json` regenerated, and the targeted set was widened to include the four new PKI test files so the run actually exercises what the flag governs |
 | `ZT_HSM_BACKEND=pkcs11` | **1 failed, 25 errors** — the whole `tests/unit/test_hsm.py` surface |
 | `ZT_BOARD_SERIAL=nexys-a7-50t-dev` | **1 failed** — `test_alert_channels.py::test_start_monitoring_passes_the_configured_channels_through` (the pipeline cannot build: the calibration will not load) |
 
@@ -336,11 +336,19 @@ Written for the case where the flag **is** promoted, so the risk is on the recor
   `certs/ca-chain.crt`. In-repo callers are `hw_sim/hil_runner.py:78` and
   `hw_sim/device_sim.py:70` — **the HIL demo and the device simulator stop
   working**, which is the "it visibly runs" surface.
-* uvicorn's own TLS is **unaffected** — `uvicorn_tls_kwargs()` passes cert paths
-  straight through and never calls the assertion. So HTTPS would keep serving on
-  the dev root while the simulator refused it: a **split posture**, worse than
-  either end alone.
-* Regresses the suite (§4).
+* ~~uvicorn's own TLS is **unaffected** — `uvicorn_tls_kwargs()` passes cert
+  paths straight through and never calls the assertion. So HTTPS would keep
+  serving on the dev root while the simulator refused it: a **split posture**,
+  worse than either end alone.~~ **CLOSED 2026-08-08 (§2.7 P1).**
+  `uvicorn_tls_kwargs()` and `broker_config._tls_context()` both call
+  `assert_pki_is_production_grade` now, so all three anchor-loading sites agree.
+  Under strict mode + dev root the gateway **refuses to start** instead of
+  serving. The `hw_sim` breakage above is unchanged and still correct — it is
+  what the flag is for.
+* ~~Regresses the suite (§4).~~ **No longer true — suite-clean as of §2.7 P2**,
+  0 failed with the flag set, targeted 283 passed.
+* **Still not promoted**, for a different and better reason than before: there
+  is no real CA to point it at. Suite-clean is not a promotion.
 * **Rollback:** `setx ZT_PKI_STRICT ""` + new shell.
 
 ### `ZT_HSM_BACKEND=pkcs11` / `ZT_HSM_PKCS11_LIB`

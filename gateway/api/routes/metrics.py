@@ -22,9 +22,14 @@ router = APIRouter()
 async def metrics() -> dict:
     """Live counters plus the resolved model configuration."""
     from core.model_registry import describe
-    from gateway.startup import get_monitoring_pipeline
+    from gateway.startup import check_pki, get_monitoring_pipeline
 
     payload: dict = {"config": describe()}
+    # Days-to-expiry (§2.7 P4). The payload is already JSON and additive, so
+    # this is the one-liner the plan allowed for; it reuses check_pki() rather
+    # than re-deriving expiry, so /ready and /metrics cannot disagree. The
+    # route is authenticated, which is why reporting subject CNs here is fine.
+    payload["pki"] = check_pki()
 
     pipeline = get_monitoring_pipeline()
     if pipeline is None:

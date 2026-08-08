@@ -299,3 +299,69 @@ def test_the_production_pki_doc_exists_and_states_the_limitations():
     assert PKI_STRICT_ENV in text
     for phrase in ("self-signed", "CRL", "OCSP", "rotation"):
         assert phrase.lower() in text.lower(), phrase
+
+
+# --------------------------------------------------------------------------- #
+# §2.7 P0 — the record about where the CA key lives
+#
+# Four documents and one docstring said "certs/ca.key is in the repository, so
+# anyone with a checkout can mint a trusted certificate". It was never true:
+# certs/ is gitignored and has never been committed. The correction is not a
+# downgrade -- an unprotected CA key on the gateway host, with no custody
+# record and no commit history to audit, is at least as serious -- but a
+# security document that is checkably wrong is worth less than one that is
+# merely alarming, so the corrected form is pinned here.
+# --------------------------------------------------------------------------- #
+def test_the_certs_directory_is_untracked_apart_from_its_gitkeep():
+    """The measurement the P0 correction rests on. If someone ever DOES commit
+    a key, this fails and the docs become right again by accident -- which is
+    exactly when you want to be told."""
+    out = subprocess.run(["git", "ls-files", "certs/"], cwd=REPO_ROOT,
+                         capture_output=True, text=True, check=True)
+    tracked = [p for p in out.stdout.split() if p.strip()]
+    assert tracked == ["certs/.gitkeep"], tracked
+
+    log = subprocess.run(
+        ["git", "log", "--all", "--oneline", "--", "certs/*.key", "certs/*.crt"],
+        cwd=REPO_ROOT, capture_output=True, text=True, check=True)
+    assert log.stdout.strip() == "", log.stdout
+
+
+@pytest.mark.parametrize("rel", [
+    "docs/PKI_PRODUCTION.md",
+    "docs/security_audit_report.md",
+    "FUTURE_WORK.md",
+    "WORKSTREAM_D_HANDOFF.md",
+    "core/zerotrust/mtls_config.py",
+])
+def test_no_document_still_claims_the_ca_key_is_committed(rel):
+    """The five sites P0 swept. A claim is 'live' only if it is not struck
+    through -- these documents keep their history visible with ~~strikethrough~~
+    by project convention, so a struck copy of the old sentence is the record,
+    not a regression."""
+    text = open(os.path.join(REPO_ROOT, rel), encoding="utf-8").read()
+    live = re.sub(r"~~.*?~~", "", text, flags=re.S)
+    banned = [
+        # "certs/ca.key is in the repo" / "committed to the repository"
+        re.compile(r"(?:key|ca\.key)[^.\n]{0,80}(?:is |are )?(?:in|committed to)"
+                   r"[^.\n]{0,30}(?:the )?repo", re.IGNORECASE),
+        # "anyone with the repo can mint ..." -- the same false claim stated as
+        # a consequence rather than as a location. The true reach is anyone
+        # with the HOST, or with a copy of certs/, not anyone with a checkout.
+        re.compile(r"anyone with (?:a copy of )?(?:the |this )?(?:repo|checkout)"
+                   r"[^.\n]{0,60}(?:mint|trusted certificate)", re.IGNORECASE),
+    ]
+    hits = [m.group(0) for pat in banned for m in pat.finditer(live)]
+    assert not hits, f"{rel} still claims the CA key is in the repo: {hits}"
+
+
+def test_the_strict_mode_refusal_names_the_real_limitation():
+    """The exception message is what an operator actually reads. It must say
+    where the key IS (this host, unprotected), not where it isn't."""
+    from core.zerotrust import mtls_config
+
+    doc = mtls_config.DevelopmentPKIInProductionError.__doc__ or ""
+    assert "gitignored" in doc, "the docstring must state the key is not committed"
+    assert "subject" in doc.lower(), "it must say detection is by subject NAME"
+    for phrase in ("no HSM", "custody"):
+        assert phrase.lower() in doc.lower(), phrase
