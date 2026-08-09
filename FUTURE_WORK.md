@@ -16,19 +16,42 @@ waste a session on this project.
 
 ---
 
-## THE ORDER OF THE REMAINING WORK — USER-SET 2026-08-09, BINDING
+## THE ORDER OF THE REMAINING WORK — RE-SET BY THE USER 2026-08-09 (evening), BINDING
 
-> **1. ~~§7 FP + accuracy~~ ✅ CLOSED 2026-08-09 — `FP_ACCURACY_RESULT.md`; nothing promoted,
-> so step 2 is unchanged and now has one more unset flag (`ZT_ALERT_POLICY`) plus an
-> unpromoted model candidate to rule on.** (`FP_ACCURACY_NEXT_SESSION_PROMPT.md`) → **2. the batched
-> deployment** (`PROMOTION_DECISION.md` §10, twelve flags unset) → **3. the live-traffic run
-> AGAIN, on the promoted configuration** → **4. ESP32**. Do not re-plan, re-ask or reorder it.
+> **THIS IS THE ONE LIVE ORDER, AND IT IS THE PROGRESS TRACKER. Tick each part the moment it
+> closes, with its result document, and never re-open a ticked part.** Do not re-plan,
+> re-ask or reorder it. The same checklist is mirrored at the top of `current_state.md`;
+> keep the two in step.
 >
-> **END GOAL: the whole system runs AUTONOMOUS.** That is *why* FP is first — an unattended
-> deployment has no human to absorb a false alarm, so the FP rate is the gating property, not
-> a cosmetic metric. Step 3 exists because the first live run (`6afaf3f`) went *before* the
-> batch, inverting the user's own answer (a) in §10; it promoted nothing, so the decision
-> stayed intact, but the sequence was wrong and the second run puts it right.
+> | | part | gate to call it done |
+> |---|---|---|
+> | ⬜ | **P1 — THE EASY SWEEP** (mechanical backlog: E1 record this order · E2 the `live_traffic_run` token **carry-AND-refresh**, which blocks P5 · E3 mark the three wall-clock tests · E4 refresh the flag probe across all **13** flags · E5 doc/count sweep · E6 rule on the untracked ep2 re-graft h5) | `EASY_SWEEP_PLAN.md` + result; suite ≥809/0 alone; five md5s unchanged; nothing promoted |
+> | ⬜ | **P2 — FP + ACCURACY, a full dedicated session** | a result doc that either raises **n** or states plainly that the rate stayed unclaimable |
+> | ⬜ | **P3 — THE WEB DASHBOARD + THE ALERT SYSTEM** | an alert that provably reaches a human, end to end |
+> | ⬜ | **P4 — THE BATCHED DEPLOYMENT** (`PROMOTION_DECISION.md` §10, **thirteen** flags unset) | the `setx` batch applied, with its rollback recorded in the ledger below |
+> | ⬜ | **P5 — THE LIVE-TRAFFIC RUN AGAIN**, on the **promoted** configuration | a live result doc on the promoted config, not a process-scoped one |
+> | ⬜ | **P6 — ESP32** | out of every scope until P1–P5 are ticked |
+>
+> **END GOAL: the whole system runs AUTONOMOUS.** That is *why* FP stays high in the order —
+> an unattended deployment has no human to absorb a false alarm, so the FP rate is the gating
+> property, not a cosmetic metric. **P5 exists** because the first live run (`6afaf3f`) went
+> *before* the batch, inverting the user's own answer (a) in §10; it promoted nothing, so the
+> decision stayed intact, but the sequence was wrong and the second run puts it right.
+>
+> **Two reordering decisions, recorded with their reasons so they are not re-litigated:**
+> **P1** exists because the §7 session left a mechanical residue large enough to deserve its
+> own low-judgment pass rather than being smuggled into a session that needs thinking.
+> **P3 now runs BEFORE the deployment** (it was previously nowhere) because §7 established
+> that the live alert chain is **5 detections → 5 alert objects → 3 past dedup → 0 delivered
+> to a human** — `alerter.py:146-152` writes to the websocket only `if self._ws is not None`,
+> and it was `None` for the entire live run. Promoting alert-routing flags ahead of a channel
+> that exists would be promoting into a void.
+>
+> ~~**SUPERSEDED — the 2026-08-09 (morning) order:** 1. §7 FP + accuracy → 2. the batched
+> deployment → 3. the live-traffic run again → 4. ESP32.~~ Struck, not deleted. **§7 is
+> CLOSED under either order** (`FP_ACCURACY_RESULT.md`; nothing promoted, so the deployment
+> step is unchanged apart from gaining one more unset flag, `ZT_ALERT_POLICY`, and an
+> unpromoted model candidate to rule on).
 
 ## STATUS AT A GLANCE — updated 2026-08-09 (gaps G1–G4 CLOSED; the backlog is hardware-only)
 

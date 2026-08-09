@@ -2,17 +2,40 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
-## THE ORDER OF THE REMAINING WORK — USER-SET 2026-08-09, BINDING
-Do not re-plan, re-ask or reorder this:
-  1. **§7 FP + accuracy** -> FP_ACCURACY_NEXT_SESSION_PROMPT.md  (NEXT SESSION)
-  2. **The batched deployment** -> PROMOTION_DECISION.md §10 (12 flags unset)
-  3. **The live-traffic run AGAIN**, on the PROMOTED config (the first run, 6afaf3f, went
-     before the batch and inverted the user's own answer (a); step 3 puts that right)
-  4. **ESP32** — out of every scope until 1-3 are done
-**END GOAL: the whole thing runs AUTONOMOUS.** That is WHY FP is first — an unattended
-system has no human to absorb false alarms, so the FP rate is the gating property, not a
-cosmetic metric. Judge every §7 candidate by what an unattended deployment could tolerate,
-and say so when a result is only acceptable because a human is watching.
+## THE ORDER OF THE REMAINING WORK — RE-SET BY THE USER 2026-08-09 (evening), BINDING
+**THIS IS THE ONE LIVE ORDER. Mark each part DONE here the moment it closes, and never
+re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
+
+  - [ ] **P1. THE EASY SWEEP** — the mechanical backlog: E1 record this order, E2 the
+        live_traffic_run token carry-AND-refresh (blocks P5), E3 mark the 3 wall-clock
+        tests, E4 refresh the flag probe over all 13 flags, E5 doc/count sweep, E6 rule on
+        the untracked ep2 re-graft h5. No weights, no thresholds, nothing promoted.
+        -> `EASY_SWEEP_PLAN.md` (to be written by that session)
+  - [ ] **P2. FP + ACCURACY, a full dedicated session.** §7 closed the *pages* (3 -> 0) and
+        did NOT move the *rate* — see the block below. **At n=25/775 the rate is
+        unclaimable**, so decide BEFORE that session whether board time / BTNU presses are
+        funded to raise n; otherwise it re-derives §7's finding at full cost.
+  - [ ] **P3. THE WEB DASHBOARD + THE ALERT SYSTEM.** Deliberately BEFORE deployment: today
+        the chain is 5 detections -> 3 past dedup -> **0 delivered to a human**
+        (`alerter.py:146-152` writes to the websocket only `if self._ws is not None`, and it
+        was None all run). Promoting alert-routing flags into a void is what this reordering
+        prevents.
+  - [ ] **P4. THE BATCHED DEPLOYMENT** -> `PROMOTION_DECISION.md` §10. **THIRTEEN flags
+        unset** (was 12; §7 added `ZT_ALERT_POLICY`).
+  - [ ] **P5. THE LIVE-TRAFFIC RUN AGAIN**, on the PROMOTED config (the first run, 6afaf3f,
+        went before the batch and inverted the user's own answer (a); P5 puts that right).
+  - [ ] **P6. ESP32** — out of every scope until P1-P5 are done.
+
+**END GOAL: the whole thing runs AUTONOMOUS.** An unattended system has no human to absorb
+a false alarm, so the FP rate is the gating property, not a cosmetic metric. Judge every
+candidate by what an unattended deployment could tolerate, and say so when a result is only
+acceptable because a human is watching.
+
+~~**SUPERSEDED — the 2026-08-09 (morning) order:** §7 FP+accuracy -> batched deployment ->
+live traffic again -> ESP32.~~ Struck, not deleted. It is superseded on two grounds, both
+findings of the §7 session: the mechanical residue was large enough to deserve its own pass
+(P1), and **the alert path delivers nothing to a human**, which makes deploying alert flags
+ahead of P3 meaningless. §7 itself is CLOSED either way.
 
 ## §7 FP + ACCURACY CLOSED 2026-08-09 -> FP_ACCURACY_RESULT.md (plan e96f0e9, A+B f675890, C 0244cf8)
 SUITE **809 passed / 0 FAILED** run ALONE (773 + 36 ADDED). 5 md5s unchanged, 6 clobbered
