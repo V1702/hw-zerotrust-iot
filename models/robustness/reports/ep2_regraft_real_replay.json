@@ -1,0 +1,663 @@
+{
+  "study": "\u00a77 route C axis 4 \u2014 REAL-silicon FP, candidate vs deployed",
+  "generated_utc": "2026-08-09T17:25:46+00:00",
+  "provenance": "REAL silicon, benign only, ONE board (210292B578F2A), 25 captures / 775 windows. ADDITIONAL \u2014 no committed number is recomputed.",
+  "committed_tflite_reference": {
+    "n_windows": 775,
+    "fp": 5,
+    "classes": {
+      "NO_ATTACK": 770,
+      "FAULT": 4,
+      "DPA": 1
+    }
+  },
+  "backend_agreement": {
+    "control_reproduces_the_committed_tflite_result": true,
+    "note": "if False this is a BACKEND-DELTA finding; the candidate is then judged against the control, never against the committed tflite figure"
+  },
+  "control_deployed_v6_h5": {
+    "model": "models/trained/zerotrust_ai_v6.h5",
+    "backend": "keras (h5)",
+    "front_end": {
+      "status": {
+        "raw_frontend": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json",
+        "raw_frontend_active": true,
+        "raw_frontend_error": null,
+        "raw_frontend_serial": "210292B578F2A",
+        "raw_frontend_source": "registry",
+        "raw_frontend_gain": 0.118844,
+        "raw_frontend_mu_dev": 2859.0
+      },
+      "describe_raw_frontend_active": true,
+      "model_version": "v6",
+      "model_path": "models/trained/zerotrust_ai_v6.tflite",
+      "feature_version": 2,
+      "gain": 0.11884443925232054,
+      "mu_dev": 2859.0,
+      "sd_eff": 1.4826,
+      "scope": "PROCESS-SCOPED os.environ only; no setx; rollback = process exit"
+    },
+    "n_windows": 775,
+    "fp": 5,
+    "fp_rate": 0.006452,
+    "fp_rate_cp95": [
+      0.002098,
+      0.014991
+    ],
+    "classes": {
+      "NO_ATTACK": 770,
+      "FAULT": 4,
+      "DPA": 1
+    },
+    "fp_captures": [
+      "run15.csv",
+      "run17.csv",
+      "run27.csv",
+      "run34.csv",
+      "run38.csv"
+    ],
+    "captures": [
+      {
+        "capture": "run01.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.937584
+      },
+      {
+        "capture": "run02.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.992867
+      },
+      {
+        "capture": "run03.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.999968
+      },
+      {
+        "capture": "run05.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.999992
+      },
+      {
+        "capture": "run06.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.999991
+      },
+      {
+        "capture": "run08.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.999977
+      },
+      {
+        "capture": "run10.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.999984
+      },
+      {
+        "capture": "run15.csv",
+        "n_windows": 31,
+        "classes": {
+          "FAULT": 1,
+          "NO_ATTACK": 30
+        },
+        "attacks": 1,
+        "fp_windows": [
+          {
+            "w": 0,
+            "class_name": "FAULT",
+            "margin": 0.816689
+          }
+        ],
+        "margin_min": 0.816689
+      },
+      {
+        "capture": "run16.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.999992
+      },
+      {
+        "capture": "run17.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 30,
+          "FAULT": 1
+        },
+        "attacks": 1,
+        "fp_windows": [
+          {
+            "w": 15,
+            "class_name": "FAULT",
+            "margin": 0.099552
+          }
+        ],
+        "margin_min": 0.099552
+      },
+      {
+        "capture": "run20.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.999993
+      },
+      {
+        "capture": "run24.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.985821
+      },
+      {
+        "capture": "run27.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 30,
+          "FAULT": 1
+        },
+        "attacks": 1,
+        "fp_windows": [
+          {
+            "w": 30,
+            "class_name": "FAULT",
+            "margin": 0.903112
+          }
+        ],
+        "margin_min": 0.903112
+      },
+      {
+        "capture": "run30.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.999988
+      },
+      {
+        "capture": "run34.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 30,
+          "FAULT": 1
+        },
+        "attacks": 1,
+        "fp_windows": [
+          {
+            "w": 1,
+            "class_name": "FAULT",
+            "margin": 0.411196
+          }
+        ],
+        "margin_min": 0.411196
+      },
+      {
+        "capture": "run36.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.93687
+      },
+      {
+        "capture": "run37.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.999995
+      },
+      {
+        "capture": "run38.csv",
+        "n_windows": 31,
+        "classes": {
+          "DPA": 1,
+          "NO_ATTACK": 30
+        },
+        "attacks": 1,
+        "fp_windows": [
+          {
+            "w": 0,
+            "class_name": "DPA",
+            "margin": 0.895639
+          }
+        ],
+        "margin_min": 0.895639
+      },
+      {
+        "capture": "run40.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.999989
+      },
+      {
+        "capture": "run42.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.999987
+      },
+      {
+        "capture": "run49.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.99995
+      },
+      {
+        "capture": "run71.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.999978
+      },
+      {
+        "capture": "run72.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.992141
+      },
+      {
+        "capture": "run77.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.994148
+      },
+      {
+        "capture": "run78.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.999977
+      }
+    ]
+  },
+  "candidate_ep2_regraft": {
+    "model": "models/trained/_v6_ep2_regraft.h5",
+    "backend": "keras (h5)",
+    "front_end": {
+      "status": {
+        "raw_frontend": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json",
+        "raw_frontend_active": true,
+        "raw_frontend_error": null,
+        "raw_frontend_serial": "210292B578F2A",
+        "raw_frontend_source": "registry",
+        "raw_frontend_gain": 0.118844,
+        "raw_frontend_mu_dev": 2859.0
+      },
+      "describe_raw_frontend_active": true,
+      "model_version": "v6",
+      "model_path": "models/trained/zerotrust_ai_v6.tflite",
+      "feature_version": 2,
+      "gain": 0.11884443925232054,
+      "mu_dev": 2859.0,
+      "sd_eff": 1.4826,
+      "scope": "PROCESS-SCOPED os.environ only; no setx; rollback = process exit"
+    },
+    "n_windows": 775,
+    "fp": 3,
+    "fp_rate": 0.003871,
+    "fp_rate_cp95": [
+      0.000799,
+      0.011271
+    ],
+    "classes": {
+      "NO_ATTACK": 772,
+      "FAULT": 2,
+      "DPA": 1
+    },
+    "fp_captures": [
+      "run15.csv",
+      "run27.csv",
+      "run38.csv"
+    ],
+    "captures": [
+      {
+        "capture": "run01.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.966363
+      },
+      {
+        "capture": "run02.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.994785
+      },
+      {
+        "capture": "run03.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.9998
+      },
+      {
+        "capture": "run05.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.999983
+      },
+      {
+        "capture": "run06.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.999914
+      },
+      {
+        "capture": "run08.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.999843
+      },
+      {
+        "capture": "run10.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.999623
+      },
+      {
+        "capture": "run15.csv",
+        "n_windows": 31,
+        "classes": {
+          "FAULT": 1,
+          "NO_ATTACK": 30
+        },
+        "attacks": 1,
+        "fp_windows": [
+          {
+            "w": 0,
+            "class_name": "FAULT",
+            "margin": 0.24713
+          }
+        ],
+        "margin_min": 0.24713
+      },
+      {
+        "capture": "run16.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.999981
+      },
+      {
+        "capture": "run17.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.628613
+      },
+      {
+        "capture": "run20.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.999965
+      },
+      {
+        "capture": "run24.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.979563
+      },
+      {
+        "capture": "run27.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 30,
+          "FAULT": 1
+        },
+        "attacks": 1,
+        "fp_windows": [
+          {
+            "w": 30,
+            "class_name": "FAULT",
+            "margin": 0.765787
+          }
+        ],
+        "margin_min": 0.765787
+      },
+      {
+        "capture": "run30.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.99999
+      },
+      {
+        "capture": "run34.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.056309
+      },
+      {
+        "capture": "run36.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.352699
+      },
+      {
+        "capture": "run37.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.999995
+      },
+      {
+        "capture": "run38.csv",
+        "n_windows": 31,
+        "classes": {
+          "DPA": 1,
+          "NO_ATTACK": 30
+        },
+        "attacks": 1,
+        "fp_windows": [
+          {
+            "w": 0,
+            "class_name": "DPA",
+            "margin": 0.900305
+          }
+        ],
+        "margin_min": 0.900305
+      },
+      {
+        "capture": "run40.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.999807
+      },
+      {
+        "capture": "run42.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.999971
+      },
+      {
+        "capture": "run49.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.999692
+      },
+      {
+        "capture": "run71.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.999939
+      },
+      {
+        "capture": "run72.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.969818
+      },
+      {
+        "capture": "run77.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.79676
+      },
+      {
+        "capture": "run78.csv",
+        "n_windows": 31,
+        "classes": {
+          "NO_ATTACK": 31
+        },
+        "attacks": 0,
+        "fp_windows": [],
+        "margin_min": 0.999944
+      }
+    ]
+  },
+  "delta_fp": -2,
+  "power_caveat": "n = 775 windows on ONE board. The control's CP95 is [0.002098, 0.014991] and the candidate's is [0.000799, 0.011271]. Any difference of a few windows sits inside both intervals, so NO FP-rate improvement is claimable here and none is claimed. This axis is a NO-REGRESSION check.",
+  "promoted": false
+}

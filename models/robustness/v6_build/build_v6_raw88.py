@@ -57,6 +57,16 @@ _ap.add_argument("--rank-loss", action="store_true",
                       "separation. The ledger's step (d).")
 _ap.add_argument("--rank-topq", type=float, default=0.05,
                  help="T3d: fraction of the batch's negatives treated as the tail")
+# ---- §7 route C: graft onto a DIFFERENT base (the ep2 re-graft) ------------
+# Defaults are byte-identical to before: --base unset -> the deployed v5, and
+# the deployed-v5 md5 guard below runs UNCONDITIONALLY either way, because it
+# guards a frozen artefact and is not a base selector.
+_ap.add_argument("--base", default=None,
+                 help="alternative frozen base .h5 to graft onto (default: the "
+                      "deployed models/trained/zerotrust_ai_v5.h5)")
+_ap.add_argument("--base-md5", default=None,
+                 help="expected md5 of --base, asserted before AND after the "
+                      "graft; a base that changed under us invalidates the build")
 _ap.add_argument("--distill-width", type=float, default=0.5,
                  help="T3: kernel width for the distillation weights, in units of the "
                       "tree-score std around the operating point")
@@ -79,9 +89,22 @@ def _cp_interval(k, n, alpha=0.05):
     return lo, hi
 
 def md5(p): return hashlib.md5(open(p, "rb").read()).hexdigest()
+# The deployed-v5 guard runs whatever base is grafted: it protects a frozen
+# deliverable, and "we were pointed elsewhere" is not a reason to stop checking.
 assert md5(V5) == MD5
 print(f"v5 md5 pre = {md5(V5)}")
-m = keras.models.load_model(V5, compile=False)
+
+# --base: graft the same recipe onto a different frozen base (§7 route C).
+BASE = _args.base or V5
+if _args.base:
+    if _args.base_md5:
+        assert md5(BASE) == _args.base_md5, (
+            f"--base md5 {md5(BASE)} != expected {_args.base_md5}")
+    assert md5(BASE) != MD5, (
+        "--base is byte-identical to the deployed v5; pass no --base instead of "
+        "pretending this is a different experiment")
+    print(f"ALTERNATIVE BASE: {BASE}  md5 pre = {md5(BASE)}")
+m = keras.models.load_model(BASE, compile=False)
 n = D.TRACE_LEN
 def feat_of(raw): return batch_power_features(raw, FEATURE_VERSION).astype("float32")
 
@@ -364,6 +387,9 @@ mv6 = tr.graft_aux(sharpness=50.0, unknown_index=8, aux_input="raw88",
                    square_expand=SQUARE)
 mv6.save(OUT)
 assert md5(V5) == MD5, "v5 CHANGED"
+if _args.base and _args.base_md5:
+    assert md5(BASE) == _args.base_md5, "--base CHANGED during the build"
+    print(f"base md5 post = {md5(BASE)} (unchanged)")
 print(f"v5 md5 post = {md5(V5)} (unchanged)\nCANDIDATE saved: {OUT}")
 
 # ---- SPECIFICITY pre-check (aux firing = FP on benign; recall on attacks) ----
