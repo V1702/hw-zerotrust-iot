@@ -93,10 +93,16 @@ rather than a *count*, report it rather than silently rewriting it.
 - "twelve flags" → **thirteen** (§7 added `ZT_ALERT_POLICY`).
 - Backlog open/done counts, and any stale STATUS box.
 - Mark `FP_ACCURACY_NEXT_SESSION_PROMPT.md` **consumed**.
-- **"the two `test_single_latency_under_target` tests" is factually wrong — exactly one exists**
-  (`tests/unit/test_ai_inference.py:43`). Docs also reference
-  `tests/unit/test_ai_defense.py::test_single_latency_under_target`, which does not exist under
-  that name. Correct the count; record the 3 → 5 wall-clock widening alongside it.
+- **~~"the two `test_single_latency_under_target` tests" is factually wrong~~ — RETRACTED, the
+  docs are right.** Grep finds one *definition* (`tests/unit/test_ai_inference.py:43`), which is
+  what I first reported; but `tests/unit/test_ai_defense.py:20-21` does
+  `from tests.unit.test_ai_inference import *` and `from tests.unit.test_ai_response import *`,
+  so pytest **collects the same test twice**, under both module names. There genuinely are two
+  `test_single_latency_under_target` *items*. No count is corrected here. Record instead that
+  **definitions ≠ collected items** in this suite, because that aggregator module silently
+  doubles anything added to either of its two sources.
+- Record the 3 → 5 wall-clock widening (five definitions; **21 collected items**, the star-import
+  duplication included).
 
 ### E6 — rule on the untracked ep2 re-graft artefacts
 

@@ -157,6 +157,7 @@ def test_pol_audit_log(pe):
     assert "policy_id" in pe.get_audit_log()[-1]
 
 
+@pytest.mark.wallclock
 def test_pol_eval_speed(pe):
     t0 = time.perf_counter_ns()
     for _ in range(1000):

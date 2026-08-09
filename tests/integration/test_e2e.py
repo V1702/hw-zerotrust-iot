@@ -280,6 +280,7 @@ def test_scenario_2_spa_detection_and_response(classifier):
 # Scenario 3 — Critical attack → device isolation
 # --------------------------------------------------------------------------- #
 @pytest.mark.integration
+@pytest.mark.wallclock
 def test_scenario_3_critical_attack_isolation(classifier):
     from core.ai_defense.response_engine import ResponseEngine
     from core.ai_defense.alerter import SecurityAlerter
@@ -372,6 +373,7 @@ def _amcpa_features(count: int, seed: int) -> np.ndarray:
 
 
 @pytest.mark.integration
+@pytest.mark.wallclock
 def test_scenario_6_unknown_attack_alerts_operator_non_destructively(classifier):
     """The 9th head end-to-end: detect -> classify -> respond.
 

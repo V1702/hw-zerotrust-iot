@@ -33,6 +33,7 @@ def _cls(atype, risk="CRITICAL"):
     (AttackType.FAULT, "emergency_key_wipe"),
     (AttackType.COMBINED, "isolate_device"),
 ])
+@pytest.mark.wallclock
 def test_handle_attack_dispatch(atype, expected):
     eng = _engine()
     res = eng.handle_attack("dev1", _cls(atype), {})

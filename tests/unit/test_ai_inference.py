@@ -40,6 +40,7 @@ def test_prediction_fields_and_dict(engine):
     assert p.risk_level in ("LOW", "MEDIUM", "HIGH", "CRITICAL")
 
 
+@pytest.mark.wallclock
 def test_single_latency_under_target(engine):
     engine.reset_stats()
     for _ in range(50):
