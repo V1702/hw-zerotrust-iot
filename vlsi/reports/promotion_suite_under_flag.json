@@ -61,7 +61,7 @@
     }
   },
   "cases": {
-    "control_live_env": {
+    "targeted__control_live_env": {
       "env_delta": {},
       "scope": [
         "tests/security/test_tls_verification.py",
@@ -83,7 +83,7 @@
       "n_failed_reported": 0,
       "elapsed_s": 51.5
     },
-    "band": {
+    "targeted__band": {
       "env_delta": {
         "ZT_TRIAGE_BAND": "0.0:0.20"
       },
@@ -107,7 +107,7 @@
       "n_failed_reported": 0,
       "elapsed_s": 51.1
     },
-    "band_persist": {
+    "targeted__band_persist": {
       "env_delta": {
         "ZT_TRIAGE_BAND": "0.0:0.20",
         "ZT_TRIAGE_PERSIST": "1"
@@ -132,7 +132,7 @@
       "n_failed_reported": 0,
       "elapsed_s": 50.6
     },
-    "pki_strict": {
+    "targeted__pki_strict": {
       "env_delta": {
         "ZT_PKI_STRICT": "1"
       },
@@ -156,7 +156,7 @@
       "n_failed_reported": 0,
       "elapsed_s": 61.8
     },
-    "hsm_pkcs11": {
+    "targeted__hsm_pkcs11": {
       "env_delta": {
         "ZT_HSM_BACKEND": "pkcs11"
       },
@@ -207,7 +207,7 @@
       "n_failed_reported": 26,
       "elapsed_s": 50.3
     },
-    "alerts_websocket": {
+    "targeted__alerts_websocket": {
       "env_delta": {
         "ZT_ALERT_CHANNELS": "websocket"
       },
@@ -231,7 +231,7 @@
       "n_failed_reported": 0,
       "elapsed_s": 53.5
     },
-    "board_serial": {
+    "targeted__board_serial": {
       "env_delta": {
         "ZT_BOARD_SERIAL": "nexys-a7-50t-dev"
       },
@@ -254,6 +254,189 @@
       "failed_tests": [],
       "n_failed_reported": 0,
       "elapsed_s": 47.4
+    },
+    "control_live_env": {
+      "env_delta": {},
+      "scope": "FULL SUITE",
+      "returncode": 0,
+      "summary": "================ 822 passed, 12 warnings in 146.76s (0:02:26) =================",
+      "failed_tests": [],
+      "n_failed_reported": 0,
+      "elapsed_s": 148.5
+    },
+    "band": {
+      "env_delta": {
+        "ZT_TRIAGE_BAND": "0.0:0.20"
+      },
+      "scope": "FULL SUITE",
+      "returncode": 1,
+      "summary": "=========== 2 failed, 820 passed, 12 warnings in 140.72s (0:02:20) ============",
+      "failed_tests": [
+        "FAILED tests/unit/test_attacked_capture.py::test_the_band_was_never_armed_on_the_host",
+        "FAILED tests/unit/test_attacked_capture_4b.py::test_the_band_stayed_process_scoped_in_r3"
+      ],
+      "n_failed_reported": 2,
+      "elapsed_s": 142.7
+    },
+    "band_persist": {
+      "env_delta": {
+        "ZT_TRIAGE_BAND": "0.0:0.20",
+        "ZT_TRIAGE_PERSIST": "1"
+      },
+      "scope": "FULL SUITE",
+      "returncode": 1,
+      "summary": "=========== 3 failed, 819 passed, 12 warnings in 141.40s (0:02:21) ============",
+      "failed_tests": [
+        "FAILED tests/unit/test_ai_response.py::test_handle_attack_dispatch[AttackType.FAULT-emergency_key_wipe]",
+        "FAILED tests/unit/test_attacked_capture.py::test_the_band_was_never_armed_on_the_host",
+        "FAILED tests/unit/test_attacked_capture_4b.py::test_the_band_stayed_process_scoped_in_r3"
+      ],
+      "n_failed_reported": 3,
+      "elapsed_s": 143.1
+    },
+    "pki_strict": {
+      "env_delta": {
+        "ZT_PKI_STRICT": "1"
+      },
+      "scope": "FULL SUITE",
+      "returncode": 1,
+      "summary": "=========== 1 failed, 821 passed, 12 warnings in 142.49s (0:02:22) ============",
+      "failed_tests": [
+        "FAILED tests/unit/test_ai_response.py::test_handle_attack_dispatch[AttackType.COMBINED-isolate_device]"
+      ],
+      "n_failed_reported": 1,
+      "elapsed_s": 144.3
+    },
+    "hsm_pkcs11": {
+      "env_delta": {
+        "ZT_HSM_BACKEND": "pkcs11"
+      },
+      "scope": "FULL SUITE",
+      "returncode": 1,
+      "summary": "====== 6 failed, 787 passed, 12 warnings, 29 errors in 133.93s (0:02:13) ======",
+      "failed_tests": [
+        "FAILED tests/integration/test_e2e.py::test_scenario_3_critical_attack_isolation",
+        "FAILED tests/integration/test_e2e.py::test_scenario_6_unknown_attack_alerts_operator_non_destructively",
+        "FAILED tests/integration/test_launcher.py::test_check_exits_zero_and_reports_ready",
+        "FAILED tests/integration/test_launcher.py::test_bare_invocation_is_identical_to_check",
+        "FAILED tests/security/test_penetration.py::test_database_disconnect_falls_back",
+        "FAILED tests/unit/test_hsm.py::test_connect_retry_then_fail - core.hsm.hsm_in...",
+        "ERROR tests/integration/test_launcher.py::test_serve_answers_health_over_a_real_socket",
+        "ERROR tests/integration/test_launcher.py::test_serve_reports_ready_with_the_resolved_model_config",
+        "ERROR tests/integration/test_launcher.py::test_serve_still_requires_a_bearer_on_a_protected_route",
+        "ERROR tests/integration/test_launcher.py::test_serve_arms_the_monitoring_pipeline",
+        "ERROR tests/unit/test_hsm.py::test_connect_and_backend - core.hsm.hsm_interfa...",
+        "ERROR tests/unit/test_hsm.py::test_generate_unsupported_key_type - core.hsm.h...",
+        "ERROR tests/unit/test_hsm.py::test_aes_encrypt_decrypt_roundtrip - core.hsm.h...",
+        "ERROR tests/unit/test_hsm.py::test_aes_decrypt_tamper_detected - core.hsm.hsm...",
+        "ERROR tests/unit/test_hsm.py::test_rsa_encrypt_decrypt - core.hsm.hsm_interfa...",
+        "ERROR tests/unit/test_hsm.py::test_rsa_sign_verify - core.hsm.hsm_interface.H...",
+        "ERROR tests/unit/test_hsm.py::test_ec_sign_verify - core.hsm.hsm_interface.HS...",
+        "ERROR tests/unit/test_hsm.py::test_ec_encrypt_unsupported - core.hsm.hsm_inte...",
+        "ERROR tests/unit/test_hsm.py::test_sign_unsupported_for_aes - core.hsm.hsm_in...",
+        "ERROR tests/unit/test_hsm.py::test_unknown_handle_raises - core.hsm.hsm_inter...",
+        "ERROR tests/unit/test_hsm.py::test_get_random - core.hsm.hsm_interface.HSMBac...",
+        "ERROR tests/unit/test_hsm.py::test_list_keys_and_handle_lookup - core.hsm.hsm...",
+        "ERROR tests/unit/test_hsm.py::test_export_import_public_key - core.hsm.hsm_in...",
+        "ERROR tests/unit/test_hsm.py::test_export_public_key_rejects_symmetric - core...",
+        "ERROR tests/unit/test_hsm.py::test_get_traces - core.hsm.hsm_interface.HSMBac...",
+        "ERROR tests/unit/test_hsm.py::test_device_identity_key - core.hsm.hsm_interfa...",
+        "ERROR tests/unit/test_hsm.py::test_session_key - core.hsm.hsm_interface.HSMBa...",
+        "ERROR tests/unit/test_hsm.py::test_rotate_key - core.hsm.hsm_interface.HSMBac...",
+        "ERROR tests/unit/test_hsm.py::test_rotate_unknown_key - core.hsm.hsm_interfac...",
+        "ERROR tests/unit/test_hsm.py::test_delete_key - core.hsm.hsm_interface.HSMBac...",
+        "ERROR tests/unit/test_hsm.py::test_export_import_via_manager - core.hsm.hsm_i...",
+        "ERROR tests/unit/test_hsm.py::test_validate_key_type_rejected - core.hsm.hsm_...",
+        "ERROR tests/unit/test_hsm.py::test_needs_rotation_and_cycle - core.hsm.hsm_in...",
+        "ERROR tests/unit/test_hsm.py::test_rotation_scheduler_lifecycle - core.hsm.hs...",
+        "ERROR tests/unit/test_hsm.py::test_metadata_store_backend - core.hsm.hsm_inte..."
+      ],
+      "n_failed_reported": 35,
+      "elapsed_s": 135.8
+    },
+    "alerts_websocket": {
+      "env_delta": {
+        "ZT_ALERT_CHANNELS": "websocket"
+      },
+      "scope": "FULL SUITE",
+      "returncode": 1,
+      "summary": "=========== 1 failed, 821 passed, 12 warnings in 140.99s (0:02:20) ============",
+      "failed_tests": [
+        "FAILED tests/unit/test_ai_response.py::test_handle_attack_dispatch[AttackType.COMBINED-isolate_device]"
+      ],
+      "n_failed_reported": 1,
+      "elapsed_s": 142.8
+    },
+    "board_serial": {
+      "env_delta": {
+        "ZT_BOARD_SERIAL": "nexys-a7-50t-dev"
+      },
+      "scope": "FULL SUITE",
+      "returncode": 1,
+      "summary": "=========== 11 failed, 811 passed, 12 warnings in 140.03s (0:02:20) ===========",
+      "failed_tests": [
+        "FAILED tests/integration/test_raw_frontend_live.py::test_frontend_off_by_default",
+        "FAILED tests/integration/test_raw_frontend_live.py::test_off_leaves_features_bit_identical",
+        "FAILED tests/integration/test_raw_frontend_live.py::test_raw_silicon_false_positive_storm_is_fixed",
+        "FAILED tests/unit/test_ai_defense.py::test_single_latency_under_target - asse...",
+        "FAILED tests/unit/test_feature_extractor_v2.py::test_byte_matches_batch_power_features[1-80]",
+        "FAILED tests/unit/test_feature_extractor_v2.py::test_byte_matches_batch_power_features[2-88]",
+        "FAILED tests/unit/test_feature_extractor_v2.py::test_byte_matches_on_real_monitor_traces",
+        "FAILED tests/unit/test_feature_extractor_v2.py::test_batch_extract_v2 - asser...",
+        "FAILED tests/unit/test_model_registry.py::test_describe_reports_the_frontend_flag_off_by_default",
+        "FAILED tests/unit/test_model_registry.py::test_half_applied_cutover_is_distinguishable",
+        "FAILED tests/unit/test_start_monitoring.py::test_feature_extractor_provider_does_not_force_the_raw_frontend"
+      ],
+      "n_failed_reported": 11,
+      "elapsed_s": 141.9
+    },
+    "alert_policy_consensus": {
+      "env_delta": {
+        "ZT_ALERT_POLICY": "consensus"
+      },
+      "scope": "FULL SUITE",
+      "returncode": 1,
+      "summary": "=========== 6 failed, 816 passed, 12 warnings in 140.01s (0:02:20) ============",
+      "failed_tests": [
+        "FAILED tests/unit/test_ai_defense.py::test_process_trace_attack_fires_alert",
+        "FAILED tests/unit/test_ai_inference.py::test_process_trace_attack_fires_alert",
+        "FAILED tests/unit/test_window_alert.py::test_unset_leaves_the_pipeline_single_trace",
+        "FAILED tests/unit/test_window_alert.py::test_explicit_false_opts_out_even_when_the_env_is_set",
+        "FAILED tests/unit/test_window_alert.py::test_engine_without_the_capability_is_reported_not_fatal",
+        "FAILED tests/unit/test_window_alert.py::test_10_3_reproduces_the_offline_campaign_behaviour"
+      ],
+      "n_failed_reported": 6,
+      "elapsed_s": 141.8
+    },
+    "raw_frontend_calibrated": {
+      "env_delta": {
+        "ZT_RAW_FRONTEND": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json"
+      },
+      "scope": "FULL SUITE",
+      "returncode": 1,
+      "summary": "=========== 5 failed, 818 passed, 12 warnings in 135.06s (0:02:15) ============",
+      "failed_tests": [
+        "FAILED tests/unit/test_ai_response.py::test_handle_attack_dispatch[AttackType.COMBINED-isolate_device]",
+        "FAILED tests/unit/test_feature_extractor_v2.py::test_byte_matches_batch_power_features[1-80]",
+        "FAILED tests/unit/test_feature_extractor_v2.py::test_byte_matches_batch_power_features[2-88]",
+        "FAILED tests/unit/test_feature_extractor_v2.py::test_byte_matches_on_real_monitor_traces",
+        "FAILED tests/unit/test_feature_extractor_v2.py::test_batch_extract_v2 - asser..."
+      ],
+      "n_failed_reported": 5,
+      "elapsed_s": 136.8
+    },
+    "mtls_explicit_dev": {
+      "env_delta": {
+        "GATEWAY_CA": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\ca.crt",
+        "GATEWAY_CERT": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\gateway.crt",
+        "GATEWAY_KEY": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\gateway.key"
+      },
+      "scope": "FULL SUITE",
+      "returncode": 0,
+      "summary": "================ 823 passed, 12 warnings in 134.58s (0:02:14) =================",
+      "failed_tests": [],
+      "n_failed_reported": 0,
+      "elapsed_s": 136.2
     }
   }
 }

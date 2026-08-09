@@ -6,11 +6,19 @@
 **THIS IS THE ONE LIVE ORDER. Mark each part DONE here the moment it closes, and never
 re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
 
-  - [ ] **P1. THE EASY SWEEP** — the mechanical backlog: E1 record this order, E2 the
-        live_traffic_run token carry-AND-refresh (blocks P5), E3 mark the 5 wall-clock
-        tests, E4 refresh the flag probe over all 13 flags, E5 doc/count sweep, E6 rule on
-        the untracked ep2 re-graft h5. No weights, no thresholds, nothing promoted.
-        -> `EASY_SWEEP_PLAN.md` (4c61f32)
+  - [x] **P1. THE EASY SWEEP — DONE 2026-08-10** -> `EASY_SWEEP_RESULT.md`
+        (plan `EASY_SWEEP_PLAN.md`, 4c61f32). E1-E6 all closed. Suite **823/0 ALONE**,
+        five md5s unchanged, 0 of 6 deployed artefacts drifted, **nothing promoted**.
+        Three things to carry forward:
+        (a) E2's defect was REAL — main() minted one bearer and froze it into a header
+            dict; at 2116 s against a 900 s TTL every dashboard payload 401'd. **P5 would
+            have lost its payloads again.** Fixed by TokenCarrier (refresh 120 s ahead,
+            through the real /auth/refresh route); TOKEN_TTL_SECONDS NOT raised. 14 tests.
+        (b) **8 of 10 unset flags break the suite when turned on** (new §2.10) — P4 cannot
+            batch blind. `ZT_PKI_CRL` is a PATH not a boolean; `=1` kills TLS entirely.
+        (c) The wall-clock bars measure the host (new §2.9) — `test_handle_attack_dispatch
+            [COMBINED]` failed 2 of 3 full runs, passes in 0.08 s alone. Not a regression;
+            do NOT relax the assertion.
   - [ ] **P2. FP + ACCURACY, a full dedicated session.** §7 closed the *pages* (3 -> 0) and
         did NOT move the *rate* — see the block below. **At n=25/775 the rate is
         unclaimable**, so decide BEFORE that session whether board time / BTNU presses are

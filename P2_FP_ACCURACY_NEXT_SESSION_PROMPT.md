@@ -73,8 +73,12 @@ full cost.
 - The five `ep2_guard.py` md5s must come back **unchanged**; `ep2_deployed_guard.py check` must
   read **0 of 6 drifted**.
 - **Label every number SYNTHETIC / HYBRID / REAL.** Never average across provenance.
-- **Run the full suite ALONE.** Baseline is **809 passed / 0 failed**. Five wall-clock tests now
-  carry a `wallclock` marker; deselecting them leaves those bars **unmeasured**, not passing.
+- **Run the full suite ALONE.** Baseline is **823 passed / 0 failed** (measured at P1's close;
+  the pre-P1 figure of 809 was an estimate). Five wall-clock tests now carry a `wallclock`
+  marker; deselecting them leaves those bars **unmeasured**, not passing. **One of them,
+  `test_handle_attack_dispatch[COMBINED]`, failed 2 of 3 full runs on a quiet host and passes in
+  0.08 s alone** (`FUTURE_WORK.md` §2.9) — if you see exactly that one red, re-run before
+  believing it, and do not relax the assertion.
 - **Screening a candidate CLOBBERS six deployed artefacts** — back up and use an EXIT trap, and
   **never pair `&` with `run_in_background`** (it kills the trap silently). `--stage clean`
   clobbers the deployed v5 outright; never time or probe through the driver script.
