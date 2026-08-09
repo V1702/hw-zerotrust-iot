@@ -243,8 +243,8 @@ def serve_on_a_thread():
     return server
 
 
-def bearer() -> dict:
-    """A real token through the real auth route."""
+def mint_token() -> tuple[str, float]:
+    """A real token through the real auth route. Returns (token, expires_in)."""
     import httpx
     from gateway.api.dependencies import get_identity_manager
 
@@ -253,8 +253,99 @@ def bearer() -> dict:
         "device_id": DEVICE_ID, "cert_pem": cert_pem.decode(),
         "puf_response": "01" * 32}, timeout=30)
     r.raise_for_status()
-    return {"Authorization": f"Bearer {r.json()['access_token']}",
-            "X-Device-ID": DEVICE_ID}
+    body = r.json()
+    return body["access_token"], float(body["expires_in"])
+
+
+def refresh_token(token: str) -> tuple[str, float]:
+    """Exchange a STILL-VALID token for a fresh one, through the real route.
+
+    Raises on 401 — which is what happens if the caller waited for expiry
+    instead of refreshing ahead of it.
+    """
+    import httpx
+
+    r = httpx.post(f"http://127.0.0.1:{PORT}/api/v1/auth/refresh", json={
+        "token": token}, timeout=30)
+    r.raise_for_status()
+    body = r.json()
+    return body["access_token"], float(body["expires_in"])
+
+
+class TokenCarrier:
+    """One token, CARRIED across the whole run and refreshed before it expires.
+
+    The bug this exists to kill: the run used to mint a bearer once and freeze
+    it into a header dict. The dashboard probe runs at the very END of the run,
+    and the last live run was 2116 s long against a 900 s token TTL, so every
+    dashboard payload came back 401 — the operator view was never actually
+    observed. Headers are therefore fetched PER REQUEST, not frozen.
+
+    Refresh happens ``margin`` seconds AHEAD of expiry, because
+    ``/api/v1/auth/refresh`` requires a still-valid token: waiting for the 401
+    is already too late. The TTL is read from the auth response (``expires_in``)
+    and never restated here — ``auth_engine.TOKEN_TTL_SECONDS`` is the one
+    source of that number, and this class does not change it.
+
+    A full re-mint survives only as a LIVENESS fallback, for a stall longer than
+    an entire TTL. It is counted, and a non-zero count is an ANOMALY to report:
+    the property being demonstrated is that a token can be *carried*, and a
+    re-mint is precisely the thing that would paper over its failure.
+    """
+
+    def __init__(self, mint=mint_token, refresh=refresh_token,
+                 clock=time.time, margin: float = 120.0):
+        self._mint, self._refresh, self._clock = mint, refresh, clock
+        self.margin = float(margin)
+        self.mints = 0          # 1 is the expected value: the initial mint
+        self.refreshes = 0
+        self.remints = 0        # ANOMALY if > 0 — the carry failed
+        self._token = ""
+        self._expires_at = 0.0
+        self._renew(initial=True)
+
+    def _renew(self, initial: bool = False) -> None:
+        now = self._clock()
+        if initial:
+            self._token, ttl = self._mint()
+            self.mints += 1
+        else:
+            try:
+                self._token, ttl = self._refresh(self._token)
+                self.refreshes += 1
+            except Exception:  # noqa: BLE001 — carried token already dead
+                self._token, ttl = self._mint()
+                self.remints += 1
+        self._expires_at = now + float(ttl)
+
+    def headers(self) -> dict:
+        """Live headers. Refreshes first if the token is inside its margin."""
+        self.keepalive()
+        return {"Authorization": f"Bearer {self._token}",
+                "X-Device-ID": DEVICE_ID}
+
+    def keepalive(self) -> None:
+        """Refresh if inside the margin. Call this on the run's own cadence.
+
+        Refreshing only at the moment a header is needed is not enough on its
+        own: this run's only authenticated request is the dashboard probe at the
+        very end, so the token would be long dead by the time anything asked for
+        it and the fallback re-mint would fire. Ticking this once per served
+        capture (roughly every 85 s in the last live run, against a 900 s TTL)
+        is what makes the carry real rather than nominal.
+        """
+        if self._clock() >= self._expires_at - self.margin:
+            self._renew()
+
+    def stats(self) -> dict:
+        return {"mints": self.mints, "refreshes": self.refreshes,
+                "remints": self.remints,
+                "carried": self.remints == 0,
+                "note": ("the one token was CARRIED across the run and refreshed "
+                         "ahead of expiry" if self.remints == 0 else
+                         f"ANOMALY: {self.remints} full re-mint(s) — the carried "
+                         "token expired outright, so this run does NOT "
+                         "demonstrate a carried token")}
 
 
 def build_pipeline():
@@ -337,7 +428,7 @@ def clopper_pearson(k: int, n: int, alpha: float = 0.05) -> tuple[float, float]:
 # the loop
 # --------------------------------------------------------------------------- #
 def score_capture(pipe, extractor, sink: list, path: Path,
-                  t_full_epoch_ms: float, hdrs: dict) -> dict:
+                  t_full_epoch_ms: float) -> dict:
     """Serve every window of one capture through the deployed path, timed.
 
     Per-window latency is measured around ``process_trace``, which is
@@ -450,8 +541,12 @@ def read_log(path: Path) -> list[dict]:
         return list(csv.DictReader(fh))
 
 
-def dashboard_snapshot(hdrs: dict) -> dict:
-    """What an OPERATOR sees, read over HTTP from the live server (P3)."""
+def dashboard_snapshot(carrier: "TokenCarrier") -> dict:
+    """What an OPERATOR sees, read over HTTP from the live server (P3).
+
+    Takes the CARRIER, not a frozen header dict: this probe runs at the end of
+    a run that can outlast the token TTL several times over.
+    """
     import httpx
 
     base = f"http://127.0.0.1:{PORT}/api/v1/dashboard"
@@ -461,7 +556,7 @@ def dashboard_snapshot(hdrs: dict) -> dict:
                       ("triage_queue", f"{base}/triage/queue"),
                       ("metrics", f"{base}/metrics")):
         try:
-            r = httpx.get(url, headers=hdrs, timeout=30)
+            r = httpx.get(url, headers=carrier.headers(), timeout=30)
             snap[name] = {"http": r.status_code, "body": r.json()}
         except Exception as exc:  # noqa: BLE001 — a probe must not kill the run
             snap[name] = {"error": f"{type(exc).__name__}: {exc}"}
@@ -506,7 +601,7 @@ def main() -> int:
     assert migrate_mod.apply_sqlite(args.queue_db) is True
 
     server = serve_on_a_thread()
-    hdrs = bearer()
+    carrier = TokenCarrier()
     pipe, engine, extractor = build_pipeline()
     sink: list = []
     tap_predictions(engine, sink)
@@ -587,7 +682,8 @@ def main() -> int:
                 continue
 
             t_full = float(r.get("t_full_epoch_ms") or -1)
-            res = score_capture(pipe, extractor, sink, path, t_full, hdrs)
+            carrier.keepalive()   # the token is CARRIED, on the run's cadence
+            res = score_capture(pipe, extractor, sink, path, t_full)
             res["census"] = cen
             res["arm_log"] = r
             res["e2e_measurable"] = t_full > 0
@@ -738,7 +834,8 @@ def main() -> int:
                    "not the bottleneck and no throughput number here is a "
                    "property of the detector.",
     }
-    report["dashboard_live"] = dashboard_snapshot(hdrs)
+    report["dashboard_live"] = dashboard_snapshot(carrier)
+    report["auth_carry"] = carrier.stats()
 
     # strip the raw per-window arrays from the committed JSON; the JSONL has them
     for c in served:
