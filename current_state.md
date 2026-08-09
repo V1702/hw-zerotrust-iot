@@ -2,6 +2,27 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
+## NEXT ITEM OPENED (not started) 2026-08-09 -> FP_ACCURACY_NEXT_SESSION_PROMPT.md
+FP + accuracy, the one open item needing NO hardware. Briefed only (ebd8c85 / ebd42ba),
+no code, no training, nothing promoted. **The FP rate was MEASURED, never REDUCED:**
+0.645% live (5/775, CP95 [0.210,1.499], REAL), 4 FAULT + 1 DPA, 3 of 5 at window 0/1.
+- FORECLOSED, do not re-derive: the band cannot reach the 5 FPs (is_attack short-circuit);
+  acc8 0.9978 is a STRUCTURAL base ceiling (v6 0.9969, aux gate is an OR-term) so lifting
+  it needs a new base = v7 = CLOSED NO-GO.
+- LEADS: the 10:3 consensus rung already shows 0 FP on the same 25 captures (routing, not
+  weights - cost it in latency + real-DPA recall); item (5) ep2->v6 re-graft (0.9991,
+  10/10) AUTHORIZED as UNPROMOTED candidate work.
+- Row-7 parity (_v6_hn4_t990.h5) is reachable and costs AM-CPA d0.10 -> 0.8584 vs the 0.90
+  floor. That is a USER CHOICE, not a bug.
+
+## THE BATCHED DEPLOYMENT HAS NOT BEEN DONE — and live traffic ran BEFORE it
+Ordering deviation, recorded plainly: PROMOTION_DECISION.md §10 (user answer (a),
+2026-08-06) was "work all FUTURE_WORK items, THEN batch-deploy, THEN live traffic."
+The live run happened 2026-08-09 (6afaf3f) with the batch still un-run. It did NOT
+consume the decision — NOTHING was promoted, no setx; it used only the 3 flags already
+live since July/Aug 1 (v6 / 10:3 / ZT_TRIAGE_UI) and armed the RAW front-end
+PROCESS-SCOPED via the ZT_BOARD_SERIAL registry rung. **12 flags remain unset.**
+
 ## LIVE-TRAFFIC GAPS G1-G5 CLOSED 2026-08-09 -> LIVE_GAPS_CLOSURE_RESULT.md
 Both pure-work items the standing goal opened are CLOSED, plus its 2 hazards AND the
 pre-existing suite failure. Offline only: no board, no press, no retraining.
