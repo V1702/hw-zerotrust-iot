@@ -14,7 +14,49 @@ system has no human to absorb false alarms, so the FP rate is the gating propert
 cosmetic metric. Judge every §7 candidate by what an unattended deployment could tolerate,
 and say so when a result is only acceptable because a human is watching.
 
-## NEXT ITEM OPENED (not started) 2026-08-09 -> FP_ACCURACY_NEXT_SESSION_PROMPT.md
+## §7 FP + ACCURACY CLOSED 2026-08-09 -> FP_ACCURACY_RESULT.md (plan e96f0e9, A+B f675890, C 0244cf8)
+SUITE **809 passed / 0 FAILED** run ALONE (773 + 36 ADDED). 5 md5s unchanged, 6 clobbered
+artefacts 0/6 drifted, NOTHING PROMOTED, no setx, nothing recomputed, I5 held.
+- **The FP RATE was NOT reduced and that is not claimed** — at n=25/775, CP95 [0.21,1.50]
+  admits no detectable move. **What moved is false PAGES: 3 -> 0**, structurally (a lone
+  attack window can never reach 3-in-10). That is the axis AUTONOMY is gated on.
+- **ROUTE A, the mechanism:** monitoring_pipeline.py:167 dispatched on `is_attack or win`, so
+  ZT_WINDOW_ALERT was an OR-term and could suppress NOTHING. New **ZT_ALERT_POLICY=consensus**
+  (default OFF) makes it the gate. Faithfulness gate PASS EXACTLY (5 created/3 dispatched/2
+  suppressed/0 consensus, composition + confidences). SYNTHETIC benign campaign pages
+  **13/50 -> 0/50**. COST: **zero measured campaign recall lost** on 11 cohorts (7 classes,
+  AM-CPA d0.10 AND d0.05, markov, HYBRID DPA-on-real) at **+2 to +4 windows = 44.5-89.0 ms
+  HARNESS cadence**. Positive control PASS, negative control 0.0.
+- **A's cost is STRUCTURAL not statistical:** k<3 detected windows is silent at any confidence;
+  a single-window deployment is silent entirely. Derived Bernoulli curve: P(page) 0.96 -> 0.29
+  at p=0.10. Benign sits at p~0.01, every measured attack at p>=0.36 — **~35x separation with
+  an empty crossover**, which is WHY it costs nothing here and WHERE it would cost everything.
+- **ROUTE B warm-up exclusion PRESENTED NOT ADOPTED:** 0.645% -> 0.276% but CP95 [0.21,1.50]
+  vs [0.03,0.99] OVERLAP => not a demonstrated reduction. Removes 3 of 5, cannot reach w15/w30,
+  costs 44.5 ms blind per capture. Excluding data to shrink a number is what I5 forbids.
+- **ROUTE C ep2->v6 re-graft BUILT, MEASURED, KILLED.** acc8 **0.9981 BREAKS the 0.9978 v5
+  ceiling** (deployed 0.9969) with the SAME 3 benign fires; AM-CPA d0.10 0.9570 UNCHANGED;
+  PJDL single 1.0000 -> 0.98 (real regression); REAL 3/775 vs a deployed-h5 CONTROL at 5/775
+  (control reproduces the committed tflite exactly => keras/tflite agree; 2 fewer is inside
+  both CP95 = NO REGRESSION, not an improvement). **KILL fired on AM-6@1.20 0.9014 vs 0.9062**
+  (~0.5 sigma at B=1024, deployed 0.9160). NOT PROMOTABLE AS BUILT. **NOT re-drawn on another
+  seed** — re-rolling until a bar clears is the manufacture this session forbids.
+- **THE STRUCTURAL FINDING, worth more than the candidate: the aux head is BIT-IDENTICAL on
+  both bases** (mu/sd/w0/w1/w2 all array_equal). The aux input is raw88 = the model's own
+  INPUT, so the head never touches the base. **NO change of base can move AM-CPA low-depth
+  coverage — not ep2, not a v7, ever.** Stronger than the ledger's head-class limit and it
+  corroborates the v7 NO-GO independently. AM-1..AM-5 identical to deployed BY CONSTRUCTION.
+- **FRONTIER:** row-7 buys +0.0009 acc8 for -0.0986 d0.10; ep2 buys +0.0012 acc8 for **ZERO**
+  d0.10. The accuracy-vs-AM-CPA trade is a property of AUX-HEAD tuning, NOT general — which
+  WEAKENS the case for row 7. That choice is still the user's.
+- FP did NOT fall by giving up AM-CPA or PJDL: A costs no measured recall anywhere, C leaves
+  d0.10 bit-identical; C's only sensitivity loss is PJDL single, and the base bought the acc8.
+- SUITE NOTE: `test_ai_response.py::test_handle_attack_dispatch` is a THIRD wall-clock test
+  (asserts response_time_ms < 100, hit 242 ms under load). Passes alone, MOVED between params
+  across runs, and response_engine imports none of this session's modules => not in its path.
+- NEXT = the BATCHED DEPLOYMENT (PROMOTION_DECISION.md §10). ESP32 stays out.
+
+## ~~NEXT ITEM OPENED (not started)~~ CLOSED, see above -> FP_ACCURACY_NEXT_SESSION_PROMPT.md
 FP + accuracy, the one open item needing NO hardware. Briefed only (ebd8c85 / ebd42ba),
 no code, no training, nothing promoted. **The FP rate was MEASURED, never REDUCED:**
 0.645% live (5/775, CP95 [0.210,1.499], REAL), 4 FAULT + 1 DPA, 3 of 5 at window 0/1.
