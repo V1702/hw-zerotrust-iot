@@ -6,10 +6,29 @@ session must read before it writes a line of code.
 
 ---
 
+## 0a. WHERE THIS SITS — user-set ordering, 2026-08-09, BINDING
+
+**1. §7 FP + accuracy (this document) → 2. the batched deployment (`PROMOTION_DECISION.md`
+§10) → 3. the live-traffic run AGAIN, on the promoted configuration → 4. ESP32.**
+Do not re-plan or reorder it. Steps 2–4 are out of scope for the §7 session.
+
+**THE END GOAL IS AUTONOMOUS OPERATION, and that is why FP comes first.** An unattended
+deployment has no human to absorb a false alarm, so the FP rate is the *gating* property of
+the whole system, not a metric to polish. Judge every candidate in this session by what an
+**unattended** deployment could tolerate — and when a result is only acceptable because a
+human is watching the queue, say so in those words. (Live evidence to hold onto: a false
+positive currently raises a **CRITICAL** alert that reached **no human** — 5 detections → 5
+alert objects → 3 past dedup → **0** delivered, because the websocket sink was `None`. Under
+autonomy that arithmetic has to be stated, not inherited.)
+
 ## 0. THE PASTE BLOCK
 
-> Open a new backlog item: **reduce the false-positive rate and raise overall accuracy, on
-> BOTH synthetic and real traffic.** Read `FP_ACCURACY_NEXT_SESSION_PROMPT.md` first — it is
+> Work backlog item **§7: reduce the false-positive rate and raise overall accuracy, on BOTH
+> synthetic and real traffic.** The end goal this serves is making the whole system run
+> **autonomous**, so treat the FP rate as the gating property of an *unattended* deployment,
+> not as a metric to polish. This is step 1 of a user-set order — deployment, a second
+> live-traffic run and ESP32 come after, and are OUT of this session's scope.
+> Read `FP_ACCURACY_NEXT_SESSION_PROMPT.md` first — it is
 > the briefing, it names what is already closed, and it lists the traps that will otherwise
 > cost you the session. Then read `current_state.md`, `FUTURE_WORK.md`,
 > `LIVE_GAPS_CLOSURE_RESULT.md` §4 (the margin/FP pairing) and `V6_AUX_GATE_LEDGER.md`

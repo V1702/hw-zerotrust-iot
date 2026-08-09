@@ -2,6 +2,18 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
+## THE ORDER OF THE REMAINING WORK — USER-SET 2026-08-09, BINDING
+Do not re-plan, re-ask or reorder this:
+  1. **§7 FP + accuracy** -> FP_ACCURACY_NEXT_SESSION_PROMPT.md  (NEXT SESSION)
+  2. **The batched deployment** -> PROMOTION_DECISION.md §10 (12 flags unset)
+  3. **The live-traffic run AGAIN**, on the PROMOTED config (the first run, 6afaf3f, went
+     before the batch and inverted the user's own answer (a); step 3 puts that right)
+  4. **ESP32** — out of every scope until 1-3 are done
+**END GOAL: the whole thing runs AUTONOMOUS.** That is WHY FP is first — an unattended
+system has no human to absorb false alarms, so the FP rate is the gating property, not a
+cosmetic metric. Judge every §7 candidate by what an unattended deployment could tolerate,
+and say so when a result is only acceptable because a human is watching.
+
 ## NEXT ITEM OPENED (not started) 2026-08-09 -> FP_ACCURACY_NEXT_SESSION_PROMPT.md
 FP + accuracy, the one open item needing NO hardware. Briefed only (ebd8c85 / ebd42ba),
 no code, no training, nothing promoted. **The FP rate was MEASURED, never REDUCED:**

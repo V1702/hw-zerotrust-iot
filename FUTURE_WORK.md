@@ -16,6 +16,18 @@ waste a session on this project.
 
 ---
 
+## THE ORDER OF THE REMAINING WORK — USER-SET 2026-08-09, BINDING
+
+> **1. §7 FP + accuracy** (`FP_ACCURACY_NEXT_SESSION_PROMPT.md`) → **2. the batched
+> deployment** (`PROMOTION_DECISION.md` §10, twelve flags unset) → **3. the live-traffic run
+> AGAIN, on the promoted configuration** → **4. ESP32**. Do not re-plan, re-ask or reorder it.
+>
+> **END GOAL: the whole system runs AUTONOMOUS.** That is *why* FP is first — an unattended
+> deployment has no human to absorb a false alarm, so the FP rate is the gating property, not
+> a cosmetic metric. Step 3 exists because the first live run (`6afaf3f`) went *before* the
+> batch, inverting the user's own answer (a) in §10; it promoted nothing, so the decision
+> stayed intact, but the sequence was wrong and the second run puts it right.
+
 ## STATUS AT A GLANCE — updated 2026-08-09 (gaps G1–G4 CLOSED; the backlog is hardware-only)
 
 > **SUPERSEDED IN PART, same day — a NEW pure-work item was opened: FP reduction + accuracy,
