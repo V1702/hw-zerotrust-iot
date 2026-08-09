@@ -69,6 +69,15 @@ DESCRIBE_BASELINE = {
     "triage_band": None,
     "triage_band_active": False,
     "triage_band_error": None,
+    # Added 2026-08-09 by §7 route A (ZT_ALERT_POLICY), on the same precedent as
+    # every row above. This flag governs whether a detection is PAGED, so an
+    # operator who cannot see it cannot tell a quiet system from a gagged one —
+    # which is the one thing an unattended deployment must never confuse. Values
+    # below are the INERT state (unset ⇒ dispatch on `is_attack or win`, exactly
+    # as before the flag existed); no pre-existing key changed.
+    "alert_policy": None,
+    "alert_policy_active": False,
+    "alert_policy_error": None,
     # Added 2026-08-02 by FUTURE_WORK §4.8 L1 (ZT_TRIAGE_PERSIST), exactly as
     # T1 added the triage_band_* keys and C2.1 the window_alert_* keys. This
     # flag governs whether real device traffic — the 88-dim feature vector and

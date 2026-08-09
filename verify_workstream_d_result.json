@@ -3,11 +3,8 @@
   "failed_checks": [],
   "checks": {
     "test_suite": {
-      "status": "PASS",
-      "passed": 762,
-      "failed": 0,
-      "min_required": 365,
-      "summary": "================ 762 passed, 12 warnings in 163.56s (0:02:43) ================="
+      "status": "SKIPPED",
+      "detail": "--fast; run without it before sign-off"
     },
     "frozen_artefacts": {
       "status": "PASS",

@@ -1,0 +1,4557 @@
+{
+  "study": "\u00a77 route A \u2014 the cost of routing alert dispatch through consensus",
+  "generated_utc": "2026-08-09T17:06:04+00:00",
+  "plan": "FP_ACCURACY_PLAN.md \u00a74",
+  "rung": "10:3 \u2014 the DEPLOYED rung, quoted, NOT tuned here (I5)",
+  "flag": "ZT_ALERT_POLICY (new, default OFF). NOTHING PROMOTED.",
+  "cadence_note": "windows -> ms at 44.96 windows/s = the HARNESS cadence (vlsi/reports/campaign_cadence.json). NEVER quotable as a fielded rate.",
+  "real": {
+    "provenance": "REAL \u2014 25 committed captures, 775 windows, benign, ONE board (210292B578F2A)",
+    "faithfulness_gate": {
+      "status": "PASS",
+      "diffs": [],
+      "note": "reproduces the live alert stream from the committed per-window arrays; a FAIL invalidates every counterfactual below and is reported as a finding, not smoothed over",
+      "committed_reference": "LIVE_TRAFFIC_RESULT.md \u00a75.3 + LIVE_GAPS_CLOSURE_RESULT.md \u00a72.1"
+    },
+    "policy_any_the_deployed_behaviour": {
+      "alerts_created": 5,
+      "dispatched": 3,
+      "suppressed_by_dedup": 2,
+      "rows": [
+        {
+          "i": 248,
+          "key": "nexys_a7_50t_real|FAULT",
+          "outcome": "dispatched",
+          "gap_s": null
+        },
+        {
+          "i": 325,
+          "key": "nexys_a7_50t_real|FAULT",
+          "outcome": "suppressed",
+          "gap_s": 27.4
+        },
+        {
+          "i": 402,
+          "key": "nexys_a7_50t_real|FAULT",
+          "outcome": "dispatched",
+          "gap_s": 546.5
+        },
+        {
+          "i": 435,
+          "key": "nexys_a7_50t_real|FAULT",
+          "outcome": "suppressed",
+          "gap_s": 35.7
+        },
+        {
+          "i": 527,
+          "key": "nexys_a7_50t_real|DPA",
+          "outcome": "dispatched",
+          "gap_s": null
+        }
+      ]
+    },
+    "policy_consensus": {
+      "alerts_created": 0,
+      "dispatched": 0,
+      "suppressed_by_dedup": 0,
+      "rows": []
+    },
+    "false_positive_windows": [
+      {
+        "capture": "run15.csv",
+        "w": 0,
+        "class_name": "FAULT",
+        "confidence": 0.894764,
+        "i": 248
+      },
+      {
+        "capture": "run17.csv",
+        "w": 15,
+        "class_name": "FAULT",
+        "confidence": 0.549516,
+        "i": 325
+      },
+      {
+        "capture": "run27.csv",
+        "w": 30,
+        "class_name": "FAULT",
+        "confidence": 0.943258,
+        "i": 402
+      },
+      {
+        "capture": "run34.csv",
+        "w": 1,
+        "class_name": "FAULT",
+        "confidence": 0.655205,
+        "i": 435
+      },
+      {
+        "capture": "run38.csv",
+        "w": 0,
+        "class_name": "DPA",
+        "confidence": 0.931356,
+        "i": 527
+      }
+    ],
+    "READ_THIS_BEFORE_QUOTING_THE_ZERO": "The consensus rung firing 0 times on this traffic is ALREADY COMMITTED (window_alerts_10_3 = 0). This script REPRODUCES it; it does not discover it. And the per-window FP rate is UNCHANGED by any policy here \u2014 5/775 windows are still misclassified and still hard-blocked. What changes is only how many PAGES those 5 produce: 3 -> 0. At n=25 captures / CP95 [0.210%, 1.499%] no reduction in the FP RATE is claimable, and none is claimed."
+  },
+  "warmup_exclusion_route_B": {
+    "provenance": "REAL \u2014 25 captures, ONE board, benign",
+    "policy": "exclude the first 2 window(s) of every capture",
+    "kind": "PRESENTED AS AN OPTION, NOT ADOPTED (I5)",
+    "with_all_windows": {
+      "fp": 5,
+      "n": 775,
+      "rate": 0.006452,
+      "cp95": [
+        0.0021,
+        0.015
+      ]
+    },
+    "with_warmup_excluded": {
+      "fp": 2,
+      "n": 725,
+      "rate": 0.002759,
+      "cp95": [
+        0.0003,
+        0.0099
+      ]
+    },
+    "fp_removed": 3,
+    "fp_surviving": [
+      {
+        "capture": "run17.csv",
+        "w": 15,
+        "class_name": "FAULT"
+      },
+      {
+        "capture": "run27.csv",
+        "w": 30,
+        "class_name": "FAULT"
+      }
+    ],
+    "cost_blind_windows_per_capture": 2,
+    "cost_blind_ms_per_capture_HARNESS_CADENCE": 44.5,
+    "cost_blind_fraction_of_a_capture": 0.0645,
+    "honest_reading": "the two intervals OVERLAP heavily at n=25/775 (CP95 [0.210%, 1.499%] on the full set), so this is NOT a demonstrated reduction in the FP rate \u2014 it is a policy that removes 3 of 5 KNOWN positives and cannot reach the other 2 (w15, w30) at any drop depth short of deleting most of the capture. It buys nothing against the windows that are not at a boundary."
+  },
+  "cost": [
+    {
+      "cohort": "NO_ATTACK",
+      "provenance": "SYNTHETIC \u2014 standard eval set; the BENIGN class is the NEGATIVE control (a policy that fires here is broken)",
+      "n_campaigns": 50,
+      "campaign_dispatch_recall_any": 0.26,
+      "campaign_dispatch_recall_any_cp95": [
+        0.1463,
+        0.4034
+      ],
+      "campaign_dispatch_recall_consensus": 0.0,
+      "campaign_dispatch_recall_consensus_cp95": [
+        0.0,
+        0.0711
+      ],
+      "per_window_detection_rate": 0.0084,
+      "campaigns_paged_under_any_but_SILENT_under_consensus": 13,
+      "first_dispatch_window_median_any": 8.0,
+      "first_dispatch_window_median_consensus": null,
+      "added_latency_windows_median": null,
+      "added_latency_ms_median_HARNESS_CADENCE": null,
+      "added_latency_windows_max": null,
+      "per_campaign": [
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 1,
+          "first_dispatch_any": 9,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 1,
+          "first_dispatch_any": 8,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 1,
+          "first_dispatch_any": 9,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 1,
+          "first_dispatch_any": 6,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 1,
+          "first_dispatch_any": 4,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 1,
+          "first_dispatch_any": 2,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 1,
+          "first_dispatch_any": 9,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 1,
+          "first_dispatch_any": 8,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 1,
+          "first_dispatch_any": 29,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 1,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 1,
+          "first_dispatch_any": 13,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 1,
+          "first_dispatch_any": 2,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 0,
+          "first_dispatch_any": null,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 1,
+          "first_dispatch_any": 18,
+          "first_dispatch_consensus": null,
+          "delay_windows": null
+        }
+      ]
+    },
+    {
+      "cohort": "SPA",
+      "provenance": "SYNTHETIC \u2014 standard eval set",
+      "n_campaigns": 50,
+      "campaign_dispatch_recall_any": 1.0,
+      "campaign_dispatch_recall_any_cp95": [
+        0.9289,
+        1.0
+      ],
+      "campaign_dispatch_recall_consensus": 1.0,
+      "campaign_dispatch_recall_consensus_cp95": [
+        0.9289,
+        1.0
+      ],
+      "per_window_detection_rate": 1.0,
+      "campaigns_paged_under_any_but_SILENT_under_consensus": 0,
+      "first_dispatch_window_median_any": 0.0,
+      "first_dispatch_window_median_consensus": 2.0,
+      "added_latency_windows_median": 2.0,
+      "added_latency_ms_median_HARNESS_CADENCE": 44.5,
+      "added_latency_windows_max": 2,
+      "per_campaign": [
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        }
+      ]
+    },
+    {
+      "cohort": "DPA",
+      "provenance": "SYNTHETIC \u2014 standard eval set",
+      "n_campaigns": 50,
+      "campaign_dispatch_recall_any": 1.0,
+      "campaign_dispatch_recall_any_cp95": [
+        0.9289,
+        1.0
+      ],
+      "campaign_dispatch_recall_consensus": 1.0,
+      "campaign_dispatch_recall_consensus_cp95": [
+        0.9289,
+        1.0
+      ],
+      "per_window_detection_rate": 1.0,
+      "campaigns_paged_under_any_but_SILENT_under_consensus": 0,
+      "first_dispatch_window_median_any": 0.0,
+      "first_dispatch_window_median_consensus": 2.0,
+      "added_latency_windows_median": 2.0,
+      "added_latency_ms_median_HARNESS_CADENCE": 44.5,
+      "added_latency_windows_max": 2,
+      "per_campaign": [
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        }
+      ]
+    },
+    {
+      "cohort": "TIMING",
+      "provenance": "SYNTHETIC \u2014 standard eval set",
+      "n_campaigns": 50,
+      "campaign_dispatch_recall_any": 1.0,
+      "campaign_dispatch_recall_any_cp95": [
+        0.9289,
+        1.0
+      ],
+      "campaign_dispatch_recall_consensus": 1.0,
+      "campaign_dispatch_recall_consensus_cp95": [
+        0.9289,
+        1.0
+      ],
+      "per_window_detection_rate": 0.9981,
+      "campaigns_paged_under_any_but_SILENT_under_consensus": 0,
+      "first_dispatch_window_median_any": 0.0,
+      "first_dispatch_window_median_consensus": 2.0,
+      "added_latency_windows_median": 2.0,
+      "added_latency_ms_median_HARNESS_CADENCE": 44.5,
+      "added_latency_windows_max": 2,
+      "per_campaign": [
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 30,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 30,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 30,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        }
+      ]
+    },
+    {
+      "cohort": "EM",
+      "provenance": "SYNTHETIC \u2014 standard eval set",
+      "n_campaigns": 50,
+      "campaign_dispatch_recall_any": 1.0,
+      "campaign_dispatch_recall_any_cp95": [
+        0.9289,
+        1.0
+      ],
+      "campaign_dispatch_recall_consensus": 1.0,
+      "campaign_dispatch_recall_consensus_cp95": [
+        0.9289,
+        1.0
+      ],
+      "per_window_detection_rate": 1.0,
+      "campaigns_paged_under_any_but_SILENT_under_consensus": 0,
+      "first_dispatch_window_median_any": 0.0,
+      "first_dispatch_window_median_consensus": 2.0,
+      "added_latency_windows_median": 2.0,
+      "added_latency_ms_median_HARNESS_CADENCE": 44.5,
+      "added_latency_windows_max": 2,
+      "per_campaign": [
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        }
+      ]
+    },
+    {
+      "cohort": "FAULT",
+      "provenance": "SYNTHETIC \u2014 standard eval set",
+      "n_campaigns": 50,
+      "campaign_dispatch_recall_any": 1.0,
+      "campaign_dispatch_recall_any_cp95": [
+        0.9289,
+        1.0
+      ],
+      "campaign_dispatch_recall_consensus": 1.0,
+      "campaign_dispatch_recall_consensus_cp95": [
+        0.9289,
+        1.0
+      ],
+      "per_window_detection_rate": 1.0,
+      "campaigns_paged_under_any_but_SILENT_under_consensus": 0,
+      "first_dispatch_window_median_any": 0.0,
+      "first_dispatch_window_median_consensus": 2.0,
+      "added_latency_windows_median": 2.0,
+      "added_latency_ms_median_HARNESS_CADENCE": 44.5,
+      "added_latency_windows_max": 2,
+      "per_campaign": [
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        }
+      ]
+    },
+    {
+      "cohort": "CACHE",
+      "provenance": "SYNTHETIC \u2014 standard eval set",
+      "n_campaigns": 50,
+      "campaign_dispatch_recall_any": 1.0,
+      "campaign_dispatch_recall_any_cp95": [
+        0.9289,
+        1.0
+      ],
+      "campaign_dispatch_recall_consensus": 1.0,
+      "campaign_dispatch_recall_consensus_cp95": [
+        0.9289,
+        1.0
+      ],
+      "per_window_detection_rate": 1.0,
+      "campaigns_paged_under_any_but_SILENT_under_consensus": 0,
+      "first_dispatch_window_median_any": 0.0,
+      "first_dispatch_window_median_consensus": 2.0,
+      "added_latency_windows_median": 2.0,
+      "added_latency_ms_median_HARNESS_CADENCE": 44.5,
+      "added_latency_windows_max": 2,
+      "per_campaign": [
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        }
+      ]
+    },
+    {
+      "cohort": "COMBINED",
+      "provenance": "SYNTHETIC \u2014 standard eval set",
+      "n_campaigns": 50,
+      "campaign_dispatch_recall_any": 1.0,
+      "campaign_dispatch_recall_any_cp95": [
+        0.9289,
+        1.0
+      ],
+      "campaign_dispatch_recall_consensus": 1.0,
+      "campaign_dispatch_recall_consensus_cp95": [
+        0.9289,
+        1.0
+      ],
+      "per_window_detection_rate": 1.0,
+      "campaigns_paged_under_any_but_SILENT_under_consensus": 0,
+      "first_dispatch_window_median_any": 0.0,
+      "first_dispatch_window_median_consensus": 2.0,
+      "added_latency_windows_median": 2.0,
+      "added_latency_ms_median_HARNESS_CADENCE": 44.5,
+      "added_latency_windows_max": 2,
+      "per_campaign": [
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        }
+      ]
+    },
+    {
+      "cohort": "amcpa_depth_0.10",
+      "provenance": "SYNTHETIC \u2014 sparse per-window detection; depths from the COMMITTED grid (amcpa_family.EVAL_DEPTHS). Dispatch granularity is ADDITIONAL evidence; no committed number is recomputed.",
+      "n_campaigns": 50,
+      "campaign_dispatch_recall_any": 1.0,
+      "campaign_dispatch_recall_any_cp95": [
+        0.9289,
+        1.0
+      ],
+      "campaign_dispatch_recall_consensus": 1.0,
+      "campaign_dispatch_recall_consensus_cp95": [
+        0.9289,
+        1.0
+      ],
+      "per_window_detection_rate": 0.9645,
+      "campaigns_paged_under_any_but_SILENT_under_consensus": 0,
+      "first_dispatch_window_median_any": 0.0,
+      "first_dispatch_window_median_consensus": 2.0,
+      "added_latency_windows_median": 2.0,
+      "added_latency_ms_median_HARNESS_CADENCE": 44.5,
+      "added_latency_windows_max": 3,
+      "per_campaign": [
+        {
+          "n_windows": 31,
+          "attack_windows": 30,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 30,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 28,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 30,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 30,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 29,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 3
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 30,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 30,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 29,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 28,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 30,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 30,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 29,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 30,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 30,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 30,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 3
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 30,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 28,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 30,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 30,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 28,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 29,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 30,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 27,
+          "first_dispatch_any": 1,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 30,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 30,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 3
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 30,
+          "first_dispatch_any": 1,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 29,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 30,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 30,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 29,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 29,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 30,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 28,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 30,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        }
+      ]
+    },
+    {
+      "cohort": "amcpa_depth_0.05",
+      "provenance": "SYNTHETIC \u2014 sparse per-window detection; depths from the COMMITTED grid (amcpa_family.EVAL_DEPTHS). Dispatch granularity is ADDITIONAL evidence; no committed number is recomputed.",
+      "n_campaigns": 50,
+      "campaign_dispatch_recall_any": 1.0,
+      "campaign_dispatch_recall_any_cp95": [
+        0.9289,
+        1.0
+      ],
+      "campaign_dispatch_recall_consensus": 1.0,
+      "campaign_dispatch_recall_consensus_cp95": [
+        0.9289,
+        1.0
+      ],
+      "per_window_detection_rate": 0.36,
+      "campaigns_paged_under_any_but_SILENT_under_consensus": 0,
+      "first_dispatch_window_median_any": 1.0,
+      "first_dispatch_window_median_consensus": 6.0,
+      "added_latency_windows_median": 4.0,
+      "added_latency_ms_median_HARNESS_CADENCE": 89.0,
+      "added_latency_windows_max": 20,
+      "per_campaign": [
+        {
+          "n_windows": 31,
+          "attack_windows": 11,
+          "first_dispatch_any": 5,
+          "first_dispatch_consensus": 8,
+          "delay_windows": 3
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 11,
+          "first_dispatch_any": 3,
+          "first_dispatch_consensus": 5,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 11,
+          "first_dispatch_any": 1,
+          "first_dispatch_consensus": 5,
+          "delay_windows": 4
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 8,
+          "first_dispatch_any": 1,
+          "first_dispatch_consensus": 10,
+          "delay_windows": 9
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 17,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 3
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 6,
+          "first_dispatch_any": 1,
+          "first_dispatch_consensus": 19,
+          "delay_windows": 18
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 11,
+          "first_dispatch_any": 2,
+          "first_dispatch_consensus": 9,
+          "delay_windows": 7
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 9,
+          "first_dispatch_any": 6,
+          "first_dispatch_consensus": 12,
+          "delay_windows": 6
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 12,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 7,
+          "delay_windows": 7
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 14,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 3
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 8,
+          "first_dispatch_any": 10,
+          "first_dispatch_consensus": 15,
+          "delay_windows": 5
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 9,
+          "first_dispatch_any": 1,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 8,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 7,
+          "first_dispatch_any": 3,
+          "first_dispatch_consensus": 8,
+          "delay_windows": 5
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 15,
+          "first_dispatch_any": 2,
+          "first_dispatch_consensus": 7,
+          "delay_windows": 5
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 7,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 4,
+          "delay_windows": 4
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 12,
+          "first_dispatch_any": 1,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 13,
+          "first_dispatch_any": 1,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 17,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 5,
+          "delay_windows": 5
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 10,
+          "first_dispatch_any": 3,
+          "first_dispatch_consensus": 9,
+          "delay_windows": 6
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 11,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 3
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 11,
+          "first_dispatch_any": 1,
+          "first_dispatch_consensus": 4,
+          "delay_windows": 3
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 14,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 4,
+          "delay_windows": 4
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 9,
+          "first_dispatch_any": 6,
+          "first_dispatch_consensus": 9,
+          "delay_windows": 3
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 10,
+          "first_dispatch_any": 4,
+          "first_dispatch_consensus": 8,
+          "delay_windows": 4
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 12,
+          "first_dispatch_any": 1,
+          "first_dispatch_consensus": 5,
+          "delay_windows": 4
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 12,
+          "first_dispatch_any": 5,
+          "first_dispatch_consensus": 8,
+          "delay_windows": 3
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 18,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 3
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 9,
+          "first_dispatch_any": 4,
+          "first_dispatch_consensus": 6,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 15,
+          "first_dispatch_any": 2,
+          "first_dispatch_consensus": 7,
+          "delay_windows": 5
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 11,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 4,
+          "delay_windows": 4
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 10,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 5,
+          "delay_windows": 5
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 11,
+          "first_dispatch_any": 2,
+          "first_dispatch_consensus": 8,
+          "delay_windows": 6
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 11,
+          "first_dispatch_any": 2,
+          "first_dispatch_consensus": 5,
+          "delay_windows": 3
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 11,
+          "first_dispatch_any": 4,
+          "first_dispatch_consensus": 9,
+          "delay_windows": 5
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 14,
+          "first_dispatch_any": 2,
+          "first_dispatch_consensus": 4,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 11,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 6,
+          "delay_windows": 6
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 14,
+          "first_dispatch_any": 3,
+          "first_dispatch_consensus": 6,
+          "delay_windows": 3
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 8,
+          "first_dispatch_any": 7,
+          "first_dispatch_consensus": 14,
+          "delay_windows": 7
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 9,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 5,
+          "delay_windows": 5
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 11,
+          "first_dispatch_any": 8,
+          "first_dispatch_consensus": 11,
+          "delay_windows": 3
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 10,
+          "first_dispatch_any": 1,
+          "first_dispatch_consensus": 7,
+          "delay_windows": 6
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 16,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 8,
+          "delay_windows": 8
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 9,
+          "first_dispatch_any": 1,
+          "first_dispatch_consensus": 21,
+          "delay_windows": 20
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 9,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 5,
+          "delay_windows": 5
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 8,
+          "first_dispatch_any": 12,
+          "first_dispatch_consensus": 19,
+          "delay_windows": 7
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 13,
+          "first_dispatch_any": 3,
+          "first_dispatch_consensus": 7,
+          "delay_windows": 4
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 10,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 6,
+          "delay_windows": 6
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 11,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 4,
+          "delay_windows": 4
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 14,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 5,
+          "delay_windows": 5
+        }
+      ]
+    },
+    {
+      "cohort": "stochastic_markov_glitch",
+      "provenance": "SYNTHETIC \u2014 sparse per-window detection; depths from the COMMITTED grid (amcpa_family.EVAL_DEPTHS). Dispatch granularity is ADDITIONAL evidence; no committed number is recomputed.",
+      "n_campaigns": 50,
+      "campaign_dispatch_recall_any": 1.0,
+      "campaign_dispatch_recall_any_cp95": [
+        0.9289,
+        1.0
+      ],
+      "campaign_dispatch_recall_consensus": 1.0,
+      "campaign_dispatch_recall_consensus_cp95": [
+        0.9289,
+        1.0
+      ],
+      "per_window_detection_rate": 0.6839,
+      "campaigns_paged_under_any_but_SILENT_under_consensus": 0,
+      "first_dispatch_window_median_any": 0.0,
+      "first_dispatch_window_median_consensus": 3.0,
+      "added_latency_windows_median": 2.0,
+      "added_latency_ms_median_HARNESS_CADENCE": 44.5,
+      "added_latency_windows_max": 7,
+      "per_campaign": [
+        {
+          "n_windows": 31,
+          "attack_windows": 25,
+          "first_dispatch_any": 3,
+          "first_dispatch_consensus": 6,
+          "delay_windows": 3
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 24,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 21,
+          "first_dispatch_any": 1,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 22,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 22,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 3
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 21,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 3
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 22,
+          "first_dispatch_any": 1,
+          "first_dispatch_consensus": 7,
+          "delay_windows": 6
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 22,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 5,
+          "delay_windows": 5
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 20,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 22,
+          "first_dispatch_any": 1,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 19,
+          "first_dispatch_any": 1,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 16,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 21,
+          "first_dispatch_any": 1,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 18,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 21,
+          "first_dispatch_any": 2,
+          "first_dispatch_consensus": 7,
+          "delay_windows": 5
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 20,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 21,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 19,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 7,
+          "delay_windows": 7
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 22,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 22,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 22,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 21,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 3
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 19,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 22,
+          "first_dispatch_any": 1,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 19,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 6,
+          "delay_windows": 6
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 17,
+          "first_dispatch_any": 1,
+          "first_dispatch_consensus": 5,
+          "delay_windows": 4
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 20,
+          "first_dispatch_any": 1,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 24,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 27,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 20,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 23,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 4,
+          "delay_windows": 4
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 17,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 4,
+          "delay_windows": 4
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 20,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 3
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 26,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 24,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 23,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 4,
+          "delay_windows": 4
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 26,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 19,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 20,
+          "first_dispatch_any": 3,
+          "first_dispatch_consensus": 5,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 23,
+          "first_dispatch_any": 1,
+          "first_dispatch_consensus": 4,
+          "delay_windows": 3
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 24,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 3
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 21,
+          "first_dispatch_any": 1,
+          "first_dispatch_consensus": 4,
+          "delay_windows": 3
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 20,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 5,
+          "delay_windows": 5
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 22,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 18,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 3
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 18,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 3
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 21,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 20,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 3
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 23,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 4,
+          "delay_windows": 4
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 21,
+          "first_dispatch_any": 1,
+          "first_dispatch_consensus": 3,
+          "delay_windows": 2
+        }
+      ]
+    },
+    {
+      "cohort": "DPA_on_real_substrate",
+      "provenance": "HYBRID \u2014 SYNTHETIC DPA leakage superimposed on REAL silicon (real_trace_ood.superimpose_dpa). NOT a real attacked capture; the project has none (item (4)).",
+      "n_campaigns": 25,
+      "campaign_dispatch_recall_any": 1.0,
+      "campaign_dispatch_recall_any_cp95": [
+        0.8628,
+        1.0
+      ],
+      "campaign_dispatch_recall_consensus": 1.0,
+      "campaign_dispatch_recall_consensus_cp95": [
+        0.8628,
+        1.0
+      ],
+      "per_window_detection_rate": 1.0,
+      "campaigns_paged_under_any_but_SILENT_under_consensus": 0,
+      "first_dispatch_window_median_any": 0.0,
+      "first_dispatch_window_median_consensus": 2.0,
+      "added_latency_windows_median": 2.0,
+      "added_latency_ms_median_HARNESS_CADENCE": 44.5,
+      "added_latency_windows_max": 2,
+      "per_campaign": [
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        },
+        {
+          "n_windows": 31,
+          "attack_windows": 31,
+          "first_dispatch_any": 0,
+          "first_dispatch_consensus": 2,
+          "delay_windows": 2
+        }
+      ]
+    }
+  ],
+  "dilution_arithmetic": {
+    "campaign_len": 31,
+    "rung": "10:3",
+    "kind": "ARITHMETIC on the rung \u2014 not a measurement, not a sample",
+    "structural_silence_below_k": 3,
+    "rows": [
+      {
+        "detected_windows_k": 1,
+        "pages_under_any": true,
+        "pages_under_consensus_if_CONTIGUOUS": false,
+        "pages_under_consensus_if_UNIFORMLY_SCATTERED": false,
+        "scatter_spacing_windows": 31.0
+      },
+      {
+        "detected_windows_k": 2,
+        "pages_under_any": true,
+        "pages_under_consensus_if_CONTIGUOUS": false,
+        "pages_under_consensus_if_UNIFORMLY_SCATTERED": false,
+        "scatter_spacing_windows": 15.5
+      },
+      {
+        "detected_windows_k": 3,
+        "pages_under_any": true,
+        "pages_under_consensus_if_CONTIGUOUS": true,
+        "pages_under_consensus_if_UNIFORMLY_SCATTERED": false,
+        "scatter_spacing_windows": 10.33
+      },
+      {
+        "detected_windows_k": 5,
+        "pages_under_any": true,
+        "pages_under_consensus_if_CONTIGUOUS": true,
+        "pages_under_consensus_if_UNIFORMLY_SCATTERED": true,
+        "scatter_spacing_windows": 6.2
+      },
+      {
+        "detected_windows_k": 10,
+        "pages_under_any": true,
+        "pages_under_consensus_if_CONTIGUOUS": true,
+        "pages_under_consensus_if_UNIFORMLY_SCATTERED": true,
+        "scatter_spacing_windows": 3.1
+      }
+    ],
+    "why_it_matters": "an attacker who is detected on 1 or 2 windows of a campaign raises NO page under consensus, at any confidence, forever. That is not a tuning artefact; it is what the rung means."
+  },
+  "sensitivity_curve": {
+    "kind": "DERIVED \u2014 Bernoulli(p) through the 10:3 rung; independence assumed, which UNDERSTATES consensus (real fires are time-correlated and correlation helps it)",
+    "campaign_len": 31,
+    "rows": [
+      {
+        "per_window_detection_rate": 0.01,
+        "P_page_under_any": 0.2705,
+        "P_page_under_consensus": 0.0
+      },
+      {
+        "per_window_detection_rate": 0.02,
+        "P_page_under_any": 0.4707,
+        "P_page_under_consensus": 0.0055
+      },
+      {
+        "per_window_detection_rate": 0.05,
+        "P_page_under_any": 0.7976,
+        "P_page_under_consensus": 0.07
+      },
+      {
+        "per_window_detection_rate": 0.1,
+        "P_page_under_any": 0.9606,
+        "P_page_under_consensus": 0.292
+      },
+      {
+        "per_window_detection_rate": 0.2,
+        "P_page_under_any": 0.999,
+        "P_page_under_consensus": 0.8005
+      },
+      {
+        "per_window_detection_rate": 0.3,
+        "P_page_under_any": 1.0,
+        "P_page_under_consensus": 0.9805
+      },
+      {
+        "per_window_detection_rate": 0.5,
+        "P_page_under_any": 1.0,
+        "P_page_under_consensus": 1.0
+      }
+    ],
+    "reading": "the gap between the two columns is what an unattended deployment gives up at each detection rate. It is ~0 where every measured cohort sits, and it is total at the low end."
+  },
+  "controls": {
+    "positive_control_cohorts_where_consensus_DOES_fire": [
+      "SPA",
+      "DPA",
+      "TIMING",
+      "EM",
+      "FAULT",
+      "CACHE",
+      "COMBINED",
+      "amcpa_depth_0.10",
+      "amcpa_depth_0.05",
+      "stochastic_markov_glitch",
+      "DPA_on_real_substrate"
+    ],
+    "positive_control_status": "PASS",
+    "positive_control_note": "a zero-expected result needs a cohort where the rung DOES fire; all([]) is True and a silent policy is indistinguishable from a dead one without this",
+    "negative_control_benign_consensus_recall": 0.0
+  }
+}

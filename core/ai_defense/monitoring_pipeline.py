@@ -15,6 +15,8 @@ from typing import Callable, Optional
 import numpy as np
 from loguru import logger
 
+from core.ai_defense.alert_policy import (AlertPolicyError, POLICY_CONSENSUS,
+                                          default_alert_policy, should_dispatch)
 from core.ai_defense.alerter import Alert, SecurityAlerter
 from core.ai_defense.triage_persist import default_triage_persist
 from core.ai_defense.window_alert import default_window_alert
@@ -37,7 +39,7 @@ class MonitoringPipeline:
                  alert_callback: Optional[Callable] = None,
                  influx_client=None, alerter: SecurityAlerter | None = None,
                  alert_channels: list[str] | None = None,
-                 window_alert=None, triage_persist=None):
+                 window_alert=None, triage_persist=None, alert_policy=None):
         self._engine = inference_engine
         self._fe = feature_extractor
         self._power = power_monitor
@@ -59,7 +61,10 @@ class MonitoringPipeline:
                      # §4.8 L1; stays 0 unless ZT_TRIAGE_BAND routes a trace to
                      # quarantine. Counts DECISIONS, not successful writes — the
                      # queue depth is the queue's own number, not ours.
-                     "quarantined": 0})
+                     "quarantined": 0,
+                     # §7 route A: detections NOT paged because the dispatch
+                     # policy withheld them. Stays 0 on the default policy.
+                     "alerts_withheld": 0})
         self._recent_predictions: dict[str, deque] = defaultdict(
             lambda: deque(maxlen=256))
         self._stored: list[dict] = []           # in-memory fallback for InfluxDB
@@ -81,6 +86,25 @@ class MonitoringPipeline:
         if self._triage_persist:
             logger.info("Quarantine persistence armed: decision=='quarantine' "
                         "-> quarantine_queue")
+
+        # §7 route A: alert DISPATCH policy. None -> resolve from
+        # ZT_ALERT_POLICY; a string is used as given. Unset/"any" reproduces
+        # `is_attack or win` exactly, so the default path is unchanged.
+        # `consensus` withholds the page until the sliding window agrees, which
+        # is only meaningful if a window rung is armed -- arming the policy
+        # without one would silence alerting outright, so it RAISES.
+        self._alert_policy = (default_alert_policy() if alert_policy is None
+                              else alert_policy)
+        if self._alert_policy == POLICY_CONSENSUS:
+            if self._window_alert is None:
+                raise AlertPolicyError(
+                    "ZT_ALERT_POLICY=consensus requires ZT_WINDOW_ALERT to be "
+                    "armed; without a window rung no alert could ever be "
+                    "dispatched")
+            logger.warning(
+                f"Alert dispatch policy CONSENSUS: a lone attack window is NOT "
+                f"paged; alerts require >= {self._window_alert[1]} of "
+                f"{self._window_alert[0]}")
 
     def _arm_sliding_window(self, size: int, threshold: int) -> None:
         """Arm campaign-level consensus on the engine. Never fatal to monitoring."""
@@ -163,9 +187,21 @@ class MonitoringPipeline:
                     device_id, prediction, features,
                     window_id=f"{device_id}:{st['processed']}")
 
-        alert: Optional[Alert] = None
-        if prediction["is_attack"] or win:
+        # DETECTION and DISPATCH are separated here (§7 route A). The attack
+        # counter keeps its original meaning -- what the detector saw -- so no
+        # committed statistic changes under any policy; only whether that
+        # detection is PAGED is policy-dependent. `alerts_withheld` exists so a
+        # suppressed page is visible in the stats rather than silent, which is
+        # the whole risk of an unattended deployment.
+        detected = bool(prediction["is_attack"]) or win
+        if detected:
             st["attacks"] += 1
+        dispatch = should_dispatch(self._alert_policy, prediction["is_attack"], win)
+        if detected and not dispatch:
+            st["alerts_withheld"] += 1
+
+        alert: Optional[Alert] = None
+        if dispatch:
             alert = self._alerter.create_alert(device_id, prediction)
             if not self._alerter.deduplicate(alert):
                 st["alerts"] += 1

@@ -111,6 +111,7 @@ def describe() -> dict:
     # Imported lazily: feature_extractor resolves its width through this module.
     from core.sidechannel.feature_extractor import raw_frontend_status
     from core.ai_defense.window_alert import window_alert_status
+    from core.ai_defense.alert_policy import alert_policy_status
     from core.ai_defense.triage_band import triage_band_status
     from core.ai_defense.triage_persist import triage_persist_status
 
@@ -119,6 +120,7 @@ def describe() -> dict:
     return {
         **raw_frontend_status(),
         **window_alert_status(),
+        **alert_policy_status(),
         **triage_band_status(),
         **triage_persist_status(),
         "model_version": spec.version,
