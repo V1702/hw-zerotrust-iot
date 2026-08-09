@@ -268,10 +268,18 @@ when the state changes; it is the one thing that has to be right for a cold star
 >
 > **SUITE TRAP:** the two `test_single_latency_under_target` tests are wall-clock and
 > **load-sensitive** — they fail if anything runs concurrently with pytest. Run the suite alone.
+> (E3, 2026-08-09: those two items come from **one** definition, doubled by
+> `test_ai_defense.py`'s star-imports. The family is **five** definitions and now carries a
+> `wallclock` marker — `pytest -m "not wallclock"` — but deselecting a latency bar leaves it
+> unmeasured, so the rule is unchanged: run the suite alone.)
 >
-> **What is next:** §2.6 (HSM), §2.8 (second board) and §2.9 are all gated on money or
+> ~~**What is next:** §2.6 (HSM), §2.8 (second board) and §2.9 are all gated on money or
 > hardware. The remaining pure work is the **§3 research row**; then the **batched
-> promotion**; then **live traffic, last**.
+> promotion**; then **live traffic, last**.~~
+> **STALE. The user re-set the order 2026-08-09 (evening) to six parts: P1 easy sweep → P2 FP +
+> accuracy → P3 dashboard + alerts → P4 batched deployment → P5 live traffic again → P6 ESP32.
+> The authoritative tracker is the table at the top of `FUTURE_WORK.md`; work the first unticked
+> part and never re-open a ticked one.**
 
 > ## ITEM (4c) CLOSED 2026-08-07 — CAPTURE REPAIR, **GOAL MET 3/3**
 >

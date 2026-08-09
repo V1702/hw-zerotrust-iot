@@ -446,6 +446,14 @@ implement it, and OpenSSL enforces it either way.
   commands ran concurrently and passed every time the suite had the machine to
   itself. **Run the full suite alone.** A failure there under contention is not
   a regression, and mistaking it for one would burn a session.
+  * **E3 amendment (P1 easy sweep, 2026-08-09).** "Two" is right and stands, but
+    it is two *collected items* from **one definition** — `test_ai_defense.py`
+    star-imports `test_ai_inference` and `test_ai_response`, so anything added
+    to either is silently collected twice. The whole wall-clock family is
+    **five definitions / 21 collected items**, and they now carry a registered
+    `wallclock` marker: `pytest -m "not wallclock"` deselects them. No assertion
+    and no bar was changed. Deselecting a latency bar leaves it **unmeasured**,
+    not passing — the rule is still to run the suite alone.
 
 ### The recommendation, and why it is not the "stronger" option
 

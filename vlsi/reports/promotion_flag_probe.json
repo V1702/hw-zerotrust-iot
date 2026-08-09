@@ -75,6 +75,9 @@
         "window_alert_error": null,
         "window_alert_size": 10,
         "window_alert_threshold": 3,
+        "alert_policy": null,
+        "alert_policy_active": false,
+        "alert_policy_error": null,
         "triage_band": null,
         "triage_band_active": false,
         "triage_band_error": null,
@@ -99,11 +102,31 @@
       },
       "pki": {
         "strict_enabled": false,
+        "trust_anchor": {
+          "ca": {
+            "value": "certs/ca-chain.crt",
+            "exists": true
+          },
+          "cert": {
+            "value": "certs/gateway.crt",
+            "exists": true
+          },
+          "key": {
+            "value": "certs/gateway.key",
+            "exists": true
+          },
+          "crl": {
+            "value": null,
+            "exists": null
+          }
+        },
+        "context_from_resolved": "context built",
         "ca.crt": "context built",
         "ca-chain.crt": "context built"
       },
       "alerts": {
-        "resolved": null
+        "resolved": null,
+        "policy": null
       },
       "queue": {
         "persist_enabled": false,
@@ -164,6 +187,9 @@
               "window_alert_error": null,
               "window_alert_size": 10,
               "window_alert_threshold": 3,
+              "alert_policy": null,
+              "alert_policy_active": false,
+              "alert_policy_error": null,
               "triage_band": null,
               "triage_band_active": false,
               "triage_band_error": null,
@@ -180,6 +206,35 @@
               "n_classes": 9,
               "open_set": true,
               "rollback": "ZT_MODEL_VERSION=v1"
+            },
+            {
+              "name": "pki",
+              "anchor": "certs/ca-chain.crt",
+              "gateway_cert": "certs/gateway.crt",
+              "crl": null,
+              "configured": true,
+              "is_development_root": true,
+              "certificates": [
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Intermediate CA",
+                  "not_after": "2031-08-07T06:01:21+00:00",
+                  "days_remaining": 1823
+                },
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Root CA",
+                  "not_after": "2036-08-05T06:01:20+00:00",
+                  "days_remaining": 3648
+                },
+                {
+                  "role": "gateway_leaf",
+                  "subject_cn": "gateway.ztiot.local",
+                  "not_after": "2026-11-06T06:01:22+00:00",
+                  "days_remaining": 88
+                }
+              ],
+              "ok": true
             }
           ],
           "services": [
@@ -224,6 +279,9 @@
         "window_alert_error": null,
         "window_alert_size": 10,
         "window_alert_threshold": 3,
+        "alert_policy": null,
+        "alert_policy_active": false,
+        "alert_policy_error": null,
         "triage_band": "0.0:0.20",
         "triage_band_active": true,
         "triage_band_error": null,
@@ -250,11 +308,31 @@
       },
       "pki": {
         "strict_enabled": false,
+        "trust_anchor": {
+          "ca": {
+            "value": "certs/ca-chain.crt",
+            "exists": true
+          },
+          "cert": {
+            "value": "certs/gateway.crt",
+            "exists": true
+          },
+          "key": {
+            "value": "certs/gateway.key",
+            "exists": true
+          },
+          "crl": {
+            "value": null,
+            "exists": null
+          }
+        },
+        "context_from_resolved": "context built",
         "ca.crt": "context built",
         "ca-chain.crt": "context built"
       },
       "alerts": {
-        "resolved": null
+        "resolved": null,
+        "policy": null
       },
       "queue": {
         "persist_enabled": false,
@@ -315,6 +393,9 @@
               "window_alert_error": null,
               "window_alert_size": 10,
               "window_alert_threshold": 3,
+              "alert_policy": null,
+              "alert_policy_active": false,
+              "alert_policy_error": null,
               "triage_band": "0.0:0.20",
               "triage_band_active": true,
               "triage_band_error": null,
@@ -333,6 +414,35 @@
               "n_classes": 9,
               "open_set": true,
               "rollback": "ZT_MODEL_VERSION=v1"
+            },
+            {
+              "name": "pki",
+              "anchor": "certs/ca-chain.crt",
+              "gateway_cert": "certs/gateway.crt",
+              "crl": null,
+              "configured": true,
+              "is_development_root": true,
+              "certificates": [
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Intermediate CA",
+                  "not_after": "2031-08-07T06:01:21+00:00",
+                  "days_remaining": 1823
+                },
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Root CA",
+                  "not_after": "2036-08-05T06:01:20+00:00",
+                  "days_remaining": 3648
+                },
+                {
+                  "role": "gateway_leaf",
+                  "subject_cn": "gateway.ztiot.local",
+                  "not_after": "2026-11-06T06:01:22+00:00",
+                  "days_remaining": 88
+                }
+              ],
+              "ok": true
             }
           ],
           "services": [
@@ -395,6 +505,9 @@
         "window_alert_error": null,
         "window_alert_size": 10,
         "window_alert_threshold": 3,
+        "alert_policy": null,
+        "alert_policy_active": false,
+        "alert_policy_error": null,
         "triage_band": "0.0:0.20",
         "triage_band_active": true,
         "triage_band_error": null,
@@ -421,11 +534,31 @@
       },
       "pki": {
         "strict_enabled": false,
+        "trust_anchor": {
+          "ca": {
+            "value": "certs/ca-chain.crt",
+            "exists": true
+          },
+          "cert": {
+            "value": "certs/gateway.crt",
+            "exists": true
+          },
+          "key": {
+            "value": "certs/gateway.key",
+            "exists": true
+          },
+          "crl": {
+            "value": null,
+            "exists": null
+          }
+        },
+        "context_from_resolved": "context built",
         "ca.crt": "context built",
         "ca-chain.crt": "context built"
       },
       "alerts": {
-        "resolved": null
+        "resolved": null,
+        "policy": null
       },
       "queue": {
         "persist_enabled": true,
@@ -476,6 +609,9 @@
               "window_alert_error": null,
               "window_alert_size": 10,
               "window_alert_threshold": 3,
+              "alert_policy": null,
+              "alert_policy_active": false,
+              "alert_policy_error": null,
               "triage_band": "0.0:0.20",
               "triage_band_active": true,
               "triage_band_error": null,
@@ -494,6 +630,35 @@
               "n_classes": 9,
               "open_set": true,
               "rollback": "ZT_MODEL_VERSION=v1"
+            },
+            {
+              "name": "pki",
+              "anchor": "certs/ca-chain.crt",
+              "gateway_cert": "certs/gateway.crt",
+              "crl": null,
+              "configured": true,
+              "is_development_root": true,
+              "certificates": [
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Intermediate CA",
+                  "not_after": "2031-08-07T06:01:21+00:00",
+                  "days_remaining": 1823
+                },
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Root CA",
+                  "not_after": "2036-08-05T06:01:20+00:00",
+                  "days_remaining": 3648
+                },
+                {
+                  "role": "gateway_leaf",
+                  "subject_cn": "gateway.ztiot.local",
+                  "not_after": "2026-11-06T06:01:22+00:00",
+                  "days_remaining": 88
+                }
+              ],
+              "ok": true
             }
           ],
           "services": [
@@ -563,6 +728,9 @@
         "window_alert_error": null,
         "window_alert_size": 10,
         "window_alert_threshold": 3,
+        "alert_policy": null,
+        "alert_policy_active": false,
+        "alert_policy_error": null,
         "triage_band": null,
         "triage_band_active": false,
         "triage_band_error": null,
@@ -587,11 +755,31 @@
       },
       "pki": {
         "strict_enabled": false,
+        "trust_anchor": {
+          "ca": {
+            "value": "certs/ca-chain.crt",
+            "exists": true
+          },
+          "cert": {
+            "value": "certs/gateway.crt",
+            "exists": true
+          },
+          "key": {
+            "value": "certs/gateway.key",
+            "exists": true
+          },
+          "crl": {
+            "value": null,
+            "exists": null
+          }
+        },
+        "context_from_resolved": "context built",
         "ca.crt": "context built",
         "ca-chain.crt": "context built"
       },
       "alerts": {
-        "resolved": null
+        "resolved": null,
+        "policy": null
       },
       "queue": {
         "persist_enabled": true,
@@ -642,6 +830,9 @@
               "window_alert_error": null,
               "window_alert_size": 10,
               "window_alert_threshold": 3,
+              "alert_policy": null,
+              "alert_policy_active": false,
+              "alert_policy_error": null,
               "triage_band": null,
               "triage_band_active": false,
               "triage_band_error": null,
@@ -658,6 +849,35 @@
               "n_classes": 9,
               "open_set": true,
               "rollback": "ZT_MODEL_VERSION=v1"
+            },
+            {
+              "name": "pki",
+              "anchor": "certs/ca-chain.crt",
+              "gateway_cert": "certs/gateway.crt",
+              "crl": null,
+              "configured": true,
+              "is_development_root": true,
+              "certificates": [
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Intermediate CA",
+                  "not_after": "2031-08-07T06:01:21+00:00",
+                  "days_remaining": 1823
+                },
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Root CA",
+                  "not_after": "2036-08-05T06:01:20+00:00",
+                  "days_remaining": 3648
+                },
+                {
+                  "role": "gateway_leaf",
+                  "subject_cn": "gateway.ztiot.local",
+                  "not_after": "2026-11-06T06:01:22+00:00",
+                  "days_remaining": 88
+                }
+              ],
+              "ok": true
             }
           ],
           "services": [
@@ -707,16 +927,21 @@
       },
       "python": "3.13.14",
       "describe": {
-        "raw_frontend": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\v5rs_raw_frontend_zerotrust_ai_v6.json",
-        "raw_frontend_active": false,
-        "raw_frontend_error": "KeyError: 'mu_dev'",
+        "raw_frontend": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json",
+        "raw_frontend_active": true,
+        "raw_frontend_error": null,
         "raw_frontend_serial": "nexys-a7-50t-dev",
         "raw_frontend_source": "registry",
+        "raw_frontend_gain": 0.118844,
+        "raw_frontend_mu_dev": 2859.0,
         "window_alert": "10:3",
         "window_alert_active": true,
         "window_alert_error": null,
         "window_alert_size": 10,
         "window_alert_threshold": 3,
+        "alert_policy": null,
+        "alert_policy_active": false,
+        "alert_policy_error": null,
         "triage_band": null,
         "triage_band_active": false,
         "triage_band_error": null,
@@ -741,11 +966,31 @@
       },
       "pki": {
         "strict_enabled": false,
+        "trust_anchor": {
+          "ca": {
+            "value": "certs/ca-chain.crt",
+            "exists": true
+          },
+          "cert": {
+            "value": "certs/gateway.crt",
+            "exists": true
+          },
+          "key": {
+            "value": "certs/gateway.key",
+            "exists": true
+          },
+          "crl": {
+            "value": null,
+            "exists": null
+          }
+        },
+        "context_from_resolved": "context built",
         "ca.crt": "context built",
         "ca-chain.crt": "context built"
       },
       "alerts": {
-        "resolved": null
+        "resolved": null,
+        "policy": null
       },
       "queue": {
         "persist_enabled": false,
@@ -770,14 +1015,21 @@
         "quarantine_queue_rows": 0
       },
       "benign_fp": {
-        "probe_error": "KeyError: 'mu_dev'"
+        "n": 50,
+        "front_end_active": true,
+        "trace_mean_into_features": -337.9858,
+        "class_counts": {
+          "UNKNOWN": 50
+        },
+        "benign_false_positive_rate": 1.0,
+        "cohort": "SYNTHETIC N(1.6,0.18) x 2000 samples"
       },
       "gateway_check": {
-        "returncode": 1,
-        "ready": false,
+        "returncode": 0,
+        "ready": true,
         "failing": [],
         "report": {
-          "ready": false,
+          "ready": true,
           "core": [
             {
               "name": "hsm",
@@ -788,17 +1040,24 @@
             },
             {
               "name": "ai_model",
-              "ok": false,
-              "raw_frontend": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\v5rs_raw_frontend_zerotrust_ai_v6.json",
-              "raw_frontend_active": false,
-              "raw_frontend_error": "KeyError: 'mu_dev'",
+              "ok": true,
+              "artefact": "models/trained/zerotrust_ai_v6.tflite",
+              "size_mb": 1.809,
+              "raw_frontend": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json",
+              "raw_frontend_active": true,
+              "raw_frontend_error": null,
               "raw_frontend_serial": "nexys-a7-50t-dev",
               "raw_frontend_source": "registry",
+              "raw_frontend_gain": 0.118844,
+              "raw_frontend_mu_dev": 2859.0,
               "window_alert": "10:3",
               "window_alert_active": true,
               "window_alert_error": null,
               "window_alert_size": 10,
               "window_alert_threshold": 3,
+              "alert_policy": null,
+              "alert_policy_active": false,
+              "alert_policy_error": null,
               "triage_band": null,
               "triage_band_active": false,
               "triage_band_error": null,
@@ -814,8 +1073,36 @@
               "feature_dim": 88,
               "n_classes": 9,
               "open_set": true,
-              "rollback": "ZT_MODEL_VERSION=v1",
-              "detail": "ZT_RAW_FRONTEND C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\v5rs_raw_frontend_zerotrust_ai_v6.json: KeyError: 'mu_dev'"
+              "rollback": "ZT_MODEL_VERSION=v1"
+            },
+            {
+              "name": "pki",
+              "anchor": "certs/ca-chain.crt",
+              "gateway_cert": "certs/gateway.crt",
+              "crl": null,
+              "configured": true,
+              "is_development_root": true,
+              "certificates": [
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Intermediate CA",
+                  "not_after": "2031-08-07T06:01:21+00:00",
+                  "days_remaining": 1823
+                },
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Root CA",
+                  "not_after": "2036-08-05T06:01:20+00:00",
+                  "days_remaining": 3648
+                },
+                {
+                  "role": "gateway_leaf",
+                  "subject_cn": "gateway.ztiot.local",
+                  "not_after": "2026-11-06T06:01:22+00:00",
+                  "days_remaining": 88
+                }
+              ],
+              "ok": true
             }
           ],
           "services": [
@@ -846,11 +1133,11 @@
       "describe_delta_vs_baseline": {
         "raw_frontend": {
           "baseline": null,
-          "scenario": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\v5rs_raw_frontend_zerotrust_ai_v6.json"
+          "scenario": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json"
         },
-        "raw_frontend_error": {
-          "baseline": null,
-          "scenario": "KeyError: 'mu_dev'"
+        "raw_frontend_active": {
+          "baseline": false,
+          "scenario": true
         },
         "raw_frontend_serial": {
           "baseline": null,
@@ -859,6 +1146,14 @@
         "raw_frontend_source": {
           "baseline": null,
           "scenario": "registry"
+        },
+        "raw_frontend_gain": {
+          "baseline": null,
+          "scenario": 0.118844
+        },
+        "raw_frontend_mu_dev": {
+          "baseline": null,
+          "scenario": 2859.0
         }
       }
     },
@@ -871,7 +1166,7 @@
       "describe": {
         "raw_frontend": null,
         "raw_frontend_active": false,
-        "raw_frontend_error": "UnknownBoardError: ZT_BOARD_SERIAL='Digilent 210292B578F2A' has no entry in C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\config\\boards.yaml. Known boards: nexys-a7-50t-dev.",
+        "raw_frontend_error": "UnknownBoardError: ZT_BOARD_SERIAL='Digilent 210292B578F2A' has no entry in C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\config\\boards.yaml. Known boards: 210292B578F2A, ne",
         "raw_frontend_serial": "Digilent 210292B578F2A",
         "raw_frontend_source": "registry",
         "window_alert": "10:3",
@@ -879,6 +1174,9 @@
         "window_alert_error": null,
         "window_alert_size": 10,
         "window_alert_threshold": 3,
+        "alert_policy": null,
+        "alert_policy_active": false,
+        "alert_policy_error": null,
         "triage_band": null,
         "triage_band_active": false,
         "triage_band_error": null,
@@ -903,11 +1201,31 @@
       },
       "pki": {
         "strict_enabled": false,
+        "trust_anchor": {
+          "ca": {
+            "value": "certs/ca-chain.crt",
+            "exists": true
+          },
+          "cert": {
+            "value": "certs/gateway.crt",
+            "exists": true
+          },
+          "key": {
+            "value": "certs/gateway.key",
+            "exists": true
+          },
+          "crl": {
+            "value": null,
+            "exists": null
+          }
+        },
+        "context_from_resolved": "context built",
         "ca.crt": "context built",
         "ca-chain.crt": "context built"
       },
       "alerts": {
-        "resolved": null
+        "resolved": null,
+        "policy": null
       },
       "queue": {
         "persist_enabled": false,
@@ -950,7 +1268,7 @@
               "ok": false,
               "raw_frontend": null,
               "raw_frontend_active": false,
-              "raw_frontend_error": "UnknownBoardError: ZT_BOARD_SERIAL='Digilent 210292B578F2A' has no entry in C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\config\\boards.yaml. Known boards: nexys-a7-50t-dev.",
+              "raw_frontend_error": "UnknownBoardError: ZT_BOARD_SERIAL='Digilent 210292B578F2A' has no entry in C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\config\\boards.yaml. Known boards: 210292B578F2A, ne",
               "raw_frontend_serial": "Digilent 210292B578F2A",
               "raw_frontend_source": "registry",
               "window_alert": "10:3",
@@ -958,6 +1276,9 @@
               "window_alert_error": null,
               "window_alert_size": 10,
               "window_alert_threshold": 3,
+              "alert_policy": null,
+              "alert_policy_active": false,
+              "alert_policy_error": null,
               "triage_band": null,
               "triage_band_active": false,
               "triage_band_error": null,
@@ -974,7 +1295,36 @@
               "n_classes": 9,
               "open_set": true,
               "rollback": "ZT_MODEL_VERSION=v1",
-              "detail": "ZT_RAW_FRONTEND None: UnknownBoardError: ZT_BOARD_SERIAL='Digilent 210292B578F2A' has no entry in C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\config\\boards.yaml. Known boards: nexys-a7-50t-dev."
+              "detail": "ZT_RAW_FRONTEND None: UnknownBoardError: ZT_BOARD_SERIAL='Digilent 210292B578F2A' has no entry in C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\config\\boards.yaml. Known boards: 210292B578F2A, ne"
+            },
+            {
+              "name": "pki",
+              "anchor": "certs/ca-chain.crt",
+              "gateway_cert": "certs/gateway.crt",
+              "crl": null,
+              "configured": true,
+              "is_development_root": true,
+              "certificates": [
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Intermediate CA",
+                  "not_after": "2031-08-07T06:01:21+00:00",
+                  "days_remaining": 1823
+                },
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Root CA",
+                  "not_after": "2036-08-05T06:01:20+00:00",
+                  "days_remaining": 3648
+                },
+                {
+                  "role": "gateway_leaf",
+                  "subject_cn": "gateway.ztiot.local",
+                  "not_after": "2026-11-06T06:01:22+00:00",
+                  "days_remaining": 88
+                }
+              ],
+              "ok": true
             }
           ],
           "services": [
@@ -1005,7 +1355,7 @@
       "describe_delta_vs_baseline": {
         "raw_frontend_error": {
           "baseline": null,
-          "scenario": "UnknownBoardError: ZT_BOARD_SERIAL='Digilent 210292B578F2A' has no entry in C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\config\\boards.yaml. Known boards: nexys-a7-50t-dev."
+          "scenario": "UnknownBoardError: ZT_BOARD_SERIAL='Digilent 210292B578F2A' has no entry in C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\config\\boards.yaml. Known boards: 210292B578F2A, ne"
         },
         "raw_frontend_serial": {
           "baseline": null,
@@ -1032,6 +1382,9 @@
         "window_alert_error": null,
         "window_alert_size": 10,
         "window_alert_threshold": 3,
+        "alert_policy": null,
+        "alert_policy_active": false,
+        "alert_policy_error": null,
         "triage_band": null,
         "triage_band_active": false,
         "triage_band_error": null,
@@ -1056,11 +1409,31 @@
       },
       "pki": {
         "strict_enabled": false,
+        "trust_anchor": {
+          "ca": {
+            "value": "certs/ca-chain.crt",
+            "exists": true
+          },
+          "cert": {
+            "value": "certs/gateway.crt",
+            "exists": true
+          },
+          "key": {
+            "value": "certs/gateway.key",
+            "exists": true
+          },
+          "crl": {
+            "value": null,
+            "exists": null
+          }
+        },
+        "context_from_resolved": "context built",
         "ca.crt": "context built",
         "ca-chain.crt": "context built"
       },
       "alerts": {
-        "resolved": null
+        "resolved": null,
+        "policy": null
       },
       "queue": {
         "persist_enabled": false,
@@ -1112,6 +1485,9 @@
               "window_alert_error": null,
               "window_alert_size": 10,
               "window_alert_threshold": 3,
+              "alert_policy": null,
+              "alert_policy_active": false,
+              "alert_policy_error": null,
               "triage_band": null,
               "triage_band_active": false,
               "triage_band_error": null,
@@ -1128,6 +1504,35 @@
               "n_classes": 9,
               "open_set": true,
               "rollback": "ZT_MODEL_VERSION=v1"
+            },
+            {
+              "name": "pki",
+              "anchor": "certs/ca-chain.crt",
+              "gateway_cert": "certs/gateway.crt",
+              "crl": null,
+              "configured": true,
+              "is_development_root": true,
+              "certificates": [
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Intermediate CA",
+                  "not_after": "2031-08-07T06:01:21+00:00",
+                  "days_remaining": 1823
+                },
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Root CA",
+                  "not_after": "2036-08-05T06:01:20+00:00",
+                  "days_remaining": 3648
+                },
+                {
+                  "role": "gateway_leaf",
+                  "subject_cn": "gateway.ztiot.local",
+                  "not_after": "2026-11-06T06:01:22+00:00",
+                  "days_remaining": 88
+                }
+              ],
+              "ok": true
             }
           ],
           "services": [
@@ -1172,6 +1577,9 @@
         "window_alert_error": null,
         "window_alert_size": 10,
         "window_alert_threshold": 3,
+        "alert_policy": null,
+        "alert_policy_active": false,
+        "alert_policy_error": null,
         "triage_band": null,
         "triage_band_active": false,
         "triage_band_error": null,
@@ -1194,11 +1602,31 @@
       },
       "pki": {
         "strict_enabled": false,
+        "trust_anchor": {
+          "ca": {
+            "value": "certs/ca-chain.crt",
+            "exists": true
+          },
+          "cert": {
+            "value": "certs/gateway.crt",
+            "exists": true
+          },
+          "key": {
+            "value": "certs/gateway.key",
+            "exists": true
+          },
+          "crl": {
+            "value": null,
+            "exists": null
+          }
+        },
+        "context_from_resolved": "context built",
         "ca.crt": "context built",
         "ca-chain.crt": "context built"
       },
       "alerts": {
-        "resolved": null
+        "resolved": null,
+        "policy": null
       },
       "queue": {
         "persist_enabled": false,
@@ -1250,6 +1678,9 @@
               "window_alert_error": null,
               "window_alert_size": 10,
               "window_alert_threshold": 3,
+              "alert_policy": null,
+              "alert_policy_active": false,
+              "alert_policy_error": null,
               "triage_band": null,
               "triage_band_active": false,
               "triage_band_error": null,
@@ -1266,6 +1697,35 @@
               "n_classes": 9,
               "open_set": true,
               "rollback": "ZT_MODEL_VERSION=v1"
+            },
+            {
+              "name": "pki",
+              "anchor": "certs/ca-chain.crt",
+              "gateway_cert": "certs/gateway.crt",
+              "crl": null,
+              "configured": true,
+              "is_development_root": true,
+              "certificates": [
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Intermediate CA",
+                  "not_after": "2031-08-07T06:01:21+00:00",
+                  "days_remaining": 1823
+                },
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Root CA",
+                  "not_after": "2036-08-05T06:01:20+00:00",
+                  "days_remaining": 3648
+                },
+                {
+                  "role": "gateway_leaf",
+                  "subject_cn": "gateway.ztiot.local",
+                  "not_after": "2026-11-06T06:01:22+00:00",
+                  "days_remaining": 88
+                }
+              ],
+              "ok": true
             }
           ],
           "services": [
@@ -1310,6 +1770,9 @@
         "window_alert_error": null,
         "window_alert_size": 10,
         "window_alert_threshold": 3,
+        "alert_policy": null,
+        "alert_policy_active": false,
+        "alert_policy_error": null,
         "triage_band": null,
         "triage_band_active": false,
         "triage_band_error": null,
@@ -1334,11 +1797,31 @@
       },
       "pki": {
         "strict_enabled": true,
+        "trust_anchor": {
+          "ca": {
+            "value": "certs/ca-chain.crt",
+            "exists": true
+          },
+          "cert": {
+            "value": "certs/gateway.crt",
+            "exists": true
+          },
+          "key": {
+            "value": "certs/gateway.key",
+            "exists": true
+          },
+          "crl": {
+            "value": null,
+            "exists": null
+          }
+        },
+        "context_from_resolved": "DevelopmentPKIInProductionError: ZT_PKI_STRICT is set and 'certs/ca-chain.crt' is the self-signed ZTIOT development root, whose private key is generated by deployment/scripts/gen_pki.sh and left unprotected on thi",
         "ca.crt": "DevelopmentPKIInProductionError: ZT_PKI_STRICT is set and 'C:\\\\Users\\\\rajan\\\\Documents\\\\PROJECTS\\\\VLSI\\\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\\\certs\\\\ca.crt' is the self-signed ZTIOT development roo",
         "ca-chain.crt": "DevelopmentPKIInProductionError: ZT_PKI_STRICT is set and 'C:\\\\Users\\\\rajan\\\\Documents\\\\PROJECTS\\\\VLSI\\\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\\\certs\\\\ca-chain.crt' is the self-signed ZTIOT developme"
       },
       "alerts": {
-        "resolved": null
+        "resolved": null,
+        "policy": null
       },
       "queue": {
         "persist_enabled": false,
@@ -1389,6 +1872,9 @@
               "window_alert_error": null,
               "window_alert_size": 10,
               "window_alert_threshold": 3,
+              "alert_policy": null,
+              "alert_policy_active": false,
+              "alert_policy_error": null,
               "triage_band": null,
               "triage_band_active": false,
               "triage_band_error": null,
@@ -1405,6 +1891,35 @@
               "n_classes": 9,
               "open_set": true,
               "rollback": "ZT_MODEL_VERSION=v1"
+            },
+            {
+              "name": "pki",
+              "anchor": "certs/ca-chain.crt",
+              "gateway_cert": "certs/gateway.crt",
+              "crl": null,
+              "configured": true,
+              "is_development_root": true,
+              "certificates": [
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Intermediate CA",
+                  "not_after": "2031-08-07T06:01:21+00:00",
+                  "days_remaining": 1823
+                },
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Root CA",
+                  "not_after": "2036-08-05T06:01:20+00:00",
+                  "days_remaining": 3648
+                },
+                {
+                  "role": "gateway_leaf",
+                  "subject_cn": "gateway.ztiot.local",
+                  "not_after": "2026-11-06T06:01:22+00:00",
+                  "days_remaining": 88
+                }
+              ],
+              "ok": true
             }
           ],
           "services": [
@@ -1449,6 +1964,9 @@
         "window_alert_error": null,
         "window_alert_size": 10,
         "window_alert_threshold": 3,
+        "alert_policy": null,
+        "alert_policy_active": false,
+        "alert_policy_error": null,
         "triage_band": null,
         "triage_band_active": false,
         "triage_band_error": null,
@@ -1473,13 +1991,33 @@
       },
       "pki": {
         "strict_enabled": false,
+        "trust_anchor": {
+          "ca": {
+            "value": "certs/ca-chain.crt",
+            "exists": true
+          },
+          "cert": {
+            "value": "certs/gateway.crt",
+            "exists": true
+          },
+          "key": {
+            "value": "certs/gateway.key",
+            "exists": true
+          },
+          "crl": {
+            "value": null,
+            "exists": null
+          }
+        },
+        "context_from_resolved": "context built",
         "ca.crt": "context built",
         "ca-chain.crt": "context built"
       },
       "alerts": {
         "resolved": [
           "websocket"
-        ]
+        ],
+        "policy": null
       },
       "queue": {
         "persist_enabled": false,
@@ -1530,6 +2068,9 @@
               "window_alert_error": null,
               "window_alert_size": 10,
               "window_alert_threshold": 3,
+              "alert_policy": null,
+              "alert_policy_active": false,
+              "alert_policy_error": null,
               "triage_band": null,
               "triage_band_active": false,
               "triage_band_error": null,
@@ -1546,6 +2087,35 @@
               "n_classes": 9,
               "open_set": true,
               "rollback": "ZT_MODEL_VERSION=v1"
+            },
+            {
+              "name": "pki",
+              "anchor": "certs/ca-chain.crt",
+              "gateway_cert": "certs/gateway.crt",
+              "crl": null,
+              "configured": true,
+              "is_development_root": true,
+              "certificates": [
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Intermediate CA",
+                  "not_after": "2031-08-07T06:01:21+00:00",
+                  "days_remaining": 1823
+                },
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Root CA",
+                  "not_after": "2036-08-05T06:01:20+00:00",
+                  "days_remaining": 3648
+                },
+                {
+                  "role": "gateway_leaf",
+                  "subject_cn": "gateway.ztiot.local",
+                  "not_after": "2026-11-06T06:01:22+00:00",
+                  "days_remaining": 88
+                }
+              ],
+              "ok": true
             }
           ],
           "services": [
@@ -1590,6 +2160,9 @@
         "window_alert_error": null,
         "window_alert_size": 10,
         "window_alert_threshold": 3,
+        "alert_policy": null,
+        "alert_policy_active": false,
+        "alert_policy_error": null,
         "triage_band": null,
         "triage_band_active": false,
         "triage_band_error": null,
@@ -1614,11 +2187,31 @@
       },
       "pki": {
         "strict_enabled": false,
+        "trust_anchor": {
+          "ca": {
+            "value": "certs/ca-chain.crt",
+            "exists": true
+          },
+          "cert": {
+            "value": "certs/gateway.crt",
+            "exists": true
+          },
+          "key": {
+            "value": "certs/gateway.key",
+            "exists": true
+          },
+          "crl": {
+            "value": null,
+            "exists": null
+          }
+        },
+        "context_from_resolved": "context built",
         "ca.crt": "context built",
         "ca-chain.crt": "context built"
       },
       "alerts": {
-        "error": "UnknownAlertChannelError: unknown alert channel(s) slack in ZT_ALERT_CHANNELS='slack'; valid channels are websocket, redis_pubsub, mqtt, webhook"
+        "error": "UnknownAlertChannelError: unknown alert channel(s) slack in ZT_ALERT_CHANNELS='slack'; valid channels are websocket, redis_pubsub, mqtt, webhook",
+        "policy": null
       },
       "queue": {
         "persist_enabled": false,
@@ -1669,6 +2262,9 @@
               "window_alert_error": null,
               "window_alert_size": 10,
               "window_alert_threshold": 3,
+              "alert_policy": null,
+              "alert_policy_active": false,
+              "alert_policy_error": null,
               "triage_band": null,
               "triage_band_active": false,
               "triage_band_error": null,
@@ -1685,6 +2281,35 @@
               "n_classes": 9,
               "open_set": true,
               "rollback": "ZT_MODEL_VERSION=v1"
+            },
+            {
+              "name": "pki",
+              "anchor": "certs/ca-chain.crt",
+              "gateway_cert": "certs/gateway.crt",
+              "crl": null,
+              "configured": true,
+              "is_development_root": true,
+              "certificates": [
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Intermediate CA",
+                  "not_after": "2031-08-07T06:01:21+00:00",
+                  "days_remaining": 1823
+                },
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Root CA",
+                  "not_after": "2036-08-05T06:01:20+00:00",
+                  "days_remaining": 3648
+                },
+                {
+                  "role": "gateway_leaf",
+                  "subject_cn": "gateway.ztiot.local",
+                  "not_after": "2026-11-06T06:01:22+00:00",
+                  "days_remaining": 88
+                }
+              ],
+              "ok": true
             }
           ],
           "services": [
@@ -1733,6 +2358,9 @@
         "window_alert_error": null,
         "window_alert_size": 10,
         "window_alert_threshold": 3,
+        "alert_policy": null,
+        "alert_policy_active": false,
+        "alert_policy_error": null,
         "triage_band": null,
         "triage_band_active": false,
         "triage_band_error": null,
@@ -1757,11 +2385,31 @@
       },
       "pki": {
         "strict_enabled": false,
+        "trust_anchor": {
+          "ca": {
+            "value": "certs/ca-chain.crt",
+            "exists": true
+          },
+          "cert": {
+            "value": "certs/gateway.crt",
+            "exists": true
+          },
+          "key": {
+            "value": "certs/gateway.key",
+            "exists": true
+          },
+          "crl": {
+            "value": null,
+            "exists": null
+          }
+        },
+        "context_from_resolved": "context built",
         "ca.crt": "context built",
         "ca-chain.crt": "context built"
       },
       "alerts": {
-        "resolved": null
+        "resolved": null,
+        "policy": null
       },
       "queue": {
         "persist_enabled": false,
@@ -1826,6 +2474,9 @@
               "window_alert_error": null,
               "window_alert_size": 10,
               "window_alert_threshold": 3,
+              "alert_policy": null,
+              "alert_policy_active": false,
+              "alert_policy_error": null,
               "triage_band": null,
               "triage_band_active": false,
               "triage_band_error": null,
@@ -1842,6 +2493,35 @@
               "n_classes": 9,
               "open_set": true,
               "rollback": "ZT_MODEL_VERSION=v1"
+            },
+            {
+              "name": "pki",
+              "anchor": "certs/ca-chain.crt",
+              "gateway_cert": "certs/gateway.crt",
+              "crl": null,
+              "configured": true,
+              "is_development_root": true,
+              "certificates": [
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Intermediate CA",
+                  "not_after": "2031-08-07T06:01:21+00:00",
+                  "days_remaining": 1823
+                },
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Root CA",
+                  "not_after": "2036-08-05T06:01:20+00:00",
+                  "days_remaining": 3648
+                },
+                {
+                  "role": "gateway_leaf",
+                  "subject_cn": "gateway.ztiot.local",
+                  "not_after": "2026-11-06T06:01:22+00:00",
+                  "days_remaining": 88
+                }
+              ],
+              "ok": true
             }
           ],
           "services": [
@@ -1891,6 +2571,1171 @@
           "scenario": 2859.0
         }
       }
+    },
+    "pki_crl_truthy": {
+      "scenario": "pki_crl_truthy",
+      "env_delta": {
+        "ZT_PKI_CRL": "1"
+      },
+      "python": "3.13.14",
+      "describe": {
+        "raw_frontend": null,
+        "raw_frontend_active": false,
+        "raw_frontend_error": null,
+        "window_alert": "10:3",
+        "window_alert_active": true,
+        "window_alert_error": null,
+        "window_alert_size": 10,
+        "window_alert_threshold": 3,
+        "alert_policy": null,
+        "alert_policy_active": false,
+        "alert_policy_error": null,
+        "triage_band": null,
+        "triage_band_active": false,
+        "triage_band_error": null,
+        "triage_persist": null,
+        "triage_persist_active": false,
+        "triage_persist_inert": false,
+        "triage_persist_error": null,
+        "model_version": "v6",
+        "model_path": "models/trained/zerotrust_ai_v6.tflite",
+        "artefact_exists": true,
+        "backend": "tflite",
+        "feature_version": 2,
+        "feature_dim": 88,
+        "n_classes": 9,
+        "open_set": true,
+        "rollback": "ZT_MODEL_VERSION=v1"
+      },
+      "hsm": {
+        "resolved_backend": "sim",
+        "connect_ok": true,
+        "backend": "software-pkcs11"
+      },
+      "pki": {
+        "strict_enabled": false,
+        "trust_anchor": {
+          "ca": {
+            "value": "certs/ca-chain.crt",
+            "exists": true
+          },
+          "cert": {
+            "value": "certs/gateway.crt",
+            "exists": true
+          },
+          "key": {
+            "value": "certs/gateway.key",
+            "exists": true
+          },
+          "crl": {
+            "value": "1",
+            "exists": false
+          }
+        },
+        "context_from_resolved": "CRLUnavailableError: ZT_PKI_CRL='1' could not be loaded: [Errno 2] No such file or directory. Unset ZT_PKI_CRL to disable revocation checking deliberately.",
+        "ca.crt": "CRLUnavailableError: ZT_PKI_CRL='1' could not be loaded: [Errno 2] No such file or directory. Unset ZT_PKI_CRL to disable revocation checking deliberately.",
+        "ca-chain.crt": "CRLUnavailableError: ZT_PKI_CRL='1' could not be loaded: [Errno 2] No such file or directory. Unset ZT_PKI_CRL to disable revocation checking deliberately."
+      },
+      "alerts": {
+        "resolved": null,
+        "policy": null
+      },
+      "queue": {
+        "persist_enabled": false,
+        "persist_status": {
+          "triage_persist": null,
+          "triage_persist_active": false,
+          "triage_persist_inert": false,
+          "triage_persist_error": null
+        },
+        "deployed_db": "gateway\\db\\ztiot_dev.sqlite",
+        "deployed_db_exists": true,
+        "tables": [
+          "attack_incidents",
+          "auth_events",
+          "certificates",
+          "devices",
+          "policy_violations",
+          "quarantine_queue",
+          "sqlite_sequence"
+        ],
+        "quarantine_queue_present": true,
+        "quarantine_queue_rows": 0
+      },
+      "gateway_check": {
+        "returncode": 0,
+        "ready": true,
+        "failing": [],
+        "report": {
+          "ready": true,
+          "core": [
+            {
+              "name": "hsm",
+              "ok": true,
+              "backend": "sim",
+              "emulated": true,
+              "detail": "software-emulated root of trust; see docs/HSM_HARDWARE_BRINGUP.md"
+            },
+            {
+              "name": "ai_model",
+              "ok": true,
+              "artefact": "models/trained/zerotrust_ai_v6.tflite",
+              "size_mb": 1.809,
+              "raw_frontend": null,
+              "raw_frontend_active": false,
+              "raw_frontend_error": null,
+              "window_alert": "10:3",
+              "window_alert_active": true,
+              "window_alert_error": null,
+              "window_alert_size": 10,
+              "window_alert_threshold": 3,
+              "alert_policy": null,
+              "alert_policy_active": false,
+              "alert_policy_error": null,
+              "triage_band": null,
+              "triage_band_active": false,
+              "triage_band_error": null,
+              "triage_persist": null,
+              "triage_persist_active": false,
+              "triage_persist_inert": false,
+              "triage_persist_error": null,
+              "model_version": "v6",
+              "model_path": "models/trained/zerotrust_ai_v6.tflite",
+              "artefact_exists": true,
+              "backend": "tflite",
+              "feature_version": 2,
+              "feature_dim": 88,
+              "n_classes": 9,
+              "open_set": true,
+              "rollback": "ZT_MODEL_VERSION=v1"
+            },
+            {
+              "name": "pki",
+              "anchor": "certs/ca-chain.crt",
+              "gateway_cert": "certs/gateway.crt",
+              "crl": "1",
+              "configured": true,
+              "is_development_root": true,
+              "certificates": [
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Intermediate CA",
+                  "not_after": "2031-08-07T06:01:21+00:00",
+                  "days_remaining": 1823
+                },
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Root CA",
+                  "not_after": "2036-08-05T06:01:20+00:00",
+                  "days_remaining": 3648
+                },
+                {
+                  "role": "gateway_leaf",
+                  "subject_cn": "gateway.ztiot.local",
+                  "not_after": "2026-11-06T06:01:22+00:00",
+                  "days_remaining": 88
+                }
+              ],
+              "ok": true
+            }
+          ],
+          "services": [
+            {
+              "name": "postgresql",
+              "ok": false,
+              "detail": "tcp 5432 unreachable"
+            },
+            {
+              "name": "mqtt",
+              "ok": false,
+              "detail": "tcp 1883/8883 unreachable"
+            },
+            {
+              "name": "influxdb",
+              "ok": false,
+              "detail": "tcp 8086 unreachable"
+            },
+            {
+              "name": "redis",
+              "ok": false,
+              "detail": "tcp 6379 unreachable"
+            }
+          ],
+          "require_services": false
+        }
+      },
+      "describe_delta_vs_baseline": {}
+    },
+    "alert_policy_any": {
+      "scenario": "alert_policy_any",
+      "env_delta": {
+        "ZT_ALERT_POLICY": "any"
+      },
+      "python": "3.13.14",
+      "describe": {
+        "raw_frontend": null,
+        "raw_frontend_active": false,
+        "raw_frontend_error": null,
+        "window_alert": "10:3",
+        "window_alert_active": true,
+        "window_alert_error": null,
+        "window_alert_size": 10,
+        "window_alert_threshold": 3,
+        "alert_policy": "any",
+        "alert_policy_active": false,
+        "alert_policy_error": null,
+        "triage_band": null,
+        "triage_band_active": false,
+        "triage_band_error": null,
+        "triage_persist": null,
+        "triage_persist_active": false,
+        "triage_persist_inert": false,
+        "triage_persist_error": null,
+        "model_version": "v6",
+        "model_path": "models/trained/zerotrust_ai_v6.tflite",
+        "artefact_exists": true,
+        "backend": "tflite",
+        "feature_version": 2,
+        "feature_dim": 88,
+        "n_classes": 9,
+        "open_set": true,
+        "rollback": "ZT_MODEL_VERSION=v1"
+      },
+      "hsm": {
+        "resolved_backend": "sim",
+        "connect_ok": true,
+        "backend": "software-pkcs11"
+      },
+      "pki": {
+        "strict_enabled": false,
+        "trust_anchor": {
+          "ca": {
+            "value": "certs/ca-chain.crt",
+            "exists": true
+          },
+          "cert": {
+            "value": "certs/gateway.crt",
+            "exists": true
+          },
+          "key": {
+            "value": "certs/gateway.key",
+            "exists": true
+          },
+          "crl": {
+            "value": null,
+            "exists": null
+          }
+        },
+        "context_from_resolved": "context built",
+        "ca.crt": "context built",
+        "ca-chain.crt": "context built"
+      },
+      "alerts": {
+        "resolved": null,
+        "policy": "any"
+      },
+      "queue": {
+        "persist_enabled": false,
+        "persist_status": {
+          "triage_persist": null,
+          "triage_persist_active": false,
+          "triage_persist_inert": false,
+          "triage_persist_error": null
+        },
+        "deployed_db": "gateway\\db\\ztiot_dev.sqlite",
+        "deployed_db_exists": true,
+        "tables": [
+          "attack_incidents",
+          "auth_events",
+          "certificates",
+          "devices",
+          "policy_violations",
+          "quarantine_queue",
+          "sqlite_sequence"
+        ],
+        "quarantine_queue_present": true,
+        "quarantine_queue_rows": 0
+      },
+      "gateway_check": {
+        "returncode": 0,
+        "ready": true,
+        "failing": [],
+        "report": {
+          "ready": true,
+          "core": [
+            {
+              "name": "hsm",
+              "ok": true,
+              "backend": "sim",
+              "emulated": true,
+              "detail": "software-emulated root of trust; see docs/HSM_HARDWARE_BRINGUP.md"
+            },
+            {
+              "name": "ai_model",
+              "ok": true,
+              "artefact": "models/trained/zerotrust_ai_v6.tflite",
+              "size_mb": 1.809,
+              "raw_frontend": null,
+              "raw_frontend_active": false,
+              "raw_frontend_error": null,
+              "window_alert": "10:3",
+              "window_alert_active": true,
+              "window_alert_error": null,
+              "window_alert_size": 10,
+              "window_alert_threshold": 3,
+              "alert_policy": "any",
+              "alert_policy_active": false,
+              "alert_policy_error": null,
+              "triage_band": null,
+              "triage_band_active": false,
+              "triage_band_error": null,
+              "triage_persist": null,
+              "triage_persist_active": false,
+              "triage_persist_inert": false,
+              "triage_persist_error": null,
+              "model_version": "v6",
+              "model_path": "models/trained/zerotrust_ai_v6.tflite",
+              "artefact_exists": true,
+              "backend": "tflite",
+              "feature_version": 2,
+              "feature_dim": 88,
+              "n_classes": 9,
+              "open_set": true,
+              "rollback": "ZT_MODEL_VERSION=v1"
+            },
+            {
+              "name": "pki",
+              "anchor": "certs/ca-chain.crt",
+              "gateway_cert": "certs/gateway.crt",
+              "crl": null,
+              "configured": true,
+              "is_development_root": true,
+              "certificates": [
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Intermediate CA",
+                  "not_after": "2031-08-07T06:01:21+00:00",
+                  "days_remaining": 1823
+                },
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Root CA",
+                  "not_after": "2036-08-05T06:01:20+00:00",
+                  "days_remaining": 3648
+                },
+                {
+                  "role": "gateway_leaf",
+                  "subject_cn": "gateway.ztiot.local",
+                  "not_after": "2026-11-06T06:01:22+00:00",
+                  "days_remaining": 88
+                }
+              ],
+              "ok": true
+            }
+          ],
+          "services": [
+            {
+              "name": "postgresql",
+              "ok": false,
+              "detail": "tcp 5432 unreachable"
+            },
+            {
+              "name": "mqtt",
+              "ok": false,
+              "detail": "tcp 1883/8883 unreachable"
+            },
+            {
+              "name": "influxdb",
+              "ok": false,
+              "detail": "tcp 8086 unreachable"
+            },
+            {
+              "name": "redis",
+              "ok": false,
+              "detail": "tcp 6379 unreachable"
+            }
+          ],
+          "require_services": false
+        }
+      },
+      "describe_delta_vs_baseline": {
+        "alert_policy": {
+          "baseline": null,
+          "scenario": "any"
+        }
+      }
+    },
+    "alert_policy_consensus": {
+      "scenario": "alert_policy_consensus",
+      "env_delta": {
+        "ZT_ALERT_POLICY": "consensus"
+      },
+      "python": "3.13.14",
+      "describe": {
+        "raw_frontend": null,
+        "raw_frontend_active": false,
+        "raw_frontend_error": null,
+        "window_alert": "10:3",
+        "window_alert_active": true,
+        "window_alert_error": null,
+        "window_alert_size": 10,
+        "window_alert_threshold": 3,
+        "alert_policy": "consensus",
+        "alert_policy_active": true,
+        "alert_policy_error": null,
+        "triage_band": null,
+        "triage_band_active": false,
+        "triage_band_error": null,
+        "triage_persist": null,
+        "triage_persist_active": false,
+        "triage_persist_inert": false,
+        "triage_persist_error": null,
+        "model_version": "v6",
+        "model_path": "models/trained/zerotrust_ai_v6.tflite",
+        "artefact_exists": true,
+        "backend": "tflite",
+        "feature_version": 2,
+        "feature_dim": 88,
+        "n_classes": 9,
+        "open_set": true,
+        "rollback": "ZT_MODEL_VERSION=v1"
+      },
+      "hsm": {
+        "resolved_backend": "sim",
+        "connect_ok": true,
+        "backend": "software-pkcs11"
+      },
+      "pki": {
+        "strict_enabled": false,
+        "trust_anchor": {
+          "ca": {
+            "value": "certs/ca-chain.crt",
+            "exists": true
+          },
+          "cert": {
+            "value": "certs/gateway.crt",
+            "exists": true
+          },
+          "key": {
+            "value": "certs/gateway.key",
+            "exists": true
+          },
+          "crl": {
+            "value": null,
+            "exists": null
+          }
+        },
+        "context_from_resolved": "context built",
+        "ca.crt": "context built",
+        "ca-chain.crt": "context built"
+      },
+      "alerts": {
+        "resolved": null,
+        "policy": "consensus"
+      },
+      "queue": {
+        "persist_enabled": false,
+        "persist_status": {
+          "triage_persist": null,
+          "triage_persist_active": false,
+          "triage_persist_inert": false,
+          "triage_persist_error": null
+        },
+        "deployed_db": "gateway\\db\\ztiot_dev.sqlite",
+        "deployed_db_exists": true,
+        "tables": [
+          "attack_incidents",
+          "auth_events",
+          "certificates",
+          "devices",
+          "policy_violations",
+          "quarantine_queue",
+          "sqlite_sequence"
+        ],
+        "quarantine_queue_present": true,
+        "quarantine_queue_rows": 0
+      },
+      "gateway_check": {
+        "returncode": 0,
+        "ready": true,
+        "failing": [],
+        "report": {
+          "ready": true,
+          "core": [
+            {
+              "name": "hsm",
+              "ok": true,
+              "backend": "sim",
+              "emulated": true,
+              "detail": "software-emulated root of trust; see docs/HSM_HARDWARE_BRINGUP.md"
+            },
+            {
+              "name": "ai_model",
+              "ok": true,
+              "artefact": "models/trained/zerotrust_ai_v6.tflite",
+              "size_mb": 1.809,
+              "raw_frontend": null,
+              "raw_frontend_active": false,
+              "raw_frontend_error": null,
+              "window_alert": "10:3",
+              "window_alert_active": true,
+              "window_alert_error": null,
+              "window_alert_size": 10,
+              "window_alert_threshold": 3,
+              "alert_policy": "consensus",
+              "alert_policy_active": true,
+              "alert_policy_error": null,
+              "triage_band": null,
+              "triage_band_active": false,
+              "triage_band_error": null,
+              "triage_persist": null,
+              "triage_persist_active": false,
+              "triage_persist_inert": false,
+              "triage_persist_error": null,
+              "model_version": "v6",
+              "model_path": "models/trained/zerotrust_ai_v6.tflite",
+              "artefact_exists": true,
+              "backend": "tflite",
+              "feature_version": 2,
+              "feature_dim": 88,
+              "n_classes": 9,
+              "open_set": true,
+              "rollback": "ZT_MODEL_VERSION=v1"
+            },
+            {
+              "name": "pki",
+              "anchor": "certs/ca-chain.crt",
+              "gateway_cert": "certs/gateway.crt",
+              "crl": null,
+              "configured": true,
+              "is_development_root": true,
+              "certificates": [
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Intermediate CA",
+                  "not_after": "2031-08-07T06:01:21+00:00",
+                  "days_remaining": 1823
+                },
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Root CA",
+                  "not_after": "2036-08-05T06:01:20+00:00",
+                  "days_remaining": 3648
+                },
+                {
+                  "role": "gateway_leaf",
+                  "subject_cn": "gateway.ztiot.local",
+                  "not_after": "2026-11-06T06:01:22+00:00",
+                  "days_remaining": 88
+                }
+              ],
+              "ok": true
+            }
+          ],
+          "services": [
+            {
+              "name": "postgresql",
+              "ok": false,
+              "detail": "tcp 5432 unreachable"
+            },
+            {
+              "name": "mqtt",
+              "ok": false,
+              "detail": "tcp 1883/8883 unreachable"
+            },
+            {
+              "name": "influxdb",
+              "ok": false,
+              "detail": "tcp 8086 unreachable"
+            },
+            {
+              "name": "redis",
+              "ok": false,
+              "detail": "tcp 6379 unreachable"
+            }
+          ],
+          "require_services": false
+        }
+      },
+      "describe_delta_vs_baseline": {
+        "alert_policy": {
+          "baseline": null,
+          "scenario": "consensus"
+        },
+        "alert_policy_active": {
+          "baseline": false,
+          "scenario": true
+        }
+      }
+    },
+    "alert_policy_typo": {
+      "scenario": "alert_policy_typo",
+      "env_delta": {
+        "ZT_ALERT_POLICY": "conensus"
+      },
+      "python": "3.13.14",
+      "describe": {
+        "raw_frontend": null,
+        "raw_frontend_active": false,
+        "raw_frontend_error": null,
+        "window_alert": "10:3",
+        "window_alert_active": true,
+        "window_alert_error": null,
+        "window_alert_size": 10,
+        "window_alert_threshold": 3,
+        "alert_policy": "conensus",
+        "alert_policy_active": false,
+        "alert_policy_error": "AlertPolicyError: ZT_ALERT_POLICY='conensus' is not a policy; expected one of any, consensus",
+        "triage_band": null,
+        "triage_band_active": false,
+        "triage_band_error": null,
+        "triage_persist": null,
+        "triage_persist_active": false,
+        "triage_persist_inert": false,
+        "triage_persist_error": null,
+        "model_version": "v6",
+        "model_path": "models/trained/zerotrust_ai_v6.tflite",
+        "artefact_exists": true,
+        "backend": "tflite",
+        "feature_version": 2,
+        "feature_dim": 88,
+        "n_classes": 9,
+        "open_set": true,
+        "rollback": "ZT_MODEL_VERSION=v1"
+      },
+      "hsm": {
+        "resolved_backend": "sim",
+        "connect_ok": true,
+        "backend": "software-pkcs11"
+      },
+      "pki": {
+        "strict_enabled": false,
+        "trust_anchor": {
+          "ca": {
+            "value": "certs/ca-chain.crt",
+            "exists": true
+          },
+          "cert": {
+            "value": "certs/gateway.crt",
+            "exists": true
+          },
+          "key": {
+            "value": "certs/gateway.key",
+            "exists": true
+          },
+          "crl": {
+            "value": null,
+            "exists": null
+          }
+        },
+        "context_from_resolved": "context built",
+        "ca.crt": "context built",
+        "ca-chain.crt": "context built"
+      },
+      "alerts": {
+        "resolved": null,
+        "policy_error": "AlertPolicyError: ZT_ALERT_POLICY='conensus' is not a policy; expected one of any, consensus"
+      },
+      "queue": {
+        "persist_enabled": false,
+        "persist_status": {
+          "triage_persist": null,
+          "triage_persist_active": false,
+          "triage_persist_inert": false,
+          "triage_persist_error": null
+        },
+        "deployed_db": "gateway\\db\\ztiot_dev.sqlite",
+        "deployed_db_exists": true,
+        "tables": [
+          "attack_incidents",
+          "auth_events",
+          "certificates",
+          "devices",
+          "policy_violations",
+          "quarantine_queue",
+          "sqlite_sequence"
+        ],
+        "quarantine_queue_present": true,
+        "quarantine_queue_rows": 0
+      },
+      "gateway_check": {
+        "returncode": 0,
+        "ready": true,
+        "failing": [],
+        "report": {
+          "ready": true,
+          "core": [
+            {
+              "name": "hsm",
+              "ok": true,
+              "backend": "sim",
+              "emulated": true,
+              "detail": "software-emulated root of trust; see docs/HSM_HARDWARE_BRINGUP.md"
+            },
+            {
+              "name": "ai_model",
+              "ok": true,
+              "artefact": "models/trained/zerotrust_ai_v6.tflite",
+              "size_mb": 1.809,
+              "raw_frontend": null,
+              "raw_frontend_active": false,
+              "raw_frontend_error": null,
+              "window_alert": "10:3",
+              "window_alert_active": true,
+              "window_alert_error": null,
+              "window_alert_size": 10,
+              "window_alert_threshold": 3,
+              "alert_policy": "conensus",
+              "alert_policy_active": false,
+              "alert_policy_error": "AlertPolicyError: ZT_ALERT_POLICY='conensus' is not a policy; expected one of any, consensus",
+              "triage_band": null,
+              "triage_band_active": false,
+              "triage_band_error": null,
+              "triage_persist": null,
+              "triage_persist_active": false,
+              "triage_persist_inert": false,
+              "triage_persist_error": null,
+              "model_version": "v6",
+              "model_path": "models/trained/zerotrust_ai_v6.tflite",
+              "artefact_exists": true,
+              "backend": "tflite",
+              "feature_version": 2,
+              "feature_dim": 88,
+              "n_classes": 9,
+              "open_set": true,
+              "rollback": "ZT_MODEL_VERSION=v1"
+            },
+            {
+              "name": "pki",
+              "anchor": "certs/ca-chain.crt",
+              "gateway_cert": "certs/gateway.crt",
+              "crl": null,
+              "configured": true,
+              "is_development_root": true,
+              "certificates": [
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Intermediate CA",
+                  "not_after": "2031-08-07T06:01:21+00:00",
+                  "days_remaining": 1823
+                },
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Root CA",
+                  "not_after": "2036-08-05T06:01:20+00:00",
+                  "days_remaining": 3648
+                },
+                {
+                  "role": "gateway_leaf",
+                  "subject_cn": "gateway.ztiot.local",
+                  "not_after": "2026-11-06T06:01:22+00:00",
+                  "days_remaining": 88
+                }
+              ],
+              "ok": true
+            }
+          ],
+          "services": [
+            {
+              "name": "postgresql",
+              "ok": false,
+              "detail": "tcp 5432 unreachable"
+            },
+            {
+              "name": "mqtt",
+              "ok": false,
+              "detail": "tcp 1883/8883 unreachable"
+            },
+            {
+              "name": "influxdb",
+              "ok": false,
+              "detail": "tcp 8086 unreachable"
+            },
+            {
+              "name": "redis",
+              "ok": false,
+              "detail": "tcp 6379 unreachable"
+            }
+          ],
+          "require_services": false
+        }
+      },
+      "describe_delta_vs_baseline": {
+        "alert_policy": {
+          "baseline": null,
+          "scenario": "conensus"
+        },
+        "alert_policy_error": {
+          "baseline": null,
+          "scenario": "AlertPolicyError: ZT_ALERT_POLICY='conensus' is not a policy; expected one of any, consensus"
+        }
+      }
+    },
+    "mtls_explicit_dev": {
+      "scenario": "mtls_explicit_dev",
+      "env_delta": {
+        "GATEWAY_CA": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\ca.crt",
+        "GATEWAY_CERT": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\gateway.crt",
+        "GATEWAY_KEY": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\gateway.key"
+      },
+      "python": "3.13.14",
+      "describe": {
+        "raw_frontend": null,
+        "raw_frontend_active": false,
+        "raw_frontend_error": null,
+        "window_alert": "10:3",
+        "window_alert_active": true,
+        "window_alert_error": null,
+        "window_alert_size": 10,
+        "window_alert_threshold": 3,
+        "alert_policy": null,
+        "alert_policy_active": false,
+        "alert_policy_error": null,
+        "triage_band": null,
+        "triage_band_active": false,
+        "triage_band_error": null,
+        "triage_persist": null,
+        "triage_persist_active": false,
+        "triage_persist_inert": false,
+        "triage_persist_error": null,
+        "model_version": "v6",
+        "model_path": "models/trained/zerotrust_ai_v6.tflite",
+        "artefact_exists": true,
+        "backend": "tflite",
+        "feature_version": 2,
+        "feature_dim": 88,
+        "n_classes": 9,
+        "open_set": true,
+        "rollback": "ZT_MODEL_VERSION=v1"
+      },
+      "hsm": {
+        "resolved_backend": "sim",
+        "connect_ok": true,
+        "backend": "software-pkcs11"
+      },
+      "pki": {
+        "strict_enabled": false,
+        "trust_anchor": {
+          "ca": {
+            "value": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\ca.crt",
+            "exists": true
+          },
+          "cert": {
+            "value": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\gateway.crt",
+            "exists": true
+          },
+          "key": {
+            "value": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\gateway.key",
+            "exists": true
+          },
+          "crl": {
+            "value": null,
+            "exists": null
+          }
+        },
+        "context_from_resolved": "context built",
+        "ca.crt": "context built",
+        "ca-chain.crt": "context built"
+      },
+      "alerts": {
+        "resolved": null,
+        "policy": null
+      },
+      "queue": {
+        "persist_enabled": false,
+        "persist_status": {
+          "triage_persist": null,
+          "triage_persist_active": false,
+          "triage_persist_inert": false,
+          "triage_persist_error": null
+        },
+        "deployed_db": "gateway\\db\\ztiot_dev.sqlite",
+        "deployed_db_exists": true,
+        "tables": [
+          "attack_incidents",
+          "auth_events",
+          "certificates",
+          "devices",
+          "policy_violations",
+          "quarantine_queue",
+          "sqlite_sequence"
+        ],
+        "quarantine_queue_present": true,
+        "quarantine_queue_rows": 0
+      },
+      "gateway_check": {
+        "returncode": 0,
+        "ready": true,
+        "failing": [],
+        "report": {
+          "ready": true,
+          "core": [
+            {
+              "name": "hsm",
+              "ok": true,
+              "backend": "sim",
+              "emulated": true,
+              "detail": "software-emulated root of trust; see docs/HSM_HARDWARE_BRINGUP.md"
+            },
+            {
+              "name": "ai_model",
+              "ok": true,
+              "artefact": "models/trained/zerotrust_ai_v6.tflite",
+              "size_mb": 1.809,
+              "raw_frontend": null,
+              "raw_frontend_active": false,
+              "raw_frontend_error": null,
+              "window_alert": "10:3",
+              "window_alert_active": true,
+              "window_alert_error": null,
+              "window_alert_size": 10,
+              "window_alert_threshold": 3,
+              "alert_policy": null,
+              "alert_policy_active": false,
+              "alert_policy_error": null,
+              "triage_band": null,
+              "triage_band_active": false,
+              "triage_band_error": null,
+              "triage_persist": null,
+              "triage_persist_active": false,
+              "triage_persist_inert": false,
+              "triage_persist_error": null,
+              "model_version": "v6",
+              "model_path": "models/trained/zerotrust_ai_v6.tflite",
+              "artefact_exists": true,
+              "backend": "tflite",
+              "feature_version": 2,
+              "feature_dim": 88,
+              "n_classes": 9,
+              "open_set": true,
+              "rollback": "ZT_MODEL_VERSION=v1"
+            },
+            {
+              "name": "pki",
+              "anchor": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\ca.crt",
+              "gateway_cert": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\gateway.crt",
+              "crl": null,
+              "configured": true,
+              "is_development_root": true,
+              "certificates": [
+                {
+                  "role": "anchor",
+                  "subject_cn": "ZTIOT Root CA",
+                  "not_after": "2036-08-05T06:01:20+00:00",
+                  "days_remaining": 3648
+                },
+                {
+                  "role": "gateway_leaf",
+                  "subject_cn": "gateway.ztiot.local",
+                  "not_after": "2026-11-06T06:01:22+00:00",
+                  "days_remaining": 88
+                }
+              ],
+              "ok": true
+            }
+          ],
+          "services": [
+            {
+              "name": "postgresql",
+              "ok": false,
+              "detail": "tcp 5432 unreachable"
+            },
+            {
+              "name": "mqtt",
+              "ok": false,
+              "detail": "tcp 1883/8883 unreachable"
+            },
+            {
+              "name": "influxdb",
+              "ok": false,
+              "detail": "tcp 8086 unreachable"
+            },
+            {
+              "name": "redis",
+              "ok": false,
+              "detail": "tcp 6379 unreachable"
+            }
+          ],
+          "require_services": false
+        }
+      },
+      "describe_delta_vs_baseline": {}
+    },
+    "mtls_paths_missing": {
+      "scenario": "mtls_paths_missing",
+      "env_delta": {
+        "GATEWAY_CA": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\prod-ca.crt",
+        "GATEWAY_CERT": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\prod-gw.crt",
+        "GATEWAY_KEY": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\prod-gw.key"
+      },
+      "python": "3.13.14",
+      "describe": {
+        "raw_frontend": null,
+        "raw_frontend_active": false,
+        "raw_frontend_error": null,
+        "window_alert": "10:3",
+        "window_alert_active": true,
+        "window_alert_error": null,
+        "window_alert_size": 10,
+        "window_alert_threshold": 3,
+        "alert_policy": null,
+        "alert_policy_active": false,
+        "alert_policy_error": null,
+        "triage_band": null,
+        "triage_band_active": false,
+        "triage_band_error": null,
+        "triage_persist": null,
+        "triage_persist_active": false,
+        "triage_persist_inert": false,
+        "triage_persist_error": null,
+        "model_version": "v6",
+        "model_path": "models/trained/zerotrust_ai_v6.tflite",
+        "artefact_exists": true,
+        "backend": "tflite",
+        "feature_version": 2,
+        "feature_dim": 88,
+        "n_classes": 9,
+        "open_set": true,
+        "rollback": "ZT_MODEL_VERSION=v1"
+      },
+      "hsm": {
+        "resolved_backend": "sim",
+        "connect_ok": true,
+        "backend": "software-pkcs11"
+      },
+      "pki": {
+        "strict_enabled": false,
+        "trust_anchor": {
+          "ca": {
+            "value": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\prod-ca.crt",
+            "exists": false
+          },
+          "cert": {
+            "value": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\prod-gw.crt",
+            "exists": false
+          },
+          "key": {
+            "value": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\prod-gw.key",
+            "exists": false
+          },
+          "crl": {
+            "value": null,
+            "exists": null
+          }
+        },
+        "context_from_resolved": "FileNotFoundError: [Errno 2] No such file or directory",
+        "ca.crt": "context built",
+        "ca-chain.crt": "context built"
+      },
+      "alerts": {
+        "resolved": null,
+        "policy": null
+      },
+      "queue": {
+        "persist_enabled": false,
+        "persist_status": {
+          "triage_persist": null,
+          "triage_persist_active": false,
+          "triage_persist_inert": false,
+          "triage_persist_error": null
+        },
+        "deployed_db": "gateway\\db\\ztiot_dev.sqlite",
+        "deployed_db_exists": true,
+        "tables": [
+          "attack_incidents",
+          "auth_events",
+          "certificates",
+          "devices",
+          "policy_violations",
+          "quarantine_queue",
+          "sqlite_sequence"
+        ],
+        "quarantine_queue_present": true,
+        "quarantine_queue_rows": 0
+      },
+      "gateway_check": {
+        "returncode": 0,
+        "ready": true,
+        "failing": [],
+        "report": {
+          "ready": true,
+          "core": [
+            {
+              "name": "hsm",
+              "ok": true,
+              "backend": "sim",
+              "emulated": true,
+              "detail": "software-emulated root of trust; see docs/HSM_HARDWARE_BRINGUP.md"
+            },
+            {
+              "name": "ai_model",
+              "ok": true,
+              "artefact": "models/trained/zerotrust_ai_v6.tflite",
+              "size_mb": 1.809,
+              "raw_frontend": null,
+              "raw_frontend_active": false,
+              "raw_frontend_error": null,
+              "window_alert": "10:3",
+              "window_alert_active": true,
+              "window_alert_error": null,
+              "window_alert_size": 10,
+              "window_alert_threshold": 3,
+              "alert_policy": null,
+              "alert_policy_active": false,
+              "alert_policy_error": null,
+              "triage_band": null,
+              "triage_band_active": false,
+              "triage_band_error": null,
+              "triage_persist": null,
+              "triage_persist_active": false,
+              "triage_persist_inert": false,
+              "triage_persist_error": null,
+              "model_version": "v6",
+              "model_path": "models/trained/zerotrust_ai_v6.tflite",
+              "artefact_exists": true,
+              "backend": "tflite",
+              "feature_version": 2,
+              "feature_dim": 88,
+              "n_classes": 9,
+              "open_set": true,
+              "rollback": "ZT_MODEL_VERSION=v1"
+            },
+            {
+              "name": "pki",
+              "anchor": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\prod-ca.crt",
+              "gateway_cert": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\prod-gw.crt",
+              "crl": null,
+              "ok": true,
+              "configured": false,
+              "detail": "no trust anchor on this host; TLS is not configured"
+            }
+          ],
+          "services": [
+            {
+              "name": "postgresql",
+              "ok": false,
+              "detail": "tcp 5432 unreachable"
+            },
+            {
+              "name": "mqtt",
+              "ok": false,
+              "detail": "tcp 1883/8883 unreachable"
+            },
+            {
+              "name": "influxdb",
+              "ok": false,
+              "detail": "tcp 8086 unreachable"
+            },
+            {
+              "name": "redis",
+              "ok": false,
+              "detail": "tcp 6379 unreachable"
+            }
+          ],
+          "require_services": false
+        }
+      },
+      "describe_delta_vs_baseline": {}
     }
   }
 }

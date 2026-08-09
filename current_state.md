@@ -7,10 +7,10 @@
 re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
 
   - [ ] **P1. THE EASY SWEEP** — the mechanical backlog: E1 record this order, E2 the
-        live_traffic_run token carry-AND-refresh (blocks P5), E3 mark the 3 wall-clock
+        live_traffic_run token carry-AND-refresh (blocks P5), E3 mark the 5 wall-clock
         tests, E4 refresh the flag probe over all 13 flags, E5 doc/count sweep, E6 rule on
         the untracked ep2 re-graft h5. No weights, no thresholds, nothing promoted.
-        -> `EASY_SWEEP_PLAN.md` (to be written by that session)
+        -> `EASY_SWEEP_PLAN.md` (4c61f32)
   - [ ] **P2. FP + ACCURACY, a full dedicated session.** §7 closed the *pages* (3 -> 0) and
         did NOT move the *rate* — see the block below. **At n=25/775 the rate is
         unclaimable**, so decide BEFORE that session whether board time / BTNU presses are
@@ -77,7 +77,14 @@ artefacts 0/6 drifted, NOTHING PROMOTED, no setx, nothing recomputed, I5 held.
 - SUITE NOTE: `test_ai_response.py::test_handle_attack_dispatch` is a THIRD wall-clock test
   (asserts response_time_ms < 100, hit 242 ms under load). Passes alone, MOVED between params
   across runs, and response_engine imports none of this session's modules => not in its path.
-- NEXT = the BATCHED DEPLOYMENT (PROMOTION_DECISION.md §10). ESP32 stays out.
+- SUITE NOTE SUPERSEDED by E3 (P1, 2026-08-09): the family is FIVE definitions, not three, and
+  they now carry a registered `wallclock` marker -- `pytest -m "not wallclock"` deselects them
+  (21 collected items; test_ai_defense.py star-imports two of the modules and so collects their
+  tests twice). No assertion and no bar changed. A deselected latency bar is UNMEASURED, not
+  passing; the standing rule is still to run the suite ALONE.
+- ~~NEXT = the BATCHED DEPLOYMENT~~ STALE. The user re-set the order 2026-08-09 evening; the
+  deployment is now P4, behind P2 (FP + accuracy) and P3 (dashboard + alerts). See the tracker
+  at the top of this file. ESP32 stays out.
 
 ## ~~NEXT ITEM OPENED (not started)~~ CLOSED, see above -> FP_ACCURACY_NEXT_SESSION_PROMPT.md
 FP + accuracy, the one open item needing NO hardware. Briefed only (ebd8c85 / ebd42ba),
@@ -276,6 +283,10 @@ NOTHING PROMOTED, no setx, 5 md5s unchanged. Migration is now config, not code.
   Still open: the CA itself, automated re-enrolment, OCSP.
 - SUITE NOTE: the two test_single_latency_under_target tests are wall-clock and LOAD-SENSITIVE.
   They fail if anything else runs concurrently. Run the suite alone.
+  (E3, 2026-08-09: "two" is CORRECT and stands -- one definition at
+  tests/unit/test_ai_inference.py:43, collected twice because tests/unit/test_ai_defense.py:20
+  star-imports that module. Definitions are not collected items in this suite. The whole family
+  is five definitions and now carries the `wallclock` marker.)
 
 ## ITEM (4c) CAPTURE REPAIR CLOSED 2026-08-07, GOAL MET -> ATTACKED_CAPTURE_RESULT.md §11
 Evidence: vlsi/reports/repair_runs_census.json, vlsi/reports/repair_runs/ (run15, run19,

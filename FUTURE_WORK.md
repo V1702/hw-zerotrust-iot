@@ -25,7 +25,7 @@ waste a session on this project.
 >
 > | | part | gate to call it done |
 > |---|---|---|
-> | ⬜ | **P1 — THE EASY SWEEP** (mechanical backlog: E1 record this order · E2 the `live_traffic_run` token **carry-AND-refresh**, which blocks P5 · E3 mark the three wall-clock tests · E4 refresh the flag probe across all **13** flags · E5 doc/count sweep · E6 rule on the untracked ep2 re-graft h5) | `EASY_SWEEP_PLAN.md` + result; suite ≥809/0 alone; five md5s unchanged; nothing promoted |
+> | ⬜ | **P1 — THE EASY SWEEP** (mechanical backlog: E1 record this order · E2 the `live_traffic_run` token **carry-AND-refresh**, which blocks P5 · E3 mark the **five** wall-clock tests · E4 refresh the flag probe across all **13** flags · E5 doc/count sweep · E6 rule on the untracked ep2 re-graft h5) | `EASY_SWEEP_PLAN.md` + result; suite ≥809/0 alone; five md5s unchanged; nothing promoted |
 > | ⬜ | **P2 — FP + ACCURACY, a full dedicated session** | a result doc that either raises **n** or states plainly that the rate stayed unclaimable |
 > | ⬜ | **P3 — THE WEB DASHBOARD + THE ALERT SYSTEM** | an alert that provably reaches a human, end to end |
 > | ⬜ | **P4 — THE BATCHED DEPLOYMENT** (`PROMOTION_DECISION.md` §10, **thirteen** flags unset) | the `setx` batch applied, with its rollback recorded in the ledger below |
@@ -213,6 +213,19 @@ promoted by one: the live model is v6 = frozen-v5 core + raw88 aux gate, so adop
 re-grafting (`build_v6_raw88.py` → `graft_aux`) and re-running the full v6 battery + AM-CPA
 gate + real-silicon check. Carry it into the batched promotion decision as a candidate with a
 stated cost, not as a pending cutover.
+
+> **E6 RULING (P1 easy sweep, 2026-08-09) — ep2 is KILLED, NOT DELETED.** §7 built the re-graft
+> and killed it on the pre-registered AM-6@1.20 bar (0.9014 vs ≥ 0.9062); it is *not promotable
+> as built*, and it was **not re-drawn on another seed**, so the kill is one draw, not a proof.
+> The two artefacts it produced —
+> `models/trained/_v6_ep2_regraft.h5` (1.71 MB) and
+> `models/trained/_v6_ep2_regraft_auxhead.npz` (7.58 MB) — **stay on disk and stay untracked.**
+> Both are already gitignored (`.gitignore:36` covers `models/trained/*.h5`, `:49` the `.npz`),
+> so neither can be swept into a commit by `git add -A`. Keeping them costs 9.3 MB and preserves
+> the option of a second seed without a rebuild; deleting them buys nothing and is not reversible
+> from this repo. **Do not delete them without asking the user.** They are **not** a promotion
+> candidate: the acc8 result (0.9981, above the 0.9978 v5 ceiling) is real but is bought on an
+> axis the kill bar overrides, and the aux head is base-independent either way.
 
 **Order — RE-ORDERED 2026-07-29 by the user at Workstream D's sign-off:**
 

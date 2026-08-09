@@ -7,7 +7,11 @@
 > claimable at n=775; false **pages** went 3 → 0 via the new default-OFF `ZT_ALERT_POLICY`; the
 > ep2 re-graft beat the acc8 ceiling (0.9981) and was **killed** on AM-6@1.20; and the v6 aux
 > head proved **base-independent**, so AM-CPA low-depth coverage is unreachable from any base
-> change. **Next in the user's order: the batched deployment.**
+> change. ~~**Next in the user's order: the batched deployment.**~~ **STALE — the user re-set the
+> order on 2026-08-09 (evening) to six parts: P1 easy sweep → P2 FP + accuracy → P3 dashboard +
+> alerts → P4 batched deployment → P5 live traffic again → P6 ESP32. The deployment is now
+> FOURTH, behind a second FP session and the alert chain. The live tracker is the table at the
+> top of `FUTURE_WORK.md`.**
 
 Written 2026-08-09, at the end of the G1–G5 live-gap closure session (`e3e7049`).
 Paste the block in §0 into a fresh session. Everything below it is the briefing that

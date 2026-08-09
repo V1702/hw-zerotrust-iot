@@ -67,6 +67,30 @@ SCENARIOS: dict[str, dict[str, str]] = {
     # registry path feeds the same AffineFrontEnd.
     "raw_frontend_calibrated": {
         "ZT_RAW_FRONTEND": str(ROOT / "vlsi" / "reports" / "frontend_calibration.json")},
+
+    # ---- E4 (P1 easy sweep, 2026-08-09): the probe covered eight flags; the
+    # unset set is THIRTEEN. These five scenarios close the gap so the batched
+    # promotion is decided over everything that is actually unset, not over the
+    # subset that happened to have a scenario. Still measurement only.
+    # ZT_PKI_CRL is a PATH. "1" is the spelling a batched promotion would
+    # naturally guess, and it is FATAL -- no TLS context can be built. There is
+    # no CRL artefact in the repo, so the valid-path case is not measurable here.
+    "pki_crl_truthy":      {"ZT_PKI_CRL": "1"},
+    "alert_policy_any":    {"ZT_ALERT_POLICY": "any"},
+    "alert_policy_consensus": {"ZT_ALERT_POLICY": "consensus"},
+    "alert_policy_typo":   {"ZT_ALERT_POLICY": "conensus"},
+    # mTLS is a THREE-VARIABLE flag: the listener needs all of CA, cert and key,
+    # so probing any one alone measures nothing a promotion could act on. This
+    # points all three at the DEVELOPMENT bundle by absolute path -- the shape a
+    # production migration would take, with the dev material still in place.
+    "mtls_explicit_dev":   {"GATEWAY_CA": str(ROOT / "certs" / "ca.crt"),
+                            "GATEWAY_CERT": str(ROOT / "certs" / "gateway.crt"),
+                            "GATEWAY_KEY": str(ROOT / "certs" / "gateway.key")},
+    # The failure a batched promotion would actually hit: a production bundle
+    # named but not yet installed on this host.
+    "mtls_paths_missing":  {"GATEWAY_CA": str(ROOT / "certs" / "prod-ca.crt"),
+                            "GATEWAY_CERT": str(ROOT / "certs" / "prod-gw.crt"),
+                            "GATEWAY_KEY": str(ROOT / "certs" / "prod-gw.key")},
 }
 
 BENIGN_N = 50          # the 2026-07-26 protocol, unchanged
@@ -147,8 +171,31 @@ def probe_hsm() -> dict:
 
 
 def probe_pki() -> dict:
-    from core.zerotrust.mtls_config import MTLSConfig, pki_strict_enabled
+    from core.zerotrust.mtls_config import (MTLSConfig, pki_strict_enabled,
+                                            resolve_trust_anchor)
     out = {"strict_enabled": pki_strict_enabled()}
+    # E4: GATEWAY_CA / GATEWAY_CERT / GATEWAY_KEY / ZT_PKI_CRL are four of the
+    # thirteen unset flags, and all four land here. Report what they resolve to
+    # and whether those paths exist -- a promotion that names a missing bundle
+    # is the failure mode worth catching before the batch, not after it.
+    try:
+        res = resolve_trust_anchor()
+        out["trust_anchor"] = {
+            k: {"value": v,
+                "exists": (ROOT / v).exists() if v and not Path(v).is_absolute()
+                          else (Path(v).exists() if v else None)}
+            for k, v in res.items()}
+        # Build from the RESOLVED paths, not the hard-coded dev ones below.
+        # Without this the GATEWAY_* scenarios all report "context built" from
+        # certs/ca.crt regardless of what they set, which measures nothing.
+        try:
+            MTLSConfig().generate_ssl_context(
+                res["ca"], res["cert"], res["key"], server_side=True)
+            out["context_from_resolved"] = "context built"
+        except Exception as exc:                              # noqa: BLE001
+            out["context_from_resolved"] = f"{type(exc).__name__}: {str(exc)[:180]}"
+    except Exception as exc:                                  # noqa: BLE001
+        out["trust_anchor"] = {"error": f"{type(exc).__name__}: {exc}"}
     for name, ca in (("ca.crt", "certs/ca.crt"),
                      ("ca-chain.crt", "certs/ca-chain.crt")):
         try:
@@ -163,10 +210,20 @@ def probe_pki() -> dict:
 
 def probe_alerts() -> dict:
     from core.ai_defense.alerter import default_alert_channels
+    out: dict = {}
     try:
-        return {"resolved": default_alert_channels()}
+        out["resolved"] = default_alert_channels()
     except Exception as exc:                                  # noqa: BLE001
-        return {"error": f"{type(exc).__name__}: {exc}"}
+        out["error"] = f"{type(exc).__name__}: {exc}"
+    # E4: ZT_ALERT_POLICY is the thirteenth flag (added by §7) and had no
+    # scenario. `any` reproduces today's `is_attack or window_alert`;
+    # `consensus` makes the sliding-window rung the actual gate.
+    try:
+        from core.ai_defense.alert_policy import default_alert_policy
+        out["policy"] = default_alert_policy()
+    except Exception as exc:                                  # noqa: BLE001
+        out["policy_error"] = f"{type(exc).__name__}: {exc}"
+    return out
 
 
 def probe_queue() -> dict:
@@ -226,7 +283,11 @@ def run_child(scenario: str) -> dict:
 # parent
 # --------------------------------------------------------------------------- #
 def child_env(scenario: str) -> dict:
-    env = {k: v for k, v in os.environ.items() if not k.startswith("ZT_")}
+    # GATEWAY_* is stripped alongside ZT_*: three of the thirteen unset flags
+    # are GATEWAY_CA/CERT/KEY, so leaving the parent's copies in place would
+    # make every scenario inherit them and the mTLS scenario measure nothing.
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith(("ZT_", "GATEWAY_"))}
     env.update(LIVE)
     env.update(SCENARIOS[scenario])
     return env

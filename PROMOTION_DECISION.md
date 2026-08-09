@@ -28,6 +28,32 @@ appear. No new silicon was captured for this decision.
 
 Eight flags are unset. **The recommendation is to promote none of them today.**
 
+> **AMENDMENT — E4, P1 easy sweep, 2026-08-09. The unset set is THIRTEEN, not
+> eight.** The eight below were the whole set when this table was written; five
+> more have been added by later work and had **no probe scenario at all** until
+> now, which means the batched promotion (P4) would otherwise have been decided
+> over a subset. The eight verdicts below are unchanged. The five additions,
+> measured today into `vlsi/reports/promotion_flag_probe.json`:
+>
+> | flag | measured today | verdict |
+> |---|---|---|
+> | `ZT_ALERT_POLICY` | resolves to `any` / `consensus`; a misspelling raises `AlertPolicyError` at resolve time, which is the safe direction | **HOLD** — this is P3's flag, and P3 must first prove an alert reaches a human |
+> | `ZT_PKI_CRL` | **it is a PATH, not a boolean.** `ZT_PKI_CRL=1` — the spelling a batch would naturally guess — raises `CRLUnavailableError` and **no TLS context can be built at all**. There is no CRL artefact in this repo, so the valid-path case is not measurable here | **NEVER as a truthy value.** A batched `setx ZT_PKI_CRL 1` takes the listener down |
+> | `GATEWAY_CA` | resolves; the dev bundle exists and a context builds from it | **HOLD** — procurement, not configuration |
+> | `GATEWAY_CERT` | as above | **HOLD** |
+> | `GATEWAY_KEY` | as above | **HOLD** |
+>
+> Naming a production bundle that is not yet installed (`mtls_paths_missing`)
+> fails with `FileNotFoundError` from the resolved paths — so these three must
+> be promoted **after** the material is on the host, never in the same batch as
+> the flags that only need a decision.
+>
+> A probe defect was fixed to get these numbers: `probe_pki` built its contexts
+> from the hard-coded `certs/ca.crt` regardless of what `GATEWAY_*` was set to,
+> so every mTLS scenario reported "context built" and measured nothing. It now
+> also builds from the **resolved** paths (`context_from_resolved`). Both probe
+> scripts now strip `GATEWAY_*` from the child environment alongside `ZT_*`.
+
 | flag | verdict | one-line reason | rollback |
 |---|---|---|---|
 | `ZT_TRIAGE_BAND` | **HOLD** | admissible, and measured **inert** — 0/183 offline + 0/123 live REAL benign windows. Promoting it changes inference behaviour and buys nothing while nothing serves traffic | `setx ZT_TRIAGE_BAND ""` |

@@ -69,6 +69,20 @@ CASES: dict[str, dict[str, str]] = {
     "hsm_pkcs11":        {"ZT_HSM_BACKEND": "pkcs11"},
     "alerts_websocket":  {"ZT_ALERT_CHANNELS": "websocket"},
     "board_serial":      {"ZT_BOARD_SERIAL": "nexys-a7-50t-dev"},
+
+    # ---- E4 (P1 easy sweep, 2026-08-09): these cases covered seven of the
+    # THIRTEEN unset flags. The three added here are the ones a batched
+    # promotion would plausibly turn on and that touch behaviour the suite
+    # asserts. ZT_PKI_CRL and the GATEWAY_* trio are deliberately NOT given
+    # suite cases: promotion_flag_probe.json already shows they hard-fail the
+    # TLS context outright, and a suite run cannot say anything that a failed
+    # context build has not already said more precisely.
+    "alert_policy_consensus": {"ZT_ALERT_POLICY": "consensus"},
+    "raw_frontend_calibrated": {
+        "ZT_RAW_FRONTEND": str(ROOT / "vlsi" / "reports" / "frontend_calibration.json")},
+    "mtls_explicit_dev": {"GATEWAY_CA": str(ROOT / "certs" / "ca.crt"),
+                          "GATEWAY_CERT": str(ROOT / "certs" / "gateway.crt"),
+                          "GATEWAY_KEY": str(ROOT / "certs" / "gateway.key")},
 }
 
 TAIL = re.compile(r"^(=+ .*(passed|failed|error).*)$", re.M | re.I)
@@ -84,7 +98,10 @@ def md5s() -> dict:
 
 
 def env_for(case: str) -> dict:
-    env = {k: v for k, v in os.environ.items() if not k.startswith("ZT_")}
+    # GATEWAY_* is stripped with ZT_*: three of the thirteen unset flags are
+    # GATEWAY_CA/CERT/KEY, so a parent copy would leak into every case.
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith(("ZT_", "GATEWAY_"))}
     env.update(LIVE)
     env.update(CASES[case])
     return env
