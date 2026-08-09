@@ -162,6 +162,16 @@ evidence P4 needs, and it is not reassuring**:
 | `hsm_pkcs11` | 6 failed, **29 errors** |
 | `board_serial` | 11 failed |
 
+**A ±1 run-count delta across the cases, recorded not chased.** Most cases account for **822**
+items (e.g. `band` 2 + 820, `pki_strict` 1 + 821, `board_serial` 11 + 811) while
+`mtls_explicit_dev` and `raw_frontend_calibrated` account for **823**. It is **not** a collection
+difference: `pytest --collect-only` with the three promoted flags present and again with
+`ZT_*`/`GATEWAY_*` stripped both collect **823 items with a zero-line diff**. So one item is
+skipped-or-not at *run* time depending on environment. Time-boxed to that one diff and left
+unexplained deliberately. It matters only as a caveat on the table below: **per-flag failure
+counts are diffed against a control that may run one item fewer**, so treat a ±1 as noise and
+only read the failures themselves.
+
 **Eight of ten unset flags break tests when turned on.** These are not necessarily product defects —
 several are tests that pin default-off behaviour and would need updating alongside a promotion — but
 **P4 cannot flip these in a batch and assume green.** Each one needs its failures read first. The
