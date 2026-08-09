@@ -202,6 +202,15 @@ def test_producer_refuses_to_start_a_block_on_a_used_index():
     assert "set FIRSTFREE" in tcl, "the disjoint-index guard is gone"
     assert "collides with run numbers already in" in tcl
     assert "set START $FIRSTFREE" in tcl, "the guard detects but does not advance"
+    # The padding trap, and it is not cosmetic: the run column is zero-padded
+    # ("06") while the compared index is a computed integer ("6"), so a string
+    # compare misses every collision on runs 1-9 — exactly the range blocks 1
+    # and 2 collided on — and `string is integer` rejects "08"/"09" as bad
+    # octal. Verified against the guard: with runs 06/08/09/20 logged, the
+    # string version found only 20.
+    assert "scan $n %d v" in tcl, (
+        "run numbers must be normalised to integers before comparison; a "
+        "string compare silently misses zero-padded indices")
 
 
 # --------------------------------------------------------------------------- #

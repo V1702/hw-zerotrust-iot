@@ -9,7 +9,8 @@ Bugs → vlsi/BUGS_FIXED.md.
 ## LIVE-TRAFFIC GAPS G1–G4 — closed 2026-08-09 (`LIVE_GAPS_CLOSURE_RESULT.md`)
 
 Offline only: no board, no human press, no retraining. Five md5s unchanged, suite
-**770 passed / 1 failed** (761 + 9 ADDED; the 1 is the pre-existing docstring-guard failure).
+**773 passed / 0 failed** (761 + **12 ADDED**) — **the first 0-failure full run in the written
+record**, because G5 below fixed the one pre-existing failure.
 **NOTHING PROMOTED, no `setx`, no committed number recomputed, I5 held.**
 
 ### G1 — the 4×401, and why "carry the token" was only half of it
@@ -27,10 +28,14 @@ unreachable by either route. The rule is **carry AND refresh** — and the refre
 `mints == 1` for the life of the process, because a second `IdentityManager` inside one process
 is still a second root (test: two managers, `a.verify_certificate(b's cert).is_valid is False`).
 
-**Reported rather than quietly fixed:** the committed `live_traffic_run.py` *already* carries
-`hdrs = bearer()` from `:477` to `:707`, and `dev_live_p3_probe` occurs in no tracked `.py`.
-The committed script is therefore a post-hoc tidied version and **the 4×401 cannot be
-reproduced from the repository**. Saying so is the only way the record stays checkable.
+**A correction made mid-session, because the first reading was wrong.** The committed
+`live_traffic_run.py` *does* carry `hdrs = bearer()` from `:477` to `:707`, and
+`dev_live_p3_probe` occurs in no tracked `.py` — from which the first draft concluded "the
+4×401 is not reproducible from the repository". The TTL arithmetic above refutes that: it mints
+at 13:20:15 and probes at 13:55:31, **2116 s on a 900 s TTL**, so **the committed script
+reproduces the 4×401 by expiry on any run longer than 15 minutes**. What is *not* in the tree is
+the `dev_live_p3_probe` re-mint fallback that fired at the same second. **Two independent
+failures, one of them still committed** — which is exactly why the rule needs both halves.
 
 **Three snapshots, three interpreters.** The band, the persist flag and the front-end are each
 resolved once inside `@lru_cache(maxsize=1)` singletons, so one process cannot hold three
@@ -65,6 +70,26 @@ windows, not overturned; **no threshold was tuned**.
 
 **Honest limit:** the depressed margin may be a *consequence* of the misclassification rather
 than a cause of it, and nothing in this design separates those. n = 5, one board, benign only.
+
+### G5 — the guard that could not tell code from prose
+
+`test_no_unlabelled_verification_disabling_call_remains` is a line regex over every tracked
+source file, and it fired on a **docstring** in `tests/security/test_pki_issuance.py` that
+*describes* the closed `tls_insecure_set(True)` defect. The §3 session recorded two wrong fixes
+(relax the regex; add a `dev-only` keyword to the prose) and named the right one without doing
+it. Done here: `_docstring_line_numbers()` parses each `.py` with `ast` and exempts the lines of
+**module/class/function docstrings only**.
+
+**Docstrings only is the load-bearing choice.** Exempting every string literal would have been
+easier and is wrong — a non-docstring string can still be executed (`eval`, a shell command, a
+template), so that version widens the hole the guard exists to close. A docstring is the one
+string position that can never be a call.
+
+The gate's body is now `scan_for_unlabelled_calls(rel, text)` so it can be controlled, because a
+guard that has only ever run over a clean tree is not known to detect anything. Positive
+control: a real `verify=False` **directly below** an exempted docstring — the failure mode a
+naive line-range fix invites — is still caught, at the correct line. Negative control: the file
+that exposed the defect scans clean, and the test fails if its motivating prose is ever removed.
 
 ### G3 / G4 — apparatus
 

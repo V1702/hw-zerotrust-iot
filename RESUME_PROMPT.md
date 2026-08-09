@@ -3,13 +3,23 @@
 Updated **2026-08-09** after the **live-traffic gaps G1–G4 were closed**. Keep this file updated
 when the state changes; it is the one thing that has to be right for a cold start.
 
-> ## THE BACKLOG HAS NO UNBLOCKED WORK LEFT — G1–G4 CLOSED 2026-08-09. Deliverable: **`LIVE_GAPS_CLOSURE_RESULT.md`**
+> ## THE BACKLOG HAS NO UNBLOCKED WORK LEFT — G1–G5 CLOSED 2026-08-09. Deliverable: **`LIVE_GAPS_CLOSURE_RESULT.md`**
 >
 > The two pure-work items the standing goal opened are **closed the same day**, along with the two
-> hazards it logged. Offline only — no board, no human press, no retraining. **Suite 770 passed /
-> 1 failed** (761 + **9 ADDED**; the 1 is the **pre-existing** docstring-guard failure and is
-> deliberately NOT fixed). Five md5s unchanged. **NOTHING PROMOTED, no `setx`, no committed number
-> recomputed, I5 held.**
+> hazards it logged **and the pre-existing suite failure**. Offline only — no board, no human
+> press, no retraining. **SUITE 773 passed / 0 FAILED** (761 + **12 ADDED**; none deleted,
+> skipped, xfailed or relaxed) — **the first 0-failure full-suite run in the written record**.
+> Five md5s unchanged. **NOTHING PROMOTED, no `setx`, no committed number recomputed, I5 held.**
+>
+> **G5 — the docstring guard is fixed, and the plan's "out of scope" was the wrong call** against
+> the session's rule (close everything that needs no hardware).
+> `test_no_unlabelled_verification_disabling_call_remains` fired on **prose** — a docstring
+> describing a *closed* defect. Fixed by the third route the §3 session itself named:
+> `_docstring_line_numbers()` exempts **docstring lines only**, never all string literals (a
+> non-docstring string can be `eval`'d or shelled, so that version widens the hole). **Both
+> previously-rejected fixes stay rejected.** Positive control: a real `verify=False` *directly
+> below* an exempted docstring is still caught. Negative control: the motivating file scans clean,
+> and the test fails if that prose is ever deleted.
 >
 > **G1 — the four dashboard payloads are RETRIEVED: 4×200 in three configurations**, each in its
 > own interpreter because the band, the persist flag and the front-end are each resolved once
@@ -24,9 +34,10 @@ when the state changes; it is the one thing that has to be right for a cold star
 > (auth 13:20:15 → probe 13:55:31) means a **carried token had been expired for 1216 s**. The
 > payloads were unreachable by *either* route. **The rule is CARRY AND REFRESH**, and the refresh
 > must fire before `exp` — `/auth/refresh` needs a still-valid token, so refresh-on-401 is already
-> too late. Also reported, not hidden: the committed `live_traffic_run.py` already carries
-> `hdrs = bearer()` (`:477` → `:707`) and `dev_live_p3_probe` is in **no tracked `.py`**, so the
-> committed script is post-hoc tidied and **the 4×401 is not reproducible from the repo**.
+> too late. And the committed `live_traffic_run.py` — which *does*
+> carry `hdrs = bearer()` (`:477` → `:707`) — **reproduces the 4×401 by EXPIRY** on any run over
+> 15 minutes; the `dev_live_p3_probe` re-mint fallback that also fired is in **no tracked `.py`**.
+> **Two independent failures, one of them still in the tree.**
 > §5.4's three UI guarantees are now **OBSERVED in a payload**, not a code reading.
 >
 > **G2 — Q1 YES, Q2 NO, and the second half corrects the live run.** The faithfulness gate passed

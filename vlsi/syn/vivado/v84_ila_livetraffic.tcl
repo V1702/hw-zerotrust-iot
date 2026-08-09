@@ -208,7 +208,13 @@ if {[file exists $LOG]} {
         set line [string trim $line]
         if {$line eq "" || [string match "run,*" $line]} { continue }
         set n [lindex [split $line ","] 0]
-        if {[string is integer -strict $n]} { lappend used $n }
+        # NORMALISE, and this is the whole trap: the run column is ZERO-PADDED
+        # ("06"), while $idx below is a computed integer ("6").  A string
+        # compare would miss every collision on runs 1-9 — which is exactly the
+        # range blocks 1 and 2 collided on — and `string is integer` additionally
+        # rejects "08"/"09" as bad octal, dropping them from the list outright.
+        # `scan %d` takes the leading decimal digits and sidesteps both.
+        if {[scan $n %d v] == 1} { lappend used $v }
     }
     if {[llength $used] > 0} {
         set maxused 0

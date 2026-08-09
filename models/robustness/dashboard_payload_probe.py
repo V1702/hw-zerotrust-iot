@@ -16,9 +16,10 @@ it". Carrying is **necessary but not sufficient**, and the arithmetic settles it
 
 The live run authenticated ``device=nexys_a7_50t_real`` at **13:20:15** and
 probed the dashboard at **13:55:31** — **2116 s later**. A carried token had been
-**expired for 1216 s** by the time the probe ran. So on that run the payloads
-were unreachable *by either route*: re-minting failed on the cert, and carrying
-would have failed on ``exp``. The correct rule is **carry AND refresh**: mint
+**expired for 1216 s** by the time the probe ran. The committed script *does*
+carry its token (``:477`` -> ``:707``), so **expiry is the mechanism behind the
+committed 4x401**, not a counterfactual; the ``dev_live_p3_probe`` re-mint that
+also fired at 13:55:31 is a second, uncommitted failure on top of it. The correct rule is **carry AND refresh**: mint
 once through the in-process ``IdentityManager``, then exchange the still-valid
 token at ``POST /api/v1/auth/refresh`` before it ages out. That is what
 ``TokenCarrier`` below does, and it mints exactly once — asserted, not hoped.

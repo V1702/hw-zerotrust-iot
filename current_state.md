@@ -2,11 +2,11 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
-## LIVE-TRAFFIC GAPS G1-G4 CLOSED 2026-08-09 -> LIVE_GAPS_CLOSURE_RESULT.md
-Both pure-work items the standing goal opened are CLOSED, plus its 2 hazards. Offline
-only: no board, no press, no retraining. Suite **770 passed / 1 failed** (761 + 9 ADDED;
-the 1 is the PRE-EXISTING docstring-guard failure, deliberately not fixed). 5 md5s
-unchanged. NOTHING PROMOTED, no setx. No committed number recomputed, I5 held.
+## LIVE-TRAFFIC GAPS G1-G5 CLOSED 2026-08-09 -> LIVE_GAPS_CLOSURE_RESULT.md
+Both pure-work items the standing goal opened are CLOSED, plus its 2 hazards AND the
+pre-existing suite failure. Offline only: no board, no press, no retraining.
+**SUITE 773 passed / 0 FAILED** (761 + 12 ADDED) — the FIRST 0-failure full run in the
+written record. 5 md5s unchanged. NOTHING PROMOTED, no setx. Nothing recomputed, I5 held.
 - **G1 payloads: 4x200 in THREE modes** (dashboard_payloads.json), each its own
   interpreter (lru_cache trap). Unauth control **4x401 in all three** — that is what
   makes the 200s mean anything. mints==1 everywhere.
@@ -16,9 +16,12 @@ unchanged. NOTHING PROMOTED, no setx. No committed number recomputed, I5 held.
   13:20:15->13:55:31 gap = **2116 s**: a CARRIED token was expired 1216 s before P3 ran.
   Both routes failed. Rule is **carry AND REFRESH** (before exp — /auth/refresh needs a
   VALID token, so waiting for the 401 is too late). Test fails if TTL ever exceeds 2116.
-- **G1 P1.0 REPORTED:** the committed live_traffic_run.py already carries hdrs=bearer()
-  (:477 -> :707) and `dev_live_p3_probe` is in NO tracked .py — so the committed script is
-  post-hoc TIDIED and **the 4x401 is not reproducible from the repo**. Said plainly.
+- **G1 P1.0 — CORRECTED MID-SESSION.** First reading: "the committed script carries its
+  token, so the 4x401 is not reproducible from the repo." **WRONG, refuted by the TTL
+  arithmetic above:** it mints at :477 (13:20:15) and probes at :707 (13:55:31), 2116 s on a
+  900 s TTL, so **the committed script reproduces the 4x401 by EXPIRY on any run > 15 min.**
+  What is NOT in the tree is the `dev_live_p3_probe` re-mint fallback that fired at the same
+  second. TWO independent failures, one of them still committed.
 - §5.4's 3 UI guarantees are now **OBSERVED in a payload**, not a code reading (checked on
   NAMED KEYS: not_covered / quarantine_is_not_block / data_provenance).
 - **G2 FAITHFULNESS GATE PASS, EXACTLY** — the offline re-score reproduces 775 windows,
@@ -42,6 +45,16 @@ unchanged. NOTHING PROMOTED, no setx. No committed number recomputed, I5 held.
   logged run (auto-advance, loud); duplicate_run_numbers() audits the log and separates a
   harmless re-used number from a real collision (two readbacks on one run<NN>.csv).
 - **G4** throwaway queue sqlites gitignored, never committed.
+- **G5 THE PRE-EXISTING FAILURE IS FIXED, and the plan's "out of scope" was the wrong
+  call** against the user's rule (close everything not needing hardware).
+  test_no_unlabelled_verification_disabling_call_remains fired on PROSE — a docstring at
+  tests/security/test_pki_issuance.py:11 describing a CLOSED defect. Fix = the third route
+  the §3 session itself named: `_docstring_line_numbers()` parses each .py with ast and
+  exempts **docstring lines ONLY** (NOT all string literals — a non-docstring string can be
+  eval'd/shelled, and exempting those widens the hole). Both previously-rejected fixes stay
+  rejected. POSITIVE CONTROL: a real verify=False call DIRECTLY BELOW an exempted docstring
+  is still caught, at the right line. NEGATIVE CONTROL: the motivating file scans clean, and
+  the test fails if that prose is ever deleted (which would make it vacuous).
 - **BACKLOG: no unblocked pure work left.** Only §2.6 HSM / §2.8 second board / §2.9 ILA
   clustering, all hardware or money. NEXT = the BATCHED PROMOTION. ESP32 stays out.
 

@@ -59,6 +59,70 @@ def _tracked_source_files():
 SELF = "tests/security/test_tls_verification.py"
 
 
+def _docstring_line_numbers(text: str) -> set[int]:
+    """1-indexed lines occupied by a module/class/function DOCSTRING.
+
+    Why this exists. The guard is a line regex, so it fires on *prose* that
+    merely describes the banned call. It did: `tests/security/test_pki_issuance.py`
+    documents, in its module docstring, why two integration files had once called
+    ``tls_insecure_set(True)`` — a **closed** defect — and the suite went red on
+    a file that contains no call at all.
+
+    Two fixes were considered and both are recorded as WRONG: relaxing
+    ``DANGEROUS`` edits a security gate to suit one file, and adding ``dev-only``
+    to the prose defeats the guard by keyword on documentation. The correct fix
+    is the one named at the time — teach the guard to tell code from prose.
+
+    **Docstrings only, deliberately, not every string literal.** A string that
+    is not a docstring can still be executed (``eval``, a shell command, a
+    template), so exempting all of them would widen the hole the guard exists to
+    close. A docstring is the one string position that can never be a call.
+    """
+    import ast
+
+    lines: set[int] = set()
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return lines                          # unparseable: scan every line
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef,
+                                 ast.AsyncFunctionDef)):
+            continue
+        body = getattr(node, "body", None)
+        if not body:
+            continue
+        first = body[0]
+        if (isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant)
+                and isinstance(first.value.value, str)):
+            end = getattr(first, "end_lineno", first.lineno) or first.lineno
+            lines.update(range(first.lineno, end + 1))
+    return lines
+
+
+def scan_for_unlabelled_calls(rel: str, text: str) -> list[str]:
+    """The gate's body, exposed so it can be positive-controlled.
+
+    A guard that has only ever been run over a clean tree is not known to
+    detect anything. See ``test_the_guard_still_catches_a_real_call``.
+    """
+    lines = text.splitlines()
+    skip = _docstring_line_numbers(text) if rel.endswith(".py") else set()
+    offenders = []
+    for i, line in enumerate(lines):
+        if not DANGEROUS.search(line):
+            continue
+        if line.lstrip().startswith("#"):
+            continue                          # a comment describing the ban
+        if (i + 1) in skip:
+            continue                          # prose in a docstring, not a call
+        context = "\n".join(lines[max(0, i - 8):i + 2])
+        if LABEL.search(context):
+            continue                          # explicitly justified in place
+        offenders.append(f"{rel}:{i + 1}: {line.strip()}")
+    return offenders
+
+
 def test_no_unlabelled_verification_disabling_call_remains():
     offenders = []
     for rel in _tracked_source_files():
@@ -66,21 +130,40 @@ def test_no_unlabelled_verification_disabling_call_remains():
             continue
         path = os.path.join(REPO_ROOT, rel)
         try:
-            lines = open(path, encoding="utf-8", errors="replace").read().splitlines()
+            text = open(path, encoding="utf-8", errors="replace").read()
         except OSError:
             continue
-        for i, line in enumerate(lines):
-            if not DANGEROUS.search(line):
-                continue
-            if line.lstrip().startswith("#"):
-                continue                      # a comment describing the ban
-            context = "\n".join(lines[max(0, i - 8):i + 2])
-            if LABEL.search(context):
-                continue                      # explicitly justified in place
-            offenders.append(f"{rel}:{i + 1}: {line.strip()}")
+        offenders.extend(scan_for_unlabelled_calls(rel, text))
     assert not offenders, (
         "verification-disabling call with no explicit justification:\n"
         + "\n".join(offenders))
+
+
+def test_the_guard_still_catches_a_real_call():
+    """The positive control. Teaching the guard about docstrings must not
+    teach it to miss code — including a real call that sits *directly below*
+    an exempted docstring, which is the failure mode a line-range fix invites."""
+    real = ('"""A module docstring that merely mentions verify=False."""\n'
+            "import requests\n"
+            "requests.get('https://x', verify=False)\n")
+    found = scan_for_unlabelled_calls("fake.py", real)
+    assert len(found) == 1, found
+    assert ":3:" in found[0], found
+
+    for src in ("client.tls_insecure_set(True)\n",
+                "ctx.verify_mode = ssl.CERT_NONE\n",
+                "ctx.check_hostname = False\n"):
+        assert scan_for_unlabelled_calls("fake.py", src), src
+
+
+def test_the_guard_ignores_prose_in_a_docstring():
+    """The negative control, on the real file that exposed the defect."""
+    text = open(os.path.join(REPO_ROOT, "tests", "security",
+                             "test_pki_issuance.py"), encoding="utf-8").read()
+    assert "tls_insecure_set(True)" in text, (
+        "the prose that motivated this test is gone; re-check the guard")
+    assert scan_for_unlabelled_calls("tests/security/test_pki_issuance.py",
+                                     text) == []
 
 
 def test_the_audit_file_itself_makes_no_insecure_call():

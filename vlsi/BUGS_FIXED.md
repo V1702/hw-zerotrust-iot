@@ -311,4 +311,22 @@ current_state.md.
   name. It audited clean by luck. The producer now advances `START` past the highest logged
   run; the consumer audits for real collisions (two readbacks on one number) versus harmless
   re-use (an arm that never produced a CSV).
+- **A security guard that could not tell code from prose (the pre-existing 761/1).**
+  `test_no_unlabelled_verification_disabling_call_remains` is a line regex over every tracked
+  source file, and it fired on a **module docstring** in `tests/security/test_pki_issuance.py`
+  that *describes* the closed `tls_insecure_set(True)` defect — a red suite on a file containing
+  no call. Fixed by `_docstring_line_numbers()`: parse each `.py` with `ast`, exempt the lines of
+  **module/class/function docstrings only**. Exempting *all* string literals would have been
+  easier and wrong — a non-docstring string can still be executed, so that widens the hole the
+  guard exists to close. The gate's body is now callable and carries a **positive control** (a
+  real `verify=False` directly below an exempted docstring is still caught, at the right line)
+  and a **negative control** (the motivating file scans clean, and the test fails if its prose is
+  deleted). Suite 770/1 -> **773/0**.
+- **The G3 guard's own first version missed the exact case it was written for.** `timing.csv`
+  run numbers are zero-padded (`06`) while the compared index is a computed integer (`6`), so
+  `lsearch -exact` matched nothing on runs 1-9 — precisely the range blocks 1 and 2 collided on —
+  and `string is integer -strict` additionally rejected `08`/`09` as bad octal, dropping them
+  from the list entirely. Verified against the guard: with runs `06,08,09,20` logged, the string
+  version found **only 20**. Fixed with `scan $n %d v`, which normalises and sidesteps the octal
+  trap; the test pins the `scan`, not just the guard's existence.
 

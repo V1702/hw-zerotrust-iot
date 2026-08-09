@@ -14,6 +14,7 @@ retraining.
 | **G2** | per-window margin pairing | **CLOSED — the pairing is REAL, and the band's payout is still NO** |
 | **G3** | `timing.csv` duplicate-index hazard | **CLOSED — producer advances, consumer detects** |
 | **G4** | untracked throwaway queue sqlite | **CLOSED — ignored, never committed** |
+| **G5** | the pre-existing docstring-guard suite failure | **CLOSED — the guard is docstring-aware, positive- and negative-controlled. First 0-failure suite in the project's record: 773 / 0** |
 | — | §2.6 HSM · §2.8 second board · §2.9 ILA clustering | **STILL OPEN — hardware or money, by construction** |
 
 ---
@@ -40,15 +41,24 @@ so waiting for the 401 is already too late). Pinned by
 `test_token_ttl_is_shorter_than_the_live_run_probe_gap`, which fails loudly if the TTL is ever
 raised past the gap so the reasoning cannot rot.
 
-### 1.2 P1.0 — the committed script does not contain the defect, and that is reported, not hidden
+### 1.2 P1.0 — the committed script DOES reproduce the 4×401, and the mechanism is expiry
 
 `models/robustness/live_traffic_run.py` as committed takes `hdrs = bearer()` **once** at `:477`
-and passes it to `dashboard_snapshot(hdrs)` at `:707`; `DEVICE_ID` is `nexys_a7_50t_real`; and
-the string `dev_live_p3_probe` appears in **no tracked `.py` file** (`git grep` over the tree
-finds it only in prose). So the committed script is a **post-hoc tidied** version of what ran,
-and **the 4×401 is not reproducible from the code in the repository**. That is stated plainly
-because the alternative — quietly "fixing" a file that already reads correctly and claiming the
-defect closed — would leave the record wrong in a way nobody could later detect.
+and passes it to `dashboard_snapshot(hdrs)` at `:707`, *after* the follow loop; `DEVICE_ID` is
+`nexys_a7_50t_real`; and the string `dev_live_p3_probe` appears in **no tracked `.py` file**.
+
+The first reading of that was "the committed script carries its token, so the 4×401 is not
+reproducible from the repository". **That is wrong, and §1.1's own arithmetic refutes it.** The
+committed code mints at `:477` (13:20:15) and probes at `:707` (13:55:31) — **2116 s later,
+against a 900 s TTL**. So the committed script, run for *any* session longer than 15 minutes,
+returns exactly the recorded `"missing or invalid bearer token"`. **Expiry is not a
+counterfactual here; it is the actual mechanism behind the committed `dashboard_live`.**
+
+What is *not* in the repository is the `dev_live_p3_probe` re-mint fallback that fired at the
+same second (`AUTH cert_invalid`, 13:55:31). So the honest statement is: **the committed script
+reproduces the 4×401 by expiry, and the `cert_invalid` line shows an uncommitted re-mint
+fallback also ran and also failed.** Two independent failures, one of them still in the tree —
+which is why the fix is **carry AND refresh** rather than either half alone.
 
 ### 1.3 What was retrieved
 
@@ -219,23 +229,49 @@ it. `.gitignore` updated; `git status` is clean at close.
 | G3 | producer guard + consumer audit, both test-pinned |
 | G4 | ignored, tree clean |
 | five md5s | **ALL FIVE UNCHANGED** before and after (`vlsi/sca/ep2_guard.py`) |
-| suite | see §6 |
+| G5 — guard is docstring-aware, both controls | **773 passed / 0 failed** — see §6, §7 |
 
-## 6. Suite
+## 6. G5 — the pre-existing suite failure, taken IN scope after all
+
+The plan scoped this **out**: it came from the §3 v7 session, not the live run. That was the
+wrong call against the user's actual rule for this session — *close everything that does not
+need hardware* — and this needs none. Taken in.
+
+**The defect.** `test_no_unlabelled_verification_disabling_call_remains` is a line regex over
+every tracked `.py`/`.sh`/`.ps1`. It fired on **prose**: `tests/security/test_pki_issuance.py`
+documents, in its module docstring, why two integration files had once called
+`tls_insecure_set(True)` — a defect that is **closed**. The suite went red on a file containing
+no call at all.
+
+**Both previously-recorded fixes stay rejected**, and for the reasons recorded: relaxing
+`DANGEROUS` edits a security gate to suit one file, and adding `dev-only` to the prose defeats
+the guard by keyword on documentation. **The fix applied is the third one, the one the §3
+session itself named: teach the guard to tell code from prose.** `_docstring_line_numbers()`
+parses each `.py` with `ast` and exempts the lines of **module, class and function docstrings
+only** — deliberately *not* every string literal, because a non-docstring string can still be
+executed (`eval`, a shell command, a template), and exempting those would widen the hole the
+guard exists to close. `.sh`/`.ps1` are unchanged.
+
+**A guard that has only ever run over a clean tree is not known to detect anything**, so the
+gate's body is now a callable and carries both controls:
+
+- **positive** — a real `requests.get(..., verify=False)` **directly below** an exempted
+  docstring is still caught, at the right line; plus `tls_insecure_set(True)`, `CERT_NONE` and
+  `check_hostname=False`;
+- **negative** — the actual file that exposed the defect scans clean, with an assertion that
+  fails if the motivating prose is ever deleted (which would make the test vacuous).
+
+## 7. Suite
 
 Run **alone** (the two `test_single_latency_under_target` tests are wall-clock and
-load-sensitive). Baseline at HEAD is **761 passed / 1 failed**, and that one failure is
-**pre-existing** — `test_no_unlabelled_verification_disabling_call_remains` matching a docstring
-at `tests/security/test_pki_issuance.py:11`, reproduced on a stashed clean tree at `cf0bf2e`
-during the §3 session. **It is out of this plan's scope and deliberately not "fixed"**: relaxing
-the regex edits a security gate and inserting `dev-only` defeats the guard by keyword on prose
-about a *closed* defect. The correct fix — making the guard ignore docstrings — belongs to
-whoever owns that gate.
+load-sensitive). Baseline at HEAD was **761 passed / 1 failed**.
 
-**Result: 770 passed / 1 failed** (761 + **9 ADDED**; none deleted, skipped, xfailed or
-relaxed), the 1 being that same pre-existing failure.
+**Result: 773 passed / 0 failed** (761 + **12 ADDED** — 9 for G1–G4, 2 controls and the
+now-passing gate for G5; none deleted, skipped, xfailed or relaxed). **This is the first
+0-failure full-suite run in the project's written record** — §2.7's "762 / 0" was recorded in
+good faith but before `git add` made the offending file visible to the guard.
 
-## 7. What is left on the backlog
+## 8. What is left on the backlog
 
 **Three items, all gated on money or hardware, exactly as before:**
 
