@@ -18,6 +18,12 @@ waste a session on this project.
 
 ## STATUS AT A GLANCE — updated 2026-08-09 (gaps G1–G4 CLOSED; the backlog is hardware-only)
 
+> **SUPERSEDED IN PART, same day — a NEW pure-work item was opened: FP reduction + accuracy,
+> briefed in `FP_ACCURACY_NEXT_SESSION_PROMPT.md`.** The FP rate was measured (0.645 % live)
+> and characterised but **never reduced**, and reducing it needs no hardware. So read the
+> "no unblocked pure work left" claim below as scoped to the *recorded* backlog at that
+> moment, not to the project.
+>
 > **THE BACKLOG HAS NO UNBLOCKED PURE WORK LEFT, 2026-08-09 — `LIVE_GAPS_CLOSURE_RESULT.md`.**
 > The two items the standing goal opened are **both closed the same day**, along with the two
 > hazards it logged. **Count: 23 done · 3 open · 0 blocked**, and **all three open items need

@@ -33,8 +33,9 @@ session must read before it writes a line of code.
 
 It was **measured and characterised. It was never reduced.** No session in this project has
 ever attempted to lower the false-positive rate on real silicon. Calling it closed would be
-wrong, and it needs **no additional hardware**, so by the rule of the last session
-("hardware-gated or done") it should have been in scope and was not.
+wrong. It was not a *recorded* backlog gap, so the last session's scope was correct as
+instructed — but it needs **no additional hardware**, which makes it the next pure-work item
+rather than a blocked one.
 
 What is actually known, all committed:
 
@@ -108,11 +109,16 @@ in blind time**, and the FP number must be reported both with and without it.
 surface the one decision that is genuinely the user's: **row 7 parity vs the 0.90 AM-CPA
 floor.** That is a choice, not a bug. Bring it as a choice.
 
-Candidate not yet spent: **item (5), the ep2 → v6 re-graft** (`_v5i16b_g3fz_ep2` improves
-acc8 0.9978 → 0.9991 and passes 10/10 unmodified; it was never adopted). It is carried in
-the deployment ledger as the user's optional call. Costing it properly — what a re-graft
-onto the v6 aux gate would take, and what it would move — is legitimate work for this
-session. Actually performing the graft is not, without a go.
+**The one known route ABOVE the ceiling, and it is AUTHORIZED as candidate work.** Item (5),
+the **ep2 → v6 re-graft**: `_v5i16b_g3fz_ep2` improves acc8 **0.9978 → 0.9991** and passes
+10/10 gates unmodified; it was never adopted, and the graft machinery already exists
+(`graft_aux`). **Build it and validate it** — full gauntlet, plus offline replay of the 25
+real captures for the FP side — as an **unpromoted candidate**. The user asked for higher
+accuracy; costing it on paper alone under-delivers. What stays out of this session is
+**promotion**: the candidate is handed over with its four-axis numbers, and adopting it is
+part of the batched decision, not this session's call. (Note the ceiling logic: ep2 raises
+the *base*, so unlike the row-7 route it is not spending AM-CPA coverage to buy accuracy —
+but that must be **measured on all four axes**, not assumed.)
 
 ---
 
