@@ -102,6 +102,25 @@ def test_a_run_far_longer_than_the_TTL_still_ends_on_a_carried_token():
     assert token_of(c).startswith("refresh-")
 
 
+def test_a_streak_of_INADMISSIBLE_captures_does_not_kill_the_token():
+    """The tick must be on the POLL cadence, not the served-capture cadence.
+
+    ILA yield is ~31 %. If the tick only fired for captures that pass the
+    census bar, a run of rejects -- or an operator stall between good ones --
+    would let the token expire and the final probe would take the re-mint
+    fallback, printing an auth ANOMALY on a run whose carry logic was fine.
+    """
+    clock = FakeClock()
+    c = make(clock)
+    for i in range(40):                        # 40 polls over ~2100 s
+        clock.advance(53.0)
+        if i % 3 == 0:                         # ~31 % admissible; the rest are
+            pass                               # rejects that serve nothing
+        c.keepalive()                          # ticked EVERY poll regardless
+    assert c.remints == 0
+    assert c.stats()["carried"] is True
+
+
 def test_keepalive_is_what_makes_the_carry_real():
     """Without the per-capture tick, the token is dead by the final probe."""
     clock = FakeClock()

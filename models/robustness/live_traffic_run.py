@@ -657,6 +657,15 @@ def main() -> int:
     print("      -source syn/vivado/v84_ila_livetraffic.tcl -tclargs 20 1 1 10 20")
 
     while True:
+        # The token is CARRIED, and it is ticked on the POLL cadence -- not on
+        # the served-capture cadence. ILA yield is ~31 %, so a streak of
+        # inadmissible captures (or an operator stall between good ones) would
+        # otherwise stop the tick, kill the token, and make the final dashboard
+        # probe take the re-mint fallback. That would print an auth ANOMALY on a
+        # run whose carry logic was fine -- a false negative against the exact
+        # claim this carrier exists to support.
+        carrier.keepalive()
+
         rows = [r for r in read_log(d / "timing.csv")
                 if r.get("outcome") in ("CAPTURED", "RECOVERED")]
         fresh = [r for r in rows if r["run"] not in seen]
@@ -682,7 +691,6 @@ def main() -> int:
                 continue
 
             t_full = float(r.get("t_full_epoch_ms") or -1)
-            carrier.keepalive()   # the token is CARRIED, on the run's cadence
             res = score_capture(pipe, extractor, sink, path, t_full)
             res["census"] = cen
             res["arm_log"] = r
