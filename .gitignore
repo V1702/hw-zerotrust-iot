@@ -43,6 +43,10 @@ models/trained/saved_model/
 models/trained/*_backup/
 models/trained/iter*_backup/
 models/trained/_v6_auxhead*.npz
+# §7 route C candidate aux head — same rule, same reason: a 7.5 MB binary
+# checkpoint of an UNPROMOTED candidate has no audit value in git; its
+# measurements are in models/robustness/reports/*_ep2_regraft.json.
+models/trained/_v6_ep2_regraft_auxhead.npz
 models/training_data/raw/
 models/training_data/processed/
 # Phase A.2 real-trace downloads (ASCAD/ChipWhisperer; multi-MB, regenerable via

@@ -1,5 +1,14 @@
 # NEXT SESSION — FALSE POSITIVES + ACCURACY (synthetic AND real)
 
+> **EXECUTED AND CLOSED 2026-08-09 → `FP_ACCURACY_RESULT.md`** (plan `e96f0e9`, routes A+B
+> `f675890`, route C `0244cf8`, close `6f532cd`). This file is now the **briefing of record for
+> a closed item**, not an open instruction — do not re-execute it. Suite 809/0, five md5s
+> unchanged, **nothing promoted**. Headline: the FP **rate** was not reduced and is not
+> claimable at n=775; false **pages** went 3 → 0 via the new default-OFF `ZT_ALERT_POLICY`; the
+> ep2 re-graft beat the acc8 ceiling (0.9981) and was **killed** on AM-6@1.20; and the v6 aux
+> head proved **base-independent**, so AM-CPA low-depth coverage is unreachable from any base
+> change. **Next in the user's order: the batched deployment.**
+
 Written 2026-08-09, at the end of the G1–G5 live-gap closure session (`e3e7049`).
 Paste the block in §0 into a fresh session. Everything below it is the briefing that
 session must read before it writes a line of code.
