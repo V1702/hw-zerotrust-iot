@@ -1,0 +1,706 @@
+{
+  "study": "close-out items (4b) R1 + (4c) \u2014 admissibility census of the repair capture arms, with the item (4c) salvage ladder and family check",
+  "outcomes": {
+    "PRE-TRIGGERED": 9,
+    "WEDGED": 7,
+    "RECOVERED": 3,
+    "CAPTURED": 1
+  },
+  "presses_requested": 4,
+  "arms_skipped_without_a_press": 16,
+  "yield_per_press": 1.0,
+  "generated_utc": "2026-08-09T07:59:48.130512+00:00",
+  "data_label": "REAL SILICON (Nexys A7-50T, one board, serial 210292B578F2A). No synthetic rows in this file.",
+  "bar": "2048 stored rows, dbg_phase splitting exactly 1024/1024. Imported from attacked_capture_s3_phase_split.admissibility(); not restated and not relaxed.",
+  "arm_budget": 32,
+  "arm_budget_4b": 12,
+  "arm_budget_4c": 20,
+  "press_budget_4c": 12,
+  "target_admissible": 3,
+  "salvage": {
+    "what": "close-out item (4c) \u00a72.1 \u2014 when Labtools 27-3176 fires the press has already happened and the ILA buffer is already full; only the JTAG readback failed. The upload is retried, then the link is reconnected, then slowed to 500 kHz, and the device is reprogrammed only after all of that fails, because programming destroys the data.",
+    "attempts_by_stage": {
+      "S0-direct": {
+        "OK": 0,
+        "FAIL": 3
+      },
+      "S1-retry": {
+        "OK": 3,
+        "FAIL": 2
+      },
+      "RESULT": {
+        "OK": 3,
+        "FAIL": 0
+      }
+    },
+    "arms_that_raised_a_readback_fault": [
+      "06",
+      "08",
+      "10"
+    ],
+    "arms_salvaged": [
+      "06",
+      "08",
+      "10"
+    ],
+    "salvage_rate": 1.0,
+    "recovery_log": [
+      {
+        "run": "06",
+        "stage": "S0-direct",
+        "attempt": "1",
+        "elapsed_ms": "80",
+        "result": "FAIL",
+        "detail": "ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target "
+      },
+      {
+        "run": "06",
+        "stage": "S1-retry",
+        "attempt": "1",
+        "elapsed_ms": "629",
+        "result": "FAIL",
+        "detail": "ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target "
+      },
+      {
+        "run": "06",
+        "stage": "S1-retry",
+        "attempt": "2",
+        "elapsed_ms": "2159",
+        "result": "FAIL",
+        "detail": "ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target "
+      },
+      {
+        "run": "06",
+        "stage": "S1-retry",
+        "attempt": "3",
+        "elapsed_ms": "5222",
+        "result": "OK",
+        "detail": "upload succeeded on retry"
+      },
+      {
+        "run": "06",
+        "stage": "RESULT",
+        "attempt": "1",
+        "elapsed_ms": "5222",
+        "result": "OK",
+        "detail": "salvaged via S1-retry; faces the same census"
+      },
+      {
+        "run": "08",
+        "stage": "S0-direct",
+        "attempt": "1",
+        "elapsed_ms": "74",
+        "result": "FAIL",
+        "detail": "ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target "
+      },
+      {
+        "run": "08",
+        "stage": "S1-retry",
+        "attempt": "1",
+        "elapsed_ms": "613",
+        "result": "OK",
+        "detail": "upload succeeded on retry"
+      },
+      {
+        "run": "08",
+        "stage": "RESULT",
+        "attempt": "1",
+        "elapsed_ms": "613",
+        "result": "OK",
+        "detail": "salvaged via S1-retry; faces the same census"
+      },
+      {
+        "run": "10",
+        "stage": "S0-direct",
+        "attempt": "1",
+        "elapsed_ms": "33",
+        "result": "FAIL",
+        "detail": "ERROR: [Labtools 27-3176] hw_server failed during internal command. Resolution: Check that the hw_server is running and the hardware connectivity to the target "
+      },
+      {
+        "run": "10",
+        "stage": "S1-retry",
+        "attempt": "1",
+        "elapsed_ms": "596",
+        "result": "OK",
+        "detail": "upload succeeded on retry"
+      },
+      {
+        "run": "10",
+        "stage": "RESULT",
+        "attempt": "1",
+        "elapsed_ms": "596",
+        "result": "OK",
+        "detail": "salvaged via S1-retry; faces the same census"
+      }
+    ],
+    "no_leniency": "A salvaged capture faces the SAME unrelaxed admissibility() as every other capture here, plus the family check (gate C4)."
+  },
+  "family_check": {
+    "gate": "C4 \u2014 a recovered capture must be identical IN KIND to a normally-read one, not merely pass the bar.",
+    "reference": "run09.csv",
+    "reference_shape": {},
+    "admissible_but_not_in_family": [],
+    "all_admissible_in_family": true
+  },
+  "n_recovered": 3,
+  "recovered_captures": [
+    "run06.csv",
+    "run08.csv",
+    "run10.csv"
+  ],
+  "arms_attempted": 20,
+  "arms_producing_a_csv": 4,
+  "arms_without_a_csv": [
+    {
+      "run": "01",
+      "outcome": "PRE-TRIGGERED",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "02",
+      "outcome": "PRE-TRIGGERED",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "03",
+      "outcome": "WEDGED",
+      "note": "FULL persisted after settled re-read; readback wedged; no press requested; not uploaded"
+    },
+    {
+      "run": "04",
+      "outcome": "PRE-TRIGGERED",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "05",
+      "outcome": "WEDGED",
+      "note": "FULL persisted after settled re-read; readback wedged; no press requested; not uploaded"
+    },
+    {
+      "run": "07",
+      "outcome": "WEDGED",
+      "note": "FULL persisted after settled re-read; readback wedged; no press requested; not uploaded"
+    },
+    {
+      "run": "09",
+      "outcome": "PRE-TRIGGERED",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "11",
+      "outcome": "WEDGED",
+      "note": "FULL persisted after settled re-read; readback wedged; no press requested; not uploaded"
+    },
+    {
+      "run": "12",
+      "outcome": "WEDGED",
+      "note": "FULL persisted after settled re-read; readback wedged; no press requested; not uploaded"
+    },
+    {
+      "run": "13",
+      "outcome": "PRE-TRIGGERED",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "14",
+      "outcome": "PRE-TRIGGERED",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "15",
+      "outcome": "WEDGED",
+      "note": "FULL persisted after settled re-read; readback wedged; no press requested; not uploaded"
+    },
+    {
+      "run": "16",
+      "outcome": "PRE-TRIGGERED",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "17",
+      "outcome": "PRE-TRIGGERED",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "18",
+      "outcome": "WEDGED",
+      "note": "FULL persisted after settled re-read; readback wedged; no press requested; not uploaded"
+    },
+    {
+      "run": "19",
+      "outcome": "PRE-TRIGGERED",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    }
+  ],
+  "arm_log": [
+    {
+      "run": "01",
+      "outcome": "PRE-TRIGGERED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "t_full_epoch_ms": "-1",
+      "t_csv_epoch_ms": "-1",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "02",
+      "outcome": "PRE-TRIGGERED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "t_full_epoch_ms": "-1",
+      "t_csv_epoch_ms": "-1",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "03",
+      "outcome": "WEDGED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "t_full_epoch_ms": "-1",
+      "t_csv_epoch_ms": "-1",
+      "note": "FULL persisted after settled re-read; readback wedged; no press requested; not uploaded"
+    },
+    {
+      "run": "04",
+      "outcome": "PRE-TRIGGERED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "t_full_epoch_ms": "-1",
+      "t_csv_epoch_ms": "-1",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "05",
+      "outcome": "WEDGED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "t_full_epoch_ms": "-1",
+      "t_csv_epoch_ms": "-1",
+      "note": "FULL persisted after settled re-read; readback wedged; no press requested; not uploaded"
+    },
+    {
+      "run": "06",
+      "outcome": "RECOVERED",
+      "arm_to_full_ms": "9829",
+      "trig_to_full_ms": "696",
+      "arm_to_trig_ms": "9133",
+      "polls": "2846",
+      "poll_rtt_ms": "1",
+      "t_full_epoch_ms": "1786262280583",
+      "t_csv_epoch_ms": "1786262285806",
+      "note": "salvaged via S1-retry; ok"
+    },
+    {
+      "run": "07",
+      "outcome": "WEDGED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "t_full_epoch_ms": "-1",
+      "t_csv_epoch_ms": "-1",
+      "note": "FULL persisted after settled re-read; readback wedged; no press requested; not uploaded"
+    },
+    {
+      "run": "08",
+      "outcome": "RECOVERED",
+      "arm_to_full_ms": "6272",
+      "trig_to_full_ms": "675",
+      "arm_to_trig_ms": "5597",
+      "polls": "2556",
+      "poll_rtt_ms": "0",
+      "t_full_epoch_ms": "1786262296333",
+      "t_csv_epoch_ms": "1786262296947",
+      "note": "salvaged via S1-retry; ok"
+    },
+    {
+      "run": "09",
+      "outcome": "PRE-TRIGGERED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "t_full_epoch_ms": "-1",
+      "t_csv_epoch_ms": "-1",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "10",
+      "outcome": "RECOVERED",
+      "arm_to_full_ms": "5571",
+      "trig_to_full_ms": "232",
+      "arm_to_trig_ms": "5339",
+      "polls": "865",
+      "poll_rtt_ms": "1",
+      "t_full_epoch_ms": "1786262306113",
+      "t_csv_epoch_ms": "1786262306710",
+      "note": "salvaged via S1-retry; ok"
+    },
+    {
+      "run": "11",
+      "outcome": "WEDGED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "t_full_epoch_ms": "-1",
+      "t_csv_epoch_ms": "-1",
+      "note": "FULL persisted after settled re-read; readback wedged; no press requested; not uploaded"
+    },
+    {
+      "run": "12",
+      "outcome": "WEDGED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "t_full_epoch_ms": "-1",
+      "t_csv_epoch_ms": "-1",
+      "note": "FULL persisted after settled re-read; readback wedged; no press requested; not uploaded"
+    },
+    {
+      "run": "13",
+      "outcome": "PRE-TRIGGERED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "t_full_epoch_ms": "-1",
+      "t_csv_epoch_ms": "-1",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "14",
+      "outcome": "PRE-TRIGGERED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "t_full_epoch_ms": "-1",
+      "t_csv_epoch_ms": "-1",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "15",
+      "outcome": "WEDGED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "t_full_epoch_ms": "-1",
+      "t_csv_epoch_ms": "-1",
+      "note": "FULL persisted after settled re-read; readback wedged; no press requested; not uploaded"
+    },
+    {
+      "run": "16",
+      "outcome": "PRE-TRIGGERED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "t_full_epoch_ms": "-1",
+      "t_csv_epoch_ms": "-1",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "17",
+      "outcome": "PRE-TRIGGERED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "t_full_epoch_ms": "-1",
+      "t_csv_epoch_ms": "-1",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "18",
+      "outcome": "WEDGED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "t_full_epoch_ms": "-1",
+      "t_csv_epoch_ms": "-1",
+      "note": "FULL persisted after settled re-read; readback wedged; no press requested; not uploaded"
+    },
+    {
+      "run": "19",
+      "outcome": "PRE-TRIGGERED",
+      "arm_to_full_ms": "-1",
+      "trig_to_full_ms": "-1",
+      "arm_to_trig_ms": "-1",
+      "polls": "2",
+      "poll_rtt_ms": "-1",
+      "t_full_epoch_ms": "-1",
+      "t_csv_epoch_ms": "-1",
+      "note": "sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed"
+    },
+    {
+      "run": "20",
+      "outcome": "CAPTURED",
+      "arm_to_full_ms": "11302",
+      "trig_to_full_ms": "701",
+      "arm_to_trig_ms": "10601",
+      "polls": "2827",
+      "poll_rtt_ms": "0",
+      "t_full_epoch_ms": "1786262340125",
+      "t_csv_epoch_ms": "1786262340167",
+      "note": "ok"
+    }
+  ],
+  "census": [
+    {
+      "capture": "run06.csv",
+      "rows_total": 2048,
+      "strobes": 2048,
+      "phase0": 1024,
+      "phase1": 1024,
+      "admissible": true,
+      "path": "vlsi/reports/live_traffic_runs/run06.csv",
+      "readback": "salvaged",
+      "shape": {
+        "empty": false,
+        "buffer_index_gapfree": true,
+        "buffer_index_duplicates": 0,
+        "phase_runs": [
+          [
+            0,
+            1024
+          ],
+          [
+            1,
+            1024
+          ]
+        ],
+        "group_runs": [
+          [
+            0,
+            512
+          ],
+          [
+            1,
+            512
+          ],
+          [
+            0,
+            512
+          ],
+          [
+            1,
+            512
+          ]
+        ],
+        "ctxor_unique": 256,
+        "ctxor_mean": 142.3057,
+        "ctxor_sd": 68.0014,
+        "dbg_sample_mean": 2861.9399,
+        "dbg_sample_sd": 2.0484,
+        "dbg_sample_min": 2856,
+        "dbg_sample_max": 2869
+      },
+      "family": {
+        "checked": false,
+        "reason": "no shape or no reference"
+      }
+    },
+    {
+      "capture": "run08.csv",
+      "rows_total": 2048,
+      "strobes": 2048,
+      "phase0": 1024,
+      "phase1": 1024,
+      "admissible": true,
+      "path": "vlsi/reports/live_traffic_runs/run08.csv",
+      "readback": "salvaged",
+      "shape": {
+        "empty": false,
+        "buffer_index_gapfree": true,
+        "buffer_index_duplicates": 0,
+        "phase_runs": [
+          [
+            0,
+            1024
+          ],
+          [
+            1,
+            1024
+          ]
+        ],
+        "group_runs": [
+          [
+            0,
+            512
+          ],
+          [
+            1,
+            512
+          ],
+          [
+            0,
+            512
+          ],
+          [
+            1,
+            512
+          ]
+        ],
+        "ctxor_unique": 256,
+        "ctxor_mean": 142.3057,
+        "ctxor_sd": 68.0014,
+        "dbg_sample_mean": 2861.7124,
+        "dbg_sample_sd": 1.9919,
+        "dbg_sample_min": 2856,
+        "dbg_sample_max": 2869
+      },
+      "family": {
+        "checked": false,
+        "reason": "no shape or no reference"
+      }
+    },
+    {
+      "capture": "run10.csv",
+      "rows_total": 2048,
+      "strobes": 2048,
+      "phase0": 1024,
+      "phase1": 1024,
+      "admissible": true,
+      "path": "vlsi/reports/live_traffic_runs/run10.csv",
+      "readback": "salvaged",
+      "shape": {
+        "empty": false,
+        "buffer_index_gapfree": true,
+        "buffer_index_duplicates": 0,
+        "phase_runs": [
+          [
+            0,
+            1024
+          ],
+          [
+            1,
+            1024
+          ]
+        ],
+        "group_runs": [
+          [
+            0,
+            512
+          ],
+          [
+            1,
+            512
+          ],
+          [
+            0,
+            512
+          ],
+          [
+            1,
+            512
+          ]
+        ],
+        "ctxor_unique": 256,
+        "ctxor_mean": 142.3057,
+        "ctxor_sd": 68.0014,
+        "dbg_sample_mean": 2862.0186,
+        "dbg_sample_sd": 1.9788,
+        "dbg_sample_min": 2855,
+        "dbg_sample_max": 2869
+      },
+      "family": {
+        "checked": false,
+        "reason": "no shape or no reference"
+      }
+    },
+    {
+      "capture": "run20.csv",
+      "rows_total": 2048,
+      "strobes": 2048,
+      "phase0": 1024,
+      "phase1": 1024,
+      "admissible": true,
+      "path": "vlsi/reports/live_traffic_runs/run20.csv",
+      "readback": "direct",
+      "shape": {
+        "empty": false,
+        "buffer_index_gapfree": true,
+        "buffer_index_duplicates": 0,
+        "phase_runs": [
+          [
+            0,
+            1024
+          ],
+          [
+            1,
+            1024
+          ]
+        ],
+        "group_runs": [
+          [
+            0,
+            512
+          ],
+          [
+            1,
+            512
+          ],
+          [
+            0,
+            512
+          ],
+          [
+            1,
+            512
+          ]
+        ],
+        "ctxor_unique": 256,
+        "ctxor_mean": 142.3057,
+        "ctxor_sd": 68.0014,
+        "dbg_sample_mean": 2860.5674,
+        "dbg_sample_sd": 1.9832,
+        "dbg_sample_min": 2854,
+        "dbg_sample_max": 2867
+      },
+      "family": {
+        "checked": false,
+        "reason": "no shape or no reference"
+      }
+    }
+  ],
+  "n_admissible": 4,
+  "admissible_captures": [
+    "run06.csv",
+    "run08.csv",
+    "run10.csv",
+    "run20.csv"
+  ],
+  "yield": 0.2,
+  "goal_met": true,
+  "relationship_to_the_canonical_six": "These captures do NOT replace the canonical six and are NOT pooled into it. factor3_runs/ and timed_runs/ are untouched, including the three defective captures \u2014 they are the evidence that the defect was real. Any number computed on this set must say which set it is on."
+}

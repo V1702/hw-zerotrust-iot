@@ -1,9 +1,92 @@
 # RESUME PROMPT — paste the block below into a fresh session
 
-Updated **2026-08-08** after the **v7 programme was scoped and closed NO-GO**. Keep this file
-updated when the state changes; it is the one thing that has to be right for a cold start.
+Updated **2026-08-09** after the **STANDING GOAL was met — the board served live traffic**. Keep
+this file updated when the state changes; it is the one thing that has to be right for a cold start.
 
-> ## §3 CLOSED 2026-08-08 — THE V7 PROGRAMME IS A **NO-GO**. **FUTURE_WORK IS NOW EMPTY OF UNBLOCKED WORK.**
+> ## STANDING GOAL MET 2026-08-09 — **THE BOARD SERVED THE LIVE GATEWAY IN REAL TIME.** Deliverable: **`LIVE_TRAFFIC_RESULT.md`**
+>
+> **25 live captures / 775 windows through the deployed path** (`v6` + `10:3` + `ZT_TRIAGE_UI`),
+> **5 FP = 0.645 %, CP95 [0.210 %, 1.499 %]** — an interval that **contains both** committed
+> offline figures (0.94 % and §4.8's 1.09 %). **NOTHING PROMOTED. No `setx` issued.** The new
+> captures are **ADDITIONAL**: `CANONICAL_SIX` untouched, no committed number recomputed.
+>
+> **P0, answered by measurement:** the live path **does** apply the RAW front-end — not through
+> `ZT_RAW_FRONTEND` (**still UNSET**) but through D6's *second* resolution rung,
+> `ZT_BOARD_SERIAL` → `config/boards.yaml`. Measured in-process: source `"registry"`, **gain
+> 0.118844, mu_dev 2859.0**. The arming was **process-scoped**; making it permanent is a
+> promotion and remains the user's batched call. Trap: `get_inference_engine` /
+> `get_feature_extractor` are `@lru_cache(maxsize=1)` — set the var without `cache_clear()` and
+> you silently serve an **unarmed** front-end.
+>
+> **Two honest qualifications, and neither is smoothed.** (1) The traffic was **bursty, not
+> continuous** — `v84_fpga_top.sv:317` ends in `S_DONE: ;`, so one **human BTNU press** = 2048
+> encryptions ≈ 711.6 ms and then the design is inert; re-synthesis is forbidden, so no
+> continuous mode can exist. Five bursts over 25.6 min. (2) The **capture harness degraded**
+> while the decision path did not: good captures per arm **8/20 → 2/20 → 4/20**, overall **4.0
+> arms/good**. **Mechanism NOT established and must not be asserted** — each block is a separate
+> `vivado -mode batch` process, so accumulated Vivado state is not the whole story; ~25 % noise
+> fits equally well. **Yield per *press* stayed 1.00** (both failure modes are caught before the
+> press and cost none).
+>
+> **Where the time goes (P1):** `trig_to_full` **690.0 ms** (n=24) **agrees** with the derived
+> **711.6 ms**; `arm_to_trig` median **9 787 ms** is **HUMAN press latency and is never quotable
+> as rig throughput**; inference **1.84 ms/window ≈ 0.02 % of the cycle**. JTAG and the human
+> dominate, exactly as predicted.
+>
+> **Reported as measured, against the committed numbers:** inference **1.84 ms vs the committed
+> 1.80 ms**; and the five FPs are hard **`block`s** (770 allow / 5 block) because `decide()`
+> short-circuits on `is_attack` **before** the triage band — **the band cannot soften an attack
+> verdict.**
+>
+> **NEW FINDING — the FP windows are the LOW-MARGIN windows.** `margin_median` is
+> 0.999996–0.999999 everywhere, but `margin_min` is **not** pinned: all five FPs sit in captures
+> with depressed `margin_min`, including the two lowest (**run17 0.0996**, run34 0.4112). First
+> live signal that an **armed** band would not be inert where it matters. **Limits, stated:**
+> the JSONL keeps per-**capture** `margin_min` only, so this is a correlation, **not a per-window
+> proof**; three low-margin captures had **no** FP; it is **ADDITIONAL** evidence that neither
+> recomputes nor supersedes §4.8's 0/183 + 0/123; **no bar or band threshold was changed** (I5).
+> Per-window pairing needs an offline re-score — **future work, not done.**
+>
+> **P3 is PARTIAL — the ONE objective this session did NOT meet.** The four dashboard payloads
+> were **never retrieved**: `dashboard_live` is **4×401**. Auth **is** enforced live (of four
+> logged HTTP requests only `GET /health` was served unauthenticated, 200 / 0.87 ms) — that part
+> is a finding. **The probe's own auth was broken, and the first diagnosis was WRONG:** it is not
+> the out-of-process ephemeral-CA story (true of a second process — a fresh `IdentityManager` does
+> log `Root CA created`, and it wrote nothing: `certs/` all still stamped Aug 8 11:31, `git status
+> certs/` clean). The probe **was in-process and still failed** —
+> `AUTH cert_invalid: device=dev_live_p3_probe` at 13:55:31, in the same process that
+> authenticated `device=nexys_a7_50t_real` with a **200** at 13:20:15. Cause: it **minted a fresh
+> cert mid-run instead of reusing the token it already held**; a second manager inside one process
+> is still a second root. **Rule for any future live probe: grab the token at start-up, when you
+> know auth worked, and carry it.** Payloads now an OPEN FUTURE_WORK item (pure work, no board).
+>
+> **The triage queue is EMPTY and that IS the CORRECT outcome** — read from the run's sqlite
+> after exit (`quarantine_queue` 0 rows); `ZT_TRIAGE_BAND` unset ⇒ `enqueue()` has no producer.
+> **But do not read the run as silent:** the per-window alerter fired on **all five** FPs — **4
+> CRITICAL FAULT** (0.89/0.55/0.94/0.66) + **1 HIGH DPA** (0.93), **3 of 5** reaching the
+> websocket. `window_alerts_10_3 = 0` only means the **10:3 consensus** never tripped (5 FPs over
+> 5 captures, never 3-in-10 within one). **Two alarm paths exist; only one is governed by
+> `ZT_WINDOW_ALERT`. A false positive costs an operator a CRITICAL page, not a quiet queue row.**
+>
+> **Refuted, so it is not re-derived:** salvaged (`RECOVERED`) readbacks do **not** cause the FPs
+> — run27 and run34 are FPs from **direct** captures (2/8 salvaged vs 3/17 direct).
+>
+> **New hazard:** blocks 1–2 both started at index 1, so `timing.csv` holds **40 rows over run
+> numbers 1–20 with duplicates** while the consumer's `seen` set is keyed on run number.
+> **Audited clean** (25 distinct good arms, 25 CSVs, 25 JSONL rows) — but that was **luck**.
+> Always start a new block at a disjoint index.
+>
+> **NEXT — read this carefully, it changed.** The user's ordering is "work every FUTURE_WORK item
+> first, then batch-deploy" (`PROMOTION_DECISION.md`). The backlog is **5 open, not 3**: §2.6 /
+> §2.8 / §2.9 still need money or hardware, **but this session opened TWO items that are pure
+> work and need no board** — (a) **P3's four dashboard payloads**, and (b) the **per-window margin
+> pairing** behind the low-margin/FP correlation. Both are offline and neither costs a human
+> press, so **the batched promotion is NOT yet the only thing left.** Do those two first. The
+> ESP32 leg was explicitly out of scope.
+>
+> ---
+>
+> ## §3 CLOSED 2026-08-08 — THE V7 PROGRAMME IS A **NO-GO**.
 >
 > Deliverable: **`V7_PROGRAM_PLAN.md`**. **No v7 was trained** — planning and measurement
 > only. Five md5s unchanged, `verify_v5_gates.py` **10/10**, `ep2_guard.py` **ALL FIVE

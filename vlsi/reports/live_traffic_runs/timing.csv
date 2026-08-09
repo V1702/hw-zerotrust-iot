@@ -1,0 +1,101 @@
+run,outcome,arm_to_full_ms,trig_to_full_ms,arm_to_trig_ms,polls,poll_rtt_ms,t_full_epoch_ms,t_csv_epoch_ms,note
+01,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+02,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+03,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+04,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+05,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+06,RECOVERED,9829,696,9133,2846,1,1786262280583,1786262285806,salvaged via S1-retry; ok
+07,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+08,RECOVERED,6272,675,5597,2556,0,1786262296333,1786262296947,salvaged via S1-retry; ok
+09,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+10,RECOVERED,5571,232,5339,865,1,1786262306113,1786262306710,salvaged via S1-retry; ok
+11,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+12,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+13,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+14,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+15,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+16,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+17,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+18,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+19,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+20,CAPTURED,11302,701,10601,2827,0,1786262340125,1786262340167,ok
+01,CAPTURED,22988,698,22290,3275,0,1786262521457,1786262521516,ok
+02,RECOVERED,15144,690,14454,2964,0,1786262538398,1786262540540,salvaged via S1-retry; ok
+03,CAPTURED,21578,687,20891,3205,1,1786262563771,1786262563813,ok
+04,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+05,CAPTURED,10025,690,9335,2831,1,1786262578171,1786262578239,ok
+06,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+07,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+08,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+09,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+10,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+11,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+12,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+13,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+14,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+15,RECOVERED,9844,699,9145,2785,1,1786262611434,1786262616595,salvaged via S1-retry; ok
+16,CAPTURED,9361,691,8670,2790,1,1786262627615,1786262627658,ok
+17,RECOVERED,9406,691,8715,2737,1,1786262638778,1786262643974,salvaged via S1-retry; ok
+18,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+19,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+20,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+21,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+22,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+23,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+24,CAPTURED,12438,702,11736,2833,0,1786263165538,1786263165596,ok
+25,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+26,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+27,CAPTURED,18546,696,17850,3022,0,1786263190366,1786263190410,ok
+28,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+29,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+30,CAPTURED,9380,702,8678,2795,1,1786263206808,1786263206854,ok
+31,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+32,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+33,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+34,CAPTURED,10486,695,9791,2854,0,1786263226218,1786263226260,ok
+35,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+36,RECOVERED,9715,715,9000,2727,0,1786263239594,1786263240184,salvaged via S1-retry; ok
+37,CAPTURED,12127,677,11450,2730,1,1786263253957,1786263253995,ok
+38,RECOVERED,13968,664,13304,2584,0,1786263269620,1786263270200,salvaged via S1-retry; ok
+39,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+40,CAPTURED,13008,682,12326,2797,0,1786263286812,1786263286855,ok
+41,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+42,CAPTURED,12677,706,11971,2847,0,1786263524851,1786263524920,ok
+43,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+44,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+45,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+46,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+47,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+48,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+49,CAPTURED,9544,680,8864,2724,1,1786263549098,1786263549136,ok
+50,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+51,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+52,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+53,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+54,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+55,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+56,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+57,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+58,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+59,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+60,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+61,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+62,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+63,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+64,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+65,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+66,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+67,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+68,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+69,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+70,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+71,CAPTURED,10465,678,9787,2778,1,1786263764286,1786263764329,ok
+72,CAPTURED,22581,675,21906,3094,1,1786263788546,1786263788587,ok
+73,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+74,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+75,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+76,PRE-TRIGGERED,-1,-1,-1,2,-1,-1,-1,sample_count=1 at arming; trigger-position null holds a slot so the capture can only reach 2047 strobes (1024/1023); no press requested; bar NOT relaxed
+77,CAPTURED,10043,673,9370,2584,1,1786263808670,1786263808717,ok
+78,CAPTURED,8307,696,7611,2496,0,1786263818629,1786263818666,ok
+79,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded
+80,WEDGED,-1,-1,-1,2,-1,-1,-1,FULL persisted after settled re-read; readback wedged; no press requested; not uploaded

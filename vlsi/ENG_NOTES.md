@@ -2266,3 +2266,220 @@ cwd, so a stray write would have landed visibly).
 This is cheap and repeatable and should be the default before any future change
 to a board script: the operator's presses are the scarce resource, and control
 flow bugs do not need silicon to find.
+---
+
+## Live traffic — the board against the live gateway (2026-08-09)
+
+The standing goal, and the last item on the list before the batched promotion. What follows is
+the engineering of it, not the result; the result is `LIVE_TRAFFIC_RESULT.md`.
+
+### "Live" had to be defined before it could be measured
+
+The honest constraint is in the RTL. `v84_fpga_top.sv` runs a campaign FSM whose terminal state
+is `S_DONE: ;` (line 317). One BTNU press runs 2048 encryptions — 711.6 ms at the derived
+cadence — and then the design sits inert until the next press. There is no continuous mode, and
+adding one means re-synthesising the patent-evidence bitstream, which is forbidden. The ILA is
+also not a stream: it is a triggered 2048-sample buffer read back over JTAG at 1 MHz.
+
+So "live traffic" here is a **repeated arm → human press → capture → readback → score cycle**,
+and the write-up says that in its second paragraph rather than letting a reader infer a wire.
+This is the sort of thing that is tempting to phrase loosely; the whole value of the result is
+that it is a real board on a real service, and a loose phrasing would be the one thing that
+makes it worthless.
+
+### The architecture: two processes, a CSV, and an epoch handshake
+
+The producer is Tcl inside Vivado (`vlsi/syn/vivado/v84_ila_livetraffic.tcl`); the consumer is
+Python holding the live FastAPI gateway (`models/robustness/live_traffic_run.py`). They cannot
+share memory, so they share a directory, and the coupling problem is the obvious one: the
+consumer must not read a CSV that `write_hw_ila_data` is still writing.
+
+The fix is a **two-timestamp handshake** in `timing.csv`. A row is appended only *after* the CSV
+has been closed, and it carries both `t_full_epoch_ms` (buffer FULL) and `t_csv_epoch_ms` (file
+closed). The consumer tails `timing.csv`, keys on the run number in a `seen` set, and reads
+`runXX.csv` only once its row exists. No partial read occurred in 100 arms. The epoch pair also
+turned out to be the only way to reconstruct the burst timeline afterwards, which was needed for
+P4 — a side benefit of recording wall-clock at both ends rather than durations alone.
+
+### Arming the front-end without promoting anything
+
+P0 was the question that had to be answered before capturing anything: does the LIVE path apply
+the RAW front-end? On real silicon this is the difference between benign FP **1.0** and
+**0.011**, so getting it wrong invalidates the entire run.
+
+`ZT_RAW_FRONTEND` was unset, and setting it is a promotion — batched, and the user's to
+authorise. But D6's strict resolution order has three rungs, and the *second* is
+`ZT_BOARD_SERIAL` → `config/boards.yaml`. Since the registry was fixed on 2026-08-06 and keyed
+on the real JTAG serial, arming via the serial is a **configuration** act rather than a
+promotion, and it can be **process-scoped** so the machine's persistent environment never
+changes. That is what was done, on the user's choice between the options.
+
+Two things made this trustworthy rather than hopeful:
+
+* The consumer **asserts** the outcome — `raw_frontend_active is True` and source `"registry"` —
+  and refuses to serve otherwise. A run that quietly served an unarmed front-end would produce a
+  plausible-looking FP number that meant nothing.
+* It `cache_clear()`s both singletons first. `get_inference_engine` and `get_feature_extractor`
+  are `@lru_cache(maxsize=1)` (`gateway/api/dependencies.py:179,187`), so setting an env var
+  after either has been touched changes nothing at all. This trap has now bitten this project
+  more than once; the assertion is what catches it.
+
+Measured: `gain 0.118844`, `mu_dev 2859.0`, source `registry`.
+
+### Why the consumer sends RAW windows
+
+The bridge resamples 128-sample windows to `TRACE_LEN=2000` before feature extraction, and the
+front-end is an affine map. Both are linear, so `resample(affine(x)) == affine(resample(x))`.
+The consumer therefore hands the LIVE extractor **raw** windows and lets the deployed front-end
+apply itself, rather than pre-normalising and then serving through a path that would normalise
+again. The alternative would have measured a double-normalised pipeline that does not exist in
+production.
+
+### Measuring inference without measuring it twice
+
+The margin distribution was one of the required outputs, but `MonitoringPipeline.process_trace`
+returns an `Optional[Alert]`, not the prediction. Re-running inference to recover margins would
+have reported a **second** inference — a number belonging to a pipeline nobody deployed. So the
+consumer installs a **pass-through tap** on the live engine's `predict`, recording each real
+prediction as it happens. Every latency and margin figure in the result is therefore from the
+inference that actually produced the verdict.
+
+### What the timing actually says
+
+`trig_to_full` came in at **690.0 ms** mean (n=24, range 664–715) against **711.6 ms** derived
+from the committed RTL in item (3). That agreement is the single most reassuring number in the
+run, because it was derived months earlier from cycle counts and validated on the board to 0.9 %.
+
+Two caveats are recorded rather than buried. `trig_to_full` is a **polled** estimate at
+`CORE_REFRESH_RATE_MS = 10`, not a hardware timestamp — and run10 proves the difference: it
+reports 232 ms, below the arithmetic floor, because with `arm_to_trig = 5339 ms` over only 865
+polls the loop noticed the trigger transition late. The undercount in one field is exactly the
+overcount in the other, `arm_to_full` is unaffected, and its census is perfect — so **run10 is
+excluded from the duration claim with the reason stated, and its windows are still counted.**
+Dropping a capture entirely because one derived field is unreliable would have been the wrong
+call in both directions.
+
+The other caveat matters more for anyone quoting throughput: `arm_to_trig` (median 9.8 s, up to
+22.3 s) is **a human reaching for a button**. It is not a property of the rig and must never be
+quoted as one. Inference, at 1.84 ms, is about **0.02 %** of the cycle. The prediction going in
+was that JTAG rather than inference would dominate; the measurement says the *human* dominates,
+and JTAG second.
+
+### The harness degraded and the reason is not known
+
+Good captures per arm fell across the session: 11/40 (the duplicated 1–20 range), 8/20, 2/20,
+4/20 — overall **4.0 arms per good capture**, worse than the ~3 the 31 %-yield trap budgets.
+`RECOVERED` fell to zero in both late blocks, meaning the S1–S4 salvage ladder stopped rescuing
+anything.
+
+The tempting story is accumulated Vivado state. It does not survive contact with the data: every
+block is a **separate `vivado -mode batch` process**, and block 5 was fresh yet recovered only to
+4/20 — about half of block 3. Persistent board/hw_server state that outlives process teardown
+fits; so does "block 3's 8/20 was the favourable tail of a noisy ~25 % process". Twenty arms per
+block cannot separate those. **Recorded as an open harness question, not as a finding**, and
+explicitly not as anything about the detector: every late capture that did land was a clean
+direct `CAPTURED` with a perfect census and zero false positives.
+
+The saving grace is structural and worth remembering when budgeting presses: **both failure
+modes are detected before the press.** `SAMPLE_COUNT > 0` at arming is arithmetically doomed to
+1024/1023, and a FULL that persists through a settled re-read is a wedged readback. Neither asks
+the human for anything. So 100 arms cost only **25 presses**, and yield per press was **1.00**
+with all 25 captures census-admissible. Arms are cheap; presses are the scarce resource; this
+harness spends the cheap thing.
+
+### The duplicate-index hazard, and why it was luck
+
+Blocks 1 and 2 both started at index 1. `timing.csv` therefore holds **40 rows across run
+numbers 1–20, with duplicates**, while the consumer's `seen` set is keyed on run number. If the
+same index had come up good in both blocks, block 2's `runXX.csv` would have overwritten block
+1's *and* the consumer would have silently skipped it — a capture lost and a served count
+quietly wrong.
+
+Audited: 25 good arms, all 25 run numbers distinct, 25 CSVs on disk, 25 JSONL rows. Nothing was
+lost. But that is **luck, not design**, and it is only demonstrable because the audit was run.
+Blocks 3–5 used disjoint start indices (21, 41, 61), which is the rule going forward.
+
+### P3 is a PARTIAL result: the dashboard payloads were never retrieved
+
+P3 wanted the operator's view from the live server. What it got was **401 on all four**
+dashboard endpoints, and the honest reading of that is one finding plus one own-goal.
+
+The finding: `/api/v1/dashboard/*` is not in `PUBLIC_PREFIXES`, and of the four HTTP requests the
+live gateway logged, only `GET /health` was served unauthenticated (200, 0.87 ms). Auth enforcement
+now has live evidence instead of a code reading.
+
+The own-goal: the first diagnosis — "a *second* process mints a cert against an ephemeral
+in-memory root the gateway does not trust" — was **wrong as an explanation of the failure that
+was actually recorded**. It is true of an out-of-process probe (a fresh `IdentityManager` does log
+`Root CA created`, and it wrote nothing — all of `certs/` kept its Aug 8 11:31 stamp, `git status
+certs/` clean, checked immediately because "created a root CA" is exactly the log line that should
+stop you). But the snapshot **was** moved in-process and it **still** failed:
+`AUTH cert_invalid: device=dev_live_p3_probe success=False` at 13:55:31, in the same process that
+had authenticated `device=nexys_a7_50t_real` at 13:20:15 with a clean **200**.
+
+So the real cause is narrower and more embarrassing: the helper **minted a fresh device cert
+instead of reusing the token the run already held**. Being in the right process is necessary and
+not sufficient — the cert has to come from *that process's* manager, and a second manager inside
+one process is still a second root. The lesson for any future live probe: **capture the token at
+startup, when you know auth worked, and carry it; never re-mint mid-run.** Re-probing now would
+cost human presses, so the payloads are owed as future work rather than quietly claimed.
+
+The consolation is that the run was not actually unobserved. The alerter fired on **all five**
+windows the deployed path called an attack — 4 CRITICAL FAULT (conf 0.89 / 0.55 / 0.94 / 0.66) and
+1 HIGH DPA (0.93) — and 3 of the 5 surviving dedup. That is worth
+recording because the aggregate's `window_alerts_10_3 = 0` invites the wrong conclusion: the
+**10:3 consensus** never tripped (5 FPs scattered over 5 captures, never 3-in-10 within one), while
+the **per-window** alarm path fired every time. Two alarm paths, one flag, and only one of them is
+governed by `ZT_WINDOW_ALERT`.
+
+Both suppressions have a **named** mechanism rather than a guessed one, which matters because the
+two suppressed alerts are also the two lowest confidences (0.55, 0.66) and that invites a
+confidence-gate story that is simply false. `Alerter.deduplicate()` keys on
+`(device_id, attack_type)` over a **60 s** window (`core/ai_defense/alerter.py:155-165`, called
+from `core/ai_defense/monitoring_pipeline.py:170`), and the four inter-arrival gaps settle it
+arithmetically: 27.4 s and 35.3 s are inside the window, 546 s is outside it, and the DPA is the
+first of its key. No confidence gate exists on dispatch.
+
+And the sting in the tail: **nothing was delivered to anyone.** The `[websocket] ALERT {...}` line
+is the **dev fallback**, not a socket write — `alerter.py:146-152` writes to the websocket only
+`if self._ws is not None`, and `self._ws` was `None` all run. So 5 alerts became 3 log lines. This
+is an independent live corroboration of the committed finding that `ZT_ALERT_CHANNELS=websocket`
+is a **measured no-op** with no manager attached. Worth stating plainly because "the alerter fired
+on all five FPs" is true and sounds like operator coverage, and there was none: **the honest chain
+is 5 detections -> 5 alert objects -> 3 past dedup -> 0 to a human.**
+
+### An empty queue is a result, not a gap
+
+The triage queue held 0 rows, and that is correct: `ZT_TRIAGE_BAND` is unset, so `enqueue()` has
+no producer. §4.8 already measured the band inert on real benign silicon (0/183 + 0/123) and this
+run extends it by 775 windows. The lesson from §4.8 still stands and was honoured — a
+zero-expected result needs a positive control before it means anything, and the control for this
+producer was already banked in item (4).
+
+The genuinely new observation is the one that cuts the other way. Margins are **not** uniformly
+pinned at ~1.0 on real silicon: `margin_median` is 0.999996–0.999999 everywhere, but all five
+false positives sit in captures with depressed `margin_min`, including 0.0996 and 0.4112 — the
+two lowest in the run. That is the first live hint that an *armed* band would have something to
+say about exactly the windows that go wrong. It is stated as a **capture-granularity
+correlation**, because the JSONL retains per-capture `margin_min` and not per-window margins;
+three low-margin captures had no FP at all; and nothing was re-tuned (I5). Pairing margin to
+window means an offline re-score with per-window margins retained — future work, and the one
+thing this run's evidence schema should have captured and did not. **If you write a live-scoring
+harness again, persist the per-window arrays, not just their reductions.**
+
+### The FP-from-salvage correlation that evaporated
+
+After block 2 the FPs looked like they came from salvaged (`RECOVERED`) readbacks: 2/6 against
+0/5. Block 3's run27 and run34 are both FPs from **direct** `CAPTURED` readbacks, and the final
+tally is 2/8 salvaged vs 3/17 direct — no support at all. Recorded explicitly as **unsupported**
+so nobody re-derives it from the early rows. Two points of an apparent pattern in a 25-sample
+run is what noise looks like.
+
+### One blemish in an otherwise clean serving path
+
+Inference crept from **1.773 ms** (first half of captures) to **1.902 ms** (second half), +7 %,
+monotone across the split, against a committed 1.80 ms. It changed no verdict, there is no leak
+signature (RSS 409 MB, 14 s CPU over 25 min), and thermal, host scheduling and TFLite arena reuse
+are all consistent with it — which is to say the mechanism is **not attributable from this data**.
+It is reported rather than averaged into an agreeable mean, because a +7 % drift over 25 minutes
+would matter over hours and this run cannot say whether it is linear or an early-run settling.

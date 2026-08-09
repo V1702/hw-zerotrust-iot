@@ -252,3 +252,32 @@ current_state.md.
   and never calls `assert_pki_is_production_grade`. Half the stack would refuse the anchor
   the other half is serving. Recorded, not changed: the flag is `NEVER` until a real CA
   exists, and nothing should be "fixed" to make a strict mode pass on a dev root.
+- **`census_repair_runs.py` crashes on a relative `--dir`, and its `--out` DEFAULTS INTO
+  COMMITTED EVIDENCE.** Two independent traps in one script, both hit while censusing the live
+  captures. (a) `p.relative_to(REPO)` (line 198) assumes `--dir` is absolute; pass a relative
+  path and it raises `ValueError: <path> is not in the subtree of <repo>`. Pass an absolute
+  path. (b) `--out` defaults to `vlsi/reports/repair_runs_census.json`, which is **tracked
+  evidence for item (4c)** — running the script on a *new* capture set with the default
+  overwrites the census of the repair runs. Always pass `--out` explicitly when censusing
+  anything that is not the repair runs. Recorded, not changed: the fix is a judgement about
+  whether a default should ever point at committed evidence, and that belongs to the item that
+  owns the file.
+- **An out-of-process `IdentityManager` silently mints a NEW ephemeral root CA.** Measured
+  2026-08-09 while trying to authenticate to the *running* gateway from a second process:
+  `get_identity_manager().issue_device_cert(...)` logged `Root CA created: ZeroTrust-IoT-CA
+  (4096-bit)` and the resulting cert got **401** from `/api/v1/auth/device`, because the
+  running gateway trusts a different root. **It wrote nothing to disk** — every file in
+  `certs/` kept its Aug 8 11:31 stamp and `git status certs/` stayed clean — so this is a
+  gotcha, not damage. Consequence for anyone probing an authenticated dashboard route: the
+  probe must run **in the gateway's own process**, or it cannot be authenticated at all.
+  **CORRECTION, same day, and it matters:** "run in-process" is **necessary but NOT
+  sufficient**, and stating it as the fix is what left P3 a partial result. The probe *was*
+  moved in-process and **still** got 401 —
+  `AUTH cert_invalid: device=dev_live_p3_probe success=False` at 13:55:31, logged by the very
+  process that had authenticated `device=nexys_a7_50t_real` with a clean **200** at 13:20:15.
+  The real defect: the helper **constructed a fresh manager and minted a new device cert
+  mid-run** instead of reusing the token the run already held. **A second `IdentityManager`
+  inside one process is still a second root.** The rule is therefore about the *token*, not the
+  process: **capture the bearer token at start-up, when auth is known to work, and carry it;
+  never re-mint mid-run.** Four dashboard payloads were lost to this
+  (`LIVE_TRAFFIC_RESULT.md` §5.1) and re-obtaining them is an open FUTURE_WORK item.

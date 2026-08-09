@@ -1,0 +1,1245 @@
+{
+  "study": "STANDING GOAL \u2014 the real board served through the LIVE gateway, live, in real time",
+  "generated_utc": "2026-08-09T07:50:18.354138+00:00",
+  "provenance": {
+    "substrate": "REAL SILICON \u2014 Nexys A7-50T (xc7a50t-1csg324), JTAG serial 210292B578F2A, on-chip power_proxy_sensor SIM_MODE=0. ONE BOARD.",
+    "cohort": "BENIGN ONLY. No attack traces are served \u2014 the design has 3 inputs, so no attack stimulus can enter without a re-synthesis (ATTACKED_CAPTURE_RESULT.md).",
+    "label": "REAL, not synthetic. The affine calibration is benign-only and attack-blind."
+  },
+  "deployed_flags": {
+    "ZT_MODEL_VERSION": "v6",
+    "ZT_WINDOW_ALERT": "10:3",
+    "ZT_TRIAGE_UI": "1"
+  },
+  "front_end": {
+    "status": {
+      "raw_frontend": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json",
+      "raw_frontend_active": true,
+      "raw_frontend_error": null,
+      "raw_frontend_serial": "210292B578F2A",
+      "raw_frontend_source": "registry",
+      "raw_frontend_gain": 0.118844,
+      "raw_frontend_mu_dev": 2859.0
+    },
+    "describe_raw_frontend_active": true,
+    "model_version": "v6",
+    "model_path": "models/trained/zerotrust_ai_v6.tflite",
+    "feature_version": 2,
+    "gain": 0.11884443925232054,
+    "mu_dev": 2859.0,
+    "sd_eff": 1.4826,
+    "scope": "PROCESS-SCOPED os.environ only; no setx; rollback = process exit"
+  },
+  "band": "ZT_TRIAGE_BAND UNSET \u2014 decision is 'block' iff is_attack and nothing can quarantine. An EMPTY triage queue is the CORRECT outcome (0/183 offline + 0/123 live; margins pinned at the ceiling), not a defect.",
+  "loop": {
+    "shape": "arm -> HUMAN BTNU press -> 711.6 ms campaign -> JTAG readback -> score. S_DONE is terminal, so one press = one 2048-encryption campaign and no more.",
+    "bottleneck_expected": "JTAG readback + reprogram + the human press. Inference is 1.80 ms/window (committed)."
+  },
+  "offline_reference": {
+    "benign_fp_raw_frontend_183": {
+      "value": 0.01092896174863388,
+      "as_written": "181 allow / 2 block of 183",
+      "source": "TRIAGE_BAND_LIVE_RESULT.md L2, raw_frontend regime (the deployable column); matched the domain_matched ORACLE exactly"
+    },
+    "benign_fp_v6_raw_frontend_213": {
+      "value": 0.0094,
+      "as_written": "FP 0.0094, 211/213 NO_ATTACK",
+      "source": "core/sidechannel/feature_extractor.py class docstring, from vlsi/reports/v5rs_realsilicon_zerotrust_ai_v6.json"
+    },
+    "benign_fp_raw_regime_no_frontend": {
+      "value": 1.0,
+      "as_written": "183/183 UNKNOWN, margin 1.0, all block",
+      "source": "TRIAGE_BAND_LIVE_RESULT.md L2, raw regime \u2014 the degenerate column this run exists to avoid"
+    },
+    "margin_median": {
+      "value": 0.999999,
+      "source": "TRIAGE_BAND_LIVE_RESULT.md \u2014 real benign margins pinned at the ceiling"
+    },
+    "margin_p05": {
+      "value": 0.999987,
+      "source": "TRIAGE_BAND_LIVE_RESULT.md"
+    },
+    "margin_min": {
+      "value": 0.4395,
+      "source": "TRIAGE_BAND_LIVE_RESULT.md"
+    },
+    "band_quarantines_offline": {
+      "value": 0,
+      "as_written": "0/183, CI95 [0, 0.0200]",
+      "source": "TRIAGE_BAND_LIVE_RESULT.md L2"
+    },
+    "band_quarantines_live": {
+      "value": 0,
+      "as_written": "0/123 fresh windows",
+      "source": "TRIAGE_BAND_LIVE_RESULT.md L3"
+    },
+    "inference_ms_per_window": {
+      "value": 1.8,
+      "source": "serving_latency \u00a72.2 \u2014 the TFLite demo path; h5/tflite equivalence proven on 4667 traces"
+    },
+    "campaign_ms": {
+      "value": 711.6,
+      "source": "QUEUE_VOLUME_RESULT.md \u00a7cadence \u2014 2048 strobes x 8688 cycles at 25 MHz, DERIVED from the committed RTL"
+    },
+    "windows_per_s_at_stride_64": {
+      "value": 44.96,
+      "source": "QUEUE_VOLUME_RESULT.md \u00a7cadence \u2014 HARNESS cadence (UART-throttled), explicitly NOT a fielded rate"
+    }
+  },
+  "captures": [
+    {
+      "capture": "run06.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "window_alerts": 0,
+      "calib_drift_windows": 0,
+      "margin_min": 0.999991,
+      "margin_median": 0.999998,
+      "serving_elapsed_s": 0.133,
+      "per_window_ms_mean": 4.286,
+      "inference_ms_mean": 1.859,
+      "e2e_ms_first_window": 6233.5,
+      "e2e_ms_last_window": 6359.7,
+      "census": {
+        "capture": "run06.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      "arm_log": {
+        "run": "06",
+        "outcome": "RECOVERED",
+        "arm_to_full_ms": "9829",
+        "trig_to_full_ms": "696",
+        "arm_to_trig_ms": "9133",
+        "polls": "2846",
+        "poll_rtt_ms": "1",
+        "t_full_epoch_ms": "1786262280583",
+        "t_csv_epoch_ms": "1786262285806",
+        "note": "salvaged via S1-retry; ok"
+      },
+      "e2e_measurable": true
+    },
+    {
+      "capture": "run08.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "window_alerts": 0,
+      "calib_drift_windows": 0,
+      "margin_min": 0.999977,
+      "margin_median": 0.999998,
+      "serving_elapsed_s": 0.13,
+      "per_window_ms_mean": 4.202,
+      "inference_ms_mean": 1.715,
+      "e2e_ms_first_window": 647.7,
+      "e2e_ms_last_window": 773.1,
+      "census": {
+        "capture": "run08.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      "arm_log": {
+        "run": "08",
+        "outcome": "RECOVERED",
+        "arm_to_full_ms": "6272",
+        "trig_to_full_ms": "675",
+        "arm_to_trig_ms": "5597",
+        "polls": "2556",
+        "poll_rtt_ms": "0",
+        "t_full_epoch_ms": "1786262296333",
+        "t_csv_epoch_ms": "1786262296947",
+        "note": "salvaged via S1-retry; ok"
+      },
+      "e2e_measurable": true
+    },
+    {
+      "capture": "run10.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "window_alerts": 0,
+      "calib_drift_windows": 0,
+      "margin_min": 0.999984,
+      "margin_median": 0.999999,
+      "serving_elapsed_s": 0.126,
+      "per_window_ms_mean": 4.061,
+      "inference_ms_mean": 1.679,
+      "e2e_ms_first_window": 1019.8,
+      "e2e_ms_last_window": 1141.2,
+      "census": {
+        "capture": "run10.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      "arm_log": {
+        "run": "10",
+        "outcome": "RECOVERED",
+        "arm_to_full_ms": "5571",
+        "trig_to_full_ms": "232",
+        "arm_to_trig_ms": "5339",
+        "polls": "865",
+        "poll_rtt_ms": "1",
+        "t_full_epoch_ms": "1786262306113",
+        "t_csv_epoch_ms": "1786262306710",
+        "note": "salvaged via S1-retry; ok"
+      },
+      "e2e_measurable": true
+    },
+    {
+      "capture": "run20.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "window_alerts": 0,
+      "calib_drift_windows": 0,
+      "margin_min": 0.999993,
+      "margin_median": 0.999999,
+      "serving_elapsed_s": 0.153,
+      "per_window_ms_mean": 4.947,
+      "inference_ms_mean": 2.133,
+      "e2e_ms_first_window": 191.1,
+      "e2e_ms_last_window": 339.7,
+      "census": {
+        "capture": "run20.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      "arm_log": {
+        "run": "20",
+        "outcome": "CAPTURED",
+        "arm_to_full_ms": "11302",
+        "trig_to_full_ms": "701",
+        "arm_to_trig_ms": "10601",
+        "polls": "2827",
+        "poll_rtt_ms": "0",
+        "t_full_epoch_ms": "1786262340125",
+        "t_csv_epoch_ms": "1786262340167",
+        "note": "ok"
+      },
+      "e2e_measurable": true
+    },
+    {
+      "capture": "run01.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "window_alerts": 0,
+      "calib_drift_windows": 0,
+      "margin_min": 0.937585,
+      "margin_median": 0.999999,
+      "serving_elapsed_s": 0.13,
+      "per_window_ms_mean": 4.182,
+      "inference_ms_mean": 1.718,
+      "e2e_ms_first_window": 305.2,
+      "e2e_ms_last_window": 429.1,
+      "census": {
+        "capture": "run01.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      "arm_log": {
+        "run": "01",
+        "outcome": "CAPTURED",
+        "arm_to_full_ms": "22988",
+        "trig_to_full_ms": "698",
+        "arm_to_trig_ms": "22290",
+        "polls": "3275",
+        "poll_rtt_ms": "0",
+        "t_full_epoch_ms": "1786262521457",
+        "t_csv_epoch_ms": "1786262521516",
+        "note": "ok"
+      },
+      "e2e_measurable": true
+    },
+    {
+      "capture": "run02.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "window_alerts": 0,
+      "calib_drift_windows": 0,
+      "margin_min": 0.992867,
+      "margin_median": 0.999998,
+      "serving_elapsed_s": 0.147,
+      "per_window_ms_mean": 4.738,
+      "inference_ms_mean": 1.89,
+      "e2e_ms_first_window": 2530.1,
+      "e2e_ms_last_window": 2672.0,
+      "census": {
+        "capture": "run02.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      "arm_log": {
+        "run": "02",
+        "outcome": "RECOVERED",
+        "arm_to_full_ms": "15144",
+        "trig_to_full_ms": "690",
+        "arm_to_trig_ms": "14454",
+        "polls": "2964",
+        "poll_rtt_ms": "0",
+        "t_full_epoch_ms": "1786262538398",
+        "t_csv_epoch_ms": "1786262540540",
+        "note": "salvaged via S1-retry; ok"
+      },
+      "e2e_measurable": true
+    },
+    {
+      "capture": "run03.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "window_alerts": 0,
+      "calib_drift_windows": 0,
+      "margin_min": 0.999968,
+      "margin_median": 0.999999,
+      "serving_elapsed_s": 0.154,
+      "per_window_ms_mean": 4.95,
+      "inference_ms_mean": 1.923,
+      "e2e_ms_first_window": 352.8,
+      "e2e_ms_last_window": 502.1,
+      "census": {
+        "capture": "run03.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      "arm_log": {
+        "run": "03",
+        "outcome": "CAPTURED",
+        "arm_to_full_ms": "21578",
+        "trig_to_full_ms": "687",
+        "arm_to_trig_ms": "20891",
+        "polls": "3205",
+        "poll_rtt_ms": "1",
+        "t_full_epoch_ms": "1786262563771",
+        "t_csv_epoch_ms": "1786262563813",
+        "note": "ok"
+      },
+      "e2e_measurable": true
+    },
+    {
+      "capture": "run05.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "window_alerts": 0,
+      "calib_drift_windows": 0,
+      "margin_min": 0.999992,
+      "margin_median": 0.999998,
+      "serving_elapsed_s": 0.126,
+      "per_window_ms_mean": 4.073,
+      "inference_ms_mean": 1.668,
+      "e2e_ms_first_window": 139.5,
+      "e2e_ms_last_window": 261.0,
+      "census": {
+        "capture": "run05.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      "arm_log": {
+        "run": "05",
+        "outcome": "CAPTURED",
+        "arm_to_full_ms": "10025",
+        "trig_to_full_ms": "690",
+        "arm_to_trig_ms": "9335",
+        "polls": "2831",
+        "poll_rtt_ms": "1",
+        "t_full_epoch_ms": "1786262578171",
+        "t_csv_epoch_ms": "1786262578239",
+        "note": "ok"
+      },
+      "e2e_measurable": true
+    },
+    {
+      "capture": "run15.csv",
+      "n_windows": 31,
+      "classes": {
+        "FAULT": 1,
+        "NO_ATTACK": 30
+      },
+      "decisions": {
+        "block": 1,
+        "allow": 30
+      },
+      "attacks": 1,
+      "window_alerts": 0,
+      "calib_drift_windows": 0,
+      "margin_min": 0.816687,
+      "margin_median": 0.999998,
+      "serving_elapsed_s": 0.126,
+      "per_window_ms_mean": 4.06,
+      "inference_ms_mean": 1.685,
+      "e2e_ms_first_window": 6083.8,
+      "e2e_ms_last_window": 6204.9,
+      "census": {
+        "capture": "run15.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      "arm_log": {
+        "run": "15",
+        "outcome": "RECOVERED",
+        "arm_to_full_ms": "9844",
+        "trig_to_full_ms": "699",
+        "arm_to_trig_ms": "9145",
+        "polls": "2785",
+        "poll_rtt_ms": "1",
+        "t_full_epoch_ms": "1786262611434",
+        "t_csv_epoch_ms": "1786262616595",
+        "note": "salvaged via S1-retry; ok"
+      },
+      "e2e_measurable": true
+    },
+    {
+      "capture": "run16.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "window_alerts": 0,
+      "calib_drift_windows": 0,
+      "margin_min": 0.999992,
+      "margin_median": 0.999999,
+      "serving_elapsed_s": 0.122,
+      "per_window_ms_mean": 3.945,
+      "inference_ms_mean": 1.635,
+      "e2e_ms_first_window": 1057.0,
+      "e2e_ms_last_window": 1175.0,
+      "census": {
+        "capture": "run16.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      "arm_log": {
+        "run": "16",
+        "outcome": "CAPTURED",
+        "arm_to_full_ms": "9361",
+        "trig_to_full_ms": "691",
+        "arm_to_trig_ms": "8670",
+        "polls": "2790",
+        "poll_rtt_ms": "1",
+        "t_full_epoch_ms": "1786262627615",
+        "t_csv_epoch_ms": "1786262627658",
+        "note": "ok"
+      },
+      "e2e_measurable": true
+    },
+    {
+      "capture": "run17.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 30,
+        "FAULT": 1
+      },
+      "decisions": {
+        "allow": 30,
+        "block": 1
+      },
+      "attacks": 1,
+      "window_alerts": 0,
+      "calib_drift_windows": 0,
+      "margin_min": 0.099563,
+      "margin_median": 0.999996,
+      "serving_elapsed_s": 0.123,
+      "per_window_ms_mean": 3.976,
+      "inference_ms_mean": 1.664,
+      "e2e_ms_first_window": 6047.1,
+      "e2e_ms_last_window": 6166.2,
+      "census": {
+        "capture": "run17.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      "arm_log": {
+        "run": "17",
+        "outcome": "RECOVERED",
+        "arm_to_full_ms": "9406",
+        "trig_to_full_ms": "691",
+        "arm_to_trig_ms": "8715",
+        "polls": "2737",
+        "poll_rtt_ms": "1",
+        "t_full_epoch_ms": "1786262638778",
+        "t_csv_epoch_ms": "1786262643974",
+        "note": "salvaged via S1-retry; ok"
+      },
+      "e2e_measurable": true
+    },
+    {
+      "capture": "run24.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "window_alerts": 0,
+      "calib_drift_windows": 0,
+      "margin_min": 0.985821,
+      "margin_median": 0.999999,
+      "serving_elapsed_s": 0.128,
+      "per_window_ms_mean": 4.13,
+      "inference_ms_mean": 1.709,
+      "e2e_ms_first_window": 266.4,
+      "e2e_ms_last_window": 388.3,
+      "census": {
+        "capture": "run24.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      "arm_log": {
+        "run": "24",
+        "outcome": "CAPTURED",
+        "arm_to_full_ms": "12438",
+        "trig_to_full_ms": "702",
+        "arm_to_trig_ms": "11736",
+        "polls": "2833",
+        "poll_rtt_ms": "0",
+        "t_full_epoch_ms": "1786263165538",
+        "t_csv_epoch_ms": "1786263165596",
+        "note": "ok"
+      },
+      "e2e_measurable": true
+    },
+    {
+      "capture": "run27.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 30,
+        "FAULT": 1
+      },
+      "decisions": {
+        "allow": 30,
+        "block": 1
+      },
+      "attacks": 1,
+      "window_alerts": 0,
+      "calib_drift_windows": 0,
+      "margin_min": 0.903112,
+      "margin_median": 0.999999,
+      "serving_elapsed_s": 0.13,
+      "per_window_ms_mean": 4.187,
+      "inference_ms_mean": 1.712,
+      "e2e_ms_first_window": 615.5,
+      "e2e_ms_last_window": 740.6,
+      "census": {
+        "capture": "run27.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      "arm_log": {
+        "run": "27",
+        "outcome": "CAPTURED",
+        "arm_to_full_ms": "18546",
+        "trig_to_full_ms": "696",
+        "arm_to_trig_ms": "17850",
+        "polls": "3022",
+        "poll_rtt_ms": "0",
+        "t_full_epoch_ms": "1786263190366",
+        "t_csv_epoch_ms": "1786263190410",
+        "note": "ok"
+      },
+      "e2e_measurable": true
+    },
+    {
+      "capture": "run30.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "window_alerts": 0,
+      "calib_drift_windows": 0,
+      "margin_min": 0.999988,
+      "margin_median": 0.999999,
+      "serving_elapsed_s": 0.186,
+      "per_window_ms_mean": 6.005,
+      "inference_ms_mean": 2.342,
+      "e2e_ms_first_window": 339.4,
+      "e2e_ms_last_window": 519.0,
+      "census": {
+        "capture": "run30.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      "arm_log": {
+        "run": "30",
+        "outcome": "CAPTURED",
+        "arm_to_full_ms": "9380",
+        "trig_to_full_ms": "702",
+        "arm_to_trig_ms": "8678",
+        "polls": "2795",
+        "poll_rtt_ms": "1",
+        "t_full_epoch_ms": "1786263206808",
+        "t_csv_epoch_ms": "1786263206854",
+        "note": "ok"
+      },
+      "e2e_measurable": true
+    },
+    {
+      "capture": "run34.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 30,
+        "FAULT": 1
+      },
+      "decisions": {
+        "allow": 30,
+        "block": 1
+      },
+      "attacks": 1,
+      "window_alerts": 0,
+      "calib_drift_windows": 0,
+      "margin_min": 0.411204,
+      "margin_median": 0.999999,
+      "serving_elapsed_s": 0.173,
+      "per_window_ms_mean": 5.574,
+      "inference_ms_mean": 2.185,
+      "e2e_ms_first_window": 151.7,
+      "e2e_ms_last_window": 320.4,
+      "census": {
+        "capture": "run34.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      "arm_log": {
+        "run": "34",
+        "outcome": "CAPTURED",
+        "arm_to_full_ms": "10486",
+        "trig_to_full_ms": "695",
+        "arm_to_trig_ms": "9791",
+        "polls": "2854",
+        "poll_rtt_ms": "0",
+        "t_full_epoch_ms": "1786263226218",
+        "t_csv_epoch_ms": "1786263226260",
+        "note": "ok"
+      },
+      "e2e_measurable": true
+    },
+    {
+      "capture": "run36.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "window_alerts": 0,
+      "calib_drift_windows": 0,
+      "margin_min": 0.93687,
+      "margin_median": 0.999998,
+      "serving_elapsed_s": 0.136,
+      "per_window_ms_mean": 4.37,
+      "inference_ms_mean": 1.812,
+      "e2e_ms_first_window": 979.9,
+      "e2e_ms_last_window": 1110.6,
+      "census": {
+        "capture": "run36.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      "arm_log": {
+        "run": "36",
+        "outcome": "RECOVERED",
+        "arm_to_full_ms": "9715",
+        "trig_to_full_ms": "715",
+        "arm_to_trig_ms": "9000",
+        "polls": "2727",
+        "poll_rtt_ms": "0",
+        "t_full_epoch_ms": "1786263239594",
+        "t_csv_epoch_ms": "1786263240184",
+        "note": "salvaged via S1-retry; ok"
+      },
+      "e2e_measurable": true
+    },
+    {
+      "capture": "run37.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "window_alerts": 0,
+      "calib_drift_windows": 0,
+      "margin_min": 0.999995,
+      "margin_median": 0.999999,
+      "serving_elapsed_s": 0.129,
+      "per_window_ms_mean": 4.167,
+      "inference_ms_mean": 1.733,
+      "e2e_ms_first_window": 780.9,
+      "e2e_ms_last_window": 905.6,
+      "census": {
+        "capture": "run37.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      "arm_log": {
+        "run": "37",
+        "outcome": "CAPTURED",
+        "arm_to_full_ms": "12127",
+        "trig_to_full_ms": "677",
+        "arm_to_trig_ms": "11450",
+        "polls": "2730",
+        "poll_rtt_ms": "1",
+        "t_full_epoch_ms": "1786263253957",
+        "t_csv_epoch_ms": "1786263253995",
+        "note": "ok"
+      },
+      "e2e_measurable": true
+    },
+    {
+      "capture": "run38.csv",
+      "n_windows": 31,
+      "classes": {
+        "DPA": 1,
+        "NO_ATTACK": 30
+      },
+      "decisions": {
+        "block": 1,
+        "allow": 30
+      },
+      "attacks": 1,
+      "window_alerts": 0,
+      "calib_drift_windows": 0,
+      "margin_min": 0.89564,
+      "margin_median": 0.999999,
+      "serving_elapsed_s": 0.126,
+      "per_window_ms_mean": 4.047,
+      "inference_ms_mean": 1.71,
+      "e2e_ms_first_window": 1289.5,
+      "e2e_ms_last_window": 1410.3,
+      "census": {
+        "capture": "run38.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      "arm_log": {
+        "run": "38",
+        "outcome": "RECOVERED",
+        "arm_to_full_ms": "13968",
+        "trig_to_full_ms": "664",
+        "arm_to_trig_ms": "13304",
+        "polls": "2584",
+        "poll_rtt_ms": "0",
+        "t_full_epoch_ms": "1786263269620",
+        "t_csv_epoch_ms": "1786263270200",
+        "note": "salvaged via S1-retry; ok"
+      },
+      "e2e_measurable": true
+    },
+    {
+      "capture": "run40.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "window_alerts": 0,
+      "calib_drift_windows": 0,
+      "margin_min": 0.999989,
+      "margin_median": 0.999999,
+      "serving_elapsed_s": 0.159,
+      "per_window_ms_mean": 5.114,
+      "inference_ms_mean": 2.258,
+      "e2e_ms_first_window": 265.3,
+      "e2e_ms_last_window": 418.3,
+      "census": {
+        "capture": "run40.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      "arm_log": {
+        "run": "40",
+        "outcome": "CAPTURED",
+        "arm_to_full_ms": "13008",
+        "trig_to_full_ms": "682",
+        "arm_to_trig_ms": "12326",
+        "polls": "2797",
+        "poll_rtt_ms": "0",
+        "t_full_epoch_ms": "1786263286812",
+        "t_csv_epoch_ms": "1786263286855",
+        "note": "ok"
+      },
+      "e2e_measurable": true
+    },
+    {
+      "capture": "run42.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "window_alerts": 0,
+      "calib_drift_windows": 0,
+      "margin_min": 0.999987,
+      "margin_median": 0.999999,
+      "serving_elapsed_s": 0.131,
+      "per_window_ms_mean": 4.216,
+      "inference_ms_mean": 1.742,
+      "e2e_ms_first_window": 836.0,
+      "e2e_ms_last_window": 961.1,
+      "census": {
+        "capture": "run42.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      "arm_log": {
+        "run": "42",
+        "outcome": "CAPTURED",
+        "arm_to_full_ms": "12677",
+        "trig_to_full_ms": "706",
+        "arm_to_trig_ms": "11971",
+        "polls": "2847",
+        "poll_rtt_ms": "0",
+        "t_full_epoch_ms": "1786263524851",
+        "t_csv_epoch_ms": "1786263524920",
+        "note": "ok"
+      },
+      "e2e_measurable": true
+    },
+    {
+      "capture": "run49.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "window_alerts": 0,
+      "calib_drift_windows": 0,
+      "margin_min": 0.99995,
+      "margin_median": 0.999999,
+      "serving_elapsed_s": 0.13,
+      "per_window_ms_mean": 4.184,
+      "inference_ms_mean": 1.725,
+      "e2e_ms_first_window": 795.0,
+      "e2e_ms_last_window": 920.2,
+      "census": {
+        "capture": "run49.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      "arm_log": {
+        "run": "49",
+        "outcome": "CAPTURED",
+        "arm_to_full_ms": "9544",
+        "trig_to_full_ms": "680",
+        "arm_to_trig_ms": "8864",
+        "polls": "2724",
+        "poll_rtt_ms": "1",
+        "t_full_epoch_ms": "1786263549098",
+        "t_csv_epoch_ms": "1786263549136",
+        "note": "ok"
+      },
+      "e2e_measurable": true
+    },
+    {
+      "capture": "run71.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "window_alerts": 0,
+      "calib_drift_windows": 0,
+      "margin_min": 0.999978,
+      "margin_median": 0.999999,
+      "serving_elapsed_s": 0.133,
+      "per_window_ms_mean": 4.301,
+      "inference_ms_mean": 1.749,
+      "e2e_ms_first_window": 132.4,
+      "e2e_ms_last_window": 261.2,
+      "census": {
+        "capture": "run71.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      "arm_log": {
+        "run": "71",
+        "outcome": "CAPTURED",
+        "arm_to_full_ms": "10465",
+        "trig_to_full_ms": "678",
+        "arm_to_trig_ms": "9787",
+        "polls": "2778",
+        "poll_rtt_ms": "1",
+        "t_full_epoch_ms": "1786263764286",
+        "t_csv_epoch_ms": "1786263764329",
+        "note": "ok"
+      },
+      "e2e_measurable": true
+    },
+    {
+      "capture": "run72.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "window_alerts": 0,
+      "calib_drift_windows": 0,
+      "margin_min": 0.992141,
+      "margin_median": 0.999998,
+      "serving_elapsed_s": 0.142,
+      "per_window_ms_mean": 4.589,
+      "inference_ms_mean": 1.904,
+      "e2e_ms_first_window": 73.5,
+      "e2e_ms_last_window": 209.3,
+      "census": {
+        "capture": "run72.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      "arm_log": {
+        "run": "72",
+        "outcome": "CAPTURED",
+        "arm_to_full_ms": "22581",
+        "trig_to_full_ms": "675",
+        "arm_to_trig_ms": "21906",
+        "polls": "3094",
+        "poll_rtt_ms": "1",
+        "t_full_epoch_ms": "1786263788546",
+        "t_csv_epoch_ms": "1786263788587",
+        "note": "ok"
+      },
+      "e2e_measurable": true
+    },
+    {
+      "capture": "run77.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "window_alerts": 0,
+      "calib_drift_windows": 0,
+      "margin_min": 0.994148,
+      "margin_median": 0.999998,
+      "serving_elapsed_s": 0.161,
+      "per_window_ms_mean": 5.191,
+      "inference_ms_mean": 2.109,
+      "e2e_ms_first_window": 144.0,
+      "e2e_ms_last_window": 300.1,
+      "census": {
+        "capture": "run77.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      "arm_log": {
+        "run": "77",
+        "outcome": "CAPTURED",
+        "arm_to_full_ms": "10043",
+        "trig_to_full_ms": "673",
+        "arm_to_trig_ms": "9370",
+        "polls": "2584",
+        "poll_rtt_ms": "1",
+        "t_full_epoch_ms": "1786263808670",
+        "t_csv_epoch_ms": "1786263808717",
+        "note": "ok"
+      },
+      "e2e_measurable": true
+    },
+    {
+      "capture": "run78.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "window_alerts": 0,
+      "calib_drift_windows": 0,
+      "margin_min": 0.999977,
+      "margin_median": 0.999998,
+      "serving_elapsed_s": 0.135,
+      "per_window_ms_mean": 4.344,
+      "inference_ms_mean": 1.74,
+      "e2e_ms_first_window": 580.3,
+      "e2e_ms_last_window": 710.9,
+      "census": {
+        "capture": "run78.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      "arm_log": {
+        "run": "78",
+        "outcome": "CAPTURED",
+        "arm_to_full_ms": "8307",
+        "trig_to_full_ms": "696",
+        "arm_to_trig_ms": "7611",
+        "polls": "2496",
+        "poll_rtt_ms": "0",
+        "t_full_epoch_ms": "1786263818629",
+        "t_csv_epoch_ms": "1786263818666",
+        "note": "ok"
+      },
+      "e2e_measurable": true
+    }
+  ],
+  "inadmissible": [],
+  "aggregate": {
+    "captures_served": 25,
+    "windows_served": 775,
+    "classes": {
+      "NO_ATTACK": 770,
+      "FAULT": 4,
+      "DPA": 1
+    },
+    "decisions": {
+      "allow": 770,
+      "block": 5
+    },
+    "benign_false_positives": 5,
+    "benign_fp_rate": 0.006452,
+    "benign_fp_ci95_clopper_pearson": [
+      0.002098,
+      0.014991
+    ],
+    "fp_definition": "a benign window the DEPLOYED path called an attack (is_attack, i.e. class != NO_ATTACK at the deployed confidence threshold) \u2014 the same definition as the v5rs specificity_no_attack column.",
+    "window_alerts_10_3": 0,
+    "quarantine_decisions": 0,
+    "calib_drift_windows": 0,
+    "margin": {
+      "min": 0.099563,
+      "p05": 1.0,
+      "median": 1.0,
+      "max": 1.0
+    },
+    "latency_per_window_ms": {
+      "mean": 4.473,
+      "p50": 4.049,
+      "p95": 6.474,
+      "max": 10.438
+    },
+    "inference_ms": {
+      "mean": 1.84,
+      "p50": 1.674,
+      "p95": 2.5
+    },
+    "e2e_capture_to_verdict_ms": {
+      "n": 775,
+      "min": 73.5,
+      "p50": 678.733,
+      "p95": 6174.484,
+      "max": 6359.7,
+      "definition": "ILA-FULL (last of 2048 encryptions captured, absolute epoch from the producer) -> this window's verdict. Includes the JTAG readback, the CSV write, this process noticing, and every window queued ahead of it."
+    }
+  },
+  "timing_breakdown": {
+    "arms_attempted": 100,
+    "outcomes": {
+      "PRE-TRIGGERED": 37,
+      "WEDGED": 38,
+      "RECOVERED": 8,
+      "CAPTURED": 17
+    },
+    "presses_spent": 25,
+    "arms_skipped_before_a_press": 75,
+    "admissible_captures": 25,
+    "yield_per_press": 1.0,
+    "arm_to_trig_ms": {
+      "note": "arming -> first strobe: this is the HUMAN reaction time, not the machine",
+      "p50": 9787.0,
+      "min": 5339.0,
+      "max": 22290.0
+    },
+    "trig_to_full_ms": {
+      "note": "first strobe -> ILA full. This is the CAMPAIGN itself and should land near the DERIVED 711.6 ms; a large excess means the poll, not the FSM.",
+      "p50": 691.0,
+      "min": 232.0,
+      "max": 715.0,
+      "derived_reference_ms": 711.6
+    },
+    "jtag_readback_ms": {
+      "note": "ILA full -> CSV closed on disk: the JTAG upload of 2048 samples x 5 probes at 1 MHz. Expected to DOMINATE the machine side.",
+      "p50": 47.0,
+      "min": 37.0,
+      "max": 5223.0
+    },
+    "scoring_ms_per_capture": {
+      "note": "all 31 windows of one capture through the deployed path",
+      "p50": 131.0
+    },
+    "cycle_s_full_to_full": {
+      "note": "ILA-full to the NEXT ILA-full: the true end-to-end loop period, including reprogram, arming, the 5 s settle and the operator. This is the only number that deserves the word cadence, and it is HUMAN-PACED.",
+      "n": 24,
+      "p50": 18.301,
+      "min": 9.8,
+      "max": 526.8
+    },
+    "reading": "Inference is ~1.8 ms of a multi-second cycle. The detector is not the bottleneck and no throughput number here is a property of the detector."
+  },
+  "dashboard_live": {
+    "system_health": {
+      "http": 401,
+      "body": {
+        "detail": "missing or invalid bearer token"
+      }
+    },
+    "triage_overview": {
+      "http": 401,
+      "body": {
+        "detail": "missing or invalid bearer token"
+      }
+    },
+    "triage_queue": {
+      "http": 401,
+      "body": {
+        "detail": "missing or invalid bearer token"
+      }
+    },
+    "metrics": {
+      "http": 401,
+      "body": {
+        "detail": "missing or invalid bearer token"
+      }
+    }
+  }
+}

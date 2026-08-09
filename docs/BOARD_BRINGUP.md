@@ -45,13 +45,25 @@ front-end inverts the defect it fixes.
 (`xc7a50t-1csg324`, confirmed by JTAG IDCODE) that produced every real-silicon
 measurement in this project.
 
-Its key is currently the logical name `nexys-a7-50t-dev`, **not a hardware
-serial**. No hardware serial is recorded anywhere in this repository, and
-inventing a plausible-looking one would be actively harmful: it would look
-authoritative while matching no physical board. Before deploying to more than
-one board, read the real serial and re-key the entry.
+Its primary key is the **real hardware serial `210292B578F2A`** (vendor
+Digilent), with the logical name `nexys-a7-50t-dev` kept as an alias for hosts
+already configured that way. Both keys point at the same calibration artefact;
+if they ever diverge, the hardware serial is authoritative.
 
-Reading the serial:
+> **Corrected 2026-08-09.** This section previously claimed *"No hardware
+> serial is recorded anywhere in this repository."* That was false: the serial
+> is recorded in `vlsi/sca/v5rs_bridge.py:104` (the JTAG target URL
+> `localhost:3121/xilinx_tcf/Digilent/210292B578F2A`), in
+> `vlsi/sca/calibrate_frontend.py:89`, and in
+> `models/robustness/reports/triage_band_live_run.json:4`. The registry was
+> re-keyed on the real serial on 2026-08-06, and that stale sentence is the one
+> that let a mis-pointed calibration sit unnoticed for a month — see
+> `vlsi/BUGS_FIXED.md`. Nothing was invented; the serial was read off JTAG
+> sessions that actually connected. It has since been exercised live: the
+> 2026-08-09 live-traffic run armed the RAW front-end through
+> `ZT_BOARD_SERIAL=210292B578F2A` → registry (see `LIVE_TRAFFIC_RESULT.md`).
+
+Reading the serial (for a **new** board — this one is already recorded):
 
 - **Vivado Hardware Manager** — open target, the device row shows the FTDI
   serial (e.g. `210292…`).

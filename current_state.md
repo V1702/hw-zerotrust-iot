@@ -2,6 +2,57 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
+## STANDING GOAL MET 2026-08-09 — LIVE TRAFFIC RAN -> LIVE_TRAFFIC_RESULT.md
+Board served the LIVE gateway in real time, deployed path (v6 + 10:3 + ZT_TRIAGE_UI).
+25 captures / 775 windows / 5 FP = **0.645%, CP95 [0.210%, 1.499%]** — CONTAINS both
+committed offline figures (0.94% and §4.8's 1.09%). NOTHING PROMOTED, no setx. New
+captures ADDITIONAL: CANONICAL_SIX untouched, no committed number recomputed.
+- P0: the live path DOES apply the RAW front-end, via the D6 **registry rung**
+  (ZT_BOARD_SERIAL -> boards.yaml), measured in-process: source "registry", gain
+  0.118844, mu_dev 2859.0. **ZT_RAW_FRONTEND UNSET throughout**; arming was
+  PROCESS-SCOPED. Making it permanent is still the user's batched call.
+- P1: not a wire. `S_DONE: ;` (v84_fpga_top.sv:317) => one HUMAN BTNU press = 2048
+  encryptions ~711.6 ms then inert. trig_to_full **690.0 ms** (n=24) AGREES with the
+  derived 711.6. arm_to_trig median 9787 ms is **HUMAN latency, never rig throughput**.
+  Inference 1.84 ms = **0.02% of the cycle** — JTAG + human dominate, as predicted.
+- DISAGREE with offline, reported as measured: inference **1.84 vs committed 1.80 ms**;
+  the 5 FPs are hard **blocks** (770 allow / 5 block) — decide() short-circuits on
+  is_attack BEFORE the band, so the band cannot soften an attack verdict.
+- NEW: **the FP windows are the LOW-MARGIN windows.** margin_median 0.999996-0.999999
+  everywhere but margin_min is NOT pinned — all 5 FPs in captures with depressed
+  margin_min (run17 **0.0996**, run34 0.4112, run15 0.8167, run38 0.8956, run27 0.9031).
+  Limits stated: per-CAPTURE margin_min only => correlation, NOT a per-window proof;
+  3 low-margin captures had no FP; ADDITIONAL, does not recompute §4.8's 0/183 + 0/123;
+  no bar or band changed (I5). Per-window pairing = offline re-score, NOT done.
+- P3 **PARTIAL — the one objective NOT met.** The 4 dashboard payloads were NEVER
+  retrieved: dashboard_live = **4x401**. Auth IS enforced live (only /health served
+  unauth, 200/0.87ms). **The probe's auth was broken and the first diagnosis was WRONG**
+  — not the out-of-process ephemeral-CA story; it ran IN-PROCESS and still failed
+  (AUTH cert_invalid device=dev_live_p3_probe 13:55:31, in the process that authed
+  nexys_a7_50t_real 200 at 13:20:15). Cause: **minted a fresh cert instead of reusing
+  the token it held.** Rule: grab the token at startup and carry it. Payloads = new
+  OPEN item (pure work, no board).
+- **Queue EMPTY = the CORRECT outcome** (band unset => enqueue has no producer; read
+  from the run sqlite, quarantine_queue 0 rows). **But NOT silent:** the per-window
+  alerter fired on ALL FIVE FPs — 4 CRITICAL FAULT (.89/.55/.94/.66) + 1 HIGH DPA (.93),
+  3 of 5 hit the websocket. window_alerts_10_3=0 only means the **10:3 consensus** never
+  tripped. TWO alarm paths; only one obeys ZT_WINDOW_ALERT. **An FP = a CRITICAL page.**
+- P4 two-sided. SERVING STABLE over 25.6 min / 100 arms / 25 presses: 0 **10:3** alerts
+  (5 per-window alerts, see above), 0 drift,
+  25/25 admissible, RSS 409 MB no leak — one blemish, inference creep 1.773 -> 1.902 ms
+  (+7%, monotone, affected no verdict, not attributable from this data). Traffic was
+  **BURSTY (5 bursts), not continuous.** HARNESS DEGRADED: good/arm 11/40dup -> 8/20 ->
+  2/20 -> 4/20, **4.0 arms/good** (trap budgets ~3), RECOVERED -> 0 late. Yield per
+  PRESS stayed **1.00** (both failure modes are caught pre-press and cost none).
+  **Mechanism NOT established** — each block is a fresh vivado process, so accumulated
+  Vivado state is not the whole story; noise at ~25% fits equally. Arming leg, not the
+  decision path.
+- REFUTED: salvaged readbacks do NOT cause the FPs (run27/run34 are direct) — 2/8
+  salvaged vs 3/17 direct. Recorded so it is not re-derived.
+- HAZARD: blocks 1-2 both started at index 1 => timing.csv has 40 rows over runs 1-20
+  with DUPLICATE run numbers while `seen` is keyed on run number. Audited CLEAN (25
+  distinct, 25 CSVs, 25 JSONL) but that was LUCK. Start each block at a disjoint index.
+
 ## §3 V7 PROGRAMME SCOPED + CLOSED NO-GO 2026-08-08 -> V7_PROGRAM_PLAN.md
 NO v7 TRAINED. Planning + measurement only. 5 md5s unchanged, verify_v5_gates 10/10,
 ep2_guard ALL FIVE UNCHANGED. NOTHING PROMOTED. THE BACKLOG IS NOW EMPTY OF UNBLOCKED
