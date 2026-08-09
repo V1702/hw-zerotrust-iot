@@ -112,3 +112,8 @@ models/robustness/reports/triage_live_queue.sqlite
 # item (4) S1/S3 throwaway adjudication queues -- run scratch, never evidence
 vlsi/reports/s1_control_queue.sqlite
 vlsi/reports/s3_phase_queue.sqlite
+# G4 (2026-08-09): throwaway triage queues written by run scripts. Never
+# evidence — the queue's CONTENT is reported in the JSON next to it, and a
+# binary sqlite in git is a merge hazard with no audit value.
+models/robustness/reports/live_traffic_queue.sqlite
+models/robustness/reports/dashboard_probe_*.sqlite

@@ -411,6 +411,38 @@ def admissible(path: Path) -> dict:
                 "rows_total": -1, "strobes": -1, "phase0": -1, "phase1": -1}
 
 
+def duplicate_run_numbers(rows: list[dict]) -> dict:
+    """G3 — the duplicate-block-index hazard, detected instead of survived.
+
+    The consumer's ``seen`` set is keyed on the run number and the producer
+    writes ``run<NN>.csv`` by name, so two blocks that start at the same index
+    can overwrite a capture and hide a window — silently, in both processes.
+    The standing-goal run hit exactly this (40 rows over run numbers 1-20) and
+    audited clean only by luck. The producer now advances past a used index
+    (`v84_ila_livetraffic.tcl`); this is the consumer's half, because a log
+    written by an older producer is still readable by a newer consumer.
+
+    Returns the duplicated numbers and, for each, whether the duplicates
+    disagree — two rows for one number that both reached a readback is a real
+    collision; a failed arm re-using the number is not.
+    """
+    by_run: dict[str, list[dict]] = {}
+    for r in rows:
+        by_run.setdefault(r.get("run", ""), []).append(r)
+    dups = {}
+    for run, rs in by_run.items():
+        if len(rs) > 1:
+            captured = [r for r in rs if r.get("t_csv_epoch_ms", "-1") not in ("", "-1")]
+            dups[run] = {"rows": len(rs), "rows_with_a_readback": len(captured),
+                         "collision": len(captured) > 1}
+    return {"duplicated_run_numbers": dups,
+            "any_collision": any(d["collision"] for d in dups.values()),
+            "meaning": "collision=True means two DIFFERENT captures were written "
+                       "to the same run<NN>.csv — one of them is gone. "
+                       "collision=False means a number was re-used by an arm "
+                       "that never produced a CSV, which is harmless."}
+
+
 def read_log(path: Path) -> list[dict]:
     if not path.exists():
         return []
@@ -640,6 +672,8 @@ def main() -> int:
     # Every figure here is MEASURED this session. The 711.6 ms campaign is the
     # one DERIVED number and is cited, not recomputed.
     full_log = read_log(d / "timing.csv")
+    # G3: audited, not assumed. The standing-goal run's clean audit was luck.
+    report["arm_log_audit"] = duplicate_run_numbers(full_log)
     arm_rows = [r for r in full_log if r.get("outcome") in ("CAPTURED", "RECOVERED")]
 
     def nums(rows, key):

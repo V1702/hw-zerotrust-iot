@@ -6,6 +6,79 @@ Bugs → vlsi/BUGS_FIXED.md.
 
 ---
 
+## LIVE-TRAFFIC GAPS G1–G4 — closed 2026-08-09 (`LIVE_GAPS_CLOSURE_RESULT.md`)
+
+Offline only: no board, no human press, no retraining. Five md5s unchanged, suite
+**770 passed / 1 failed** (761 + 9 ADDED; the 1 is the pre-existing docstring-guard failure).
+**NOTHING PROMOTED, no `setx`, no committed number recomputed, I5 held.**
+
+### G1 — the 4×401, and why "carry the token" was only half of it
+
+The committed diagnosis (`LIVE_TRAFFIC_RESULT.md` §5.1) named a re-minted certificate. That is
+one of **two** causes, and the second one is decisive:
+
+    core/zerotrust/auth_engine.py:32   TOKEN_TTL_SECONDS = 900
+    auth 13:20:15 -> probe 13:55:31 = 2116 s
+
+A **carried** token had been expired for **1216 s** when P3 ran, so the payloads were
+unreachable by either route. The rule is **carry AND refresh** — and the refresh must fire
+*before* `exp`, because `POST /api/v1/auth/refresh` requires a still-valid token; waiting for a
+401 to trigger it is already too late. `TokenCarrier` refreshes at 2/3 of the TTL and asserts
+`mints == 1` for the life of the process, because a second `IdentityManager` inside one process
+is still a second root (test: two managers, `a.verify_certificate(b's cert).is_valid is False`).
+
+**Reported rather than quietly fixed:** the committed `live_traffic_run.py` *already* carries
+`hdrs = bearer()` from `:477` to `:707`, and `dev_live_p3_probe` occurs in no tracked `.py`.
+The committed script is therefore a post-hoc tidied version and **the 4×401 cannot be
+reproduced from the repository**. Saying so is the only way the record stays checkable.
+
+**Three snapshots, three interpreters.** The band, the persist flag and the front-end are each
+resolved once inside `@lru_cache(maxsize=1)` singletons, so one process cannot hold three
+configurations — the same trap that cost §4.8 L3 a run, avoided by construction rather than by
+`cache_clear()` discipline. A: deployed, queue 0. B: SYNTHETIC `benign_vripple_s1.0`, **178 of
+2048** — item (4)'s Gate A2 reproduced exactly, which is what makes A's and C's zeros
+interpretable. C: the 25 committed REAL captures through an **armed** band, **0 rows**.
+
+**The 4×401 unauthenticated control is not decoration.** Without it, 4×200 is equally
+consistent with auth being off. Both arms are recorded in every mode.
+
+### G2 — pairing, and the two numbers that must not be conflated
+
+The faithfulness gate ran **before** the analysis and passed exactly: 775 windows, 770/4/1,
+allow 770 / block 5, every `margin_min` and `margin_median` identical at 6 dp, and the alert
+stream reproduced down to the confidences (0.89/0.55/0.94/0.66/0.93) and both dedup
+suppressions. TFLite float32 is deterministic, so exact was the expectation, not a surprise —
+what the gate buys is that the per-window arrays *are* what the gateway served.
+
+**Q1 holds hard.** All five FP windows are rank 0 of 31 in their own capture's margin ordering
+(`p = 3.5e-8`), and the five FP captures hold the five lowest `margin_min` ranks of 25
+(`p = 1.9e-5`) — the live run's "three low-margin captures had no FP" was true but weaker than
+the data: those three are ranks 5, 6 and 7.
+
+**Q2 does not, and the distinction is the engineering point.** `in_band_by_margin` (what the
+band would see) and `quarantined_as_deployed` (what `decide()` routes) are different
+quantities, because `decide()` short-circuits on `is_attack` **before** the band. Measured:
+**1 of 5** FPs below the 0.20 bound, **0** quarantined as deployed, **0 of 770** benign windows
+below the bound. G1's mode C confirms it from the other end — band genuinely armed, same 775
+windows, 0 queue rows. §4.4's payout stays **NO**; §4.8's inertness is **extended** by 770
+windows, not overturned; **no threshold was tuned**.
+
+**Honest limit:** the depressed margin may be a *consequence* of the misclassification rather
+than a cause of it, and nothing in this design separates those. n = 5, one board, benign only.
+
+### G3 / G4 — apparatus
+
+`v84_ila_livetraffic.tcl` now reads `timing.csv` before arming and **advances `START` past the
+highest logged run** when the requested block would collide. Auto-advance, not abort: the
+operator is already at the board with the budget agreed, and the right index is arithmetic. The
+consumer's half, `duplicate_run_numbers()`, distinguishes a number re-used by an arm that never
+produced a CSV (harmless) from **two readbacks on one run number** (a real collision — one
+capture is gone), and the audit is written into every future run's report instead of being done
+by hand afterwards. Throwaway queue sqlites are gitignored: the queue's content lives in the
+JSON beside it, and a binary DB in git is a merge hazard with no audit value.
+
+---
+
 ## §3 V7 PROGRAMME — scoped, costed, closed **NO-GO** 2026-08-08 (`V7_PROGRAM_PLAN.md`)
 
 Planning and measurement only. **No v7 was trained.** The only training that ran was a

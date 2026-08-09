@@ -1,0 +1,6767 @@
+{
+  "study": "G2 \u2014 pair margin to window: is the FP the low-margin window?",
+  "generated_utc": "2026-08-09T13:22:49.588643+00:00",
+  "closes": "LIVE_TRAFFIC_RESULT.md \u00a74 \u2014 the low-margin/FP correlation was capture-granularity only",
+  "provenance": {
+    "substrate": "REAL SILICON \u2014 Nexys A7-50T, JTAG 210292B578F2A, ONE board. BENIGN ONLY.",
+    "mode": "OFFLINE RE-SCORE of the 25 committed capture CSVs. No board, no human press, no retraining.",
+    "scope": "ADDITIONAL \u2014 recomputes no committed number, pools with nothing, CANONICAL_SIX untouched."
+  },
+  "front_end": {
+    "status": {
+      "raw_frontend": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json",
+      "raw_frontend_active": true,
+      "raw_frontend_error": null,
+      "raw_frontend_serial": "210292B578F2A",
+      "raw_frontend_source": "registry",
+      "raw_frontend_gain": 0.118844,
+      "raw_frontend_mu_dev": 2859.0
+    },
+    "describe_raw_frontend_active": true,
+    "model_version": "v6",
+    "model_path": "models/trained/zerotrust_ai_v6.tflite",
+    "feature_version": 2,
+    "gain": 0.11884443925232054,
+    "mu_dev": 2859.0,
+    "sd_eff": 1.4826,
+    "scope": "PROCESS-SCOPED os.environ only; no setx; rollback = process exit"
+  },
+  "committed_reference": {
+    "n_windows": 775,
+    "n_captures": 25,
+    "classes": {
+      "NO_ATTACK": 770,
+      "FAULT": 4,
+      "DPA": 1
+    },
+    "decisions": {
+      "allow": 770,
+      "block": 5
+    },
+    "fp_captures": [
+      "run15.csv",
+      "run17.csv",
+      "run27.csv",
+      "run34.csv",
+      "run38.csv"
+    ],
+    "source": "LIVE_TRAFFIC_RESULT.md \u00a74 + models/robustness/reports/live_traffic_windows.jsonl"
+  },
+  "faithfulness_gate": {
+    "per_capture_diffs": [],
+    "n_captures": 25,
+    "n_windows": 775,
+    "classes": {
+      "NO_ATTACK": 770,
+      "FAULT": 4,
+      "DPA": 1
+    },
+    "decisions": {
+      "allow": 770,
+      "block": 5
+    },
+    "aggregate_matches_committed": true,
+    "gate": "PASS",
+    "meaning": "PASS = the offline re-score reproduces the served verdicts exactly, so the per-window arrays below describe what the live gateway actually did. FAIL = the analysis is invalid and is not attempted."
+  },
+  "captures": [
+    {
+      "capture": "run01.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "margin_min": 0.937585,
+      "margin_median": 0.999999,
+      "windows": [
+        {
+          "w": 0,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.99992,
+          "margin": 0.999889,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 1,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999805,
+          "margin": 0.999731,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 2,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.964706,
+          "margin": 0.937585,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 3,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 4,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 5,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 6,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 7,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 8,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 9,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 10,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 11,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 12,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 13,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 14,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 15,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 16,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.99999,
+          "margin": 0.999984,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 17,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 18,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 19,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999995,
+          "margin": 0.999993,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 20,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 21,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 22,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 23,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 24,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 25,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 26,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 27,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 28,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 29,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 30,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        }
+      ]
+    },
+    {
+      "capture": "run02.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "margin_min": 0.992867,
+      "margin_median": 0.999998,
+      "windows": [
+        {
+          "w": 0,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999992,
+          "margin": 0.999989,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 1,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 2,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 3,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.996073,
+          "margin": 0.992867,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 4,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999981,
+          "margin": 0.999971,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 5,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999989,
+          "margin": 0.999982,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 6,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 7,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 8,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 9,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 10,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 11,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 12,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 13,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 14,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 15,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 16,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 17,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 18,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 19,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 20,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999992,
+          "margin": 0.999987,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 21,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 22,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 23,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 24,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 25,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 26,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 27,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 28,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 29,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 30,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        }
+      ]
+    },
+    {
+      "capture": "run03.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "margin_min": 0.999968,
+      "margin_median": 0.999999,
+      "windows": [
+        {
+          "w": 0,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999977,
+          "margin": 0.999968,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 1,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 2,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 3,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 4,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 5,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 6,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 7,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 8,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 9,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 10,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 11,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 12,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 13,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 14,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 15,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 16,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 17,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 18,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 19,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 20,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 21,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 22,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 23,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 24,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 25,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 26,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 27,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 28,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 29,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 30,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        }
+      ]
+    },
+    {
+      "capture": "run05.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "margin_min": 0.999992,
+      "margin_median": 0.999998,
+      "windows": [
+        {
+          "w": 0,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 1,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 2,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 3,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 4,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999994,
+          "margin": 0.999992,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 5,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 6,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 7,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 8,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 9,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 10,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999994,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 11,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999994,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 12,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 13,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 14,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 15,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 16,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 17,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 18,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 19,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999994,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 20,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 21,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 22,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 23,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 24,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 25,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 26,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999994,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 27,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 28,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 29,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 30,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        }
+      ]
+    },
+    {
+      "capture": "run06.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "margin_min": 0.999991,
+      "margin_median": 0.999998,
+      "windows": [
+        {
+          "w": 0,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999994,
+          "margin": 0.999991,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 1,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 2,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 3,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 4,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999994,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 5,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999994,
+          "margin": 0.999991,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 6,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 7,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 8,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 9,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 10,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 11,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 12,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 13,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 14,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 15,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999994,
+          "margin": 0.999992,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 16,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 17,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 18,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 19,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 20,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 21,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 22,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 23,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999994,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 24,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 25,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 26,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 27,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 28,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 29,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 30,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999994,
+          "margin": 0.999991,
+          "is_attack": false,
+          "decision": "allow"
+        }
+      ]
+    },
+    {
+      "capture": "run08.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "margin_min": 0.999977,
+      "margin_median": 0.999998,
+      "windows": [
+        {
+          "w": 0,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999982,
+          "margin": 0.999977,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 1,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 2,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 3,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 4,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 5,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 6,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 7,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999993,
+          "margin": 0.99999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 8,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 9,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 10,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 11,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 12,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999994,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 13,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 14,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 15,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 16,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 17,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 18,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 19,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 20,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 21,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 22,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 23,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 24,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 25,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 26,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 27,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 28,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 29,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 30,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        }
+      ]
+    },
+    {
+      "capture": "run10.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "margin_min": 0.999984,
+      "margin_median": 0.999999,
+      "windows": [
+        {
+          "w": 0,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999994,
+          "margin": 0.999991,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 1,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 2,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 3,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 4,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 5,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 6,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 7,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 8,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 9,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 10,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999994,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 11,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 12,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999989,
+          "margin": 0.999984,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 13,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 14,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 15,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 16,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 17,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 18,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 19,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 20,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 21,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 22,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 23,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 24,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 25,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 26,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 27,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 28,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 29,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 30,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        }
+      ]
+    },
+    {
+      "capture": "run15.csv",
+      "n_windows": 31,
+      "classes": {
+        "FAULT": 1,
+        "NO_ATTACK": 30
+      },
+      "decisions": {
+        "block": 1,
+        "allow": 30
+      },
+      "attacks": 1,
+      "margin_min": 0.816687,
+      "margin_median": 0.999998,
+      "windows": [
+        {
+          "w": 0,
+          "class_name": "FAULT",
+          "confidence": 0.894764,
+          "margin": 0.816687,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "w": 1,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 2,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 3,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999994,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 4,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 5,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 6,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 7,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 8,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999993,
+          "margin": 0.999991,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 9,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 10,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 11,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 12,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 13,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 14,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 15,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 16,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 17,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 18,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 19,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 20,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 21,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 22,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 23,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 24,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 25,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 26,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 27,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 28,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999995,
+          "margin": 0.999992,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 29,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999995,
+          "margin": 0.999993,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 30,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        }
+      ]
+    },
+    {
+      "capture": "run16.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "margin_min": 0.999992,
+      "margin_median": 0.999999,
+      "windows": [
+        {
+          "w": 0,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 1,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 2,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 3,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 4,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 5,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 6,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999994,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 7,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 8,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 9,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 10,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 11,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 12,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 13,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 14,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 15,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 16,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 17,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 18,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 19,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 20,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 21,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 22,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999995,
+          "margin": 0.999993,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 23,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 24,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 25,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 26,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 27,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 28,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999994,
+          "margin": 0.999992,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 29,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 30,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        }
+      ]
+    },
+    {
+      "capture": "run17.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 30,
+        "FAULT": 1
+      },
+      "decisions": {
+        "allow": 30,
+        "block": 1
+      },
+      "attacks": 1,
+      "margin_min": 0.099563,
+      "margin_median": 0.999996,
+      "windows": [
+        {
+          "w": 0,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.997925,
+          "margin": 0.996402,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 1,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 2,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 3,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 4,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 5,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 6,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999993,
+          "margin": 0.99999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 7,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999994,
+          "margin": 0.99999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 8,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 9,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 10,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 11,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999985,
+          "margin": 0.999981,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 12,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999847,
+          "margin": 0.999776,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 13,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999992,
+          "margin": 0.999989,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 14,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 15,
+          "class_name": "FAULT",
+          "confidence": 0.549516,
+          "margin": 0.099563,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "w": 16,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 17,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 18,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 19,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 20,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999994,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 21,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.993677,
+          "margin": 0.989003,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 22,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999991,
+          "margin": 0.999988,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 23,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 24,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 25,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 26,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 27,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 28,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999994,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 29,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 30,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        }
+      ]
+    },
+    {
+      "capture": "run20.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "margin_min": 0.999993,
+      "margin_median": 0.999999,
+      "windows": [
+        {
+          "w": 0,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 1,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 2,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 3,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 4,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 5,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 6,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999995,
+          "margin": 0.999993,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 7,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 8,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 9,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 10,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 11,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 12,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 13,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 14,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 15,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 16,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 17,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 18,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 19,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 20,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 21,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 22,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 23,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 24,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 25,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 26,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 27,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 28,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 29,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 30,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        }
+      ]
+    },
+    {
+      "capture": "run24.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "margin_min": 0.985821,
+      "margin_median": 0.999999,
+      "windows": [
+        {
+          "w": 0,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.992425,
+          "margin": 0.985821,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 1,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 2,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 3,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 4,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 5,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 6,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 7,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 8,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 9,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 10,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 11,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 12,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 13,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 14,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 15,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 16,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 17,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999995,
+          "margin": 0.999993,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 18,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 19,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 20,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 21,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 22,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 23,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 24,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 25,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 26,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 27,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 28,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 29,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 30,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        }
+      ]
+    },
+    {
+      "capture": "run27.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 30,
+        "FAULT": 1
+      },
+      "decisions": {
+        "allow": 30,
+        "block": 1
+      },
+      "attacks": 1,
+      "margin_min": 0.903112,
+      "margin_median": 0.999999,
+      "windows": [
+        {
+          "w": 0,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999991,
+          "margin": 0.999988,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 1,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 2,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 3,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 4,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 5,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 6,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999989,
+          "margin": 0.99998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 7,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 8,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999995,
+          "margin": 0.999993,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 9,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 10,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999981,
+          "margin": 0.999973,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 11,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 12,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 13,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 14,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 15,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 16,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 17,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 18,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 19,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 20,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999993,
+          "margin": 0.999991,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 21,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 22,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 23,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 24,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 25,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 26,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 27,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 28,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 29,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 30,
+          "class_name": "FAULT",
+          "confidence": 0.943258,
+          "margin": 0.903112,
+          "is_attack": true,
+          "decision": "block"
+        }
+      ]
+    },
+    {
+      "capture": "run30.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "margin_min": 0.999988,
+      "margin_median": 0.999999,
+      "windows": [
+        {
+          "w": 0,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 1,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 2,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 3,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 4,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 5,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 6,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 7,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 8,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 9,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 10,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 11,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 12,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 13,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 14,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 15,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 16,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999993,
+          "margin": 0.999988,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 17,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 18,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 19,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 20,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 21,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 22,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 23,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 24,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 25,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 26,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 27,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 28,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 29,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 30,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        }
+      ]
+    },
+    {
+      "capture": "run34.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 30,
+        "FAULT": 1
+      },
+      "decisions": {
+        "allow": 30,
+        "block": 1
+      },
+      "attacks": 1,
+      "margin_min": 0.411204,
+      "margin_median": 0.999999,
+      "windows": [
+        {
+          "w": 0,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999991,
+          "margin": 0.999987,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 1,
+          "class_name": "FAULT",
+          "confidence": 0.655205,
+          "margin": 0.411204,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "w": 2,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 3,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 4,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 5,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 6,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 7,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 8,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 9,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 10,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 11,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 12,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 13,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 14,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 15,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 16,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 17,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 18,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 19,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999992,
+          "margin": 0.999987,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 20,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 21,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 22,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 23,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 24,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 25,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 26,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 27,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 28,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 29,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 30,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        }
+      ]
+    },
+    {
+      "capture": "run36.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "margin_min": 0.93687,
+      "margin_median": 0.999998,
+      "windows": [
+        {
+          "w": 0,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 1,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 2,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 3,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.968355,
+          "margin": 0.93687,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 4,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.99861,
+          "margin": 0.99725,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 5,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 6,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 7,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 8,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 9,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 10,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 11,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999995,
+          "margin": 0.999993,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 12,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 13,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999995,
+          "margin": 0.999994,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 14,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 15,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 16,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 17,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 18,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 19,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 20,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 21,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 22,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 23,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 24,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 25,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 26,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 27,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 28,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 29,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 30,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        }
+      ]
+    },
+    {
+      "capture": "run37.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "margin_min": 0.999995,
+      "margin_median": 0.999999,
+      "windows": [
+        {
+          "w": 0,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 1,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 2,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 3,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 4,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 5,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 6,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 7,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 8,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 9,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 10,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 11,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 12,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 13,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 14,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 15,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 16,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 17,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 18,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 19,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 20,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 21,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 22,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 23,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 24,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 25,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 26,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 27,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 28,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 29,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 30,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        }
+      ]
+    },
+    {
+      "capture": "run38.csv",
+      "n_windows": 31,
+      "classes": {
+        "DPA": 1,
+        "NO_ATTACK": 30
+      },
+      "decisions": {
+        "block": 1,
+        "allow": 30
+      },
+      "attacks": 1,
+      "margin_min": 0.89564,
+      "margin_median": 0.999999,
+      "windows": [
+        {
+          "w": 0,
+          "class_name": "DPA",
+          "confidence": 0.931356,
+          "margin": 0.89564,
+          "is_attack": true,
+          "decision": "block"
+        },
+        {
+          "w": 1,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 2,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 3,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 4,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 5,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 6,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 7,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 8,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999989,
+          "margin": 0.999984,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 9,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999906,
+          "margin": 0.999843,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 10,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 11,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 12,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999995,
+          "margin": 0.999993,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 13,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 14,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 15,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999995,
+          "margin": 0.999993,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 16,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 17,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 18,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 19,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 20,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 21,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 22,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 23,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 24,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 25,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 26,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 27,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 28,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 29,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 30,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        }
+      ]
+    },
+    {
+      "capture": "run40.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "margin_min": 0.999989,
+      "margin_median": 0.999999,
+      "windows": [
+        {
+          "w": 0,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 1,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 2,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 3,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 4,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 5,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 6,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 7,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 8,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 9,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 10,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999995,
+          "margin": 0.999993,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 11,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 12,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 13,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999994,
+          "margin": 0.999991,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 14,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999994,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 15,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999992,
+          "margin": 0.999989,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 16,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 17,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 18,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 19,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 20,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 21,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 22,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 23,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 24,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999994,
+          "margin": 0.999992,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 25,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 26,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999994,
+          "margin": 0.999992,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 27,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 28,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 29,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 30,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        }
+      ]
+    },
+    {
+      "capture": "run42.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "margin_min": 0.999987,
+      "margin_median": 0.999999,
+      "windows": [
+        {
+          "w": 0,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 1,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 2,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 3,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 4,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999993,
+          "margin": 0.999987,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 5,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 6,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 7,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 8,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 9,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 10,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 11,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 12,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 13,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 14,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 15,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 16,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 17,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 18,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 19,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 20,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 21,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999992,
+          "margin": 0.999987,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 22,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 23,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 24,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 25,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 26,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 27,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 28,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 29,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 30,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        }
+      ]
+    },
+    {
+      "capture": "run49.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "margin_min": 0.99995,
+      "margin_median": 0.999999,
+      "windows": [
+        {
+          "w": 0,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999962,
+          "margin": 0.99995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 1,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 2,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 3,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 4,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 5,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 6,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 7,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 8,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 9,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 10,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 11,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 12,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 13,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 14,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 15,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 16,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 17,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 18,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 19,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999993,
+          "margin": 0.99999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 20,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 21,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 22,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 23,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 24,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 25,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 26,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 27,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 28,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 29,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 30,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        }
+      ]
+    },
+    {
+      "capture": "run71.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "margin_min": 0.999978,
+      "margin_median": 0.999999,
+      "windows": [
+        {
+          "w": 0,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 1,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 2,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 3,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 4,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 5,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 6,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 7,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 8,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999986,
+          "margin": 0.999978,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 9,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 10,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 11,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 12,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 13,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 14,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 15,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 16,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 17,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 18,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 19,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 20,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 21,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 22,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 23,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 24,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 25,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 26,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 27,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 28,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 29,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 30,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        }
+      ]
+    },
+    {
+      "capture": "run72.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "margin_min": 0.992141,
+      "margin_median": 0.999998,
+      "windows": [
+        {
+          "w": 0,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.998876,
+          "margin": 0.998092,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 1,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999994,
+          "margin": 0.999992,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 2,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 3,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 4,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 5,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 6,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 7,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 8,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 9,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 10,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 11,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 12,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 13,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 14,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 15,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 16,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 17,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 18,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.996015,
+          "margin": 0.992141,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 19,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 20,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 21,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 22,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999994,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 23,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 24,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 25,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 26,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 27,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 28,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 29,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 30,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        }
+      ]
+    },
+    {
+      "capture": "run77.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "margin_min": 0.994148,
+      "margin_median": 0.999998,
+      "windows": [
+        {
+          "w": 0,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 1,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 2,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999994,
+          "margin": 0.999992,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 3,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999992,
+          "margin": 0.999989,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 4,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 5,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 6,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 7,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 8,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 9,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.997034,
+          "margin": 0.994148,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 10,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999992,
+          "margin": 0.999987,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 11,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999994,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 12,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 13,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 14,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 15,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 16,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 17,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 18,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 19,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 20,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 21,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 22,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 23,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 24,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 25,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 26,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.998875,
+          "margin": 0.997802,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 27,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999995,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 28,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 29,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 30,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        }
+      ]
+    },
+    {
+      "capture": "run78.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "margin_min": 0.999977,
+      "margin_median": 0.999998,
+      "windows": [
+        {
+          "w": 0,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999985,
+          "margin": 0.999977,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 1,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 2,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 3,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 4,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 5,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 6,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 7,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 8,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 9,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 10,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 11,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 12,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 13,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 14,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 15,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999993,
+          "margin": 0.999989,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 16,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 1.0,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 17,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999995,
+          "margin": 0.999992,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 18,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999994,
+          "margin": 0.99999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 19,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999995,
+          "margin": 0.999994,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 20,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999997,
+          "margin": 0.999996,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 21,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999996,
+          "margin": 0.999994,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 22,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 23,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 24,
+          "class_name": "NO_ATTACK",
+          "confidence": 1.0,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 25,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 26,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 27,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999998,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 28,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999999,
+          "margin": 0.999999,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 29,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999994,
+          "margin": 0.999992,
+          "is_attack": false,
+          "decision": "allow"
+        },
+        {
+          "w": 30,
+          "class_name": "NO_ATTACK",
+          "confidence": 0.999998,
+          "margin": 0.999997,
+          "is_attack": false,
+          "decision": "allow"
+        }
+      ]
+    }
+  ],
+  "pairing": {
+    "fp_windows": [
+      {
+        "capture": "run15.csv",
+        "window": 0,
+        "class_name": "FAULT",
+        "confidence": 0.894764,
+        "margin": 0.816687,
+        "margin_rank_in_capture": 0,
+        "n_windows": 31,
+        "is_capture_min": true,
+        "capture_margin_min": 0.816687,
+        "capture_margin_median": 0.999998
+      },
+      {
+        "capture": "run17.csv",
+        "window": 15,
+        "class_name": "FAULT",
+        "confidence": 0.549516,
+        "margin": 0.099563,
+        "margin_rank_in_capture": 0,
+        "n_windows": 31,
+        "is_capture_min": true,
+        "capture_margin_min": 0.099563,
+        "capture_margin_median": 0.999996
+      },
+      {
+        "capture": "run27.csv",
+        "window": 30,
+        "class_name": "FAULT",
+        "confidence": 0.943258,
+        "margin": 0.903112,
+        "margin_rank_in_capture": 0,
+        "n_windows": 31,
+        "is_capture_min": true,
+        "capture_margin_min": 0.903112,
+        "capture_margin_median": 0.999999
+      },
+      {
+        "capture": "run34.csv",
+        "window": 1,
+        "class_name": "FAULT",
+        "confidence": 0.655205,
+        "margin": 0.411204,
+        "margin_rank_in_capture": 0,
+        "n_windows": 31,
+        "is_capture_min": true,
+        "capture_margin_min": 0.411204,
+        "capture_margin_median": 0.999999
+      },
+      {
+        "capture": "run38.csv",
+        "window": 0,
+        "class_name": "DPA",
+        "confidence": 0.931356,
+        "margin": 0.89564,
+        "margin_rank_in_capture": 0,
+        "n_windows": 31,
+        "is_capture_min": true,
+        "capture_margin_min": 0.89564,
+        "capture_margin_median": 0.999999
+      }
+    ],
+    "n_fp": 5,
+    "n_fp_that_are_their_capture_margin_min": 5,
+    "verdict": "PAIRED \u2014 every FP window IS the lowest-margin window of its own capture"
+  },
+  "exactness": {
+    "n_fp": 5,
+    "p_all_fp_are_capture_min": 3.492943259127732e-08,
+    "p_all_fp_are_capture_min_note": "null = the FP window is uniform over its capture's windows; product of 1/n over the 5 FP captures",
+    "fp_capture_margin_min_ranks": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "fp_captures_occupy_the_lowest_ranks": true,
+    "p_lowest_k_by_chance": 1.8821757952192734e-05,
+    "p_lowest_k_note": "null = the FP captures are a uniform 5-subset of the 25; 1/C(25,5). Reported because the live run recorded the WEAKER claim that three low-margin captures had no FP \u2014 they are the 6th, 7th and 8th lowest, strictly above all five.",
+    "what_this_does_NOT_establish": "a mechanism, a rate, or anything about attacked traffic. n=5 positives on ONE board, benign only, and the depressed margin may be a consequence of the misclassification rather than a cause."
+  },
+  "band_reach": {
+    "band": "0.0:0.2 (the DEPLOYED band, quoted \u2014 not tuned here)",
+    "n_windows": 775,
+    "margin_distribution": {
+      "min": 0.099563,
+      "p01": 0.988176,
+      "p05": 0.999988,
+      "median": 0.999999,
+      "max": 1.0
+    },
+    "table_is_attack_x_margin_below_bound": {
+      "attack_and_below": 1,
+      "attack_and_above": 4,
+      "benign_and_below": 0,
+      "benign_and_above": 770
+    },
+    "in_band_by_margin": [
+      {
+        "capture": "run17.csv",
+        "window": 15,
+        "margin": 0.099563,
+        "class_name": "FAULT",
+        "is_attack": true,
+        "decision": "block"
+      }
+    ],
+    "quarantined_as_deployed": 0,
+    "why_they_differ": "decide() short-circuits on is_attack BEFORE the band, so an attack-predicted window is a hard block and can never be quarantined. in_band_by_margin is what the band WOULD see; quarantined_as_deployed is what it actually routes."
+  },
+  "verdict": "PAIRED \u2014 every FP window IS the lowest-margin window of its own capture"
+}

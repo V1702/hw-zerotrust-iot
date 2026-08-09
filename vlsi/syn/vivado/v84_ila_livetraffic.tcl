@@ -184,6 +184,52 @@ proc logrow {log row} {
     close $fh
 }
 
+# ---------------------------------------------------------------------------
+# G3 — DISJOINT BLOCK INDEX.  Live-traffic hazard, 2026-08-09.
+#
+# Blocks 1 and 2 of the standing-goal campaign BOTH started at index 1, so
+# timing.csv ended up with 40 rows over run numbers 1-20 with duplicates, while
+# the consumer's `seen` set is keyed on the run number and run<NN>.csv is
+# written by name.  That run audited clean (25 good arms, 25 distinct numbers,
+# 25 CSVs, 25 JSONL rows) — but it was LUCK: two good arms landing on the same
+# number would have silently overwritten a capture and hidden a window from the
+# consumer, and neither process would have said a word.
+#
+# So the block refuses to start on a used index and advances past the highest
+# one already logged.  Auto-advance rather than abort: the operator is at the
+# board with the budget already agreed, and the correct index is arithmetic.
+set FIRSTFREE $START
+if {[file exists $LOG]} {
+    set fh [open $LOG r]
+    set body [read $fh]
+    close $fh
+    set used {}
+    foreach line [split $body "\n"] {
+        set line [string trim $line]
+        if {$line eq "" || [string match "run,*" $line]} { continue }
+        set n [lindex [split $line ","] 0]
+        if {[string is integer -strict $n]} { lappend used $n }
+    }
+    if {[llength $used] > 0} {
+        set maxused 0
+        foreach n $used { if {$n > $maxused} { set maxused $n } }
+        set clash {}
+        for {set i 0} {$i < $NRUNS} {incr i} {
+            set idx [expr {$START + $i}]
+            if {[lsearch -exact $used $idx] >= 0} { lappend clash $idx }
+        }
+        if {[llength $clash] > 0} {
+            set FIRSTFREE [expr {$maxused + 1}]
+            puts "\[block\] START $START collides with run numbers already in\
+                  timing.csv ($clash)."
+            puts "\[block\] a duplicate run number silently OVERWRITES\
+                  run<NN>.csv and hides the capture from the consumer's `seen`\
+                  set — advancing START $START -> $FIRSTFREE"
+            set START $FIRSTFREE
+        }
+    }
+}
+
 # Item (4c) §2.1.  EVERY recovery attempt and its outcome is logged, including
 # the ones that failed — gate C2.  Separate file so the arm log keeps one row
 # per arm and stays readable by the census.

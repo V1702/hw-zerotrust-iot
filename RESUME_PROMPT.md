@@ -1,7 +1,55 @@
 # RESUME PROMPT — paste the block below into a fresh session
 
-Updated **2026-08-09** after the **STANDING GOAL was met — the board served live traffic**. Keep
-this file updated when the state changes; it is the one thing that has to be right for a cold start.
+Updated **2026-08-09** after the **live-traffic gaps G1–G4 were closed**. Keep this file updated
+when the state changes; it is the one thing that has to be right for a cold start.
+
+> ## THE BACKLOG HAS NO UNBLOCKED WORK LEFT — G1–G4 CLOSED 2026-08-09. Deliverable: **`LIVE_GAPS_CLOSURE_RESULT.md`**
+>
+> The two pure-work items the standing goal opened are **closed the same day**, along with the two
+> hazards it logged. Offline only — no board, no human press, no retraining. **Suite 770 passed /
+> 1 failed** (761 + **9 ADDED**; the 1 is the **pre-existing** docstring-guard failure and is
+> deliberately NOT fixed). Five md5s unchanged. **NOTHING PROMOTED, no `setx`, no committed number
+> recomputed, I5 held.**
+>
+> **G1 — the four dashboard payloads are RETRIEVED: 4×200 in three configurations**, each in its
+> own interpreter because the band, the persist flag and the front-end are each resolved once
+> inside `@lru_cache(maxsize=1)` singletons. **The 200s mean something because the same four
+> endpoints WITHOUT a token return 4×401 in all three modes.** A: deployed, queue 0 (correct).
+> B: SYNTHETIC `benign_vripple_s1.0` → **178/2048**, reproducing item (4)'s Gate A2 exactly, so
+> the zeros are interpretable. C: the 25 committed REAL captures through an **armed** band →
+> **0 rows**. `mints == 1` everywhere.
+>
+> **AND THE COMMITTED DIAGNOSIS WAS INCOMPLETE — carry the token is only HALF the rule.**
+> `TOKEN_TTL_SECONDS = 900` (`core/zerotrust/auth_engine.py:32`) against a **2116 s** gap
+> (auth 13:20:15 → probe 13:55:31) means a **carried token had been expired for 1216 s**. The
+> payloads were unreachable by *either* route. **The rule is CARRY AND REFRESH**, and the refresh
+> must fire before `exp` — `/auth/refresh` needs a still-valid token, so refresh-on-401 is already
+> too late. Also reported, not hidden: the committed `live_traffic_run.py` already carries
+> `hdrs = bearer()` (`:477` → `:707`) and `dev_live_p3_probe` is in **no tracked `.py`**, so the
+> committed script is post-hoc tidied and **the 4×401 is not reproducible from the repo**.
+> §5.4's three UI guarantees are now **OBSERVED in a payload**, not a code reading.
+>
+> **G2 — Q1 YES, Q2 NO, and the second half corrects the live run.** The faithfulness gate passed
+> **exactly** (775 windows, 770/4/1, allow 770 / block 5, every `margin_min`/`margin_median` at
+> 6 dp, alert stream and both dedups reproduced), so the per-window arrays *are* what was served.
+> **All 5 of 5 FP windows are the LOWEST-margin window of their own capture** (rank 0/31,
+> `p = 3.5e-8`), and the five FP captures hold the five lowest `margin_min` ranks of 25
+> (`p = 1.9e-5` — the live run's "three low-margin captures had no FP" was true but weaker: they
+> are ranks 5, 6, 7). **But the band still would not have caught them:** only **1 of 5** is below
+> the 0.20 bound (run17 w15, 0.0996), **0** are reachable as deployed because `decide()`
+> short-circuits on `is_attack` *before* the band, and **0 of 770** benign windows fall in the
+> band. **§4.4's payout stays NO**; §4.8's inertness is **extended** by 770 windows, not
+> overturned. **No threshold was tuned.** Limit: n=5, one board, benign only, and the depressed
+> margin may be a *consequence* of the misclassification rather than a cause.
+>
+> **G3/G4 — apparatus.** `v84_ila_livetraffic.tcl` now advances `START` past the highest logged
+> run rather than colliding; `duplicate_run_numbers()` audits `timing.csv` and separates a
+> harmless re-used number from a real collision. Throwaway queue sqlites are gitignored.
+>
+> **NEXT: the BATCHED PROMOTION (`PROMOTION_DECISION.md`).** Its gate was "every FUTURE_WORK item
+> is worked" and that condition is now met. **The only open items are §2.6 HSM, §2.8 a second
+> board and §2.9 (worth doing only if a campaign is *arm*-limited — it was not), all gated on
+> money or hardware. The ESP32 leg stays out of scope.**
 
 > ## STANDING GOAL MET 2026-08-09 — **THE BOARD SERVED THE LIVE GATEWAY IN REAL TIME.** Deliverable: **`LIVE_TRAFFIC_RESULT.md`**
 >
@@ -76,13 +124,10 @@ this file updated when the state changes; it is the one thing that has to be rig
 > **Audited clean** (25 distinct good arms, 25 CSVs, 25 JSONL rows) — but that was **luck**.
 > Always start a new block at a disjoint index.
 >
-> **NEXT — read this carefully, it changed.** The user's ordering is "work every FUTURE_WORK item
-> first, then batch-deploy" (`PROMOTION_DECISION.md`). The backlog is **5 open, not 3**: §2.6 /
-> §2.8 / §2.9 still need money or hardware, **but this session opened TWO items that are pure
-> work and need no board** — (a) **P3's four dashboard payloads**, and (b) the **per-window margin
-> pairing** behind the low-margin/FP correlation. Both are offline and neither costs a human
-> press, so **the batched promotion is NOT yet the only thing left.** Do those two first. The
-> ESP32 leg was explicitly out of scope.
+> ~~**NEXT** … the backlog is **5 open, not 3** … do those two first~~ — **DONE 2026-08-09,
+> `LIVE_GAPS_CLOSURE_RESULT.md`: both pure-work items and both hazards are closed. The backlog is
+> back to 3 open, all gated on money or hardware, and the batched promotion IS now the only thing
+> left.** The ESP32 leg was explicitly out of scope.
 >
 > ---
 >

@@ -281,3 +281,34 @@ current_state.md.
   process: **capture the bearer token at start-up, when auth is known to work, and carry it;
   never re-mint mid-run.** Four dashboard payloads were lost to this
   (`LIVE_TRAFFIC_RESULT.md` §5.1) and re-obtaining them is an open FUTURE_WORK item.
+
+## Live-traffic gap closure — 2026-08-09 (`LIVE_GAPS_CLOSURE_RESULT.md`)
+
+- **The dashboard 4×401 had TWO causes, and only one was recorded.** Alongside the re-minted
+  certificate, the carried token had **expired**: `TOKEN_TTL_SECONDS = 900`
+  (`core/zerotrust/auth_engine.py:32`) against a 2116 s gap between authentication (13:20:15)
+  and the probe (13:55:31). So the committed rule "grab the token at start-up and carry it"
+  would **also** have returned 401. Fixed by `TokenCarrier`: mint once, then refresh at 2/3 of
+  the TTL — *before* `exp`, because `/auth/refresh` needs a still-valid token, so a
+  refresh-on-401 strategy is already too late. Pinned by a test that fails if the TTL is ever
+  raised past the observed gap.
+- **A "gate" that passed on an empty result.** The probe's parent computed
+  `all(v == 200 for v in b.get("http_status", {}).values())`, and a mode that crashed before
+  producing any status yielded `all([]) == True` — the run reported **GATE MET** while mode A
+  had failed outright. Fixed to require a non-empty status map. Found because the first run of
+  the new script printed a green verdict over a traceback.
+- **`serve_on_a_thread()` ignores its caller's port.** `live_traffic_run.serve_on_a_thread`
+  hardcodes `PORT = 8933`, so reusing it for a second port started the gateway on the wrong one
+  and every request came back `WinError 10061`. The probe carries its own port-aware copy;
+  the topology is otherwise identical and deliberately unchanged.
+- **A UI-guarantee check that could not fail.** The first version searched the whole payload
+  blob for `"quarantine"` and `"block"`, which would have passed on a payload asserting the
+  opposite. Rewritten to read the named keys (`not_covered`, `quarantine_is_not_block`,
+  `data_provenance`) and to record the observed text alongside the boolean.
+- **The duplicate block index, fixed before it cost anything.** Blocks 1–2 of the standing-goal
+  run both started at index 1: 40 `timing.csv` rows over run numbers 1–20 with duplicates,
+  while the consumer keys `seen` on the run number and the producer writes `run<NN>.csv` by
+  name. It audited clean by luck. The producer now advances `START` past the highest logged
+  run; the consumer audits for real collisions (two readbacks on one number) versus harmless
+  re-use (an arm that never produced a CSV).
+

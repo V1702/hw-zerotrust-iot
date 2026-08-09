@@ -2,6 +2,49 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
+## LIVE-TRAFFIC GAPS G1-G4 CLOSED 2026-08-09 -> LIVE_GAPS_CLOSURE_RESULT.md
+Both pure-work items the standing goal opened are CLOSED, plus its 2 hazards. Offline
+only: no board, no press, no retraining. Suite **770 passed / 1 failed** (761 + 9 ADDED;
+the 1 is the PRE-EXISTING docstring-guard failure, deliberately not fixed). 5 md5s
+unchanged. NOTHING PROMOTED, no setx. No committed number recomputed, I5 held.
+- **G1 payloads: 4x200 in THREE modes** (dashboard_payloads.json), each its own
+  interpreter (lru_cache trap). Unauth control **4x401 in all three** — that is what
+  makes the 200s mean anything. mints==1 everywhere.
+  A: DEPLOYED, queue 0 = correct. B: SYNTHETIC vripple **178/2048 = item (4) Gate A2
+  reproduced exactly**. C: REPLAY of the 25 REAL captures with the band ARMED -> **0 rows**.
+- **G1 THE DIAGNOSIS WAS INCOMPLETE.** TOKEN_TTL_SECONDS=900 (auth_engine.py:32) vs the
+  13:20:15->13:55:31 gap = **2116 s**: a CARRIED token was expired 1216 s before P3 ran.
+  Both routes failed. Rule is **carry AND REFRESH** (before exp — /auth/refresh needs a
+  VALID token, so waiting for the 401 is too late). Test fails if TTL ever exceeds 2116.
+- **G1 P1.0 REPORTED:** the committed live_traffic_run.py already carries hdrs=bearer()
+  (:477 -> :707) and `dev_live_p3_probe` is in NO tracked .py — so the committed script is
+  post-hoc TIDIED and **the 4x401 is not reproducible from the repo**. Said plainly.
+- §5.4's 3 UI guarantees are now **OBSERVED in a payload**, not a code reading (checked on
+  NAMED KEYS: not_covered / quarantine_is_not_block / data_provenance).
+- **G2 FAITHFULNESS GATE PASS, EXACTLY** — the offline re-score reproduces 775 windows,
+  770/4/1, allow 770/block 5, every margin_min+median at 6 dp, and the same alert
+  confidences and dedup. So the arrays ARE what was served.
+- **G2 Q1 = PAIRED, 5 of 5.** Every FP window IS the LOWEST-margin window of its capture
+  (rank 0/31 each): run17 w15 0.0996, run34 w1 0.4112, run15 w0 0.8167, run38 w0 0.8956,
+  run27 w30 0.9031. p=3.5e-8 under the uniform null.
+- **G2 CORRECTS the live run's caveat, in the finding's favour:** run36/run01/run24 are
+  the 6th/7th/8th lowest — the 5 FP captures hold the 5 LOWEST margin_min ranks, strictly,
+  p=1/C(25,5)=1.9e-5. (3 of 5 FPs sit at window 0/1 = the 4b/R3 step; the other 2 do not.)
+- **G2 Q2 = THE BAND STILL WOULD NOT CATCH THEM, and this CORRECTS the live run's
+  optimistic reading.** Only **1 of 5** FPs is below 0.20 (run17 0.0996); the other 4 are
+  0.41-0.90. As deployed the band reaches **0** — decide() short-circuits on is_attack
+  BEFORE the band. **§4.4's payout stays NO.** Benign side: **0 of 770** below the bound
+  (margins min .0996 / p01 .9882 / p05 .999988 / median .999999), which EXTENDS §4.8's
+  0/183+0/123 and recomputes neither. NO threshold tuned.
+- G2 LIMITS: n=5, ONE board, benign only; the low margin may be a CONSEQUENCE of the
+  misclassification, not a cause. Nothing here separates them.
+- **G3** duplicate block index fixed BOTH ends: the tcl advances START past the highest
+  logged run (auto-advance, loud); duplicate_run_numbers() audits the log and separates a
+  harmless re-used number from a real collision (two readbacks on one run<NN>.csv).
+- **G4** throwaway queue sqlites gitignored, never committed.
+- **BACKLOG: no unblocked pure work left.** Only §2.6 HSM / §2.8 second board / §2.9 ILA
+  clustering, all hardware or money. NEXT = the BATCHED PROMOTION. ESP32 stays out.
+
 ## STANDING GOAL MET 2026-08-09 — LIVE TRAFFIC RAN -> LIVE_TRAFFIC_RESULT.md
 Board served the LIVE gateway in real time, deployed path (v6 + 10:3 + ZT_TRIAGE_UI).
 25 captures / 775 windows / 5 FP = **0.645%, CP95 [0.210%, 1.499%]** — CONTAINS both
