@@ -85,7 +85,7 @@ def hop_counts(stats: dict) -> dict:
     }
 
 
-def build_live_pipeline(channels):
+def build_live_pipeline(channels, warmup_exclude=None):
     """The LIVE objects, wired as ``gateway/startup.py`` wires them.
 
     The alerter is the gateway's shared singleton and the channel list comes
@@ -106,15 +106,19 @@ def build_live_pipeline(channels):
     pipe = MonitoringPipeline(inference_engine=engine,
                               feature_extractor=extractor,
                               alerter=get_alerter_or_none(),
-                              alert_channels=channels)
+                              alert_channels=channels,
+                              warmup_exclude=warmup_exclude)
     return pipe, engine, extractor
 
 
 def replay_real(pipe, paths: list[Path]) -> dict:
     """Serve the 94 REAL benign captures through the deployed decision path."""
+    import time
+
     from models.robustness.live_traffic_run import DEVICE_ID, windows_from_capture
 
     n_windows = 0
+    t0 = time.time()
     for path in paths:
         traces = windows_from_capture(path)
         # The production feeder signals the boundary unconditionally (P2b).
@@ -123,6 +127,7 @@ def replay_real(pipe, paths: list[Path]) -> dict:
             pipe.process_trace(SimpleNamespace(
                 device_id=DEVICE_ID, samples=np.asarray(row, dtype=np.float32)))
             n_windows += 1
+    elapsed = time.time() - t0
     stats = pipe.get_device_stats(DEVICE_ID)
     return {
         "population": "REAL",
@@ -131,6 +136,18 @@ def replay_real(pipe, paths: list[Path]) -> dict:
                        "alert here is a FALSE POSITIVE."),
         "n_captures": len(paths),
         "n_windows": n_windows,
+        # THE REPLAY COMPRESSES TIME, AND DEDUP IS TIME-KEYED. The live run
+        # spread 25 captures over 25.6 min (one human BTNU press each); this
+        # serves 94 back to back. Every detection therefore lands inside ONE
+        # 60 s dedup window, so the page counts below are a LOWER BOUND on what
+        # a real-time deployment would page. Recorded as a number rather than
+        # left to be noticed.
+        "serving_elapsed_s": round(elapsed, 1),
+        "dedup_window_s": 60,
+        "page_counts_are": ("A LOWER BOUND — the corpus is served in "
+                            f"{elapsed:.0f} s against a 60 s dedup window, "
+                            "while the same 94 presses take tens of minutes on "
+                            "the board."),
         "hops": hop_counts(stats),
         "runtime_stats": {k: stats[k] for k in sorted(stats)
                           if not k.startswith("_")},
@@ -239,6 +256,17 @@ def main() -> int:
     ap.add_argument("--runs-dir", default=str(P2_RUNS))
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--receipts", default=str(RECEIPTS))
+    ap.add_argument("--warmup-exclude", type=int, default=None,
+                    help="arm P2b's C1 for this run (PROCESS-SCOPED, still "
+                         "unpromoted). Answers the P4 question 'how many of "
+                         "these pages survive the fix?' by MEASUREMENT rather "
+                         "than by deriving it from P2's composition. Only the "
+                         "pre-registered C1 value is accepted: scoring a "
+                         "variant on the corpus that selected it is post-hoc "
+                         "selection (P2B_PLAN.md §2). Run it in its OWN "
+                         "process -- the alerter's 60 s dedup state is "
+                         "per-process and a second arm in one process would be "
+                         "suppressed wholesale.")
     ap.add_argument("--limit", type=int, default=0,
                     help="serve only the first N captures (smoke runs); the "
                          "reported figure is always the n ACTUALLY served")
@@ -248,6 +276,14 @@ def main() -> int:
     for k in ("ZT_TRIAGE_BAND", "ZT_TRIAGE_PERSIST", "ZT_WARMUP_EXCLUDE",
               "ZT_ALERT_POLICY"):
         assert not os.environ.get(k), f"{k} must stay unset for this run"
+
+    if args.warmup_exclude is not None:
+        from core.ai_defense.warmup_exclude import is_evidenced
+        if not is_evidenced(args.warmup_exclude):
+            print(f"REFUSED: n={args.warmup_exclude} is not the pre-registered "
+                  f"C1 value. A variant may be BUILT; measuring it needs a "
+                  f"FRESH capture campaign (P2B_PLAN.md §2).", file=sys.stderr)
+            return 2
 
     from tools.alert_receiver import AlertReceiver
 
@@ -282,7 +318,8 @@ def main() -> int:
         print(f"[p3] receiver on {rx.url}")
         print(f"[p3] {len(paths)} REAL admissible captures")
 
-        pipe, engine, extractor = build_live_pipeline(channels)
+        pipe, engine, extractor = build_live_pipeline(channels,
+                                                      args.warmup_exclude)
         assert pipe._alerter._webhook_url == rx.url, (
             "the live alerter did not resolve the webhook URL — the chain "
             "would be proven on an object the gateway does not use")
@@ -309,12 +346,22 @@ def main() -> int:
             "TRANSPORT-LEVEL. A separate endpoint accepted the POST and "
             "answered 2xx. Pointing the same URL at a chat/e-mail relay is a "
             "P4 configuration choice; the chain is unchanged."),
+        # P5's rule, applied early and in code rather than prose: the flag's
+        # STATE is recorded next to the alert volume whether it is set or not.
         "warmup_exclusion_state": {
             "ZT_WARMUP_EXCLUDE": os.environ.get("ZT_WARMUP_EXCLUDE"),
+            "armed_for_this_run": args.warmup_exclude,
+            "promoted": False,
             "HOW_TO_READ_THE_ALERT_VOLUME": (
-                "UNSET. So the w0 DPA false positives P2b's C1 removes are "
-                "STILL IN this volume. That is the fix being unpromoted, NOT "
-                "the fix failing."),
+                "UNSET/UNPROMOTED. The w0 DPA false positives P2b's C1 removes "
+                "are STILL IN this volume. That is the fix being unpromoted, "
+                "NOT the fix failing."
+                if args.warmup_exclude is None else
+                f"ARMED at n={args.warmup_exclude} for this run only "
+                f"(process-scoped, nothing promoted). Compare against the "
+                f"unarmed run to read what C1 buys in PAGES rather than in "
+                f"windows. warmup_captures_seen == 0 would mean it was INERT "
+                f"and this run measures nothing."),
         },
         "front_end": front_end,
         "arm_real": real,

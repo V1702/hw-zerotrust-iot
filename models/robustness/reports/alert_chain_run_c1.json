@@ -1,0 +1,167 @@
+{
+  "study": "P3 \u2014 an alert that provably reaches a human, end to end",
+  "generated_utc": "2026-08-10T17:10:09.878181+00:00",
+  "plan": "P3_PLAN.md",
+  "flag": {
+    "name": "ZT_ALERT_WEBHOOK_URL",
+    "default": "UNSET (OFF)",
+    "armed_in_this_process_only": true,
+    "promoted": false,
+    "requires_also": "ZT_ALERT_CHANNELS=webhook"
+  },
+  "delivery_proof_is": "TRANSPORT-LEVEL. A separate endpoint accepted the POST and answered 2xx. Pointing the same URL at a chat/e-mail relay is a P4 configuration choice; the chain is unchanged.",
+  "warmup_exclusion_state": {
+    "ZT_WARMUP_EXCLUDE": null,
+    "armed_for_this_run": 2,
+    "promoted": false,
+    "HOW_TO_READ_THE_ALERT_VOLUME": "ARMED at n=2 for this run only (process-scoped, nothing promoted). Compare against the unarmed run to read what C1 buys in PAGES rather than in windows. warmup_captures_seen == 0 would mean it was INERT and this run measures nothing."
+  },
+  "front_end": {
+    "status": {
+      "raw_frontend": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json",
+      "raw_frontend_active": true,
+      "raw_frontend_error": null,
+      "raw_frontend_serial": "210292B578F2A",
+      "raw_frontend_source": "registry",
+      "raw_frontend_gain": 0.118844,
+      "raw_frontend_mu_dev": 2859.0
+    },
+    "describe_raw_frontend_active": true,
+    "model_version": "v6",
+    "model_path": "models/trained/zerotrust_ai_v6.tflite",
+    "feature_version": 2,
+    "gain": 0.11884443925232054,
+    "mu_dev": 2859.0,
+    "sd_eff": 1.4826,
+    "scope": "PROCESS-SCOPED os.environ only; no setx; rollback = process exit"
+  },
+  "arm_real": {
+    "population": "REAL",
+    "provenance": "REAL silicon, BENIGN ONLY \u2014 94 admissible captures, Nexys A7-50T JTAG 210292B578F2A, one board. Every alert here is a FALSE POSITIVE.",
+    "n_captures": 94,
+    "n_windows": 2914,
+    "serving_elapsed_s": 20.7,
+    "dedup_window_s": 60,
+    "page_counts_are": "A LOWER BOUND \u2014 the corpus is served in 21 s against a 60 s dedup window, while the same 94 presses take tens of minutes on the board.",
+    "hops": {
+      "detections": 2,
+      "alerts_created": 2,
+      "past_dedup": 1,
+      "dispatched": 1,
+      "delivered": 1,
+      "_delivery_failed": 0,
+      "_suppressed_by_dedup": 1,
+      "_withheld_by_policy": 0
+    },
+    "runtime_stats": {
+      "alerts": 1,
+      "alerts_created": 2,
+      "alerts_delivered": 1,
+      "alerts_delivery_failed": 0,
+      "alerts_dispatched": 1,
+      "alerts_withheld": 0,
+      "attacks": 2,
+      "last_class": "NO_ATTACK",
+      "last_confidence": 0.9999983310699463,
+      "last_ts": 1786381809.342916,
+      "last_window_alert": false,
+      "monitoring_active": false,
+      "processed": 2914,
+      "quarantined": 0,
+      "recent_attack_rate": 0.0,
+      "warmup_blind_ms_per_capture": 45.9,
+      "warmup_blinded": 188,
+      "warmup_captures_seen": 94,
+      "warmup_exclude_windows": 2,
+      "warmup_suppressed_detections": 12,
+      "window_alerts": 0
+    }
+  },
+  "arm_positive_control_SYNTHETIC": {
+    "population": "SYNTHETIC",
+    "provenance": "SYNTHETIC \u2014 an injected attack verdict on a real prediction object. Proves DELIVERY, never detection.",
+    "device_id": "SYNTHETIC_positive_control",
+    "alert_id": "fad69fd6eb84416886493f625b4521ef",
+    "alert_delivered_on": [
+      "webhook"
+    ],
+    "alert_receipts": {
+      "webhook": 200
+    },
+    "hops": {
+      "detections": 1,
+      "alerts_created": 1,
+      "past_dedup": 1,
+      "dispatched": 1,
+      "delivered": 1,
+      "_delivery_failed": 0,
+      "_suppressed_by_dedup": 0,
+      "_withheld_by_policy": 0
+    }
+  },
+  "receiver": {
+    "n_received": 2,
+    "receipts_file": "models\\robustness\\reports\\alert_receipts_c1.jsonl",
+    "alert_ids": [
+      "d58f357e88484392a53e22f64ffa7abf",
+      "fad69fd6eb84416886493f625b4521ef"
+    ]
+  },
+  "gate": {
+    "verdict": "PASS",
+    "checks": [
+      {
+        "check": "the POSITIVE CONTROL reached the receiving endpoint",
+        "pass": true,
+        "expected": "alert_id fad69fd6eb84416886493f625b4521ef present at the receiver",
+        "got": true,
+        "why": "without this, every zero in this run is uninterpretable (\u00a74.8)"
+      },
+      {
+        "check": "the positive control was RECEIPTED 2xx, not merely sent",
+        "pass": true,
+        "expected": ">= 1 delivered",
+        "got": 1
+      },
+      {
+        "check": "REAL benign traffic delivered at least one alert end to end",
+        "pass": true,
+        "expected": ">= 1 delivered",
+        "got": 1,
+        "why": "the 94 captures are BENIGN, so these are FALSE POSITIVES reaching a human \u2014 which is the unattended-deployment cost, stated as such"
+      },
+      {
+        "check": "every dispatched alert produced a receipt (no silent non-delivery)",
+        "pass": true,
+        "expected": "dispatched == delivered",
+        "got": {
+          "real": [
+            1,
+            1
+          ],
+          "control": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "check": "the receiver's own record agrees with the pipeline's counters",
+        "pass": true,
+        "expected": 2,
+        "got": 2,
+        "why": "counted at BOTH ends; a counter that only agrees with itself is the defect this run exists to rule out"
+      },
+      {
+        "check": "no alert was lost between creation and dispatch",
+        "pass": true,
+        "expected": "created == past_dedup + suppressed",
+        "got": [
+          2,
+          1,
+          1
+        ]
+      }
+    ]
+  }
+}

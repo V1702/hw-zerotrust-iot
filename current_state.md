@@ -74,13 +74,51 @@ re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
         Suite **863/0 ALONE with the flag OFF** (823 + 40 added; 862/0 was measured with it ON
         before (g) added one source-inspection test);
         five md5s unchanged; 0 of 6 drifted; NOTHING PROMOTED.
-  - [ ] **P3. THE WEB DASHBOARD + THE ALERT SYSTEM.** Deliberately BEFORE deployment: today
-        the chain is 5 detections -> 3 past dedup -> **0 delivered to a human**
-        (`alerter.py:146-152` writes to the websocket only `if self._ws is not None`, and it
-        was None all run). Promoting alert-routing flags into a void is what this reordering
-        prevents.
-  - [ ] **P4. THE BATCHED DEPLOYMENT** -> `PROMOTION_DECISION.md` §10. **THIRTEEN flags
-        unset** (was 12; §7 added `ZT_ALERT_POLICY`).
+  - [x] **P3. THE WEB DASHBOARD + THE ALERT SYSTEM — DONE 2026-08-10** -> `P3_RESULT.md`
+        (plan `P3_PLAN.md` `4e8eec9`, before any code; code `078bbfd`).
+        **THE GATE IS MET: an alert raised by the live decision path on REAL silicon traffic
+        left the process over HTTP, was RECEIPTED 2xx by a separate endpoint, and is visible
+        on the authenticated operator route.**
+        (a) **The chain counted at every hop, REAL 94 captures / 2914 windows:
+            14 detections -> 14 alert objects -> 2 past the 60 s dedup -> 2 dispatched ->
+            **2 RECEIVED**, 0 delivery failures.** The 14 reproduce P2 exactly and every one
+            is a FALSE POSITIVE (DPA 0.986, FAULT 0.553). **POSITIVE CONTROL (SYNTHETIC):
+            1/1/1/1/1** — a zero without a control means nothing (§4.8). Gate PASS 6/6,
+            including **the receiver's record agreeing with the pipeline's counters** (3=2+1,
+            counted at BOTH ends).
+        (b) **Three breaks, not one, and no channel could reach a human:** A `get_alerter()`
+            never receives the feed (`_ws` None); **B `RealtimeFeed.broadcast` is `async` and
+            `_dispatch` is sync — wiring A alone would have been a SECOND silent no-op that
+            LOOKED like the fix**; C the webhook branch only logged; D `send_alert`'s return
+            was discarded, which is where dispatched-vs-received was lost.
+        (c) **`ZT_ALERT_WEBHOOK_URL` — a URL not a boolean, DEFAULT OFF, OFF byte-identical
+            (pinned, incl. "no HTTP request attempted").** Webhook OVER websocket: a socket
+            delivers only into an open browser tab. Only a **2xx is a receipt**; stdlib, 3 s
+            timeout, never fatal to the loop; dispatch **blocks the loop up to the timeout**.
+            Break B is now **counted, not silent**; the websocket leg is a **NAMED GAP**.
+        (d) **ON is TWO variables** (`+ZT_ALERT_CHANNELS=webhook`); an armed URL nothing
+            routes to **WARNS**, and a test pins that the default list does NOT route it.
+        (e) **FOR P4 — DEDUP, NOT C1, IS WHAT AN OPERATOR FEELS:** as deployed 14 -> **2
+            pages**; C1 armed (process-scoped; 188/94/12 reproducing P2b) -> **1 page**. Dedup
+            collapses 14 -> 2 **before C1 acts**, so decide C1 in **pages (2 -> 1)** against
+            45.9 ms blind time + the k>=3 hole. Dedup's 12 and C1's b=12 is a **COINCIDENCE**.
+            **Page counts are a LOWER BOUND** — 2914 windows served in 16.7 s against a 60 s
+            time-keyed dedup: pages in **[2,14]** deployed, **[1,2]** under C1. Window NOT
+            relaxed.
+        (f) Dashboard **scoped not rebuilt** — payloads stay closed, `/ui/triage` untouched;
+            the added link is test-pinned: pipeline alert -> shared alerter -> visible on
+            `GET /api/v1/monitoring/alerts`, with 401 and flag-OFF controls.
+        (g) **UNATTENDED:** a benign 94-press session pages a human **at least twice** (before
+            P3 that cost a log line — unmeasured, not smaller); the websocket **only works
+            with someone at a console**; `ZT_WARMUP_EXCLUDE` unpromoted so one page is a w0
+            misfire — **the fix unpromoted, not failing**; **nothing retries or escalates an
+            undelivered page**.
+        (h) **CORRECTED: `ZT_ALERT_CHANNELS` is NOT a suite-breaker** — its one failure is the
+            §2.9 wall-clock flake and the targeted run is 283/0. **7 of 10, not 8.**
+        Suite **897/0 ALONE with the flag OFF** (863 + 34 added) **and 897/0 ALONE with it
+        ON**; five md5s unchanged; 0 of 6 drifted; NOTHING PROMOTED.
+  - [ ] **P4. THE BATCHED DEPLOYMENT** -> `PROMOTION_DECISION.md` §10. **FIFTEEN flags
+        unset** (13 + P2b's `ZT_WARMUP_EXCLUDE` + P3's `ZT_ALERT_WEBHOOK_URL`).
   - [ ] **P5. THE LIVE-TRAFFIC RUN AGAIN**, on the PROMOTED config (the first run, 6afaf3f,
         went before the batch and inverted the user's own answer (a); P5 puts that right).
   - [ ] **P6. ESP32** — out of every scope until P1-P5 are done.
