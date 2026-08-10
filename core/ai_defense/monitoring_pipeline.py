@@ -17,6 +17,7 @@ from loguru import logger
 
 from core.ai_defense.alert_policy import (AlertPolicyError, POLICY_CONSENSUS,
                                           default_alert_policy, should_dispatch)
+from core.ai_defense.alert_webhook import unroutable_warning
 from core.ai_defense.alerter import Alert, SecurityAlerter
 from core.ai_defense.triage_persist import default_triage_persist
 from core.ai_defense.warmup_exclude import (blind_ms, default_warmup_exclude,
@@ -50,8 +51,17 @@ class MonitoringPipeline:
         self._em = em_monitor
         self._alert_cb = alert_callback
         self._influx = influx_client
-        self._alerter = alerter or SecurityAlerter()
         self._channels = alert_channels or ["websocket"]
+        # Channels are resolved FIRST so a self-built alerter can see the
+        # routing it will be asked for, and warn when a destination is armed
+        # that no channel routes to (P3: armed-with-no-producer).
+        self._alerter = alerter or SecurityAlerter(channels=self._channels)
+        # An INJECTED alerter (the gateway's shared singleton) was built without
+        # knowing the channel list, so the check is repeated here for it.
+        if (alerter is not None and getattr(self._alerter, "_webhook_url", None)
+                and "webhook" not in self._channels):
+            logger.warning(unroutable_warning(self._alerter._webhook_url,
+                                              self._channels))
 
         self._tasks: dict[str, asyncio.Task] = {}
         self._stats: dict[str, dict] = defaultdict(
@@ -68,6 +78,21 @@ class MonitoringPipeline:
                      # §7 route A: detections NOT paged because the dispatch
                      # policy withheld them. Stays 0 on the default policy.
                      "alerts_withheld": 0,
+                     # P3: THE CHAIN, COUNTED AT EVERY HOP. The live run could
+                     # report detections -> alert objects -> past dedup and then
+                     # stopped, because nothing counted the last two -- so
+                     # "0 delivered to a human" had to be reconstructed from the
+                     # source afterwards. The five hops are now:
+                     #   attacks -> alerts_created -> alerts -> alerts_dispatched
+                     #   -> alerts_delivered
+                     # `alerts_dispatched` counts alerts every channel accepted
+                     # (send_alert's return, previously DISCARDED);
+                     # `alerts_delivered` counts only alerts with a RECEIPT from
+                     # a destination. All stay 0 with no channel armed.
+                     "alerts_created": 0,
+                     "alerts_dispatched": 0,
+                     "alerts_delivered": 0,
+                     "alerts_delivery_failed": 0,
                      # P2b: the warm-up blind window, made VISIBLE. All three
                      # stay 0 while ZT_WARMUP_EXCLUDE is unset. `captures_seen`
                      # is the Trap-B tell: armed but 0 means NOBODY IS
@@ -290,9 +315,20 @@ class MonitoringPipeline:
         alert: Optional[Alert] = None
         if dispatch:
             alert = self._alerter.create_alert(device_id, prediction)
+            st["alerts_created"] += 1
             if not self._alerter.deduplicate(alert):
                 st["alerts"] += 1
-                self._alerter.send_alert(alert, self._channels)
+                # P3: the return value is CONSUMED now. Discarding it is where
+                # the live run lost "dispatched" and "received"; a page that
+                # failed to leave the process looked exactly like one that
+                # arrived. Delivery is counted from the alert's own receipts,
+                # so only a destination's acknowledgement can raise it.
+                if self._alerter.send_alert(alert, self._channels):
+                    st["alerts_dispatched"] += 1
+                else:
+                    st["alerts_delivery_failed"] += 1
+                if alert.delivered:
+                    st["alerts_delivered"] += 1
                 if self._alert_cb is not None:
                     try:
                         self._alert_cb(alert)

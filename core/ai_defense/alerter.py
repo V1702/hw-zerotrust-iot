@@ -13,12 +13,16 @@ Alert levels (per spec):
 """
 from __future__ import annotations
 
+import inspect
 import os
 import time
 import uuid
 from dataclasses import dataclass, field
 
 from loguru import logger
+
+from core.ai_defense.alert_webhook import (AlertDeliveryError, default_webhook_url,
+                                           post_alert, unroutable_warning)
 
 VALID_CHANNELS = ("websocket", "redis_pubsub", "mqtt", "webhook")
 
@@ -34,6 +38,16 @@ class UnknownAlertChannelError(ValueError):
     merely logs, which means a typo'd sink would be discovered only at the
     moment a real attack needed to be reported -- and every alert to that sink
     would already have been lost.
+    """
+
+
+class AlertChannelAsyncError(RuntimeError):
+    """A channel client is async but dispatch is synchronous (P3 break B).
+
+    ``RealtimeFeed.broadcast`` is ``async def``; ``_dispatch`` runs inside a
+    synchronous ``process_trace``. Calling it produces a coroutine nobody awaits
+    and sends NOTHING. Raising makes that a counted delivery failure instead of
+    a silence -- the websocket leg stays a NAMED GAP rather than a fake pass.
     """
 
 
@@ -82,25 +96,56 @@ class Alert:
     message: str = ""
     acknowledged: bool = False
     escalated: bool = False
+    #: Channels dispatch was ATTEMPTED on. Named for what it is: before P3 this
+    #: was appended to whenever ``_dispatch`` returned without raising --
+    #: including the dev-fallback branch that only logged -- so it recorded
+    #: intent and was read as delivery.
     channels_sent: list = field(default_factory=list)
+    #: Channels that produced a RECEIPT (a 2xx from the destination). This is
+    #: the hop the live run could not report, because nothing counted it.
+    delivered: list = field(default_factory=list)
+    #: channel -> receipt detail (HTTP status). Diagnostic, never a decision.
+    receipts: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
-        return {"alert_id": self.alert_id, "device_id": self.device_id,
-                "level": self.level, "attack_type": self.attack_type,
-                "confidence": self.confidence, "timestamp": self.timestamp,
-                "message": self.message, "acknowledged": self.acknowledged,
-                "escalated": self.escalated}
+        d = {"alert_id": self.alert_id, "device_id": self.device_id,
+             "level": self.level, "attack_type": self.attack_type,
+             "confidence": self.confidence, "timestamp": self.timestamp,
+             "message": self.message, "acknowledged": self.acknowledged,
+             "escalated": self.escalated}
+        # Emitted ONLY when something was actually delivered, so the payload on
+        # the default (undelivered) path stays byte-identical. Same precedent as
+        # P2b's `adjudicated` tag in _store_prediction.
+        if self.delivered:
+            d["delivered"] = list(self.delivered)
+        return d
 
 
 class SecurityAlerter:
     def __init__(self, redis_client=None, mqtt_client=None,
-                 websocket_manager=None, webhook_url: str | None = None):
+                 websocket_manager=None, webhook_url: str | None = None,
+                 channels=None):
         self._redis = redis_client
         self._mqtt = mqtt_client
         self._ws = websocket_manager
-        self._webhook_url = webhook_url
+        # P3. None -> resolve from ZT_ALERT_WEBHOOK_URL; "" / False -> explicit
+        # opt-out even when the env is set; a string is used as given. The same
+        # contract the four flags in monitoring_pipeline.py use. Unset leaves
+        # _webhook_url None, i.e. the dev-fallback log line, byte-identical.
+        self._webhook_url = (default_webhook_url() if webhook_url is None
+                             else (str(webhook_url) or None))
         self._active: dict[str, Alert] = {}
         self._last_seen: dict[tuple, float] = {}   # (device, attack_type) -> ts
+
+        # Armed-with-no-producer check. `channels` is passed by the pipeline so
+        # this alerter can see the routing it will actually be asked for; when
+        # it is not passed we cannot tell, and we say nothing rather than guess.
+        if self._webhook_url and channels is not None and "webhook" not in channels:
+            logger.warning(unroutable_warning(self._webhook_url, channels))
+        elif self._webhook_url:
+            logger.warning(
+                f"Alert webhook ARMED: alerts will be POSTed to "
+                f"{self._webhook_url} (timeout-bounded, synchronous)")
 
     # ------------------------------ create --------------------------------- #
     def create_alert(self, device_id: str, prediction) -> Alert:
@@ -123,6 +168,12 @@ class SecurityAlerter:
 
     # ------------------------------ dispatch ------------------------------- #
     def send_alert(self, alert: Alert, channels: list[str]) -> bool:
+        """Dispatch ``alert`` to each channel. True iff every one succeeded.
+
+        The return value matters now: ``MonitoringPipeline`` used to discard it,
+        which is precisely where the live run lost the distinction between an
+        alert that was *dispatched* and one that was *received*.
+        """
         ok = True
         for ch in channels:
             if ch not in VALID_CHANNELS:
@@ -130,26 +181,62 @@ class SecurityAlerter:
                 ok = False
                 continue
             try:
-                self._dispatch(ch, alert)
+                receipt = self._dispatch(ch, alert)
                 alert.channels_sent.append(ch)
+                # A receipt is a POSITIVE acknowledgement from the destination.
+                # The dev-fallback log branch returns None and is therefore NOT
+                # counted as delivered -- that conflation is what made
+                # "0 delivered to a human" look like three successful sends.
+                if receipt is not None:
+                    alert.delivered.append(ch)
+                    alert.receipts[ch] = receipt
             except Exception as exc:  # noqa: BLE001
                 logger.error(f"Alert dispatch to {ch} failed: {exc}")
                 ok = False
         return ok
 
-    def _dispatch(self, channel: str, alert: Alert) -> None:
+    def _dispatch(self, channel: str, alert: Alert):
+        """Send on one channel. Returns a RECEIPT, or None when there is none.
+
+        None means "this went out with no acknowledgement" -- including the dev
+        fallback, which only writes a log line. Only a returned receipt lets the
+        caller claim the alert reached anything.
+        """
         payload = alert.to_dict()
         if channel == "redis_pubsub" and self._redis is not None:
             self._redis.publish("ztiot.alerts", str(payload))
         elif channel == "mqtt" and self._mqtt is not None:
             self._mqtt.publish("ztiot/alerts", str(payload))
         elif channel == "websocket" and self._ws is not None:
-            self._ws.broadcast(payload)
+            result = self._ws.broadcast(payload)
+            # BREAK B, MADE VISIBLE. RealtimeFeed.broadcast is `async def` while
+            # this is a sync method called from a sync process_trace: the call
+            # above builds a coroutine that is never awaited and nothing is
+            # sent. Wiring the feed in without this would have produced a SECOND
+            # silent no-op on top of the one that cost the live run its pages.
+            # Closing it suppresses the "never awaited" warning; raising turns a
+            # silent non-delivery into a COUNTED failure an operator can see.
+            if inspect.isawaitable(result):
+                closer = getattr(result, "close", None)
+                if closer is not None:
+                    closer()
+                raise AlertChannelAsyncError(
+                    f"websocket manager {type(self._ws).__name__}.broadcast is "
+                    f"async but was called from a synchronous dispatch path; "
+                    f"the alert was NOT sent. See P3_PLAN.md break B.")
         elif channel == "webhook" and self._webhook_url:
-            logger.info(f"[webhook->{self._webhook_url}] {payload}")
+            # BREAK C closed: this used to only log. It now performs a real HTTP
+            # POST and returns the status that receipted it (2xx, or
+            # AlertDeliveryError). This is the leg an UNATTENDED deployment can
+            # rely on -- a websocket only delivers into an open browser tab.
+            status = post_alert(self._webhook_url, payload)
+            logger.info(f"[webhook->{self._webhook_url}] DELIVERED "
+                        f"HTTP {status} alert_id={alert.alert_id}")
+            return status
         else:
             # no live client configured -> structured log (dev fallback)
             logger.info(f"[{channel}] ALERT {payload}")
+        return None
 
     # ---------------------------- deduplication ---------------------------- #
     def deduplicate(self, alert: Alert, window_seconds: int = 60) -> bool:

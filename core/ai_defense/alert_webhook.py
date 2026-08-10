@@ -1,0 +1,176 @@
+"""Alert WEBHOOK delivery — the leg that actually reaches a human (P3).
+
+WHY THIS EXISTS
+===============
+Measured live (``LIVE_TRAFFIC_RESULT.md``), the alert chain was::
+
+    5 detections -> 5 alert objects -> 3 past dedup -> 0 delivered to a human
+
+and the cause was not one bug but three, none of which any test caught because
+every one of them fails *silently*:
+
+**A** ``gateway/api/dependencies.py`` builds ``SecurityAlerter()`` with no
+arguments, so ``_ws is None`` and ``alerter.py:146`` falls through to the dev
+fallback ``logger.info(f"[{channel}] ALERT ...")``. The ``[websocket] ALERT``
+lines in the live log are **log lines**.
+
+**B** ``RealtimeFeed.broadcast`` is ``async def`` while ``_dispatch`` calls it
+synchronously from a sync ``process_trace``. Wiring A alone would have produced
+an un-awaited coroutine -- a **second** silent no-op.
+
+**C** the ``webhook`` branch only logged. It never performed an HTTP request,
+while still appending itself to ``channels_sent`` and returning ``True``: a
+channel that reported success while sending nothing.
+
+This module closes C, which is the leg an **unattended** deployment can rely on.
+A websocket delivers only into an open browser tab -- that is a console, not a
+pager. A webhook POST leaves the process and reaches an endpoint that persists
+it whether or not anybody is looking.
+
+    ZT_ALERT_WEBHOOK_URL=https://hooks.example/…   # armed
+    ZT_ALERT_WEBHOOK_URL=                          # <-- UNSET IS THE DEFAULT
+                                                   #     AND THE ROLLBACK
+
+**A URL, not a boolean** -- the ``ZT_PKI_CRL`` precedent (P1: "a path, not a
+boolean"). Unset resolves to ``None``, which reproduces the dev-fallback log
+line byte-for-byte.
+
+THE TRAP, NAMED HERE BECAUSE IT WOULD DEFEAT THE WHOLE FLAG
+-----------------------------------------------------------
+Arming the URL is **not sufficient**. ``webhook`` must also appear in the
+channel list, and ``MonitoringPipeline``'s default is ``["websocket"]``. The ON
+configuration is **two** variables::
+
+    ZT_ALERT_WEBHOOK_URL=<url>   AND   ZT_ALERT_CHANNELS=webhook
+
+An armed URL that no channel list routes to is *armed with no producer* -- this
+project's signature defect (§4.8's ``enqueue()`` with no caller; P2b's
+``warmup_captures_seen == 0``). So it WARNS at construction rather than being
+left to be inferred from a silence.
+
+NOT PROMOTED. Default OFF. Choosing a destination is a deployment decision.
+"""
+from __future__ import annotations
+
+import json
+import os
+import urllib.error
+import urllib.request
+from urllib.parse import urlparse
+
+ENV_VAR = "ZT_ALERT_WEBHOOK_URL"
+
+#: Seconds to wait for the receiving endpoint. Dispatch is SYNCHRONOUS and
+#: blocks the serving loop for up to this long on a detection -- bounded by the
+#: 60 s dedup window and the measured 0.48 % window FP rate, but real, and
+#: written down here rather than discovered in production.
+WEBHOOK_TIMEOUT_S = 3.0
+
+VALID_SCHEMES = ("http", "https")
+
+
+class AlertWebhookError(ValueError):
+    """``ZT_ALERT_WEBHOOK_URL`` is not a usable destination.
+
+    Raised at startup, deliberately, exactly as ``UnknownAlertChannelError`` is:
+    a typo'd destination discovered at the moment a real attack needs reporting
+    is a destination that already lost every earlier alert.
+    """
+
+
+class AlertDeliveryError(RuntimeError):
+    """A dispatch attempt did not produce a receipt.
+
+    Distinct from :class:`AlertWebhookError`: the configuration was fine, the
+    delivery was not. Never fatal to the serving loop -- ``send_alert`` catches
+    it, logs it, and counts it as an undelivered alert.
+    """
+
+
+def parse_webhook_url(value: str | None) -> str | None:
+    """A well-formed http(s) URL -> itself; empty/None -> ``None``.
+
+    Raises :class:`AlertWebhookError` on anything else.
+    """
+    if value is None:
+        return None
+    text = value.strip()
+    if not text:
+        return None
+    parsed = urlparse(text)
+    if parsed.scheme not in VALID_SCHEMES:
+        raise AlertWebhookError(
+            f"{ENV_VAR}={value!r} has scheme {parsed.scheme!r}; expected one of "
+            f"{', '.join(VALID_SCHEMES)}")
+    if not parsed.netloc:
+        raise AlertWebhookError(
+            f"{ENV_VAR}={value!r} has no host; a webhook needs a destination")
+    return text
+
+
+def default_webhook_url() -> str | None:
+    """Resolved destination from ``ZT_ALERT_WEBHOOK_URL``; None when unset."""
+    return parse_webhook_url(os.environ.get(ENV_VAR))
+
+
+def webhook_status() -> dict:
+    """Resolved webhook configuration for readiness reports. Never raises.
+
+    An operator must be able to SEE whether alerts have anywhere to go. A
+    delivery channel that is misconfigured and does not say so in readiness is
+    worse than no channel, because the log line looks identical either way.
+    """
+    raw = os.environ.get(ENV_VAR)
+    status = {"alert_webhook": None, "alert_webhook_armed": False,
+              "alert_webhook_error": None}
+    if raw is None or not raw.strip():
+        return status
+    try:
+        resolved = parse_webhook_url(raw)
+    except AlertWebhookError as exc:
+        status["alert_webhook"] = raw.strip()
+        status["alert_webhook_error"] = f"{type(exc).__name__}: {str(exc)[:160]}"
+        return status
+    status["alert_webhook"] = resolved
+    status["alert_webhook_armed"] = resolved is not None
+    return status
+
+
+def post_alert(url: str, payload: dict, timeout: float = WEBHOOK_TIMEOUT_S) -> int:
+    """POST one alert and return the HTTP status that RECEIPTED it.
+
+    Only a 2xx counts as delivered. Anything else -- a 4xx/5xx, a refused
+    connection, a timeout, a DNS failure -- raises :class:`AlertDeliveryError`,
+    because the alternative is a channel that reports success while the page
+    went nowhere, which is break C all over again.
+
+    stdlib only, on purpose: an alert path that reaches a human must not acquire
+    a new third-party dependency to do it.
+    """
+    body = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        url, data=body, method="POST",
+        headers={"Content-Type": "application/json",
+                 "User-Agent": "ztiot-alerter/1"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            code = int(resp.status)
+    except urllib.error.HTTPError as exc:
+        raise AlertDeliveryError(
+            f"webhook {url} rejected the alert: HTTP {exc.code}") from exc
+    except Exception as exc:  # noqa: BLE001  (URLError, socket.timeout, OSError)
+        raise AlertDeliveryError(
+            f"webhook {url} unreachable: {type(exc).__name__}: "
+            f"{str(exc)[:120]}") from exc
+    if not 200 <= code < 300:
+        raise AlertDeliveryError(
+            f"webhook {url} answered HTTP {code}, which is not a receipt")
+    return code
+
+
+def unroutable_warning(url: str, channels) -> str:
+    """The armed-but-unroutable message (see the module docstring's trap)."""
+    return (f"{ENV_VAR} is ARMED ({url}) but 'webhook' is NOT in the alert "
+            f"channel list {list(channels)} -- NOTHING WILL BE DELIVERED. "
+            f"Set ZT_ALERT_CHANNELS=webhook as well; arming a destination with "
+            f"no channel routing to it is a guardrail with no producer.")
