@@ -396,6 +396,26 @@ def test_rescore_promoted_nothing():
     assert d["flag"]["default"] == "UNSET (OFF)"
 
 
+def test_the_live_run_records_the_flag_STATE_either_way():
+    """P5 must not be able to show w0 false positives with no trace of why.
+
+    The flag ships default OFF and deployment is batched at P4, so a live run
+    made before the batch will show the window-0 DPA misfires again. That is the
+    fix being UNPROMOTED, not the fix failing — and the two are only tellable
+    apart if the run report records the flag state next to the rate.
+    """
+    import inspect
+
+    from models.robustness import live_traffic_run
+
+    src = inspect.getsource(live_traffic_run.main)
+    assert '"ZT_WARMUP_EXCLUDE": os.environ.get("ZT_WARMUP_EXCLUDE")' in src, (
+        "the live run must record ZT_WARMUP_EXCLUDE in deployed_flags whether "
+        "it is set or unset")
+    assert "warmup_exclusion" in src and "HOW_TO_READ_THE_FP_RATE" in src, (
+        "the live run must say how to read its FP rate against the flag state")
+
+
 def test_the_prediction_tap_forwards_the_adjudicate_kwarg():
     """A tap that dropped it would make a withheld window look adjudicated."""
     from models.robustness.live_traffic_run import tap_predictions

@@ -65,7 +65,14 @@ re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
         (f) Found at close: `_store_prediction` runs before the dispatch branch, so a
             withheld window was stored with its RAW class and looked adjudicated. Now
             tagged `adjudicated=false` (inert today — influx_client is None).
-        Suite **862/0 ALONE with the flag OFF and 862/0 ALONE with it ON** (823 + 39 added);
+        (g) **USER INSTRUCTION 2026-08-10 — the flag must be DECIDED at P4 BEFORE P5 runs.**
+            P5 must not report w0 false positives that P2b already fixed just because the
+            fix was never switched on. Enforced in code: the live harness now records
+            `ZT_WARMUP_EXCLUDE` in `deployed_flags` **set or unset**, plus a
+            `warmup_exclusion` block (blinded / withheld / boundaries signalled +
+            HOW_TO_READ_THE_FP_RATE), test-pinned. Boundaries == 0 while set => INERT.
+        Suite **863/0 ALONE with the flag OFF** (823 + 40 added; 862/0 was measured with it ON
+        before (g) added one source-inspection test);
         five md5s unchanged; 0 of 6 drifted; NOTHING PROMOTED.
   - [ ] **P3. THE WEB DASHBOARD + THE ALERT SYSTEM.** Deliberately BEFORE deployment: today
         the chain is 5 detections -> 3 past dedup -> **0 delivered to a human**

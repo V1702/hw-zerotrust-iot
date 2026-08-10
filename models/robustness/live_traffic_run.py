@@ -633,7 +633,11 @@ def main() -> int:
         },
         "deployed_flags": {"ZT_MODEL_VERSION": os.environ.get("ZT_MODEL_VERSION"),
                            "ZT_WINDOW_ALERT": os.environ.get("ZT_WINDOW_ALERT"),
-                           "ZT_TRIAGE_UI": os.environ.get("ZT_TRIAGE_UI")},
+                           "ZT_TRIAGE_UI": os.environ.get("ZT_TRIAGE_UI"),
+                           # P2b. Recorded whether set or UNSET, because its
+                           # absence is the thing most likely to be misread —
+                           # see `warmup_exclusion` below.
+                           "ZT_WARMUP_EXCLUDE": os.environ.get("ZT_WARMUP_EXCLUDE")},
         "front_end": front_end,
         "band": "ZT_TRIAGE_BAND UNSET — decision is 'block' iff is_attack and "
                 "nothing can quarantine. An EMPTY triage queue is the CORRECT "
@@ -762,6 +766,35 @@ def main() -> int:
                          "confidence threshold) — the same definition as the "
                          "v5rs specificity_no_attack column.",
         "window_alerts_10_3": win_alerts,
+        # ---- P2b: the warm-up exclusion, reported EITHER WAY ---------------- #
+        # The failure this block exists to prevent: P2b BUILT the warm-up
+        # exclusion and proved it takes the REAL benign FP rate from 0.480 % to
+        # 0.073 %, but it ships DEFAULT OFF and deployment is batched at P4. So
+        # a live run made with the flag UNSET will show the window-0 DPA false
+        # positives again — NOT because the fix failed, but because it was never
+        # turned on. Recording the flag state next to the rate is what keeps
+        # those two readings apart.
+        "warmup_exclusion": {
+            "flag": "ZT_WARMUP_EXCLUDE",
+            "value": os.environ.get("ZT_WARMUP_EXCLUDE"),
+            "active": bool(os.environ.get("ZT_WARMUP_EXCLUDE")),
+            "windows_blinded": pipe.get_device_stats(DEVICE_ID).get(
+                "warmup_blinded", 0),
+            "withheld_detections": pipe.get_device_stats(DEVICE_ID).get(
+                "warmup_suppressed_detections", 0),
+            "capture_boundaries_signalled": pipe.get_device_stats(
+                DEVICE_ID).get("warmup_captures_seen", 0),
+            "HOW_TO_READ_THE_FP_RATE": (
+                "UNSET: the rate above includes window-0 misfires that P2b's "
+                "exclusion is built to remove. Do NOT read them as C1 failing "
+                "or as an unfixed defect — read them as the fix being unpromoted "
+                "(P2B_WARMUP_EXCLUSION_RESULT.md; adoption is a P4 decision). "
+                "SET: the rate is over ADJUDICATED windows only; "
+                "`windows_blinded` were inferred but not judged, and "
+                "`withheld_detections` is what those blinded windows would have "
+                "said. A capture-boundary count of 0 while the flag is set means "
+                "the feeder never signalled and the exclusion was INERT."),
+        },
         "quarantine_decisions": decisions.get("quarantine", 0),
         "calib_drift_windows": drift,
         "margin": {"min": round(min(margins), 6) if margins else None,

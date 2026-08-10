@@ -297,4 +297,33 @@ costs board time and human BTNU presses. Anyone tempted to score it on the 94 sh
 · `models/robustness/reports/p2b_warmup_rescore.json` · `tests/unit/test_warmup_exclude.py`
 (39 tests).
 
+---
+
+## 12. The deployment hand-off — added 2026-08-10 on user instruction
+
+**The flag is built and unpromoted, and that combination has one specific failure mode: P5
+re-runs live traffic and reports the window-0 false positives again, and someone reads that
+as "the fix did not work" when the truth is "the fix was never switched on."**
+
+So, recorded here and on the P4/P5 rows of `FUTURE_WORK.md`:
+
+1. **The `ZT_WARMUP_EXCLUDE` decision is taken and recorded at P4, BEFORE P5 runs.** P4 now
+   carries **fourteen** unset flags, not thirteen. This flag is the one in the batch that is
+   a genuine trade rather than a free win (§4), so it deserves an explicit yes or no.
+2. **If it is promoted**, P5 measures the fixed system, and its FP rate is over
+   **adjudicated** windows — 188 per capture-set were inferred but not judged.
+3. **If it is deliberately left off**, P5's w0 DPA misfires are **the fix being unpromoted,
+   not the fix failing**, and the result doc must say so.
+
+**This is enforced in code rather than prose.** `live_traffic_run.py` now records
+`ZT_WARMUP_EXCLUDE` in `deployed_flags` **whether set or unset**, plus a `warmup_exclusion`
+block carrying `windows_blinded`, `withheld_detections`, `capture_boundaries_signalled` and
+an explicit `HOW_TO_READ_THE_FP_RATE`. Pinned by
+`test_the_live_run_records_the_flag_STATE_either_way`. **A boundary count of 0 while the flag
+is set means the exclusion was INERT and that run does not measure it** — the same
+armed-without-a-producer tell as §6.
+
+Suite after this addition: **863 passed / 0 failed** ALONE with the flag OFF (823 + 40
+added). Still **nothing promoted**.
+
 **P2b is closed. P3 (dashboard + alerts) is next, in a fresh session.**
