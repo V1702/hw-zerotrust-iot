@@ -283,6 +283,23 @@ def test_a_mid_capture_detection_is_untouched(monkeypatch):
     assert st["warmup_suppressed_detections"] == 0
 
 
+def test_a_withheld_window_is_TAGGED_in_the_time_series_store(monkeypatch):
+    """It is stored with its RAW class, so it must not look adjudicated.
+
+    ``_store_prediction`` runs before the dispatch branch and is unconditional,
+    so a withheld w0 window lands in the store tagged ``class=DPA``. Anyone
+    querying it later would otherwise read it as a real detection.
+    """
+    monkeypatch.delenv("ZT_WARMUP_EXCLUDE", raising=False)
+    pipe = _pipe([True, False], warmup_exclude=1)
+    pipe.begin_capture(DEV)
+    _feed(pipe, 2)
+    withheld, adjudicated = pipe._stored
+    assert withheld["tags"]["class"] == "FAULT"          # the raw verdict
+    assert withheld["tags"]["adjudicated"] == "false"    # ... and it says so
+    assert "adjudicated" not in adjudicated["tags"]      # OFF path untouched
+
+
 # ------------------- the §4.8 enqueue() hazard, twice ----------------------- #
 def test_armed_but_no_boundary_is_INERT(monkeypatch):
     """Trap A: this is what keeps the flag from becoming the ninth suite-breaker.

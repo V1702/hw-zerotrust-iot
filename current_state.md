@@ -62,7 +62,10 @@ re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
             w16; a=0 asserted). **No variant measured** — scoring one on the corpus that
             picked C1 is post-hoc selection; carried to FUTURE_WORK as needing a FRESH
             campaign. Accuracy closed with nothing to apply.
-        Suite **861/0 ALONE with the flag OFF and 861/0 ALONE with it ON** (823 + 38 added);
+        (f) Found at close: `_store_prediction` runs before the dispatch branch, so a
+            withheld window was stored with its RAW class and looked adjudicated. Now
+            tagged `adjudicated=false` (inert today — influx_client is None).
+        Suite **862/0 ALONE with the flag OFF and 862/0 ALONE with it ON** (823 + 39 added);
         five md5s unchanged; 0 of 6 drifted; NOTHING PROMOTED.
   - [ ] **P3. THE WEB DASHBOARD + THE ALERT SYSTEM.** Deliberately BEFORE deployment: today
         the chain is 5 detections -> 3 past dedup -> **0 delivered to a human**

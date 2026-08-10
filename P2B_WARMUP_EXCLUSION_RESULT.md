@@ -21,8 +21,8 @@ P4; "done, not promoted" is the intended terminal state.
 | acts | **after inference**, withholding the *verdict*; **absent** from the consensus deque, not benign |
 | cost, visible at runtime | **45.9 ms/capture** blind, in the arm log, the per-device stats and `describe()` |
 | re-score, 94 REAL captures | **14 → 2 exactly**, all 10 identity checks PASS — an *implementation* check |
-| suite, ALONE, flag OFF | **861 passed / 0 failed** (823 + 38 added), 145 s |
-| suite, ALONE, flag **ON** | **861 passed / 0 failed**, 168 s — **not the ninth suite-breaker** |
+| suite, ALONE, flag OFF | **862 passed / 0 failed** (823 + 39 added) |
+| suite, ALONE, flag **ON** | **862 passed / 0 failed** — **not the ninth suite-breaker** |
 | md5 guard | 5 of 5 unchanged; **0 of 6** deployed artefacts drifted |
 
 **The one-line finding:** C1 reproduces exactly as built, down to the identity of all 14
@@ -139,6 +139,7 @@ Unattended, a silent blind window is worse than a false positive.
 | `get_device_stats()` | `warmup_blinded`, `warmup_suppressed_detections`, `warmup_captures_seen`, plus `warmup_exclude_windows` and `warmup_blind_ms_per_capture` as configuration |
 | `get_device_stats()` (armed, never signalled) | `warmup_warning: ARMED BUT NO CAPTURE BOUNDARY HAS BEEN SIGNALLED` |
 | `core.model_registry.describe()` | `warmup_exclude_status()` merged alongside the other five flags, so a half-applied cutover cannot look healthy |
+| the time-series store | a withheld window is written with its **raw** class (`DPA` at w0), so it is tagged **`adjudicated=false`** — without that, a later query could not tell it from a real detection. Added only on a withheld window, so the default path is unchanged. Inert today (the deployed config has `influx_client=None` and falls back to the in-memory list), so it misleads nobody now; it is fixed because it *would* the moment a store is wired |
 
 In the 94-capture re-score these read `warmup_blinded: 188`, `warmup_captures_seen: 94`,
 `warmup_suppressed_detections: 12` — i.e. the runtime counters *independently* report the
@@ -156,7 +157,7 @@ Warm-up is a **capture** phenomenon: one BTNU press = one power-up transient = 3
 inert. This is both physically correct (without a capture there is no warm-up to key on) and
 the reason the flag did not become the ninth suite-breaker: every pre-P2b caller feeds traces
 without signalling, and blinding the head of such a stream would have failed those tests.
-**The ON suite is 861/0 (§8).**
+**The ON suite is 862/0 (§8).**
 
 **Trap B — but inert-without-a-producer is exactly §4.8's `enqueue()` defect**, which cost
 this project a run once already. Three mitigations, all landed in this session:
@@ -220,8 +221,8 @@ and 0.676. This is C1, not something adjacent to it.
 
 | gate | result |
 |---|---|
-| suite ALONE, flag **OFF** | **861 passed / 0 failed** (823 baseline + **38 ADDED**), 145 s, no wall-clock red |
-| suite ALONE, flag **ON** (`ZT_WARMUP_EXCLUDE=2`) | **861 passed / 0 failed**, 168 s |
+| suite ALONE, flag **OFF** | **862 passed / 0 failed** (823 baseline + **39 ADDED**), no wall-clock red |
+| suite ALONE, flag **ON** (`ZT_WARMUP_EXCLUDE=2`) | **862 passed / 0 failed** |
 | five `ep2_guard.py` md5s | **ALL FIVE UNCHANGED** |
 | six deployed v5 artefacts | **0 of 6 drifted** |
 | promoted | **nothing** — no `setx`, no bar/band/threshold moved, band and persist left unset |
@@ -288,12 +289,12 @@ costs board time and human BTNU presses. Anyone tempted to score it on the 94 sh
 | offline re-score, 94 REAL captures | **14 → 2**, ten identity checks — §7 |
 | accuracy section | §9 — closed, with evidence |
 | variants marked unmeasurable | §10 |
-| suite ALONE, OFF and ON | **861 / 0** and **861 / 0** — §8 |
+| suite ALONE, OFF and ON | **862 / 0** and **862 / 0** — §8 |
 | five md5s · six artefacts | **unchanged** · **0 of 6 drifted** |
 | promoted | **nothing** |
 
 **Artefacts:** `core/ai_defense/warmup_exclude.py` · `models/robustness/p2b_warmup_rescore.py`
 · `models/robustness/reports/p2b_warmup_rescore.json` · `tests/unit/test_warmup_exclude.py`
-(38 tests).
+(39 tests).
 
 **P2b is closed. P3 (dashboard + alerts) is next, in a fresh session.**

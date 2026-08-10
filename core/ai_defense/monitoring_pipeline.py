@@ -342,6 +342,12 @@ class MonitoringPipeline:
                        "inference_ms": float(prediction["inference_time_ms"])},
             "time": int(prediction["timestamp"] * 1e9),
         }
+        # P2b: a withheld window is stored with its RAW class (DPA at w0, say),
+        # so without this tag it would be indistinguishable in the time-series
+        # store from a detection that was actually adjudicated. The tag is added
+        # ONLY on a withheld window, so the default path is byte-identical.
+        if prediction.get("adjudicated") is False:
+            point["tags"]["adjudicated"] = "false"
         if self._influx is not None:
             try:
                 self._influx.write(point)
