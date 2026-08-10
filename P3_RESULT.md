@@ -228,7 +228,7 @@ committed artefact. Corrected in `FUTURE_WORK.md`.
 | G5 | flag default OFF; OFF byte-identical | **PASS** — pinned, incl. "no HTTP request is attempted" and the unchanged payload key set |
 | G6 | tests ON and OFF | **PASS** — **34 added** (31 unit + 3 integration) |
 | G7 | full suite ALONE, flag OFF | **PASS — 897 passed / 0 failed** (241 s) = the **863** P2b baseline + 34 added |
-| G8 | full suite ALONE, flag ON | **PASS — 897 passed / 0 failed** (175 s), armed at a live receiver with `ZT_ALERT_CHANNELS=webhook`. **Not the ninth breaker** |
+| G8 | full suite ALONE, flag ON | **PASS — 897 passed / 0 failed** (175 s), armed at a live receiver with `ZT_ALERT_CHANNELS=webhook`. **Not the ninth breaker.** *Disclosed: the receiver process was alive on port 8971 during this run — the one deviation from strictly ALONE. Negligible load, and all five wall-clock bars were green; it received 2 alerts from the suite's own dispatch tests* |
 | G9 | five md5s unchanged | **PASS** — ALL FIVE UNCHANGED |
 | G10 | deployed v5 artefacts | **PASS — 0 of 6 drifted** |
 | G11 | nothing promoted | **PASS** — no `setx`; the flag is armed **in-process only**; `ZT_TRIAGE_UI` untouched |
