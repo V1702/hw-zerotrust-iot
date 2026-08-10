@@ -1,5 +1,22 @@
 # THE BATCHED PROMOTION DECISION — close-out item (2)
 
+> ## ✅ THE BATCH WAS APPLIED 2026-08-10 — SEE `P4_RESULT.md`
+>
+> This document is **historical from here down.** §10's answer (a) said the batch step means
+> *re-opening this document and re-deriving each row rather than citing it* — that was done in
+> `P4_PLAN.md` (`6a7827a`), committed before any `setx`, over **fifteen** flags rather than the
+> eight ruled on here.
+>
+> **Outcome: ONE flag promoted — `ZT_WARMUP_EXCLUDE=2`** (a flag that did not exist when this
+> document was written). **Fourteen held, each reason recorded** in `P4_RESULT.md` §2–§3.
+> **Live is now four flags:** `ZT_MODEL_VERSION=v6`, `ZT_WINDOW_ALERT=10:3`, `ZT_TRIAGE_UI=1`,
+> `ZT_WARMUP_EXCLUDE=2`. **§12's live-state table is SUPERSEDED**; every §1 verdict on the
+> original eight was **re-derived and upheld** — all eight are still unset.
+>
+> Two rows here are corrected by P4 re-reading committed evidence, not by moving a bar:
+> `ZT_PKI_STRICT` is **suite-clean** (breaker count 7 → **6 of 10**), and `ZT_TRIAGE_BAND`'s
+> suite reds are **provenance assertions** pinning the process-scoped claim, not defects.
+
 **Prepared 2026-08-06.** Nothing in this document has been promoted. No `setx`
 was run. Every measurement below came from a **process-scoped** child
 environment; rollback was process exit.
