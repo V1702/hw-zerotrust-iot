@@ -19,10 +19,25 @@ re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
         (c) The wall-clock bars measure the host (new §2.9) — `test_handle_attack_dispatch
             [COMBINED]` failed 2 of 3 full runs, passes in 0.08 s alone. Not a regression;
             do NOT relax the assertion.
-  - [ ] **P2. FP + ACCURACY, a full dedicated session.** §7 closed the *pages* (3 -> 0) and
-        did NOT move the *rate* — see the block below. **At n=25/775 the rate is
-        unclaimable**, so decide BEFORE that session whether board time / BTNU presses are
-        funded to raise n; otherwise it re-derives §7's finding at full cost.
+  - [x] **P2. FP + ACCURACY — DONE 2026-08-10** -> `P2_FP_ACCURACY_RESULT.md`
+        n raised 25 -> **94 REAL benign captures** (target 100, floor 75; 296 arms, 96
+        presses, yield 0.98/press). Faithfulness gate PASS (775 windows reproduced).
+        (a) New rate **14/2914 = 0.480 %** window [0.263,0.805] naive, deff 1.142 ->
+            [0.251,0.833]; **capture-level 12/94 = 12.77 % [6.77,21.24]** = the honest one.
+            Consistent with the committed 0.645 %; NO claim that the rate changed.
+        (b) **C1 warm-up exclusion (drop w0,w1): b=12, a=0, p=0.000488, bar b>=7 ->
+            SIGNIFICANT.** Rate after 2/2726 = 0.073 %. But it deletes ONE mechanism —
+            all 12 are w0 DPA — and costs 188 blinded windows / 45.9 ms per capture
+            against the k>=3 consensus. **Presented, NOT adopted; that call is P4's.**
+        (c) **C2 ep2->v6 re-graft: b=2, p=0.5 -> NOT significant.** Stays killed, no
+            second seed drawn.
+        (d) R1 margin pairing replicates weakly (12/14 vs the prior 5/5), descriptive only.
+            D1: on REAL silicon accuracy IS specificity (0.99520) — no attacked real
+            capture is reachable, so there is no second axis to measure.
+        (e) **Composition SHIFTED and that is the real purchase:** 4 FAULT+1 DPA / 3-of-5
+            at w0-1 (n=25) -> **12 DPA+2 FAULT / 12-of-14 at w0** (n=94). At 5 events the
+            composition was as unresolved as the rate.
+        Suite 823/0 ALONE; five md5s unchanged; 0 of 6 drifted; NOTHING PROMOTED.
   - [ ] **P3. THE WEB DASHBOARD + THE ALERT SYSTEM.** Deliberately BEFORE deployment: today
         the chain is 5 detections -> 3 past dedup -> **0 delivered to a human**
         (`alerter.py:146-152` writes to the websocket only `if self._ws is not None`, and it

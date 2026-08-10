@@ -1,0 +1,57 @@
+{
+  "study": "D2 \u2014 clustering and composition (DESCRIPTIVE, no significance test)",
+  "prereg": "P2_PLAN.md \u00a73.6, committed 3aab6fd before any new capture",
+  "provenance": "REAL",
+  "n_captures": 94,
+  "n_windows": 2914,
+  "windows_per_capture": [
+    31
+  ],
+  "n_fp": 14,
+  "fp_per_capture_histogram": {
+    "0": 82,
+    "1": 10,
+    "2": 2
+  },
+  "icc_rho": 0.004742,
+  "design_effect": 1.1423,
+  "effective_n": 2551.1,
+  "window_rate_pct": 0.4804,
+  "cp95_window_naive_pct": [
+    0.2629,
+    0.8048
+  ],
+  "cp95_window_deff_adjusted_pct": [
+    0.2505,
+    0.833
+  ],
+  "cp95_capture_level_pct": [
+    6.7738,
+    21.238
+  ],
+  "composition_new": {
+    "positions": {
+      "0": 12,
+      "16": 1,
+      "29": 1
+    },
+    "classes": {
+      "DPA": 12,
+      "FAULT": 2
+    }
+  },
+  "composition_committed_25": {
+    "positions": {
+      "0": 2,
+      "1": 1,
+      "15": 1,
+      "30": 1
+    },
+    "fp_classes": {
+      "FAULT": 4,
+      "DPA": 1
+    },
+    "derivation": "combined minus new, from rate_secondary_combined"
+  },
+  "reading": "deff is small (~1.14) because 82 of 94 captures carry no FP at all, so the clustering-naive window interval is only mildly optimistic \u2014 but the capture-level interval remains the honest one, because one press is one independent unit."
+}
