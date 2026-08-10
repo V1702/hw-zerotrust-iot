@@ -117,8 +117,39 @@ re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
             §2.9 wall-clock flake and the targeted run is 283/0. **7 of 10, not 8.**
         Suite **897/0 ALONE with the flag OFF** (863 + 34 added) **and 897/0 ALONE with it
         ON**; five md5s unchanged; 0 of 6 drifted; NOTHING PROMOTED.
-  - [ ] **P4. THE BATCHED DEPLOYMENT** -> `PROMOTION_DECISION.md` §10. **FIFTEEN flags
-        unset** (13 + P2b's `ZT_WARMUP_EXCLUDE` + P3's `ZT_ALERT_WEBHOOK_URL`).
+  - [x] **P4. THE BATCHED DEPLOYMENT — CLOSED 2026-08-10** -> `P4_RESULT.md`, plan
+        `P4_PLAN.md` (`6a7827a`, before any `setx`). **APPLIED, AND IT IS ONE FLAG:
+        `ZT_WARMUP_EXCLUDE=2`** (user option (A)); **14 held, each reason recorded** so P5
+        does not re-litigate. **LIVE IS NOW FOUR FLAGS: v6 / 10:3 / ZT_TRIAGE_UI=1 /
+        ZT_WARMUP_EXCLUDE=2.**
+        (a) **Decided in PAGES, not windows:** REAL **2 -> 1** pages per 94 benign captures.
+            The 60 s dedup collapses 14 -> 2 *before* the exclusion acts, so the window-level
+            0.480% -> 0.073% is largely already absorbed. **Cost live: 45.9 ms blind per
+            capture, and an attack exactly 3 windows long starting at w0 NEVER pages** —
+            withheld verdicts stay logged/counted on 6 surfaces, so it is **visible, not
+            silent**. `2` is the ONLY evidenced value.
+        (b) **WEBHOOK PAIR HELD** — strongest candidate on the merits (897/0 with it ON,
+            proven end to end), held because **no durable endpoint exists on this host**.
+            Armed at a dead URL it blocks the serving loop **3 s per detection**. Recorded:
+            **validation is syntactic only** (scheme+netloc, never reachability), and **the
+            suite itself POSTs ~2 real alerts** to whatever is armed. One line to promote
+            once an endpoint exists — WITH `ZT_ALERT_CHANNELS=webhook`, both or neither.
+        (c) **BREAKER COUNT FALLS 7 -> 6 of 10**: `ZT_PKI_STRICT` is suite-CLEAN, its one red
+            being the §2.9 wall-clock flake (targeted 283/0) — the same re-read P3 used.
+        (d) **`ZT_TRIAGE_BAND`'s 2 reds are PROVENANCE ASSERTIONS**, not defects: they
+            `assert not os.environ.get("ZT_TRIAGE_BAND")`, pinning the committed
+            process-scoped claim. Promoting it falsifies committed evidence.
+        (e) **`ZT_ALERT_POLICY` is OUT OF REACH of the done-gate** — 6 reds = **2 genuine**
+            (`is_attack=True, window_alert=False` correctly no longer pages) **/ 4 the
+            documented raise** on fixtures with no armed window alert. Green requires
+            rewriting the 2 genuine tests = the forbidden move, **so that IS the finding**.
+        (f) **THE `setx` TRAP FIRED LIVE:** right after promotion the flag read `user=[2]`
+            but `proc=[]` — this shell tree held the pre-`setx` block. Verification ran under
+            an environment **sourced from the registry hive**, as a new logon resolves.
+        Suite **897 passed / 0 failed ALONE** under the promoted config (171.67 s, no
+        wall-clock red); `--check` ready: true; 5 md5s unchanged; **0 of 6 drifted** (against
+        the committed git blobs); 3 prior live flags undisturbed; **no bar/band/threshold
+        re-tuned**.
   - [ ] **P5. THE LIVE-TRAFFIC RUN AGAIN**, on the PROMOTED config (the first run, 6afaf3f,
         went before the batch and inverted the user's own answer (a); P5 puts that right).
   - [ ] **P6. ESP32** — out of every scope until P1-P5 are done.
