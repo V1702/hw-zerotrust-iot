@@ -19,6 +19,8 @@ from core.ai_defense.alert_policy import (AlertPolicyError, POLICY_CONSENSUS,
                                           default_alert_policy, should_dispatch)
 from core.ai_defense.alerter import Alert, SecurityAlerter
 from core.ai_defense.triage_persist import default_triage_persist
+from core.ai_defense.warmup_exclude import (blind_ms, default_warmup_exclude,
+                                            is_evidenced, unevidenced_warning)
 from core.ai_defense.window_alert import default_window_alert
 
 
@@ -39,7 +41,8 @@ class MonitoringPipeline:
                  alert_callback: Optional[Callable] = None,
                  influx_client=None, alerter: SecurityAlerter | None = None,
                  alert_channels: list[str] | None = None,
-                 window_alert=None, triage_persist=None, alert_policy=None):
+                 window_alert=None, triage_persist=None, alert_policy=None,
+                 warmup_exclude=None):
         self._engine = inference_engine
         self._fe = feature_extractor
         self._power = power_monitor
@@ -64,7 +67,14 @@ class MonitoringPipeline:
                      "quarantined": 0,
                      # §7 route A: detections NOT paged because the dispatch
                      # policy withheld them. Stays 0 on the default policy.
-                     "alerts_withheld": 0})
+                     "alerts_withheld": 0,
+                     # P2b: the warm-up blind window, made VISIBLE. All three
+                     # stay 0 while ZT_WARMUP_EXCLUDE is unset. `captures_seen`
+                     # is the Trap-B tell: armed but 0 means NOBODY IS
+                     # SIGNALLING CAPTURE BOUNDARIES, so the guardrail is inert.
+                     "warmup_blinded": 0,
+                     "warmup_suppressed_detections": 0,
+                     "warmup_captures_seen": 0})
         self._recent_predictions: dict[str, deque] = defaultdict(
             lambda: deque(maxlen=256))
         self._stored: list[dict] = []           # in-memory fallback for InfluxDB
@@ -105,6 +115,59 @@ class MonitoringPipeline:
                 f"Alert dispatch policy CONSENSUS: a lone attack window is NOT "
                 f"paged; alerts require >= {self._window_alert[1]} of "
                 f"{self._window_alert[0]}")
+
+        # P2b: warm-up exclusion. None -> resolve from ZT_WARMUP_EXCLUDE;
+        # False/0 -> explicit opt-out even when the env is set; an int is used as
+        # given. Same contract as the three flags above. Unset leaves every
+        # window adjudicated exactly as before this flag existed.
+        #
+        # It is keyed on capture boundaries and does NOTHING until one is
+        # signalled (see begin_capture) -- armed-but-unwired is inert rather
+        # than wrong. `_capture_window_index` is None for a device whose stream
+        # has no boundary, which is what makes that inertness mechanical.
+        self._warmup_exclude = (default_warmup_exclude() if warmup_exclude is None
+                                else (int(warmup_exclude) or None
+                                      if warmup_exclude else None))
+        self._capture_window_index: dict[str, int] = {}
+        if self._warmup_exclude:
+            n = self._warmup_exclude
+            logger.warning(
+                f"Warm-up exclusion ARMED: the first {n} window(s) of every "
+                f"capture are INFERRED but NOT ADJUDICATED "
+                f"(~{blind_ms(n)} ms/capture blind). INERT until capture "
+                f"boundaries are signalled via begin_capture() -- "
+                f"warmup_captures_seen == 0 in the stats means nobody is.")
+            if not is_evidenced(n):
+                logger.warning(unevidenced_warning(n))
+
+    def begin_capture(self, device_id: str) -> None:
+        """Signal a capture boundary: the next window is window 0 (P2b).
+
+        One BTNU press = one power-up transient = one capture, so this is the
+        only thing the warm-up exclusion can honestly key on. Calling it is
+        harmless when the flag is unset -- it just resets a counter nothing
+        reads -- so a feeder can signal boundaries unconditionally.
+        """
+        self._capture_window_index[device_id] = 0
+        if self._warmup_exclude:
+            self._stats[device_id]["warmup_captures_seen"] += 1
+            logger.info(
+                f"Capture boundary: device={device_id}; withholding "
+                f"adjudication of the next {self._warmup_exclude} window(s)")
+
+    def _should_adjudicate(self, device_id: str) -> bool:
+        """False iff this window falls inside a signalled capture's warm-up.
+
+        Returns True whenever the flag is unset OR no boundary has ever been
+        signalled for the device, which is what keeps an armed-but-unwired flag
+        inert instead of silently blinding the head of an unrelated stream.
+        """
+        if not self._warmup_exclude:
+            return True
+        idx = self._capture_window_index.get(device_id)
+        if idx is None:
+            return True
+        return idx >= self._warmup_exclude
 
     def _arm_sliding_window(self, size: int, threshold: int) -> None:
         """Arm campaign-level consensus on the engine. Never fatal to monitoring."""
@@ -161,9 +224,33 @@ class MonitoringPipeline:
         """Run the full Acquire->Extract->Infer->Alert->Store pipeline on a trace."""
         device_id = getattr(trace, "device_id", "unknown")
         features = self._fe.extract(trace, "power")
-        prediction = self._engine.predict(features)
+
+        # P2b: the warm-up decision is taken HERE, before inference, but it
+        # suppresses the VERDICT rather than the inference -- the window is
+        # still inferred (1.8 ms, free at this cadence) so its raw verdict
+        # survives for the operator. `adjudicate` is passed down because only
+        # the engine can keep the window out of the consensus deque; see
+        # core/ai_defense/warmup_exclude.py.
+        adjudicate = self._should_adjudicate(device_id)
+        prediction = (self._engine.predict(features) if adjudicate
+                      else self._engine.predict(features, adjudicate=False))
+        if device_id in self._capture_window_index:
+            self._capture_window_index[device_id] += 1
 
         st = self._stats[device_id]
+        if not adjudicate:
+            st["warmup_blinded"] += 1
+            if prediction.get("withheld_is_attack"):
+                st["warmup_suppressed_detections"] += 1
+                # The page that did not happen. Unattended, a silent blind
+                # window is worse than a false positive, so this is a WARNING
+                # naming the class and confidence -- not a debug line.
+                logger.warning(
+                    f"WARM-UP BLIND WINDOW: a detection was WITHHELD, not "
+                    f"cleared -- device={device_id} "
+                    f"class={prediction['class_name']} "
+                    f"confidence={prediction['confidence']:.3f}. It did not "
+                    f"page and it did not count toward consensus.")
         st["processed"] += 1
         st["last_class"] = prediction["class_name"]
         st["last_confidence"] = float(prediction["confidence"])
@@ -273,6 +360,17 @@ class MonitoringPipeline:
             sum(1 for c in recent if c != 0) / len(recent) if recent else 0.0)
         st["monitoring_active"] = (device_id in self._tasks
                                    and not self._tasks[device_id].done())
+        # P2b: the blind window is reported as CONFIGURATION next to its
+        # counters, so an operator reading one device's stats can tell armed-
+        # and-working from armed-and-inert without consulting a document.
+        st["warmup_exclude_windows"] = self._warmup_exclude
+        st["warmup_blind_ms_per_capture"] = (
+            blind_ms(self._warmup_exclude) if self._warmup_exclude else 0.0)
+        if self._warmup_exclude and st["warmup_captures_seen"] == 0:
+            st["warmup_warning"] = (
+                "ARMED BUT NO CAPTURE BOUNDARY HAS BEEN SIGNALLED for this "
+                "device -- the exclusion is inert. The feeder must call "
+                "begin_capture().")
         return st
 
     def get_system_stats(self) -> dict:

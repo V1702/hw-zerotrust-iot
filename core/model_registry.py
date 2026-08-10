@@ -114,6 +114,7 @@ def describe() -> dict:
     from core.ai_defense.alert_policy import alert_policy_status
     from core.ai_defense.triage_band import triage_band_status
     from core.ai_defense.triage_persist import triage_persist_status
+    from core.ai_defense.warmup_exclude import warmup_exclude_status
 
     spec = active_spec()
     path = Path(active_model_path())
@@ -123,6 +124,7 @@ def describe() -> dict:
         **alert_policy_status(),
         **triage_band_status(),
         **triage_persist_status(),
+        **warmup_exclude_status(),
         "model_version": spec.version,
         "model_path": path.as_posix(),
         "artefact_exists": path.exists(),

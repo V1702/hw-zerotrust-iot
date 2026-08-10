@@ -38,6 +38,32 @@ re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
             at w0-1 (n=25) -> **12 DPA+2 FAULT / 12-of-14 at w0** (n=94). At 5 events the
             composition was as unresolved as the rate.
         Suite 823/0 ALONE; five md5s unchanged; 0 of 6 drifted; NOTHING PROMOTED.
+  - [x] **P2b. BUILD THE WARM-UP EXCLUSION — DONE 2026-08-10** -> `P2B_WARMUP_EXCLUSION_RESULT.md`
+        (inserted between P2 and P3 on user authority; plan `P2B_PLAN.md` `fef490d`, before
+        any code). C1 BUILT, not re-tested — **no p-value is computed**.
+        (a) **`ZT_WARMUP_EXCLUDE`, DEFAULT OFF**, OFF byte-identical (pinned). It withholds
+            the VERDICT **after** inference (1.8 ms is free; dropping would destroy the
+            evidence) and the window is **ABSENT from the consensus deque, not benign** —
+            provably identical under the absolute-count 10:3 rung, divergent under a
+            fractional one. That forced it into the engine: `predict(.., adjudicate=False)`.
+        (b) **The k>=3 hole, not softened:** a w0-onset attack that persists pages 45.9 ms
+            late; one **exactly 3 windows long from w0 NEVER pages**. Bought with, not
+            offset by, the FP reduction.
+        (c) Blind time **VISIBLE on six runtime surfaces**, incl. a WARNING naming the class
+            of every withheld detection — the page that did not happen.
+        (d) Keys on a new `begin_capture()` and is **INERT until a boundary is signalled**
+            (why it is not the ninth suite-breaker) — but inert-without-a-producer is
+            §4.8's `enqueue()` bug, so the **production feeder signals unconditionally**, a
+            test pins it, and `warmup_captures_seen == 0` reports armed-but-unwired.
+            Found + fixed: `tap_predictions()` was positional-only and would have made a
+            withheld window look adjudicated.
+        (e) **Re-score of the 94 REAL captures reproduces 14 -> 2 EXACTLY**, 10 identity
+            checks (all withheld at w0 AND DPA; survivors identically run186 w29 / run49
+            w16; a=0 asserted). **No variant measured** — scoring one on the corpus that
+            picked C1 is post-hoc selection; carried to FUTURE_WORK as needing a FRESH
+            campaign. Accuracy closed with nothing to apply.
+        Suite **861/0 ALONE with the flag OFF and 861/0 ALONE with it ON** (823 + 38 added);
+        five md5s unchanged; 0 of 6 drifted; NOTHING PROMOTED.
   - [ ] **P3. THE WEB DASHBOARD + THE ALERT SYSTEM.** Deliberately BEFORE deployment: today
         the chain is 5 detections -> 3 past dedup -> **0 delivered to a human**
         (`alerter.py:146-152` writes to the websocket only `if self._ws is not None`, and it

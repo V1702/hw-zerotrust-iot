@@ -1,0 +1,410 @@
+{
+  "study": "P2b \u2014 implementation faithfulness of the warm-up exclusion",
+  "generated_utc": "2026-08-10T13:01:56.814921+00:00",
+  "plan": "P2B_PLAN.md \u00a78",
+  "flag": {
+    "name": "ZT_WARMUP_EXCLUDE",
+    "value_scored": 2,
+    "default": "UNSET (OFF)",
+    "blind_ms_per_capture": 45.9,
+    "promoted": false
+  },
+  "provenance": {
+    "substrate": "REAL SILICON \u2014 Nexys A7-50T, JTAG 210292B578F2A, ONE board. BENIGN ONLY.",
+    "scope": "ADDITIONAL \u2014 no committed number recomputed; never pooled with SYNTHETIC or HYBRID.",
+    "corpus_dir": "vlsi\\reports\\p2_fp_runs"
+  },
+  "committed_target": {
+    "n_captures": 94,
+    "n_windows": 2914,
+    "fp_before": 14,
+    "fp_after": 2,
+    "n_windows_after": 2726,
+    "b_removed": 12,
+    "withheld_all_at_w0": true,
+    "withheld_all_class_DPA": true,
+    "survivors": [
+      {
+        "capture": "run186.csv",
+        "w": 29,
+        "class_name": "FAULT"
+      },
+      {
+        "capture": "run49.csv",
+        "w": 16,
+        "class_name": "FAULT"
+      }
+    ],
+    "source": "P2_FP_ACCURACY_RESULT.md \u00a74 + models/robustness/reports/p2_fp_campaign.json"
+  },
+  "census": {
+    "n_seen": 94,
+    "n_admissible": 94,
+    "bar": "2048 rows / 2048 strobes / dbg_phase exactly 1024/1024, from attacked_capture_s3_phase_split.admissibility() \u2014 the same function that censused the canonical six. NOT relaxed."
+  },
+  "arm_off": {
+    "arm": "OFF (control, = today's behaviour)",
+    "provenance": "REAL silicon, BENIGN ONLY, one board",
+    "n_captures": 94,
+    "n_windows_served": 2914,
+    "n_windows_adjudicated": 2914,
+    "n_windows_withheld": 0,
+    "fp_adjudicated": 14,
+    "fp_rows": [
+      {
+        "capture": "run04.csv",
+        "w": 0,
+        "class_name": "DPA",
+        "margin": 0.974827,
+        "confidence": 0.985925
+      },
+      {
+        "capture": "run07.csv",
+        "w": 0,
+        "class_name": "DPA",
+        "margin": 0.55304,
+        "confidence": 0.774727
+      },
+      {
+        "capture": "run161.csv",
+        "w": 0,
+        "class_name": "DPA",
+        "margin": 0.951604,
+        "confidence": 0.974167
+      },
+      {
+        "capture": "run167.csv",
+        "w": 0,
+        "class_name": "DPA",
+        "margin": 0.957221,
+        "confidence": 0.977536
+      },
+      {
+        "capture": "run186.csv",
+        "w": 0,
+        "class_name": "DPA",
+        "margin": 0.363987,
+        "confidence": 0.613545
+      },
+      {
+        "capture": "run186.csv",
+        "w": 29,
+        "class_name": "FAULT",
+        "margin": 0.125333,
+        "confidence": 0.552774
+      },
+      {
+        "capture": "run196.csv",
+        "w": 0,
+        "class_name": "DPA",
+        "margin": 0.98561,
+        "confidence": 0.990587
+      },
+      {
+        "capture": "run198.csv",
+        "w": 0,
+        "class_name": "DPA",
+        "margin": 0.756476,
+        "confidence": 0.865322
+      },
+      {
+        "capture": "run209.csv",
+        "w": 0,
+        "class_name": "DPA",
+        "margin": 0.970368,
+        "confidence": 0.982586
+      },
+      {
+        "capture": "run217.csv",
+        "w": 0,
+        "class_name": "DPA",
+        "margin": 0.983326,
+        "confidence": 0.990318
+      },
+      {
+        "capture": "run230.csv",
+        "w": 0,
+        "class_name": "DPA",
+        "margin": 0.647968,
+        "confidence": 0.778807
+      },
+      {
+        "capture": "run24.csv",
+        "w": 0,
+        "class_name": "DPA",
+        "margin": 0.193162,
+        "confidence": 0.562775
+      },
+      {
+        "capture": "run49.csv",
+        "w": 0,
+        "class_name": "DPA",
+        "margin": 0.941006,
+        "confidence": 0.969585
+      },
+      {
+        "capture": "run49.csv",
+        "w": 16,
+        "class_name": "FAULT",
+        "margin": 0.676418,
+        "confidence": 0.831383
+      }
+    ],
+    "withheld_detections": 0,
+    "withheld_detection_rows": [],
+    "runtime_stats": {
+      "processed": 2914,
+      "attacks": 14,
+      "alerts": 2,
+      "last_class": "NO_ATTACK",
+      "last_confidence": 0.9999983310699463,
+      "last_ts": 1786366903.2190583,
+      "window_alerts": 0,
+      "last_window_alert": false,
+      "quarantined": 0,
+      "alerts_withheld": 0,
+      "warmup_blinded": 0,
+      "warmup_suppressed_detections": 0,
+      "warmup_captures_seen": 0,
+      "recent_attack_rate": 0.0,
+      "monitoring_active": false,
+      "warmup_exclude_windows": null,
+      "warmup_blind_ms_per_capture": 0.0
+    }
+  },
+  "arm_on": {
+    "arm": "ON (ZT_WARMUP_EXCLUDE=2)",
+    "provenance": "REAL silicon, BENIGN ONLY, one board",
+    "n_captures": 94,
+    "n_windows_served": 2914,
+    "n_windows_adjudicated": 2726,
+    "n_windows_withheld": 188,
+    "fp_adjudicated": 2,
+    "fp_rows": [
+      {
+        "capture": "run186.csv",
+        "w": 29,
+        "class_name": "FAULT",
+        "margin": 0.125333,
+        "confidence": 0.552774
+      },
+      {
+        "capture": "run49.csv",
+        "w": 16,
+        "class_name": "FAULT",
+        "margin": 0.676418,
+        "confidence": 0.831383
+      }
+    ],
+    "withheld_detections": 12,
+    "withheld_detection_rows": [
+      {
+        "capture": "run04.csv",
+        "w": 0,
+        "class_name": "DPA",
+        "margin": 0.974827,
+        "confidence": 0.985925
+      },
+      {
+        "capture": "run07.csv",
+        "w": 0,
+        "class_name": "DPA",
+        "margin": 0.55304,
+        "confidence": 0.774727
+      },
+      {
+        "capture": "run161.csv",
+        "w": 0,
+        "class_name": "DPA",
+        "margin": 0.951604,
+        "confidence": 0.974167
+      },
+      {
+        "capture": "run167.csv",
+        "w": 0,
+        "class_name": "DPA",
+        "margin": 0.957221,
+        "confidence": 0.977536
+      },
+      {
+        "capture": "run186.csv",
+        "w": 0,
+        "class_name": "DPA",
+        "margin": 0.363987,
+        "confidence": 0.613545
+      },
+      {
+        "capture": "run196.csv",
+        "w": 0,
+        "class_name": "DPA",
+        "margin": 0.98561,
+        "confidence": 0.990587
+      },
+      {
+        "capture": "run198.csv",
+        "w": 0,
+        "class_name": "DPA",
+        "margin": 0.756476,
+        "confidence": 0.865322
+      },
+      {
+        "capture": "run209.csv",
+        "w": 0,
+        "class_name": "DPA",
+        "margin": 0.970368,
+        "confidence": 0.982586
+      },
+      {
+        "capture": "run217.csv",
+        "w": 0,
+        "class_name": "DPA",
+        "margin": 0.983326,
+        "confidence": 0.990318
+      },
+      {
+        "capture": "run230.csv",
+        "w": 0,
+        "class_name": "DPA",
+        "margin": 0.647968,
+        "confidence": 0.778807
+      },
+      {
+        "capture": "run24.csv",
+        "w": 0,
+        "class_name": "DPA",
+        "margin": 0.193162,
+        "confidence": 0.562775
+      },
+      {
+        "capture": "run49.csv",
+        "w": 0,
+        "class_name": "DPA",
+        "margin": 0.941006,
+        "confidence": 0.969585
+      }
+    ],
+    "runtime_stats": {
+      "processed": 2914,
+      "attacks": 2,
+      "alerts": 1,
+      "last_class": "NO_ATTACK",
+      "last_confidence": 0.9999983310699463,
+      "last_ts": 1786366916.8131187,
+      "window_alerts": 0,
+      "last_window_alert": false,
+      "quarantined": 0,
+      "alerts_withheld": 0,
+      "warmup_blinded": 188,
+      "warmup_suppressed_detections": 12,
+      "warmup_captures_seen": 94,
+      "recent_attack_rate": 0.0,
+      "monitoring_active": false,
+      "warmup_exclude_windows": 2,
+      "warmup_blind_ms_per_capture": 45.9
+    }
+  },
+  "gate": {
+    "verdict": "PASS",
+    "meaning": "PASS = the flag as built IS C1, reproducing the published 14 -> 2 exactly. FAIL = something other than C1 was built, and the response is to FIX THE CODE, not to report a new number (P2B_PLAN.md \u00a710).",
+    "not_a_statistical_test": "No p-value is computed here and none is implied. C1's significance was established in P2 against a bar fixed before the corpus existed; this is an implementation check against that result.",
+    "warmup_windows": 2,
+    "checks": [
+      {
+        "check": "OFF reproduces the committed P2 window count",
+        "pass": true,
+        "expected": 2914,
+        "got": 2914
+      },
+      {
+        "check": "OFF reproduces the committed P2 false-positive count",
+        "pass": true,
+        "expected": 14,
+        "got": 14
+      },
+      {
+        "check": "ON adjudicates 2726 windows (188 withheld)",
+        "pass": true,
+        "expected": 2726,
+        "got": 2726
+      },
+      {
+        "check": "ON leaves exactly 2 surviving false positives",
+        "pass": true,
+        "expected": 2,
+        "got": 2
+      },
+      {
+        "check": "ON withholds exactly b = 12 would-have-been false positives",
+        "pass": true,
+        "expected": 12,
+        "got": 12
+      },
+      {
+        "check": "every withheld detection is at w = 0 (P2's mechanism)",
+        "pass": true,
+        "expected": "all w == 0",
+        "got": [
+          0
+        ]
+      },
+      {
+        "check": "every withheld detection is class DPA (P2's mechanism)",
+        "pass": true,
+        "expected": "all DPA",
+        "got": [
+          "DPA"
+        ]
+      },
+      {
+        "check": "the survivors are IDENTICALLY run186 w29 and run49 w16, both FAULT",
+        "pass": true,
+        "expected": [
+          [
+            "run186.csv",
+            29,
+            "FAULT"
+          ],
+          [
+            "run49.csv",
+            16,
+            "FAULT"
+          ]
+        ],
+        "got": [
+          [
+            "run186.csv",
+            29,
+            "FAULT"
+          ],
+          [
+            "run49.csv",
+            16,
+            "FAULT"
+          ]
+        ],
+        "why": "both are mid-capture FAULT windows and no warm-up rule reaches them -- that is P2's finding, not a limitation of this build"
+      },
+      {
+        "check": "a = 0: the exclusion created no NEW false positive",
+        "pass": true,
+        "expected": [],
+        "got": [],
+        "why": "asserted, not assumed -- P2_PLAN.md \u00a73.2 claims a = 0 by construction"
+      },
+      {
+        "check": "the runtime counters make the blind window visible",
+        "pass": true,
+        "expected": {
+          "warmup_blinded": 188,
+          "warmup_captures_seen": 94,
+          "warmup_suppressed_detections": 12
+        },
+        "got": {
+          "warmup_blinded": 188,
+          "warmup_captures_seen": 94,
+          "warmup_suppressed_detections": 12
+        }
+      }
+    ]
+  }
+}

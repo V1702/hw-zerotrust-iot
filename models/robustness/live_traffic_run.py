@@ -373,8 +373,11 @@ def tap_predictions(engine, sink: list):
     """
     original = engine.predict
 
-    def recording_predict(features):
-        p = original(features)
+    def recording_predict(features, *args, **kwargs):
+        # *args/**kwargs are forwarded verbatim: P2b's `adjudicate=False` is a
+        # keyword on the real predict(), and a tap that silently dropped it
+        # would make a withheld window look adjudicated in the evidence file.
+        p = original(features, *args, **kwargs)
         sink.append(p)
         return p
 
@@ -440,6 +443,14 @@ def score_capture(pipe, extractor, sink: list, path: Path,
     traces = windows_from_capture(path)
     n = int(traces.shape[0])
     before = len(sink)
+
+    # P2b: signal the capture boundary. UNCONDITIONAL and harmless when
+    # ZT_WARMUP_EXCLUDE is unset (it resets a counter nothing reads), because
+    # the alternative -- signalling only when the flag is armed -- is how a
+    # guardrail ends up armed in production with no producer, which is exactly
+    # the §4.8 enqueue() defect. This is the PRODUCTION feeder: one CSV is one
+    # BTNU press is one capture, so this is where the boundary genuinely is.
+    pipe.begin_capture(DEVICE_ID)
     per_window_ms, e2e_ms, drift = [], [], 0
 
     t_start = time.perf_counter()

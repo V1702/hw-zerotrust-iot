@@ -179,7 +179,8 @@ class InferenceEngine:
         return self._model.predict(seqs, verbose=0)
 
     # ------------------------------ result --------------------------------- #
-    def _build_prediction(self, probs: np.ndarray, latency_ms: float) -> Prediction:
+    def _build_prediction(self, probs: np.ndarray, latency_ms: float,
+                          adjudicate: bool = True) -> Prediction:
         idx = int(np.argmax(probs))
         confidence = float(probs[idx])
         # hardened detectors (v3+) append an open-set UNKNOWN head after the 8
@@ -188,18 +189,32 @@ class InferenceEngine:
         names = ATTACK_CLASSES + ["UNKNOWN"] * max(0, extra)
         name = names[idx]
         risk = RISK_BY_CLASS[idx] if idx < len(RISK_BY_CLASS) else "MEDIUM"
-        is_attack = name != "NO_ATTACK" and confidence >= self.confidence_threshold
-        window_alert = self._update_window(is_attack)
+        raw_is_attack = name != "NO_ATTACK" and confidence >= self.confidence_threshold
+
+        # P2b: warm-up exclusion (ZT_WARMUP_EXCLUDE, resolved by the CALLER --
+        # this engine has no notion of a capture boundary and must not grow one).
+        # `adjudicate=False` means the window was INFERRED but its verdict is
+        # WITHHELD, so the raw verdict is kept alongside rather than discarded:
+        # an unattended operator has to be able to see what the blind window saw.
+        #
+        # The window is ABSENT from the consensus deque, not benign -- the two
+        # are different claims and only one of them is true. See
+        # core/ai_defense/warmup_exclude.py for why absent == benign-filled under
+        # the deployed absolute-count 10:3 rung but not under a fractional one.
+        is_attack = raw_is_attack if adjudicate else False
+        window_alert = self._update_window(is_attack) if adjudicate else False
+
         # Uncertainty triage (§4 T1/T2). `is_attack` is NOT touched: PolicyEngine,
         # MicroSegmentation, the alerter and the phase-12 verifier all key off it,
         # so `decision` is added alongside and never redefines it. With
         # ZT_TRIAGE_BAND unset, decision == "block" iff is_attack else "allow".
         from core.ai_defense.triage_band import decide, margin_of
         margin = margin_of(probs)
-        decision = decide(is_attack, confidence, margin, self._triage_band)
-        quarantine_window = self._update_quarantine_window(
-            decision == "quarantine")
-        return Prediction(
+        decision = (decide(is_attack, confidence, margin, self._triage_band)
+                    if adjudicate else "allow")
+        quarantine_window = (self._update_quarantine_window(
+            decision == "quarantine") if adjudicate else False)
+        pred = Prediction(
             class_id=idx, class_name=name, confidence=confidence,
             risk_level=risk, inference_time_ms=latency_ms, timestamp=time.time(),
             is_attack=is_attack, window_alert=window_alert,
@@ -209,9 +224,22 @@ class InferenceEngine:
             # legacy aliases
             attack_class=name, attack_index=idx, latency_ms=latency_ms,
         )
+        if not adjudicate:
+            # Only present on a withheld window, so `adjudicated` never appears
+            # on the default path and OFF stays byte-identical.
+            pred["adjudicated"] = False
+            pred["withheld_is_attack"] = bool(raw_is_attack)
+        return pred
 
     # ----------------------------- inference ------------------------------- #
-    def predict(self, features: np.ndarray) -> Prediction:
+    def predict(self, features: np.ndarray,
+                adjudicate: bool = True) -> Prediction:
+        """Infer one window. ``adjudicate=False`` WITHHOLDS the verdict (P2b).
+
+        The inference still runs and is still timed and counted -- only the
+        verdict is withheld and the window is kept out of the consensus deque.
+        The default is byte-identical to the pre-P2b path.
+        """
         if not self.loaded:
             self.load_model()
         t0 = time.perf_counter()
@@ -221,7 +249,7 @@ class InferenceEngine:
         self._count += 1
         if latency_ms > self.LATENCY_TARGET_MS:
             logger.debug(f"Inference latency {latency_ms:.1f}ms > {self.LATENCY_TARGET_MS}ms")
-        return self._build_prediction(probs, latency_ms)
+        return self._build_prediction(probs, latency_ms, adjudicate=adjudicate)
 
     def predict_batch(self, features_batch: np.ndarray,
                       batch_size: int = 32) -> list[Prediction]:
