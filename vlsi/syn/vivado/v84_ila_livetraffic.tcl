@@ -126,8 +126,17 @@ set LTX "syn/vivado/v84_ila.ltx"
 
 # THE ONE LINE THAT MATTERS.  Not reports/timed_runs, not reports/repair_runs,
 # and never reports/factor3_runs (the CANONICAL SIX).  See the header.
+#
+# P2, 2026-08-10: OUTDIR is now the SIXTH -tclargs parameter, defaulting to the
+# value below so an invocation without it is byte-identical to every previous
+# one.  P2's FP campaign writes reports/p2_fp_runs/ instead, for the reason the
+# header gives: vlsi/reports/live_traffic_runs/ is TRACKED (52 files) and is
+# globbed by models/robustness/margin_window_pairing.py:105 and
+# dashboard_payload_probe.py:292, while tests/unit/test_live_gaps_closure.py:141
+# pins n_windows == 775.  A hundred new CSVs in there leaves two pieces of
+# committed evidence one re-run away from changing.  `file mkdir` therefore
+# moved BELOW the argument parsing — it used to run before it.
 set OUTDIR "reports/live_traffic_runs"
-file mkdir $OUTDIR
 
 set NRUNS   12
 set START   1
@@ -143,13 +152,23 @@ if {[llength $argv] >= 2} { set START    [lindex $argv 1] }
 if {[llength $argv] >= 3} { set POLL     [lindex $argv 2] }
 if {[llength $argv] >= 4} { set REFRESH  [lindex $argv 3] }
 if {[llength $argv] >= 5} { set PRESSCAP [lindex $argv 4] }
+if {[llength $argv] >= 6} { set OUTDIR   [lindex $argv 5] }
+# P2, 2026-08-10: ARMCAP is the SEVENTH parameter, still defaulting to item
+# (4c)'s 20.  P2's campaign is ~400 arms (100 captures at the measured ~4
+# arms/good), so a hard 20-arm clamp would force 20 separate `vivado -mode
+# batch` starts.  The cap is a budget, not a measurement bar — raising it for a
+# campaign that has authorised the arms changes no number.  Default unchanged,
+# so every existing invocation is byte-identical.
+if {[llength $argv] >= 7} { set ARMCAP   [lindex $argv 6] }
+file mkdir $OUTDIR
+puts "\[block\] OUTDIR = $OUTDIR   ARMCAP = $ARMCAP"
 # MEASURED THE HARD WAY 2026-08-07: `-log`/`-journal` placed AFTER `-tclargs` are
 # swallowed into argv, so REFRESH silently became "-log", set_property
 # CORE_REFRESH_RATE_MS failed into its catch, and the run would have proceeded
 # with the FROZEN SAMPLE_COUNT this script exists to avoid. Vivado's own flags
 # must come BEFORE -tclargs. Refuse the run rather than degrade it quietly.
 foreach {vn vv} [list NRUNS $NRUNS START $START POLL $POLL REFRESH $REFRESH \
-                      PRESSCAP $PRESSCAP] {
+                      PRESSCAP $PRESSCAP ARMCAP $ARMCAP] {
     if {![string is integer -strict $vv]} {
         puts "\[repair\] FATAL: $vn = '$vv' is not an integer."
         puts "\[repair\] Vivado flags (-log/-journal) must come BEFORE -tclargs."
