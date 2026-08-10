@@ -1,7 +1,7 @@
 # P3 RESULT — the web dashboard + the alert system
 
 **CLOSED 2026-08-10.** Plan of record: `P3_PLAN.md` (`4e8eec9`, committed before any code).
-Code: `078bbfd`. Evidence: `models/robustness/reports/alert_chain_run.json`,
+Code: `a60f319`. Evidence: `models/robustness/reports/alert_chain_run.json`,
 `alert_chain_run_c1.json`, `alert_receipts.jsonl`.
 
 **THE GATE — "an alert that provably reaches a human, end to end" — IS MET.** An alert raised

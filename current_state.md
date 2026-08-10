@@ -75,7 +75,7 @@ re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
         before (g) added one source-inspection test);
         five md5s unchanged; 0 of 6 drifted; NOTHING PROMOTED.
   - [x] **P3. THE WEB DASHBOARD + THE ALERT SYSTEM — DONE 2026-08-10** -> `P3_RESULT.md`
-        (plan `P3_PLAN.md` `4e8eec9`, before any code; code `078bbfd`).
+        (plan `P3_PLAN.md` `4e8eec9`, before any code; code `a60f319`).
         **THE GATE IS MET: an alert raised by the live decision path on REAL silicon traffic
         left the process over HTTP, was RECEIPTED 2xx by a separate endpoint, and is visible
         on the authenticated operator route.**
