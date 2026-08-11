@@ -280,7 +280,12 @@ re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
             `p47_all_on_probe.py`) — `get_inference_engine` is lru_cached and FeatureExtractor
             resolves flags AT CONSTRUCTION (the §4.8 `enqueue()` bug class again).
         (b) **PROMOTED: 5 flags, each 256/256 CLEAN ALONE first.** `ZT_TRIAGE_PERSIST=1`
-            (**the triage queue finally HAS a producer**), `GATEWAY_CA/CERT/KEY`,
+            (**CORRECTED: this does NOT give the queue a producer** — an earlier draft claimed
+            it did. The BAND produces the quarantine decision; persist only WRITES one that
+            already exists, so armed alone it reports `triage_persist_inert: true`
+            (`triage_persist.py:111-115`). The band is held => **the P5 queue is STILL empty and
+            a depth of 0 is STILL NOT a real reading.** §4.8's inertness re-asserted, not closed.
+            **Arming a writer is not arming a producer.**), `GATEWAY_CA/CERT/KEY`,
             `ZT_ALERT_CHANNELS=webhook`. **LIVE IS NOW NINE FLAGS.** The GATEWAY triple are the
             literals `mtls_config.py` already falls back to => arming is a **functional no-op**,
             hive-explicit not code-implicit. Rollback: `setx <FLAG> ""` + a new shell.
@@ -330,7 +335,8 @@ re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
         went before the batch and inverted the user's own answer (a); P5 puts that right).
         **P4.7 INPUTS: NINE flags are live now, not four** — either open a NEW shell or carry
         all nine in the child env, or P5 measures the pre-promotion config and says otherwise.
-        `ZT_TRIAGE_PERSIST` means a queue depth of 0 is finally a real reading, not inertness.
+        **A queue depth of 0 is STILL NOT a real reading** — persist is armed but INERT while
+        the band is held; read `triage_persist_inert` and say inert-by-configuration.
         **DO NOT arm everything** — ALL_ON is broken (ready:false, benign 0/24).
   - [ ] **P6. ESP32** — out of every scope until P1-P5 are done.
 

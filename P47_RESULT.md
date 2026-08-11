@@ -34,7 +34,7 @@ P4.7 instruction. `ZT_TRIAGE_PERSIST` first, each verified via `read_hive()`.
 
 | flag | value | note |
 |---|---|---|
-| `ZT_TRIAGE_PERSIST` | `1` | gives the triage queue a producer (§4.8 had none) |
+| `ZT_TRIAGE_PERSIST` | `1` | **INERT while the band is held — see the correction below** |
 | `GATEWAY_CA` | `certs/ca-chain.crt` | the value already coded as the default |
 | `GATEWAY_CERT` | `certs/gateway.crt` | ″ |
 | `GATEWAY_KEY` | `certs/gateway.key` | ″ |
@@ -47,6 +47,31 @@ have been a re-tune disguised as a promotion.
 
 Live flags untouched: `ZT_MODEL_VERSION=v6`, `ZT_WINDOW_ALERT=10:3`, `ZT_TRIAGE_UI=1`,
 `ZT_WARMUP_EXCLUDE=2`. Rollback for any promoted flag: `setx <FLAG> ""`.
+
+### CORRECTION — `ZT_TRIAGE_PERSIST` is promoted but INERT, and P5 must not read it otherwise
+
+An earlier draft of this document claimed this promotion "gives the triage queue a producer
+(§4.8 had none)". **That is wrong, and the code says so in as many words.** The two flags split
+*routing* from *recording*: `ZT_TRIAGE_BAND` is what **produces** a quarantine decision, and
+`ZT_TRIAGE_PERSIST` only **writes** a decision that already exists (`triage_persist.py:22-40`).
+Armed alone it reports itself as unreachable:
+
+```python
+# triage_persist.py:111-115 — "armed but unreachable: the band is what produces a
+# quarantine decision, so persistence without it can never write a row."
+status["triage_persist_inert"] = bool(
+    active and not triage_band_status()["triage_band_active"])
+```
+
+So with the band held, **the P5 queue will still be empty, and a depth of 0 is still NOT a
+real reading** — it is §4.8's inertness again, which this session claimed to have closed.
+The promotion is still correct on its own terms (256/256 clean, and it is the half of the pair
+that can be armed without falsifying committed evidence), but it buys nothing until the band
+is armed, and **the band is one of the three decisions owed to the user.** P5 must read
+`triage_persist_inert` from `describe()` rather than reporting a queue depth.
+
+The general fault is the one this project keeps finding: **arming a writer is not the same as
+arming a producer**, and I asserted the closure instead of reading the flag that reports it.
 
 ---
 
