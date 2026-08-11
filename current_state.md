@@ -150,17 +150,47 @@ re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
         wall-clock red); `--check` ready: true; 5 md5s unchanged; **0 of 6 drifted** (against
         the committed git blobs); 3 prior live flags undisturbed; **no bar/band/threshold
         re-tuned**.
-  - [ ] **P4.5. THE FINAL PRODUCTION DEPLOYMENT CHECK** — INSERTED by the user 2026-08-11
-        between P4 and P5, the same way P2b was inserted between P2 and P3. Plan `P45_PLAN.md`.
-        A **VERIFICATION** session: it reads, exercises and reconciles, and promotes nothing.
-        Its one idea: a change can be **IMPLEMENTED** / **PROMOTED** / **EXERCISED**, and every
-        serious defect this project has found lives in the gap between 2 and 3 (§4.8's
-        producerless `enqueue()`, `get_alerter()`'s `_ws is None`, the un-awaited coroutine,
-        an inert `ZT_WARMUP_EXCLUDE`, the positional-only `tap_predictions`). Deliverable: a
-        **four-column readiness ledger** (implemented · promoted · exercised · evidence) over
-        every P1-P4 change, a **no-board dress rehearsal of P5** on the 94 REAL captures
-        through the production resolvers, a **positive control for every zero**, the
-        **cold-start** answer, and the **GO/NO-GO** put to the user.
+  - [x] **P4.5. THE FINAL PRODUCTION DEPLOYMENT CHECK — CLOSED 2026-08-11** -> `P45_RESULT.md`,
+        plan `P45_PLAN.md` (`49a393b`, before any check ran). INSERTED by the user between P4
+        and P5, as P2b was inserted between P2 and P3. **VERDICT: P5 IS GO**, after Q1-Q4.
+        (a) **THE HEADLINE: `capture_boundaries_signalled = 94`, NOT 0.** `ZT_WARMUP_EXCLUDE`
+            is promoted AND **exercised** — 188 blinded / 94 boundaries / 12 withheld,
+            reproduced **independently in two harnesses**, equal to P2b exactly.
+        (b) **14-row four-column ledger** (implemented · promoted · exercised · evidence).
+            **No EXERCISED cell rests on a green test** — each is a runtime counter or a log
+            line from the live path.
+        (c) **DRESS REHEARSAL ran P5's OWN entry point** (`live_traffic_run.py`) over the 94
+            REAL captures through the PRODUCTION resolvers. **Every pre-registered number
+            hit:** 94/2914/**2 FP**, classes NO_ATTACK 2900 · DPA 12 · FAULT 2, 0 window
+            alerts, 0 quarantines, 0 inadmissible, remints 0, 4x200. Margin min **0.125333** =
+            P2b's survivor margin to 6 places via a different code path.
+        (d) **Alert chain, DEPLOYED config: 2 -> 2 -> 1 past dedup -> 1 dispatched -> 1
+            RECEIPTED 2xx**, receiver's record agreeing with the pipeline's counters.
+        (e) **A POSITIVE CONTROL FOR EVERY ZERO** (§4.8 read as a pass for want of one): the
+            10:3 rung FIRES on the 3rd of 10; the v6 aux gate routes **24/24 UNKNOWN at depth
+            0.30 vs 0/24 at 0.00**; the quarantine producer emits **19/200** when armed.
+        (f) **F2 — THE FINDING THIS SESSION EXISTED TO CATCH:** the harness divides the FP rate
+            by **all served** windows (2914), not **adjudicated** (2726) — **and its own
+            HOW_TO_READ caption asserts the opposite of the number it computes.** A
+            **provenance** defect, not a detection one; no committed number is invalidated.
+        (g) **F3:** `alert_chain_run.py:278` asserts `ZT_WARMUP_EXCLUDE` unset "to reproduce
+            the DEPLOYED configuration" — **P4's promotion inverted that**, so it aborts on the
+            host it certifies. **F4: the 10:3 rung is armed by the PIPELINE, not the engine** —
+            a bare `get_inference_engine()` runs single-trace while `describe()` still says
+            `window_alert_active: true`. This caught **this session's own first control**:
+            **a control is guilty until read, the same rule as a flag's suite red.**
+        (h) **F5 cold start:** a fresh checkout has **NO PKI material** (`certs/*` gitignored)
+            and **the 94 REAL captures are UNTRACKED, not committed**. **F6:** `p2_fp_runs/` is
+            untracked but **not gitignored** — `git add -A` would sweep 193 CSVs. **F7:**
+            `--check` REPORTS the dead channel but `ready: true` does not GATE on it. **F8:**
+            the gateway leaf expires in **86 days**.
+        (i) **ALERTING STILL REACHES NOBODY on this host, by decision** — the delivered leg
+            needed a process-scoped arm at a receiver this session started.
+        **Q1-Q4 to the user:** arm the webhook for P5 (process-scoped, not `setx`) · fix F2
+        before P5 · extend `deployed_flags` 4 -> 15 · gitignore the capture residue.
+        Suite **897 passed / 0 failed ALONE** under the promoted config (277.89 s, no
+        wall-clock red); 5 md5s unchanged; **0 of 6 drifted**; four live flags undisturbed;
+        **NO `setx`, NOTHING PROMOTED, NOTHING TUNED, NO TEST RELAXED.**
   - [ ] **P5. THE LIVE-TRAFFIC RUN AGAIN**, on the PROMOTED config (the first run, 6afaf3f,
         went before the batch and inverted the user's own answer (a); P5 puts that right).
   - [ ] **P6. ESP32** — out of every scope until P1-P5 are done.
