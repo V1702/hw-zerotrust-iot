@@ -38,7 +38,17 @@ def core_all_degraded():
 
 
 @pytest.fixture
-def core_clean():
+def core_clean(monkeypatch):
+    """A host with NOTHING degraded.
+
+    P4.7 / F12 tightened what that means for alert delivery: ``core`` carries
+    only ``alert_webhook_armed``, which reflects ZT_ALERT_WEBHOOK_URL alone,
+    and a URL with no channel routing to it delivers nothing. So a genuinely
+    healthy host arms BOTH variables, and this fixture now says so. The
+    assertions that consume it are unchanged — it was the SCENARIO that
+    described a half-armed pager as healthy, which is the defect F12 fixed.
+    """
+    monkeypatch.setenv("ZT_ALERT_CHANNELS", "webhook")
     return [
         {"name": "hsm", "ok": True, "emulated": False},
         {"name": "ai_model", "ok": True, "alert_webhook_armed": True},

@@ -267,6 +267,20 @@ def check_ai_model() -> dict:
 READY_STRICT_VAR = "ZT_READY_STRICT"
 
 
+def webhook_channel_selected() -> bool:
+    """Does the configured channel set actually route to the webhook? (F12)
+
+    Deliberately reads the environment rather than calling
+    ``default_alert_channels()``: this is a readiness *disclosure*, and it must
+    never raise on an unparseable channel list. An unknown channel is reported
+    as "not routing to the webhook", which is the truthful reading — a typo
+    aborts ``--serve`` and certainly does not deliver.
+    """
+    import os as _os
+    raw = _os.environ.get("ZT_ALERT_CHANNELS", "")
+    return "webhook" in {c.strip().lower() for c in raw.split(",") if c.strip()}
+
+
 def degraded_capabilities(core: list[dict]) -> list[dict]:
     """Capabilities that are PRESENT but not fully operational (P4.6 / F7).
 
@@ -300,13 +314,34 @@ def degraded_capabilities(core: list[dict]) -> list[dict]:
         })
 
     ai = by_name.get("ai_model", {})
-    if ai.get("alert_webhook_armed") is False:
+    url_armed = ai.get("alert_webhook_armed") is not False
+    channel_armed = webhook_channel_selected()
+    if not url_armed:
         out.append({
             "capability": "alert delivery",
             "why": "no webhook destination is armed — a page costs a log line "
                    "and reaches nobody",
             "detail": "set ZT_ALERT_WEBHOOK_URL *and* ZT_ALERT_CHANNELS="
                       "webhook; either alone delivers nothing",
+        })
+    elif not channel_armed:
+        # P4.7 / F12. ``alert_webhook_armed`` is computed from the URL ALONE
+        # (``alert_webhook.webhook_status``), so before this branch existed,
+        # arming ZT_ALERT_WEBHOOK_URL by itself DELETED the entry above while
+        # delivery still reached nobody: the default channel set is
+        # ``["websocket"]``, and webhook dispatch requires ZT_ALERT_CHANNELS to
+        # select it. The disclosure got QUIETER as the configuration got more
+        # broken, and it contradicted its own detail string ("either alone
+        # delivers nothing"). A half-armed pager is the case an operator is
+        # most likely to believe in, so it is named rather than merged into
+        # the branch above.
+        out.append({
+            "capability": "alert delivery",
+            "why": "a webhook URL is armed but no channel routes to it — "
+                   "half-configured delivery still reaches nobody",
+            "detail": "ZT_ALERT_WEBHOOK_URL is set while ZT_ALERT_CHANNELS "
+                      "does not select 'webhook'; the channel set defaults to "
+                      "['websocket']. Arming ON is TWO variables (P3 / F9)",
         })
 
     pki = by_name.get("pki", {})

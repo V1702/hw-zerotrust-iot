@@ -1,0 +1,548 @@
+{
+  "live_configuration": {
+    "ZT_MODEL_VERSION": "v6",
+    "ZT_WINDOW_ALERT": "10:3",
+    "ZT_TRIAGE_UI": "1",
+    "ZT_WARMUP_EXCLUDE": "2"
+  },
+  "candidate_values": {
+    "ZT_TRIAGE_PERSIST": "1",
+    "ZT_TRIAGE_BAND": "0.0:0.2",
+    "GATEWAY_CA": "certs/ca-chain.crt",
+    "GATEWAY_CERT": "certs/gateway.crt",
+    "GATEWAY_KEY": "certs/gateway.key",
+    "ZT_ALERT_CHANNELS": "webhook",
+    "ZT_ALERT_POLICY": "consensus",
+    "ZT_PKI_CRL": "certs/crl.pem",
+    "ZT_RAW_FRONTEND": "1",
+    "ZT_BOARD_SERIAL": "210292B578F2A",
+    "ZT_HSM_BACKEND": "pkcs11",
+    "ZT_HSM_PKCS11_LIB": "C:/SoftHSM2/lib/softhsm2-x64.dll",
+    "ZT_PKI_STRICT": "1",
+    "ZT_READY_STRICT": "1",
+    "ZT_ALERT_WEBHOOK_URL": "http://127.0.0.1:9099/hook"
+  },
+  "scenarios": [
+    {
+      "scenario": "baseline",
+      "flags": {},
+      "exit_code": 0,
+      "gateway_check": {
+        "exit_code": 0,
+        "parsed": true,
+        "ready": true,
+        "degraded": [
+          "root of trust",
+          "alert delivery",
+          "PKI trust anchor"
+        ],
+        "failing": []
+      },
+      "inference": {
+        "n": 24,
+        "no_attack": 24,
+        "unknown": 0,
+        "distinct": [
+          "NO_ATTACK"
+        ]
+      }
+    },
+    {
+      "scenario": "ALL_ON",
+      "flags": {
+        "ZT_TRIAGE_PERSIST": "1",
+        "ZT_TRIAGE_BAND": "0.0:0.2",
+        "GATEWAY_CA": "certs/ca-chain.crt",
+        "GATEWAY_CERT": "certs/gateway.crt",
+        "GATEWAY_KEY": "certs/gateway.key",
+        "ZT_ALERT_CHANNELS": "webhook",
+        "ZT_ALERT_POLICY": "consensus",
+        "ZT_PKI_CRL": "certs/crl.pem",
+        "ZT_RAW_FRONTEND": "1",
+        "ZT_BOARD_SERIAL": "210292B578F2A",
+        "ZT_HSM_BACKEND": "pkcs11",
+        "ZT_HSM_PKCS11_LIB": "C:/SoftHSM2/lib/softhsm2-x64.dll",
+        "ZT_PKI_STRICT": "1",
+        "ZT_READY_STRICT": "1",
+        "ZT_ALERT_WEBHOOK_URL": "http://127.0.0.1:9099/hook"
+      },
+      "exit_code": 0,
+      "gateway_check": {
+        "exit_code": 1,
+        "parsed": true,
+        "ready": false,
+        "degraded": [
+          "PKI trust anchor"
+        ],
+        "failing": []
+      },
+      "inference": {
+        "n": 24,
+        "no_attack": 24,
+        "unknown": 0,
+        "distinct": [
+          "NO_ATTACK"
+        ]
+      }
+    },
+    {
+      "scenario": "bucket_a",
+      "flags": {
+        "ZT_TRIAGE_PERSIST": "1",
+        "ZT_TRIAGE_BAND": "0.0:0.2",
+        "GATEWAY_CA": "certs/ca-chain.crt",
+        "GATEWAY_CERT": "certs/gateway.crt",
+        "GATEWAY_KEY": "certs/gateway.key"
+      },
+      "exit_code": 0,
+      "gateway_check": {
+        "exit_code": 0,
+        "parsed": true,
+        "ready": true,
+        "degraded": [
+          "root of trust",
+          "alert delivery",
+          "PKI trust anchor"
+        ],
+        "failing": []
+      },
+      "inference": {
+        "n": 24,
+        "no_attack": 24,
+        "unknown": 0,
+        "distinct": [
+          "NO_ATTACK"
+        ]
+      }
+    },
+    {
+      "scenario": "bucket_ab",
+      "flags": {
+        "ZT_TRIAGE_PERSIST": "1",
+        "ZT_TRIAGE_BAND": "0.0:0.2",
+        "GATEWAY_CA": "certs/ca-chain.crt",
+        "GATEWAY_CERT": "certs/gateway.crt",
+        "GATEWAY_KEY": "certs/gateway.key",
+        "ZT_ALERT_CHANNELS": "webhook",
+        "ZT_ALERT_POLICY": "consensus",
+        "ZT_PKI_CRL": "certs/crl.pem"
+      },
+      "exit_code": 0,
+      "gateway_check": {
+        "exit_code": 0,
+        "parsed": true,
+        "ready": true,
+        "degraded": [
+          "root of trust",
+          "alert delivery",
+          "PKI trust anchor"
+        ],
+        "failing": []
+      },
+      "inference": {
+        "n": 24,
+        "no_attack": 24,
+        "unknown": 0,
+        "distinct": [
+          "NO_ATTACK"
+        ]
+      }
+    },
+    {
+      "scenario": "only_ZT_TRIAGE_PERSIST",
+      "flags": {
+        "ZT_TRIAGE_PERSIST": "1"
+      },
+      "exit_code": 0,
+      "gateway_check": {
+        "exit_code": 0,
+        "parsed": true,
+        "ready": true,
+        "degraded": [
+          "root of trust",
+          "alert delivery",
+          "PKI trust anchor"
+        ],
+        "failing": []
+      },
+      "inference": {
+        "n": 24,
+        "no_attack": 24,
+        "unknown": 0,
+        "distinct": [
+          "NO_ATTACK"
+        ]
+      }
+    },
+    {
+      "scenario": "only_ZT_TRIAGE_BAND",
+      "flags": {
+        "ZT_TRIAGE_BAND": "0.0:0.2"
+      },
+      "exit_code": 0,
+      "gateway_check": {
+        "exit_code": 0,
+        "parsed": true,
+        "ready": true,
+        "degraded": [
+          "root of trust",
+          "alert delivery",
+          "PKI trust anchor"
+        ],
+        "failing": []
+      },
+      "inference": {
+        "n": 24,
+        "no_attack": 24,
+        "unknown": 0,
+        "distinct": [
+          "NO_ATTACK"
+        ]
+      }
+    },
+    {
+      "scenario": "only_GATEWAY_CA",
+      "flags": {
+        "GATEWAY_CA": "certs/ca-chain.crt"
+      },
+      "exit_code": 0,
+      "gateway_check": {
+        "exit_code": 0,
+        "parsed": true,
+        "ready": true,
+        "degraded": [
+          "root of trust",
+          "alert delivery",
+          "PKI trust anchor"
+        ],
+        "failing": []
+      },
+      "inference": {
+        "n": 24,
+        "no_attack": 24,
+        "unknown": 0,
+        "distinct": [
+          "NO_ATTACK"
+        ]
+      }
+    },
+    {
+      "scenario": "only_GATEWAY_CERT",
+      "flags": {
+        "GATEWAY_CERT": "certs/gateway.crt"
+      },
+      "exit_code": 0,
+      "gateway_check": {
+        "exit_code": 0,
+        "parsed": true,
+        "ready": true,
+        "degraded": [
+          "root of trust",
+          "alert delivery",
+          "PKI trust anchor"
+        ],
+        "failing": []
+      },
+      "inference": {
+        "n": 24,
+        "no_attack": 24,
+        "unknown": 0,
+        "distinct": [
+          "NO_ATTACK"
+        ]
+      }
+    },
+    {
+      "scenario": "only_GATEWAY_KEY",
+      "flags": {
+        "GATEWAY_KEY": "certs/gateway.key"
+      },
+      "exit_code": 0,
+      "gateway_check": {
+        "exit_code": 0,
+        "parsed": true,
+        "ready": true,
+        "degraded": [
+          "root of trust",
+          "alert delivery",
+          "PKI trust anchor"
+        ],
+        "failing": []
+      },
+      "inference": {
+        "n": 24,
+        "no_attack": 24,
+        "unknown": 0,
+        "distinct": [
+          "NO_ATTACK"
+        ]
+      }
+    },
+    {
+      "scenario": "only_ZT_ALERT_CHANNELS",
+      "flags": {
+        "ZT_ALERT_CHANNELS": "webhook"
+      },
+      "exit_code": 0,
+      "gateway_check": {
+        "exit_code": 0,
+        "parsed": true,
+        "ready": true,
+        "degraded": [
+          "root of trust",
+          "alert delivery",
+          "PKI trust anchor"
+        ],
+        "failing": []
+      },
+      "inference": {
+        "n": 24,
+        "no_attack": 24,
+        "unknown": 0,
+        "distinct": [
+          "NO_ATTACK"
+        ]
+      }
+    },
+    {
+      "scenario": "only_ZT_ALERT_POLICY",
+      "flags": {
+        "ZT_ALERT_POLICY": "consensus"
+      },
+      "exit_code": 0,
+      "gateway_check": {
+        "exit_code": 0,
+        "parsed": true,
+        "ready": true,
+        "degraded": [
+          "root of trust",
+          "alert delivery",
+          "PKI trust anchor"
+        ],
+        "failing": []
+      },
+      "inference": {
+        "n": 24,
+        "no_attack": 24,
+        "unknown": 0,
+        "distinct": [
+          "NO_ATTACK"
+        ]
+      }
+    },
+    {
+      "scenario": "only_ZT_PKI_CRL",
+      "flags": {
+        "ZT_PKI_CRL": "certs/crl.pem"
+      },
+      "exit_code": 0,
+      "gateway_check": {
+        "exit_code": 0,
+        "parsed": true,
+        "ready": true,
+        "degraded": [
+          "root of trust",
+          "alert delivery",
+          "PKI trust anchor"
+        ],
+        "failing": []
+      },
+      "inference": {
+        "n": 24,
+        "no_attack": 24,
+        "unknown": 0,
+        "distinct": [
+          "NO_ATTACK"
+        ]
+      }
+    },
+    {
+      "scenario": "only_ZT_RAW_FRONTEND",
+      "flags": {
+        "ZT_RAW_FRONTEND": "1"
+      },
+      "exit_code": 0,
+      "gateway_check": {
+        "exit_code": 1,
+        "parsed": true,
+        "ready": false,
+        "degraded": [
+          "root of trust",
+          "alert delivery",
+          "PKI trust anchor"
+        ],
+        "failing": []
+      },
+      "inference": {
+        "n": 24,
+        "no_attack": 24,
+        "unknown": 0,
+        "distinct": [
+          "NO_ATTACK"
+        ]
+      }
+    },
+    {
+      "scenario": "only_ZT_BOARD_SERIAL",
+      "flags": {
+        "ZT_BOARD_SERIAL": "210292B578F2A"
+      },
+      "exit_code": 0,
+      "gateway_check": {
+        "exit_code": 0,
+        "parsed": true,
+        "ready": true,
+        "degraded": [
+          "root of trust",
+          "alert delivery",
+          "PKI trust anchor"
+        ],
+        "failing": []
+      },
+      "inference": {
+        "n": 24,
+        "no_attack": 24,
+        "unknown": 0,
+        "distinct": [
+          "NO_ATTACK"
+        ]
+      }
+    },
+    {
+      "scenario": "only_ZT_HSM_BACKEND",
+      "flags": {
+        "ZT_HSM_BACKEND": "pkcs11"
+      },
+      "exit_code": 0,
+      "gateway_check": {
+        "exit_code": 1,
+        "parsed": true,
+        "ready": false,
+        "degraded": [
+          "alert delivery",
+          "PKI trust anchor"
+        ],
+        "failing": []
+      },
+      "inference": {
+        "n": 24,
+        "no_attack": 24,
+        "unknown": 0,
+        "distinct": [
+          "NO_ATTACK"
+        ]
+      }
+    },
+    {
+      "scenario": "only_ZT_HSM_PKCS11_LIB",
+      "flags": {
+        "ZT_HSM_PKCS11_LIB": "C:/SoftHSM2/lib/softhsm2-x64.dll"
+      },
+      "exit_code": 0,
+      "gateway_check": {
+        "exit_code": 0,
+        "parsed": true,
+        "ready": true,
+        "degraded": [
+          "root of trust",
+          "alert delivery",
+          "PKI trust anchor"
+        ],
+        "failing": []
+      },
+      "inference": {
+        "n": 24,
+        "no_attack": 24,
+        "unknown": 0,
+        "distinct": [
+          "NO_ATTACK"
+        ]
+      }
+    },
+    {
+      "scenario": "only_ZT_PKI_STRICT",
+      "flags": {
+        "ZT_PKI_STRICT": "1"
+      },
+      "exit_code": 0,
+      "gateway_check": {
+        "exit_code": 0,
+        "parsed": true,
+        "ready": true,
+        "degraded": [
+          "root of trust",
+          "alert delivery",
+          "PKI trust anchor"
+        ],
+        "failing": []
+      },
+      "inference": {
+        "n": 24,
+        "no_attack": 24,
+        "unknown": 0,
+        "distinct": [
+          "NO_ATTACK"
+        ]
+      }
+    },
+    {
+      "scenario": "only_ZT_READY_STRICT",
+      "flags": {
+        "ZT_READY_STRICT": "1"
+      },
+      "exit_code": 0,
+      "gateway_check": {
+        "exit_code": 1,
+        "parsed": true,
+        "ready": false,
+        "degraded": [
+          "root of trust",
+          "alert delivery",
+          "PKI trust anchor"
+        ],
+        "failing": []
+      },
+      "inference": {
+        "n": 24,
+        "no_attack": 24,
+        "unknown": 0,
+        "distinct": [
+          "NO_ATTACK"
+        ]
+      }
+    },
+    {
+      "scenario": "only_ZT_ALERT_WEBHOOK_URL",
+      "flags": {
+        "ZT_ALERT_WEBHOOK_URL": "http://127.0.0.1:9099/hook"
+      },
+      "exit_code": 0,
+      "gateway_check": {
+        "exit_code": 0,
+        "parsed": true,
+        "ready": true,
+        "degraded": [
+          "root of trust",
+          "PKI trust anchor"
+        ],
+        "failing": []
+      },
+      "inference": {
+        "n": 24,
+        "no_attack": 24,
+        "unknown": 0,
+        "distinct": [
+          "NO_ATTACK"
+        ]
+      }
+    }
+  ],
+  "frozen_md5_drifted": [],
+  "frozen_md5_match_committed": [
+    "models/trained/zerotrust_ai_v1.h5",
+    "models/trained/zerotrust_ai_v5.h5",
+    "models/trained/zerotrust_ai_v5.tflite",
+    "models/trained/zerotrust_ai_v6.h5",
+    "models/trained/zerotrust_ai_v6.tflite"
+  ]
+}
