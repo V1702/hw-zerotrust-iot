@@ -25,6 +25,11 @@ certs/*.pfx
 # gen_pki.sh, and not matched by the extension patterns above.
 certs/crl-db/
 certs/*.srl
+# Rotation backups written by reissue_leaf.sh (P4.6 / F8): gateway.crt.<UTC>.bak
+# and the matching .key. The extension patterns above do NOT match them -- the
+# suffix moved -- so a `git add -A` right after a rotation would commit a
+# PRIVATE KEY. That is the F6 hazard with the stakes raised.
+certs/*.bak
 !certs/.gitkeep
 
 # Logs
