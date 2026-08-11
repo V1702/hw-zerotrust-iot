@@ -102,6 +102,34 @@ uvicorn gateway.api.main:app --host 0.0.0.0 --port 8443
 # liveness:  curl -k https://localhost:8443/health
 ```
 
+### 2.1 Bootstrap: what a fresh checkout does NOT have
+
+A clone of this repository **cannot run the live path as-is**, and that is
+deliberate — no private key, certificate or capture is ever committed. What the
+repo carries instead is the *list*:
+
+```bash
+python tools/preflight.py          # names every missing artefact + how to get it
+python tools/preflight.py --json   # machine-readable
+```
+
+`deployment/live_path_manifest.yaml` is the single source of truth the preflight
+reads, so the documentation and the check cannot drift apart. Each entry is
+classed **REGENERABLE** (a command in the manifest recreates it) or
+**IRREPLACEABLE** (nothing does).
+
+| what a fresh checkout lacks | class | fix |
+|---|---|---|
+| all PKI material — `certs/` holds only `.gitkeep` | REGENERABLE | `bash deployment/scripts/gen_pki.sh` |
+| the triage queue SQLite | REGENERABLE | `python -m gateway.db.migrate` |
+| the four deployment values (host registry, not repo state) | REGENERABLE | four `setx` calls **+ a new logon** — `setx` does not reach a running shell |
+| the 94 REAL board captures | **IRREPLACEABLE** | nothing. They cost a board campaign; a new one produces *different* captures |
+| the Nexys A7-50T on JTAG `210292B578F2A` | **IRREPLACEABLE** | hardware; needed only for live traffic |
+
+To rotate an expiring leaf, use `deployment/scripts/reissue_leaf.sh gateway` —
+**not** `gen_pki.sh`, which rebuilds the whole PKI from a new root and
+invalidates every enrolled device.
+
 ---
 
 ## 3. Configuration Reference

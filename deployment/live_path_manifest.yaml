@@ -1,0 +1,198 @@
+# live_path_manifest.yaml -- every artefact the LIVE PATH needs that is NOT in
+# this repository.  (P4.6, finding F5.)
+#
+# THE FINDING
+# ===========
+# A fresh checkout cannot run the live path, and nothing said so. certs/ is
+# entirely gitignored (no PKI material at all), the 94 REAL captures are
+# untracked, the queue sqlite is gitignored, and four deployment values live
+# only in the Windows registry hive. Each absence failed obscurely, three
+# layers down, at whichever call site touched it first.
+#
+# THE FIX IS A DOCUMENTED BOOTSTRAP, NOT A BIGGER REPO.
+# **No private key, no certificate and no capture is committed, ever.** Secrets
+# belong out of version control and the captures cost board time to make; the
+# repo gets the *list*, not the *things*.
+#
+# This file is the single source of truth for `tools/preflight.py`, so the list
+# and the check cannot drift apart -- a documented dependency nothing verifies
+# is how F5 happened in the first place.
+#
+# CLASS is the field that matters most:
+#   REGENERABLE    a command in this file recreates it. Losing it costs time.
+#   IRREPLACEABLE  no command recreates it. Losing it costs a board campaign,
+#                  or is simply unrecoverable. Back these up.
+
+version: 1
+generated_by: P4.6 (P46_PLAN.md §2.2)
+
+artefacts:
+
+  - id: pki_trust_anchor
+    kind: file
+    path: certs/ca-chain.crt
+    what: >-
+      The certificate chain (intermediate + root) every TLS consumer verifies
+      against. Resolved through GATEWAY_CA, which defaults to this path.
+    comes_from: deployment/scripts/gen_pki.sh
+    regenerate: bash deployment/scripts/gen_pki.sh
+    class: REGENERABLE
+    required_for: mTLS device authentication, HTTPS listener, MQTT broker
+    notes: >-
+      A fresh checkout has NO trust material at all -- certs/ carries only
+      .gitkeep. check_pki() reports `configured: false` and stays ok:true by
+      design, so the gateway starts; it just cannot do mTLS. Regenerating
+      invalidates every locally enrolled device and any recorded thumbprint.
+
+  - id: gateway_leaf
+    kind: file
+    path: certs/gateway.crt
+    what: The gateway's serverAuth leaf. 90-day validity since §2.7 P5.
+    comes_from: deployment/scripts/gen_pki.sh, rotated by reissue_leaf.sh
+    regenerate: bash deployment/scripts/reissue_leaf.sh gateway
+    class: REGENERABLE
+    required_for: HTTPS listener (uvicorn_tls_kwargs)
+    notes: >-
+      ROTATE, do not rebuild: gen_pki.sh mints a new ROOT. Current leaf expires
+      2026-11-09; check_pki() warns 30 days out and readiness goes FALSE on the
+      day it expires.
+
+  - id: gateway_key
+    kind: file
+    path: certs/gateway.key
+    what: Private key for the gateway leaf.
+    comes_from: deployment/scripts/gen_pki.sh, rotated by reissue_leaf.sh
+    regenerate: bash deployment/scripts/reissue_leaf.sh gateway
+    class: REGENERABLE
+    required_for: HTTPS listener
+    secret: true
+
+  - id: ca_key
+    kind: file
+    path: certs/ca.key
+    what: Root CA private key. Never leaves the host that generated it.
+    comes_from: deployment/scripts/gen_pki.sh
+    regenerate: bash deployment/scripts/gen_pki.sh
+    class: REGENERABLE
+    required_for: issuing new device certificates
+    secret: true
+    notes: >-
+      §2.7's recorded limitation: the dev root's key is on the same host it
+      protects. docs/PKI_PRODUCTION.md describes the production posture, in
+      which this file does not exist here at all.
+
+  - id: quarantine_queue_db
+    kind: file
+    path: gateway/db/ztiot_dev.sqlite
+    what: >-
+      SQLite store backing the triage queue and the operator dashboard.
+    comes_from: gateway/db/migrate.py
+    regenerate: python -m gateway.db.migrate
+    class: REGENERABLE
+    required_for: ZT_TRIAGE_UI dashboard, quarantine enqueue
+    notes: >-
+      This is why the dashboard deployment needed TWO steps rather than one:
+      setx ZT_TRIAGE_UI=1 AND a migrate. A missing DB is not a missing flag.
+
+  - id: p2_real_captures
+    kind: dir
+    path: vlsi/reports/p2_fp_runs
+    what: >-
+      The 94 admissible REAL benign captures (plus timing.csv) from the P2
+      campaign. Nexys A7-50T, JTAG 210292B578F2A, one board, benign only.
+    comes_from: a board capture campaign -- 296 ILA arms, 96 BTNU presses
+    regenerate: >-
+      NOTHING REGENERATES THESE. A new campaign produces DIFFERENT captures;
+      every committed FP figure in this project is scored on THESE.
+    class: IRREPLACEABLE
+    required_for: >-
+      the P2b re-score, the P4.5/P4.6 dress rehearsal, alert_chain_run.py
+    min_files: 90
+    notes: >-
+      Untracked and (since P4.5/Q4) gitignored, deliberately: 193 CSVs do not
+      belong in the repo, and `git add -A` must not sweep them. BACK THEM UP
+      OUTSIDE THE REPO -- they cost board time and a 31% ILA yield.
+
+  - id: board_registry
+    kind: file
+    path: config/boards.yaml
+    what: Board registry keyed on the real JTAG serial; carries the RAW
+      front-end calibration rung.
+    comes_from: TRACKED IN THIS REPO
+    regenerate: git checkout config/boards.yaml
+    class: REGENERABLE
+    required_for: RAW front-end resolution via ZT_BOARD_SERIAL
+    tracked: true
+
+  - id: frontend_calibration
+    kind: file
+    path: vlsi/reports/frontend_calibration.json
+    what: Benign-calibrated affine normalisation constants (gain, mu_dev).
+    comes_from: TRACKED IN THIS REPO
+    regenerate: git checkout vlsi/reports/frontend_calibration.json
+    class: REGENERABLE
+    required_for: the RAW front-end (real-silicon FP 1.0 -> 0.011)
+    tracked: true
+
+  - id: model_v6
+    kind: file
+    path: models/trained/zerotrust_ai_v6.tflite
+    what: The deployed aux-gate model selected by ZT_MODEL_VERSION=v6.
+    comes_from: TRACKED IN THIS REPO
+    regenerate: git checkout models/trained/
+    class: REGENERABLE
+    required_for: every inference on the live path
+    tracked: true
+    notes: >-
+      float32, 1.809 MB. NEVER fp16 the v6 aux gate: sigmoid(50*(a-tau))
+      amplifies the error ~50x and silently flips AM-CPA UNKNOWN to a known
+      class.
+
+# The four values that are HOST STATE, not repo state. A fresh machine has
+# none of them, and `setx` does not reach an already-running shell -- so a
+# promotion needs a new logon before any running process sees it.
+environment:
+
+  - id: ZT_MODEL_VERSION
+    expected: v6
+    what: selects the deployed aux-gate model
+    regenerate: setx ZT_MODEL_VERSION v6
+    class: REGENERABLE
+    required_for: serving v6 rather than falling back to v1
+
+  - id: ZT_WINDOW_ALERT
+    expected: "10:3"
+    what: the sliding-window consensus rung
+    regenerate: setx ZT_WINDOW_ALERT 10:3
+    class: REGENERABLE
+    required_for: consensus alerting; unset means single-trace
+
+  - id: ZT_TRIAGE_UI
+    expected: "1"
+    what: the operator triage route
+    regenerate: setx ZT_TRIAGE_UI 1
+    class: REGENERABLE
+    required_for: /ui/triage
+    also_needs: quarantine_queue_db
+
+  - id: ZT_WARMUP_EXCLUDE
+    expected: "2"
+    what: withholds adjudication of the first 2 windows after a capture boundary
+    regenerate: setx ZT_WARMUP_EXCLUDE 2
+    class: REGENERABLE
+    required_for: >-
+      suppressing the w0 DPA false positives P2b measured; unset, P5 would
+      report false positives P2b already fixed
+
+# Hardware. Named so its absence is a stated fact rather than a mystery.
+hardware:
+
+  - id: nexys_a7_50t
+    serial: 210292B578F2A
+    what: The Artix-7 board every REAL capture came from.
+    class: IRREPLACEABLE
+    required_for: P5 live traffic, any new capture campaign
+    notes: >-
+      Not needed for the dress rehearsal, which replays the P2 corpus. Needed
+      for P5 itself. New stimulus requires a human BTNU press -- and NEVER
+      CPU-RESET, which aborts the campaign while still reading back "clean".
