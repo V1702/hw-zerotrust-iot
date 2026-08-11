@@ -34,10 +34,29 @@ WHAT IS NOT TOUCHED
 -------------------
 The **60 s dedup window is not relaxed** to make the demo fire. Most of the 12
 same-key w0 DPA false positives WILL be suppressed and the suppressed count is
-reported as a result. No bar, band or threshold is tuned. ``ZT_WARMUP_EXCLUDE``
-stays **unset** — nothing is promoted — so today's alert volume still includes
-the w0 DPA misfires C1 removes: that is the fix being unpromoted, **not** the
-fix failing.
+reported as a result. No bar, band or threshold is tuned.
+
+WHICH ARM THIS RUN MEASURED — READ, NOT ASSERTED (P4.6, finding F3)
+-------------------------------------------------------------------
+This harness used to **assert** that ``ZT_WARMUP_EXCLUDE`` was unset, "to
+reproduce the DEPLOYED configuration". P4 promoted it, and the assertion
+thereby came to encode the **opposite** of the deployed state: the script
+aborted on the very host it was written to certify, and the workaround
+(scrubbing the variable) made its own artefact record ``"promoted": false``,
+which was false.
+
+It now **reads** the four flags — ``promoted`` from a fresh registry-hive read,
+``in_effect`` from the process block, each labelled — and reports the arm it
+actually ran:
+
+    UNSET     no argument, nothing promoted. The w0 DPA misfires C1 removes are
+              STILL IN this volume: the fix unpromoted, NOT the fix failing.
+    DEPLOYED  no argument, and the PROMOTED value governed. This is what the
+              deployed system actually pages.
+    EXPLICIT  ``--warmup-exclude n``, process-scoped, overriding the host.
+
+A run that does not know which arm it measured is the defect, so the arm is in
+the artefact and in the banner.
 
 **NOTHING IS PROMOTED.** ``ZT_ALERT_WEBHOOK_URL`` and ``ZT_ALERT_CHANNELS`` are
 set **in this process only**; no ``setx`` is issued.
@@ -58,6 +77,8 @@ REPO = Path(__file__).resolve().parents[2]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
+from core.config.hive import flag_state, read_hive        # noqa: E402
+
 P2_RUNS = REPO / "vlsi" / "reports" / "p2_fp_runs"
 OUT = REPO / "models" / "robustness" / "reports" / "alert_chain_run.json"
 RECEIPTS = REPO / "models" / "robustness" / "reports" / "alert_receipts.jsonl"
@@ -69,6 +90,53 @@ RECEIPTS = REPO / "models" / "robustness" / "reports" / "alert_receipts.jsonl"
 CONTROL_DEVICE = "SYNTHETIC_positive_control"
 
 HOPS = ["detections", "alerts_created", "past_dedup", "dispatched", "delivered"]
+
+#: The four flags whose state changes what this run MEASURES. They used to be
+#: asserted unset; since P4.6 they are read and recorded (F3). Kept as a named
+#: constant so the artefact's coverage and the printed banner cannot drift.
+I9_FLAGS = ("ZT_TRIAGE_BAND", "ZT_TRIAGE_PERSIST", "ZT_WARMUP_EXCLUDE",
+            "ZT_ALERT_POLICY")
+
+
+def resolve_arm(cli_value, env=None) -> tuple[str, int | None]:
+    """Which arm this run actually measures, and how many windows it blinds.
+
+    Three arms, and the artefact says which one it was (F3). ``DEPLOYED`` is
+    the one that did not exist before P4.6: with the flag promoted, running the
+    script with no argument at all now measures the deployed system instead of
+    aborting on it.
+    """
+    from core.ai_defense.warmup_exclude import default_warmup_exclude
+
+    if cli_value is not None:
+        return ("EXPLICIT", int(cli_value) or None)
+    deployed = default_warmup_exclude() if env is None else (
+        int(env["ZT_WARMUP_EXCLUDE"]) if env.get("ZT_WARMUP_EXCLUDE") else None)
+    return ("DEPLOYED" if deployed else "UNSET", deployed)
+
+
+def how_to_read_arm(arm: str, n) -> str:
+    """The caption for the arm, matched to the arm actually run.
+
+    P4.5's F2 was a caption that asserted the opposite of the number beside it.
+    So each arm gets its own sentence rather than one sentence that has to be
+    true of every arm.
+    """
+    if arm == "UNSET":
+        return ("UNSET on this host AND unpromoted. The w0 DPA false positives "
+                "P2b's C1 removes are STILL IN this volume. That is the fix "
+                "being unpromoted, NOT the fix failing.")
+    if arm == "DEPLOYED":
+        return (f"DEPLOYED ARM: no argument was passed and the promoted "
+                f"ZT_WARMUP_EXCLUDE={n} governed, so this volume is what the "
+                f"deployed system actually pages. warmup_captures_seen == 0 "
+                f"would mean the promoted fix ran INERT and this run measures "
+                f"nothing.")
+    return (f"EXPLICIT ARM at n={n}, PROCESS-SCOPED, overriding whatever the "
+            f"host resolves; nothing is promoted by this run. Compare against "
+            f"the unarmed run to read what C1 buys in PAGES rather than in "
+            f"windows. warmup_captures_seen == 0 would mean it was INERT and "
+            f"this run measures nothing.")
 
 
 def hop_counts(stats: dict) -> dict:
@@ -257,7 +325,13 @@ def main() -> int:
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--receipts", default=str(RECEIPTS))
     ap.add_argument("--warmup-exclude", type=int, default=None,
-                    help="arm P2b's C1 for this run (PROCESS-SCOPED, still "
+                    help="THE EXPLICIT ARM (F3). Omitted, the run measures "
+                         "whatever the DEPLOYED environment resolves -- which "
+                         "on this host is ZT_WARMUP_EXCLUDE=2 -- and the "
+                         "artefact records which arm that was. Given, it "
+                         "overrides for this process only. Either way the arm "
+                         "is LABELLED in the output; it is never presumed. "
+                         "Arms P2b's C1 for this run (PROCESS-SCOPED, still "
                          "unpromoted). Answers the P4 question 'how many of "
                          "these pages survive the fix?' by MEASUREMENT rather "
                          "than by deriving it from P2's composition. Only the "
@@ -272,10 +346,24 @@ def main() -> int:
                          "reported figure is always the n ACTUALLY served")
     args = ap.parse_args()
 
-    # I9: reproduce the DEPLOYED configuration. Asserted, not trusted.
-    for k in ("ZT_TRIAGE_BAND", "ZT_TRIAGE_PERSIST", "ZT_WARMUP_EXCLUDE",
-              "ZT_ALERT_POLICY"):
-        assert not os.environ.get(k), f"{k} must stay unset for this run"
+    # I9, as REPAIRED at P4.6 (finding F3). This block used to assert that all
+    # four flags were UNSET, "to reproduce the DEPLOYED configuration". P4 then
+    # promoted ZT_WARMUP_EXCLUDE=2 -- so the assertion came to encode the
+    # OPPOSITE of the deployed state and the script raised on the very host it
+    # was written to certify. Scrubbing the environment as a workaround made the
+    # run's own output record "promoted": false, which was FALSE.
+    #
+    # The intent is kept and the mechanism inverted: READ the deployed state and
+    # RECORD it, rather than assert an expectation that a later promotion can
+    # silently invalidate. A run that does not know which arm it measured is the
+    # defect -- so the arm is now reported, per flag, in the artefact.
+    config_state = {k: flag_state(k) for k in I9_FLAGS}
+    for k, st in config_state.items():
+        print(f"[p3] {k}: promoted={st['promoted']!r} "
+              f"in_effect={st['in_effect']!r} -- {st['source_of_in_effect']}")
+
+    arm_label, effective_warmup = resolve_arm(args.warmup_exclude)
+    print(f"[p3] warm-up arm: {arm_label} (n={effective_warmup})")
 
     if args.warmup_exclude is not None:
         from core.ai_defense.warmup_exclude import is_evidenced
@@ -318,8 +406,17 @@ def main() -> int:
         print(f"[p3] receiver on {rx.url}")
         print(f"[p3] {len(paths)} REAL admissible captures")
 
+        # args.warmup_exclude, not effective_warmup: on the DEPLOYED arm the
+        # value must come from the PRODUCTION resolver, not from a number this
+        # harness computed. The assertion below then checks the two agree --
+        # which is what turns resolve_arm() from a claim into a reading.
         pipe, engine, extractor = build_live_pipeline(channels,
                                                       args.warmup_exclude)
+        assert pipe._warmup_exclude == effective_warmup, (
+            f"the pipeline resolved warm-up exclusion "
+            f"{pipe._warmup_exclude!r} but this run is labelled arm "
+            f"{arm_label} (n={effective_warmup!r}); the artefact would name an "
+            f"arm the run did not measure, which is F3 all over again")
         assert pipe._alerter._webhook_url == rx.url, (
             "the live alerter did not resolve the webhook URL — the chain "
             "would be proven on an object the gateway does not use")
@@ -339,9 +436,16 @@ def main() -> int:
         "study": "P3 — an alert that provably reaches a human, end to end",
         "generated_utc": datetime.now(timezone.utc).isoformat(),
         "plan": "P3_PLAN.md",
+        # F3: read, not asserted. `promoted` is a FRESH HIVE READ (what a new
+        # logon resolves); `in_effect` is this process block. They are reported
+        # separately because a process-scoped arm is legitimately in_effect
+        # without being promoted -- which is exactly what "nothing is promoted"
+        # rests on, and what a single ambiguous read would destroy.
         "flag": {"name": "ZT_ALERT_WEBHOOK_URL", "default": "UNSET (OFF)",
-                 "armed_in_this_process_only": True, "promoted": False,
+                 "armed_in_this_process_only": True,
+                 "promoted": read_hive("ZT_ALERT_WEBHOOK_URL"),
                  "requires_also": "ZT_ALERT_CHANNELS=webhook"},
+        "deployed_configuration_read_not_asserted": config_state,
         "delivery_proof_is": (
             "TRANSPORT-LEVEL. A separate endpoint accepted the POST and "
             "answered 2xx. Pointing the same URL at a chat/e-mail relay is a "
@@ -351,17 +455,11 @@ def main() -> int:
         "warmup_exclusion_state": {
             "ZT_WARMUP_EXCLUDE": os.environ.get("ZT_WARMUP_EXCLUDE"),
             "armed_for_this_run": args.warmup_exclude,
-            "promoted": False,
-            "HOW_TO_READ_THE_ALERT_VOLUME": (
-                "UNSET/UNPROMOTED. The w0 DPA false positives P2b's C1 removes "
-                "are STILL IN this volume. That is the fix being unpromoted, "
-                "NOT the fix failing."
-                if args.warmup_exclude is None else
-                f"ARMED at n={args.warmup_exclude} for this run only "
-                f"(process-scoped, nothing promoted). Compare against the "
-                f"unarmed run to read what C1 buys in PAGES rather than in "
-                f"windows. warmup_captures_seen == 0 would mean it was INERT "
-                f"and this run measures nothing."),
+            **config_state["ZT_WARMUP_EXCLUDE"],
+            "arm": arm_label,
+            "effective_windows": effective_warmup,
+            "HOW_TO_READ_THE_ALERT_VOLUME": how_to_read_arm(
+                arm_label, effective_warmup),
         },
         "front_end": front_end,
         "arm_real": real,
