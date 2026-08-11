@@ -31,6 +31,10 @@ certs/*.srl
 # PRIVATE KEY. That is the F6 hazard with the stakes raised.
 certs/*.bak
 !certs/.gitkeep
+# Receipts written by live_traffic_run.py --alert-webhook (P4.5/Q1). The flag
+# is new, so this residue did not exist when P4.5/Q4 swept the other untracked
+# artefacts -- and P5 runs WITH --alert-webhook, so it would appear there.
+models/robustness/reports/live_traffic_receipts.jsonl
 
 # Logs
 logs/
