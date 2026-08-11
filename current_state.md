@@ -191,6 +191,30 @@ re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
         Suite **897 passed / 0 failed ALONE** under the promoted config (277.89 s, no
         wall-clock red); 5 md5s unchanged; **0 of 6 drifted**; four live flags undisturbed;
         **NO `setx`, NOTHING PROMOTED, NOTHING TUNED, NO TEST RELAXED.**
+        (j) **ADDENDUM SAME DAY — the user ruled Q1-Q4 all YES; all four EXECUTED**
+            (`P45_RESULT.md` §10). **Q1** `--alert-webhook` arms the pair PROCESS-SCOPED at an
+            in-process receiver (P4's hold discharged for a run, **not** promoted); default OFF,
+            OFF byte-identical. **Q2** the FP rate is over **ADJUDICATED** windows:
+            **0.000686 -> 0.000734 = P2b's committed figure exactly.** **Q3**
+            `ALL_DEPLOYMENT_FLAGS`, a NEW constant — **EIGHTEEN, not fifteen** (P4's table
+            excludes the 3 already-live flags). **Q4** capture residue gitignored; tree clean.
+        (k) **F9 — EXECUTING Q1 FOUND A NINTH DEFECT, and it is the best evidence for this
+            session's whole premise.** The first armed run: **`dispatched 1, delivered 0,
+            delivery_failed 0`** — an alert that went nowhere with **nothing recording a
+            failure**. `build_pipeline()` claimed to wire things "as gateway/startup.py wires
+            them"; **false for the alert path** — production passes `alerter=` and
+            `alert_channels=`, the harness passed neither, so the pipeline fell back to
+            `["websocket"]` and **built its own** alerter that read the URL from the env and
+            **looked armed**. **Three safety nets failed:** both arming asserts checked the
+            *gateway's* alerter not the pipeline's; the unroutable warning fires **only for an
+            INJECTED alerter**; `dispatched` incremented because websocket returns success.
+            **P3's break C through a different door.** Fixed: **2 -> 2 -> 1 -> 1 -> delivered 1,
+            receipted, received 1, agreeing at both ends.**
+        Suite **913 passed / 0 failed ALONE** (897 + 16 added, 149.74 s). **Disclosed: the
+        FIRST run was 912/1** — `test_handle_attack_dispatch[FAULT-emergency_key_wipe]`,
+        **attributed not believed** (`wallclock`, 8/8 alone in 0.09 s, assertion untouched), on
+        a **different parametrisation** than the recorded `[COMBINED]`, which **strengthens**
+        §2.9's cumulative-host-state diagnosis. **F3/F5/F7/F8 stay OPEN**, none was in Q1-Q4.
   - [ ] **P5. THE LIVE-TRAFFIC RUN AGAIN**, on the PROMOTED config (the first run, 6afaf3f,
         went before the batch and inverted the user's own answer (a); P5 puts that right).
   - [ ] **P6. ESP32** — out of every scope until P1-P5 are done.

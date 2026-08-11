@@ -121,3 +121,13 @@ vlsi/reports/s3_phase_queue.sqlite
 # binary sqlite in git is a merge hazard with no audit value.
 models/robustness/reports/live_traffic_queue.sqlite
 models/robustness/reports/dashboard_probe_*.sqlite
+
+# P4.5 / Q4 (2026-08-11): the P2 capture campaign's residue. Untracked ALREADY
+# by P2's own ruling ("untracked, large", P2_FP_ACCURACY_RESULT.md:271) -- but
+# unlike the ep2 artefacts it was never IGNORED, so `git add -A` would have
+# swept 193 real-silicon CSVs plus 7555 lines of Vivado batch log into a
+# commit. The captures are host-local evidence: every re-score reads them and
+# a fresh checkout cannot recover them (P45_RESULT.md §4). Ignoring them is
+# what makes "untracked" a decision rather than an accident.
+vlsi/reports/p2_fp_runs/
+vlsi/p2_block*.out

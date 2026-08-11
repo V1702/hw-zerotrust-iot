@@ -52,6 +52,32 @@ DOTENV_PATH = os.path.join(_REPO_ROOT, ".env")
 #: ``core.sidechannel.feature_extractor`` and must never be resolved here.
 DEPLOYMENT_FLAGS = ("ZT_MODEL_VERSION", "ZT_RAW_FRONTEND", "ZT_WINDOW_ALERT")
 
+#: EVERY environment variable that changes what the deployed system does --
+#: the four that are LIVE on this host plus the fourteen deliberately HELD, in
+#: the order of the deployment ledger in ``FUTURE_WORK.md``. 4 + 14 = 18.
+#:
+#: This is DELIBERATELY separate from ``DEPLOYMENT_FLAGS`` above, which means
+#: something narrower (flags owned by the registry / extractor that settings
+#: must never resolve) and is pinned by its own test. Widening that tuple would
+#: change what "settings must not resolve this" means; this one is an
+#: INVENTORY, and nothing resolves through it.
+#:
+#: It exists because P4.5 found the live-traffic harness recording only 4 of
+#: these in its evidence file: a run artefact that cannot say what else was set
+#: leaves the reader trusting a note written somewhere else. Record the STATE
+#: of all eighteen, set or unset -- an absent flag is a fact about the run, not
+#: an absence of one.
+ALL_DEPLOYMENT_FLAGS = (
+    # live on this host (P4_RESULT.md §1)
+    "ZT_MODEL_VERSION", "ZT_WINDOW_ALERT", "ZT_TRIAGE_UI", "ZT_WARMUP_EXCLUDE",
+    # held, with a recorded reason each (P4_RESULT.md §2)
+    "ZT_RAW_FRONTEND", "ZT_TRIAGE_BAND", "ZT_TRIAGE_PERSIST",
+    "ZT_HSM_BACKEND", "ZT_HSM_PKCS11_LIB", "ZT_PKI_STRICT", "ZT_PKI_CRL",
+    "GATEWAY_CA", "GATEWAY_CERT", "GATEWAY_KEY",
+    "ZT_ALERT_POLICY", "ZT_ALERT_CHANNELS", "ZT_ALERT_WEBHOOK_URL",
+    "ZT_BOARD_SERIAL",
+)
+
 #: The literals shipped in the repo's dev ``.env``. Any of these still present
 #: under ``ENVIRONMENT=production`` is a hard startup failure. Values are
 #: matched exactly; ``JWT_SECRET_KEY`` also matches by prefix because the dev

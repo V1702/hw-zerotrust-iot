@@ -185,7 +185,7 @@ attribution.
 The error is small in magnitude and total in kind: it is a **provenance** defect, not a
 detection defect. Nothing about the detector is implicated — 2 false positives is 2 either way.
 **Size: one line for the denominator plus one for the caption, and one test pinning
-`adjudicated = served − blinded`.** **NOT FIXED — this is Q2 below.**
+`adjudicated = served − blinded`.** ~~**NOT FIXED — this is Q2 below.**~~ **FIXED 2026-08-11 on the user's ruling — §10.1/§10.2. The rate is now 2/2726 = 0.000734, P2b's committed figure.**
 
 ### F1 — `deployed_flags` records 4 of 15 flag states, not 15
 
@@ -195,7 +195,7 @@ set?" without trusting a separate note. **The P5 row's own literal requirement i
 `ZT_WARMUP_EXCLUDE` is recorded whether set or unset, test-pinned by
 `test_the_live_run_records_the_flag_STATE_either_way` — so this is a gap against the P4.5 check,
 not a broken promise. **Size: a dict comprehension over the fifteen names, plus a test.**
-**NOT FIXED — Q3 below.**
+~~**NOT FIXED — Q3 below.**~~ **FIXED 2026-08-11 — §10.1. And the count is EIGHTEEN, not fifteen: P4's 15-row table excludes the three flags already live before P4.**
 
 ### F3 — `alert_chain_run.py` can no longer run on the deployed host
 
@@ -237,7 +237,7 @@ sweep them), the 94 captures and the six `vlsi/p2_block*.out` Vivado logs (7 555
 untracked and **unignored**. A `git add -A` would commit 193 CSVs plus the logs. Both are
 **intentional session residue** of the P2 campaign — the captures are the corpus every
 re-score reads, the `.out` files are Vivado batch logs. **Recommend a `.gitignore` entry;
-proposed as Q4, not applied.**
+proposed as Q4, ~~not applied~~ **APPLIED 2026-08-11 — §10.1; `git status` is now fully clean.**
 
 ### F7 — readiness **reports** the dead channel but does not **gate** on it
 
@@ -280,7 +280,7 @@ verified byte-identical by md5; `git status` is back to its session-start state.
 
 ## 7. GO / NO-GO FOR P5 — the decisions are the user's
 
-**RECOMMENDATION: GO, after ruling on Q1–Q2.** The deployed path is proved landed, selected and
+**RECOMMENDATION: GO, after ruling on Q1–Q2.** ~~*(pending)*~~ **RULED AND EXECUTED 2026-08-11 — the user authorised all four; see §10.** The deployed path is proved landed, selected and
 executed. Nothing found here says the system is unsafe to run; two findings say P5's *report*
 would be wrong or thin.
 
@@ -348,7 +348,96 @@ this host, and any bar, band or threshold.
 
 ---
 
-**Terminal state: P4.5 CLOSED. Suite 897/0 ALONE under the promoted configuration. Five md5s
+~~**Terminal state: P4.5 CLOSED. Suite 897/0 ALONE under the promoted configuration. Five md5s
 unchanged. 0 of 6 drifted. Four live flags undisturbed. Nothing promoted, nothing relaxed,
 nothing tuned. Eight findings reported; Q1–Q4 await the user. P5 runs in its own fresh session,
-and only on a go.**
+and only on a go.**~~ Struck, not deleted — **Q1–Q4 were RULED YES by the user the same day and
+EXECUTED. See §10.**
+
+---
+
+## 10. ADDENDUM — Q1–Q4 RULED AND EXECUTED, 2026-08-11
+
+**The user authorised all four ("proceed with all the ones before P5"). All four are done, and
+executing them found a NINTH defect that none of the four checks would have caught.**
+
+Still true and re-verified after every edit: **no `setx`, nothing promoted, no bar/band/threshold
+moved, no test relaxed, five md5s unchanged, 0 of 6 drifted, the four live flags undisturbed.**
+
+### 10.1 What was done
+
+| Q | change | pinned by |
+|---|---|---|
+| **Q1** | `live_traffic_run.py --alert-webhook` — arms the webhook pair **process-scoped** at an `AlertReceiver` started **in-process**, so the endpoint cannot be dead because the run owns it. **P4's hold is discharged for the run's duration without a promotion.** Default OFF, OFF byte-identical. Carries P3's three mitigations verbatim: channels read back through the **production** resolver, the **live** alerter asserted to carry the URL (`get_alerter` cache dropped first), and the chain **counted at both ends** | 6 tests |
+| **Q2** | the FP rate now divides by **ADJUDICATED** windows (`served − blinded`), and so does the Clopper–Pearson `n`. `windows_adjudicated` / `windows_blinded` are recorded so the rate is auditable from the artefact alone. `benign_fp_rate_all_served` kept for continuity and **labelled as understating**. The caption that asserted the opposite of the computation is corrected | 4 tests |
+| **Q3** | `core.config.settings.ALL_DEPLOYMENT_FLAGS` — a **new** constant (the narrow, test-pinned `DEPLOYMENT_FLAGS` was deliberately **not** widened). **The count is 18, not 15**: P4's table has 15 rows because it excludes the three flags already live before P4; the self-describing artefact needs the union, 4 live + 14 held | 3 tests |
+| **Q4** | `vlsi/reports/p2_fp_runs/` and `vlsi/p2_block*.out` added to `.gitignore`. **`git status` is now fully clean** for the first time this session | 2 tests |
+
+### 10.2 Proved end to end, not just tested
+
+The rehearsal was re-run through the same P5 entry point, `--alert-webhook` armed:
+
+| | before | after |
+|---|---|---|
+| benign FP rate | 2 / 2914 = **0.000686** | **2 / 2726 = 0.000734** — P2b's committed figure, exactly |
+| CI95 | over 2914 | **[8.9e-05, 0.002648]** over 2726 |
+| alert chain | dispatched 1, **delivered 0** | detections 2 → created 2 → past dedup 1 → dispatched 1 → **delivered 1, receipted 2xx** |
+| received by the endpoint | 0 | **1**, and `counted_at_both_ends_agree` |
+| `deployed_flags` | 4 states | **18 states** |
+
+Everything else reproduced unchanged: 94 captures / 2914 windows / 2 FP / 188 blinded / 94
+boundaries / 12 withheld / 0 window alerts / 0 quarantines / margin min 0.125333. **REAL**.
+
+### 10.3 F9 — THE NINTH DEFECT, found by executing Q1 and not by any check that preceded it
+
+The first armed run reported **`dispatched: 1, delivered: 0, delivery_failed: 0`** — an alert
+that went nowhere with **nothing recording a failure**.
+
+`build_pipeline()`'s docstring said *"The LIVE objects, wired as `gateway/startup.py` wires
+them."* **That was false for the alert path.** Production passes four arguments
+(`gateway/startup.py:368`): engine, extractor, **`alerter=get_alerter_or_none()`** and
+**`alert_channels=default_alert_channels()`**. The harness passed the first two. So
+`MonitoringPipeline` fell back to `self._channels = ["websocket"]` and **built its own**
+`SecurityAlerter` — which *does* pick the URL up from the environment and therefore **looks
+armed** — while `send_alert(alert, ["websocket"])` never reaches the webhook branch.
+
+Three separate safety nets failed to catch it, and that is the finding:
+
+1. **Both arming assertions passed.** They check `default_alert_channels()` and the **gateway's
+   shared alerter** — neither is the object the pipeline actually used.
+2. **The unroutable warning could not fire.** `monitoring_pipeline.py:61` warns only for an
+   **INJECTED** alerter; this one was self-built.
+3. **`dispatched` was incremented.** The websocket branch returns success, so the counter that
+   exists to prove delivery reported progress.
+
+**This is P3's break C resurrected through a different door**, and it is the strongest available
+evidence for this session's premise: *a harness-local object is not the live one*, and the gap
+between PROMOTED and EXERCISED is where the defects live. Fixed by making `build_pipeline()`
+actually mirror production, pinned by
+`test_build_pipeline_wires_the_alert_path_as_production_does`.
+
+### 10.4 Suite
+
+**913 passed / 0 failed ALONE** (897 + **16 added**), 149.74 s.
+
+**Disclosed rather than smoothed over:** the *first* full run showed **912 passed / 1 failed** —
+`test_handle_attack_dispatch[AttackType.FAULT-emergency_key_wipe]`. It was **attributed before
+being believed**, per the standing rule: it carries the `wallclock` marker, it passes **8/8 alone
+in 0.09 s**, and its assertion was **not touched**. It is §2.9's documented flake — and note it
+landed on a **different parametrisation** than the previously recorded `[COMBINED]`, which
+**strengthens** §2.9's diagnosis that this is cumulative host state rather than one bad case.
+The clean re-run is the reported result; the red is reported too.
+
+### 10.5 What this changes for P5
+
+- **P5 should run with `--alert-webhook`.** The chain is then counted end to end and
+  "reached a human" is a number, not a log line. Unarmed, the artefact now says so in those
+  words (`ZERO, BY DECISION`) rather than leaving a 0 to be misread as a delivery failure.
+- **P5's FP rate is now directly comparable** to P2b's committed 0.000734.
+- **F3 remains OPEN and deliberately untouched** — `alert_chain_run.py:278` still aborts on the
+  deployed host. It was not in Q1–Q4, and editing another session's assertion is not a thing to
+  do unasked. **F5, F7 and F8 also remain open**, as recorded.
+
+**Terminal state: P4.5 CLOSED, Q1–Q4 executed. Suite 913/0 ALONE. Five md5s unchanged. 0 of 6
+drifted. Four live flags undisturbed. Nothing promoted, nothing relaxed, nothing tuned. Nine
+findings; F3, F5, F7 and F8 open and booked. P5 runs in its own fresh session, on a go.**

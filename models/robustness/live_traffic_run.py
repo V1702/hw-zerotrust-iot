@@ -93,6 +93,8 @@ REPO = Path(__file__).resolve().parents[2]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
+from core.config.settings import ALL_DEPLOYMENT_FLAGS  # noqa: E402
+
 RUNS = REPO / "vlsi" / "reports" / "live_traffic_runs"
 OUT = REPO / "models" / "robustness" / "reports" / "live_traffic_run.json"
 JSONL = REPO / "models" / "robustness" / "reports" / "live_traffic_windows.jsonl"
@@ -213,6 +215,85 @@ def arm_front_end(serial: str = BOARD_SERIAL) -> dict:
         "mu_dev": extractor.raw_frontend.mu_dev,
         "sd_eff": extractor.raw_frontend.sd_eff,
         "scope": "PROCESS-SCOPED os.environ only; no setx; rollback = process exit",
+    }
+
+
+# --------------------------------------------------------------------------- #
+# P4.5 / Q1 — the alert chain, armed for the DURATION OF THE RUN
+# --------------------------------------------------------------------------- #
+def arm_alert_webhook(receipts_path: Path):
+    """Arm the webhook pair PROCESS-SCOPED at a receiver that lives for the run.
+
+    P4 held ``ZT_ALERT_WEBHOOK_URL`` for exactly one reason: no durable endpoint
+    existed on this host, and an armed URL at a DEAD destination is worse than
+    inert -- dispatch is synchronous and blocks the serving loop up to 3 s per
+    detection while it times out. That reason is discharged HERE, for the run's
+    duration only, by starting the endpoint in-process: it cannot be dead,
+    because this process owns it. **No ``setx``. The rollback is the process
+    exiting**, exactly the ZT_BOARD_SERIAL precedent above.
+
+    Three mitigations, copied verbatim from P3 because each one caught a real
+    silent failure:
+
+    1. **BOTH variables or nothing.** The pipeline's default channel list is
+       ``["websocket"]``, so an armed URL that no channel routes to delivers
+       NOTHING while looking armed. The channel list is read back through the
+       PRODUCTION resolver (``gateway.startup.default_alert_channels``) and
+       asserted -- not assumed from the value just written.
+    2. **The LIVE alerter is asserted to carry the URL**, not a harness-local
+       copy. ``get_alerter()`` is memoised, and building it before the env is
+       set is break A: an alerter with no destination that still logs a line
+       reading exactly like success.
+    3. **Counted at BOTH ends.** The pipeline's own hop counters and the
+       receiver's independent record must agree; a counter that only agrees
+       with itself is the defect this exists to rule out.
+
+    MUST be called BEFORE ``serve_on_a_thread()`` and BEFORE ``build_pipeline()``
+    -- both construct alerter state from the environment.
+    """
+    from tools.alert_receiver import AlertReceiver
+
+    receipts_path.parent.mkdir(parents=True, exist_ok=True)
+    if receipts_path.exists():
+        receipts_path.unlink()
+    rx = AlertReceiver(out_path=receipts_path)
+    rx.__enter__()
+
+    os.environ["ZT_ALERT_WEBHOOK_URL"] = rx.url
+    os.environ["ZT_ALERT_CHANNELS"] = "webhook"
+
+    from gateway.startup import default_alert_channels
+
+    channels = default_alert_channels()
+    assert channels == ["webhook"], (
+        f"the PRODUCTION resolver returned {channels!r}: the webhook is not "
+        f"actually routed and this run would deliver nothing while looking "
+        f"armed (P3 break A). Both variables or neither.")
+
+    from gateway.api.dependencies import get_alerter
+
+    if hasattr(get_alerter, "cache_clear"):
+        get_alerter.cache_clear()
+    alerter = get_alerter()
+    armed_url = getattr(alerter, "_webhook_url", None) or getattr(
+        getattr(alerter, "_webhook", None), "url", None)
+    assert armed_url == rx.url, (
+        f"the LIVE alerter carries {armed_url!r}, not {rx.url!r} — it was built "
+        f"before the environment was armed (get_alerter is memoised). Arming "
+        f"after construction is a silent no-op.")
+
+    return rx, {
+        "url": rx.url,
+        "channels_via_production_resolver": channels,
+        "live_alerter_carries_the_url": True,
+        "receipts_file": str(receipts_path),
+        "scope": "PROCESS-SCOPED os.environ only; NO setx; the endpoint is "
+                 "in-process so it cannot be dead. Rollback = process exit.",
+        "why_this_is_not_a_promotion": (
+            "P4 HELD this pair for want of a durable endpoint (P4_RESULT.md §3). "
+            "Arming it for the duration of one run at an endpoint this process "
+            "owns answers the question P4 could not, without changing what the "
+            "host resolves for any other process."),
     }
 
 
@@ -349,15 +430,41 @@ class TokenCarrier:
 
 
 def build_pipeline():
-    """The LIVE objects, wired as ``gateway/startup.py`` wires them."""
+    """The LIVE objects, wired as ``gateway/startup.py`` wires them.
+
+    P4.5/Q1 -- THIS DOCSTRING WAS FALSE FOR THE ALERT PATH, and the run that
+    caught it is the reason the alert chain is now counted here at all.
+    ``gateway/startup.py:368`` passes FOUR arguments:
+
+        MonitoringPipeline(inference_engine=..., feature_extractor=...,
+                           alerter=get_alerter_or_none(),
+                           alert_channels=default_alert_channels())
+
+    This function passed the first two. The consequence is the exact shape this
+    project keeps finding: ``MonitoringPipeline`` falls back to
+    ``self._channels = ["websocket"]`` and builds its OWN ``SecurityAlerter``.
+    That self-built alerter DOES pick the webhook URL up from the environment,
+    so it looks armed -- but ``send_alert(alert, ["websocket"])`` never routes
+    to the webhook branch, and the run reported **dispatched 1, delivered 0,
+    delivery_failed 0**: an alert that went nowhere with nothing recording a
+    failure. The unroutable warning at ``monitoring_pipeline.py:61`` could not
+    save it either, because that warning only fires for an INJECTED alerter and
+    this one was self-built.
+
+    So both are passed now, through the PRODUCTION resolvers, and the harness
+    measures the product rather than a harness-shaped variant of it.
+    """
     from core.ai_defense.monitoring_pipeline import MonitoringPipeline
     from gateway.api.dependencies import get_feature_extractor, get_inference_engine
+    from gateway.startup import default_alert_channels, get_alerter_or_none
 
     engine = get_inference_engine()
     if getattr(engine, "_backend", None) is None and hasattr(engine, "load_model"):
         engine.load_model()
     extractor = get_feature_extractor()
-    pipe = MonitoringPipeline(inference_engine=engine, feature_extractor=extractor)
+    pipe = MonitoringPipeline(inference_engine=engine, feature_extractor=extractor,
+                              alerter=get_alerter_or_none(),
+                              alert_channels=default_alert_channels())
     return pipe, engine, extractor
 
 
@@ -588,6 +695,16 @@ def main() -> int:
                                               "reports" / "live_traffic_queue.sqlite"),
                     help="throwaway queue DB; never the deployed dashboard's")
     ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--alert-webhook", action="store_true",
+                    help="P4.5/Q1: arm the webhook pair PROCESS-SCOPED at an "
+                         "in-process receiver that lives for the run, so the "
+                         "alert chain is counted end to end instead of ending "
+                         "in a log line. DEFAULT OFF, and OFF is byte-identical "
+                         "(no env set, no receiver started). Never a setx.")
+    ap.add_argument("--alert-receipts",
+                    default=str(REPO / "models" / "robustness" / "reports" /
+                                "live_traffic_receipts.jsonl"),
+                    help="where the in-process receiver records what it got")
     args = ap.parse_args()
 
     d = Path(args.runs_dir)
@@ -603,6 +720,17 @@ def main() -> int:
         assert not os.environ.get(k), f"{k} must stay unset (nothing promoted)"
 
     front_end = arm_front_end()
+
+    # P4.5/Q1. ORDER IS THE WHOLE GAME: this must precede serve_on_a_thread()
+    # and build_pipeline(), both of which construct alerter state from the
+    # environment. get_alerter() is @lru_cache(maxsize=1), so arming after it
+    # has been built is a silent no-op that still logs like success (P3 break A).
+    rx, alert_arm = None, {"armed": False, "reaches": "NOBODY — a page costs a "
+                           "log line on this host (P4_RESULT.md §3). Pass "
+                           "--alert-webhook to count the chain end to end."}
+    if args.alert_webhook:
+        rx, arm = arm_alert_webhook(Path(args.alert_receipts))
+        alert_arm = {"armed": True, **arm}
 
     # A dedicated DB so the deployed dashboard's queue is never contaminated.
     from gateway.db import migrate as migrate_mod
@@ -631,14 +759,26 @@ def main() -> int:
             "label": "REAL, not synthetic. The affine calibration is benign-only "
                      "and attack-blind.",
         },
-        "deployed_flags": {"ZT_MODEL_VERSION": os.environ.get("ZT_MODEL_VERSION"),
-                           "ZT_WINDOW_ALERT": os.environ.get("ZT_WINDOW_ALERT"),
-                           "ZT_TRIAGE_UI": os.environ.get("ZT_TRIAGE_UI"),
-                           # P2b. Recorded whether set or UNSET, because its
-                           # absence is the thing most likely to be misread —
-                           # see `warmup_exclusion` below.
-                           "ZT_WARMUP_EXCLUDE": os.environ.get("ZT_WARMUP_EXCLUDE")},
+        # P4.5/Q3: ALL EIGHTEEN states, set or unset -- the four live on this
+        # host and the fourteen deliberately held. This used to record four,
+        # which left the artefact unable to answer "what else was set?" without
+        # trusting a note written somewhere else. An absent flag is a fact about
+        # the run, not an absence of one.
+        "deployed_flags": {
+            **{f: os.environ.get(f) for f in ALL_DEPLOYMENT_FLAGS},
+            # P2b. Kept EXPLICIT as well as covered by the inventory above --
+            # same value, deliberate redundancy:
+            # test_the_live_run_records_the_flag_STATE_either_way pins this
+            # exact line, and this is the one flag P5 must never be ambiguous
+            # about. The pin stays satisfied without being weakened.
+            "ZT_WARMUP_EXCLUDE": os.environ.get("ZT_WARMUP_EXCLUDE"),
+        },
+        "deployed_flags_are": (
+            f"ALL {len(ALL_DEPLOYMENT_FLAGS)} deployment flags, recorded whether "
+            f"SET or UNSET (core.config.settings.ALL_DEPLOYMENT_FLAGS). null "
+            f"means the flag was not set anywhere this process could see."),
         "front_end": front_end,
+        "alert_arming": alert_arm,
         "band": "ZT_TRIAGE_BAND UNSET — decision is 'block' iff is_attack and "
                 "nothing can quarantine. An EMPTY triage queue is the CORRECT "
                 "outcome (0/183 offline + 0/123 live; margins pinned at the "
@@ -750,21 +890,48 @@ def main() -> int:
     def pct(xs, q):
         return round(float(np.percentile(xs, q)), 3) if xs else None
 
-    fp_lo, fp_hi = clopper_pearson(attacks, n) if n else (None, None)
+    # ---- P4.5/Q2: the FP rate is over ADJUDICATED windows, not served ------ #
+    # THE DEFECT THIS FIXES (P45_RESULT.md F2): with ZT_WARMUP_EXCLUDE
+    # promoted, `windows_blinded` windows were INFERRED but never adjudicated.
+    # They cannot be false positives -- `is_attack` is forced False on a
+    # withheld window (inference_engine.py:204) -- so leaving them in the
+    # denominator understates the rate by construction, and made the headline
+    # number comparable to no committed figure (2/2914 vs P2b's 2/2726).
+    # Worse, HOW_TO_READ_THE_FP_RATE already CLAIMED the adjudicated
+    # denominator, so the artefact contradicted itself.
+    #
+    # With the flag UNSET, blinded == 0 and adjudicated == served, so this is
+    # BYTE-IDENTICAL on the default path -- pinned by test.
+    stats_now = pipe.get_device_stats(DEVICE_ID)
+    blinded = int(stats_now.get("warmup_blinded", 0))
+    adjudicated = n - blinded
+    fp_lo, fp_hi = clopper_pearson(attacks, adjudicated) if adjudicated else (None, None)
     report["aggregate"] = {
         "captures_served": len(served),
         "windows_served": n,
+        # The denominator, made explicit so the rate is auditable from the
+        # artefact alone rather than re-derived from two other blocks.
+        "windows_adjudicated": adjudicated,
+        "windows_blinded": blinded,
         "classes": dict(classes),
         "decisions": dict(decisions),
         "benign_false_positives": attacks,
-        "benign_fp_rate": round(attacks / n, 6) if n else None,
+        "benign_fp_rate": round(attacks / adjudicated, 6) if adjudicated else None,
         "benign_fp_ci95_clopper_pearson": [
             round(fp_lo, 6) if fp_lo is not None else None,
             round(fp_hi, 6) if fp_hi is not None else None],
+        "benign_fp_denominator": "ADJUDICATED windows (served - blinded)",
+        # Kept for continuity with the pre-P4.5 artefacts, which used this
+        # denominator as the headline. Equal to `benign_fp_rate` whenever the
+        # warm-up exclusion is unset.
+        "benign_fp_rate_all_served": round(attacks / n, 6) if n else None,
         "fp_definition": "a benign window the DEPLOYED path called an attack "
                          "(is_attack, i.e. class != NO_ATTACK at the deployed "
                          "confidence threshold) — the same definition as the "
-                         "v5rs specificity_no_attack column.",
+                         "v5rs specificity_no_attack column. The denominator is "
+                         "ADJUDICATED windows: a window whose verdict was "
+                         "WITHHELD was never judged and cannot be a false "
+                         "positive, so counting it would understate the rate.",
         "window_alerts_10_3": win_alerts,
         # ---- P2b: the warm-up exclusion, reported EITHER WAY ---------------- #
         # The failure this block exists to prevent: P2b BUILT the warm-up
@@ -789,11 +956,15 @@ def main() -> int:
                 "exclusion is built to remove. Do NOT read them as C1 failing "
                 "or as an unfixed defect — read them as the fix being unpromoted "
                 "(P2B_WARMUP_EXCLUSION_RESULT.md; adoption is a P4 decision). "
-                "SET: the rate is over ADJUDICATED windows only; "
+                "SET: `benign_fp_rate` is over ADJUDICATED windows only "
+                "(`windows_adjudicated` = `windows_served` - `windows_blinded`); "
                 "`windows_blinded` were inferred but not judged, and "
                 "`withheld_detections` is what those blinded windows would have "
-                "said. A capture-boundary count of 0 while the flag is set means "
-                "the feeder never signalled and the exclusion was INERT."),
+                "said. `benign_fp_rate_all_served` divides by every served "
+                "window instead and is kept only for continuity with artefacts "
+                "written before P4.5 — it UNDERSTATES the rate whenever the flag "
+                "is armed. A capture-boundary count of 0 while the flag is set "
+                "means the feeder never signalled and the exclusion was INERT."),
         },
         "quarantine_decisions": decisions.get("quarantine", 0),
         "calib_drift_windows": drift,
@@ -889,6 +1060,41 @@ def main() -> int:
     report["dashboard_live"] = dashboard_snapshot(carrier)
     report["auth_carry"] = carrier.stats()
 
+    # ---- P4.5/Q1: the alert chain, counted at BOTH ends -------------------- #
+    # The live run could report three hops and stopped, because nothing counted
+    # the last two. A counter that only agrees with itself is the defect this
+    # exists to rule out, so the receiver's INDEPENDENT record is compared to
+    # the pipeline's.
+    st = pipe.get_device_stats(DEVICE_ID)
+    hops = {
+        "detections": int(st.get("attacks", 0)),
+        "alert_objects_created": int(st.get("alerts_created", 0)),
+        "past_dedup": int(st.get("alerts", 0)),
+        "dispatched": int(st.get("alerts_dispatched", 0)),
+        "delivered_2xx_receipted": int(st.get("alerts_delivered", 0)),
+        "delivery_failed": int(st.get("alerts_delivery_failed", 0)),
+        "withheld_by_policy": int(st.get("alerts_withheld", 0)),
+    }
+    chain = {"hops": hops, "armed": bool(rx)}
+    if rx is not None:
+        chain["received_by_the_endpoint"] = len(rx.received)
+        chain["counted_at_both_ends_agree"] = (
+            len(rx.received) == hops["delivered_2xx_receipted"])
+        chain["reached_a_human"] = (
+            "TRANSPORT-LEVEL: a separate endpoint accepted the POST, answered "
+            "2xx and persisted it. Whether that endpoint is a pager, a chat "
+            "relay or an on-call router is a configuration choice not made "
+            "here (P3_RESULT.md §7.1).")
+        rx.stop()
+    else:
+        chain["received_by_the_endpoint"] = 0
+        chain["reached_a_human"] = (
+            "ZERO, BY DECISION — the webhook pair is HELD on this host, so "
+            "every page above cost a log line and reached NOBODY. This is a "
+            "recorded decision (P4_RESULT.md §3), not a delivery failure: "
+            "delivery_failed is 0 because nothing was ever dispatched.")
+    report["alert_chain"] = chain
+
     # strip the raw per-window arrays from the committed JSON; the JSONL has them
     for c in served:
         for k in ("_margins", "_per_window_ms", "_e2e_ms", "_infer_ms"):
@@ -903,8 +1109,10 @@ def main() -> int:
     print(f"  captures served     : {a['captures_served']}")
     print(f"  windows served      : {a['windows_served']}")
     print(f"  classes             : {a['classes']}")
-    print(f"  benign FP           : {a['benign_false_positives']}/{a['windows_served']}"
-          f" = {a['benign_fp_rate']}  CI95 {a['benign_fp_ci95_clopper_pearson']}")
+    print(f"  benign FP           : {a['benign_false_positives']}/"
+          f"{a['windows_adjudicated']} adjudicated"
+          f" = {a['benign_fp_rate']}  CI95 {a['benign_fp_ci95_clopper_pearson']}"
+          f"   ({a['windows_blinded']} blinded of {a['windows_served']} served)")
     print(f"  window alerts 10:3  : {a['window_alerts_10_3']}")
     print(f"  quarantines         : {a['quarantine_decisions']} (band unset — expected 0)")
     print(f"  margin              : {a['margin']}")
@@ -925,8 +1133,14 @@ def main() -> int:
     print(f"  scoring/capture     : p50 {tb['scoring_ms_per_capture']['p50']} ms")
     print(f"  LOOP PERIOD         : p50 {tb['cycle_s_full_to_full']['p50']} s "
           f"(n={tb['cycle_s_full_to_full']['n']})")
+    ch = report["alert_chain"]
+    print("\n=== the alert chain (P4.5/Q1) ===")
+    print(f"  hops                : {ch['hops']}")
+    print(f"  received by endpoint: {ch['received_by_the_endpoint']}"
+          f"{'' if ch['armed'] else '  (webhook HELD — reached NOBODY)'}")
     print(f"\nwrote {args.out}")
-    print("NOTHING PROMOTED. ZT_BOARD_SERIAL was process-scoped; this process exits.")
+    print("NOTHING PROMOTED. ZT_BOARD_SERIAL and the webhook pair were "
+          "process-scoped; this process exits.")
     return 0
 
 
