@@ -14,7 +14,7 @@
     "ZT_ALERT_CHANNELS": "webhook",
     "ZT_ALERT_POLICY": "consensus",
     "ZT_PKI_CRL": "certs/crl.pem",
-    "ZT_RAW_FRONTEND": "1",
+    "ZT_RAW_FRONTEND": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json",
     "ZT_BOARD_SERIAL": "210292B578F2A",
     "ZT_HSM_BACKEND": "pkcs11",
     "ZT_HSM_PKCS11_LIB": "C:/SoftHSM2/lib/softhsm2-x64.dll",
@@ -40,11 +40,22 @@
       },
       "inference": {
         "n": 24,
-        "no_attack": 24,
-        "unknown": 0,
-        "distinct": [
-          "NO_ATTACK"
-        ]
+        "offline_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ]
+        },
+        "live_extractor_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ],
+          "raw_frontend_active": false,
+          "last_drift": false
+        }
       }
     },
     {
@@ -58,7 +69,7 @@
         "ZT_ALERT_CHANNELS": "webhook",
         "ZT_ALERT_POLICY": "consensus",
         "ZT_PKI_CRL": "certs/crl.pem",
-        "ZT_RAW_FRONTEND": "1",
+        "ZT_RAW_FRONTEND": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json",
         "ZT_BOARD_SERIAL": "210292B578F2A",
         "ZT_HSM_BACKEND": "pkcs11",
         "ZT_HSM_PKCS11_LIB": "C:/SoftHSM2/lib/softhsm2-x64.dll",
@@ -78,11 +89,22 @@
       },
       "inference": {
         "n": 24,
-        "no_attack": 24,
-        "unknown": 0,
-        "distinct": [
-          "NO_ATTACK"
-        ]
+        "offline_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ]
+        },
+        "live_extractor_path": {
+          "no_attack": 0,
+          "unknown": 24,
+          "distinct": [
+            "UNKNOWN"
+          ],
+          "raw_frontend_active": true,
+          "last_drift": true
+        }
       }
     },
     {
@@ -108,11 +130,22 @@
       },
       "inference": {
         "n": 24,
-        "no_attack": 24,
-        "unknown": 0,
-        "distinct": [
-          "NO_ATTACK"
-        ]
+        "offline_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ]
+        },
+        "live_extractor_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ],
+          "raw_frontend_active": false,
+          "last_drift": false
+        }
       }
     },
     {
@@ -141,11 +174,22 @@
       },
       "inference": {
         "n": 24,
-        "no_attack": 24,
-        "unknown": 0,
-        "distinct": [
-          "NO_ATTACK"
-        ]
+        "offline_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ]
+        },
+        "live_extractor_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ],
+          "raw_frontend_active": false,
+          "last_drift": false
+        }
       }
     },
     {
@@ -167,11 +211,22 @@
       },
       "inference": {
         "n": 24,
-        "no_attack": 24,
-        "unknown": 0,
-        "distinct": [
-          "NO_ATTACK"
-        ]
+        "offline_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ]
+        },
+        "live_extractor_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ],
+          "raw_frontend_active": false,
+          "last_drift": false
+        }
       }
     },
     {
@@ -193,11 +248,22 @@
       },
       "inference": {
         "n": 24,
-        "no_attack": 24,
-        "unknown": 0,
-        "distinct": [
-          "NO_ATTACK"
-        ]
+        "offline_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ]
+        },
+        "live_extractor_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ],
+          "raw_frontend_active": false,
+          "last_drift": false
+        }
       }
     },
     {
@@ -219,11 +285,22 @@
       },
       "inference": {
         "n": 24,
-        "no_attack": 24,
-        "unknown": 0,
-        "distinct": [
-          "NO_ATTACK"
-        ]
+        "offline_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ]
+        },
+        "live_extractor_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ],
+          "raw_frontend_active": false,
+          "last_drift": false
+        }
       }
     },
     {
@@ -245,11 +322,22 @@
       },
       "inference": {
         "n": 24,
-        "no_attack": 24,
-        "unknown": 0,
-        "distinct": [
-          "NO_ATTACK"
-        ]
+        "offline_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ]
+        },
+        "live_extractor_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ],
+          "raw_frontend_active": false,
+          "last_drift": false
+        }
       }
     },
     {
@@ -271,11 +359,22 @@
       },
       "inference": {
         "n": 24,
-        "no_attack": 24,
-        "unknown": 0,
-        "distinct": [
-          "NO_ATTACK"
-        ]
+        "offline_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ]
+        },
+        "live_extractor_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ],
+          "raw_frontend_active": false,
+          "last_drift": false
+        }
       }
     },
     {
@@ -297,11 +396,22 @@
       },
       "inference": {
         "n": 24,
-        "no_attack": 24,
-        "unknown": 0,
-        "distinct": [
-          "NO_ATTACK"
-        ]
+        "offline_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ]
+        },
+        "live_extractor_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ],
+          "raw_frontend_active": false,
+          "last_drift": false
+        }
       }
     },
     {
@@ -323,11 +433,22 @@
       },
       "inference": {
         "n": 24,
-        "no_attack": 24,
-        "unknown": 0,
-        "distinct": [
-          "NO_ATTACK"
-        ]
+        "offline_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ]
+        },
+        "live_extractor_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ],
+          "raw_frontend_active": false,
+          "last_drift": false
+        }
       }
     },
     {
@@ -349,23 +470,34 @@
       },
       "inference": {
         "n": 24,
-        "no_attack": 24,
-        "unknown": 0,
-        "distinct": [
-          "NO_ATTACK"
-        ]
+        "offline_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ]
+        },
+        "live_extractor_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ],
+          "raw_frontend_active": false,
+          "last_drift": false
+        }
       }
     },
     {
       "scenario": "only_ZT_RAW_FRONTEND",
       "flags": {
-        "ZT_RAW_FRONTEND": "1"
+        "ZT_RAW_FRONTEND": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json"
       },
       "exit_code": 0,
       "gateway_check": {
-        "exit_code": 1,
+        "exit_code": 0,
         "parsed": true,
-        "ready": false,
+        "ready": true,
         "degraded": [
           "root of trust",
           "alert delivery",
@@ -375,11 +507,22 @@
       },
       "inference": {
         "n": 24,
-        "no_attack": 24,
-        "unknown": 0,
-        "distinct": [
-          "NO_ATTACK"
-        ]
+        "offline_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ]
+        },
+        "live_extractor_path": {
+          "no_attack": 0,
+          "unknown": 24,
+          "distinct": [
+            "UNKNOWN"
+          ],
+          "raw_frontend_active": true,
+          "last_drift": true
+        }
       }
     },
     {
@@ -401,11 +544,22 @@
       },
       "inference": {
         "n": 24,
-        "no_attack": 24,
-        "unknown": 0,
-        "distinct": [
-          "NO_ATTACK"
-        ]
+        "offline_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ]
+        },
+        "live_extractor_path": {
+          "no_attack": 0,
+          "unknown": 24,
+          "distinct": [
+            "UNKNOWN"
+          ],
+          "raw_frontend_active": true,
+          "last_drift": true
+        }
       }
     },
     {
@@ -426,11 +580,22 @@
       },
       "inference": {
         "n": 24,
-        "no_attack": 24,
-        "unknown": 0,
-        "distinct": [
-          "NO_ATTACK"
-        ]
+        "offline_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ]
+        },
+        "live_extractor_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ],
+          "raw_frontend_active": false,
+          "last_drift": false
+        }
       }
     },
     {
@@ -452,11 +617,22 @@
       },
       "inference": {
         "n": 24,
-        "no_attack": 24,
-        "unknown": 0,
-        "distinct": [
-          "NO_ATTACK"
-        ]
+        "offline_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ]
+        },
+        "live_extractor_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ],
+          "raw_frontend_active": false,
+          "last_drift": false
+        }
       }
     },
     {
@@ -478,11 +654,22 @@
       },
       "inference": {
         "n": 24,
-        "no_attack": 24,
-        "unknown": 0,
-        "distinct": [
-          "NO_ATTACK"
-        ]
+        "offline_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ]
+        },
+        "live_extractor_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ],
+          "raw_frontend_active": false,
+          "last_drift": false
+        }
       }
     },
     {
@@ -504,11 +691,22 @@
       },
       "inference": {
         "n": 24,
-        "no_attack": 24,
-        "unknown": 0,
-        "distinct": [
-          "NO_ATTACK"
-        ]
+        "offline_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ]
+        },
+        "live_extractor_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ],
+          "raw_frontend_active": false,
+          "last_drift": false
+        }
       }
     },
     {
@@ -523,17 +721,60 @@
         "ready": true,
         "degraded": [
           "root of trust",
+          "alert delivery",
           "PKI trust anchor"
         ],
         "failing": []
       },
       "inference": {
         "n": 24,
-        "no_attack": 24,
-        "unknown": 0,
-        "distinct": [
-          "NO_ATTACK"
-        ]
+        "offline_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ]
+        },
+        "live_extractor_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ],
+          "raw_frontend_active": false,
+          "last_drift": false
+        }
+      }
+    },
+    {
+      "scenario": "only_ZT_RAW_FRONTEND_typo",
+      "flags": {
+        "ZT_RAW_FRONTEND": "1"
+      },
+      "exit_code": 0,
+      "gateway_check": {
+        "exit_code": 1,
+        "parsed": true,
+        "ready": false,
+        "degraded": [
+          "root of trust",
+          "alert delivery",
+          "PKI trust anchor"
+        ],
+        "failing": []
+      },
+      "inference": {
+        "n": 24,
+        "offline_path": {
+          "no_attack": 24,
+          "unknown": 0,
+          "distinct": [
+            "NO_ATTACK"
+          ]
+        },
+        "live_extractor_path": {
+          "raised": "FileNotFoundError: [Errno 2] No such file or directory: '1'"
+        }
       }
     }
   ],

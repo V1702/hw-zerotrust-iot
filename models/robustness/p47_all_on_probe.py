@@ -72,8 +72,16 @@ BUCKET_B = {
     "ZT_ALERT_POLICY": "consensus",
     "ZT_PKI_CRL": "certs/crl.pem",
 }
+#: ZT_RAW_FRONTEND is a PATH, not a boolean (`resolve_raw_frontend_path`), so
+#: "turn it on" has two spellings and they fail differently: `=1` names a file
+#: that does not exist (configured-but-broken, a readiness failure by design),
+#: while the calibration path is the flag doing its actual job. Both are
+#: measured -- reporting only the typo would understate the flag.
+RAW_FRONTEND_CALIBRATED = str(
+    ROOT / "vlsi" / "reports" / "frontend_calibration.json")
+
 BUCKET_C = {
-    "ZT_RAW_FRONTEND": "1",
+    "ZT_RAW_FRONTEND": RAW_FRONTEND_CALIBRATED,
     "ZT_BOARD_SERIAL": "210292B578F2A",
     "ZT_HSM_BACKEND": "pkcs11",
     "ZT_HSM_PKCS11_LIB": "C:/SoftHSM2/lib/softhsm2-x64.dll",
@@ -93,6 +101,8 @@ SCENARIOS: dict[str, dict[str, str]] = {
     "bucket_ab": {**BUCKET_A, **BUCKET_B},
     # every held flag ALONE, so a breakage is ATTRIBUTED and not merely observed
     **{f"only_{k}": {k: v} for k, v in ALL_HELD.items()},
+    # the naive spelling, kept as its own scenario rather than as THE scenario
+    "only_ZT_RAW_FRONTEND_typo": {"ZT_RAW_FRONTEND": "1"},
 }
 
 
@@ -148,11 +158,39 @@ def child_inference() -> dict:
     raw = gen_amcpa(n, TRACE_LEN, rng, 0.0)          # depth 0.0 == benign
     feats = batch_power_features(raw, fv)
     names = [engine.predict(np.asarray(row))["class_name"] for row in feats]
+
+    # THE SECOND COHORT IS THE ONE THAT CAN FAIL.
+    # `batch_power_features` is the OFFLINE path and never constructs a
+    # FeatureExtractor, so it is structurally blind to ZT_RAW_FRONTEND and
+    # ZT_BOARD_SERIAL -- the first pass of this probe reported 24/24 benign
+    # under a broken front-end for exactly that reason. The live serving path
+    # goes through FeatureExtractor.extract(), which is where the affine
+    # calibration is applied, so the flags can only show up here.
+    live: dict = {}
+    try:
+        from gateway.api.dependencies import get_feature_extractor
+        ex = get_feature_extractor()
+        live_feats = [ex.extract(raw[i]) for i in range(n)]
+        live_names = [engine.predict(np.asarray(f))["class_name"]
+                      for f in live_feats]
+        live = {
+            "no_attack": sum(int(x == "NO_ATTACK") for x in live_names),
+            "unknown": sum(int(x == "UNKNOWN") for x in live_names),
+            "distinct": sorted(set(live_names)),
+            "raw_frontend_active": ex.raw_frontend is not None,
+            "last_drift": bool(getattr(ex, "last_drift", False)),
+        }
+    except Exception as exc:                          # noqa: BLE001
+        live = {"raised": f"{type(exc).__name__}: {exc}"[:300]}
+
     return {
         "n": n,
-        "no_attack": sum(int(x == "NO_ATTACK") for x in names),
-        "unknown": sum(int(x == "UNKNOWN") for x in names),
-        "distinct": sorted(set(names)),
+        "offline_path": {
+            "no_attack": sum(int(x == "NO_ATTACK") for x in names),
+            "unknown": sum(int(x == "UNKNOWN") for x in names),
+            "distinct": sorted(set(names)),
+        },
+        "live_extractor_path": live,
     }
 
 
@@ -218,10 +256,14 @@ def main(argv: list[str] | None = None) -> int:
     for r in results:
         gw = r.get("gateway_check", {})
         inf = r.get("inference", {})
+        off = inf.get("offline_path", {})
+        liv = inf.get("live_extractor_path", {})
         print(f"{r['scenario']:34} gw_exit={gw.get('exit_code')} "
-              f"ready={gw.get('ready')} "
-              f"benign_ok={inf.get('no_attack')}/{inf.get('n')} "
-              f"{'RAISED' if 'raised' in inf or 'raised' in gw else ''}")
+              f"ready={str(gw.get('ready')):5} "
+              f"offline_benign={off.get('no_attack')}/{inf.get('n')} "
+              f"LIVE_benign={liv.get('no_attack')}/{inf.get('n')} "
+              f"frontend={liv.get('raw_frontend_active')} "
+              f"{'RAISED' if 'raised' in inf or 'raised' in liv else ''}")
     print(f"\nfrozen md5 drifted: {drifted or 'NONE'}")
     print(f"wrote {OUT}")
     return 1 if drifted else 0

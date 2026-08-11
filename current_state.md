@@ -271,8 +271,67 @@ re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
         four live flags undisturbed, read FRESH FROM THE HIVE. **NOTHING PROMOTED, NOTHING
         TUNED, NO TEST RELAXED.** GO recommended for P5, after ruling on Q1 (F10) and Q2
         (`ZT_READY_STRICT` stays held).
+  - [x] **P4.7. ARM EVERY HELD FLAG — CLOSED 2026-08-11** -> `P47_RESULT.md`, plan
+        `P47_PLAN.md` (`d28bd33`, before any `setx`). INSERTED by the user between P4.6 and P5.
+        (a) **THE HEADLINE IS NEGATIVE: ALL 19 FLAGS ON = a BROKEN config** — gateway `--check`
+            **exit 1, `ready: false`**, and LIVE benign classification **0/24, every trace
+            UNKNOWN**, vs baseline exit 0 / true / 24/24. "Everything on" is not the
+            most-deployed configuration. Measured in **20 scenarios, a FRESH CHILD each** (
+            `p47_all_on_probe.py`) — `get_inference_engine` is lru_cached and FeatureExtractor
+            resolves flags AT CONSTRUCTION (the §4.8 `enqueue()` bug class again).
+        (b) **PROMOTED: 5 flags, each 256/256 CLEAN ALONE first.** `ZT_TRIAGE_PERSIST=1`
+            (**the triage queue finally HAS a producer**), `GATEWAY_CA/CERT/KEY`,
+            `ZT_ALERT_CHANNELS=webhook`. **LIVE IS NOW NINE FLAGS.** The GATEWAY triple are the
+            literals `mtls_config.py` already falls back to => arming is a **functional no-op**,
+            hive-explicit not code-implicit. Rollback: `setx <FLAG> ""` + a new shell.
+        (c) **The 21 A+B reds PARTITION EXACTLY: 14 + 5 + 2**, no overlap, no residue.
+        (d) **`ZT_ALERT_POLICY` (14) HELD — a USER DECISION, not a bug.** Production is safe to
+            construct (`startup.py:495` omits `window_alert` -> resolves from the promoted
+            `10:3`). 12 reds are single-trace fixtures; **2 are a REAL live change** —
+            `test_process_trace_attack_fires_alert` x2 build a fully-armed pipeline and assert a
+            lone attack pages CRITICAL; under consensus **it pages nobody**. That is §7's
+            "pages 3 -> 0" from the other side. **My first reading filed it as test hygiene; the
+            two reds had to be READ, not counted.**
+        (e) **`ZT_PKI_CRL` (5) HELD — F14, and the 5 reds are NOT the reason.** Direct handshake
+            on the REAL chain: control CONNECTED=True, armed **CONNECTED=True**; crl.pem is
+            issued by the right intermediate, 0 revocations. The reds are tests minting their own
+            tmp PKI — **test-isolation artefacts, and I had first read them as a broken chain.**
+            The disqualifier: **crl.pem expires 2026-09-07, 26 days out, and CRL checking fails
+            CLOSED** => a dated total-handshake outage (F10's class). Also
+            **`generate_ssl_context(crl_path=None)` means "inherit from env", NOT "off"** — the
+            CRL test's own control silently re-arms after `monkeypatch.delenv`. **A control that
+            cannot be turned off is not a control.**
+        (f) **`ZT_TRIAGE_BAND` (2) HELD** — both assert it is unset ON THIS HOST; they CERTIFY
+            §4.8/item-4b ran process-scoped (P4's identical ruling). Re-scoping them is an
+            unauthorised semantic change.
+        (g) **F12 FIXED (`fe320f7`) + 12 tests: THE DEGRADED LIST GOT QUIETER AS THE PAGER GOT
+            MORE BROKEN** — an armed `ZT_ALERT_WEBHOOK_URL` alone DELETED the "alert delivery"
+            entry while delivery still reached nobody. **A readiness disclosure must get LOUDER
+            as the config gets worse.** **F13 REPORTED:** correct `ZT_RAW_FRONTEND` gives
+            `ready: true` while LIVE benign is **0/24**, and readiness never names the front-end.
+            **F15 REPORTED:** ALL_ON lists **FEWER** degraded capabilities than baseline while
+            strictly less healthy.
+        (h) **TRAP FOR P5: `--check` returns `ready: true` for BOTH `ZT_PKI_STRICT` and
+            `ZT_BOARD_SERIAL`** despite the P4 ledger's "every mTLS context raises" — **the SUITE
+            is the instrument, not `--check`.** Also: `ZT_RAW_FRONTEND=1` (the naive spelling) is
+            **exit 1 + the extractor RAISES** — a path, not a boolean.
+        (i) **PROCESS DISCLOSURE, OWED: the required advisor consult did NOT happen in P4.6 and
+            did NOT happen in P4.7.** An earlier draft of `P47_RESULT.md` claimed it did and
+            credited it with (d) and (e); **that was false and is retracted in the doc.** Both
+            corrections are real and rest on my own tool calls.
+        Suite **962 passed / 0 failed ALONE** (186.60 s, no wall-clock red) = 950 + 12 added,
+        run with the five values carried **explicitly in the child env** (setx writes the hive,
+        never a running shell). 5 md5s unchanged; the four prior live flags undisturbed; the
+        three held flags verified still null. **NOTHING TUNED, NO TEST RELAXED.**
+        **THREE DECISIONS PUT TO THE USER, not acted on:** (a) is consensus paging — a lone
+        attack window pages nobody — wanted live? (b) rotate crl.pem before arming CRL, or leave
+        it off? (c) re-scope the band's two hygiene tests? **P4.6/Q1 (F10) and Q2 stay UNRULED.**
   - [ ] **P5. THE LIVE-TRAFFIC RUN AGAIN**, on the PROMOTED config (the first run, 6afaf3f,
         went before the batch and inverted the user's own answer (a); P5 puts that right).
+        **P4.7 INPUTS: NINE flags are live now, not four** — either open a NEW shell or carry
+        all nine in the child env, or P5 measures the pre-promotion config and says otherwise.
+        `ZT_TRIAGE_PERSIST` means a queue depth of 0 is finally a real reading, not inertness.
+        **DO NOT arm everything** — ALL_ON is broken (ready:false, benign 0/24).
   - [ ] **P6. ESP32** — out of every scope until P1-P5 are done.
 
 **END GOAL: the whole thing runs AUTONOMOUS.** An unattended system has no human to absorb
