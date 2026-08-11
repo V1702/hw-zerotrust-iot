@@ -215,25 +215,62 @@ re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
         **attributed not believed** (`wallclock`, 8/8 alone in 0.09 s, assertion untouched), on
         a **different parametrisation** than the recorded `[COMBINED]`, which **strengthens**
         §2.9's cumulative-host-state diagnosis. **F3/F5/F7/F8 stay OPEN**, none was in Q1-Q4.
-  - [ ] **P4.6. CLOSE THE FOUR OPEN FINDINGS + RE-VERIFY P4.5 IN FULL** -> plan `P46_PLAN.md`,
-        result `P46_RESULT.md`. INSERTED by the user 2026-08-11 between P4.5 and P5, the same
-        way P4.5 was inserted between P4 and P5. **P5 does not run until every P4.5 finding is
-        CLOSED or explicitly, deliberately ACCEPTED by the user.**
-        PART A - the four open findings, each a place where the system SAYS something untrue of
-        itself: **F3** `alert_chain_run.py:278` aborts on the host it certifies (READ and RECORD
-        the deployed value, never assert a hardcoded expectation; the arm becomes an explicit
-        argument and each arm's output is labelled with the state it ran under). **F5** cold
-        start - a committed MANIFEST of every non-repo artefact (REGENERABLE vs IRREPLACEABLE)
-        plus a preflight that FAILS LOUDLY AND NAMES what is missing, PROVED against a
-        deliberately-missing artefact. **NO KEYS, CERTS OR CAPTURES ARE COMMITTED.** **F7**
-        `--check` reports the dead channel but `ready: true` does not gate on it - an explicit
-        DEGRADED list beside `ready`, hard gating only under an opt-in strict mode, **default
-        behaviour unchanged and test-pinned** (the webhook hold and the emulated HSM are
-        DELIBERATE on this host). **F8** the gateway leaf expires 2026-11-06 - re-issue from the
-        EXISTING dev CA, both fingerprints recorded, and the 30-day warning PROVED to fire.
-        PART B - re-run the P4.5 verification in full: the dress rehearsal through P5's own
-        entry point, the 14-row ledger, all nine findings each with a number, a positive control
-        for every zero, and the cold start again.
+  - [x] **P4.6. THE FOUR OPEN FINDINGS, CLOSED - CLOSED 2026-08-11** -> `P46_RESULT.md`, plan
+        `P46_PLAN.md` (`91a775f`, before any code). INSERTED by the user between P4.5 and P5.
+        **ALL FOUR CLOSED, each with a number; the re-verification reproduced EVERY
+        pre-registered figure.** Every one was the system saying something untrue of itself.
+        (a) **F3** - the guard asserted `ZT_WARMUP_EXCLUDE` UNSET "to reproduce the DEPLOYED
+            configuration"; P4's promotion inverted it. Now READS and RECORDS: new
+            `core/config/hive.py` gives **`promoted` (hive) + `in_effect` (process), two
+            labelled values** - a process-scoped arm is legitimately in effect without being
+            promoted, and every "nothing is promoted" claim rests on that. Arm is
+            **EXPLICIT/DEPLOYED/UNSET, each with its OWN caption** (one caption true of every
+            arm is how F2 happened), cross-checked against the pipeline's resolved value.
+            **CLOSED un-scrubbed on the deployed host: arm DEPLOYED n=2, 2->2->1->1->1, PASS.**
+        (b) **F5** - `deployment/live_path_manifest.yaml` + `tools/preflight.py`, one list two
+            consumers. **NO key, cert or capture committed.** **THE FAILURE PATH IS PROVED:**
+            against a simulated fresh checkout (scratch; the real certs and the IRREPLACEABLE
+            captures never moved) **exit 1, 6 of 9 named with regeneration commands, the
+            captures flagged IRREPLACEABLE separately**; here exit 0, 13/13. An EMPTY capture
+            dir counts as MISSING - exists() would read as a corpus problem, not a missing one.
+        (c) **F7** - `ready: true` while the pager was wired to nothing. **The constraint decided
+            the design:** the webhook hold and the emulated HSM are DELIBERATE here, so `ready`
+            must NOT start returning false. **A DEGRADED list (3 entries) beside `ready`, gating
+            NOTHING by default** - every pre-existing payload key byte-identical, ready true,
+            exit 0 - and hard gating only under opt-in `ZT_READY_STRICT=1` (-> false, exit 1,
+            capability NAMED). **P5 MUST READ THE DEGRADED LIST, NOT THE BOOLEAN.**
+        (d) **F8** - `reissue_leaf.sh` re-issues ONE leaf from the EXISTING intermediate;
+            gen_pki.sh would mint a NEW ROOT. **`71:AC:CF:D4...` -> `C2:E1:2B:21...`, notAfter
+            Nov 9 2026, 89 d**, verify OK, D4 SAN set intact (inherited, not retyped), 81
+            integration tests pass. **The 30-day warning PROVED on the LEAF branch** at WARN-1 /
+            WARN+1 / expired; `PKI_EXPIRY_WARN_DAYS` NOT touched.
+        (e) **REHEARSAL: every number hit** - 94 boundaries / 188 blinded / 12 withheld / 94
+            captures / 2914 served / 2726 adjudicated / **2 FP = 0.000734** / NO_ATTACK 2900 ·
+            DPA 12 · FAULT 2 / margin min **0.125333** / chain 2->2->1->1->delivered 1 receipted,
+            agreeing at both ends / 0 window alerts / 0 quarantines / 0 remints / 4x200.
+            **ONE DIFF, ATTRIBUTED NOT ABSORBED: `deployed_flags` 18 -> 19**, because F7 added
+            `ZT_READY_STRICT`; omitting it would have re-opened F1 one session after F1 closed.
+        (f) **THE AUX-GATE CONTROL WAS WRONG THREE TIMES BEFORE IT WAS RIGHT** - 0/24 at depth
+            0.30 (an inert gate) via the LIVE EXTRACTOR (RAW calib is fitted to real silicon),
+            then via a non-existent `attack_type` key (it is `class_name`), then at n=1024/seed
+            4242 instead of TRACE_LEN=2000/PROBE_SEED=20260720 (which made the BENIGN control
+            flag TIMING 12/24). Corrected: **24/24 at 0.30, 0/24 at 0.00**, P4.5 exactly.
+            **A CONTROL IS GUILTY UNTIL READ.** Now committed as `p46_controls.py`.
+        (g) **F10 NEW, OPEN, put to the user NOT acted on:** the three DEVICE leaves expire
+            **2026-11-06**, `check_pki()` loads only anchor + gateway leaf so it is **blind to
+            3 of 5**, and `tests/integration/{benchmark,test_e2e}.py` load `device_001.crt` -
+            **the suite has a booked failure date.** **F11 CLOSED:** `--alert-webhook` residue
+            gitignored. **CALENDAR ALARM, DELIBERATE:** `test_the_live_gateway_leaf_is_outside_
+            the_warn_window` reds ~2026-10-10 by wall clock - that is not a regression, run
+            `reissue_leaf.sh gateway`.
+        (h) **COLD START, honestly:** a fresh checkout STILL cannot run the rehearsal - the 94
+            captures are IRREPLACEABLE - but it now says so in ONE COMMAND instead of failing
+            three layers down. Hive-sourced env resolves v6 / 10:3 / warmup 2 / 15 of 19 null.
+        Suite **950 passed / 0 failed ALONE** (225.50 s, **no wall-clock red, no re-run**),
+        = pre-registered 913 + 37 new. 5 md5s unchanged; **0 of 11 drifted** vs committed blobs;
+        four live flags undisturbed, read FRESH FROM THE HIVE. **NOTHING PROMOTED, NOTHING
+        TUNED, NO TEST RELAXED.** GO recommended for P5, after ruling on Q1 (F10) and Q2
+        (`ZT_READY_STRICT` stays held).
   - [ ] **P5. THE LIVE-TRAFFIC RUN AGAIN**, on the PROMOTED config (the first run, 6afaf3f,
         went before the batch and inverted the user's own answer (a); P5 puts that right).
   - [ ] **P6. ESP32** — out of every scope until P1-P5 are done.
