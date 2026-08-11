@@ -416,8 +416,9 @@ device certificates.
 **Q2 — is `ZT_READY_STRICT` to stay held?**
 It is **unset and held** on this host, which is the correct default — the webhook hold and the
 emulated HSM are deliberate here, and arming it would make this host report `ready: false` and
-`--check` exit non-zero. **Recommendation: keep it held**, and record it as the sixteenth held
-flag with its reason, exactly like the others. **No action needed unless you disagree** — this is
+`--check` exit non-zero. **Recommendation: keep it held**, and record it as the **fifteenth** held
+flag with its reason, exactly like the others (4 live + 15 held = 19; the count is pinned by
+test, and this document does not get to disagree with it). **No action needed unless you disagree** — this is
 stated so it is not rediscovered at P5 as an unexplained new flag.
 
 **Not on the table, and recorded so they are not re-litigated:** the fifteen held flags, the

@@ -434,10 +434,20 @@ The clean re-run is the reported result; the red is reported too.
   "reached a human" is a number, not a log line. Unarmed, the artefact now says so in those
   words (`ZERO, BY DECISION`) rather than leaving a 0 to be misread as a delivery failure.
 - **P5's FP rate is now directly comparable** to P2b's committed 0.000734.
-- **F3 remains OPEN and deliberately untouched** — `alert_chain_run.py:278` still aborts on the
+- ~~**F3 remains OPEN and deliberately untouched** — `alert_chain_run.py:278` still aborts on the
   deployed host. It was not in Q1–Q4, and editing another session's assertion is not a thing to
-  do unasked. **F5, F7 and F8 also remain open**, as recorded.
+  do unasked. **F5, F7 and F8 also remain open**, as recorded.~~ **SUPERSEDED — ALL FOUR WERE
+  CLOSED AT P4.6 (2026-08-11), `P46_RESULT.md`.** The user inserted P4.6 for exactly this, and
+  it also raised **F10** (the three device leaves expire 2026-11-06 and `check_pki()` is blind to
+  them), which is **open and awaiting a ruling**.
 
 **Terminal state: P4.5 CLOSED, Q1–Q4 executed. Suite 913/0 ALONE. Five md5s unchanged. 0 of 6
 drifted. Four live flags undisturbed. Nothing promoted, nothing relaxed, nothing tuned. Nine
-findings; F3, F5, F7 and F8 open and booked. P5 runs in its own fresh session, on a go.**
+findings;** ~~F3, F5, F7 and F8 open and booked.~~ **F3, F5, F7 and F8 were CLOSED at P4.6 —
+`P46_RESULT.md`, suite 950/0 — which also raised F10, still open.** **P5 runs in its own fresh
+session, on a go.**
+
+> **DO NOT READ THIS DOCUMENT AS THE CURRENT STATE.** It is P4.5's record, superseded on its four
+> open findings by `P46_RESULT.md` the same day. Strike-not-delete, per §6 — the P4 row was
+> misread as an undone P4 once already, and four closed findings would be rediscovered the same
+> way.
