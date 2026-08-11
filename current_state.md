@@ -215,6 +215,25 @@ re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
         **attributed not believed** (`wallclock`, 8/8 alone in 0.09 s, assertion untouched), on
         a **different parametrisation** than the recorded `[COMBINED]`, which **strengthens**
         §2.9's cumulative-host-state diagnosis. **F3/F5/F7/F8 stay OPEN**, none was in Q1-Q4.
+  - [ ] **P4.6. CLOSE THE FOUR OPEN FINDINGS + RE-VERIFY P4.5 IN FULL** -> plan `P46_PLAN.md`,
+        result `P46_RESULT.md`. INSERTED by the user 2026-08-11 between P4.5 and P5, the same
+        way P4.5 was inserted between P4 and P5. **P5 does not run until every P4.5 finding is
+        CLOSED or explicitly, deliberately ACCEPTED by the user.**
+        PART A - the four open findings, each a place where the system SAYS something untrue of
+        itself: **F3** `alert_chain_run.py:278` aborts on the host it certifies (READ and RECORD
+        the deployed value, never assert a hardcoded expectation; the arm becomes an explicit
+        argument and each arm's output is labelled with the state it ran under). **F5** cold
+        start - a committed MANIFEST of every non-repo artefact (REGENERABLE vs IRREPLACEABLE)
+        plus a preflight that FAILS LOUDLY AND NAMES what is missing, PROVED against a
+        deliberately-missing artefact. **NO KEYS, CERTS OR CAPTURES ARE COMMITTED.** **F7**
+        `--check` reports the dead channel but `ready: true` does not gate on it - an explicit
+        DEGRADED list beside `ready`, hard gating only under an opt-in strict mode, **default
+        behaviour unchanged and test-pinned** (the webhook hold and the emulated HSM are
+        DELIBERATE on this host). **F8** the gateway leaf expires 2026-11-06 - re-issue from the
+        EXISTING dev CA, both fingerprints recorded, and the 30-day warning PROVED to fire.
+        PART B - re-run the P4.5 verification in full: the dress rehearsal through P5's own
+        entry point, the 14-row ledger, all nine findings each with a number, a positive control
+        for every zero, and the cold start again.
   - [ ] **P5. THE LIVE-TRAFFIC RUN AGAIN**, on the PROMOTED config (the first run, 6afaf3f,
         went before the batch and inverted the user's own answer (a); P5 puts that right).
   - [ ] **P6. ESP32** — out of every scope until P1-P5 are done.
