@@ -31,14 +31,17 @@ a log line from the LIVE path, never a green test. **EVIDENCE** = the number, wi
 | L6 | P3's webhook delivery leg | `alert_webhook.py`, 34 tests | **HELD — null, by decision** | armed process-scoped: **dispatched 1 → delivered 1, HTTP 200 receipted** | **REAL** 1, **SYNTHETIC** control 1 |
 | L7 | P3's alert-object + dedup chain | `alerter.py`, pinned | n/a — always on | **detections 2 → created 2 → past dedup 1 → dispatched 1 → delivered 1**, 0 delivery failures | **REAL**, 94 captures |
 | L8 | P2b's six visibility surfaces | pinned per surface | rides on L4 | **observed firing**: per-capture INFO ×94 (`Capture boundary … withholding … next 2 window(s)`) and the withheld WARNING naming class+confidence (`class=DPA confidence=0.970`) | **REAL** |
-| L9 | P2b's `adjudicated=false` store tag | pinned | rides on L4 | code path reached on all 12 withheld windows; **inert today** (`influx_client=None`) and labelled so | **REAL**, 12 |
+| L9 | P2b's `adjudicated=false` store tag | pinned | rides on L4 | **the weakest cell in this table, and labelled so:** the withheld counter is 12 and the tagging branch is on that path, but **no store entry was inspected** — the store is inert today (`influx_client=None`, in-memory fallback). **Counter-level, not store-level** | **REAL**, 12 |
 | L10 | production feeder signals `begin_capture()` | `test_the_production_feeder_signals_the_boundary` | rides on L4 | **boundaries signalled = 94**, one per capture — **not 0** | **REAL** |
 | L11 | E2's dashboard-payload fix (P1) | route tests | n/a | **4 × 200** in the rehearsal; **5 × 200 / 5 × 401** in the dedicated probe | **REAL** |
 | L12 | G1's carry-**and**-refresh token | `TokenCarrier` | n/a | `mints 1, refreshes 0, **remints 0**, carried true`; TTL read back as **900 s** | **REAL** |
 | L13 | `ZT_TRIAGE_BAND` / `ZT_TRIAGE_PERSIST` held | provenance assertions | **null, confirmed ×3 scopes** | quarantines **0** — **and the producer fires 19/200 when armed** (control C3) | **REAL** 0; control **SYNTHETIC** |
 | L14 | the other eleven held flags | n/a | **absent from machine, user AND process hives** | n/a — held by decision, reasons in `P4_RESULT.md` §2 | — |
 
-**Every EXERCISED cell is filled with a number.** No row rests on "the test passes".
+**Every EXERCISED cell is filled with a number, and none rests on "the test passes".** One
+qualification, stated rather than buried: **L9 is counter-level, not store-level** — the store
+was not read, because it is inert today. It is the only row that is not a direct observation of
+the thing itself.
 
 ---
 
@@ -66,6 +69,13 @@ through the **production resolvers**, with a real uvicorn on a thread of the sam
 | inadmissible captures | 0 | **0** | ✅ |
 | arm-log collisions | none | **none** | ✅ |
 | `benign_fp_rate` | **2/2914 = 0.000686** | **0.000686** | ⚠️ **as pre-registered — and this is finding F2** |
+
+**One field in the rehearsal artefact is meaningless and is NOT diffed:**
+`e2e_capture_to_verdict_ms` comes back at ~8 × 10⁷ ms. It is epoch arithmetic between
+months-old producer timestamps in the P2 `timing.csv` and today's clock — an artefact of
+replaying a historic corpus, not a latency. It is real only at P5, where producer and consumer
+run together. Per-window and inference latency (mean **10.4 ms** / **3.70 ms**) are measured
+this session and are sound.
 
 Margin minimum came back **0.125333** — P2b's committed survivor `run186` w29 margin, to six
 places, reached through a different code path. The capture census reproduced **296 arms / 96
