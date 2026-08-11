@@ -53,8 +53,15 @@ DOTENV_PATH = os.path.join(_REPO_ROOT, ".env")
 DEPLOYMENT_FLAGS = ("ZT_MODEL_VERSION", "ZT_RAW_FRONTEND", "ZT_WINDOW_ALERT")
 
 #: EVERY environment variable that changes what the deployed system does --
-#: the four that are LIVE on this host plus the fourteen deliberately HELD, in
-#: the order of the deployment ledger in ``FUTURE_WORK.md``. 4 + 14 = 18.
+#: the four that are LIVE on this host plus the fifteen deliberately HELD, in
+#: the order of the deployment ledger in ``FUTURE_WORK.md``. 4 + 15 = 19.
+#:
+#: **18 -> 19 at P4.6**, and the delta is attributed rather than absorbed:
+#: F7's fix introduced ``ZT_READY_STRICT``. A new flag left out of the
+#: inventory would re-open F1 -- a run artefact that cannot say what else was
+#: set -- by exactly one entry, one session after F1 was closed. So the
+#: inventory grows with the system, and the P4.6 result reports the rehearsal's
+#: pre-registered "18 states" arriving as 19, caused by this session's own fix.
 #:
 #: This is DELIBERATELY separate from ``DEPLOYMENT_FLAGS`` above, which means
 #: something narrower (flags owned by the registry / extractor that settings
@@ -76,6 +83,10 @@ ALL_DEPLOYMENT_FLAGS = (
     "GATEWAY_CA", "GATEWAY_CERT", "GATEWAY_KEY",
     "ZT_ALERT_POLICY", "ZT_ALERT_CHANNELS", "ZT_ALERT_WEBHOOK_URL",
     "ZT_BOARD_SERIAL",
+    # added by P4.6 / F7: opt-in strict readiness. HELD unset -- arming it
+    # would make this host report ready: false for degradations that are
+    # DELIBERATE here (the webhook hold, the emulated HSM).
+    "ZT_READY_STRICT",
 )
 
 #: The literals shipped in the repo's dev ``.env``. Any of these still present

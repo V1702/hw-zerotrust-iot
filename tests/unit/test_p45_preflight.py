@@ -28,23 +28,32 @@ REPO = Path(__file__).resolve().parents[2]
 # --------------------------------------------------------------------------- #
 # Q3 — the flag inventory
 # --------------------------------------------------------------------------- #
-def test_the_flag_inventory_is_four_live_plus_fourteen_held():
-    """4 + 14 = 18. The arithmetic is pinned because it is easy to get wrong.
+def test_the_flag_inventory_is_four_live_plus_fifteen_held():
+    """4 + 15 = 19. The arithmetic is pinned because it is easy to get wrong.
 
     P4_RESULT.md §2's table has FIFTEEN rows, but it excludes the three flags
     that were already live before P4. The self-describing artefact needs the
     union, and quoting "15" here would silently drop three live flags.
+
+    **18 -> 19 at P4.6, and it is an update, not a relaxation.** F7's fix added
+    ``ZT_READY_STRICT``; leaving a real new flag out of the inventory would
+    re-open F1 by one entry, one session after F1 was closed. The count moves
+    when the system does — the assertion is still exact, and the four live
+    flags below are still checked by name.
     """
     from core.config.settings import ALL_DEPLOYMENT_FLAGS
 
     live = ("ZT_MODEL_VERSION", "ZT_WINDOW_ALERT", "ZT_TRIAGE_UI",
             "ZT_WARMUP_EXCLUDE")
-    assert len(ALL_DEPLOYMENT_FLAGS) == 18
-    assert len(set(ALL_DEPLOYMENT_FLAGS)) == 18, "a name is duplicated"
+    assert len(ALL_DEPLOYMENT_FLAGS) == 19
+    assert len(set(ALL_DEPLOYMENT_FLAGS)) == 19, "a name is duplicated"
     for f in live:
         assert f in ALL_DEPLOYMENT_FLAGS
     held = [f for f in ALL_DEPLOYMENT_FLAGS if f not in live]
-    assert len(held) == 14, f"expected 14 held flags, got {len(held)}: {held}"
+    assert len(held) == 15, f"expected 15 held flags, got {len(held)}: {held}"
+    assert "ZT_READY_STRICT" in held, (
+        "F7's strict-readiness switch must be inventoried like every other "
+        "flag, or the self-describing artefact is one flag short again")
 
 
 def test_the_narrow_DEPLOYMENT_FLAGS_tuple_was_not_widened():
@@ -77,7 +86,11 @@ def test_the_live_run_records_every_flag_state_set_or_unset():
         "hand-written subset that drifts from the ledger")
     # The P2b pin stays satisfied on its own terms, unweakened.
     assert '"ZT_WARMUP_EXCLUDE": os.environ.get("ZT_WARMUP_EXCLUDE")' in src
-    assert len(ALL_DEPLOYMENT_FLAGS) == 18
+    # 19 since P4.6 added ZT_READY_STRICT (F7). The count is asserted here only
+    # to catch the inventory being emptied or bypassed; the guarantee that
+    # matters is the line above -- the artefact is built FROM the inventory, so
+    # it grows with it automatically and cannot fall behind again.
+    assert len(ALL_DEPLOYMENT_FLAGS) == 19
 
 
 # --------------------------------------------------------------------------- #

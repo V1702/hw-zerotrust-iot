@@ -71,11 +71,20 @@ def resolve_port(arg: int | None, settings=None) -> int:
 
 
 def failing_checks(report: dict) -> list[str]:
-    """Names of the checks that gate readiness and did not pass."""
+    """Names of the checks that gate readiness and did not pass.
+
+    Under ``ZT_READY_STRICT`` a degraded capability also gates, and it is named
+    here rather than leaving the operator with "failing checks: unknown" —
+    every check passed, and the verdict is still false. That was worth one
+    branch: the whole point of F7 is that a verdict must say what produced it.
+    """
     failing = [c.get("name", "?") for c in report.get("core", []) if not c.get("ok")]
     if report.get("require_services"):
         failing += [s.get("name", "?") for s in report.get("services", [])
                     if not s.get("ok")]
+    if report.get("ready_strict"):
+        failing += [f"degraded:{d['capability']}"
+                    for d in report.get("degraded", [])]
     return failing
 
 
