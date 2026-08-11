@@ -150,6 +150,17 @@ re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
         wall-clock red); `--check` ready: true; 5 md5s unchanged; **0 of 6 drifted** (against
         the committed git blobs); 3 prior live flags undisturbed; **no bar/band/threshold
         re-tuned**.
+  - [ ] **P4.5. THE FINAL PRODUCTION DEPLOYMENT CHECK** — INSERTED by the user 2026-08-11
+        between P4 and P5, the same way P2b was inserted between P2 and P3. Plan `P45_PLAN.md`.
+        A **VERIFICATION** session: it reads, exercises and reconciles, and promotes nothing.
+        Its one idea: a change can be **IMPLEMENTED** / **PROMOTED** / **EXERCISED**, and every
+        serious defect this project has found lives in the gap between 2 and 3 (§4.8's
+        producerless `enqueue()`, `get_alerter()`'s `_ws is None`, the un-awaited coroutine,
+        an inert `ZT_WARMUP_EXCLUDE`, the positional-only `tap_predictions`). Deliverable: a
+        **four-column readiness ledger** (implemented · promoted · exercised · evidence) over
+        every P1-P4 change, a **no-board dress rehearsal of P5** on the 94 REAL captures
+        through the production resolvers, a **positive control for every zero**, the
+        **cold-start** answer, and the **GO/NO-GO** put to the user.
   - [ ] **P5. THE LIVE-TRAFFIC RUN AGAIN**, on the PROMOTED config (the first run, 6afaf3f,
         went before the batch and inverted the user's own answer (a); P5 puts that right).
   - [ ] **P6. ESP32** — out of every scope until P1-P5 are done.
