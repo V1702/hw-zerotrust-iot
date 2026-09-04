@@ -483,6 +483,14 @@ re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
         (f) Kept default-OFF and byte-identical when unused: `ben_fastclk` +
             `BENIGN_FAMILIES_V6_EMI` in `models/training_v2/data.py`, and
             `build_v6_raw88.py --benign-families {v5,v6emi}` (default `v5`).
+  - [ ] **P4.12. PRODUCTION ENABLEMENT — PLANNED, NOT STARTED** -> `PRODUCTION_ENABLEMENT_PLAN.md`.
+        The three (and only three) entries in readiness' DEGRADED list: **alert delivery**
+        (`ZT_ALERT_WEBHOOK_URL` unset while `ZT_ALERT_CHANNELS=webhook` is live, so pages reach
+        nobody), **root of trust** (HSM software-emulated), **PKI trust anchor** (the dev root).
+        Each is blocked on something OUTSIDE this host, so **Gate 0 is three user answers**, not
+        code: an alert destination, whether a PKCS#11 token exists, whether a real CA exists.
+        A "no" to any one is a legitimate answer that closes that item as *documented*, and must
+        not block the other two.
   - [ ] **P6. ESP32** — out of every scope until P1-P5 are done.
 
 **END GOAL: the whole thing runs AUTONOMOUS.** An unattended system has no human to absorb
