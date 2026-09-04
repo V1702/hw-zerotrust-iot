@@ -174,3 +174,26 @@ def unroutable_warning(url: str, channels) -> str:
             f"channel list {list(channels)} -- NOTHING WILL BE DELIVERED. "
             f"Set ZT_ALERT_CHANNELS=webhook as well; arming a destination with "
             f"no channel routing to it is a guardrail with no producer.")
+
+
+def unarmed_warning(channels) -> str:
+    """The routed-but-unarmed message — the MIRROR of :func:`unroutable_warning`.
+
+    P4.10 / F16. ``unroutable_warning`` covers a URL armed with no channel
+    routing to it. The DEPLOYED host is the other half of that pair:
+    ``ZT_ALERT_CHANNELS=webhook`` is live while ``ZT_ALERT_WEBHOOK_URL`` is
+    unset, so ``_dispatch`` falls through to the dev-fallback ``logger.info``
+    line and returns no receipt. The accounting is honest -- ``delivered`` stays
+    empty -- but ``send_alert`` still returns True and **nothing warns**, so the
+    only signal that the pager is dead is an absence.
+
+    ``readiness_report`` does disclose this (``degraded_capabilities``' first
+    branch). The serving process did not, and readiness is not read at the
+    moment an alert fires. Both halves of a two-variable ON must be loud when
+    only one of them is set: this project's signature defect is the guardrail
+    with no producer, and its exact inverse is the producer with no destination.
+    """
+    return (f"Alert channel 'webhook' is SELECTED (ZT_ALERT_CHANNELS={list(channels)}) "
+            f"but {ENV_VAR} is UNSET -- NOTHING WILL BE DELIVERED. Webhook "
+            f"dispatch will fall through to a local log line and produce no "
+            f"receipt. Arming ON is TWO variables; set {ENV_VAR}=<url> as well.")

@@ -417,6 +417,43 @@ re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
             logged on. A laptop shut for the last 10 days of the CRL window still reaches a
             fail-closed outage. That is a property of hosting a fail-closed gateway on a laptop.
         20 new tests; suite **1007 passed / 0 failed ALONE**; **0 of 33 artefacts drifted**.
+  - [x] **P4.10. v6 RED TEAM + REMEDIATION + PROMOTION — CLOSED 2026-09-04** (user-requested,
+        out of band, ahead of P5) -> `RED_TEAM_V6_PRODUCTION_READINESS_AUDIT.md`,
+        `REDTEAM_V6_REMEDIATION_RESULT.md`, `PROMOTION_AND_GEMINI_RESPONSE.md`.
+        3 blockers found; 3 flags BUILT default-OFF; **2 PROMOTED** —
+        `ZT_WINDOW_ALERT_LONG=100:8` (sub-rung cadence evasion) and `ZT_WARMUP_ALERT=3`
+        (warm-up blind spot made audible). **14 flags live**, suite **1057/0 ALONE**, both v6
+        md5s unmoved, nothing under `models/` or `certs/` touched, no threshold re-tuned.
+        (a) **`ZT_DESPECKLE` HELD.** Armed globally it puts a repair on the streaming
+            extractor that `batch_power_features` does not have = **train/serve skew**; same
+            reason `ZT_RAW_FRONTEND` is off. Available per-call. Its k is **non-monotone** —
+            8 leaves 78.2 % FP, 10 leaves 98.6 %; 6 is the value.
+        (b) **A PRECISION DEFECT IN MY OWN MODULE, found by reading the red.** `Despeckler`
+            ended in a blanket `astype(float32)`, so it moved the last mantissa bit of every
+            sample **even when it repaired nothing** — an inert filter silently breaking the
+            streaming-vs-batch byte-equivalence contract. Fixed to preserve dtype; 2 tests.
+        (c) **The independent "Gemini" audit's two FATAL claims are REFUTED** under matched
+            controls. Its physical-AES cohort had **no benign control from its own
+            implementation** and no stated leakage depth; holding the corpus carrier fixed and
+            swapping only the mechanism gives **93.75 % consensus at depth 0.15**, 99.5 % at
+            0.30. Its 98.5 % EMI FP measures **0.0 %** at the shape it states. Both errors have
+            one cause, and it caught me too: **a re-implemented carrier is off-distribution in
+            normalisation** — my own `carrier_ref` probe's BENIGN control fired at 98.2 %.
+            **Never score a re-implemented physics cohort without a benign control built by
+            the SAME implementation.**
+        (d) **THE ONE REAL OPEN ISSUE — the fast-band EMI gap.** Benign consensus FP is
+            **band-selective in burst period**: 0.99 at 7 samples, 0.987 at 12, 0.64 at 32,
+            0.03 at 64, **0.00 at ≥128**. Despeckle does NOT fix it (dense periodic bursts,
+            not sparse impulses). Real SPI/I2C on a 100 MHz-sampled trace lands in that band.
+            Mitigating: **never observed on real silicon** (0/183 offline, 0/123 live). This is
+            the first evidence-backed retrain case since v7 closed NO-GO -> `EMI_HARDENING_PLAN.md`.
+        (e) **F16, the half-armed pager.** `ZT_ALERT_CHANNELS=webhook` is live with
+            `ZT_ALERT_WEBHOOK_URL` UNSET, so dispatch falls to a log line and **alerts reach
+            nobody**. `send_alert` returned True while `delivered` stayed empty and **nothing
+            warned** — the mirror of the existing `unroutable_warning`. Both halves are loud
+            now; 5 tests, 2 of them negative controls. Closing it is one `setx`.
+        (f) Flag inventory **19 -> 22** (`ALL_DEPLOYMENT_FLAGS`) so the live-run artefact
+            records the three new flags. An uninventoried live flag is F1 re-opened.
   - [ ] **P6. ESP32** — out of every scope until P1-P5 are done.
 
 **END GOAL: the whole thing runs AUTONOMOUS.** An unattended system has no human to absorb

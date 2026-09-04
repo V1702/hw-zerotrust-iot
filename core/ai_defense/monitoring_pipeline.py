@@ -20,9 +20,11 @@ from core.ai_defense.alert_policy import (AlertPolicyError, POLICY_CONSENSUS,
 from core.ai_defense.alert_webhook import unroutable_warning
 from core.ai_defense.alerter import Alert, SecurityAlerter
 from core.ai_defense.triage_persist import default_triage_persist
-from core.ai_defense.warmup_exclude import (blind_ms, default_warmup_exclude,
+from core.ai_defense.warmup_exclude import (blind_ms, default_warmup_alert,
+                                            default_warmup_exclude,
                                             is_evidenced, unevidenced_warning)
-from core.ai_defense.window_alert import default_window_alert
+from core.ai_defense.window_alert import (default_window_alert,
+                                          default_window_alert_long)
 
 
 class MonitoringPipeline:
@@ -71,6 +73,8 @@ class MonitoringPipeline:
                      # campaign-level consensus (C2.1); stays 0/False when
                      # ZT_WINDOW_ALERT is unset, i.e. single-trace mode
                      "window_alerts": 0, "last_window_alert": False,
+                     # NV-5: pages that only the long rung would have raised.
+                     "long_window_alerts": 0,
                      # §4.8 L1; stays 0 unless ZT_TRIAGE_BAND routes a trace to
                      # quarantine. Counts DECISIONS, not successful writes — the
                      # queue depth is the queue's own number, not ours.
@@ -99,6 +103,9 @@ class MonitoringPipeline:
                      # SIGNALLING CAPTURE BOUNDARIES, so the guardrail is inert.
                      "warmup_blinded": 0,
                      "warmup_suppressed_detections": 0,
+                     # NV-4: has the swallowed-detection page already fired?
+                     # A blind spot is a standing condition, paged once.
+                     "warmup_alert_tripped": False,
                      "warmup_captures_seen": 0})
         self._recent_predictions: dict[str, deque] = defaultdict(
             lambda: deque(maxlen=256))
@@ -111,6 +118,11 @@ class MonitoringPipeline:
                               else (tuple(window_alert) if window_alert else None))
         if self._window_alert is not None:
             self._arm_sliding_window(*self._window_alert)
+        # NV-5 long-horizon companion rung. Independent of ZT_WINDOW_ALERT: it
+        # can be armed alone, and unset is byte-identical to before.
+        self._window_alert_long = default_window_alert_long()
+        if self._window_alert_long is not None:
+            self._arm_long_window(*self._window_alert_long)
 
         # §4.8 L1: persist quarantined predictions for adjudication. None ->
         # resolve from ZT_TRIAGE_PERSIST; anything else is used as given, so a
@@ -154,6 +166,8 @@ class MonitoringPipeline:
                                 else (int(warmup_exclude) or None
                                       if warmup_exclude else None))
         self._capture_window_index: dict[str, int] = {}
+        # NV-4: the blind spot becomes a page rather than only a counter.
+        self._warmup_alert = default_warmup_alert()
         if self._warmup_exclude:
             n = self._warmup_exclude
             logger.warning(
@@ -206,6 +220,20 @@ class MonitoringPipeline:
             return
         enable(size, threshold)
         logger.info(f"Sliding-window alerting armed in the live path: "
+                    f">= {threshold} attacks / {size} inferences")
+
+    def _arm_long_window(self, size: int, threshold: int) -> None:
+        """Arm the long-horizon rung on the engine. Never fatal to monitoring."""
+        enable = getattr(self._engine, "enable_long_window", None)
+        if enable is None:
+            logger.error(
+                f"ZT_WINDOW_ALERT_LONG={size}:{threshold} requested but "
+                f"{type(self._engine).__name__} has no enable_long_window(); "
+                f"the slow-campaign rung is NOT armed")
+            self._window_alert_long = None
+            return
+        enable(size, threshold)
+        logger.info(f"Long-horizon alerting armed in the live path: "
                     f">= {threshold} attacks / {size} inferences")
 
     # ------------------------------ control -------------------------------- #
@@ -280,8 +308,16 @@ class MonitoringPipeline:
         st["last_class"] = prediction["class_name"]
         st["last_confidence"] = float(prediction["confidence"])
         st["last_ts"] = prediction["timestamp"]
-        win = bool(prediction.get("window_alert"))
-        st["last_window_alert"] = win
+        win_short = bool(prediction.get("window_alert"))
+        win_long = bool(prediction.get("long_window_alert"))
+        # OR, not replace: a slow campaign and a burst are both campaigns.
+        # `last_window_alert` keeps its exact pre-NV-5 meaning (the 10:3
+        # verdict); `window_alerts` counts campaign PAGES, so it takes the OR --
+        # and it can only move at all once ZT_WINDOW_ALERT_LONG is armed.
+        win = win_short or win_long
+        st["last_window_alert"] = win_short
+        if win_long:
+            st["long_window_alerts"] += 1
         st["window_alerts"] += int(win)
         self._recent_predictions[device_id].append(prediction["class_id"])
 
@@ -309,6 +345,21 @@ class MonitoringPipeline:
         if detected:
             st["attacks"] += 1
         dispatch = should_dispatch(self._alert_policy, prediction["is_attack"], win)
+        # NV-4: a warm-up window that has now swallowed `k` real detections is a
+        # standing blind spot, and under ZT_ALERT_POLICY=consensus it could
+        # never page on its own. OR it into dispatch so it travels the ordinary
+        # alerter path (create -> dedup -> send -> callback) exactly once.
+        if (self._warmup_alert is not None
+                and not st["warmup_alert_tripped"]
+                and st["warmup_suppressed_detections"] >= self._warmup_alert):
+            st["warmup_alert_tripped"] = True
+            logger.error(
+                f"WARM-UP BLIND SPOT: {st['warmup_suppressed_detections']} "
+                f"detection(s) have been withheld unadjudicated on "
+                f"device={device_id} (ZT_WARMUP_EXCLUDE={self._warmup_exclude}); "
+                f"paging once. The blind fraction is 2/windows-per-capture -- "
+                f"a shortened capture cadence widens it.")
+            dispatch = True
         if detected and not dispatch:
             st["alerts_withheld"] += 1
 

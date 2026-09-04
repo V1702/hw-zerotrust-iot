@@ -42,6 +42,24 @@ HARNESS_THRESHOLD = 3
 
 ENV_VAR = "ZT_WINDOW_ALERT"
 
+#: Long-horizon companion rung (red-team 2026-09-04, NV-5). The deployed 10:3
+#: rung is defeated by simply waiting: a campaign throttled to ONE attack window
+#: in every ten lands 100 fully-detected attack windows in 1000 and raises 3
+#: alerts (0.3%), and those 3 are benign-noise collisions rather than the
+#: campaign being seen. A second, much longer deque with an absolute threshold
+#: catches the slow campaign that the short rung is blind to by construction,
+#: WITHOUT touching the short rung's size or threshold -- 10:3 is evidence-backed
+#: and is not retuned here.
+#:
+#:     ZT_WINDOW_ALERT_LONG="100:8"   # alert on >= 8 attacks in the last 100
+#:     ZT_WINDOW_ALERT_LONG=          # <-- UNSET IS THE DEFAULT AND THE ROLLBACK
+#:
+#: The threshold must clear the benign single-trace floor with margin: that floor
+#: is ~1.6% per window, so a 100-window horizon sees ~1.6 benign detections and a
+#: threshold of 8 is ~5 sigma out on a Poisson(1.6) tail. Picking it lower trades
+#: the sub-rung evasion for a benign false-alarm rate the short rung does not have.
+LONG_ENV_VAR = "ZT_WINDOW_ALERT_LONG"
+
 
 def parse_window_alert(value: str | None) -> tuple[int, int] | None:
     """``"<size>:<threshold>"`` -> ``(size, threshold)``; empty/None -> ``None``.
@@ -82,6 +100,21 @@ def default_window_alert() -> tuple[int, int] | None:
     return parse_window_alert(os.environ.get(ENV_VAR))
 
 
+def parse_window_alert_long(value: str | None) -> tuple[int, int] | None:
+    """Same grammar as :func:`parse_window_alert`, for the long-horizon rung."""
+    if value is None or not value.strip():
+        return None
+    try:
+        return parse_window_alert(value)
+    except ValueError as exc:
+        raise ValueError(str(exc).replace(ENV_VAR, LONG_ENV_VAR)) from None
+
+
+def default_window_alert_long() -> tuple[int, int] | None:
+    """Resolved ``(size, threshold)`` from ``ZT_WINDOW_ALERT_LONG``, else None."""
+    return parse_window_alert_long(os.environ.get(LONG_ENV_VAR))
+
+
 def window_alert_status() -> dict:
     """Resolved sliding-window configuration, for readiness reports. Never raises.
 
@@ -104,4 +137,23 @@ def window_alert_status() -> dict:
         return status
     status["window_alert_active"] = True
     status["window_alert_size"], status["window_alert_threshold"] = resolved
+    return status
+
+
+def window_alert_long_status() -> dict:
+    """Resolved long-rung configuration, for readiness reports. Never raises."""
+    raw = os.environ.get(LONG_ENV_VAR)
+    status = {"window_alert_long": (raw.strip() or None) if raw else None,
+              "window_alert_long_active": False,
+              "window_alert_long_error": None}
+    if status["window_alert_long"] is None:
+        return status
+    try:
+        resolved = parse_window_alert_long(raw)
+    except ValueError as exc:
+        status["window_alert_long_error"] = f"{type(exc).__name__}: {str(exc)[:160]}"
+        return status
+    status["window_alert_long_active"] = True
+    (status["window_alert_long_size"],
+     status["window_alert_long_threshold"]) = resolved
     return status

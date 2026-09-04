@@ -53,8 +53,9 @@ DOTENV_PATH = os.path.join(_REPO_ROOT, ".env")
 DEPLOYMENT_FLAGS = ("ZT_MODEL_VERSION", "ZT_RAW_FRONTEND", "ZT_WINDOW_ALERT")
 
 #: EVERY environment variable that changes what the deployed system does --
-#: the four that are LIVE on this host plus the fifteen deliberately HELD, in
-#: the order of the deployment ledger in ``FUTURE_WORK.md``. 4 + 15 = 19.
+#: the flags that are LIVE on this host plus those deliberately HELD, in
+#: the order of the deployment ledger in ``FUTURE_WORK.md``. 19 -> 22 at
+#: the v6 red-team remediation (2026-09-04).
 #:
 #: **18 -> 19 at P4.6**, and the delta is attributed rather than absorbed:
 #: F7's fix introduced ``ZT_READY_STRICT``. A new flag left out of the
@@ -87,6 +88,14 @@ ALL_DEPLOYMENT_FLAGS = (
     # would make this host report ready: false for degradations that are
     # DELIBERATE here (the webhook hold, the emulated HSM).
     "ZT_READY_STRICT",
+    # added by the v6 red-team remediation (2026-09-04). Two are LIVE:
+    # ZT_WINDOW_ALERT_LONG closes the sub-rung cadence evasion and
+    # ZT_WARMUP_ALERT makes the warm-up blind spot audible. ZT_DESPECKLE is
+    # HELD -- armed globally it puts a repair on the streaming extractor that
+    # `batch_power_features` does not have, i.e. train/serve skew; it stays
+    # available per-call. Same rule as F7 above: a real new flag left out of
+    # the inventory re-opens F1 by one entry.
+    "ZT_WINDOW_ALERT_LONG", "ZT_WARMUP_ALERT", "ZT_DESPECKLE",
 )
 
 #: The literals shipped in the repo's dev ``.env``. Any of these still present

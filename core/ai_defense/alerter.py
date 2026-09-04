@@ -22,7 +22,8 @@ from dataclasses import dataclass, field
 from loguru import logger
 
 from core.ai_defense.alert_webhook import (AlertDeliveryError, default_webhook_url,
-                                           post_alert, unroutable_warning)
+                                           post_alert, unarmed_warning,
+                                           unroutable_warning)
 
 VALID_CHANNELS = ("websocket", "redis_pubsub", "mqtt", "webhook")
 
@@ -146,6 +147,13 @@ class SecurityAlerter:
             logger.warning(
                 f"Alert webhook ARMED: alerts will be POSTed to "
                 f"{self._webhook_url} (timeout-bounded, synchronous)")
+        elif channels is not None and "webhook" in channels:
+            # F16, the MIRROR of the branch above and the DEPLOYED state of this
+            # host. Routing selects the webhook while no URL is armed, so every
+            # page costs a log line and reaches nobody. Without this the only
+            # evidence is an absence -- `delivered` stays empty while send_alert
+            # returns True. See alert_webhook.unarmed_warning.
+            logger.warning(unarmed_warning(channels))
 
     # ------------------------------ create --------------------------------- #
     def create_alert(self, device_id: str, prediction) -> Alert:

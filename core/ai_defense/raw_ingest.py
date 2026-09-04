@@ -111,6 +111,7 @@ def features_from_raw(raw: np.ndarray,
                       feature_version: int | None = None,
                       frontend=None,
                       expected_board_serial: str | None = None,
+                      despeckle=None,
                       ) -> tuple[np.ndarray, dict]:
     """``raw`` (B, n) or (n,) RO-count / power-proxy samples -> (B, feature_dim).
 
@@ -128,6 +129,12 @@ def features_from_raw(raw: np.ndarray,
         real-silicon deployment path.
     expected_board_serial
         Only meaningful when ``frontend`` is a path — see ``load_calibration``.
+    despeckle
+        ``None`` (default) resolves from ``ZT_DESPECKLE``, which is UNSET by
+        default, so the identity guarantee above is unchanged. ``False`` opts
+        out explicitly; a ``Despeckler`` is used as given. Applied at NATIVE
+        length, before the front-end, for the reason given in
+        ``core/sidechannel/despeckle.py``.
 
     Returns
     -------
@@ -150,6 +157,16 @@ def features_from_raw(raw: np.ndarray,
 
     meta: dict = {"frontend_active": frontend is not None, "feature_version": fv,
                   "n_windows": int(x.shape[0]), "native_length": int(x.shape[1])}
+
+    from core.sidechannel.despeckle import default_despeckle
+    ds = default_despeckle() if despeckle is None else (despeckle or None)
+    meta["despeckle_active"] = ds is not None
+    meta["despeckle_repaired_fraction"] = 0.0
+    if ds is not None:
+        repaired = np.asarray(ds.apply(x), dtype=np.float64)
+        meta["despeckle_repaired_fraction"] = float(np.mean(repaired != np.asarray(x, dtype=np.float64)))
+        meta["despeckle_meta"] = ds.meta()
+        x = repaired
 
     if frontend is None:
         # Identity path. Nothing between the caller and the unchanged extractor.

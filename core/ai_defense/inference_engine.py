@@ -86,6 +86,10 @@ class InferenceEngine:
         # sliding-window alerting
         self._window: deque[bool] | None = None
         self._win_threshold = 0
+        # long-horizon companion rung (NV-5). Independent deque and threshold;
+        # None until enable_long_window() is called, so OFF is byte-identical.
+        self._long_window: deque[bool] | None = None
+        self._long_threshold = 0
         # uncertainty triage (FUTURE_WORK §4 T1). None -> resolve from
         # ZT_TRIAGE_BAND; False -> explicit opt-out even when the env is set;
         # (conf_lo, margin_lo) -> use it as given. Mirrors the window_alert and
@@ -203,6 +207,11 @@ class InferenceEngine:
         # the deployed absolute-count 10:3 rung but not under a fractional one.
         is_attack = raw_is_attack if adjudicate else False
         window_alert = self._update_window(is_attack) if adjudicate else False
+        # NV-5: the long rung is a SEPARATE signal. `window_alert` keeps its
+        # exact meaning -- the deployed 10:3 verdict -- because the policy
+        # engine, the alerter and the phase-12 verifier all key off it.
+        long_window_alert = (self._update_long_window(is_attack)
+                             if adjudicate else False)
 
         # Uncertainty triage (§4 T1/T2). `is_attack` is NOT touched: PolicyEngine,
         # MicroSegmentation, the alerter and the phase-12 verifier all key off it,
@@ -218,6 +227,7 @@ class InferenceEngine:
             class_id=idx, class_name=name, confidence=confidence,
             risk_level=risk, inference_time_ms=latency_ms, timestamp=time.time(),
             is_attack=is_attack, window_alert=window_alert,
+            long_window_alert=long_window_alert,
             margin=margin, decision=decision,
             quarantine_window_alert=quarantine_window,
             all_probs={c: float(p) for c, p in zip(names, probs)},
@@ -290,6 +300,17 @@ class InferenceEngine:
         self._quarantine_window = deque(maxlen=window_size)
         logger.info(f"Sliding-window alerting: >= {threshold} attacks / {window_size} inferences")
 
+    def enable_long_window(self, window_size: int = 100, threshold: int = 8) -> None:
+        """Arm the long-horizon companion rung (NV-5).
+
+        Deliberately a second deque rather than a wider single rung: the 10:3
+        guardrail is evidence-backed and stays exactly as it is, and a slow
+        campaign is a different phenomenon from a burst.
+        """
+        self._long_window = deque(maxlen=window_size)
+        self._long_threshold = threshold
+        logger.info(f"Long-horizon alerting: >= {threshold} attacks / {window_size} inferences")
+
     def enable_triage_band(self, conf_lo: float, margin_lo: float) -> None:
         """Arm uncertainty triage explicitly (tests, and callers that resolve
         the band themselves rather than from ``ZT_TRIAGE_BAND``)."""
@@ -304,6 +325,12 @@ class InferenceEngine:
             return False
         self._window.append(bool(is_attack))
         return sum(self._window) >= self._win_threshold
+
+    def _update_long_window(self, is_attack: bool) -> bool:
+        if self._long_window is None:
+            return False
+        self._long_window.append(bool(is_attack))
+        return sum(self._long_window) >= self._long_threshold
 
     def _update_quarantine_window(self, quarantined: bool) -> bool:
         if self._quarantine_window is None:

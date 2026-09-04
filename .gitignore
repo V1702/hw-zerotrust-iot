@@ -140,3 +140,8 @@ models/robustness/reports/dashboard_probe_*.sqlite
 # what makes "untracked" a decision rather than an accident.
 vlsi/reports/p2_fp_runs/
 vlsi/p2_block*.out
+
+# Session scratch: logs, throwaway probes and their outputs. Evidence that
+# matters is promoted to a tracked red_team_v6_*.py / *_results.json at the
+# repo root and referenced from the plan or result doc that relies on it.
+/scratch/

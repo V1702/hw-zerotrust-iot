@@ -331,3 +331,96 @@ def test_the_default_pipeline_channel_list_does_NOT_route_the_webhook():
     fe.extract.return_value = np.zeros(88, dtype=np.float32)
     assert "webhook" not in MonitoringPipeline(
         engine, fe, alert_policy="any")._channels
+
+
+# --------------------------------------------------------------------------- #
+# F16 — the DEPLOYED half-armed pager: routed, but with no destination.
+#
+# `unroutable_warning` covered a URL armed with no channel routing to it. This
+# host is the other half of that pair (ZT_ALERT_CHANNELS=webhook live, no URL),
+# and it was SILENT: send_alert returns True, `delivered` stays empty, and the
+# only evidence the pager is dead is an absence. Both halves must be loud.
+# --------------------------------------------------------------------------- #
+
+@pytest.fixture
+def loguru_caplog():
+    """Capture loguru WARNINGs as plain strings.
+
+    pytest's own ``caplog`` sees nothing here: loguru does not propagate to the
+    stdlib logging tree, so asserting on ``caplog.records`` would pass
+    vacuously — the exact false-negative shape this project keeps finding.
+    """
+    import contextlib
+
+    from loguru import logger as _logger
+
+    @contextlib.contextmanager
+    def _capture():
+        messages: list[str] = []
+        sink_id = _logger.add(lambda m: messages.append(m.record["message"]),
+                              level="WARNING", format="{message}")
+        try:
+            yield messages
+        finally:
+            _logger.remove(sink_id)
+
+    return _capture
+
+
+def test_f16_routed_to_webhook_with_no_url_warns(monkeypatch, loguru_caplog):
+    """The deployed configuration must announce that pages reach nobody."""
+    monkeypatch.delenv(ENV_VAR, raising=False)
+    with loguru_caplog() as messages:
+        SecurityAlerter(channels=["webhook"])
+    hits = [m for m in messages if "NOTHING WILL BE DELIVERED" in m]
+    assert hits, f"no unarmed warning was emitted; got {messages}"
+    assert ENV_VAR in hits[0]
+
+
+def test_f16_negative_control_websocket_only_is_silent(monkeypatch, loguru_caplog):
+    """A config that never routes to the webhook must NOT warn about it.
+
+    The positive control above is worthless without this: a warning that fires
+    unconditionally is noise, and noise is how the real one gets ignored.
+    """
+    monkeypatch.delenv(ENV_VAR, raising=False)
+    with loguru_caplog() as messages:
+        SecurityAlerter(channels=["websocket"])
+    assert not [m for m in messages if "NOTHING WILL BE DELIVERED" in m], messages
+
+
+def test_f16_negative_control_channels_unknown_is_silent(monkeypatch, loguru_caplog):
+    """`channels=None` means the alerter CANNOT tell, so it says nothing.
+
+    Same contract as the pre-existing unroutable branch: never guess at routing
+    the caller did not disclose.
+    """
+    monkeypatch.delenv(ENV_VAR, raising=False)
+    with loguru_caplog() as messages:
+        SecurityAlerter()
+    assert not [m for m in messages if "NOTHING WILL BE DELIVERED" in m], messages
+
+
+def test_f16_armed_url_and_channel_does_not_warn_unarmed(monkeypatch, loguru_caplog):
+    """Fully armed is the GOOD config; it must not draw the unarmed warning."""
+    monkeypatch.setenv(ENV_VAR, "https://hooks.example/alert")
+    with loguru_caplog() as messages:
+        SecurityAlerter(channels=["webhook"])
+    assert not [m for m in messages if "is UNSET" in m], messages
+
+
+def test_f16_the_dead_pager_delivers_nothing(monkeypatch):
+    """The behaviour the warning describes, pinned independently of the log.
+
+    send_alert returns True (it dispatched) while `delivered` is empty (nothing
+    was receipted) — the distinction P3 introduced. If these ever collapse back
+    into one another, break C has returned.
+    """
+    monkeypatch.delenv(ENV_VAR, raising=False)
+    alerter = SecurityAlerter(channels=["webhook"])
+    alert = alerter.create_alert("dev-1", {"class_name": "DPA", "confidence": 0.9})
+    dispatched = alerter.send_alert(alert, ["webhook"])
+    assert dispatched is True, "the dispatch attempt itself did not fail"
+    assert alert.channels_sent == ["webhook"]
+    assert alert.delivered == [], "a log line is NOT a delivery"
+    assert alert.receipts == {}

@@ -86,6 +86,23 @@ import os
 
 ENV_VAR = "ZT_WARMUP_EXCLUDE"
 
+#: Make the blind spot AUDIBLE (red-team 2026-09-04, NV-4). The suppressed
+#: detections were already counted (``warmup_suppressed_detections``) and
+#: already logged at WARNING -- but under ``ZT_ALERT_POLICY=consensus`` they can
+#: never page, and the red-team showed the blind fraction is ``2 /
+#: windows-per-capture``, i.e. an adversary who can shorten the capture cadence
+#: raises it arbitrarily (67% of observation time at 3 windows/capture, with the
+#: raw detector still seeing 618 of 618 windows). Counting a thing nobody is
+#: paged about is how the §4.8 ``enqueue()`` defect happened.
+#:
+#:     ZT_WARMUP_ALERT="3"   # page once 3 detections have been swallowed
+#:     ZT_WARMUP_ALERT=      # <-- UNSET IS THE DEFAULT AND THE ROLLBACK
+#:
+#: It pages ONCE per device, on the crossing, through the ordinary alerter path.
+#: A blind spot is a standing condition, not a per-window event, so repeating
+#: the page every window would be noise rather than information.
+ALERT_ENV_VAR = "ZT_WARMUP_ALERT"
+
 #: P2_PLAN.md §3.2 / P2_FP_ACCURACY_RESULT.md §4. The ONLY value with evidence.
 C1_WINDOWS = 2
 
@@ -128,6 +145,46 @@ def parse_warmup_exclude(value: str | None) -> int | None:
             f"{ENV_VAR}={value!r}: excluding {n} of {WINDOWS_PER_CAPTURE} "
             f"windows would blind an entire capture")
     return n
+
+
+def parse_warmup_alert(value: str | None) -> int | None:
+    """``"<k>"`` -> k; empty/None -> None. Raises on anything else."""
+    if value is None:
+        return None
+    text = value.strip()
+    if not text:
+        return None
+    try:
+        k = int(text)
+    except ValueError:
+        raise ValueError(
+            f"{ALERT_ENV_VAR}={value!r} is malformed; expected an integer "
+            f"count of swallowed detections (e.g. '3')") from None
+    if k < 1:
+        raise ValueError(f"{ALERT_ENV_VAR}={value!r}: the count must be >= 1")
+    return k
+
+
+def default_warmup_alert() -> int | None:
+    """Resolved threshold from ``ZT_WARMUP_ALERT``, or None when unset."""
+    return parse_warmup_alert(os.environ.get(ALERT_ENV_VAR))
+
+
+def warmup_alert_status() -> dict:
+    """Resolved warm-up alert configuration, for readiness. Never raises."""
+    raw = os.environ.get(ALERT_ENV_VAR)
+    status = {"warmup_alert": (raw.strip() or None) if raw else None,
+              "warmup_alert_active": False, "warmup_alert_error": None}
+    if status["warmup_alert"] is None:
+        return status
+    try:
+        k = parse_warmup_alert(raw)
+    except ValueError as exc:
+        status["warmup_alert_error"] = f"{type(exc).__name__}: {str(exc)[:160]}"
+        return status
+    status["warmup_alert_active"] = True
+    status["warmup_alert_threshold"] = k
+    return status
 
 
 def default_warmup_exclude() -> int | None:

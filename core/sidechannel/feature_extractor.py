@@ -281,7 +281,8 @@ class FeatureExtractor:
 
     def __init__(self, sampling_rate: int = 1_000_000,
                  feature_version: int | None = None,
-                 raw_frontend=None):
+                 raw_frontend=None,
+                 despeckle=None):
         self.sampling_rate = sampling_rate
         fv = default_feature_version() if feature_version is None else int(feature_version)
         if fv not in POWER_DIM_BY_VERSION:
@@ -292,9 +293,19 @@ class FeatureExtractor:
         # when the env is set; an AffineFrontEnd instance -> use it as given.
         self.raw_frontend = (default_raw_frontend() if raw_frontend is None
                              else (raw_frontend or None))
+        # None -> resolve from ZT_DESPECKLE; False -> explicit opt-out even when
+        # the env is set; a Despeckler instance -> use it as given. Same
+        # contract as raw_frontend above.
+        from core.sidechannel.despeckle import default_despeckle
+        self.despeckle = (default_despeckle() if despeckle is None
+                          else (despeckle or None))
         #: True when the last power trace tripped CALIB_DRIFT — advisory only,
         #: telling an operator to recalibrate (temperature/voltage RO drift).
         self.last_drift = False
+        #: Fraction of samples the despeckle stage repaired on the last power
+        #: trace — advisory telemetry so an impulsive capture chain is visible
+        #: rather than inferred. 0.0 while ZT_DESPECKLE is unset.
+        self.last_repaired_fraction = 0.0
 
     @property
     def power_dim(self) -> int:
@@ -305,6 +316,17 @@ class FeatureExtractor:
     def extract(self, trace, trace_type: str = "power") -> np.ndarray:
         """Extract a fixed-length feature vector from a trace object/array."""
         signal = self._as_signal(trace)
+        if trace_type == "power" and self.despeckle is not None:
+            # Capture repair BEFORE calibration: the affine front-end maps the
+            # device's amplitude domain onto the detector's, and an impulse that
+            # survives into that map is simply a calibrated impulse. Repairing
+            # first also keeps the front-end's mu_dev/sd_dev meaningful.
+            # See core/sidechannel/despeckle.py for the measured bars.
+            repaired = np.asarray(self.despeckle.apply(signal), dtype=np.float64)
+            self.last_repaired_fraction = float(np.mean(repaired != signal))
+            signal = repaired
+        else:
+            self.last_repaired_fraction = 0.0
         if trace_type == "power" and self.raw_frontend is not None:
             # Pre-feature sensor calibration, same order the offline bridge
             # validated (vlsi/sca/v5rs_bridge.py: transform -> features).
