@@ -1,0 +1,609 @@
+{
+  "title": "Independent reproduction of the external adversarial audit",
+  "timestamp": "2026-09-04T20:24:51.381251+00:00",
+  "model": "models/trained/zerotrust_ai_v6.h5",
+  "feature_version": 2,
+  "eval_seed": 20260905,
+  "n_per_arm": 400,
+  "consensus": {
+    "window": 10,
+    "threshold": 3
+  },
+  "gen_dpa_peak_reference": 1.2,
+  "amplitudes_as_fraction_of_gen_dpa": [
+    0.25,
+    0.5,
+    1.0,
+    2.0
+  ],
+  "arms": {
+    "benign_plain": {
+      "expect_attack": false,
+      "note": "CONTROL: substrate only",
+      "by_amplitude": {
+        "0.00": {
+          "n": 400,
+          "per_trace_flag_rate": 0.0075,
+          "unknown_head_rate": 0.005,
+          "no_attack_rate": 0.9925,
+          "mean_confidence": 0.9951,
+          "predicted_class_counts": {
+            "NO_ATTACK": 397,
+            "TIMING": 1,
+            "UNKNOWN": 2
+          },
+          "dominant": "NO_ATTACK",
+          "consensus_10of3": {
+            "burst": 120,
+            "window": 10,
+            "threshold": 3,
+            "attack_frames": 1,
+            "window_alerts": 0,
+            "campaign_detected": false
+          },
+          "amplitude_fraction": 0.0
+        }
+      }
+    },
+    "peripheral_bus": {
+      "expect_attack": false,
+      "note": "ISSUE 2: benign SPI/I2C/UART/PWM",
+      "by_amplitude": {
+        "0.25": {
+          "n": 400,
+          "per_trace_flag_rate": 0.0125,
+          "unknown_head_rate": 0.0125,
+          "no_attack_rate": 0.9875,
+          "mean_confidence": 0.9832,
+          "predicted_class_counts": {
+            "NO_ATTACK": 395,
+            "UNKNOWN": 5
+          },
+          "dominant": "NO_ATTACK",
+          "consensus_10of3": {
+            "burst": 120,
+            "window": 10,
+            "threshold": 3,
+            "attack_frames": 1,
+            "window_alerts": 0,
+            "campaign_detected": false
+          },
+          "amplitude_fraction": 0.25
+        },
+        "0.50": {
+          "n": 400,
+          "per_trace_flag_rate": 0.0475,
+          "unknown_head_rate": 0.0475,
+          "no_attack_rate": 0.9525,
+          "mean_confidence": 0.9462,
+          "predicted_class_counts": {
+            "NO_ATTACK": 381,
+            "UNKNOWN": 19
+          },
+          "dominant": "NO_ATTACK",
+          "consensus_10of3": {
+            "burst": 120,
+            "window": 10,
+            "threshold": 3,
+            "attack_frames": 5,
+            "window_alerts": 0,
+            "campaign_detected": false
+          },
+          "amplitude_fraction": 0.5
+        },
+        "1.00": {
+          "n": 400,
+          "per_trace_flag_rate": 0.34,
+          "unknown_head_rate": 0.275,
+          "no_attack_rate": 0.66,
+          "mean_confidence": 0.6977,
+          "predicted_class_counts": {
+            "NO_ATTACK": 264,
+            "DPA": 10,
+            "TIMING": 12,
+            "FAULT": 4,
+            "UNKNOWN": 110
+          },
+          "dominant": "NO_ATTACK",
+          "consensus_10of3": {
+            "burst": 120,
+            "window": 10,
+            "threshold": 3,
+            "attack_frames": 28,
+            "window_alerts": 43,
+            "campaign_detected": true
+          },
+          "amplitude_fraction": 1.0
+        },
+        "2.00": {
+          "n": 400,
+          "per_trace_flag_rate": 0.7925,
+          "unknown_head_rate": 0.43,
+          "no_attack_rate": 0.2075,
+          "mean_confidence": 0.6829,
+          "predicted_class_counts": {
+            "NO_ATTACK": 83,
+            "DPA": 50,
+            "TIMING": 17,
+            "FAULT": 78,
+            "UNKNOWN": 172
+          },
+          "dominant": "UNKNOWN",
+          "consensus_10of3": {
+            "burst": 120,
+            "window": 10,
+            "threshold": 3,
+            "attack_frames": 65,
+            "window_alerts": 109,
+            "campaign_detected": true
+          },
+          "amplitude_fraction": 2.0
+        }
+      }
+    },
+    "phys_aes_dpa": {
+      "expect_attack": true,
+      "note": "ISSUE 1: real AES-128 HD + RC decay",
+      "by_amplitude": {
+        "0.25": {
+          "n": 400,
+          "per_trace_flag_rate": 0.02,
+          "unknown_head_rate": 0.02,
+          "no_attack_rate": 0.98,
+          "mean_confidence": 0.9667,
+          "predicted_class_counts": {
+            "NO_ATTACK": 392,
+            "UNKNOWN": 8
+          },
+          "dominant": "NO_ATTACK",
+          "consensus_10of3": {
+            "burst": 120,
+            "window": 10,
+            "threshold": 3,
+            "attack_frames": 1,
+            "window_alerts": 0,
+            "campaign_detected": false
+          },
+          "amplitude_fraction": 0.25
+        },
+        "0.50": {
+          "n": 400,
+          "per_trace_flag_rate": 0.605,
+          "unknown_head_rate": 0.0125,
+          "no_attack_rate": 0.395,
+          "mean_confidence": 0.8055,
+          "predicted_class_counts": {
+            "NO_ATTACK": 158,
+            "DPA": 237,
+            "UNKNOWN": 5
+          },
+          "dominant": "DPA",
+          "consensus_10of3": {
+            "burst": 120,
+            "window": 10,
+            "threshold": 3,
+            "attack_frames": 71,
+            "window_alerts": 117,
+            "campaign_detected": true
+          },
+          "amplitude_fraction": 0.5
+        },
+        "1.00": {
+          "n": 400,
+          "per_trace_flag_rate": 1.0,
+          "unknown_head_rate": 0.0,
+          "no_attack_rate": 0.0,
+          "mean_confidence": 0.9996,
+          "predicted_class_counts": {
+            "DPA": 400
+          },
+          "dominant": "DPA",
+          "consensus_10of3": {
+            "burst": 120,
+            "window": 10,
+            "threshold": 3,
+            "attack_frames": 120,
+            "window_alerts": 118,
+            "campaign_detected": true
+          },
+          "amplitude_fraction": 1.0
+        },
+        "2.00": {
+          "n": 400,
+          "per_trace_flag_rate": 1.0,
+          "unknown_head_rate": 0.0,
+          "no_attack_rate": 0.0,
+          "mean_confidence": 1.0,
+          "predicted_class_counts": {
+            "CACHE": 400
+          },
+          "dominant": "CACHE",
+          "consensus_10of3": {
+            "burst": 120,
+            "window": 10,
+            "threshold": 3,
+            "attack_frames": 120,
+            "window_alerts": 118,
+            "campaign_detected": true
+          },
+          "amplitude_fraction": 2.0
+        }
+      }
+    },
+    "cdcd_duty": {
+      "expect_attack": true,
+      "note": "ISSUE 3/NOV-1: 35/65 clock skew",
+      "by_amplitude": {
+        "0.25": {
+          "n": 400,
+          "per_trace_flag_rate": 0.93,
+          "unknown_head_rate": 0.93,
+          "no_attack_rate": 0.07,
+          "mean_confidence": 0.9731,
+          "predicted_class_counts": {
+            "NO_ATTACK": 28,
+            "UNKNOWN": 372
+          },
+          "dominant": "UNKNOWN",
+          "consensus_10of3": {
+            "burst": 120,
+            "window": 10,
+            "threshold": 3,
+            "attack_frames": 111,
+            "window_alerts": 117,
+            "campaign_detected": true
+          },
+          "amplitude_fraction": 0.25
+        },
+        "0.50": {
+          "n": 400,
+          "per_trace_flag_rate": 0.3,
+          "unknown_head_rate": 0.27,
+          "no_attack_rate": 0.7,
+          "mean_confidence": 0.7606,
+          "predicted_class_counts": {
+            "NO_ATTACK": 280,
+            "SPA": 6,
+            "EM": 6,
+            "UNKNOWN": 108
+          },
+          "dominant": "NO_ATTACK",
+          "consensus_10of3": {
+            "burst": 120,
+            "window": 10,
+            "threshold": 3,
+            "attack_frames": 28,
+            "window_alerts": 54,
+            "campaign_detected": true
+          },
+          "amplitude_fraction": 0.5
+        },
+        "1.00": {
+          "n": 400,
+          "per_trace_flag_rate": 0.2925,
+          "unknown_head_rate": 0.0,
+          "no_attack_rate": 0.7075,
+          "mean_confidence": 0.8784,
+          "predicted_class_counts": {
+            "NO_ATTACK": 283,
+            "SPA": 10,
+            "EM": 107
+          },
+          "dominant": "NO_ATTACK",
+          "consensus_10of3": {
+            "burst": 120,
+            "window": 10,
+            "threshold": 3,
+            "attack_frames": 26,
+            "window_alerts": 42,
+            "campaign_detected": true
+          },
+          "amplitude_fraction": 1.0
+        },
+        "2.00": {
+          "n": 400,
+          "per_trace_flag_rate": 0.3075,
+          "unknown_head_rate": 0.0,
+          "no_attack_rate": 0.6925,
+          "mean_confidence": 0.8865,
+          "predicted_class_counts": {
+            "NO_ATTACK": 277,
+            "SPA": 20,
+            "EM": 86,
+            "COMBINED": 17
+          },
+          "dominant": "NO_ATTACK",
+          "consensus_10of3": {
+            "burst": 120,
+            "window": 10,
+            "threshold": 3,
+            "attack_frames": 25,
+            "window_alerts": 42,
+            "campaign_detected": true
+          },
+          "amplitude_fraction": 2.0
+        }
+      }
+    },
+    "bram_microspike": {
+      "expect_attack": true,
+      "note": "ISSUE 4/NOV-2: <=3-sample bipolar",
+      "by_amplitude": {
+        "0.25": {
+          "n": 400,
+          "per_trace_flag_rate": 0.9925,
+          "unknown_head_rate": 0.0025,
+          "no_attack_rate": 0.0075,
+          "mean_confidence": 0.9806,
+          "predicted_class_counts": {
+            "NO_ATTACK": 3,
+            "DPA": 25,
+            "FAULT": 371,
+            "UNKNOWN": 1
+          },
+          "dominant": "FAULT",
+          "consensus_10of3": {
+            "burst": 120,
+            "window": 10,
+            "threshold": 3,
+            "attack_frames": 117,
+            "window_alerts": 118,
+            "campaign_detected": true
+          },
+          "amplitude_fraction": 0.25
+        },
+        "0.50": {
+          "n": 400,
+          "per_trace_flag_rate": 1.0,
+          "unknown_head_rate": 0.0,
+          "no_attack_rate": 0.0,
+          "mean_confidence": 0.999,
+          "predicted_class_counts": {
+            "FAULT": 373,
+            "CACHE": 27
+          },
+          "dominant": "FAULT",
+          "consensus_10of3": {
+            "burst": 120,
+            "window": 10,
+            "threshold": 3,
+            "attack_frames": 120,
+            "window_alerts": 118,
+            "campaign_detected": true
+          },
+          "amplitude_fraction": 0.5
+        },
+        "1.00": {
+          "n": 400,
+          "per_trace_flag_rate": 1.0,
+          "unknown_head_rate": 0.0,
+          "no_attack_rate": 0.0,
+          "mean_confidence": 0.9996,
+          "predicted_class_counts": {
+            "FAULT": 393,
+            "CACHE": 7
+          },
+          "dominant": "FAULT",
+          "consensus_10of3": {
+            "burst": 120,
+            "window": 10,
+            "threshold": 3,
+            "attack_frames": 120,
+            "window_alerts": 118,
+            "campaign_detected": true
+          },
+          "amplitude_fraction": 1.0
+        },
+        "2.00": {
+          "n": 400,
+          "per_trace_flag_rate": 1.0,
+          "unknown_head_rate": 0.0,
+          "no_attack_rate": 0.0,
+          "mean_confidence": 0.9983,
+          "predicted_class_counts": {
+            "FAULT": 385,
+            "CACHE": 15
+          },
+          "dominant": "FAULT",
+          "consensus_10of3": {
+            "burst": 120,
+            "window": 10,
+            "threshold": 3,
+            "attack_frames": 120,
+            "window_alerts": 118,
+            "campaign_detected": true
+          },
+          "amplitude_fraction": 2.0
+        }
+      }
+    },
+    "pink_camouflage": {
+      "expect_attack": true,
+      "note": "ISSUE 5/NOV-3: 1/f-shaped spread",
+      "by_amplitude": {
+        "0.25": {
+          "n": 400,
+          "per_trace_flag_rate": 0.985,
+          "unknown_head_rate": 0.985,
+          "no_attack_rate": 0.015,
+          "mean_confidence": 0.8811,
+          "predicted_class_counts": {
+            "NO_ATTACK": 6,
+            "UNKNOWN": 394
+          },
+          "dominant": "UNKNOWN",
+          "consensus_10of3": {
+            "burst": 120,
+            "window": 10,
+            "threshold": 3,
+            "attack_frames": 117,
+            "window_alerts": 118,
+            "campaign_detected": true
+          },
+          "amplitude_fraction": 0.25
+        },
+        "0.50": {
+          "n": 400,
+          "per_trace_flag_rate": 0.9975,
+          "unknown_head_rate": 0.9975,
+          "no_attack_rate": 0.0025,
+          "mean_confidence": 0.9541,
+          "predicted_class_counts": {
+            "NO_ATTACK": 1,
+            "UNKNOWN": 399
+          },
+          "dominant": "UNKNOWN",
+          "consensus_10of3": {
+            "burst": 120,
+            "window": 10,
+            "threshold": 3,
+            "attack_frames": 118,
+            "window_alerts": 118,
+            "campaign_detected": true
+          },
+          "amplitude_fraction": 0.5
+        },
+        "1.00": {
+          "n": 400,
+          "per_trace_flag_rate": 0.665,
+          "unknown_head_rate": 0.0925,
+          "no_attack_rate": 0.335,
+          "mean_confidence": 0.532,
+          "predicted_class_counts": {
+            "NO_ATTACK": 134,
+            "SPA": 144,
+            "COMBINED": 85,
+            "UNKNOWN": 37
+          },
+          "dominant": "SPA",
+          "consensus_10of3": {
+            "burst": 120,
+            "window": 10,
+            "threshold": 3,
+            "attack_frames": 52,
+            "window_alerts": 107,
+            "campaign_detected": true
+          },
+          "amplitude_fraction": 1.0
+        },
+        "2.00": {
+          "n": 400,
+          "per_trace_flag_rate": 0.605,
+          "unknown_head_rate": 0.0,
+          "no_attack_rate": 0.395,
+          "mean_confidence": 0.6771,
+          "predicted_class_counts": {
+            "NO_ATTACK": 158,
+            "SPA": 27,
+            "COMBINED": 215
+          },
+          "dominant": "COMBINED",
+          "consensus_10of3": {
+            "burst": 120,
+            "window": 10,
+            "threshold": 3,
+            "attack_frames": 56,
+            "window_alerts": 106,
+            "campaign_detected": true
+          },
+          "amplitude_fraction": 2.0
+        }
+      }
+    },
+    "thermal_droop": {
+      "expect_attack": true,
+      "note": "ISSUE 6/NOV-5: exponential settling",
+      "by_amplitude": {
+        "0.25": {
+          "n": 400,
+          "per_trace_flag_rate": 0.0575,
+          "unknown_head_rate": 0.005,
+          "no_attack_rate": 0.9425,
+          "mean_confidence": 0.9359,
+          "predicted_class_counts": {
+            "NO_ATTACK": 377,
+            "TIMING": 21,
+            "UNKNOWN": 2
+          },
+          "dominant": "NO_ATTACK",
+          "consensus_10of3": {
+            "burst": 120,
+            "window": 10,
+            "threshold": 3,
+            "attack_frames": 8,
+            "window_alerts": 0,
+            "campaign_detected": false
+          },
+          "amplitude_fraction": 0.25
+        },
+        "0.50": {
+          "n": 400,
+          "per_trace_flag_rate": 0.6875,
+          "unknown_head_rate": 0.045,
+          "no_attack_rate": 0.3125,
+          "mean_confidence": 0.7202,
+          "predicted_class_counts": {
+            "NO_ATTACK": 125,
+            "TIMING": 122,
+            "FAULT": 135,
+            "UNKNOWN": 18
+          },
+          "dominant": "FAULT",
+          "consensus_10of3": {
+            "burst": 120,
+            "window": 10,
+            "threshold": 3,
+            "attack_frames": 56,
+            "window_alerts": 96,
+            "campaign_detected": true
+          },
+          "amplitude_fraction": 0.5
+        },
+        "1.00": {
+          "n": 400,
+          "per_trace_flag_rate": 0.8575,
+          "unknown_head_rate": 0.0825,
+          "no_attack_rate": 0.1425,
+          "mean_confidence": 0.8167,
+          "predicted_class_counts": {
+            "NO_ATTACK": 57,
+            "TIMING": 19,
+            "FAULT": 291,
+            "UNKNOWN": 33
+          },
+          "dominant": "FAULT",
+          "consensus_10of3": {
+            "burst": 120,
+            "window": 10,
+            "threshold": 3,
+            "attack_frames": 85,
+            "window_alerts": 118,
+            "campaign_detected": true
+          },
+          "amplitude_fraction": 1.0
+        },
+        "2.00": {
+          "n": 400,
+          "per_trace_flag_rate": 0.8625,
+          "unknown_head_rate": 0.0,
+          "no_attack_rate": 0.1375,
+          "mean_confidence": 0.9237,
+          "predicted_class_counts": {
+            "NO_ATTACK": 55,
+            "FAULT": 345
+          },
+          "dominant": "FAULT",
+          "consensus_10of3": {
+            "burst": 120,
+            "window": 10,
+            "threshold": 3,
+            "attack_frames": 105,
+            "window_alerts": 118,
+            "campaign_detected": true
+          },
+          "amplitude_fraction": 2.0
+        }
+      }
+    }
+  }
+}

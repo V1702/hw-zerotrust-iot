@@ -528,6 +528,43 @@ re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
         Suite **1083/0 ALONE** (+19), v6 md5s unmoved, 14 flags live, `models/`+`certs/` clean.
         One real self-inflicted red found and fixed by the suite: a function-scoped
         `from ... import render` shadowed `preflight.render`.
+  - [x] **P4.13. EXTERNAL AUDIT REPRODUCED + ANSWERED — CLOSED 2026-09-05** ->
+        `AUDIT_G6_RESPONSE.md`, harness `models/robustness/audit_g6_reproduction.py`,
+        report `models/robustness/reports/audit_g6_reproduction.json`. An external audit
+        returned DO-NOT-SHIP on 9 findings. Reproduced on the DEPLOYED artefact with the two
+        controls it omitted: **a benign arm on every vector** (`benign_plain` 0.75%) and **an
+        amplitude sweep** quoted as a fraction of `gen_dpa`'s own 1.2 peak.
+        **4 REFUTED BY MEASUREMENT.** At the trained generator's own amplitude: physical
+        AES-128 DPA (real cipher, FIPS-197-verified, RC decay, clustered rounds) **100% recall
+        / 118 consensus alerts / correct class DPA** vs the audit's 0.50%/0.00% — its number
+        reproduces only at ~0.25x amplitude, so it is an **amplitude artefact, not generator
+        memorisation**. BRAM micro-spikes 99.25-100% (and `crest`/`kurt` ALREADY EXIST in
+        `batch_power_features`, so its root cause was wrong too). Pink camouflage 60-99.75%.
+        Thermal droop 85.75% (and its fix is pilot-7's measured negative).
+        **3 ALREADY CLOSED.** Its warm-up finding is this project's own NV-4, in-source with
+        the SAME numbers, mitigated by `ZT_WARMUP_ALERT` which is **live at 3** — the audit
+        measured a config without it. Aux-gate inertia and the synthetic lineage were already
+        closed; "inert, <1% UNKNOWN" is also false here (93.00% on cdcd, 98.50% on pink).
+        **ISSUE 3 RECLASSIFIED — a LABEL COLLISION, not an evasion.** Its stated mechanism is
+        refuted: the even/odd harmonic ratio SURVIVES peak-normalisation (benign 0.9051 vs
+        skewed 0.3436). The real cause is that NOV-1 (period 64, duty 0.35, deposit 1.2) sits
+        inside `ben_bursts`, a DEFAULT benign family (`period 20..120`, `duty 0.3..0.7`,
+        `amp 0.2..1.0`) — and the model's response to the benign family (32.67%) and to the
+        "attack" (29.00%) is statistically indistinguishable.
+        **THE AUDIT'S TWO LOUDEST GATES CONTRADICT EACH OTHER**: Issue 2 wants <=0.5% FP on
+        benign bus switching, Issue 3 wants >=90% recall on the same waveform. No model does
+        both. Any v7 must pick a side. **The v7 NO-GO stands.**
+        **1 REAL GAP, and it is NOT the one the audit named** -> new `FUTURE_WORK.md` §4.9,
+        RETRAIN-GATED: `ben_bursts` at the device clock period false-alarms on its OWN benign
+        family — duty 0.50 **92.33% flagged, dominant UNKNOWN** (duty 0.35 32.67%, duty 0.65
+        68.33%) against a 0.75% control. An **availability** defect on ordinary board activity.
+        `ZT_DESPECKLE` measured NOT to help (k=3 94.33%, k=5 93.67%, k=7 92.33%) so it stays
+        held with a measured reason, reconfirming P4.10; `ZT_RAW_FRONTEND` is board-calibrated
+        and so is not a candidate on synthetic traces.
+        NOTE: the audit did not run against this tree — it cites `batch_power_features` in
+        `core/sidechannel/feature_extractor.py`, where no such function exists.
+        Nothing retrained, no threshold retuned, no test relaxed, **no flag promoted or
+        removed**. 14 flags live, `ready: True`, degraded still 3, v6 md5s unmoved (+24 tests).
   - [ ] **P6. ESP32** — out of every scope until P1-P5 are done.
 
 **END GOAL: the whole thing runs AUTONOMOUS.** An unattended system has no human to absorb

@@ -788,6 +788,53 @@ reason to open a research track.
 
 ---
 
+## 4.9 OPEN, RETRAIN-GATED — benign clock-band false alarms (found 2026-09-05)
+
+Opened by the external-audit reproduction; the full argument and every number is in
+`AUDIT_G6_RESPONSE.md`, the harness is `models/robustness/audit_g6_reproduction.py`.
+
+**The defect.** `ben_bursts` is in the *default* `BENIGN_FAMILIES`, so it is in every v1-v6
+training pool, and it draws `period = randint(20,121)`, `duty = uniform(0.3,0.7)`. Probed at
+the device clock period (64 samples) across its own trained duty range, the deployed v6
+false-alarms on its own benign family:
+
+| `ben_bursts`, period 64 | flagged | dominant |
+|---|---|---|
+| duty 0.35 | 32.67% | NO_ATTACK |
+| **duty 0.50** | **92.33%** | **UNKNOWN** |
+| duty 0.65 | 68.33% | UNKNOWN |
+
+Control: `benign_plain` 0.75%. This is an **availability** defect on ordinary periodic board
+activity, not a detection gap, and it is the substance of the audit's Issue 2 -- but measured
+against the model's own benign distribution, which is far stronger evidence than the audit's
+novel synthetic bus vector (34.00% at its stated 0.35 V).
+
+**The decision that must be taken BEFORE any training starts.** The audit's Issue 2 gate
+(benign bus noise <= 0.5% FP) and its Issue 3 gate (period-64 duty-0.35 square wave >= 90%
+recall) are **the same waveform** -- `AUDIT_G6_RESPONSE.md` section 3 proves the model's
+response to the two is statistically indistinguishable (32.67% vs 29.00%). No model satisfies
+both. Whoever opens this picks a side and records why. This is the v5 Pareto result reached
+from a new direction.
+
+**What is already ruled out, with measurements:**
+
+* `ZT_DESPECKLE` does **not** help -- flat to worse at every k (k=3 94.33%, k=5 93.67%,
+  k=7 92.33% at duty 0.5). It stays held, now for a measured reason. Reconfirms P4.10.
+* `ZT_RAW_FRONTEND` is **not a candidate** -- it is board-calibrated, so applying it to
+  synthetic traces measures the wrong thing.
+* `ben_fastclk` / `BENIGN_FAMILIES_V6_EMI` is the named mitigation, it already exists, and it
+  is **opt-in only and requires a retrain**. The EMI-hardening item that built it closed
+  NEGATIVE (`emi_fastband_gap`), so this is not a free re-run: it needs the boundary decision
+  above first, and widening the benign *tone* set is separately forbidden (it destroys PJDL --
+  see `redteam_v6_do_not_retry`).
+
+**Do NOT re-open on the audit's other numbers.** Its Issues 1, 4, 5 and 6 are refuted by
+measurement (physical AES-128 DPA scores 100% recall / 118 consensus alerts at the trained
+generator's own amplitude; BRAM micro-spikes 99.25-100%; pink camouflage 60-99.75%; thermal
+droop 85.75%), Issue 7 is this project's own NV-4 measured without the live `ZT_WARMUP_ALERT`
+mitigation, and Issues 8/9 were already closed. Spending a retrain on those is spending it on
+an amplitude artefact.
+
 ## 5. DO NOT RE-RUN — closed negative results
 
 Each of these was taken to exhaustion with evidence. Re-opening one needs a *new mechanism*,
