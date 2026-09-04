@@ -184,7 +184,62 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-env", action="store_true",
                     help="skip the registry-hive checks (a --root tree has no "
                          "environment of its own)")
+    ap.add_argument("--probe-webhook", metavar="URL", default=None,
+                    help="THE PRE-PROMOTION GATE FOR ZT_ALERT_WEBHOOK_URL "
+                         "(E1). POST one clearly-marked probe -- not an alert "
+                         "-- to URL and report whether it RECEIPTED 2xx. Run "
+                         "this BEFORE `setx`, never after: parse_webhook_url "
+                         "checks scheme and host only, and an armed URL at a "
+                         "dead endpoint delivers exactly as little as an "
+                         "unarmed one while costing the serving loop up to "
+                         "WEBHOOK_TIMEOUT_S per detection AND silencing "
+                         "readiness' 'alert delivery' entry. Exits 0 only on a "
+                         "receipt. Does nothing else -- no artefact check, no "
+                         "hive read.")
+    ap.add_argument("--probe-hsm", action="store_true",
+                    help="THE PRE-PROMOTION GATE FOR ZT_HSM_BACKEND (E2). "
+                         "Report whether a real PKCS#11 token is bindable "
+                         "WITHOUT arming the backend and WITHOUT logging in "
+                         "(so it cannot decrement a token's PIN retry "
+                         "counter). Run this BEFORE `setx`: armed on a host "
+                         "with no token, ZT_HSM_BACKEND=pkcs11 is fail-closed "
+                         "by design and the gateway will not be ready. Reads "
+                         "ZT_HSM_PKCS11_LIB and HSM_TOKEN_LABEL; exits 0 only "
+                         "when a labelled token is present.")
     args = ap.parse_args(argv)
+
+    if args.probe_hsm:
+        # ALIASED, and this is not cosmetic: a bare ``import render`` here
+        # binds the name for the WHOLE function, shadowing this module's own
+        # ``render`` on the artefact path below and turning it into an
+        # UnboundLocalError -- which is exactly how the suite caught it.
+        from core.hsm.token_probe import probe_token
+        from core.hsm.token_probe import render as render_hsm_probe
+
+        result = probe_token()
+        print(json.dumps(result, indent=2) if args.json
+              else render_hsm_probe(result))
+        return 0 if result["usable"] else 1
+
+    if args.probe_webhook is not None:
+        from core.ai_defense.alert_webhook import probe_destination
+
+        result = probe_destination(args.probe_webhook)
+        if args.json:
+            print(json.dumps(result, indent=2))
+        else:
+            verdict = "RECEIPTED" if result["reachable"] else "NO RECEIPT"
+            print(f"webhook probe {verdict}: {result['url']}")
+            print(f"  status     : {result['status']}")
+            print(f"  latency_ms : {result['latency_ms']}")
+            if result.get("error"):
+                print(f"  error      : {result['error']}")
+            if result.get("warning"):
+                print(f"  WARNING    : {result['warning']}")
+            print("  the probe payload was marked "
+                  f"{result['probe_was_marked']!r} so a relay can tell it "
+                  "from a page")
+        return 0 if result["reachable"] else 1
 
     report = preflight(
         root=args.root,

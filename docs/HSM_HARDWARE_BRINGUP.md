@@ -68,6 +68,87 @@ one, it is raised on the first attempt and bypasses `connect()`'s retry loop.
 
 ---
 
+## E2 (2026-09-05): the state on THIS host, and the recommendation
+
+Gate 0 of `PRODUCTION_ENABLEMENT_PLAN.md` asked whether a real PKCS#11 token is
+on or reachable from this host. **Answer: no**, and the user asked for the
+choice to be made and the ground prepared. So this section is the decision, and
+the item closes as *documented*, not as degraded-by-accident.
+
+### What was verified, not assumed
+
+* `ZT_HSM_BACKEND` and `ZT_HSM_PKCS11_LIB` are **unset**; the backend resolves
+  to `sim` and `check_hsm()` reports `emulated: true`.
+* The **F15 branch still fires.** Armed with `ZT_HSM_BACKEND=pkcs11` on this
+  tokenless host, readiness returns `ready: false` with
+  `broken | root of trust | the hsm dependency did not come up` — the entry gets
+  *louder*, not shorter, which is the property P4.7 added it to guarantee. The
+  underlying error is `HSMBackendUnavailableError`, `emulated: false`,
+  `ok: false`. **Do not "fix" that by relaxing it**; it is the correct response
+  to a missing token.
+* The first thing missing is not the token, it is the **package**: `PyKCS11` is
+  not installed and is in no requirements file. It is now in
+  `requirements-hsm.txt`, deliberately kept out of `requirements.txt` — see that
+  file's header for why installing it by default would make the failure message
+  *less* honest.
+
+### There is no software rehearsal available on Windows
+
+The SoftHSM2 rehearsal below is a Linux path. This host is Windows 11 with no
+WSL, and SoftHSM2 has no supported Windows build, so **the `pkcs11` code path
+cannot be exercised on this host at all** until real hardware arrives. That is
+the honest limit: the migration is implemented and unit-tested, and it has never
+opened a token.
+
+### Recommendation: a Nitrokey HSM 2 (or a YubiKey 5, if one is already owned)
+
+| option | ~cost | Windows PKCS#11 module | verdict |
+|---|---|---|---|
+| **Nitrokey HSM 2** | ~€79 | `opensc-pkcs11.dll` (OpenSC MSI installer) | **RECOMMENDED.** OpenSC ships a maintained Windows installer, the token is USB-CCID so no connector service is needed, and on-token EC P-256 keygen is exactly what the migration section below requires. |
+| YubiKey 5 (PIV applet) | ~€55, often already owned | `ykcs11.dll` (YubiKey Manager / yubico-piv-tool) | Acceptable and cheapest **if one is already to hand**. The PIV applet caps you at a handful of key slots, which is fine for a gateway identity key and awkward for per-device keys. |
+| YubiHSM 2 | ~€650 | `yubihsm_pkcs11.dll` | Best security envelope, and the only option here that needs the **`yubihsm-connector` service running** before the DLL will load — a Windows-specific failure mode the probe reports as `blocked_at: "lib_load"`. Not worth the cost at this stage. |
+| Cloud KMS (Azure Key Vault / AWS CloudHSM) | subscription | vendor PKCS#11 provider | Deferred on purpose: it moves the root of trust off the box, which is a different architecture, not a bring-up. |
+
+**Nothing has been purchased.** This is a recommendation with the ground
+prepared, so that bring-up is a config act rather than a code change.
+
+### Bring-up on this host once a token exists — probe FIRST
+
+`ZT_HSM_BACKEND=pkcs11` is fail-closed: armed with no usable token it does not
+degrade, it fails, and the targeted suite answers with 1 failed + 25 errors.
+So the order matters, and there is now a probe that answers the question without
+paying that price. It **never logs in**, so it cannot decrement the token's PIN
+retry counter — the one irreversible thing a naive pre-flight could do.
+
+```powershell
+pip install -r requirements-hsm.txt
+
+# 1. READ THE VERDICT FIRST. Exits 0 only when a labelled token is present.
+python tools/preflight.py --probe-hsm
+#    blocked at 'package'     -> the pip install above did not take
+#    blocked at 'lib_path'    -> set ZT_HSM_PKCS11_LIB to the vendor .dll
+#    blocked at 'lib_load'    -> 32-bit DLL under 64-bit Python, or a missing
+#                                vendor connector service (YubiHSM 2)
+#    blocked at 'slots'       -> the token is not plugged in
+#    blocked at 'token_label' -> the labels it DID find are listed; match one
+
+$env:ZT_HSM_PKCS11_LIB = "C:\Program Files\OpenSC Project\OpenSC\pkcs11\opensc-pkcs11.dll"
+python tools/preflight.py --probe-hsm      # expect USABLE
+
+# 2. Only now arm, and arm BOTH variables in one act.
+setx ZT_HSM_PKCS11_LIB "C:\Program Files\OpenSC Project\OpenSC\pkcs11\opensc-pkcs11.dll"
+setx ZT_HSM_BACKEND pkcs11
+#    a NEW shell is required: setx writes the hive, not this process block.
+
+# 3. Verify from the hive, not from the process, and read the DEGRADED list.
+python -m gateway --check                  # expect backend pkcs11, emulated false
+```
+
+Rollback stays one line per variable: `setx ZT_HSM_BACKEND ""` and
+`setx ZT_HSM_PKCS11_LIB ""`, then a new shell.
+
+---
+
 ## Bring-up: SoftHSM2 (Linux, no purchase required)
 
 SoftHSM2 is still software, so it does **not** clear the limitation above. It

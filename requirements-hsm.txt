@@ -1,0 +1,19 @@
+# The pkcs11 (HARDWARE) HSM backend only.
+#
+# Deliberately NOT in requirements.txt. PyKCS11 is useful only when there is a
+# real PKCS#11 token to bind, and this project's host has none: installing it by
+# default would put a dependency on every install to serve a backend nobody can
+# open, and -- worse -- it would change what ZT_HSM_BACKEND=pkcs11 FAILS WITH,
+# turning the honest "the package is not installed" into the misleading "no
+# module path is set" on a host that has no token either way.
+#
+# Install it at bring-up time, not before:
+#
+#     pip install -r requirements-hsm.txt
+#     python tools/preflight.py --probe-hsm        # read the verdict FIRST
+#     setx ZT_HSM_PKCS11_LIB "<vendor .dll>"       # then, and only then, arm
+#     setx ZT_HSM_BACKEND pkcs11
+#
+# See docs/HSM_HARDWARE_BRINGUP.md for the per-vendor module paths and for the
+# reason arming this on a tokenless host is fail-closed rather than degrading.
+PyKCS11>=1.5.12

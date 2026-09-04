@@ -1,0 +1,483 @@
+{
+  "study": "E1 \u2014 alert delivery to an EXTERNAL destination, receipted across a process boundary",
+  "generated_utc": "2026-09-04T19:12:15.688393+00:00",
+  "plan": "PRODUCTION_ENABLEMENT_PLAN.md \u00a72",
+  "gate_0_answer": "(a) a local receiver on this host. The user chose this deliberately for THIS session and asked for a real webhook URL next session.",
+  "delivery_proof_is": "TRANSPORT-LEVEL, and claimed as nothing more. NO HUMAN WAS PAGED. What is proven: a detection inside MonitoringPipeline.process_trace causes an HTTP POST that leaves THIS process, is accepted and persisted by a DIFFERENT process, and is counted delivered only on a 2xx read back off that process's file.",
+  "flag": {
+    "name": "ZT_ALERT_WEBHOOK_URL",
+    "default": "UNSET (OFF)",
+    "armed_in_this_process_only": true,
+    "promoted": null,
+    "requires_also": "ZT_ALERT_CHANNELS=webhook",
+    "PROMOTION_HELD_BECAUSE": "the destination is 127.0.0.1. Promoting it would arm a URL that is dead whenever the receiver is not running \u2014 see arm_dead_endpoint: it delivers nothing, costs the serving loop real time per detection, and REMOVES the 'alert delivery' entry from readiness. Held for a real destination."
+  },
+  "deployed_configuration_read_not_asserted": {
+    "ZT_TRIAGE_BAND": {
+      "flag": "ZT_TRIAGE_BAND",
+      "promoted": "0.0:0.20",
+      "in_effect": "0.0:0.20",
+      "agrees": true,
+      "source_of_in_effect": "process (hive-promoted)"
+    },
+    "ZT_TRIAGE_PERSIST": {
+      "flag": "ZT_TRIAGE_PERSIST",
+      "promoted": "1",
+      "in_effect": "1",
+      "agrees": true,
+      "source_of_in_effect": "process (hive-promoted)"
+    },
+    "ZT_WARMUP_EXCLUDE": {
+      "flag": "ZT_WARMUP_EXCLUDE",
+      "promoted": "2",
+      "in_effect": "2",
+      "agrees": true,
+      "source_of_in_effect": "process (hive-promoted)"
+    },
+    "ZT_ALERT_POLICY": {
+      "flag": "ZT_ALERT_POLICY",
+      "promoted": "consensus",
+      "in_effect": "consensus",
+      "agrees": true,
+      "source_of_in_effect": "process (hive-promoted)"
+    }
+  },
+  "warmup_arm": {
+    "arm": "DEPLOYED",
+    "effective_windows": 2,
+    "flag": "ZT_WARMUP_EXCLUDE",
+    "promoted": "2",
+    "in_effect": "2",
+    "agrees": true,
+    "source_of_in_effect": "process (hive-promoted)"
+  },
+  "front_end": {
+    "status": {
+      "raw_frontend": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json",
+      "raw_frontend_active": true,
+      "raw_frontend_error": null,
+      "raw_frontend_serial": "210292B578F2A",
+      "raw_frontend_source": "registry",
+      "raw_frontend_gain": 0.118844,
+      "raw_frontend_mu_dev": 2859.0
+    },
+    "describe_raw_frontend_active": true,
+    "model_version": "v6",
+    "model_path": "models/trained/zerotrust_ai_v6.tflite",
+    "feature_version": 2,
+    "gain": 0.11884443925232054,
+    "mu_dev": 2859.0,
+    "sd_eff": 1.4826,
+    "scope": "PROCESS-SCOPED os.environ only; no setx; rollback = process exit"
+  },
+  "receiver": {
+    "kind": "SEPARATE OS PROCESS (subprocess), not an in-process thread",
+    "url": "http://127.0.0.1:8971/alert",
+    "pid": 4480,
+    "probe": {
+      "url": "http://127.0.0.1:8971/alert",
+      "reachable": true,
+      "status": 200,
+      "latency_ms": 713.44,
+      "error": null,
+      "timeout_s": 2.0,
+      "probe_was_marked": "_ztiot_probe",
+      "waited_s": 0.71
+    },
+    "n_received": 3,
+    "receipts_file": "logs\\alert_receipts_e1.jsonl",
+    "alert_ids": [
+      "949bacd363ab43b89b6b7d4a487a470c",
+      "ec61c6b7c7be42449e81642e682b795c",
+      "1f97badc2d234125a966ade8a913f255"
+    ],
+    "devices": [
+      "SYNTHETIC_positive_control_E1",
+      "SYNTHETIC_unforced_same_traces_E1",
+      "nexys_a7_50t_real"
+    ]
+  },
+  "arm_real_BENIGN_REAL_SILICON": {
+    "population": "REAL",
+    "provenance": "REAL silicon, BENIGN ONLY \u2014 94 admissible captures, Nexys A7-50T JTAG 210292B578F2A, one board. Every alert here is a FALSE POSITIVE.",
+    "n_captures": 94,
+    "n_windows": 2914,
+    "serving_elapsed_s": 26.9,
+    "dedup_window_s": 60,
+    "page_counts_are": "A LOWER BOUND \u2014 the corpus is served in 27 s against a 60 s dedup window, while the same 94 presses take tens of minutes on the board.",
+    "hops": {
+      "detections": 2,
+      "alerts_created": 1,
+      "past_dedup": 1,
+      "dispatched": 1,
+      "delivered": 1,
+      "_delivery_failed": 0,
+      "_suppressed_by_dedup": 0,
+      "_withheld_by_policy": 2
+    },
+    "runtime_stats": {
+      "alerts": 1,
+      "alerts_created": 1,
+      "alerts_delivered": 1,
+      "alerts_delivery_failed": 0,
+      "alerts_dispatched": 1,
+      "alerts_withheld": 2,
+      "attacks": 2,
+      "last_class": "NO_ATTACK",
+      "last_confidence": 0.9999983310699463,
+      "last_ts": 1788549130.1523194,
+      "last_window_alert": false,
+      "long_window_alerts": 0,
+      "monitoring_active": false,
+      "processed": 2914,
+      "quarantined": 0,
+      "recent_attack_rate": 0.0,
+      "warmup_alert_tripped": true,
+      "warmup_blind_ms_per_capture": 45.9,
+      "warmup_blinded": 188,
+      "warmup_captures_seen": 94,
+      "warmup_exclude_windows": 2,
+      "warmup_suppressed_detections": 12,
+      "window_alerts": 0
+    }
+  },
+  "arm_positive_control_SYNTHETIC": {
+    "device_id": "SYNTHETIC_positive_control_E1",
+    "n_windows": 1,
+    "forced_verdict": {
+      "class_name": "FAULT",
+      "class_id": 7,
+      "confidence": 0.99,
+      "risk_level": "CRITICAL",
+      "is_attack": true,
+      "decision": "block",
+      "window_alert": true
+    },
+    "process_trace_total_ms": 57.26,
+    "process_trace_ms_per_window": 57.26,
+    "alert_ids": [
+      "ec61c6b7c7be42449e81642e682b795c"
+    ],
+    "delivered_on": [
+      [
+        "webhook"
+      ]
+    ],
+    "hops": {
+      "detections": 1,
+      "alerts_created": 1,
+      "past_dedup": 1,
+      "dispatched": 1,
+      "delivered": 1,
+      "_delivery_failed": 0,
+      "_suppressed_by_dedup": 0,
+      "_withheld_by_policy": 0
+    }
+  },
+  "arm_negative_control_SYNTHETIC": {
+    "why_this_arm_exists": "the only arm whose expected delivery count is ZERO. It is what makes the far-end count falsifiable.",
+    "device_id": "SYNTHETIC_negative_control_E1",
+    "n_windows": 25,
+    "forced_verdict": {
+      "class_name": "NO_ATTACK",
+      "class_id": 0,
+      "confidence": 0.99,
+      "risk_level": "LOW",
+      "is_attack": false,
+      "decision": "allow",
+      "window_alert": false,
+      "long_window_alert": false
+    },
+    "process_trace_total_ms": 297.96,
+    "process_trace_ms_per_window": 11.92,
+    "alert_ids": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "delivered_on": [
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      []
+    ],
+    "hops": {
+      "detections": 0,
+      "alerts_created": 0,
+      "past_dedup": 0,
+      "dispatched": 0,
+      "delivered": 0,
+      "_delivery_failed": 0,
+      "_suppressed_by_dedup": 0,
+      "_withheld_by_policy": 0
+    }
+  },
+  "arm_unforced_same_traces_SYNTHETIC": {
+    "why_this_arm_exists": "THE CONTROL FOR THE NEGATIVE CONTROL. Identical n, seed and trace sequence to the negative arm, with no verdict forced. If this pages and the negative arm does not, the negative arm's zero is caused by the VERDICT and not by an inert input \u2014 which is the arm \u00a74.8 lacked when 0/183 looked like a pass.",
+    "device_id": "SYNTHETIC_unforced_same_traces_E1",
+    "n_windows": 25,
+    "forced_verdict": {},
+    "process_trace_total_ms": 339.05,
+    "process_trace_ms_per_window": 13.56,
+    "alert_ids": [
+      null,
+      null,
+      "1f97badc2d234125a966ade8a913f255",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "delivered_on": [
+      [],
+      [],
+      [
+        "webhook"
+      ],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      []
+    ],
+    "hops": {
+      "detections": 23,
+      "alerts_created": 23,
+      "past_dedup": 1,
+      "dispatched": 1,
+      "delivered": 1,
+      "_delivery_failed": 0,
+      "_suppressed_by_dedup": 22,
+      "_withheld_by_policy": 0
+    }
+  },
+  "arm_dead_endpoint": {
+    "arm": "DEAD ENDPOINT \u2014 an armed URL at a closed port",
+    "url": "http://127.0.0.1:1/alert",
+    "why_this_arm_exists": "the plan calls a dead armed endpoint 'worse than inert'. This measures both halves of that claim: the serving-loop cost per detection, and whether readiness still says the pager is dead.",
+    "serving_loop_cost_ms_per_detection": 2233.88,
+    "webhook_timeout_s": 3.0,
+    "hops": {
+      "detections": 1,
+      "alerts_created": 1,
+      "past_dedup": 1,
+      "dispatched": 0,
+      "delivered": 0,
+      "_delivery_failed": 1,
+      "_suppressed_by_dedup": 0,
+      "_withheld_by_policy": 0
+    },
+    "readiness_still_discloses_alert_delivery": false,
+    "readiness_alert_delivery_entries": [],
+    "n_degraded_entries": 2,
+    "degraded_capabilities": [
+      "root of trust",
+      "PKI trust anchor"
+    ],
+    "ready": true
+  },
+  "FINDING_the_deployed_policy_ignores_is_attack": "ZT_ALERT_POLICY=consensus is PROMOTED, and alert_policy.should_dispatch returns bool(window_alert) under it: is_attack plays NO part in dispatch. P3's positive control (alert_chain_run.positive_control) forces is_attack and leaves window_alert to the engine, so ON THE DEPLOYED HOST it is INERT \u2014 measured here at 1 detection, 0 alerts created, before this run's arms were re-aimed at window_alert. P3 passed honestly; the flag was promoted after it. Recorded, NOT fixed in P3's harness: changing what a closed run measured is not this item's business.",
+  "readiness_with_the_live_receiver_armed": {
+    "ready": true,
+    "n_degraded": 3,
+    "degraded_capabilities": [
+      "root of trust",
+      "trace domain",
+      "PKI trust anchor"
+    ],
+    "alert_delivery_entries": [],
+    "HOW_TO_READ": "process-scoped. This is what readiness WOULD say with a live destination armed; the hive is untouched, so a new shell still reports the pager as degraded."
+  },
+  "gate": {
+    "verdict": "PASS",
+    "checks": [
+      {
+        "check": "the EXTERNAL destination receipted a marked probe before any alert was armed",
+        "pass": true,
+        "expected": "a 2xx receipt",
+        "got": {
+          "status": 200,
+          "latency_ms": 713.44
+        },
+        "why": "reachability is not inferable from a URL string; this is the pre-promotion gate the plan asks for"
+      },
+      {
+        "check": "the POSITIVE control was written to the OTHER PROCESS's file",
+        "pass": true,
+        "expected": "alert_ids ['ec61c6b7c7be42449e81642e682b795c'] present in alert_receipts_e1.jsonl",
+        "got": [
+          "ec61c6b7c7be42449e81642e682b795c"
+        ],
+        "why": "counted at the far end, off disk, by a process that shares no address space with the pipeline"
+      },
+      {
+        "check": "the POSITIVE control was receipted 2xx, not merely dispatched",
+        "pass": true,
+        "expected": ">= 1 delivered",
+        "got": 1
+      },
+      {
+        "check": "the NEGATIVE control delivered NOTHING",
+        "pass": true,
+        "expected": "0 dispatched and 0 delivered",
+        "got": {
+          "dispatched": 0,
+          "delivered": 0
+        },
+        "why": "without a zero-expected arm the far-end count cannot be falsified: a receiver that receipted anything would look identical"
+      },
+      {
+        "check": "the NEGATIVE control put nothing in the receipts file",
+        "pass": true,
+        "expected": "no SYNTHETIC_negative_control_E1 row",
+        "got": []
+      },
+      {
+        "check": "the NEGATIVE control's zero is attributable to the VERDICT, not to an inert input \u2014 the SAME traces page when NOT forged",
+        "pass": true,
+        "expected": ">= 1 dispatched from the identical trace sequence, unforged",
+        "got": 1,
+        "why": "this is the control FOR the control. \u00a74.8's 0/183 looked like a pass for want of exactly this arm."
+      },
+      {
+        "check": "every dispatched alert produced a receipt, on EVERY arm (no silent non-delivery)",
+        "pass": true,
+        "expected": "dispatched == delivered on all four arms",
+        "got": {
+          "real": [
+            1,
+            1
+          ],
+          "positive": [
+            1,
+            1
+          ],
+          "negative": [
+            0,
+            0
+          ],
+          "unforced": [
+            1,
+            1
+          ]
+        },
+        "why": "the REAL arm's page COUNT is a measurement of the deployed policy and is deliberately NOT gated \u2014 it is legitimately zero if ZT_ALERT_POLICY=consensus withholds every benign misfire, which would be a good result. What is gated is that nothing dispatched went undelivered."
+      },
+      {
+        "check": "both ends agree on the total",
+        "pass": true,
+        "expected": 3,
+        "got": 3,
+        "why": "a counter that only agrees with itself is the defect this arm exists to rule out"
+      },
+      {
+        "check": "no alert was lost between creation and dispatch",
+        "pass": true,
+        "expected": "created == past_dedup + suppressed",
+        "got": [
+          1,
+          1,
+          0
+        ]
+      },
+      {
+        "check": "a DEAD armed endpoint delivers nothing",
+        "pass": true,
+        "expected": "0 delivered",
+        "got": 0
+      },
+      {
+        "check": "a DEAD armed endpoint costs the SERVING LOOP real time per detection",
+        "pass": true,
+        "expected": "> 100 ms (dispatch is synchronous)",
+        "got": 2233.88,
+        "why": "this is the measurement behind 'worse than inert'; a refused connection is not free on Windows"
+      },
+      {
+        "check": "a DEAD armed endpoint SILENCES readiness' alert-delivery disclosure \u2014 RECORDED AS A DEFECT, NOT A PASS",
+        "pass": true,
+        "expected": "this check is INVERTED on purpose: it passes when readiness goes quiet, which is the F12/F15 violation being documented",
+        "got": false,
+        "why": "alert_webhook_armed is computed from the URL alone, so a syntactically valid dead URL removes the entry while delivery still reaches nobody. THIS IS WHY THE LOCALHOST URL IS NOT PROMOTED."
+      }
+    ]
+  }
+}

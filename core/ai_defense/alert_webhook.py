@@ -197,3 +197,80 @@ def unarmed_warning(channels) -> str:
             f"but {ENV_VAR} is UNSET -- NOTHING WILL BE DELIVERED. Webhook "
             f"dispatch will fall through to a local log line and produce no "
             f"receipt. Arming ON is TWO variables; set {ENV_VAR}=<url> as well.")
+
+
+#: Marker key carried by every reachability probe payload. A destination that
+#: pages a human on receipt must be able to tell a probe from a detection, and
+#: the only way to guarantee that is to say so IN the payload rather than
+#: relying on the operator to remember which POST was which.
+PROBE_MARKER = "_ztiot_probe"
+
+
+def probe_payload() -> dict:
+    """The body :func:`probe_destination` sends. Unmistakably not an alert.
+
+    No ``alert_id``, no ``severity``, no ``device_id`` -- a receiving relay that
+    keys on those fields will not render this as a page, and one that renders
+    everything will render something that says what it is.
+    """
+    return {
+        PROBE_MARKER: True,
+        "kind": "reachability_probe",
+        "note": ("ZT-IoT gateway reachability probe -- NOT a security alert. "
+                 "Sent once, by hand, before arming ZT_ALERT_WEBHOOK_URL."),
+    }
+
+
+def probe_destination(url: str, timeout: float = WEBHOOK_TIMEOUT_S) -> dict:
+    """POST one marked probe and report whether the destination RECEIPTED it.
+
+    WHY THIS IS NOT :func:`parse_webhook_url`. That function is **syntactic**:
+    scheme plus netloc. It accepts ``https://hooks.example/nope`` cheerfully,
+    and so did every pre-promotion check this project had. But dispatch is
+    SYNCHRONOUS and blocks the serving loop for up to :data:`WEBHOOK_TIMEOUT_S`
+    per detection, so **an armed URL at a dead endpoint is worse than an unarmed
+    one**: it delivers exactly as little while costing 3 s of the serving loop
+    on every alert, and -- the part that actually bites -- it makes
+    ``readiness_report``'s ``alert delivery`` entry DISAPPEAR, because
+    ``alert_webhook_armed`` is computed from the URL alone. That is F12/F15's
+    lesson once more: the disclosure got quieter while the configuration got no
+    better.
+
+    Reachability cannot be inferred from a string, so it is measured. This is
+    the pre-promotion gate: **probe, read a 2xx, then ``setx``** -- never the
+    other way round.
+
+    Never raises: a probe that raised would be a pre-flight check an operator
+    has to wrap in try/except before they are allowed to learn the answer. The
+    ``latency_ms`` is reported because it is the per-detection cost of this
+    destination, and a destination that receipts in 2.9 s is a finding even
+    though it passes.
+    """
+    import time
+
+    out = {"url": url, "reachable": False, "status": None,
+           "latency_ms": None, "error": None, "timeout_s": timeout,
+           "probe_was_marked": PROBE_MARKER}
+    try:
+        resolved = parse_webhook_url(url)
+    except AlertWebhookError as exc:
+        out["error"] = f"{type(exc).__name__}: {exc}"
+        return out
+    if resolved is None:
+        out["error"] = f"{ENV_VAR} is empty; there is no destination to probe"
+        return out
+    out["url"] = resolved
+    t0 = time.perf_counter()
+    try:
+        out["status"] = post_alert(resolved, probe_payload(), timeout=timeout)
+        out["reachable"] = True
+    except AlertDeliveryError as exc:
+        out["error"] = f"{type(exc).__name__}: {exc}"
+    finally:
+        out["latency_ms"] = round((time.perf_counter() - t0) * 1000, 2)
+    if out["reachable"] and out["latency_ms"] and out["latency_ms"] > 1000:
+        out["warning"] = (
+            f"the destination receipted in {out['latency_ms']:.0f} ms and "
+            f"dispatch is SYNCHRONOUS -- every detection will cost the serving "
+            f"loop that long, up to the {timeout} s timeout")
+    return out

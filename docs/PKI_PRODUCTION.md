@@ -272,3 +272,81 @@ not a default.
 * **`ssl_cert_reqs=CERT_OPTIONAL`** on the HTTPS listener. Nothing enforces a
   client certificate at the route layer, and the dashboard depends on that
   being true. See `PRODUCTION_CA_RESULT.md` §P1 — proposed, not landed.
+
+---
+
+## E3 (2026-09-05): the anchor decision, taken and dated
+
+`PRODUCTION_ENABLEMENT_PLAN.md` Gate 0 asked whether there is a real CA to
+anchor to. **Answer: no CA input was available this session**, and the user
+asked for the session to run without them and for the required inputs to be
+collected separately (they are, in `PRODUCTION_READINESS_INPUTS.md`).
+
+So the decision recorded here is: **remain on the development root — by choice,
+as of 2026-09-05, with C2 as the named target.** That is not the same posture as
+the one readiness has been reporting. Up to now the development root was
+*inherited*: nobody had chosen it, and the `PKI trust anchor` degraded entry was
+the only thing saying so. It is now a **dated decision with a named successor**,
+and readiness should keep disclosing it in exactly the same words — because
+choosing the dev root does not make its key custody any better, and the entry
+describes the custody, not the intent.
+
+### Why C2 rather than C1 or C3
+
+`ZT_PKI_STRICT` refuses the dev root by subject-name marker, so it and the
+`GATEWAY_*` paths **promote together or not at all**; there is no arm in which
+strict mode is on and the anchor is still the dev root. C2 (a managed private
+CA) is the recommendation because C3/ACME needs a public DNS name the gateway
+does not have, and C1 (an offline root run in-house) buys custody at the price
+of a ceremony and a staffing commitment that is not warranted before there is a
+second host. The full cost comparison is in the section above and is unchanged.
+
+### The dated events, re-checked this session
+
+| object | expires | days | who renews it |
+|---|---|---|---|
+| gateway leaf `gateway.ztiot.local` | 2026-12-03 | 89 | `reissue_leaf.sh gateway`, automated |
+| device leaves `device_001..003` | 2026-12-03 | 89 | `reissue_leaf.sh <name>`, automated |
+| CRL | 2026-10-04 | 29 | `reissue_crl.sh`, automated at a 10-day threshold |
+| intermediate CA | 2031-08-07 | 1797 | **manual, no safe tool** |
+| root CA | 2036-08-05 | 3622 | **manual, no safe tool** |
+
+`pki_lifecycle.py --check` exits 0 — nothing is inside its thresholds. The
+P4.8 concern that the gateway leaf would red the suite around 2026-10-10 is
+**resolved**: P4.9 rotated it and the horizon is now December.
+
+### The renewal task does run — verified, not assumed
+
+P4.9 left this owed, because registering a scheduled task is not evidence that
+it runs, and a quoting bug had once made the task exit 2 (the tool's own
+"work is due" code) while the task history looked healthy. Checked this session:
+
+```
+ZTIOT-PKI-Renewal   State: Ready
+LastRunTime     : 2026-09-04 12:00:49 (local)
+LastTaskResult  : 0
+NextRunTime     : 2026-09-05 09:00:00
+NumberOfMissedRuns : 0
+```
+
+and the CRL's own `last_update` is **2026-09-04T06:26:46Z** — the same run,
+converted. So the task fired, did real work, and reported success. That is the
+positive control this automation previously lacked: a green task history on a
+task that renewed nothing would have looked identical.
+
+**The honest limit is unchanged and is not to be engineered away:** the task
+runs only while this account is logged on. A laptop shut for the last 10 days of
+the CRL window still reaches a fail-closed outage. That is a property of hosting
+a fail-closed gateway on a laptop, not a defect in the automation.
+
+### What was NOT done, deliberately
+
+* **No CA was stood up, purchased or registered.** It needs inputs only the user
+  has.
+* **`ZT_PKI_STRICT` was not promoted.** It is suite-clean (§2.7 P2) and it is
+  *also* the flag that refuses the dev root, so arming it while the anchor is
+  still the dev root is the one configuration that cannot work. It promotes with
+  the anchor.
+* **`gen_pki.sh` was not run.** It regenerates the ROOT and is deliberately
+  unreachable from `pki_lifecycle.py`, pinned by a test. Only `reissue_crl.sh`
+  and `reissue_leaf.sh` are safe.

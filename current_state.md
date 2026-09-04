@@ -483,14 +483,40 @@ re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
         (f) Kept default-OFF and byte-identical when unused: `ben_fastclk` +
             `BENIGN_FAMILIES_V6_EMI` in `models/training_v2/data.py`, and
             `build_v6_raw88.py --benign-families {v5,v6emi}` (default `v5`).
-  - [ ] **P4.12. PRODUCTION ENABLEMENT — PLANNED, NOT STARTED** -> `PRODUCTION_ENABLEMENT_PLAN.md`.
-        The three (and only three) entries in readiness' DEGRADED list: **alert delivery**
-        (`ZT_ALERT_WEBHOOK_URL` unset while `ZT_ALERT_CHANNELS=webhook` is live, so pages reach
-        nobody), **root of trust** (HSM software-emulated), **PKI trust anchor** (the dev root).
-        Each is blocked on something OUTSIDE this host, so **Gate 0 is three user answers**, not
-        code: an alert destination, whether a PKCS#11 token exists, whether a real CA exists.
-        A "no" to any one is a legitimate answer that closes that item as *documented*, and must
-        not block the other two.
+  - [x] **P4.12. PRODUCTION ENABLEMENT — CLOSED 2026-09-05, NOTHING PROMOTED** ->
+        `PRODUCTION_ENABLEMENT_PLAN.md`, `PRODUCTION_READINESS_INPUTS.md`. Gate 0 answered:
+        (1) local receiver now, real URL next session; (2) no token; (3) no CA, run autonomously.
+        **All three worked; none promotable without a value only the user has**, so the degraded
+        list is UNCHANGED at 3 and that is the correct outcome, not a shortfall.
+        **E1 PROVEN** (`models/robustness/reports/e1_alert_delivery.json`, gate PASS): delivery
+        receipted across a real PROCESS boundary, 4 arms — 94 REAL benign (2 detections -> 1 page
+        delivered under the deployed consensus policy), a positive control, a NEGATIVE control
+        (0 delivered), and a control FOR the negative control (same traces unforged -> 1 page),
+        which is the arm P3 lacked. **HELD, and the reason is measured**: an armed URL at a dead
+        endpoint costs **2234 ms per detection** and REMOVES the `alert delivery` entry from
+        readiness (`alert_webhook_armed` is URL-only) — quieter without being better, so no
+        127.0.0.1 URL is ever promotable.
+        **FINDING: `ZT_ALERT_POLICY=consensus` makes `should_dispatch` key on `window_alert`
+        ALONE**, so P3's positive control (which forces `is_attack`) is **INERT on the deployed
+        host** — measured 1 detection / 0 alerts. P3 passed honestly; the flag was promoted after
+        it. Recorded, NOT retro-fitted into P3's harness.
+        **E2 documented** — no token, so nothing armed. F15 re-verified: armed tokenless gives
+        `broken | root of trust` + `ready: false` (louder, as required). Built
+        `core/hsm/token_probe.py` + `preflight --probe-hsm`: 5 named stages, and it **never logs
+        in**, so it cannot decrement a token's PIN retry counter. `PyKCS11` was in NO
+        requirements file -> `requirements-hsm.txt`, deliberately out of the default install.
+        Recommendation made: **Nitrokey HSM 2 (~EUR 79)**. No Windows software rehearsal exists
+        (no SoftHSM2 build, no WSL), so the pkcs11 path is untestable here until hardware lands.
+        **E3 recorded** — dev root kept **by dated choice** with C2 as the named successor;
+        `ZT_PKI_STRICT` held because it REFUSES the dev root and so promotes with the anchor.
+        Leaves to 2026-12-03 (89 d), CRL to 2026-10-04 (29 d), `pki_lifecycle --check` exit 0;
+        P4.8's "leaf reds the suite ~Oct 10" is resolved. **The renewal task provably RUNS**:
+        last run 2026-09-04 12:00 local, result 0, and the CRL's own `last_update` is that same
+        run — the positive control a green task history alone cannot give.
+        New: `preflight --probe-webhook` (reachability, not syntax; marked non-alert payload).
+        Suite **1083/0 ALONE** (+19), v6 md5s unmoved, 14 flags live, `models/`+`certs/` clean.
+        One real self-inflicted red found and fixed by the suite: a function-scoped
+        `from ... import render` shadowed `preflight.render`.
   - [ ] **P6. ESP32** — out of every scope until P1-P5 are done.
 
 **END GOAL: the whole thing runs AUTONOMOUS.** An unattended system has no human to absorb
