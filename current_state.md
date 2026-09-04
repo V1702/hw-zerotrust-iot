@@ -389,8 +389,34 @@ re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
         **MEASURE DELIVERY UNDER CONSENSUS** (F17): fewer pages than P4.6 is the EXPECTED,
         deliberate result, not a regression — report `alerts_withheld` beside `alerts`.
         **DO NOT pair the RAW front-end with ZT_READY_STRICT** (F13 adds a degraded entry).
-        **If P5 runs after 2026-10-04, refresh the CRL with reissue_crl.sh FIRST.**
+        **P4.9 SUPERSEDES THE CRL INSTRUCTION: renewal is now SCHEDULED.** Run
+        `python deployment/scripts/pki_lifecycle.py --check` before P5 and read the EXIT CODE
+        (0 fine · 1 needs a human · 2 work due · 3 renewal failed). Do not re-derive cert
+        dates from any document — this repo has had stale ones twice.
         **DO NOT arm everything** — ALL_ON is broken (ready:false, benign 0/24).
+  - [x] **P4.9. THE RECURRENCE, CLOSED 2026-09-04** — the one finding P4.8 raised and could
+        not act on. **Gateway leaf ROTATED** (`reissue_leaf.sh gateway`): Nov 9 -> **2026-12-03**,
+        sha256 `89:99:50:61…` (was `C2:E1:2B:21…`). That clears **two** of the four dated
+        events at once — the Nov 9 outage AND the ~2026-10-10 suite red, which was the NEAREST.
+        **Lifecycle automation BUILT AND INSTALLED** (§7.1 option 2): `pki_lifecycle.py`
+        inventories all 8 PKI objects and renews via the safe tools only; Windows task
+        **ZTIOT-PKI-Renewal**, daily 09:00, installed and **fired once, exit 0**.
+        (a) **It sees all 5 leaves — check_pki() sees 2.** A readiness probe and a renewal
+            scheduler answer different questions over different sets, so it walks certs/ itself.
+        (b) **gen_pki.sh is unreachable from it**, pinned by a test that captures the
+            subprocess boundary: renew() may only ever reach reissue_crl.sh / reissue_leaf.sh.
+        (c) **A CHURN DEFECT, found by RUNNING it:** the CRL is 30-day and the threshold was
+            30-day, so it renewed on EVERY run forever. Split thresholds — **30 d certs,
+            10 d CRL**. A renewal threshold must be strictly shorter than the validity it renews.
+        (d) **THE TASK'S FIRST INSTALL WAS SILENTLY BROKEN.** The nested `-Command` string lost
+            a quoting level on this space-containing repo path; python ran against `…\Hardware`
+            and exited **2** — which is the tool's own "work is due" code, so the task history
+            looked HEALTHY. Fixed with a `-File` payload (`run_pki_renewal.ps1`). **Registering
+            a task is not evidence it runs: fire it and read the log.**
+        (e) **THE HONEST LIMIT, not engineered away:** the task runs only while this account is
+            logged on. A laptop shut for the last 10 days of the CRL window still reaches a
+            fail-closed outage. That is a property of hosting a fail-closed gateway on a laptop.
+        20 new tests; suite **1007 passed / 0 failed ALONE**; **0 of 33 artefacts drifted**.
   - [ ] **P6. ESP32** — out of every scope until P1-P5 are done.
 
 **END GOAL: the whole thing runs AUTONOMOUS.** An unattended system has no human to absorb

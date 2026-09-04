@@ -53,9 +53,11 @@ artefacts:
     class: REGENERABLE
     required_for: HTTPS listener (uvicorn_tls_kwargs)
     notes: >-
-      ROTATE, do not rebuild: gen_pki.sh mints a new ROOT. Current leaf expires
-      2026-11-09; check_pki() warns 30 days out and readiness goes FALSE on the
-      day it expires.
+      ROTATE, do not rebuild: gen_pki.sh mints a new ROOT. Rotated 2026-09-04;
+      current leaf expires 2026-12-03. check_pki() warns 30 days out and
+      readiness goes FALSE on the day it expires. Renewal is now SCHEDULED --
+      deployment/scripts/pki_lifecycle.py, run daily by the ZTIOT-PKI-Renewal
+      task -- so this date should no longer be reached by hand.
 
   - id: gateway_key
     kind: file

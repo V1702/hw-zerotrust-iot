@@ -1,0 +1,270 @@
+#!/usr/bin/env python3
+"""pki_lifecycle.py -- inventory every PKI object and renew what is renewable.
+
+    python deployment/scripts/pki_lifecycle.py --check
+    python deployment/scripts/pki_lifecycle.py --check --json
+    python deployment/scripts/pki_lifecycle.py --renew
+    python deployment/scripts/pki_lifecycle.py --renew --threshold 45
+
+WHY THIS EXISTS (P4.8 §7.1, option 2 -- the recurrence decision)
+===============================================================
+P4.8 armed ``ZT_PKI_CRL``, which makes revocation checking **fail closed**.
+That is the correct posture and it bought a liability: when ``crl.pem``'s
+``nextUpdate`` passes, EVERY mTLS handshake breaks, and the CRL's validity
+window is 30 days. Leaves are 90. So the system now has recurring, dated,
+fleet-wide outages on a timer, and the only thing standing between it and one
+of them is a human remembering.
+
+``reissue_crl.sh`` and ``reissue_leaf.sh`` already make each renewal safe. What
+did not exist was anything that KNEW WHEN. This is that: a scheduler's payload.
+
+WHAT IT WILL AND WILL NOT DO
+----------------------------
+It renews the two things that have a safe, verified tool:
+
+  * the CRL          -> ``reissue_crl.sh``
+  * any leaf         -> ``reissue_leaf.sh <name>``
+
+It **refuses to renew the root (2036) or the intermediate (2031)**, and reports
+them instead. There is no safe automated tool for those -- the only thing in the
+repo that reissues them is ``gen_pki.sh``, which mints a NEW ROOT and
+invalidates every enrolled device. An automation that reaches for that at 3 a.m.
+because a number went below a threshold is worse than no automation, so the
+refusal is structural: ``gen_pki.sh`` is not reachable from this file.
+
+WHY IT DOES NOT USE ``check_pki()``
+----------------------------------
+``check_pki()`` is a **readiness probe** and is deliberately blind to 3 of the 5
+leaves (P4.8 F10 -- the user ruled it stays that way). A readiness probe answers
+"can this host serve now"; a renewal scheduler must answer "what is on a clock",
+and those are different questions over different sets. This walks ``certs/``
+itself so a device leaf cannot expire unseen by the thing whose whole job is to
+see it.
+
+EXIT CODES (these are the scheduler's interface -- do not renumber)
+------------------------------------------------------------------
+  0  nothing needs attention (or: everything that needed it was renewed)
+  1  something needs attention and this tool CANNOT fix it (root/intermediate
+     inside the window, an expired object, an unparseable file)
+  2  --check found work that ``--renew`` would do. Not an error; a signal.
+  3  a renewal was attempted and FAILED. The underlying script printed why.
+
+NOTE: ``certs/`` is gitignored and has never been committed. Everything this
+touches is local to the host it runs on.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+CERTS = ROOT / "certs"
+
+#: Renew anything inside this many days of expiry. 30 matches
+#: ``gateway.startup.PKI_EXPIRY_WARN_DAYS`` on purpose: the scheduler should act
+#: on the same clock the readiness probe warns on, or an operator sees a warning
+#: for a thing already renewed (or worse, the reverse).
+DEFAULT_THRESHOLD_DAYS = 30
+
+#: The CRL needs its OWN, SHORTER threshold, and this is not a nicety.
+#: ``reissue_crl.sh`` issues a 30-day CRL, so a freshly renewed CRL is ALREADY
+#: inside a 30-day window -- the tool would renew it on every single run,
+#: forever, rewriting a security-critical file daily for no reason and burying
+#: any real event in the noise. A renewal threshold must be strictly less than
+#: the validity it renews. 10 days leaves two-thirds of the window unspent and
+#: still gives a daily scheduler ten consecutive chances to succeed before the
+#: fail-closed outage.
+DEFAULT_CRL_THRESHOLD_DAYS = 10
+
+#: Filenames that are NOT leaves and must never be handed to reissue_leaf.sh.
+_CA_STEMS = {"ca", "intermediate", "ca-chain"}
+
+
+def _now() -> datetime.datetime:
+    return datetime.datetime.now(datetime.timezone.utc)
+
+
+def _load_cert(path: Path):
+    from cryptography import x509
+    return x509.load_pem_x509_certificate(path.read_bytes())
+
+
+def inventory(certs_dir: Path | None = None, now=None) -> list[dict]:
+    """Every certificate in *certs_dir*, plus the CRL, with days remaining.
+
+    Each entry: ``{kind, name, path, not_after, days_remaining, renewable,
+    tool}``. ``renewable`` is False for the CA objects -- see the module
+    docstring. Sorted soonest-first so the caller reads the deadline first.
+    """
+    certs_dir = certs_dir or CERTS
+    now = now or _now()
+    out: list[dict] = []
+    if not certs_dir.is_dir():
+        return out
+
+    for path in sorted(certs_dir.glob("*.crt")):
+        stem = path.stem
+        if path.name.endswith(".bak") or ".bak." in path.name:
+            continue
+        is_ca = stem in _CA_STEMS
+        try:
+            cert = _load_cert(path)
+        except Exception as exc:                          # noqa: BLE001
+            out.append({"kind": "unparseable", "name": stem, "path": str(path),
+                        "not_after": None, "days_remaining": None,
+                        "renewable": False, "tool": None,
+                        "error": f"{type(exc).__name__}: {str(exc)[:120]}"})
+            continue
+        not_after = cert.not_valid_after_utc
+        out.append({
+            "kind": "ca" if is_ca else "leaf",
+            "name": stem,
+            "path": str(path),
+            "not_after": not_after.isoformat(),
+            "days_remaining": (not_after - now).days,
+            "renewable": not is_ca,
+            "tool": None if is_ca else f"reissue_leaf.sh {stem}",
+        })
+
+    crl = certs_dir / "crl.pem"
+    if crl.exists():
+        try:
+            from cryptography import x509
+            parsed = x509.load_pem_x509_crl(crl.read_bytes())
+            nxt = parsed.next_update_utc
+            out.append({"kind": "crl", "name": "crl", "path": str(crl),
+                        "not_after": nxt.isoformat(),
+                        "days_remaining": (nxt - now).days,
+                        "renewable": True, "tool": "reissue_crl.sh"})
+        except Exception as exc:                          # noqa: BLE001
+            out.append({"kind": "unparseable", "name": "crl", "path": str(crl),
+                        "not_after": None, "days_remaining": None,
+                        "renewable": False, "tool": None,
+                        "error": f"{type(exc).__name__}: {str(exc)[:120]}"})
+
+    out.sort(key=lambda e: (e["days_remaining"] is None,
+                            e["days_remaining"] if e["days_remaining"]
+                            is not None else 0))
+    return out
+
+
+def _threshold_for(entry: dict, threshold: int, crl_threshold: int) -> int:
+    return crl_threshold if entry["kind"] == "crl" else threshold
+
+
+def classify(entries: list[dict], threshold: int,
+             crl_threshold: int = DEFAULT_CRL_THRESHOLD_DAYS) -> dict:
+    """Split an inventory into what this tool can fix and what it cannot."""
+    due = [e for e in entries
+           if e["days_remaining"] is not None
+           and e["days_remaining"] < _threshold_for(e, threshold,
+                                                    crl_threshold)]
+    return {
+        "renewable": [e for e in due if e["renewable"]],
+        # An expired object is NOT quietly folded into "renewable": something
+        # is already broken and an operator must know that renewal is a repair,
+        # not maintenance.
+        "expired": [e for e in due
+                    if e["days_remaining"] is not None
+                    and e["days_remaining"] < 0],
+        "manual": [e for e in due if not e["renewable"]],
+        "unparseable": [e for e in entries if e["kind"] == "unparseable"],
+    }
+
+
+def _run(script: str, *args: str) -> tuple[int, str]:
+    path = ROOT / "deployment" / "scripts" / script
+    # bash, not sh: both scripts are `set -euo pipefail` and use bashisms.
+    proc = subprocess.run(["bash", str(path), *args], cwd=str(ROOT),
+                          capture_output=True, text=True)
+    return proc.returncode, (proc.stdout or "") + (proc.stderr or "")
+
+
+def renew(targets: list[dict]) -> list[dict]:
+    """Run the safe tool for each renewable *target*. Never gen_pki.sh."""
+    results = []
+    for entry in targets:
+        if not entry["renewable"]:                        # pragma: no cover
+            raise AssertionError(
+                f"refusing to auto-renew {entry['name']}: no safe tool exists. "
+                "The only script that reissues a CA is gen_pki.sh, which mints "
+                "a NEW ROOT.")
+        if entry["kind"] == "crl":
+            code, log = _run("reissue_crl.sh")
+        else:
+            code, log = _run("reissue_leaf.sh", entry["name"])
+        results.append({"name": entry["name"], "kind": entry["kind"],
+                        "ok": code == 0, "returncode": code,
+                        "log": log.strip()})
+    return results
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true",
+                      help="report only; change nothing (the default)")
+    mode.add_argument("--renew", action="store_true",
+                      help="renew everything inside the threshold that has a "
+                           "safe tool")
+    ap.add_argument("--threshold", type=int, default=DEFAULT_THRESHOLD_DAYS,
+                    help=f"days before expiry to act on CERTIFICATES "
+                         f"(default {DEFAULT_THRESHOLD_DAYS})")
+    ap.add_argument("--crl-threshold", type=int,
+                    default=DEFAULT_CRL_THRESHOLD_DAYS,
+                    help=f"days before expiry to act on the CRL, which has a "
+                         f"much shorter validity window than a leaf "
+                         f"(default {DEFAULT_CRL_THRESHOLD_DAYS})")
+    ap.add_argument("--json", action="store_true",
+                    help="machine-readable output for a scheduler's log")
+    args = ap.parse_args(argv)
+
+    entries = inventory()
+    buckets = classify(entries, args.threshold, args.crl_threshold)
+    report = {"generated": _now().isoformat(), "threshold_days": args.threshold,
+              "crl_threshold_days": args.crl_threshold,
+              "inventory": entries, **buckets, "renewals": []}
+
+    if args.renew and buckets["renewable"]:
+        report["renewals"] = renew(buckets["renewable"])
+        # Re-inventory: the point of the run is the state it LEAVES, not the
+        # state it found. A renewal that silently no-ops shows up here.
+        report["inventory_after"] = inventory()
+
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        print(f"PKI inventory ({len(entries)} objects), threshold "
+              f"{args.threshold}d certs / {args.crl_threshold}d CRL")
+        for e in entries:
+            days = e["days_remaining"]
+            limit = _threshold_for(e, args.threshold, args.crl_threshold)
+            flag = "  " if days is None or days >= limit else "->"
+            print(f" {flag} {e['kind']:<12} {e['name']:<14} "
+                  f"{days if days is not None else '??':>5}d  "
+                  f"{e['not_after'] or e.get('error', '')}")
+        for r in report["renewals"]:
+            print(f"\n== renew {r['name']}: "
+                  f"{'OK' if r['ok'] else 'FAILED'}\n{r['log']}")
+        for e in buckets["manual"]:
+            print(f"\n!! {e['name']} is inside the window and has NO safe "
+                  f"automated tool. Renewing a CA is a fleet event; do it "
+                  f"deliberately, not on a timer.")
+        for e in buckets["unparseable"]:
+            print(f"\n!! {e['name']} could not be parsed: {e.get('error')}")
+
+    if buckets["unparseable"] or buckets["manual"] or buckets["expired"]:
+        return 1
+    if any(not r["ok"] for r in report["renewals"]):
+        return 3
+    if args.renew:
+        return 0
+    return 2 if buckets["renewable"] else 0
+
+
+if __name__ == "__main__":                                # pragma: no cover
+    sys.exit(main())
