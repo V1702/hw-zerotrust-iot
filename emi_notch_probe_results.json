@@ -1,0 +1,301 @@
+{
+  "pin": {
+    "md5": {
+      "models/trained/zerotrust_ai_v6.tflite": "764BEE4E271D76384965DF242C65B5B2",
+      "models/trained/zerotrust_ai_v6.h5": "9379447D2F3AAD9D366F64DB994389DF"
+    },
+    "ZT_MODEL_VERSION": "v6",
+    "all_match": true
+  },
+  "params": {
+    "max_notch_period": 48,
+    "min_notch_period": 4,
+    "peak_ratio": 8.0
+  },
+  "note": "SYNTHETIC. Offline probe; nothing armed, nothing trained.",
+  "cohorts": {
+    "clean_benign": {
+      "benign_ground_truth": true,
+      "raw_consensus": 0.0,
+      "notch_consensus": 0.0,
+      "raw_per_trace": 0.01,
+      "notch_per_trace": 0.01,
+      "raw_classes": {
+        "NO_ATTACK": 297,
+        "TIMING": 1,
+        "UNKNOWN": 2
+      },
+      "notch_classes": {
+        "NO_ATTACK": 297,
+        "TIMING": 1,
+        "UNKNOWN": 2
+      },
+      "mean_bins_notched": 0.0,
+      "traces_untouched": 300
+    },
+    "clean_dpa": {
+      "benign_ground_truth": false,
+      "raw_consensus": 0.99333,
+      "notch_consensus": 0.99333,
+      "raw_per_trace": 1.0,
+      "notch_per_trace": 1.0,
+      "raw_classes": {
+        "DPA": 300
+      },
+      "notch_classes": {
+        "DPA": 300
+      },
+      "mean_bins_notched": 3.633,
+      "traces_untouched": 10
+    },
+    "clean_em": {
+      "benign_ground_truth": false,
+      "raw_consensus": 0.99333,
+      "notch_consensus": 0.20667,
+      "raw_per_trace": 1.0,
+      "notch_per_trace": 0.15667,
+      "raw_classes": {
+        "EM": 300
+      },
+      "notch_classes": {
+        "NO_ATTACK": 219,
+        "TIMING": 80,
+        "UNKNOWN": 1
+      },
+      "mean_bins_notched": 3.8,
+      "traces_untouched": 0
+    },
+    "benign_emi_p5_a0.35_w3": {
+      "benign_ground_truth": true,
+      "raw_consensus": 0.99333,
+      "notch_consensus": 0.99333,
+      "raw_per_trace": 0.97,
+      "notch_per_trace": 0.97,
+      "raw_classes": {
+        "EM": 4,
+        "TIMING": 296
+      },
+      "notch_classes": {
+        "EM": 4,
+        "TIMING": 296
+      },
+      "mean_bins_notched": 0.0,
+      "traces_untouched": 300
+    },
+    "benign_emi_p7_a0.35_w3": {
+      "benign_ground_truth": true,
+      "raw_consensus": 0.99333,
+      "notch_consensus": 0.99333,
+      "raw_per_trace": 0.92667,
+      "notch_per_trace": 0.92667,
+      "raw_classes": {
+        "NO_ATTACK": 2,
+        "TIMING": 296,
+        "UNKNOWN": 2
+      },
+      "notch_classes": {
+        "NO_ATTACK": 2,
+        "TIMING": 296,
+        "UNKNOWN": 2
+      },
+      "mean_bins_notched": 0.0,
+      "traces_untouched": 300
+    },
+    "benign_emi_p7_a0.6_w1": {
+      "benign_ground_truth": true,
+      "raw_consensus": 0.99333,
+      "notch_consensus": 0.99333,
+      "raw_per_trace": 1.0,
+      "notch_per_trace": 1.0,
+      "raw_classes": {
+        "DPA": 3,
+        "FAULT": 297
+      },
+      "notch_classes": {
+        "DPA": 3,
+        "FAULT": 297
+      },
+      "mean_bins_notched": 0.0,
+      "traces_untouched": 300
+    },
+    "benign_emi_p9_a0.35_w3": {
+      "benign_ground_truth": true,
+      "raw_consensus": 0.94,
+      "notch_consensus": 0.94,
+      "raw_per_trace": 0.49667,
+      "notch_per_trace": 0.49667,
+      "raw_classes": {
+        "NO_ATTACK": 101,
+        "TIMING": 172,
+        "UNKNOWN": 27
+      },
+      "notch_classes": {
+        "NO_ATTACK": 101,
+        "TIMING": 172,
+        "UNKNOWN": 27
+      },
+      "mean_bins_notched": 0.0,
+      "traces_untouched": 300
+    },
+    "benign_emi_p12_a0.2_w3": {
+      "benign_ground_truth": true,
+      "raw_consensus": 0.65667,
+      "notch_consensus": 0.65667,
+      "raw_per_trace": 0.32,
+      "notch_per_trace": 0.32,
+      "raw_classes": {
+        "NO_ATTACK": 129,
+        "TIMING": 71,
+        "UNKNOWN": 100
+      },
+      "notch_classes": {
+        "NO_ATTACK": 129,
+        "TIMING": 71,
+        "UNKNOWN": 100
+      },
+      "mean_bins_notched": 0.0,
+      "traces_untouched": 300
+    },
+    "benign_emi_p12_a0.6_w1": {
+      "benign_ground_truth": true,
+      "raw_consensus": 0.99333,
+      "notch_consensus": 0.99333,
+      "raw_per_trace": 1.0,
+      "notch_per_trace": 1.0,
+      "raw_classes": {
+        "DPA": 3,
+        "FAULT": 297
+      },
+      "notch_classes": {
+        "DPA": 3,
+        "FAULT": 297
+      },
+      "mean_bins_notched": 0.0,
+      "traces_untouched": 300
+    },
+    "benign_emi_p16_a0.35_w3": {
+      "benign_ground_truth": true,
+      "raw_consensus": 0.97333,
+      "notch_consensus": 0.97333,
+      "raw_per_trace": 0.59333,
+      "notch_per_trace": 0.59333,
+      "raw_classes": {
+        "COMBINED": 10,
+        "EM": 1,
+        "NO_ATTACK": 54,
+        "TIMING": 83,
+        "UNKNOWN": 152
+      },
+      "notch_classes": {
+        "COMBINED": 10,
+        "EM": 1,
+        "NO_ATTACK": 54,
+        "TIMING": 83,
+        "UNKNOWN": 152
+      },
+      "mean_bins_notched": 0.0,
+      "traces_untouched": 300
+    },
+    "benign_emi_p32_a0.35_w6": {
+      "benign_ground_truth": true,
+      "raw_consensus": 0.99333,
+      "notch_consensus": 0.99333,
+      "raw_per_trace": 0.99333,
+      "notch_per_trace": 0.99333,
+      "raw_classes": {
+        "COMBINED": 1,
+        "UNKNOWN": 299
+      },
+      "notch_classes": {
+        "COMBINED": 1,
+        "UNKNOWN": 299
+      },
+      "mean_bins_notched": 0.0,
+      "traces_untouched": 300
+    },
+    "benign_emi_p32_a0.6_w3": {
+      "benign_ground_truth": true,
+      "raw_consensus": 0.99333,
+      "notch_consensus": 0.99333,
+      "raw_per_trace": 0.99667,
+      "notch_per_trace": 0.99667,
+      "raw_classes": {
+        "DPA": 8,
+        "FAULT": 292
+      },
+      "notch_classes": {
+        "DPA": 8,
+        "FAULT": 292
+      },
+      "mean_bins_notched": 0.0,
+      "traces_untouched": 300
+    },
+    "benign_emi_p12_a0.2_w6": {
+      "benign_ground_truth": true,
+      "raw_consensus": 0.99333,
+      "notch_consensus": 0.99333,
+      "raw_per_trace": 0.99,
+      "notch_per_trace": 0.99,
+      "raw_classes": {
+        "NO_ATTACK": 1,
+        "TIMING": 1,
+        "UNKNOWN": 298
+      },
+      "notch_classes": {
+        "NO_ATTACK": 1,
+        "TIMING": 1,
+        "UNKNOWN": 298
+      },
+      "mean_bins_notched": 0.0,
+      "traces_untouched": 300
+    },
+    "dpa_emi_p7_a0.35_w3": {
+      "benign_ground_truth": false,
+      "raw_consensus": 0.99333,
+      "notch_consensus": 0.99333,
+      "raw_per_trace": 0.99333,
+      "notch_per_trace": 0.99,
+      "raw_classes": {
+        "DPA": 295,
+        "UNKNOWN": 5
+      },
+      "notch_classes": {
+        "DPA": 294,
+        "UNKNOWN": 6
+      },
+      "mean_bins_notched": 0.34,
+      "traces_untouched": 219
+    },
+    "dpa_emi_p12_a0.2_w3": {
+      "benign_ground_truth": false,
+      "raw_consensus": 0.99333,
+      "notch_consensus": 0.99333,
+      "raw_per_trace": 1.0,
+      "notch_per_trace": 1.0,
+      "raw_classes": {
+        "DPA": 300
+      },
+      "notch_classes": {
+        "DPA": 300
+      },
+      "mean_bins_notched": 2.36,
+      "traces_untouched": 32
+    },
+    "dpa_emi_p32_a0.35_w6": {
+      "benign_ground_truth": false,
+      "raw_consensus": 0.99333,
+      "notch_consensus": 0.99333,
+      "raw_per_trace": 1.0,
+      "notch_per_trace": 0.99667,
+      "raw_classes": {
+        "DPA": 300
+      },
+      "notch_classes": {
+        "DPA": 298,
+        "UNKNOWN": 2
+      },
+      "mean_bins_notched": 2.323,
+      "traces_untouched": 37
+    }
+  }
+}

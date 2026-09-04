@@ -1,0 +1,1227 @@
+{
+  "pin": {
+    "md5": {
+      "models/trained/zerotrust_ai_v6.tflite": "764BEE4E271D76384965DF242C65B5B2",
+      "models/trained/zerotrust_ai_v6.h5": "9379447D2F3AAD9D366F64DB994389DF"
+    },
+    "ZT_MODEL_VERSION": "v6",
+    "all_match": true
+  },
+  "note": "SYNTHETIC. carrier _base(1.6, 0.35): noise sigma 0.35",
+  "cells": {
+    "a0.05_p5_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0067,
+      "base_frac": 0.0033,
+      "class_counts": {
+        "NO_ATTACK": 297,
+        "TIMING": 1,
+        "UNKNOWN": 2
+      },
+      "amp": 0.05,
+      "period": 5,
+      "width": 1,
+      "duty": 0.2,
+      "sigma_ratio": 0.143
+    },
+    "a0.05_p5_w3": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0067,
+      "base_frac": 0.0067,
+      "class_counts": {
+        "NO_ATTACK": 296,
+        "TIMING": 2,
+        "UNKNOWN": 2
+      },
+      "amp": 0.05,
+      "period": 5,
+      "width": 3,
+      "duty": 0.6,
+      "sigma_ratio": 0.143
+    },
+    "a0.05_p5_w6": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0333,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 290,
+        "UNKNOWN": 10
+      },
+      "amp": 0.05,
+      "period": 5,
+      "width": 6,
+      "duty": 1.2,
+      "sigma_ratio": 0.143
+    },
+    "a0.05_p7_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0067,
+      "base_frac": 0.0067,
+      "class_counts": {
+        "NO_ATTACK": 296,
+        "TIMING": 2,
+        "UNKNOWN": 2
+      },
+      "amp": 0.05,
+      "period": 7,
+      "width": 1,
+      "duty": 0.1429,
+      "sigma_ratio": 0.143
+    },
+    "a0.05_p7_w3": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 300
+      },
+      "amp": 0.05,
+      "period": 7,
+      "width": 3,
+      "duty": 0.4286,
+      "sigma_ratio": 0.143
+    },
+    "a0.05_p7_w6": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.03,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 291,
+        "UNKNOWN": 9
+      },
+      "amp": 0.05,
+      "period": 7,
+      "width": 6,
+      "duty": 0.8571,
+      "sigma_ratio": 0.143
+    },
+    "a0.05_p9_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.01,
+      "base_frac": 0.0033,
+      "class_counts": {
+        "NO_ATTACK": 296,
+        "TIMING": 1,
+        "UNKNOWN": 3
+      },
+      "amp": 0.05,
+      "period": 9,
+      "width": 1,
+      "duty": 0.1111,
+      "sigma_ratio": 0.143
+    },
+    "a0.05_p9_w3": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0067,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 298,
+        "UNKNOWN": 2
+      },
+      "amp": 0.05,
+      "period": 9,
+      "width": 3,
+      "duty": 0.3333,
+      "sigma_ratio": 0.143
+    },
+    "a0.05_p9_w6": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0233,
+      "base_frac": 0.0033,
+      "class_counts": {
+        "NO_ATTACK": 292,
+        "TIMING": 1,
+        "UNKNOWN": 7
+      },
+      "amp": 0.05,
+      "period": 9,
+      "width": 6,
+      "duty": 0.6667,
+      "sigma_ratio": 0.143
+    },
+    "a0.05_p12_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0167,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 295,
+        "UNKNOWN": 5
+      },
+      "amp": 0.05,
+      "period": 12,
+      "width": 1,
+      "duty": 0.0833,
+      "sigma_ratio": 0.143
+    },
+    "a0.05_p12_w3": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.01,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 297,
+        "UNKNOWN": 3
+      },
+      "amp": 0.05,
+      "period": 12,
+      "width": 3,
+      "duty": 0.25,
+      "sigma_ratio": 0.143
+    },
+    "a0.05_p12_w6": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0133,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 296,
+        "UNKNOWN": 4
+      },
+      "amp": 0.05,
+      "period": 12,
+      "width": 6,
+      "duty": 0.5,
+      "sigma_ratio": 0.143
+    },
+    "a0.05_p16_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0067,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 298,
+        "UNKNOWN": 2
+      },
+      "amp": 0.05,
+      "period": 16,
+      "width": 1,
+      "duty": 0.0625,
+      "sigma_ratio": 0.143
+    },
+    "a0.05_p16_w3": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0033,
+      "base_frac": 0.0033,
+      "class_counts": {
+        "NO_ATTACK": 298,
+        "TIMING": 1,
+        "UNKNOWN": 1
+      },
+      "amp": 0.05,
+      "period": 16,
+      "width": 3,
+      "duty": 0.1875,
+      "sigma_ratio": 0.143
+    },
+    "a0.05_p16_w6": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0233,
+      "base_frac": 0.0033,
+      "class_counts": {
+        "NO_ATTACK": 292,
+        "TIMING": 1,
+        "UNKNOWN": 7
+      },
+      "amp": 0.05,
+      "period": 16,
+      "width": 6,
+      "duty": 0.375,
+      "sigma_ratio": 0.143
+    },
+    "a0.05_p24_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0067,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 298,
+        "UNKNOWN": 2
+      },
+      "amp": 0.05,
+      "period": 24,
+      "width": 1,
+      "duty": 0.0417,
+      "sigma_ratio": 0.143
+    },
+    "a0.05_p24_w3": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 300
+      },
+      "amp": 0.05,
+      "period": 24,
+      "width": 3,
+      "duty": 0.125,
+      "sigma_ratio": 0.143
+    },
+    "a0.05_p24_w6": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0133,
+      "base_frac": 0.0033,
+      "class_counts": {
+        "NO_ATTACK": 295,
+        "TIMING": 1,
+        "UNKNOWN": 4
+      },
+      "amp": 0.05,
+      "period": 24,
+      "width": 6,
+      "duty": 0.25,
+      "sigma_ratio": 0.143
+    },
+    "a0.05_p32_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0233,
+      "base_frac": 0.0033,
+      "class_counts": {
+        "NO_ATTACK": 292,
+        "TIMING": 1,
+        "UNKNOWN": 7
+      },
+      "amp": 0.05,
+      "period": 32,
+      "width": 1,
+      "duty": 0.0312,
+      "sigma_ratio": 0.143
+    },
+    "a0.05_p32_w3": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.02,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 294,
+        "UNKNOWN": 6
+      },
+      "amp": 0.05,
+      "period": 32,
+      "width": 3,
+      "duty": 0.0938,
+      "sigma_ratio": 0.143
+    },
+    "a0.05_p32_w6": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0033,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 299,
+        "UNKNOWN": 1
+      },
+      "amp": 0.05,
+      "period": 32,
+      "width": 6,
+      "duty": 0.1875,
+      "sigma_ratio": 0.143
+    },
+    "a0.1_p5_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0067,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 298,
+        "UNKNOWN": 2
+      },
+      "amp": 0.1,
+      "period": 5,
+      "width": 1,
+      "duty": 0.2,
+      "sigma_ratio": 0.286
+    },
+    "a0.1_p5_w3": {
+      "consensus_FP": 0.02333,
+      "aux_frac": 0.02,
+      "base_frac": 0.0533,
+      "class_counts": {
+        "NO_ATTACK": 278,
+        "TIMING": 16,
+        "UNKNOWN": 6
+      },
+      "amp": 0.1,
+      "period": 5,
+      "width": 3,
+      "duty": 0.6,
+      "sigma_ratio": 0.286
+    },
+    "a0.1_p5_w6": {
+      "consensus_FP": 0.99333,
+      "aux_frac": 1.0,
+      "base_frac": 0.0,
+      "class_counts": {
+        "UNKNOWN": 300
+      },
+      "amp": 0.1,
+      "period": 5,
+      "width": 6,
+      "duty": 1.2,
+      "sigma_ratio": 0.286
+    },
+    "a0.1_p7_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.02,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 294,
+        "UNKNOWN": 6
+      },
+      "amp": 0.1,
+      "period": 7,
+      "width": 1,
+      "duty": 0.1429,
+      "sigma_ratio": 0.286
+    },
+    "a0.1_p7_w3": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.02,
+      "base_frac": 0.0233,
+      "class_counts": {
+        "NO_ATTACK": 287,
+        "TIMING": 7,
+        "UNKNOWN": 6
+      },
+      "amp": 0.1,
+      "period": 7,
+      "width": 3,
+      "duty": 0.4286,
+      "sigma_ratio": 0.286
+    },
+    "a0.1_p7_w6": {
+      "consensus_FP": 0.99,
+      "aux_frac": 0.92,
+      "base_frac": 0.0067,
+      "class_counts": {
+        "NO_ATTACK": 22,
+        "TIMING": 2,
+        "UNKNOWN": 276
+      },
+      "amp": 0.1,
+      "period": 7,
+      "width": 6,
+      "duty": 0.8571,
+      "sigma_ratio": 0.286
+    },
+    "a0.1_p9_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0033,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 299,
+        "UNKNOWN": 1
+      },
+      "amp": 0.1,
+      "period": 9,
+      "width": 1,
+      "duty": 0.1111,
+      "sigma_ratio": 0.286
+    },
+    "a0.1_p9_w3": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0067,
+      "base_frac": 0.02,
+      "class_counts": {
+        "NO_ATTACK": 292,
+        "TIMING": 6,
+        "UNKNOWN": 2
+      },
+      "amp": 0.1,
+      "period": 9,
+      "width": 3,
+      "duty": 0.3333,
+      "sigma_ratio": 0.286
+    },
+    "a0.1_p9_w6": {
+      "consensus_FP": 0.96667,
+      "aux_frac": 0.7067,
+      "base_frac": 0.0067,
+      "class_counts": {
+        "NO_ATTACK": 86,
+        "TIMING": 2,
+        "UNKNOWN": 212
+      },
+      "amp": 0.1,
+      "period": 9,
+      "width": 6,
+      "duty": 0.6667,
+      "sigma_ratio": 0.286
+    },
+    "a0.1_p12_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0033,
+      "base_frac": 0.0033,
+      "class_counts": {
+        "NO_ATTACK": 298,
+        "TIMING": 1,
+        "UNKNOWN": 1
+      },
+      "amp": 0.1,
+      "period": 12,
+      "width": 1,
+      "duty": 0.0833,
+      "sigma_ratio": 0.286
+    },
+    "a0.1_p12_w3": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0067,
+      "base_frac": 0.0033,
+      "class_counts": {
+        "NO_ATTACK": 297,
+        "TIMING": 1,
+        "UNKNOWN": 2
+      },
+      "amp": 0.1,
+      "period": 12,
+      "width": 3,
+      "duty": 0.25,
+      "sigma_ratio": 0.286
+    },
+    "a0.1_p12_w6": {
+      "consensus_FP": 0.59,
+      "aux_frac": 0.3433,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 197,
+        "UNKNOWN": 103
+      },
+      "amp": 0.1,
+      "period": 12,
+      "width": 6,
+      "duty": 0.5,
+      "sigma_ratio": 0.286
+    },
+    "a0.1_p16_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0133,
+      "base_frac": 0.0067,
+      "class_counts": {
+        "NO_ATTACK": 294,
+        "TIMING": 2,
+        "UNKNOWN": 4
+      },
+      "amp": 0.1,
+      "period": 16,
+      "width": 1,
+      "duty": 0.0625,
+      "sigma_ratio": 0.286
+    },
+    "a0.1_p16_w3": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.02,
+      "base_frac": 0.0033,
+      "class_counts": {
+        "NO_ATTACK": 293,
+        "TIMING": 1,
+        "UNKNOWN": 6
+      },
+      "amp": 0.1,
+      "period": 16,
+      "width": 3,
+      "duty": 0.1875,
+      "sigma_ratio": 0.286
+    },
+    "a0.1_p16_w6": {
+      "consensus_FP": 0.08333,
+      "aux_frac": 0.1333,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 260,
+        "UNKNOWN": 40
+      },
+      "amp": 0.1,
+      "period": 16,
+      "width": 6,
+      "duty": 0.375,
+      "sigma_ratio": 0.286
+    },
+    "a0.1_p24_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.01,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 297,
+        "UNKNOWN": 3
+      },
+      "amp": 0.1,
+      "period": 24,
+      "width": 1,
+      "duty": 0.0417,
+      "sigma_ratio": 0.286
+    },
+    "a0.1_p24_w3": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0133,
+      "base_frac": 0.0067,
+      "class_counts": {
+        "NO_ATTACK": 294,
+        "TIMING": 2,
+        "UNKNOWN": 4
+      },
+      "amp": 0.1,
+      "period": 24,
+      "width": 3,
+      "duty": 0.125,
+      "sigma_ratio": 0.286
+    },
+    "a0.1_p24_w6": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0367,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 289,
+        "UNKNOWN": 11
+      },
+      "amp": 0.1,
+      "period": 24,
+      "width": 6,
+      "duty": 0.25,
+      "sigma_ratio": 0.286
+    },
+    "a0.1_p32_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0033,
+      "base_frac": 0.0033,
+      "class_counts": {
+        "NO_ATTACK": 298,
+        "TIMING": 1,
+        "UNKNOWN": 1
+      },
+      "amp": 0.1,
+      "period": 32,
+      "width": 1,
+      "duty": 0.0312,
+      "sigma_ratio": 0.286
+    },
+    "a0.1_p32_w3": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0067,
+      "base_frac": 0.0067,
+      "class_counts": {
+        "NO_ATTACK": 296,
+        "TIMING": 2,
+        "UNKNOWN": 2
+      },
+      "amp": 0.1,
+      "period": 32,
+      "width": 3,
+      "duty": 0.0938,
+      "sigma_ratio": 0.286
+    },
+    "a0.1_p32_w6": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0367,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 289,
+        "UNKNOWN": 11
+      },
+      "amp": 0.1,
+      "period": 32,
+      "width": 6,
+      "duty": 0.1875,
+      "sigma_ratio": 0.286
+    },
+    "a0.15_p5_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.02,
+      "base_frac": 0.0033,
+      "class_counts": {
+        "NO_ATTACK": 293,
+        "TIMING": 1,
+        "UNKNOWN": 6
+      },
+      "amp": 0.15,
+      "period": 5,
+      "width": 1,
+      "duty": 0.2,
+      "sigma_ratio": 0.429
+    },
+    "a0.15_p5_w3": {
+      "consensus_FP": 0.78333,
+      "aux_frac": 0.1967,
+      "base_frac": 0.58,
+      "class_counts": {
+        "NO_ATTACK": 67,
+        "TIMING": 174,
+        "UNKNOWN": 59
+      },
+      "amp": 0.15,
+      "period": 5,
+      "width": 3,
+      "duty": 0.6,
+      "sigma_ratio": 0.429
+    },
+    "a0.15_p5_w6": {
+      "consensus_FP": 0.99333,
+      "aux_frac": 1.0,
+      "base_frac": 0.0,
+      "class_counts": {
+        "UNKNOWN": 300
+      },
+      "amp": 0.15,
+      "period": 5,
+      "width": 6,
+      "duty": 1.2,
+      "sigma_ratio": 0.429
+    },
+    "a0.15_p7_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0067,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 298,
+        "UNKNOWN": 2
+      },
+      "amp": 0.15,
+      "period": 7,
+      "width": 1,
+      "duty": 0.1429,
+      "sigma_ratio": 0.429
+    },
+    "a0.15_p7_w3": {
+      "consensus_FP": 0.39667,
+      "aux_frac": 0.1067,
+      "base_frac": 0.3233,
+      "class_counts": {
+        "NO_ATTACK": 171,
+        "TIMING": 97,
+        "UNKNOWN": 32
+      },
+      "amp": 0.15,
+      "period": 7,
+      "width": 3,
+      "duty": 0.4286,
+      "sigma_ratio": 0.429
+    },
+    "a0.15_p7_w6": {
+      "consensus_FP": 0.99333,
+      "aux_frac": 1.0,
+      "base_frac": 0.0,
+      "class_counts": {
+        "UNKNOWN": 300
+      },
+      "amp": 0.15,
+      "period": 7,
+      "width": 6,
+      "duty": 0.8571,
+      "sigma_ratio": 0.429
+    },
+    "a0.15_p9_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0067,
+      "base_frac": 0.0033,
+      "class_counts": {
+        "NO_ATTACK": 297,
+        "TIMING": 1,
+        "UNKNOWN": 2
+      },
+      "amp": 0.15,
+      "period": 9,
+      "width": 1,
+      "duty": 0.1111,
+      "sigma_ratio": 0.429
+    },
+    "a0.15_p9_w3": {
+      "consensus_FP": 0.11667,
+      "aux_frac": 0.0733,
+      "base_frac": 0.11,
+      "class_counts": {
+        "NO_ATTACK": 245,
+        "TIMING": 33,
+        "UNKNOWN": 22
+      },
+      "amp": 0.15,
+      "period": 9,
+      "width": 3,
+      "duty": 0.3333,
+      "sigma_ratio": 0.429
+    },
+    "a0.15_p9_w6": {
+      "consensus_FP": 0.99333,
+      "aux_frac": 1.0,
+      "base_frac": 0.0,
+      "class_counts": {
+        "UNKNOWN": 300
+      },
+      "amp": 0.15,
+      "period": 9,
+      "width": 6,
+      "duty": 0.6667,
+      "sigma_ratio": 0.429
+    },
+    "a0.15_p12_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0067,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 298,
+        "UNKNOWN": 2
+      },
+      "amp": 0.15,
+      "period": 12,
+      "width": 1,
+      "duty": 0.0833,
+      "sigma_ratio": 0.429
+    },
+    "a0.15_p12_w3": {
+      "consensus_FP": 0.05333,
+      "aux_frac": 0.0467,
+      "base_frac": 0.1033,
+      "class_counts": {
+        "NO_ATTACK": 255,
+        "TIMING": 31,
+        "UNKNOWN": 14
+      },
+      "amp": 0.15,
+      "period": 12,
+      "width": 3,
+      "duty": 0.25,
+      "sigma_ratio": 0.429
+    },
+    "a0.15_p12_w6": {
+      "consensus_FP": 0.99333,
+      "aux_frac": 0.99,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 3,
+        "UNKNOWN": 297
+      },
+      "amp": 0.15,
+      "period": 12,
+      "width": 6,
+      "duty": 0.5,
+      "sigma_ratio": 0.429
+    },
+    "a0.15_p16_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0133,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 296,
+        "UNKNOWN": 4
+      },
+      "amp": 0.15,
+      "period": 16,
+      "width": 1,
+      "duty": 0.0625,
+      "sigma_ratio": 0.429
+    },
+    "a0.15_p16_w3": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0133,
+      "base_frac": 0.0267,
+      "class_counts": {
+        "NO_ATTACK": 288,
+        "TIMING": 8,
+        "UNKNOWN": 4
+      },
+      "amp": 0.15,
+      "period": 16,
+      "width": 3,
+      "duty": 0.1875,
+      "sigma_ratio": 0.429
+    },
+    "a0.15_p16_w6": {
+      "consensus_FP": 0.99333,
+      "aux_frac": 0.85,
+      "base_frac": 0.0133,
+      "class_counts": {
+        "NO_ATTACK": 41,
+        "TIMING": 4,
+        "UNKNOWN": 255
+      },
+      "amp": 0.15,
+      "period": 16,
+      "width": 6,
+      "duty": 0.375,
+      "sigma_ratio": 0.429
+    },
+    "a0.15_p24_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.01,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 297,
+        "UNKNOWN": 3
+      },
+      "amp": 0.15,
+      "period": 24,
+      "width": 1,
+      "duty": 0.0417,
+      "sigma_ratio": 0.429
+    },
+    "a0.15_p24_w3": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0067,
+      "base_frac": 0.0067,
+      "class_counts": {
+        "NO_ATTACK": 296,
+        "TIMING": 2,
+        "UNKNOWN": 2
+      },
+      "amp": 0.15,
+      "period": 24,
+      "width": 3,
+      "duty": 0.125,
+      "sigma_ratio": 0.429
+    },
+    "a0.15_p24_w6": {
+      "consensus_FP": 0.82,
+      "aux_frac": 0.4967,
+      "base_frac": 0.0167,
+      "class_counts": {
+        "NO_ATTACK": 146,
+        "TIMING": 5,
+        "UNKNOWN": 149
+      },
+      "amp": 0.15,
+      "period": 24,
+      "width": 6,
+      "duty": 0.25,
+      "sigma_ratio": 0.429
+    },
+    "a0.15_p32_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0067,
+      "base_frac": 0.0033,
+      "class_counts": {
+        "NO_ATTACK": 297,
+        "TIMING": 1,
+        "UNKNOWN": 2
+      },
+      "amp": 0.15,
+      "period": 32,
+      "width": 1,
+      "duty": 0.0312,
+      "sigma_ratio": 0.429
+    },
+    "a0.15_p32_w3": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0067,
+      "base_frac": 0.0033,
+      "class_counts": {
+        "NO_ATTACK": 297,
+        "TIMING": 1,
+        "UNKNOWN": 2
+      },
+      "amp": 0.15,
+      "period": 32,
+      "width": 3,
+      "duty": 0.0938,
+      "sigma_ratio": 0.429
+    },
+    "a0.15_p32_w6": {
+      "consensus_FP": 0.17,
+      "aux_frac": 0.2,
+      "base_frac": 0.0067,
+      "class_counts": {
+        "NO_ATTACK": 238,
+        "TIMING": 2,
+        "UNKNOWN": 60
+      },
+      "amp": 0.15,
+      "period": 32,
+      "width": 6,
+      "duty": 0.1875,
+      "sigma_ratio": 0.429
+    },
+    "a0.2_p5_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.01,
+      "base_frac": 0.0033,
+      "class_counts": {
+        "NO_ATTACK": 296,
+        "TIMING": 1,
+        "UNKNOWN": 3
+      },
+      "amp": 0.2,
+      "period": 5,
+      "width": 1,
+      "duty": 0.2,
+      "sigma_ratio": 0.571
+    },
+    "a0.2_p5_w3": {
+      "consensus_FP": 0.99,
+      "aux_frac": 0.0267,
+      "base_frac": 0.9233,
+      "class_counts": {
+        "NO_ATTACK": 15,
+        "TIMING": 277,
+        "UNKNOWN": 8
+      },
+      "amp": 0.2,
+      "period": 5,
+      "width": 3,
+      "duty": 0.6,
+      "sigma_ratio": 0.571
+    },
+    "a0.2_p5_w6": {
+      "consensus_FP": 0.99,
+      "aux_frac": 0.98,
+      "base_frac": 0.02,
+      "class_counts": {
+        "EM": 5,
+        "TIMING": 1,
+        "UNKNOWN": 294
+      },
+      "amp": 0.2,
+      "period": 5,
+      "width": 6,
+      "duty": 1.2,
+      "sigma_ratio": 0.571
+    },
+    "a0.2_p7_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 300
+      },
+      "amp": 0.2,
+      "period": 7,
+      "width": 1,
+      "duty": 0.1429,
+      "sigma_ratio": 0.571
+    },
+    "a0.2_p7_w3": {
+      "consensus_FP": 0.95333,
+      "aux_frac": 0.2033,
+      "base_frac": 0.7433,
+      "class_counts": {
+        "NO_ATTACK": 16,
+        "TIMING": 223,
+        "UNKNOWN": 61
+      },
+      "amp": 0.2,
+      "period": 7,
+      "width": 3,
+      "duty": 0.4286,
+      "sigma_ratio": 0.571
+    },
+    "a0.2_p7_w6": {
+      "consensus_FP": 0.99333,
+      "aux_frac": 0.9667,
+      "base_frac": 0.0333,
+      "class_counts": {
+        "TIMING": 10,
+        "UNKNOWN": 290
+      },
+      "amp": 0.2,
+      "period": 7,
+      "width": 6,
+      "duty": 0.8571,
+      "sigma_ratio": 0.571
+    },
+    "a0.2_p9_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0133,
+      "base_frac": 0.0033,
+      "class_counts": {
+        "NO_ATTACK": 295,
+        "TIMING": 1,
+        "UNKNOWN": 4
+      },
+      "amp": 0.2,
+      "period": 9,
+      "width": 1,
+      "duty": 0.1111,
+      "sigma_ratio": 0.571
+    },
+    "a0.2_p9_w3": {
+      "consensus_FP": 0.81,
+      "aux_frac": 0.3333,
+      "base_frac": 0.5467,
+      "class_counts": {
+        "NO_ATTACK": 36,
+        "TIMING": 164,
+        "UNKNOWN": 100
+      },
+      "amp": 0.2,
+      "period": 9,
+      "width": 3,
+      "duty": 0.3333,
+      "sigma_ratio": 0.571
+    },
+    "a0.2_p9_w6": {
+      "consensus_FP": 0.99333,
+      "aux_frac": 1.0,
+      "base_frac": 0.0,
+      "class_counts": {
+        "UNKNOWN": 300
+      },
+      "amp": 0.2,
+      "period": 9,
+      "width": 6,
+      "duty": 0.6667,
+      "sigma_ratio": 0.571
+    },
+    "a0.2_p12_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0,
+      "base_frac": 0.0033,
+      "class_counts": {
+        "NO_ATTACK": 299,
+        "TIMING": 1
+      },
+      "amp": 0.2,
+      "period": 12,
+      "width": 1,
+      "duty": 0.0833,
+      "sigma_ratio": 0.571
+    },
+    "a0.2_p12_w3": {
+      "consensus_FP": 0.71333,
+      "aux_frac": 0.2333,
+      "base_frac": 0.3033,
+      "class_counts": {
+        "NO_ATTACK": 139,
+        "TIMING": 91,
+        "UNKNOWN": 70
+      },
+      "amp": 0.2,
+      "period": 12,
+      "width": 3,
+      "duty": 0.25,
+      "sigma_ratio": 0.571
+    },
+    "a0.2_p12_w6": {
+      "consensus_FP": 0.99333,
+      "aux_frac": 1.0,
+      "base_frac": 0.0,
+      "class_counts": {
+        "UNKNOWN": 300
+      },
+      "amp": 0.2,
+      "period": 12,
+      "width": 6,
+      "duty": 0.5,
+      "sigma_ratio": 0.571
+    },
+    "a0.2_p16_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.01,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 297,
+        "UNKNOWN": 3
+      },
+      "amp": 0.2,
+      "period": 16,
+      "width": 1,
+      "duty": 0.0625,
+      "sigma_ratio": 0.571
+    },
+    "a0.2_p16_w3": {
+      "consensus_FP": 0.31667,
+      "aux_frac": 0.13,
+      "base_frac": 0.2333,
+      "class_counts": {
+        "NO_ATTACK": 191,
+        "TIMING": 70,
+        "UNKNOWN": 39
+      },
+      "amp": 0.2,
+      "period": 16,
+      "width": 3,
+      "duty": 0.1875,
+      "sigma_ratio": 0.571
+    },
+    "a0.2_p16_w6": {
+      "consensus_FP": 0.99333,
+      "aux_frac": 0.99,
+      "base_frac": 0.0033,
+      "class_counts": {
+        "NO_ATTACK": 2,
+        "TIMING": 1,
+        "UNKNOWN": 297
+      },
+      "amp": 0.2,
+      "period": 16,
+      "width": 6,
+      "duty": 0.375,
+      "sigma_ratio": 0.571
+    },
+    "a0.2_p24_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0033,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 299,
+        "UNKNOWN": 1
+      },
+      "amp": 0.2,
+      "period": 24,
+      "width": 1,
+      "duty": 0.0417,
+      "sigma_ratio": 0.571
+    },
+    "a0.2_p24_w3": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0233,
+      "base_frac": 0.0533,
+      "class_counts": {
+        "NO_ATTACK": 277,
+        "TIMING": 16,
+        "UNKNOWN": 7
+      },
+      "amp": 0.2,
+      "period": 24,
+      "width": 3,
+      "duty": 0.125,
+      "sigma_ratio": 0.571
+    },
+    "a0.2_p24_w6": {
+      "consensus_FP": 0.99333,
+      "aux_frac": 0.95,
+      "base_frac": 0.0033,
+      "class_counts": {
+        "NO_ATTACK": 14,
+        "TIMING": 1,
+        "UNKNOWN": 285
+      },
+      "amp": 0.2,
+      "period": 24,
+      "width": 6,
+      "duty": 0.25,
+      "sigma_ratio": 0.571
+    },
+    "a0.2_p32_w1": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.0067,
+      "base_frac": 0.0,
+      "class_counts": {
+        "NO_ATTACK": 298,
+        "UNKNOWN": 2
+      },
+      "amp": 0.2,
+      "period": 32,
+      "width": 1,
+      "duty": 0.0312,
+      "sigma_ratio": 0.571
+    },
+    "a0.2_p32_w3": {
+      "consensus_FP": 0.0,
+      "aux_frac": 0.02,
+      "base_frac": 0.02,
+      "class_counts": {
+        "NO_ATTACK": 288,
+        "TIMING": 6,
+        "UNKNOWN": 6
+      },
+      "amp": 0.2,
+      "period": 32,
+      "width": 3,
+      "duty": 0.0938,
+      "sigma_ratio": 0.571
+    },
+    "a0.2_p32_w6": {
+      "consensus_FP": 0.98333,
+      "aux_frac": 0.7733,
+      "base_frac": 0.0133,
+      "class_counts": {
+        "NO_ATTACK": 64,
+        "TIMING": 4,
+        "UNKNOWN": 232
+      },
+      "amp": 0.2,
+      "period": 32,
+      "width": 6,
+      "duty": 0.1875,
+      "sigma_ratio": 0.571
+    }
+  }
+}

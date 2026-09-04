@@ -454,6 +454,35 @@ re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
             now; 5 tests, 2 of them negative controls. Closing it is one `setx`.
         (f) Flag inventory **19 -> 22** (`ALL_DEPLOYMENT_FLAGS`) so the live-run artefact
             records the three new flags. An uninventoried live flag is F1 re-opened.
+  - [x] **P4.11. EMI HARDENING — EXECUTED AND CLOSED NEGATIVE 2026-09-05** (user-requested)
+        -> `EMI_HARDENING_RESULT.md`, plan `EMI_HARDENING_PLAN.md`. Gate 0 -> G1 -> G3 -> G4.
+        **Nothing promoted; v5/v6 md5s unchanged pre and post every build.**
+        (a) **Gate 0's real-silicon control HOLDS EXACTLY** — 94 captures, 2914 windows, 14
+            attack windows, FP **0.480 %**, identical to the committed P2 baseline. (The plan
+            had cited "0/183"; that is the triage BAND's inertness from §4.8, a different
+            measurement — corrected during execution.)
+        (b) **THE GOOD NEWS: attack recall NEVER moved.** 0.99 consensus in all 36 envelope
+            cells and every EMI+attack cohort. EMI makes v6 noisy, never blind — false pages,
+            not missed attacks.
+        (c) **G1 WAS BUILT AND RUN AND DID NOTHING** (delta ~0.00 across 15 cells), because the
+            plan and Gate 0 **blamed the wrong head**. `UNKNOWN` is the model's own 9th
+            OPEN-SET class (`inference_engine.py:190-193`) and the v6 aux gate merely ORs into
+            that same output, so the class name cannot attribute. Measured head-on: the aux
+            gate fires on **1-5.5 %** while 99-100 % route to UNKNOWN. **~100 % of the EMI FP
+            is FROZEN-v5-BASE**, unreachable by any aux fine-tune and forbidden to retrain.
+        (d) **G3's notch: inert on the aggressor (0.0 bins notched, 300/300 traces untouched
+            on EVERY EMI cell) and destroyed EM recall 0.993 -> 0.207** (fired on 300/300
+            clean EM attacks). A dense comb raises the very band median it is tested against —
+            the SAME mechanism that made ZT_DESPECKLE useless, now confirmed in the frequency
+            domain too. And genuine EM leakage lives in that band.
+        (e) **DO NOT RE-RUN** (`EMI_HARDENING_RESULT.md` §7): an aux fine-tune against
+            fast-band EMI; any robust-statistic filter aimed at this aggressor; widening the
+            benign TONE set. **The one untested lever is a class-STABILITY rung** — benign EMI
+            gives a mixed class jumble, a real attack gives a pure one — untestable here
+            because `_to_sequence` tiles one vector into 100 identical rows. Needs board time.
+        (f) Kept default-OFF and byte-identical when unused: `ben_fastclk` +
+            `BENIGN_FAMILIES_V6_EMI` in `models/training_v2/data.py`, and
+            `build_v6_raw88.py --benign-families {v5,v6emi}` (default `v5`).
   - [ ] **P6. ESP32** — out of every scope until P1-P5 are done.
 
 **END GOAL: the whole thing runs AUTONOMOUS.** An unattended system has no human to absorb

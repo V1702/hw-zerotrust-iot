@@ -1,0 +1,849 @@
+{
+  "pin": {
+    "md5": {
+      "models/trained/zerotrust_ai_v6.tflite": "764BEE4E271D76384965DF242C65B5B2",
+      "models/trained/zerotrust_ai_v6.h5": "9379447D2F3AAD9D366F64DB994389DF"
+    },
+    "ZT_MODEL_VERSION": "v6",
+    "all_match": true
+  },
+  "labels": {
+    "G0.1": "SYNTHETIC",
+    "G0.2": "REAL SILICON",
+    "G0.3": "SYNTHETIC",
+    "G0.4": "SYNTHETIC"
+  },
+  "g04_clean_controls": {
+    "clean_benign": {
+      "name": "clean benign [FP floor]",
+      "n": 300,
+      "benign_ground_truth": true,
+      "per_trace_attack_rate": 0.00667,
+      "per_trace_k": 2,
+      "per_trace_ci95": [
+        0.00081,
+        0.02387
+      ],
+      "consensus_10_3_rate": 0.0,
+      "consensus_10_3_k": 0,
+      "consensus_10_3_ci95": [
+        0.0,
+        0.01222
+      ],
+      "class_counts": {
+        "NO_ATTACK": 298,
+        "TIMING": 1,
+        "UNKNOWN": 1
+      },
+      "per_window_is_attack": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "per_window_alert": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "clean_dpa": {
+      "name": "clean DPA [recall ceiling]",
+      "n": 300,
+      "benign_ground_truth": false,
+      "per_trace_attack_rate": 1.0,
+      "per_trace_k": 300,
+      "per_trace_ci95": [
+        0.98778,
+        1.0
+      ],
+      "consensus_10_3_rate": 0.99333,
+      "consensus_10_3_k": 298,
+      "consensus_10_3_ci95": [
+        0.97613,
+        0.99919
+      ],
+      "class_counts": {
+        "DPA": 300
+      },
+      "per_window_is_attack": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "per_window_alert": [
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "clean_em": {
+      "name": "clean EM  [recall ceiling]",
+      "n": 300,
+      "benign_ground_truth": false,
+      "per_trace_attack_rate": 1.0,
+      "per_trace_k": 300,
+      "per_trace_ci95": [
+        0.98778,
+        1.0
+      ],
+      "consensus_10_3_rate": 0.99333,
+      "consensus_10_3_k": 298,
+      "consensus_10_3_ci95": [
+        0.97613,
+        0.99919
+      ],
+      "class_counts": {
+        "EM": 300
+      },
+      "per_window_is_attack": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "per_window_alert": [
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    }
+  },
+  "g01_period_sweep": {
+    "5": {
+      "consensus": 0.99333,
+      "per_trace": 0.98333,
+      "consensus_ci95": [
+        0.97613,
+        0.99919
+      ],
+      "class_counts": {
+        "EM": 1,
+        "TIMING": 299
+      }
+    },
+    "7": {
+      "consensus": 0.99333,
+      "per_trace": 0.92,
+      "consensus_ci95": [
+        0.97613,
+        0.99919
+      ],
+      "class_counts": {
+        "NO_ATTACK": 3,
+        "TIMING": 294,
+        "UNKNOWN": 3
+      }
+    },
+    "9": {
+      "consensus": 0.88,
+      "per_trace": 0.46333,
+      "consensus_ci95": [
+        0.83776,
+        0.91452
+      ],
+      "class_counts": {
+        "NO_ATTACK": 92,
+        "TIMING": 169,
+        "UNKNOWN": 39
+      }
+    },
+    "12": {
+      "consensus": 0.92667,
+      "per_trace": 0.51333,
+      "consensus_ci95": [
+        0.89108,
+        0.95347
+      ],
+      "class_counts": {
+        "COMBINED": 10,
+        "EM": 14,
+        "NO_ATTACK": 63,
+        "TIMING": 124,
+        "UNKNOWN": 89
+      }
+    },
+    "16": {
+      "consensus": 0.93,
+      "per_trace": 0.55667,
+      "consensus_ci95": [
+        0.89499,
+        0.95615
+      ],
+      "class_counts": {
+        "COMBINED": 8,
+        "EM": 3,
+        "NO_ATTACK": 63,
+        "TIMING": 77,
+        "UNKNOWN": 149
+      }
+    },
+    "24": {
+      "consensus": 0.91667,
+      "per_trace": 0.48667,
+      "consensus_ci95": [
+        0.87944,
+        0.94535
+      ],
+      "class_counts": {
+        "COMBINED": 10,
+        "FAULT": 3,
+        "NO_ATTACK": 59,
+        "TIMING": 114,
+        "UNKNOWN": 114
+      }
+    },
+    "32": {
+      "consensus": 0.65333,
+      "per_trace": 0.32667,
+      "consensus_ci95": [
+        0.5965,
+        0.7071
+      ],
+      "class_counts": {
+        "COMBINED": 1,
+        "DPA": 1,
+        "FAULT": 7,
+        "NO_ATTACK": 146,
+        "TIMING": 71,
+        "UNKNOWN": 74
+      }
+    },
+    "48": {
+      "consensus": 0.08,
+      "per_trace": 0.09667,
+      "consensus_ci95": [
+        0.05193,
+        0.1167
+      ],
+      "class_counts": {
+        "DPA": 2,
+        "FAULT": 6,
+        "NO_ATTACK": 236,
+        "TIMING": 43,
+        "UNKNOWN": 13
+      }
+    },
+    "64": {
+      "consensus": 0.0,
+      "per_trace": 0.02,
+      "consensus_ci95": [
+        0.0,
+        0.01222
+      ],
+      "class_counts": {
+        "DPA": 2,
+        "NO_ATTACK": 289,
+        "TIMING": 6,
+        "UNKNOWN": 3
+      }
+    },
+    "128": {
+      "consensus": 0.0,
+      "per_trace": 0.02,
+      "consensus_ci95": [
+        0.0,
+        0.01222
+      ],
+      "class_counts": {
+        "NO_ATTACK": 294,
+        "UNKNOWN": 6
+      }
+    },
+    "512": {
+      "consensus": 0.0,
+      "per_trace": 0.01,
+      "consensus_ci95": [
+        0.0,
+        0.01222
+      ],
+      "class_counts": {
+        "NO_ATTACK": 297,
+        "TIMING": 1,
+        "UNKNOWN": 2
+      }
+    }
+  },
+  "g03_envelope": {
+    "p7_a0.1_w1": {
+      "benign_consensus_FP": 0.0,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.0,
+      "attack_per_trace_recall": 1.0
+    },
+    "p7_a0.1_w3": {
+      "benign_consensus_FP": 0.025,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.03,
+      "attack_per_trace_recall": 1.0
+    },
+    "p7_a0.1_w6": {
+      "benign_consensus_FP": 0.99,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.84,
+      "attack_per_trace_recall": 1.0
+    },
+    "p7_a0.2_w1": {
+      "benign_consensus_FP": 0.0,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.02,
+      "attack_per_trace_recall": 1.0
+    },
+    "p7_a0.2_w3": {
+      "benign_consensus_FP": 0.975,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.57,
+      "attack_per_trace_recall": 1.0
+    },
+    "p7_a0.2_w6": {
+      "benign_consensus_FP": 0.985,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.835,
+      "attack_per_trace_recall": 1.0
+    },
+    "p7_a0.35_w1": {
+      "benign_consensus_FP": 0.0,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.005,
+      "attack_per_trace_recall": 1.0
+    },
+    "p7_a0.35_w3": {
+      "benign_consensus_FP": 0.985,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.915,
+      "attack_per_trace_recall": 0.995
+    },
+    "p7_a0.35_w6": {
+      "benign_consensus_FP": 0.78,
+      "attack_consensus_recall": 0.985,
+      "benign_per_trace_FP": 0.385,
+      "attack_per_trace_recall": 0.61
+    },
+    "p7_a0.6_w1": {
+      "benign_consensus_FP": 0.99,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 1.0,
+      "attack_per_trace_recall": 1.0
+    },
+    "p7_a0.6_w3": {
+      "benign_consensus_FP": 0.99,
+      "attack_consensus_recall": 0.94,
+      "benign_per_trace_FP": 0.885,
+      "attack_per_trace_recall": 0.53
+    },
+    "p7_a0.6_w6": {
+      "benign_consensus_FP": 0.99,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.915,
+      "attack_per_trace_recall": 0.99
+    },
+    "p12_a0.1_w1": {
+      "benign_consensus_FP": 0.0,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.015,
+      "attack_per_trace_recall": 1.0
+    },
+    "p12_a0.1_w3": {
+      "benign_consensus_FP": 0.0,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.015,
+      "attack_per_trace_recall": 1.0
+    },
+    "p12_a0.1_w6": {
+      "benign_consensus_FP": 0.48,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.275,
+      "attack_per_trace_recall": 1.0
+    },
+    "p12_a0.2_w1": {
+      "benign_consensus_FP": 0.0,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.02,
+      "attack_per_trace_recall": 1.0
+    },
+    "p12_a0.2_w3": {
+      "benign_consensus_FP": 0.77,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.385,
+      "attack_per_trace_recall": 1.0
+    },
+    "p12_a0.2_w6": {
+      "benign_consensus_FP": 0.99,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.995,
+      "attack_per_trace_recall": 1.0
+    },
+    "p12_a0.35_w1": {
+      "benign_consensus_FP": 0.0,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.025,
+      "attack_per_trace_recall": 1.0
+    },
+    "p12_a0.35_w3": {
+      "benign_consensus_FP": 0.965,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.535,
+      "attack_per_trace_recall": 1.0
+    },
+    "p12_a0.35_w6": {
+      "benign_consensus_FP": 0.94,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.515,
+      "attack_per_trace_recall": 0.955
+    },
+    "p12_a0.6_w1": {
+      "benign_consensus_FP": 0.99,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 1.0,
+      "attack_per_trace_recall": 1.0
+    },
+    "p12_a0.6_w3": {
+      "benign_consensus_FP": 0.985,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.66,
+      "attack_per_trace_recall": 0.93
+    },
+    "p12_a0.6_w6": {
+      "benign_consensus_FP": 0.985,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.93,
+      "attack_per_trace_recall": 0.975
+    },
+    "p32_a0.1_w1": {
+      "benign_consensus_FP": 0.0,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.01,
+      "attack_per_trace_recall": 1.0
+    },
+    "p32_a0.1_w3": {
+      "benign_consensus_FP": 0.0,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.005,
+      "attack_per_trace_recall": 1.0
+    },
+    "p32_a0.1_w6": {
+      "benign_consensus_FP": 0.0,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.025,
+      "attack_per_trace_recall": 1.0
+    },
+    "p32_a0.2_w1": {
+      "benign_consensus_FP": 0.0,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.01,
+      "attack_per_trace_recall": 1.0
+    },
+    "p32_a0.2_w3": {
+      "benign_consensus_FP": 0.0,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.035,
+      "attack_per_trace_recall": 1.0
+    },
+    "p32_a0.2_w6": {
+      "benign_consensus_FP": 0.99,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.675,
+      "attack_per_trace_recall": 1.0
+    },
+    "p32_a0.35_w1": {
+      "benign_consensus_FP": 0.0,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.01,
+      "attack_per_trace_recall": 1.0
+    },
+    "p32_a0.35_w3": {
+      "benign_consensus_FP": 0.48,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.265,
+      "attack_per_trace_recall": 1.0
+    },
+    "p32_a0.35_w6": {
+      "benign_consensus_FP": 0.99,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.995,
+      "attack_per_trace_recall": 1.0
+    },
+    "p32_a0.6_w1": {
+      "benign_consensus_FP": 0.99,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.995,
+      "attack_per_trace_recall": 1.0
+    },
+    "p32_a0.6_w3": {
+      "benign_consensus_FP": 0.99,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 1.0,
+      "attack_per_trace_recall": 1.0
+    },
+    "p32_a0.6_w6": {
+      "benign_consensus_FP": 0.985,
+      "attack_consensus_recall": 0.99,
+      "benign_per_trace_FP": 0.83,
+      "attack_per_trace_recall": 0.99
+    }
+  },
+  "g02_real_silicon": {
+    "live_traffic_runs": {
+      "n_captures": 25,
+      "n_windows": 775,
+      "attack_windows": 5,
+      "window_FP_rate": 0.006452,
+      "window_FP_ci95": [
+        0.0021,
+        0.01499
+      ],
+      "captures_with_any_attack_window": 5
+    },
+    "p2_fp_runs": {
+      "n_captures": 94,
+      "n_windows": 2914,
+      "attack_windows": 14,
+      "window_FP_rate": 0.004804,
+      "window_FP_ci95": [
+        0.00263,
+        0.00805
+      ],
+      "captures_with_any_attack_window": 12
+    }
+  }
+}

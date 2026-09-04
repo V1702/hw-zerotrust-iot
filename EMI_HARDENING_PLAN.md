@@ -1,6 +1,20 @@
 # EMI HARDENING PLAN — the fast-band benign false-alarm gap
 
-**Status: PLANNED, NOT EXECUTED. Do not start without a user go.**
+> ## ✅ EXECUTED AND **CLOSED NEGATIVE** 2026-09-05 → `EMI_HARDENING_RESULT.md`
+>
+> Gate 0 passed (real-silicon control holds exactly, 0.480 %). **G1 was built and run and
+> moved the false-alarm rate by ~0.00**, and the reason is that this plan — and Gate 0's
+> attribution table below — **blamed the wrong head**. `UNKNOWN` is the model's own 9th
+> open-set class, not an aux-gate signature; measured directly, the aux gate fires on
+> **1–5.5 %** of these traces while 99–100 % route to `UNKNOWN`. The false alarm is ~100 %
+> **frozen-v5-base**, which no aux-head fine-tune can reach and which standing constraint
+> forbids retraining. G3's notch was also measured: **inert on the aggressor, and it destroyed
+> EM recall (0.993 → 0.207)**. Nothing promoted; no deployed md5 moved.
+>
+> **Do not re-open.** The read-this-first list is `EMI_HARDENING_RESULT.md` §7.
+
+**Status: EXECUTED 2026-09-05, CLOSED NEGATIVE. Retained as the record of what was planned,
+including the two predictions execution falsified.**
 Opened 2026-09-04 by the v6 red-team remediation (`PROMOTION_AND_GEMINI_RESPONSE.md` §4).
 
 ## Kickoff prompt (paste this to resume)
@@ -36,10 +50,13 @@ Source: `red_team_v6_emi_sweep.py` -> `red_team_v6_emi_sweep_results.json`.
   filter repairs **sparse impulses**; a dense periodic burst train raises the MAD sigma along
   with itself, so the outlier test stops firing. At period 32 despeckle is mildly **worse**
   (0.640 -> 0.690). Do not re-try this.
-* **Not observed on real silicon.** Nexys A7-50T: **0/183** offline and **0/123** live
-  consensus FP. Every number above is synthetic. This is the single most important caveat in
-  this document and it cuts both ways — it is why the issue is not urgent, and it is why the
-  fix cannot be validated on the board we have.
+* **Not observed on real silicon.** Every number above is synthetic. The real Nexys A7-50T
+  benign campaign runs at **0.480 % of windows** (2 pages per 94 captures) and none of that
+  residue is EMI-shaped. *(An earlier draft cited "0/183 offline, 0/123 live" here; that is
+  the triage BAND's inertness from §4.8 — a different measurement, corrected during
+  execution.)* This is the single most important caveat in this document and it cuts both
+  ways — it is why the issue is not urgent, and it is why the fix cannot be validated on the
+  board we have.
 
 ## 2. Why it is worth doing anyway
 
@@ -66,8 +83,12 @@ simply never seen a **benign** trace shaped like that.
 
 ### Gate 0 — reproduce, and check the control (READ-ONLY, no training)
 1. Re-run `red_team_v6_emi_sweep.py`; the table in §1 must reproduce within sampling noise.
-2. Re-run the real-silicon benign cohort; it must still be **0/183**. *If it is not, this plan
-   is wrong about urgency and stops for a re-brief.*
+2. Re-run the real-silicon benign cohort. **CORRECTED 2026-09-05, during execution:** this
+   step originally said "0/183", but that figure is the **triage BAND's** inertness (§4.8) —
+   a different measurement on a different question. The right control is the committed **P2
+   benign campaign**: real Nexys A7-50T captures served through the DEPLOYED path, whose
+   window FP is **0.480 %** (0.073 % with warm-up exclusion), 2 pages per 94 captures. *If it
+   has moved, this plan is wrong about urgency and stops for a re-brief.*
 3. Sweep **amplitude** and **width** at the three worst periods, so the fix is aimed at an
    envelope rather than at one cell.
 4. **Positive control, mandatory:** the same sweep on an attack cohort. If a mitigation moves

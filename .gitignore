@@ -145,3 +145,8 @@ vlsi/p2_block*.out
 # matters is promoted to a tracked red_team_v6_*.py / *_results.json at the
 # repo root and referenced from the plan or result doc that relies on it.
 /scratch/
+
+# EMI hardening candidate (EMI_HARDENING_RESULT.md): an UNPROMOTED aux-gate
+# build whose measurements are committed. Same rule as _v6_ep2_regraft_auxhead.npz.
+models/trained/_v6_auxgate_emi.h5
+models/trained/_v6_auxhead_emi.npz

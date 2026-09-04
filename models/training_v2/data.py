@@ -404,6 +404,45 @@ def ben_supply(B: int, n: int, rng: np.random.Generator) -> np.ndarray:
     return sig.astype(np.float32)
 
 
+def ben_fastclk(B: int, n: int, rng: np.random.Generator) -> np.ndarray:
+    """FAST periodic peripheral clocking — the EMI band ben_bursts never covers.
+
+    ``ben_bursts`` draws period 20-120 with duty 0.3-0.7. A real SPI or I2C
+    clock on a 100 MHz-sampled trace lands at period 5-32, and its switching
+    edges are narrower than any duty that family produces. EMI_HARDENING_PLAN.md
+    Gate 0 measured the consequence: benign consensus FP reaches 0.99 at period
+    5-16, and the attribution splits by DUTY --
+
+      * high duty (square-wave clocking) -> routed to UNKNOWN by the AUX GATE
+      * narrow spikes  (edge transients) -> called TIMING/FAULT by the frozen
+        v5 BASE, which no aux-head fine-tune can reach
+
+    so this family targets the first, which is what an SPI/I2C *clock* actually
+    looks like. Amplitude stays at or below 0.30 against the carrier's 0.35
+    noise sigma: beyond that the disturbance is larger than the signal and
+    calling it "benign" stops being defensible.
+
+    NOT in BENIGN_FAMILIES_V5 -- it is opt-in via BENIGN_FAMILIES_V6_EMI so
+    every v1-v5 pool stays byte-identical.
+
+    This is a BURST family, deliberately. Widening the benign *tone* set was
+    tried and it destroys PJDL detection; see redteam_v6_do_not_retry.
+    """
+    sig = _base(B, n, rng, 1.6, 0.35)
+    period = int(rng.integers(5, 33))
+    # duty spread across the square-wave regime the aux gate owns, with a
+    # narrow tail so the head sees edges too even though the base owns those
+    duty = float(rng.choice([rng.uniform(0.35, 0.70), rng.uniform(0.12, 0.30)],
+                            p=[0.75, 0.25]))
+    w = max(1, int(round(period * duty)))
+    amp = rng.uniform(0.04, 0.30, (B, 1)).astype(np.float32)
+    jitter = int(rng.integers(0, max(1, period)))
+    sign = rng.choice([-1.0, 1.0], (B, 1)).astype(np.float32)
+    for start in range(jitter, n - w, period):
+        sig[:, start:start + w] += amp * sign
+    return sig.astype(np.float32)
+
+
 BENIGN_FAMILIES = [("benign_bursts", ben_bursts, 0.20),
                    ("benign_rounds", ben_rounds, 0.20),
                    ("benign_wander", ben_wander, 0.15)]
@@ -413,6 +452,11 @@ BENIGN_FAMILIES = [("benign_bursts", ben_bursts, 0.20),
 # §3.4). Opt-in via build_feature_pool(benign_families=...): the default list
 # keeps every v1-v4 pool byte-identical.
 BENIGN_FAMILIES_V5 = BENIGN_FAMILIES + [("benign_supply", ben_supply, 0.15)]
+
+#: V6 EMI-hardening list: adds fast peripheral clocking on top of V5. Opt-in
+#: only (build_v6_raw88.py --benign-families v6emi); nothing selects it by
+#: default, so every existing pool is byte-identical. See EMI_HARDENING_PLAN.md.
+BENIGN_FAMILIES_V6_EMI = BENIGN_FAMILIES_V5 + [("benign_fastclk", ben_fastclk, 0.15)]
 
 
 # --------------------------------------------------------------------------- #

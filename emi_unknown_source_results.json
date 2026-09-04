@@ -1,0 +1,62 @@
+{
+  "tau": 2.0796,
+  "model": "models/trained/_v6_auxgate_emi.h5",
+  "cells": {
+    "p12_a0.2_w6": {
+      "unknown_frac": 0.99,
+      "aux_fire_frac": 0.01,
+      "aux_logit_mean": -2.1803,
+      "aux_logit_q95": 1.5031,
+      "attributed_to": "BASE open-set head",
+      "class_counts": {
+        "TIMING": 2,
+        "UNKNOWN": 198
+      }
+    },
+    "p32_a0.35_w6": {
+      "unknown_frac": 1.0,
+      "aux_fire_frac": 0.01,
+      "aux_logit_mean": -2.1239,
+      "aux_logit_q95": 0.8435,
+      "attributed_to": "BASE open-set head",
+      "class_counts": {
+        "UNKNOWN": 200
+      }
+    },
+    "p7_a0.1_w6": {
+      "unknown_frac": 0.915,
+      "aux_fire_frac": 0.055,
+      "aux_logit_mean": -1.2977,
+      "aux_logit_q95": 2.0914,
+      "attributed_to": "BASE open-set head",
+      "class_counts": {
+        "NO_ATTACK": 17,
+        "UNKNOWN": 183
+      }
+    },
+    "p5_a0.1_w6": {
+      "unknown_frac": 0.995,
+      "aux_fire_frac": 0.035,
+      "aux_logit_mean": -1.4686,
+      "aux_logit_q95": 1.6888,
+      "attributed_to": "BASE open-set head",
+      "class_counts": {
+        "TIMING": 1,
+        "UNKNOWN": 199
+      }
+    },
+    "p12_a0.15_w6": {
+      "unknown_frac": 0.985,
+      "aux_fire_frac": 0.02,
+      "aux_logit_mean": -1.6237,
+      "aux_logit_q95": 1.7266,
+      "attributed_to": "BASE open-set head",
+      "class_counts": {
+        "NO_ATTACK": 2,
+        "TIMING": 1,
+        "UNKNOWN": 197
+      }
+    }
+  },
+  "note": "SYNTHETIC. aux_fires = aux logit > tau (the ONLY aux-driven route)."
+}

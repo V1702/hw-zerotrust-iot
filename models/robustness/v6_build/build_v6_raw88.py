@@ -15,7 +15,7 @@ from core.ai_defense.sg_layer import StopGradient
 import models.training_v2.data as D
 from models.training_data.generate_dataset import batch_power_features, _base
 FEATURE_VERSION = 2; KNOWN_COLOR_PROB = 0.20; BENIGN_LOWPASS_PROB = 0.25
-BENIGN_FAMILIES = D.BENIGN_FAMILIES_V5
+_BENIGN_FAMILY_SETS = {"v5": "BENIGN_FAMILIES_V5", "v6emi": "BENIGN_FAMILIES_V6_EMI"}
 V5 = "models/trained/zerotrust_ai_v5.h5"; MD5 = "ed267812f9e67ba38bb8923175a4759e"
 OUT = "models/trained/_v6_auxgate_raw88_sg.h5"
 SEED = 20260720; HID = 32; TAU_Q = 0.980; BAND = (0.05, 0.30)
@@ -26,6 +26,11 @@ _ap = argparse.ArgumentParser()
 _ap.add_argument("--tau-q", type=float, default=TAU_Q)
 _ap.add_argument("--out", default=OUT)
 _ap.add_argument("--aux-ckpt", default=None)
+_ap.add_argument("--benign-families", default="v5", choices=("v5", "v6emi"),
+                 help="EMI hardening: 'v6emi' adds benign_fastclk (fast periodic "
+                      "peripheral clocking, period 5-32) to the benign pool AND "
+                      "makes it available to --hard-neg. Default 'v5' keeps every "
+                      "pool byte-identical. See EMI_HARDENING_PLAN.md")
 _ap.add_argument("--hard-neg", default=None,
                  help="comma-separated BENIGN_FAMILIES_V5 names to oversample as aux-0 negatives")
 _ap.add_argument("--hard-neg-mult", type=int, default=4)
@@ -77,6 +82,7 @@ ES_TAIL = _args.es_tail; DISTILL = _args.distill; DISTILL_W = _args.distill_widt
 RANK = _args.rank_loss; RANK_TOPQ = _args.rank_topq
 assert not (DISTILL and RANK), "--distill and --rank-loss are alternative objectives"
 TAU_Q = _args.tau_q; OUT = _args.out; AUX_CKPT = _args.aux_ckpt
+BENIGN_FAMILIES = getattr(D, _BENIGN_FAMILY_SETS[_args.benign_families])
 HARD_NEG = [s for s in (_args.hard_neg or "").split(",") if s]
 HARD_NEG_MULT = _args.hard_neg_mult
 LOW_BAND = (0.05, 0.12)          # F1c tail band (inside BAND, not a new bar)

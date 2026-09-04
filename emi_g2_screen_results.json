@@ -1,0 +1,642 @@
+{
+  "pin": {
+    "md5": {
+      "models/trained/zerotrust_ai_v6.tflite": "764BEE4E271D76384965DF242C65B5B2",
+      "models/trained/zerotrust_ai_v6.h5": "9379447D2F3AAD9D366F64DB994389DF"
+    },
+    "ZT_MODEL_VERSION": "v6",
+    "all_match": true
+  },
+  "base_model": "models/trained/zerotrust_ai_v6.h5",
+  "candidate_model": "models/trained/_v6_auxgate_emi.h5",
+  "note": "SYNTHETIC. Both sides scored as .h5 through the same engine.",
+  "controls": {
+    "clean_benign": {
+      "deployed": {
+        "n": 300,
+        "per_trace": 0.01,
+        "consensus": 0.0,
+        "consensus_ci95": [
+          0.0,
+          0.01222
+        ],
+        "aux_frac": 0.01,
+        "base_frac": 0.0,
+        "class_counts": {
+          "NO_ATTACK": 297,
+          "UNKNOWN": 3
+        }
+      },
+      "candidate": {
+        "n": 300,
+        "per_trace": 0.00667,
+        "consensus": 0.0,
+        "consensus_ci95": [
+          0.0,
+          0.01222
+        ],
+        "aux_frac": 0.0067,
+        "base_frac": 0.0,
+        "class_counts": {
+          "NO_ATTACK": 298,
+          "UNKNOWN": 2
+        }
+      },
+      "requirement": "FP must not rise"
+    },
+    "clean_dpa": {
+      "deployed": {
+        "n": 300,
+        "per_trace": 1.0,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.0,
+        "base_frac": 1.0,
+        "class_counts": {
+          "DPA": 300
+        }
+      },
+      "candidate": {
+        "n": 300,
+        "per_trace": 1.0,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.0,
+        "base_frac": 1.0,
+        "class_counts": {
+          "DPA": 300
+        }
+      },
+      "requirement": "recall must not fall"
+    },
+    "clean_em": {
+      "deployed": {
+        "n": 300,
+        "per_trace": 1.0,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.0,
+        "base_frac": 1.0,
+        "class_counts": {
+          "EM": 300
+        }
+      },
+      "candidate": {
+        "n": 300,
+        "per_trace": 1.0,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.0,
+        "base_frac": 1.0,
+        "class_counts": {
+          "EM": 300
+        }
+      },
+      "requirement": "recall must not fall"
+    }
+  },
+  "emi_cells": {
+    "p5_a0.35_w3": {
+      "gate0_owner": "base",
+      "deployed": {
+        "n": 300,
+        "per_trace": 0.98,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.0,
+        "base_frac": 1.0,
+        "class_counts": {
+          "EM": 1,
+          "TIMING": 299
+        }
+      },
+      "candidate": {
+        "n": 300,
+        "per_trace": 0.98,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.0,
+        "base_frac": 1.0,
+        "class_counts": {
+          "EM": 1,
+          "TIMING": 299
+        }
+      },
+      "delta_consensus": 0.0
+    },
+    "p7_a0.35_w3": {
+      "gate0_owner": "base",
+      "deployed": {
+        "n": 300,
+        "per_trace": 0.91667,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.0067,
+        "base_frac": 0.9833,
+        "class_counts": {
+          "NO_ATTACK": 3,
+          "TIMING": 295,
+          "UNKNOWN": 2
+        }
+      },
+      "candidate": {
+        "n": 300,
+        "per_trace": 0.91667,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.0067,
+        "base_frac": 0.9833,
+        "class_counts": {
+          "NO_ATTACK": 3,
+          "TIMING": 295,
+          "UNKNOWN": 2
+        }
+      },
+      "delta_consensus": 0.0
+    },
+    "p7_a0.6_w1": {
+      "gate0_owner": "base",
+      "deployed": {
+        "n": 300,
+        "per_trace": 1.0,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.0033,
+        "base_frac": 0.9967,
+        "class_counts": {
+          "DPA": 1,
+          "FAULT": 298,
+          "UNKNOWN": 1
+        }
+      },
+      "candidate": {
+        "n": 300,
+        "per_trace": 1.0,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.0133,
+        "base_frac": 0.9867,
+        "class_counts": {
+          "DPA": 1,
+          "FAULT": 295,
+          "UNKNOWN": 4
+        }
+      },
+      "delta_consensus": 0.0
+    },
+    "p9_a0.35_w3": {
+      "gate0_owner": "base",
+      "deployed": {
+        "n": 300,
+        "per_trace": 0.49,
+        "consensus": 0.92,
+        "consensus_ci95": [
+          0.8833,
+          0.94807
+        ],
+        "aux_frac": 0.11,
+        "base_frac": 0.54,
+        "class_counts": {
+          "NO_ATTACK": 105,
+          "TIMING": 162,
+          "UNKNOWN": 33
+        }
+      },
+      "candidate": {
+        "n": 300,
+        "per_trace": 0.48667,
+        "consensus": 0.92,
+        "consensus_ci95": [
+          0.8833,
+          0.94807
+        ],
+        "aux_frac": 0.1067,
+        "base_frac": 0.54,
+        "class_counts": {
+          "NO_ATTACK": 106,
+          "TIMING": 162,
+          "UNKNOWN": 32
+        }
+      },
+      "delta_consensus": 0.0
+    },
+    "p12_a0.6_w1": {
+      "gate0_owner": "base",
+      "deployed": {
+        "n": 300,
+        "per_trace": 1.0,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.0067,
+        "base_frac": 0.9933,
+        "class_counts": {
+          "DPA": 2,
+          "FAULT": 296,
+          "UNKNOWN": 2
+        }
+      },
+      "candidate": {
+        "n": 300,
+        "per_trace": 1.0,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.01,
+        "base_frac": 0.99,
+        "class_counts": {
+          "DPA": 2,
+          "FAULT": 295,
+          "UNKNOWN": 3
+        }
+      },
+      "delta_consensus": 0.0
+    },
+    "p32_a0.6_w3": {
+      "gate0_owner": "base",
+      "deployed": {
+        "n": 300,
+        "per_trace": 1.0,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.0033,
+        "base_frac": 0.9967,
+        "class_counts": {
+          "DPA": 11,
+          "FAULT": 288,
+          "UNKNOWN": 1
+        }
+      },
+      "candidate": {
+        "n": 300,
+        "per_trace": 1.0,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.0033,
+        "base_frac": 0.9967,
+        "class_counts": {
+          "DPA": 11,
+          "FAULT": 288,
+          "UNKNOWN": 1
+        }
+      },
+      "delta_consensus": 0.0
+    },
+    "p7_a0.1_w6": {
+      "gate0_owner": "aux",
+      "deployed": {
+        "n": 300,
+        "per_trace": 0.84333,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.9033,
+        "base_frac": 0.0067,
+        "class_counts": {
+          "NO_ATTACK": 27,
+          "TIMING": 2,
+          "UNKNOWN": 271
+        }
+      },
+      "candidate": {
+        "n": 300,
+        "per_trace": 0.84,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.9,
+        "base_frac": 0.0067,
+        "class_counts": {
+          "NO_ATTACK": 28,
+          "TIMING": 2,
+          "UNKNOWN": 270
+        }
+      },
+      "delta_consensus": 0.0
+    },
+    "p12_a0.2_w6": {
+      "gate0_owner": "aux",
+      "deployed": {
+        "n": 300,
+        "per_trace": 0.99,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.99,
+        "base_frac": 0.0033,
+        "class_counts": {
+          "NO_ATTACK": 2,
+          "TIMING": 1,
+          "UNKNOWN": 297
+        }
+      },
+      "candidate": {
+        "n": 300,
+        "per_trace": 0.99,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.99,
+        "base_frac": 0.0033,
+        "class_counts": {
+          "NO_ATTACK": 2,
+          "TIMING": 1,
+          "UNKNOWN": 297
+        }
+      },
+      "delta_consensus": 0.0
+    },
+    "p32_a0.35_w6": {
+      "gate0_owner": "aux",
+      "deployed": {
+        "n": 300,
+        "per_trace": 0.99667,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.9933,
+        "base_frac": 0.0067,
+        "class_counts": {
+          "COMBINED": 2,
+          "UNKNOWN": 298
+        }
+      },
+      "candidate": {
+        "n": 300,
+        "per_trace": 0.99667,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.9933,
+        "base_frac": 0.0067,
+        "class_counts": {
+          "COMBINED": 2,
+          "UNKNOWN": 298
+        }
+      },
+      "delta_consensus": 0.0
+    },
+    "p32_a0.2_w6": {
+      "gate0_owner": "aux",
+      "deployed": {
+        "n": 300,
+        "per_trace": 0.67667,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.7667,
+        "base_frac": 0.0133,
+        "class_counts": {
+          "NO_ATTACK": 66,
+          "TIMING": 4,
+          "UNKNOWN": 230
+        }
+      },
+      "candidate": {
+        "n": 300,
+        "per_trace": 0.67,
+        "consensus": 0.98333,
+        "consensus_ci95": [
+          0.96154,
+          0.99457
+        ],
+        "aux_frac": 0.7633,
+        "base_frac": 0.0133,
+        "class_counts": {
+          "NO_ATTACK": 67,
+          "TIMING": 4,
+          "UNKNOWN": 229
+        }
+      },
+      "delta_consensus": -0.01
+    },
+    "p5_a0.1_w6": {
+      "gate0_owner": "aux",
+      "deployed": {
+        "n": 300,
+        "per_trace": 0.98667,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 1.0,
+        "base_frac": 0.0,
+        "class_counts": {
+          "UNKNOWN": 300
+        }
+      },
+      "candidate": {
+        "n": 300,
+        "per_trace": 0.98667,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 1.0,
+        "base_frac": 0.0,
+        "class_counts": {
+          "UNKNOWN": 300
+        }
+      },
+      "delta_consensus": 0.0
+    },
+    "p9_a0.1_w6": {
+      "gate0_owner": "aux",
+      "deployed": {
+        "n": 300,
+        "per_trace": 0.64333,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.6933,
+        "base_frac": 0.0033,
+        "class_counts": {
+          "NO_ATTACK": 91,
+          "TIMING": 1,
+          "UNKNOWN": 208
+        }
+      },
+      "candidate": {
+        "n": 300,
+        "per_trace": 0.63333,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.6833,
+        "base_frac": 0.0033,
+        "class_counts": {
+          "NO_ATTACK": 94,
+          "TIMING": 1,
+          "UNKNOWN": 205
+        }
+      },
+      "delta_consensus": 0.0
+    },
+    "p16_a0.15_w6": {
+      "gate0_owner": "aux",
+      "deployed": {
+        "n": 300,
+        "per_trace": 0.83333,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.8867,
+        "base_frac": 0.01,
+        "class_counts": {
+          "NO_ATTACK": 31,
+          "TIMING": 3,
+          "UNKNOWN": 266
+        }
+      },
+      "candidate": {
+        "n": 300,
+        "per_trace": 0.83,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.8833,
+        "base_frac": 0.01,
+        "class_counts": {
+          "NO_ATTACK": 32,
+          "TIMING": 3,
+          "UNKNOWN": 265
+        }
+      },
+      "delta_consensus": 0.0
+    },
+    "p24_a0.2_w6": {
+      "gate0_owner": "aux",
+      "deployed": {
+        "n": 300,
+        "per_trace": 0.92,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.96,
+        "base_frac": 0.0033,
+        "class_counts": {
+          "NO_ATTACK": 11,
+          "TIMING": 1,
+          "UNKNOWN": 288
+        }
+      },
+      "candidate": {
+        "n": 300,
+        "per_trace": 0.92,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.96,
+        "base_frac": 0.0033,
+        "class_counts": {
+          "NO_ATTACK": 11,
+          "TIMING": 1,
+          "UNKNOWN": 288
+        }
+      },
+      "delta_consensus": 0.0
+    },
+    "p12_a0.15_w6": {
+      "gate0_owner": "aux",
+      "deployed": {
+        "n": 300,
+        "per_trace": 0.98,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.9933,
+        "base_frac": 0.0,
+        "class_counts": {
+          "NO_ATTACK": 2,
+          "UNKNOWN": 298
+        }
+      },
+      "candidate": {
+        "n": 300,
+        "per_trace": 0.97667,
+        "consensus": 0.99333,
+        "consensus_ci95": [
+          0.97613,
+          0.99919
+        ],
+        "aux_frac": 0.9933,
+        "base_frac": 0.0,
+        "class_counts": {
+          "NO_ATTACK": 2,
+          "UNKNOWN": 298
+        }
+      },
+      "delta_consensus": 0.0
+    }
+  }
+}

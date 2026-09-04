@@ -1,0 +1,275 @@
+{
+  "pin": {
+    "md5": {
+      "models/trained/zerotrust_ai_v6.tflite": "764BEE4E271D76384965DF242C65B5B2",
+      "models/trained/zerotrust_ai_v6.h5": "9379447D2F3AAD9D366F64DB994389DF"
+    },
+    "ZT_MODEL_VERSION": "v6",
+    "all_match": true
+  },
+  "note": "SYNTHETIC benign cohorts only",
+  "cells": {
+    "p7_a0.2_w3": {
+      "consensus_FP": 0.96667,
+      "per_trace_FP": 0.51333,
+      "n": 300,
+      "aux_unknown": 57,
+      "aux_unknown_frac": 0.19,
+      "base_attack": 227,
+      "base_attack_frac": 0.7567,
+      "no_attack": 16,
+      "class_counts": {
+        "NO_ATTACK": 16,
+        "TIMING": 227,
+        "UNKNOWN": 57
+      },
+      "fixable_by_aux_retrain": 0.2007
+    },
+    "p7_a0.35_w3": {
+      "consensus_FP": 0.98667,
+      "per_trace_FP": 0.92,
+      "n": 300,
+      "aux_unknown": 4,
+      "aux_unknown_frac": 0.0133,
+      "base_attack": 293,
+      "base_attack_frac": 0.9767,
+      "no_attack": 3,
+      "class_counts": {
+        "EM": 2,
+        "NO_ATTACK": 3,
+        "TIMING": 291,
+        "UNKNOWN": 4
+      },
+      "fixable_by_aux_retrain": 0.0135
+    },
+    "p7_a0.6_w1": {
+      "consensus_FP": 0.99333,
+      "per_trace_FP": 1.0,
+      "n": 300,
+      "aux_unknown": 0,
+      "aux_unknown_frac": 0.0,
+      "base_attack": 300,
+      "base_attack_frac": 1.0,
+      "no_attack": 0,
+      "class_counts": {
+        "DPA": 2,
+        "FAULT": 298
+      },
+      "fixable_by_aux_retrain": 0.0
+    },
+    "p7_a0.1_w6": {
+      "consensus_FP": 0.99333,
+      "per_trace_FP": 0.89,
+      "n": 300,
+      "aux_unknown": 281,
+      "aux_unknown_frac": 0.9367,
+      "base_attack": 0,
+      "base_attack_frac": 0.0,
+      "no_attack": 19,
+      "class_counts": {
+        "NO_ATTACK": 19,
+        "UNKNOWN": 281
+      },
+      "fixable_by_aux_retrain": 1.0
+    },
+    "p12_a0.2_w3": {
+      "consensus_FP": 0.69333,
+      "per_trace_FP": 0.36667,
+      "n": 300,
+      "aux_unknown": 86,
+      "aux_unknown_frac": 0.2867,
+      "base_attack": 98,
+      "base_attack_frac": 0.3267,
+      "no_attack": 116,
+      "class_counts": {
+        "NO_ATTACK": 116,
+        "TIMING": 98,
+        "UNKNOWN": 86
+      },
+      "fixable_by_aux_retrain": 0.4674
+    },
+    "p12_a0.35_w3": {
+      "consensus_FP": 0.90333,
+      "per_trace_FP": 0.48,
+      "n": 300,
+      "aux_unknown": 87,
+      "aux_unknown_frac": 0.29,
+      "base_attack": 134,
+      "base_attack_frac": 0.4467,
+      "no_attack": 79,
+      "class_counts": {
+        "COMBINED": 6,
+        "EM": 17,
+        "NO_ATTACK": 79,
+        "TIMING": 111,
+        "UNKNOWN": 87
+      },
+      "fixable_by_aux_retrain": 0.3937
+    },
+    "p12_a0.6_w1": {
+      "consensus_FP": 0.99333,
+      "per_trace_FP": 1.0,
+      "n": 300,
+      "aux_unknown": 3,
+      "aux_unknown_frac": 0.01,
+      "base_attack": 297,
+      "base_attack_frac": 0.99,
+      "no_attack": 0,
+      "class_counts": {
+        "DPA": 2,
+        "FAULT": 295,
+        "UNKNOWN": 3
+      },
+      "fixable_by_aux_retrain": 0.01
+    },
+    "p12_a0.2_w6": {
+      "consensus_FP": 0.99333,
+      "per_trace_FP": 0.99667,
+      "n": 300,
+      "aux_unknown": 299,
+      "aux_unknown_frac": 0.9967,
+      "base_attack": 1,
+      "base_attack_frac": 0.0033,
+      "no_attack": 0,
+      "class_counts": {
+        "TIMING": 1,
+        "UNKNOWN": 299
+      },
+      "fixable_by_aux_retrain": 0.9967
+    },
+    "p32_a0.35_w3": {
+      "consensus_FP": 0.60333,
+      "per_trace_FP": 0.30667,
+      "n": 300,
+      "aux_unknown": 71,
+      "aux_unknown_frac": 0.2367,
+      "base_attack": 92,
+      "base_attack_frac": 0.3067,
+      "no_attack": 137,
+      "class_counts": {
+        "COMBINED": 3,
+        "DPA": 1,
+        "FAULT": 8,
+        "NO_ATTACK": 137,
+        "TIMING": 80,
+        "UNKNOWN": 71
+      },
+      "fixable_by_aux_retrain": 0.4356
+    },
+    "p32_a0.2_w6": {
+      "consensus_FP": 0.98667,
+      "per_trace_FP": 0.70333,
+      "n": 300,
+      "aux_unknown": 246,
+      "aux_unknown_frac": 0.82,
+      "base_attack": 6,
+      "base_attack_frac": 0.02,
+      "no_attack": 48,
+      "class_counts": {
+        "NO_ATTACK": 48,
+        "TIMING": 6,
+        "UNKNOWN": 246
+      },
+      "fixable_by_aux_retrain": 0.9762
+    },
+    "p32_a0.35_w6": {
+      "consensus_FP": 0.99333,
+      "per_trace_FP": 0.99333,
+      "n": 300,
+      "aux_unknown": 299,
+      "aux_unknown_frac": 0.9967,
+      "base_attack": 0,
+      "base_attack_frac": 0.0,
+      "no_attack": 1,
+      "class_counts": {
+        "NO_ATTACK": 1,
+        "UNKNOWN": 299
+      },
+      "fixable_by_aux_retrain": 1.0
+    },
+    "p32_a0.6_w3": {
+      "consensus_FP": 0.99333,
+      "per_trace_FP": 1.0,
+      "n": 300,
+      "aux_unknown": 0,
+      "aux_unknown_frac": 0.0,
+      "base_attack": 300,
+      "base_attack_frac": 1.0,
+      "no_attack": 0,
+      "class_counts": {
+        "COMBINED": 1,
+        "DPA": 12,
+        "FAULT": 287
+      },
+      "fixable_by_aux_retrain": 0.0
+    },
+    "p16_a0.35_w3": {
+      "consensus_FP": 0.96333,
+      "per_trace_FP": 0.57667,
+      "n": 300,
+      "aux_unknown": 145,
+      "aux_unknown_frac": 0.4833,
+      "base_attack": 102,
+      "base_attack_frac": 0.34,
+      "no_attack": 53,
+      "class_counts": {
+        "COMBINED": 6,
+        "DPA": 1,
+        "EM": 1,
+        "NO_ATTACK": 53,
+        "TIMING": 94,
+        "UNKNOWN": 145
+      },
+      "fixable_by_aux_retrain": 0.587
+    },
+    "p24_a0.35_w3": {
+      "consensus_FP": 0.87667,
+      "per_trace_FP": 0.45,
+      "n": 300,
+      "aux_unknown": 104,
+      "aux_unknown_frac": 0.3467,
+      "base_attack": 121,
+      "base_attack_frac": 0.4033,
+      "no_attack": 75,
+      "class_counts": {
+        "COMBINED": 8,
+        "FAULT": 1,
+        "NO_ATTACK": 75,
+        "TIMING": 112,
+        "UNKNOWN": 104
+      },
+      "fixable_by_aux_retrain": 0.4622
+    },
+    "p9_a0.35_w3": {
+      "consensus_FP": 0.93,
+      "per_trace_FP": 0.5,
+      "n": 300,
+      "aux_unknown": 24,
+      "aux_unknown_frac": 0.08,
+      "base_attack": 173,
+      "base_attack_frac": 0.5767,
+      "no_attack": 103,
+      "class_counts": {
+        "NO_ATTACK": 103,
+        "TIMING": 173,
+        "UNKNOWN": 24
+      },
+      "fixable_by_aux_retrain": 0.1218
+    },
+    "p5_a0.35_w3": {
+      "consensus_FP": 0.99333,
+      "per_trace_FP": 0.98,
+      "n": 300,
+      "aux_unknown": 0,
+      "aux_unknown_frac": 0.0,
+      "base_attack": 300,
+      "base_attack_frac": 1.0,
+      "no_attack": 0,
+      "class_counts": {
+        "EM": 1,
+        "TIMING": 299
+      },
+      "fixable_by_aux_retrain": 0.0
+    }
+  }
+}
