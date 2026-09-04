@@ -382,8 +382,19 @@ re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
             the first consult was still running.**
   - [ ] **P5. THE LIVE-TRAFFIC RUN AGAIN**, on the PROMOTED config (the first run, 6afaf3f,
         went before the batch and inverted the user's own answer (a); P5 puts that right).
-        **P4.8 INPUTS, SUPERSEDING: TWELVE flags are live now, not nine** — open a NEW shell or
-        carry all twelve in the child env, or P5 measures the pre-promotion config.
+        **P4.12 INPUTS, SUPERSEDING P4.8's: FOURTEEN flags are live now, not twelve or nine** —
+        open a NEW shell or carry all fourteen in the child env, or P5 measures the
+        pre-promotion config. Read the count from the HIVE, never from this line.
+        **FORCE `window_alert`, NEVER `is_attack`, IN ANY SYNTHETIC POSITIVE CONTROL** (P4.12):
+        `ZT_ALERT_POLICY=consensus` is promoted and `should_dispatch` keys on `window_alert`
+        ALONE, so an `is_attack`-forced control is INERT on this host — measured 1 detection,
+        0 alerts. P3's `alert_chain_run.positive_control` has this defect; it passed honestly
+        before the flag was promoted.
+        **ARM THE WEBHOOK BEFORE P5, AND PROBE IT FIRST**: `python tools/preflight.py
+        --probe-webhook <url>` must exit 0 before any `setx`. A localhost URL is NOT
+        promotable — armed at a dead endpoint it costs 2234 ms per detection and REMOVES the
+        `alert delivery` entry from readiness. **The suite POSTs ~2 real alerts** to whatever
+        is armed, so do not run the suite with a production pager live.
         **A queue depth of 0 IS NOW A REAL READING** (P4.8 §5 produced a row) — but only if the
         band is carried into the run. The old "inert-by-configuration" instruction is CLOSED.
         **MEASURE DELIVERY UNDER CONSENSUS** (F17): fewer pages than P4.6 is the EXPECTED,
