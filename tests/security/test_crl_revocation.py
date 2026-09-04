@@ -21,6 +21,7 @@ and a third arm, which is the one that makes the first two mean anything:
 A test where nothing is revoked, or where the revoked leaf was never shown to
 be otherwise acceptable, is not evidence.
 """
+import pathlib
 import socket
 import ssl
 import threading
@@ -31,6 +32,18 @@ from core.zerotrust.mtls_config import (
     CRLUnavailableError, MTLSConfig, PKI_CRL_ENV, apply_crl_checking,
     resolve_trust_anchor)
 from tests.pki_factory import build_test_pki
+
+#: Revocation checking EXPLICITLY OFF, independent of ``ZT_PKI_CRL`` on the
+#: host (F14b). Every control in this file is a "with the CRL withheld"
+#: control, and before the sentinel landed they said ``crl_path=None`` — which
+#: meant *inherit the environment*, not *off*. With ``ZT_PKI_CRL`` unset they
+#: passed by luck; the moment it is promoted they would have inherited the real
+#: repo CRL (issuer ``CN=ZTIOT Intermediate CA``) while verifying leaves from a
+#: throwaway test PKI, arming VERIFY_CRL_CHECK_LEAF with no CRL covering that
+#: issuer, and died on ``unable to get certificate CRL`` — i.e. the control
+#: would have failed for a reason that has nothing to do with revocation.
+#: Spelling it out here is the whole point: a control must say what it means.
+CRL_OFF = None
 
 
 @pytest.fixture(scope="module")
@@ -52,7 +65,7 @@ def _handshake(pki, leaf: str, crl_path):
         server_side=True, crl_path=crl_path)
     client_ctx = cfg.generate_ssl_context(
         pki["ca"], pki[f"{leaf}_cert"], pki[f"{leaf}_key"],
-        server_side=False, crl_path=None)
+        server_side=False, crl_path=CRL_OFF)
 
     listener = socket.socket()
     listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -123,7 +136,7 @@ def test_without_crl_checking_the_revoked_device_connects(revoked_pki):
     this ever fails, device_002 is being refused for some reason OTHER than
     revocation and the proof above is worthless."""
     connected, client_err, server_err = _handshake(
-        revoked_pki, "device_002", crl_path=None)
+        revoked_pki, "device_002", crl_path=CRL_OFF)
     assert connected, (
         f"device_002 must be acceptable when revocation is off, otherwise the "
         f"revocation test proves nothing; client={client_err} server={server_err}")
@@ -194,3 +207,95 @@ def test_an_empty_crl_arms_checking_without_revoking_anything(tmp_path):
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     assert apply_crl_checking(ctx, pki["crl"]) is True
     assert ctx.verify_flags & ssl.VERIFY_CRL_CHECK_LEAF
+
+
+# --------------------------------------------------------------------------- #
+# The EXPIRY path (P4.8, decision (b)). Fail-closed, PROVEN not assumed.
+#
+# §2.7 P3 armed revocation and proved the *revoked* path. It never proved the
+# *expired* path -- and expiry is the failure this deployment will actually
+# meet, because `default_crl_days = 30` books it on a timer. Promoting
+# ZT_PKI_CRL on the strength of a check whose failure mode had never been
+# exercised is §4.8's mistake exactly (a zero needs a positive control).
+#
+# The distinction that makes this evidence: OpenSSL has TWO ways to refuse a
+# handshake over a CRL, and they mean opposite things.
+#
+#   "CRL has expired"              -- the CRL covers this issuer and is STALE.
+#                                     This is the fail-closed behaviour we want
+#                                     to prove.
+#   "unable to get certificate CRL" -- no CRL covers this issuer at all. A test
+#                                     that accepts this as a pass proves only
+#                                     that it misconfigured itself.
+#
+# So the leaf below is deliberately NOT revoked and its issuer IS covered by
+# the CRL under test: the ONLY thing wrong is the date.
+# --------------------------------------------------------------------------- #
+def _resign_crl(pki, tmp_path, *, last_delta_days, next_delta_days):
+    """Re-sign the test PKI's CRL with a chosen validity window. Nothing revoked."""
+    import datetime
+
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+
+    ca_dir = pathlib.Path(pki["ca"]).parent
+    ca = x509.load_pem_x509_certificate(pathlib.Path(pki["ca"]).read_bytes())
+    key = serialization.load_pem_private_key(
+        (ca_dir / "test-ca.key").read_bytes(), password=None)
+    ski = ca.extensions.get_extension_for_class(x509.SubjectKeyIdentifier).value
+
+    now = datetime.datetime.now(datetime.timezone.utc)
+    crl = (x509.CertificateRevocationListBuilder()
+           .issuer_name(ca.subject)
+           .last_update(now + datetime.timedelta(days=last_delta_days))
+           .next_update(now + datetime.timedelta(days=next_delta_days))
+           # OpenSSL matches a CRL to its issuer by AKI as well as by name.
+           .add_extension(
+               x509.AuthorityKeyIdentifier.from_issuer_subject_key_identifier(ski),
+               critical=False)
+           .sign(key, hashes.SHA256()))
+    out = tmp_path / f"crl_{last_delta_days}_{next_delta_days}.pem"
+    out.write_bytes(crl.public_bytes(serialization.Encoding.PEM))
+    return str(out)
+
+
+def test_an_expired_crl_fails_the_handshake_CLOSED(tmp_path):
+    """An expired CRL must break the handshake, and break it FOR THAT REASON.
+
+    This is the outage `default_crl_days = 30` books: past nextUpdate every
+    mTLS handshake fails, including for certificates that are perfectly valid
+    and were never revoked. Proving it is what makes the recurrence a costed
+    operational fact rather than a guess.
+    """
+    pki = build_test_pki(tmp_path / "expired_crl", revoked=())
+    expired = _resign_crl(pki, tmp_path, last_delta_days=-60, next_delta_days=-30)
+
+    connected, client_err, server_err = _handshake(pki, "device_001", expired)
+
+    assert not connected, (
+        "an EXPIRED CRL let the handshake through -- revocation checking is "
+        "failing OPEN, which is the one outcome this whole item exists to "
+        "prevent")
+    assert server_err is not None and "CRL has expired" in server_err, (
+        f"expected 'CRL has expired' on the server, got {server_err!r}. "
+        f"'unable to get certificate CRL' would mean the CRL does not cover "
+        f"this issuer -- a misconfigured test, not a proof of fail-closed "
+        f"(client saw {client_err!r})")
+
+
+def test_the_same_leaf_and_crl_connect_when_the_window_is_CURRENT(tmp_path):
+    """The control. Without it, the test above is satisfied by any breakage.
+
+    Same PKI, same unrevoked leaf, same issuer, same code path, CRL re-signed
+    by the same key -- the ONLY difference is nextUpdate. If this fails, the
+    rejection above was not caused by expiry and proves nothing.
+    """
+    pki = build_test_pki(tmp_path / "current_crl", revoked=())
+    current = _resign_crl(pki, tmp_path, last_delta_days=-1, next_delta_days=+30)
+
+    connected, client_err, server_err = _handshake(pki, "device_001", current)
+
+    assert connected, (
+        f"the control failed: a CURRENT CRL must let an unrevoked leaf "
+        f"connect, otherwise the expiry test above is measuring something "
+        f"else; client={client_err} server={server_err}")

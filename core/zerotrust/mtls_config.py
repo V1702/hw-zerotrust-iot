@@ -189,6 +189,43 @@ def apply_crl_checking(ctx: ssl.SSLContext, crl_path: str | None) -> bool:
     return True
 
 
+class _InheritFromEnv:
+    """Sentinel: ``generate_ssl_context(crl_path=...)`` was not supplied (F14b).
+
+    Before this existed, ``crl_path=None`` meant **two** different things and
+    the caller could not choose between them: "I did not say" (fall back to
+    ``ZT_PKI_CRL``) and "revocation OFF". They are not the same instruction,
+    and the collision was not theoretical — the CRL suite's own *control*,
+    ``test_without_crl_checking_the_revoked_device_connects``, passed
+    ``crl_path=None`` intending OFF, logged ``CRL revocation checking armed``
+    inside a test that had just called ``monkeypatch.delenv``, and would
+    silently re-arm the moment ``ZT_PKI_CRL`` was promoted on the host.
+
+    **A control that cannot be turned off is not a control.** So the two
+    meanings are now separate values:
+
+    ======================  ==================================================
+    ``crl_path`` argument   meaning
+    ======================  ==================================================
+    omitted                 inherit ``ZT_PKI_CRL`` (unchanged behaviour; this
+                            is what every production caller does)
+    ``None`` or ``""``      revocation checking explicitly OFF
+    a path                  revocation checking explicitly ON, from that file
+    ======================  ==================================================
+
+    Note the asymmetry is deliberate: *omitted* is the inheriting case, not
+    ``None``. Inverting that would have flipped the meaning of every
+    production call site silently, which is the defect wearing a new hat.
+    """
+
+    def __repr__(self) -> str:                            # pragma: no cover
+        return "<inherit ZT_PKI_CRL>"
+
+
+#: Default for ``generate_ssl_context(crl_path=...)``. See ``_InheritFromEnv``.
+INHERIT_CRL_FROM_ENV = _InheritFromEnv()
+
+
 # TLS 1.3 suites (OpenSSL names). Set via SSLContext.set_ciphers for <1.3 hand-off;
 # TLS 1.3 suite selection is controlled by the OpenSSL build but we record intent.
 TLS13_CIPHERS = "TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256"
@@ -205,15 +242,20 @@ class MTLSConfig:
     def generate_ssl_context(self, ca_cert_path: str, cert_path: str,
                              key_path: str,
                              server_side: bool = True,
-                             crl_path: str | None = None) -> ssl.SSLContext:
+                             crl_path: str | None = INHERIT_CRL_FROM_ENV,
+                             ) -> ssl.SSLContext:
         """Build a TLS 1.3, mTLS-enforcing SSL context.
 
         ``server_side`` selects ``CLIENT_AUTH`` (gateway) vs ``SERVER_AUTH``
         (device) purpose; both require and verify the peer certificate.
 
-        ``crl_path`` enables revocation checking; when None (the default) it
-        falls back to ``ZT_PKI_CRL``, and when that is unset too no revocation
-        checking happens — byte-identical to pre-§2.7 behaviour.
+        ``crl_path`` enables revocation checking. **Omit** it to inherit
+        ``ZT_PKI_CRL`` (what every production caller does; when that is unset
+        too, no revocation checking happens — byte-identical to pre-§2.7
+        behaviour). Pass ``None`` or ``""`` to turn revocation checking
+        explicitly OFF regardless of the environment, or a path to arm it from
+        that file. See ``_InheritFromEnv`` for why "unset" and "off" had to
+        stop being the same value (F14b).
         """
         # Strict mode (D4) refuses the committed dev root before a context that
         # trusts it can exist. Unset -> no-op, so the dev PKI is unaffected.
@@ -239,8 +281,9 @@ class MTLSConfig:
         ctx.load_cert_chain(certfile=cert_path, keyfile=key_path)
         ctx.load_verify_locations(cafile=ca_cert_path)
 
-        # Revocation (§2.7 P3). Unset -> no-op.
-        if crl_path is None:
+        # Revocation (§2.7 P3). Unset -> no-op. Only the SENTINEL inherits from
+        # the environment; an explicit None/"" is an explicit opt-out (F14b).
+        if isinstance(crl_path, _InheritFromEnv):
             crl_path = resolve_trust_anchor()["crl"]
         apply_crl_checking(ctx, crl_path)
 

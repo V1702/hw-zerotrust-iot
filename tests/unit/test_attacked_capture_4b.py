@@ -117,10 +117,19 @@ def test_the_confound_verdict_is_confirmed_and_does_not_overclaim(r3):
 
 
 def test_the_band_stayed_process_scoped_in_r3(r3):
+    """RE-SCOPED in P4.8 under an explicit user ruling — see the twin of this
+    test in ``test_attacked_capture.py`` for the full reasoning.
+
+    In short: the old ``not os.environ.get("ZT_TRIAGE_BAND")`` read today's
+    process and so was never a witness to a claim about August. The band is now
+    promoted; the surviving wire is that it is never re-tuned off 0.0:0.20.
+    """
     assert "PROCESS-SCOPED" in r3["band_scope"]
     assert r3["band"] == "0.0:0.20", "the deployed band, not a re-tuned one"
-    assert not os.environ.get("ZT_TRIAGE_BAND"), \
-        "ZT_TRIAGE_BAND must stay unset on this host — arming is live traffic"
+    band = os.environ.get("ZT_TRIAGE_BAND")
+    assert band in (None, "", "0.0:0.20"), (
+        f"ZT_TRIAGE_BAND={band!r}: R3's confound curve is scored at the "
+        f"deployed 0.0:0.20; a re-tune invalidates it silently.")
 
 
 def test_the_s3_evidence_records_the_r3_closure(s3):

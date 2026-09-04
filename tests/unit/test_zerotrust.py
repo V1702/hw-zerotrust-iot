@@ -337,12 +337,25 @@ def test_mtls_handshake_simulation(throwaway_pki):
     """
     cfg = MTLSConfig()
     ca_chain = throwaway_pki["ca"]
+    # P4.8: crl_path EXPLICITLY OFF, and this is F14b's blast radius rather
+    # than a detail. ZT_PKI_CRL is a GLOBAL that names ONE CRL, and an omitted
+    # crl_path inherits it. This handshake runs on a THROWAWAY CA, so once the
+    # flag was promoted host-wide these contexts armed VERIFY_CRL_CHECK_LEAF
+    # with the deployed CRL -- issuer CN=ZTIOT Intermediate CA -- which covers
+    # nothing in this PKI, and the handshake died on `unable to get certificate
+    # CRL`. That is a CRL mismatch, not a revocation, and a test that accepted
+    # it either way would be measuring the host's configuration.
+    #
+    # Explicit OFF rather than passing throwaway_pki["crl"]: arming revocation
+    # here would add a time dependency (the factory's CRL is valid for 24 h) to
+    # a test whose subject is the TLS 1.3 mTLS handshake, and revocation has
+    # its own dedicated suite in tests/security/test_crl_revocation.py.
     server_ctx = cfg.generate_ssl_context(
         ca_chain, throwaway_pki["gateway_cert"], throwaway_pki["gateway_key"],
-        server_side=True)
+        server_side=True, crl_path=None)
     client_ctx = cfg.generate_ssl_context(
         ca_chain, throwaway_pki["device_001_cert"],
-        throwaway_pki["device_001_key"], server_side=False)
+        throwaway_pki["device_001_key"], server_side=False, crl_path=None)
 
     assert server_ctx.minimum_version == ssl.TLSVersion.TLSv1_3
     assert server_ctx.verify_mode == ssl.CERT_REQUIRED

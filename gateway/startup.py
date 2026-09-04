@@ -304,10 +304,45 @@ def degraded_capabilities(core: list[dict]) -> list[dict]:
     by_name = {c.get("name"): c for c in core}
     out: list[dict] = []
 
+    # ----------------------------------------------------------------- #
+    # BROKEN capabilities come first, and they come first in BOTH senses:
+    # they are listed before the merely-degraded, and they are computed
+    # before them, because a check that FAILED must never fall out of the
+    # disclosure on its way past the degraded branches below.
+    #
+    # P4.7 / F15. Arming ZT_HSM_BACKEND=pkcs11 on a host with no PKCS#11
+    # token makes check_hsm() return ok: False with emulated: False -- and
+    # the "root of trust" branch below keys on ``emulated``, so the entry
+    # DISAPPEARED. The configuration got strictly worse (ready: true ->
+    # ready: false) and the degraded list got SHORTER. At whole-config
+    # scale that is what ALL_ON measured: 3 entries at baseline, 1 with
+    # every flag armed, while strictly less healthy.
+    #
+    # This is F12's lesson at a larger scale, and it is the same lesson:
+    # A READINESS DISCLOSURE MUST GET LOUDER AS THE CONFIGURATION GETS
+    # WORSE. A capability may leave this list only by getting BETTER.
+    #
+    # ``ok is False``, not ``not ok``: a check that omits the key entirely
+    # is a different defect and must not be silently reported as broken.
+    for name, capability in (("hsm", "root of trust"),
+                             ("ai_model", "AI detection"),
+                             ("pki", "PKI trust anchor")):
+        entry = by_name.get(name, {})
+        if entry.get("ok") is False:
+            out.append({
+                "capability": capability,
+                "severity": "broken",
+                "why": f"the {name} dependency did not come up — this is a "
+                       f"FAILURE, not a degradation",
+                "detail": entry.get("detail") or entry.get("error_type")
+                or "see the corresponding entry under 'core'",
+            })
+
     hsm = by_name.get("hsm", {})
     if hsm.get("emulated"):
         out.append({
             "capability": "root of trust",
+            "severity": "degraded",
             "why": "HSM is software-emulated, not a hardware token",
             "detail": hsm.get("detail")
             or "keys live in process memory; see docs/HSM_HARDWARE_BRINGUP.md",
@@ -319,6 +354,7 @@ def degraded_capabilities(core: list[dict]) -> list[dict]:
     if not url_armed:
         out.append({
             "capability": "alert delivery",
+            "severity": "degraded",
             "why": "no webhook destination is armed — a page costs a log line "
                    "and reaches nobody",
             "detail": "set ZT_ALERT_WEBHOOK_URL *and* ZT_ALERT_CHANNELS="
@@ -337,6 +373,7 @@ def degraded_capabilities(core: list[dict]) -> list[dict]:
         # the branch above.
         out.append({
             "capability": "alert delivery",
+            "severity": "degraded",
             "why": "a webhook URL is armed but no channel routes to it — "
                    "half-configured delivery still reaches nobody",
             "detail": "ZT_ALERT_WEBHOOK_URL is set while ZT_ALERT_CHANNELS "
@@ -344,10 +381,54 @@ def degraded_capabilities(core: list[dict]) -> list[dict]:
                       "['websocket']. Arming ON is TWO variables (P3 / F9)",
         })
 
+    # P4.7 / F13. The RAW silicon front-end was invisible here: a correctly
+    # spelled ZT_RAW_FRONTEND (or ZT_BOARD_SERIAL) gave ready: true, exit 0,
+    # and readiness never mentioned the front-end at all -- while the LIVE
+    # benign path collapsed to 0/24, every trace UNKNOWN.
+    #
+    # THE HARD PART IS THE DEFINITION, AND THE ANSWER IS THAT IT IS
+    # UNDECIDABLE FROM CONFIGURATION. "Front-end active" is domain-CORRECT on
+    # a board host (it takes benign FP from 1.0 to 0.011 on real silicon) and
+    # domain-WRONG on synthetic traces (P4.7's 0/24 was synthetic traces put
+    # through a calibration fitted to real ones). The two cases are
+    # distinguished by WHAT IS ON THE WIRE, and readiness cannot see the wire.
+    # ZT_BOARD_SERIAL is the only hint available, and it is not a discriminator:
+    # if it is set the front-end is already resolving through the registry, so
+    # the genuinely dangerous state -- a BOARD host with the front-end OFF, the
+    # FP 1.0 configuration -- is INDISTINGUISHABLE from the correct synthetic
+    # default. That is the finding, and no entry below can fix it.
+    #
+    # So this reports WHAT THE FRONT-END IS, not whether it is good: the
+    # binding to one board's calibration is a real narrowing of what the
+    # classifier is valid for, and an operator must be told which regime is
+    # being served rather than inferring it from a filename. Emitted only when
+    # ACTIVE, which is also what keeps this monotone (F15).
+    ai = by_name.get("ai_model", {})
+    if ai.get("raw_frontend_active"):
+        source = ai.get("raw_frontend_source") or "explicit"
+        serial = ai.get("raw_frontend_serial") or ""
+        out.append({
+            "capability": "trace domain",
+            "severity": "degraded",
+            "why": "the RAW silicon front-end is ACTIVE — traces are affine-"
+                   "normalised by a per-board calibration, so classification "
+                   "is valid ONLY for the board that calibration was fitted "
+                   "to and is domain-WRONG on synthetic traces",
+            "detail": (
+                f"calibration={ai.get('raw_frontend')} source={source}"
+                + (f" serial={serial}" if serial else "")
+                + ". This is a NARROWING, not a fault: on the calibrated board "
+                  "it takes benign FP from 1.0 to 0.011, and OFF on that same "
+                  "board is the FP 1.0 configuration. Readiness CANNOT tell a "
+                  "board host from a synthetic one, so it cannot warn you "
+                  "about the OFF case — see docs/BOARD_BRINGUP.md."),
+        })
+
     pki = by_name.get("pki", {})
     if pki.get("is_development_root"):
         out.append({
             "capability": "PKI trust anchor",
+            "severity": "degraded",
             "why": "the anchor is the DEVELOPMENT root generated by "
                    "deployment/scripts/gen_pki.sh",
             "detail": "docs/PKI_PRODUCTION.md — a production deployment "
@@ -359,6 +440,7 @@ def degraded_capabilities(core: list[dict]) -> list[dict]:
         # where an operator will actually see it.
         out.append({
             "capability": "PKI validity window",
+            "severity": "degraded",
             "why": pki["warning"],
             "detail": f"re-issue before expiry; check_pki() warns "
                       f"{PKI_EXPIRY_WARN_DAYS} days out",

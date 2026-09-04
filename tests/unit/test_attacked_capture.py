@@ -138,10 +138,36 @@ def test_the_result_is_not_labelled_an_attacked_capture(ev):
     assert "REAL SILICON" in ev["data_label"]
 
 
-def test_the_band_was_never_armed_on_the_host(ev):
+def test_the_band_was_process_scoped_when_this_campaign_RAN(ev):
+    """RE-SCOPED in P4.8 under an explicit user ruling. Read the reason.
+
+    This test used to assert ``not os.environ.get("ZT_TRIAGE_BAND")`` — that
+    the band is unset **on this host, now**. P4.8 promoted the band, so that
+    assertion had to move or go.
+
+    IT WAS NEVER EVIDENCE FOR THE CLAIM IT GUARDED. The claim is historical:
+    *this campaign ran process-scoped, in August*. An `os.environ` read inside
+    today's pytest process says nothing about August; it was a TRIPWIRE against
+    future arming, not a witness. So re-scoping it removes no evidence — which
+    is why this was allowed to proceed rather than stopping (P48_PLAN.md §3).
+
+    What actually certifies the historical claim is the chain of committed hive
+    enumerations in P4, P4.5, P4.6 and P4.7, the last of which records the band
+    verified still unset. That is a contemporaneous first-party observation,
+    and it is strictly better than the ``band_scope`` string below, which the
+    producer script wrote about itself.
+
+    THE TRIPWIRE IS CONVERTED, NOT DELETED. The "unset" wire is tripped by the
+    promotion by design; the wire still worth having is that the band is never
+    silently RE-TUNED away from the deployed 0.0:0.20 — which is the invariant
+    every real-silicon figure in this campaign depends on.
+    """
     assert "PROCESS-SCOPED" in ev["band_scope"]
-    assert not os.environ.get("ZT_TRIAGE_BAND"), \
-        "ZT_TRIAGE_BAND must stay unset on this host — arming is live traffic"
+    band = os.environ.get("ZT_TRIAGE_BAND")
+    assert band in (None, "", "0.0:0.20"), (
+        f"ZT_TRIAGE_BAND={band!r}: the band was promoted at the DEPLOYED "
+        f"0.0:0.20 and every figure in this campaign is scored at it. A "
+        f"re-tune invalidates them silently — re-run the campaign instead.")
 
 
 # ----------------------------- 3. gate A2 ---------------------------------- #

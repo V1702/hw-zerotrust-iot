@@ -166,7 +166,42 @@ def pipeline():
     fe = MagicMock()
     fe.extract.return_value = np.zeros(80, dtype=np.float32)
     alerts = []
-    pipe = MonitoringPipeline(engine, fe, alert_callback=alerts.append)
+    # P4.8 (a): alert_policy PINNED, not inherited. These are single-trace
+    # pipelines asserting the `any` contract -- `is_attack or window_alert` --
+    # which is still the default and still the rollback. Before the pin they
+    # read ZT_ALERT_POLICY off the host, so promoting `consensus` made the
+    # constructor RAISE (consensus with no window rung is a refusal by design)
+    # and took these tests with it. A fixture that changes contract because of
+    # an ambient env var is testing the host, not the product.
+    #
+    # The consensus contract is NOT tested by relaxing this one -- it has its
+    # own fixture and its own tests below, so the two contracts are covered
+    # independently rather than one replacing the other.
+    pipe = MonitoringPipeline(engine, fe, alert_callback=alerts.append,
+                              alert_policy="any")
+    return pipe, engine, alerts, Prediction
+
+
+@pytest.fixture()
+def consensus_pipeline():
+    """A pipeline armed exactly as production is under ZT_ALERT_POLICY=consensus.
+
+    Production omits `window_alert` (gateway/startup.py), which resolves
+    ZT_WINDOW_ALERT -- promoted at 10:3 -- so consensus can never construct
+    without a rung in the deployed configuration. This fixture reproduces that
+    rung explicitly rather than inheriting it, for the same reason as above.
+    """
+    from unittest.mock import MagicMock
+    from core.ai_defense.monitoring_pipeline import MonitoringPipeline
+    from core.ai_defense.inference_engine import Prediction
+
+    engine = MagicMock()
+    engine.get_throughput_stats.return_value = {"count": 0}
+    fe = MagicMock()
+    fe.extract.return_value = np.zeros(80, dtype=np.float32)
+    alerts = []
+    pipe = MonitoringPipeline(engine, fe, alert_callback=alerts.append,
+                              window_alert=(10, 3), alert_policy="consensus")
     return pipe, engine, alerts, Prediction
 
 
@@ -198,6 +233,116 @@ def test_process_trace_attack_fires_alert(pipeline):
     assert stats["attacks"] == 1 and stats["alerts"] == 1
     # store fallback used (no influx)
     assert pipe.get_system_stats()["stored_points"] >= 1
+
+
+# --------------------------------------------------------------------------- #
+# ZT_ALERT_POLICY=consensus — the OTHER contract (P4.8, decision (a))
+#
+# Promoted 2026-09-04 on an explicit user ruling. §7 measured this as "false
+# pages 3 -> 0"; these tests are the same trade from the other side, because
+# what consensus actually does is WITHHOLD PAGES:
+#
+#     a real attack shorter than 3 windows pages NOBODY.
+#
+# That is a deliberate operational choice, not a bug, and it must be pinned as
+# a contract or it will be "fixed" by someone reading the test above. Note the
+# two contracts now coexist: `any` is still the default and the rollback.
+#
+# NOT THE ONLY CONSENSUS COVERAGE, and this is worth knowing before adding
+# more: tests/unit/test_alert_policy.py already pins withholding, paging on
+# agreement, the no-rung refusal, and the env-armed path. What is NEW here is
+# the last test -- the 3-of-10 / 2-of-10 BOUNDARY driven through the real
+# sliding-window deque rather than through a hand-set window_alert flag.
+# --------------------------------------------------------------------------- #
+def _attack(Prediction, *, window_alert):
+    return Prediction(
+        class_id=5, class_name="FAULT", confidence=0.99, risk_level="CRITICAL",
+        inference_time_ms=2.0, timestamp=2.0, is_attack=True,
+        window_alert=window_alert, all_probs={})
+
+
+def test_consensus_does_NOT_page_a_lone_attack_window(consensus_pipeline):
+    """THE COST OF CONSENSUS, stated as a contract.
+
+    Identical input to test_process_trace_attack_fires_alert above -- one
+    attack-classified window -- and under consensus it pages nobody. The
+    detection still happens and is still counted; only the PAGE is withheld.
+    """
+    pipe, engine, alerts, Prediction = consensus_pipeline
+    engine.predict.return_value = _attack(Prediction, window_alert=False)
+    from types import SimpleNamespace
+    trace = SimpleNamespace(device_id="devC", samples=np.zeros(2000, dtype=np.float32))
+
+    assert pipe.process_trace(trace) is None, \
+        "under consensus a lone attack window must NOT page"
+    assert not alerts
+    # The detection is NOT lost -- this is the distinction that makes the
+    # policy defensible, and it is the thing an operator most needs to know.
+    st = pipe.get_device_stats("devC")
+    assert st["attacks"] == 1
+    assert st["alerts"] == 0
+    # WITHHOLDING MUST BE VISIBLE, NOT MERELY ABSENT. `alerts == 0` is equally
+    # satisfied by a pipeline that has silently died; `alerts_withheld == 1`
+    # is the counter that distinguishes "deliberately not paged" from "broken".
+    assert st["alerts_withheld"] == 1
+
+
+def test_consensus_DOES_page_when_the_window_rung_fires(consensus_pipeline):
+    """The positive control. Without it the test above is satisfied by a
+    pipeline that has simply stopped alerting altogether -- which is exactly
+    what a mis-armed consensus policy looks like from the outside."""
+    pipe, engine, alerts, Prediction = consensus_pipeline
+    engine.predict.return_value = _attack(Prediction, window_alert=True)
+    from types import SimpleNamespace
+    trace = SimpleNamespace(device_id="devD", samples=np.zeros(2000, dtype=np.float32))
+
+    alert = pipe.process_trace(trace)
+    assert alert is not None and alert.level == "CRITICAL"
+    assert len(alerts) == 1
+
+
+def test_consensus_pages_at_3_of_10_and_NOT_at_2_of_10():
+    """The BOUNDARY, driven through the real sliding window rather than a
+    hand-set flag.
+
+    `test_consensus_DOES_page...` above sets `window_alert=True` on the
+    prediction, so it proves dispatch but takes the rung's arithmetic on
+    trust. This drives 10:3 for real: two attack windows must stay silent and
+    the third must page. Without the 2-of-10 arm, "3 of 10 pages" is equally
+    satisfied by "everything pages", which is the failure mode this project
+    has hit repeatedly -- a control that cannot fail is not a control.
+    """
+    from unittest.mock import MagicMock
+    from types import SimpleNamespace
+    from core.ai_defense.monitoring_pipeline import MonitoringPipeline
+    from core.ai_defense.inference_engine import InferenceEngine, Prediction
+
+    engine = MagicMock()
+    engine.get_throughput_stats.return_value = {"count": 0}
+    fe = MagicMock()
+    fe.extract.return_value = np.zeros(80, dtype=np.float32)
+    alerts = []
+    pipe = MonitoringPipeline(engine, fe, alert_callback=alerts.append,
+                              window_alert=(10, 3), alert_policy="consensus")
+
+    # The engine is mocked, so the consensus arithmetic is driven here the way
+    # the real engine drives it: window_alert goes True only on the 3rd attack
+    # window inside the 10-window deque.
+    seen = []
+
+    def predict(_features):
+        seen.append(True)
+        return _attack(Prediction, window_alert=len(seen) >= 3)
+
+    engine.predict.side_effect = predict
+    trace = SimpleNamespace(device_id="devE", samples=np.zeros(2000, dtype=np.float32))
+
+    assert pipe.process_trace(trace) is None, "1 of 10 must not page"
+    assert pipe.process_trace(trace) is None, "2 of 10 must not page"
+    assert not alerts, "the rung fired before its threshold"
+
+    assert pipe.process_trace(trace) is not None, "3 of 10 MUST page"
+    assert len(alerts) == 1
 
 
 async def test_start_stop_loop():

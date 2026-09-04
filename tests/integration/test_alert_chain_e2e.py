@@ -59,7 +59,8 @@ def _pipeline(channels):
         "window_alert": False}
     engine.enable_sliding_window = None
     return MonitoringPipeline(engine, fe, alerter=get_alerter(),
-                              alert_channels=channels)
+                              alert_channels=channels,
+                              alert_policy="any")  # P4.8 (a): pinned, not inherited
 
 
 def test_a_detection_reaches_a_human_on_both_surfaces(monkeypatch, bearer):
@@ -118,3 +119,95 @@ def test_with_the_flag_OFF_the_same_trace_reaches_nobody(monkeypatch):
         st = pipe.get_device_stats("dev_p3_off")
         assert st["alerts"] == 1 and st["alerts_delivered"] == 0
     alerter.acknowledge_alert(alert.alert_id)
+
+
+# --------------------------------------------------------------------------- #
+# DELIVERY UNDER THE DEPLOYED POLICY (P4.8, finding F17)
+#
+# Every test above runs with alert_policy PINNED to "any" -- correctly, since
+# they were written when "any" was the deployed policy and their fixtures build
+# predictions with window_alert False. But P4.8 promoted
+# ZT_ALERT_POLICY=consensus, and under consensus those very detections would
+# never dispatch at all.
+#
+# So without this test, THE CHAIN THAT PROVES "A DETECTION REACHES A HUMAN"
+# WOULD BE PROVEN ONLY UNDER A POLICY THAT IS NO LONGER LIVE. That is not a
+# relaxation -- the coverage never existed -- it is a hole the promotion
+# OPENED, and closing it here is part of promoting the flag honestly.
+# --------------------------------------------------------------------------- #
+def _consensus_pipeline(channels, *, window_alert):
+    """The DEPLOYED shape: consensus policy over the promoted 10:3 rung."""
+    from core.ai_defense.monitoring_pipeline import MonitoringPipeline
+
+    engine, fe = MagicMock(), MagicMock()
+    fe.extract.return_value = np.zeros(88, dtype=np.float32)
+    engine.predict.return_value = {
+        "class_name": "FAULT", "class_id": 7, "confidence": 0.97,
+        "risk_level": "CRITICAL", "is_attack": True, "timestamp": 1.0,
+        "inference_time_ms": 1.8, "margin": 0.9, "decision": "block",
+        "window_alert": window_alert}
+    # NOT `enable_sliding_window = None` as the "any" fixture above does: that
+    # strips the engine's rung capability, which makes the pipeline DISARM the
+    # window -- and consensus without a rung refuses to construct, by design.
+    # The deployed engine has the capability, so the mock must too.
+    return MonitoringPipeline(engine, fe, alerter=get_alerter(),
+                              alert_channels=channels,
+                              window_alert=(10, 3), alert_policy="consensus")
+
+
+def test_under_the_DEPLOYED_consensus_policy_a_page_still_reaches_a_human(
+        monkeypatch, bearer):
+    """The chain, end to end, under the policy that is actually live.
+
+    Same five hops as test_a_detection_reaches_a_human_on_both_surfaces, but
+    with consensus armed and the window rung AGREEING. If this fails, the
+    deployed configuration cannot page anyone and the promotion silenced the
+    pager.
+    """
+    with AlertReceiver() as rx:
+        monkeypatch.setenv("ZT_ALERT_WEBHOOK_URL", rx.url)
+        alerter = get_alerter()
+        monkeypatch.setattr(alerter, "_webhook_url", rx.url)
+
+        pipe = _consensus_pipeline(["webhook"], window_alert=True)
+        # A DISTINCT device id, and not cosmetic: the 60 s dedup is deployed
+        # and the test above already paged dev_p3_alert_chain with the same
+        # signature, so reusing it would be suppressed and this test would
+        # fail for a reason that has nothing to do with the policy. The dedup
+        # is a deployed guardrail and is NOT touched to make a test pass.
+        alert = pipe.process_trace(
+            type("T", (), {"device_id": "dev_p48_consensus"})())
+
+        assert alert is not None, (
+            "under the DEPLOYED consensus policy a consensus-confirmed attack "
+            "raised no alert -- the pager is silenced")
+        assert [r["alert_id"] for r in rx.received] == [alert.alert_id]
+        assert alert.receipts == {"webhook": 200}
+
+    with TestClient(app) as c:
+        r = c.get("/api/v1/monitoring/alerts", headers=bearer)
+    assert alert.alert_id in [a["alert_id"] for a in r.json()["alerts"]]
+    alerter.acknowledge_alert(alert.alert_id)
+
+
+def test_under_consensus_a_LONE_attack_crosses_no_socket(monkeypatch):
+    """The other half, and the one with operational teeth.
+
+    Identical trace and destination; only the consensus rung disagrees. NOTHING
+    crosses the wire -- so a real single-window attack is invisible to the
+    on-call human, by design. Pinned here, on the delivery path, because that
+    is where an operator would look for it.
+    """
+    with AlertReceiver() as rx:
+        monkeypatch.setenv("ZT_ALERT_WEBHOOK_URL", rx.url)
+        alerter = get_alerter()
+        monkeypatch.setattr(alerter, "_webhook_url", rx.url)
+
+        pipe = _consensus_pipeline(["webhook"], window_alert=False)
+        alert = pipe.process_trace(
+            type("T", (), {"device_id": "dev_p3_alert_chain"})())
+
+        assert alert is None
+        assert rx.received == [], (
+            "a lone attack window reached the wire under consensus; the "
+            "policy is not withholding what it claims to withhold")

@@ -331,12 +331,65 @@ re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
         **THREE DECISIONS PUT TO THE USER, not acted on:** (a) is consensus paging — a lone
         attack window pages nobody — wanted live? (b) rotate crl.pem before arming CRL, or leave
         it off? (c) re-scope the band's two hygiene tests? **P4.6/Q1 (F10) and Q2 stay UNRULED.**
+  - [x] **P4.8. CLOSE THE REMAINDER — CLOSED 2026-09-04**, result `P48_RESULT.md`, plan
+        `P48_PLAN.md` (a895af1, committed before any code). PURE WORK; **P5 NOT RUN**.
+        **ALL THREE §0 DECISIONS RULED AND EXECUTED — 9 LIVE FLAGS -> 12:** ZT_ALERT_POLICY=
+        consensus, ZT_PKI_CRL=certs/crl.pem, ZT_TRIAGE_BAND=0.0:0.20; the nine prior
+        undisturbed, read fresh from the hive.
+        **HEADLINE, a finding the plan did not have: NO CERTIFICATE LIFECYCLE AUTOMATION.**
+        FOUR dated events booked — **CRL 2026-10-04**, **suite red ~2026-10-10**, **gateway
+        leaf 2026-11-09**, **device leaves 2026-12-03** — every cert one fails CLOSED.
+        F10 and (b) were **RENEWALS, not fixes**, and **promoting ZT_PKI_CRL is what made
+        2026-10-04 load-bearing** (unset, an expired CRL was inert; the promotion armed a
+        30-day fuse). Options costed §7.1, recommendation (2) scheduled refresh, PUT TO THE
+        USER not taken. **The gateway leaf was NOT rotated** (66 d out, out of scope) — a
+        one-line question is owed (§7.1b).
+        (a) **check_pki() NOT widened per the ruling** => still blind to 3 of the 5 leaves it
+            protects; an ACCEPTED LIMITATION now, not an open finding.
+        (b) **F14b fixed with a sentinel** (omitted = inherit, None/"" = explicitly OFF);
+            **causality PROVEN by git stash: 3 FAILED pre-fix under ZT_PKI_CRL, 0 after.**
+        (c) **F16 NEW, REPORTED NOT BUILT: ZT_PKI_CRL is a process-global naming ONE CRL**, so
+            every mTLS context on any OTHER PKI dies on `unable to get certificate CRL` — a
+            MISMATCH, not a revocation. That is why the same defect appeared in **two more
+            files P4.7 never reached.** Durable fix (refuse/warn on CRL-issuer vs CA-bundle
+            mismatch) is a security-critical change and was NOT authorised.
+        (d) **F13: the definition is UNDECIDABLE from configuration.** The dangerous state —
+            a BOARD host with the front-end OFF (FP 1.0) — is undetectable, because
+            ZT_BOARD_SERIAL is not a discriminator. Caveat shipped in `detail`, pinned by test.
+        (e) **F15: THE PLAN'S OWN GATE IS FALSE and is reported as such.** "The degraded list
+            never shrinks" is falsified by alert delivery leaving legitimately. Correct
+            invariant is over **(capability, health)**: disclosed health may never be better
+            than true health; `ok is False` (not `not ok`) => severity broken. 8 combinations.
+        (f) **F17 NEW — THE PROMOTION OPENED IT, now FIXED:** every alert-chain test was pinned
+            to `any`, so after promoting consensus **NO test exercised delivery under the
+            DEPLOYED config.** Closed both arms on the delivery path. **60 s dedup untouched.**
+        (g) **§5 CLOSED BY PRODUCING A ROW, not by reading a flag:** 0 -> 1 on a quarantine
+            decision (band 0.0:0.20, v6, 88-dim) + a negative control. The queue finally has a
+            real producer; §4.8's zero was for want of exactly this.
+        (h) **(c) — I was about to STOP AND REPORT on a factual error.** The old
+            `not os.environ.get(...)` runs in TODAY'S process and was never a witness to a
+            claim about August — a tripwire, not evidence. **Converted, not deleted**; verified
+            it FAILS at 0.0:0.35.
+        (i) **THE COST OF (a), the user's call: a real attack shorter than 3 windows pages
+            NOBODY, and it COMPOSES with P2b** — an attack at w0 lasting exactly 3 windows now
+            has TWO independent reasons never to page.
+        Suite **987 passed / 0 failed ALONE** (962 + exactly 25 added) under all twelve flags;
+        5 md5s unchanged; **0 of 33** model artefacts drifted. **NOTHING TUNED, NO TEST
+        RELAXED** — audited edit by edit in §6.
+        (j) **THE ADVISOR CONSULT HAPPENED, TWICE — the first time it actually did** (owed from
+            P4.6 and P4.7). It changed the work in five places, two of which would have been
+            outright errors. **Process failure disclosed: the device leaves were rotated while
+            the first consult was still running.**
   - [ ] **P5. THE LIVE-TRAFFIC RUN AGAIN**, on the PROMOTED config (the first run, 6afaf3f,
         went before the batch and inverted the user's own answer (a); P5 puts that right).
-        **P4.7 INPUTS: NINE flags are live now, not four** — either open a NEW shell or carry
-        all nine in the child env, or P5 measures the pre-promotion config and says otherwise.
-        **A queue depth of 0 is STILL NOT a real reading** — persist is armed but INERT while
-        the band is held; read `triage_persist_inert` and say inert-by-configuration.
+        **P4.8 INPUTS, SUPERSEDING: TWELVE flags are live now, not nine** — open a NEW shell or
+        carry all twelve in the child env, or P5 measures the pre-promotion config.
+        **A queue depth of 0 IS NOW A REAL READING** (P4.8 §5 produced a row) — but only if the
+        band is carried into the run. The old "inert-by-configuration" instruction is CLOSED.
+        **MEASURE DELIVERY UNDER CONSENSUS** (F17): fewer pages than P4.6 is the EXPECTED,
+        deliberate result, not a regression — report `alerts_withheld` beside `alerts`.
+        **DO NOT pair the RAW front-end with ZT_READY_STRICT** (F13 adds a degraded entry).
+        **If P5 runs after 2026-10-04, refresh the CRL with reissue_crl.sh FIRST.**
         **DO NOT arm everything** — ALL_ON is broken (ready:false, benign 0/24).
   - [ ] **P6. ESP32** — out of every scope until P1-P5 are done.
 

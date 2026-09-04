@@ -59,7 +59,8 @@ def _pipeline(alerter, channels, prediction=None):
     engine.predict.return_value = prediction or _prediction()
     engine.enable_sliding_window = None
     return MonitoringPipeline(engine, fe, alerter=alerter,
-                              alert_channels=channels)
+                              alert_channels=channels,
+                              alert_policy="any")  # P4.8 (a): pinned, not inherited
 
 
 # --------------------------------------------------------------------------- #
@@ -328,4 +329,5 @@ def test_the_default_pipeline_channel_list_does_NOT_route_the_webhook():
     """Pinning the trap itself, so it cannot regress into a silent default."""
     engine, fe = MagicMock(), MagicMock()
     fe.extract.return_value = np.zeros(88, dtype=np.float32)
-    assert "webhook" not in MonitoringPipeline(engine, fe)._channels
+    assert "webhook" not in MonitoringPipeline(
+        engine, fe, alert_policy="any")._channels

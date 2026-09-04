@@ -28,7 +28,8 @@ def _pipeline(engine, window_alert=None):
     from core.ai_defense.monitoring_pipeline import MonitoringPipeline
     fe = MagicMock()
     fe.extract.return_value = np.zeros(80, dtype=np.float32)
-    return MonitoringPipeline(engine, fe, window_alert=window_alert)
+    return MonitoringPipeline(engine, fe, window_alert=window_alert,
+                              alert_policy="any")  # P4.8 (a): pinned, not inherited
 
 
 # --------------------------------------------------------------------------- #
@@ -188,7 +189,7 @@ def test_10_3_reproduces_the_offline_campaign_behaviour(monkeypatch):
     monkeypatch.setenv(ENV_VAR, f"{HARNESS_WINDOW_SIZE}:{HARNESS_THRESHOLD}")
     live_engine = fresh()
     fe = MagicMock()
-    pipe = MonitoringPipeline(live_engine, fe)
+    pipe = MonitoringPipeline(live_engine, fe, alert_policy="any")
     got = []
     for v in seq:
         fe.extract.return_value = v
@@ -201,7 +202,7 @@ def test_10_3_reproduces_the_offline_campaign_behaviour(monkeypatch):
     # and the same sequence with the flag UNSET is all-False (single-trace)
     monkeypatch.delenv(ENV_VAR, raising=False)
     off_engine = fresh()
-    off_pipe = MonitoringPipeline(off_engine, fe)
+    off_pipe = MonitoringPipeline(off_engine, fe, alert_policy="any")
     off = []
     for v in seq:
         fe.extract.return_value = v
