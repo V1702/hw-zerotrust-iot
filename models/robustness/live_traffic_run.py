@@ -55,12 +55,20 @@ This is the §4.8 L3 precedent and it is NOT a promotion. The user authorised
 exactly this scope for this run. ``ZT_RAW_FRONTEND`` is never set: the explicit
 path would win over the registry and would take the *source* under test away.
 
-``ZT_TRIAGE_BAND`` and ``ZT_TRIAGE_PERSIST`` stay UNSET, so ``decision`` is
-"block" iff ``is_attack`` and nothing can ever quarantine. The triage queue is
-therefore EXPECTED TO BE EMPTY, and on real benign silicon that is the CORRECT
-outcome, not a bug: the band has now measured 0/183 offline and 0/123 live, and
-real benign margins are pinned at the ceiling. An empty queue is reported as a
-confirmation, never as a failure.
+THE BAND IS LIVE NOW, AND THAT CHANGES WHAT A ZERO MEANS (2026-09-10)
+---------------------------------------------------------------------
+This docstring used to say ``ZT_TRIAGE_BAND`` and ``ZT_TRIAGE_PERSIST`` "stay
+UNSET, so nothing can ever quarantine". Both were PROMOTED in the P4.7/P4.8
+batch and are live in the registry hive (band ``0.0:0.20``, persist ``1``), so
+that paragraph described a configuration this run no longer has.
+
+The consequence is not cosmetic. Previously a queue depth of 0 was true BY
+CONSTRUCTION -- no producer existed, so the reading was vacuous (the §4.8 L4
+shape: a zero that means "never armed", not "inert"). With the band carried
+into the run the queue CAN enqueue, so a depth of 0 is now a REAL measurement
+of real benign silicon, and it is the expected one: the band measured 0/183
+offline and 0/123 live, with real benign margins pinned at the ceiling. An
+empty queue is reported as a confirmation -- but now as an EARNED one.
 
 LABELLING — every trace served here is REAL SILICON, benign (Nexys A7-50T,
 xc7a50t-1csg324, ONE board, JTAG serial 210292B578F2A, on-chip
@@ -710,14 +718,26 @@ def main() -> int:
     d = Path(args.runs_dir)
     d.mkdir(parents=True, exist_ok=True)
 
-    # The three PROMOTED flags must be the ones actually in effect.
+    # The PROMOTED flags must be the ones actually in effect.
+    #
+    # WHY THIS TABLE GREW (2026-09-10). It used to pin three flags SET and then
+    # assert ``ZT_TRIAGE_BAND``/``ZT_TRIAGE_PERSIST`` were UNSET "(nothing
+    # promoted)". That was true when it was written and is FALSE now: both were
+    # promoted in the P4.7/P4.8 batch and are live in the registry hive. The
+    # assertion therefore crashed this run before it served a single window.
+    #
+    # The pin is NOT relaxed -- it is RE-ANCHORED to the deployment as it now
+    # stands. The intent of the message below never changed: refuse to run
+    # against a RECONFIGURED path. Two flags moved from "must be absent" to
+    # "must equal the promoted value", which is the same demand aimed at the
+    # current ledger. If the host's band is ever retuned this still fails
+    # loudly -- that is the point, and no threshold is being chosen here.
     for k, v in (("ZT_MODEL_VERSION", "v6"), ("ZT_WINDOW_ALERT", "10:3"),
-                 ("ZT_TRIAGE_UI", "1")):
+                 ("ZT_TRIAGE_UI", "1"), ("ZT_TRIAGE_BAND", "0.0:0.20"),
+                 ("ZT_TRIAGE_PERSIST", "1")):
         assert os.environ.get(k) == v, (
             f"{k}={os.environ.get(k)!r}, expected {v!r} — this run must exercise "
             f"the DEPLOYED decision path, not a reconfigured one")
-    for k in ("ZT_TRIAGE_BAND", "ZT_TRIAGE_PERSIST"):
-        assert not os.environ.get(k), f"{k} must stay unset (nothing promoted)"
 
     front_end = arm_front_end()
 
@@ -725,9 +745,36 @@ def main() -> int:
     # and build_pipeline(), both of which construct alerter state from the
     # environment. get_alerter() is @lru_cache(maxsize=1), so arming after it
     # has been built is a silent no-op that still logs like success (P3 break A).
-    rx, alert_arm = None, {"armed": False, "reaches": "NOBODY — a page costs a "
-                           "log line on this host (P4_RESULT.md §3). Pass "
-                           "--alert-webhook to count the chain end to end."}
+    # NOT "reaches NOBODY" any more. ``ZT_ALERT_WEBHOOK_URL`` was promoted on
+    # 2026-09-10 and points at a REAL external pager, so with --alert-webhook
+    # OFF this run pages a human for real. The URL is a SECRET (possession of
+    # the topic IS the authorisation to publish to it) and is never recorded
+    # here -- only WHETHER one is armed, and read back through the PRODUCTION
+    # channel resolver rather than the raw env, because an armed URL that no
+    # channel routes to delivers nothing while looking armed (P3 break A).
+    from gateway.startup import default_alert_channels as _dac
+
+    _live_url = bool(os.environ.get("ZT_ALERT_WEBHOOK_URL"))
+    _live_routed = _dac() == ["webhook"]
+    rx, alert_arm = None, {
+        "armed": False,
+        "harness_receiver": False,
+        "host_webhook_armed": _live_url,
+        "host_webhook_routed": _live_routed,
+        "reaches": (
+            "A REAL EXTERNAL PAGER promoted on this host. --alert-webhook was "
+            "NOT passed, so the harness started no receiver and did not "
+            "override the host's destination: every page below leaves this "
+            "machine and reaches a person. The endpoint is third-party, so "
+            "this process cannot observe it and there is NO both-ends check "
+            "for this run -- delivery is counted at the pipeline end only."
+            if (_live_url and _live_routed) else
+            "NOBODY — no webhook is armed and routed on this host, so a page "
+            "costs a log line. Pass --alert-webhook to count the chain end to "
+            "end against an in-process receiver."),
+        "url_recorded": ("NO — the topic URL is a secret and is deliberately "
+                         "not written to this artefact."),
+    }
     if args.alert_webhook:
         rx, arm = arm_alert_webhook(Path(args.alert_receipts))
         alert_arm = {"armed": True, **arm}
@@ -779,10 +826,15 @@ def main() -> int:
             f"means the flag was not set anywhere this process could see."),
         "front_end": front_end,
         "alert_arming": alert_arm,
-        "band": "ZT_TRIAGE_BAND UNSET — decision is 'block' iff is_attack and "
-                "nothing can quarantine. An EMPTY triage queue is the CORRECT "
-                "outcome (0/183 offline + 0/123 live; margins pinned at the "
-                "ceiling), not a defect.",
+        "band": (
+            f"ZT_TRIAGE_BAND={os.environ.get('ZT_TRIAGE_BAND')!r} "
+            f"ZT_TRIAGE_PERSIST={os.environ.get('ZT_TRIAGE_PERSIST')!r} — read "
+            f"from the environment, NOT asserted from a note. Both are "
+            f"PROMOTED on this host, so the band IS carried into this run and "
+            f"the queue can genuinely enqueue. A depth of 0 is therefore a "
+            f"REAL reading of real benign silicon (expected: 0/183 offline + "
+            f"0/123 live, margins pinned at the ceiling), not the vacuous "
+            f"zero of a band that was never armed."),
         "loop": {
             "shape": "arm -> HUMAN BTNU press -> 711.6 ms campaign -> JTAG "
                      "readback -> score. S_DONE is terminal, so one press = one "
@@ -1087,12 +1139,32 @@ def main() -> int:
             "here (P3_RESULT.md §7.1).")
         rx.stop()
     else:
-        chain["received_by_the_endpoint"] = 0
-        chain["reached_a_human"] = (
-            "ZERO, BY DECISION — the webhook pair is HELD on this host, so "
-            "every page above cost a log line and reached NOBODY. This is a "
-            "recorded decision (P4_RESULT.md §3), not a delivery failure: "
-            "delivery_failed is 0 because nothing was ever dispatched.")
+        # No harness receiver. Either the host paged a real person, or nothing
+        # was armed at all -- and those are OPPOSITE readings of the same zero,
+        # so the artefact must not print one caption for both.
+        chain["received_by_the_endpoint"] = None
+        chain["both_ends_check"] = (
+            "NOT AVAILABLE — the destination is external to this process. "
+            "`delivered_2xx_receipted` is the PIPELINE's own count of 2xx "
+            "responses: a transport receipt, not an independent record. It is "
+            "ONE end, and it is labelled as one end.")
+        if alert_arm.get("host_webhook_armed") and alert_arm.get(
+                "host_webhook_routed"):
+            chain["reached_a_human"] = (
+                "YES, FOR REAL — the host's promoted webhook was live and "
+                "routed for this run. Each page counted at "
+                "`delivered_2xx_receipted` is a push notification that left "
+                "this machine and arrived on a person's phone. What this does "
+                "NOT establish: that the person read it, or acted on it. Key "
+                "custody (software-emulated HSM) and the trust anchor "
+                "(DEVELOPMENT root) were UNCHANGED by this run and remain "
+                "degraded.")
+        else:
+            chain["reached_a_human"] = (
+                "ZERO, BY DECISION — no webhook is armed and routed on this "
+                "host, so every page above cost a log line and reached "
+                "NOBODY. Not a delivery failure: delivery_failed is 0 because "
+                "nothing was ever dispatched.")
     report["alert_chain"] = chain
 
     # strip the raw per-window arrays from the committed JSON; the JSONL has them
