@@ -64,6 +64,7 @@ if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
 from core.config.hive import flag_state, read_hive            # noqa: E402
+from core.ai_defense.alert_webhook import redact_webhook_url   # noqa: E402
 from models.robustness.alert_chain_run import (                # noqa: E402
     HOPS, I9_FLAGS, build_live_pipeline, hop_counts, replay_real, resolve_arm,
 )
@@ -513,7 +514,8 @@ def main(argv=None) -> int:
         "flag": {"name": "ZT_ALERT_WEBHOOK_URL",
                  "default": "UNSET (OFF)",
                  "armed_in_this_process_only": True,
-                 "promoted": read_hive("ZT_ALERT_WEBHOOK_URL"),
+                 # REDACTED (P5): the URL's path is the pager credential.
+                 "promoted": redact_webhook_url(read_hive("ZT_ALERT_WEBHOOK_URL")),
                  "requires_also": "ZT_ALERT_CHANNELS=webhook",
                  "PROMOTION_HELD_BECAUSE": (
                      "the destination is 127.0.0.1. Promoting it would arm a "

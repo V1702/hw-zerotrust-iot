@@ -1,0 +1,446 @@
+{
+  "study": "STANDING GOAL — the real board served through the LIVE gateway, live, in real time",
+  "generated_utc": "2026-09-10T14:57:20.627746+00:00",
+  "provenance": {
+    "substrate": "REAL SILICON — Nexys A7-50T (xc7a50t-1csg324), JTAG serial 210292B578F2A, on-chip power_proxy_sensor SIM_MODE=0. ONE BOARD.",
+    "cohort": "BENIGN ONLY. No attack traces are served — the design has 3 inputs, so no attack stimulus can enter without a re-synthesis (ATTACKED_CAPTURE_RESULT.md).",
+    "label": "REAL, not synthetic. The affine calibration is benign-only and attack-blind."
+  },
+  "deployed_flags": {
+    "ZT_MODEL_VERSION": "v6",
+    "ZT_WINDOW_ALERT": "10:3",
+    "ZT_TRIAGE_UI": "1",
+    "ZT_WARMUP_EXCLUDE": "2",
+    "ZT_RAW_FRONTEND": null,
+    "ZT_TRIAGE_BAND": "0.0:0.20",
+    "ZT_TRIAGE_PERSIST": "1",
+    "ZT_HSM_BACKEND": null,
+    "ZT_HSM_PKCS11_LIB": null,
+    "ZT_PKI_STRICT": null,
+    "ZT_PKI_CRL": "certs/crl.pem",
+    "GATEWAY_CA": "certs/ca-chain.crt",
+    "GATEWAY_CERT": "certs/gateway.crt",
+    "GATEWAY_KEY": "certs/gateway.key",
+    "ZT_ALERT_POLICY": "consensus",
+    "ZT_ALERT_CHANNELS": "webhook",
+    "ZT_ALERT_WEBHOOK_URL": "https://ntfy.sh/<redacted>",
+    "ZT_BOARD_SERIAL": "210292B578F2A",
+    "ZT_READY_STRICT": null,
+    "ZT_WINDOW_ALERT_LONG": "100:8",
+    "ZT_WARMUP_ALERT": "3",
+    "ZT_DESPECKLE": null
+  },
+  "deployed_flags_are": "ALL 22 deployment flags, recorded whether SET or UNSET (core.config.settings.ALL_DEPLOYMENT_FLAGS). null means the flag was not set anywhere this process could see.",
+  "front_end": {
+    "status": {
+      "raw_frontend": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json",
+      "raw_frontend_active": true,
+      "raw_frontend_error": null,
+      "raw_frontend_serial": "210292B578F2A",
+      "raw_frontend_source": "registry",
+      "raw_frontend_gain": 0.118844,
+      "raw_frontend_mu_dev": 2859.0
+    },
+    "describe_raw_frontend_active": true,
+    "model_version": "v6",
+    "model_path": "models/trained/zerotrust_ai_v6.tflite",
+    "feature_version": 2,
+    "gain": 0.11884443925232054,
+    "mu_dev": 2859.0,
+    "sd_eff": 1.4826,
+    "scope": "PROCESS-SCOPED os.environ only; no setx; rollback = process exit"
+  },
+  "alert_arming": {
+    "armed": false,
+    "harness_receiver": false,
+    "host_webhook_armed": true,
+    "host_webhook_routed": true,
+    "reaches": "A REAL EXTERNAL PAGER promoted on this host. --alert-webhook was NOT passed, so the harness started no receiver and did not override the host's destination: every page below leaves this machine and reaches a person. The endpoint is third-party, so this process cannot observe it and there is NO both-ends check for this run -- delivery is counted at the pipeline end only.",
+    "url_recorded": "NO — the topic URL is a secret and is deliberately not written to this artefact."
+  },
+  "band": "ZT_TRIAGE_BAND='0.0:0.20' ZT_TRIAGE_PERSIST='1' — read from the environment, NOT asserted from a note. Both are PROMOTED on this host, so the band IS carried into this run and the queue can genuinely enqueue. A depth of 0 is therefore a REAL reading of real benign silicon (expected: 0/183 offline + 0/123 live, margins pinned at the ceiling), not the vacuous zero of a band that was never armed.",
+  "loop": {
+    "shape": "arm -> HUMAN BTNU press -> 711.6 ms campaign -> JTAG readback -> score. S_DONE is terminal, so one press = one 2048-encryption campaign and no more.",
+    "bottleneck_expected": "JTAG readback + reprogram + the human press. Inference is 1.80 ms/window (committed)."
+  },
+  "offline_reference": {
+    "benign_fp_raw_frontend_183": {
+      "value": 0.01092896174863388,
+      "as_written": "181 allow / 2 block of 183",
+      "source": "TRIAGE_BAND_LIVE_RESULT.md L2, raw_frontend regime (the deployable column); matched the domain_matched ORACLE exactly"
+    },
+    "benign_fp_v6_raw_frontend_213": {
+      "value": 0.0094,
+      "as_written": "FP 0.0094, 211/213 NO_ATTACK",
+      "source": "core/sidechannel/feature_extractor.py class docstring, from vlsi/reports/v5rs_realsilicon_zerotrust_ai_v6.json"
+    },
+    "benign_fp_raw_regime_no_frontend": {
+      "value": 1.0,
+      "as_written": "183/183 UNKNOWN, margin 1.0, all block",
+      "source": "TRIAGE_BAND_LIVE_RESULT.md L2, raw regime — the degenerate column this run exists to avoid"
+    },
+    "margin_median": {
+      "value": 0.999999,
+      "source": "TRIAGE_BAND_LIVE_RESULT.md — real benign margins pinned at the ceiling"
+    },
+    "margin_p05": {
+      "value": 0.999987,
+      "source": "TRIAGE_BAND_LIVE_RESULT.md"
+    },
+    "margin_min": {
+      "value": 0.4395,
+      "source": "TRIAGE_BAND_LIVE_RESULT.md"
+    },
+    "band_quarantines_offline": {
+      "value": 0,
+      "as_written": "0/183, CI95 [0, 0.0200]",
+      "source": "TRIAGE_BAND_LIVE_RESULT.md L2"
+    },
+    "band_quarantines_live": {
+      "value": 0,
+      "as_written": "0/123 fresh windows",
+      "source": "TRIAGE_BAND_LIVE_RESULT.md L3"
+    },
+    "inference_ms_per_window": {
+      "value": 1.8,
+      "source": "serving_latency §2.2 — the TFLite demo path; h5/tflite equivalence proven on 4667 traces"
+    },
+    "campaign_ms": {
+      "value": 711.6,
+      "source": "QUEUE_VOLUME_RESULT.md §cadence — 2048 strobes x 8688 cycles at 25 MHz, DERIVED from the committed RTL"
+    },
+    "windows_per_s_at_stride_64": {
+      "value": 44.96,
+      "source": "QUEUE_VOLUME_RESULT.md §cadence — HARNESS cadence (UART-throttled), explicitly NOT a fielded rate"
+    }
+  },
+  "captures": [
+    {
+      "capture": "run01.csv",
+      "n_windows": 31,
+      "classes": {
+        "NO_ATTACK": 31
+      },
+      "decisions": {
+        "allow": 31
+      },
+      "attacks": 0,
+      "window_alerts": 0,
+      "calib_drift_windows": 0,
+      "margin_min": 0.999925,
+      "margin_median": 0.999998,
+      "serving_elapsed_s": 0.17,
+      "per_window_ms_mean": 5.497,
+      "inference_ms_mean": 2.193,
+      "e2e_ms_first_window": 273.8,
+      "e2e_ms_last_window": 437.5,
+      "census": {
+        "capture": "run01.csv",
+        "rows_total": 2048,
+        "strobes": 2048,
+        "phase0": 1024,
+        "phase1": 1024,
+        "admissible": true
+      },
+      "arm_log": {
+        "run": "01",
+        "outcome": "CAPTURED",
+        "arm_to_full_ms": "33369",
+        "trig_to_full_ms": "695",
+        "arm_to_trig_ms": "32674",
+        "polls": "3168",
+        "poll_rtt_ms": "1",
+        "t_full_epoch_ms": "1789052339489",
+        "t_csv_epoch_ms": "1789052339609",
+        "note": "ok"
+      },
+      "e2e_measurable": true
+    }
+  ],
+  "inadmissible": [],
+  "aggregate": {
+    "captures_served": 1,
+    "windows_served": 31,
+    "windows_adjudicated": 29,
+    "windows_blinded": 2,
+    "classes": {
+      "NO_ATTACK": 31
+    },
+    "decisions": {
+      "allow": 31
+    },
+    "benign_false_positives": 0,
+    "benign_fp_rate": 0.0,
+    "benign_fp_ci95_clopper_pearson": [
+      0.0,
+      0.119445
+    ],
+    "benign_fp_denominator": "ADJUDICATED windows (served - blinded)",
+    "benign_fp_rate_all_served": 0.0,
+    "fp_definition": "a benign window the DEPLOYED path called an attack (is_attack, i.e. class != NO_ATTACK at the deployed confidence threshold) — the same definition as the v5rs specificity_no_attack column. The denominator is ADJUDICATED windows: a window whose verdict was WITHHELD was never judged and cannot be a false positive, so counting it would understate the rate.",
+    "window_alerts_10_3": 0,
+    "warmup_exclusion": {
+      "flag": "ZT_WARMUP_EXCLUDE",
+      "value": "2",
+      "active": true,
+      "windows_blinded": 2,
+      "withheld_detections": 0,
+      "capture_boundaries_signalled": 1,
+      "HOW_TO_READ_THE_FP_RATE": "UNSET: the rate above includes window-0 misfires that P2b's exclusion is built to remove. Do NOT read them as C1 failing or as an unfixed defect — read them as the fix being unpromoted (P2B_WARMUP_EXCLUSION_RESULT.md; adoption is a P4 decision). SET: `benign_fp_rate` is over ADJUDICATED windows only (`windows_adjudicated` = `windows_served` - `windows_blinded`); `windows_blinded` were inferred but not judged, and `withheld_detections` is what those blinded windows would have said. `benign_fp_rate_all_served` divides by every served window instead and is kept only for continuity with artefacts written before P4.5 — it UNDERSTATES the rate whenever the flag is armed. A capture-boundary count of 0 while the flag is set means the feeder never signalled and the exclusion was INERT."
+    },
+    "quarantine_decisions": 0,
+    "calib_drift_windows": 0,
+    "margin": {
+      "min": 0.999925,
+      "p05": 1.0,
+      "median": 1.0,
+      "max": 1.0
+    },
+    "latency_per_window_ms": {
+      "mean": 5.497,
+      "p50": 5.267,
+      "p95": 7.116,
+      "max": 7.156
+    },
+    "inference_ms": {
+      "mean": 2.193,
+      "p50": 2.157,
+      "p95": 2.775
+    },
+    "e2e_capture_to_verdict_ms": {
+      "n": 31,
+      "min": 273.8,
+      "p50": 354.072,
+      "p95": 429.355,
+      "max": 437.5,
+      "definition": "ILA-FULL (last of 2048 encryptions captured, absolute epoch from the producer) -> this window's verdict. Includes the JTAG readback, the CSV write, this process noticing, and every window queued ahead of it."
+    }
+  },
+  "arm_log_audit": {
+    "duplicated_run_numbers": {},
+    "any_collision": false,
+    "meaning": "collision=True means two DIFFERENT captures were written to the same run<NN>.csv — one of them is gone. collision=False means a number was re-used by an arm that never produced a CSV, which is harmless."
+  },
+  "timing_breakdown": {
+    "arms_attempted": 5,
+    "outcomes": {
+      "CAPTURED": 1,
+      "PRE-TRIGGERED": 4
+    },
+    "presses_spent": 1,
+    "arms_skipped_before_a_press": 4,
+    "admissible_captures": 1,
+    "yield_per_press": 1.0,
+    "arm_to_trig_ms": {
+      "note": "arming -> first strobe: this is the HUMAN reaction time, not the machine",
+      "p50": 32674.0,
+      "min": 32674.0,
+      "max": 32674.0
+    },
+    "trig_to_full_ms": {
+      "note": "first strobe -> ILA full. This is the CAMPAIGN itself and should land near the DERIVED 711.6 ms; a large excess means the poll, not the FSM.",
+      "p50": 695.0,
+      "min": 695.0,
+      "max": 695.0,
+      "derived_reference_ms": 711.6
+    },
+    "jtag_readback_ms": {
+      "note": "ILA full -> CSV closed on disk: the JTAG upload of 2048 samples x 5 probes at 1 MHz. Expected to DOMINATE the machine side.",
+      "p50": 120.0,
+      "min": 120.0,
+      "max": 120.0
+    },
+    "scoring_ms_per_capture": {
+      "note": "all 31 windows of one capture through the deployed path",
+      "p50": 170.0
+    },
+    "cycle_s_full_to_full": {
+      "note": "ILA-full to the NEXT ILA-full: the true end-to-end loop period, including reprogram, arming, the 5 s settle and the operator. This is the only number that deserves the word cadence, and it is HUMAN-PACED.",
+      "n": 0,
+      "p50": null,
+      "min": null,
+      "max": null
+    },
+    "reading": "Inference is ~1.8 ms of a multi-second cycle. The detector is not the bottleneck and no throughput number here is a property of the detector."
+  },
+  "dashboard_live": {
+    "system_health": {
+      "http": 200,
+      "body": {
+        "devices_enrolled": 0,
+        "devices_online": 0,
+        "devices_isolated": 0,
+        "attacks_detected_24h": 0,
+        "attack_breakdown": {},
+        "response_times": {
+          "avg": 0.0,
+          "p95": 0.0,
+          "p99": 0.0
+        },
+        "sla_compliance_pct": 100.0,
+        "model_accuracy": 0.9969,
+        "model_accuracy_source": "metrics.single_trace_accuracy",
+        "model_metadata_file": "models/trained/model_metadata_v6.json",
+        "model_version": "v6",
+        "model_path": "models/trained/zerotrust_ai_v6.tflite",
+        "backend": "tflite",
+        "feature_dim": 88,
+        "n_classes": 9,
+        "open_set": true,
+        "guardrails": {
+          "window_alert_active": true,
+          "window_alert": "10:3",
+          "raw_frontend_active": true,
+          "raw_frontend": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json"
+        },
+        "rollback": "ZT_MODEL_VERSION=v1",
+        "generated_at": 1789053240.4621253
+      }
+    },
+    "triage_overview": {
+      "http": 200,
+      "body": {
+        "triage_band": "0.0:0.20",
+        "triage_band_active": true,
+        "triage_band_error": null,
+        "triage_band_conf_lo": 0.0,
+        "triage_band_margin_lo": 0.2,
+        "queue": {
+          "total": 0,
+          "pending": 0,
+          "adjudicated": 0,
+          "by_verdict": {}
+        },
+        "quarantine_is_not_block": "Quarantined traffic is observed, logged and flagged while still being served. Fail-closed is a per-policy, per-device-class opt-in through the PolicyEngine, never a default here.",
+        "not_covered": "The uncertainty band catches 0.000 of AM-CPA. Detection of that family is entirely via the open-set UNKNOWN head, at ~0.999 confidence, where no uncertainty band reaches. An empty queue is NOT evidence of no AM-CPA activity, and this queue does not close the AM-CPA low-depth floor (d50 0.042/window) or the 0.8567 stochastic_markov_glitch recall.",
+        "data_provenance": "band measured on SYNTHETIC cohorts (vlsi/reports/triage_band_verify.json)"
+      }
+    },
+    "triage_queue": {
+      "http": 200,
+      "body": {
+        "items": [],
+        "count": 0,
+        "pending_only": false,
+        "offset": 0
+      }
+    },
+    "metrics": {
+      "http": 200,
+      "body": {
+        "config": {
+          "raw_frontend": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\frontend_calibration.json",
+          "raw_frontend_active": true,
+          "raw_frontend_error": null,
+          "raw_frontend_serial": "210292B578F2A",
+          "raw_frontend_source": "registry",
+          "raw_frontend_gain": 0.118844,
+          "raw_frontend_mu_dev": 2859.0,
+          "window_alert": "10:3",
+          "window_alert_active": true,
+          "window_alert_error": null,
+          "window_alert_size": 10,
+          "window_alert_threshold": 3,
+          "alert_policy": "consensus",
+          "alert_policy_active": true,
+          "alert_policy_error": null,
+          "alert_webhook": "https://ntfy.sh/<redacted>",
+          "alert_webhook_armed": true,
+          "alert_webhook_error": null,
+          "triage_band": "0.0:0.20",
+          "triage_band_active": true,
+          "triage_band_error": null,
+          "triage_band_conf_lo": 0.0,
+          "triage_band_margin_lo": 0.2,
+          "triage_persist": "1",
+          "triage_persist_active": true,
+          "triage_persist_inert": false,
+          "triage_persist_error": null,
+          "warmup_exclude": "2",
+          "warmup_exclude_active": true,
+          "warmup_exclude_error": null,
+          "warmup_exclude_windows": 2,
+          "warmup_exclude_blind_ms_per_capture": 45.9,
+          "warmup_exclude_is_evidenced": true,
+          "model_version": "v6",
+          "model_path": "models/trained/zerotrust_ai_v6.tflite",
+          "artefact_exists": true,
+          "backend": "tflite",
+          "feature_version": 2,
+          "feature_dim": 88,
+          "n_classes": 9,
+          "open_set": true,
+          "rollback": "ZT_MODEL_VERSION=v1"
+        },
+        "pki": {
+          "name": "pki",
+          "anchor": "certs/ca-chain.crt",
+          "gateway_cert": "certs/gateway.crt",
+          "crl": "certs/crl.pem",
+          "configured": true,
+          "is_development_root": true,
+          "certificates": [
+            {
+              "role": "anchor",
+              "subject_cn": "ZTIOT Intermediate CA",
+              "not_after": "2031-08-07T06:01:21+00:00",
+              "days_remaining": 1791
+            },
+            {
+              "role": "anchor",
+              "subject_cn": "ZTIOT Root CA",
+              "not_after": "2036-08-05T06:01:20+00:00",
+              "days_remaining": 3616
+            },
+            {
+              "role": "gateway_leaf",
+              "subject_cn": "gateway.ztiot.local",
+              "not_after": "2026-12-03T06:24:45+00:00",
+              "days_remaining": 83
+            }
+          ],
+          "ok": true
+        },
+        "monitoring": {
+          "armed": false,
+          "detail": "start_monitoring() has not run; counters unavailable"
+        },
+        "triage": {
+          "triage_band": "0.0:0.20",
+          "triage_band_active": true,
+          "triage_band_error": null,
+          "triage_band_conf_lo": 0.0,
+          "triage_band_margin_lo": 0.2,
+          "queue": {
+            "total": 0,
+            "pending": 0,
+            "adjudicated": 0,
+            "by_verdict": {}
+          }
+        }
+      }
+    }
+  },
+  "auth_carry": {
+    "mints": 1,
+    "refreshes": 1,
+    "remints": 0,
+    "carried": true,
+    "note": "the one token was CARRIED across the run and refreshed ahead of expiry"
+  },
+  "alert_chain": {
+    "hops": {
+      "detections": 0,
+      "alert_objects_created": 0,
+      "past_dedup": 0,
+      "dispatched": 0,
+      "delivered_2xx_receipted": 0,
+      "delivery_failed": 0,
+      "withheld_by_policy": 0
+    },
+    "armed": false,
+    "received_by_the_endpoint": null,
+    "both_ends_check": "NOT AVAILABLE — the destination is external to this process. `delivered_2xx_receipted` is the PIPELINE's own count of 2xx responses: a transport receipt, not an independent record. It is ONE end, and it is labelled as one end.",
+    "reached_a_human": "YES, FOR REAL — the host's promoted webhook was live and routed for this run. Each page counted at `delivered_2xx_receipted` is a push notification that left this machine and arrived on a person's phone. What this does NOT establish: that the person read it, or acted on it. Key custody (software-emulated HSM) and the trust anchor (DEVELOPMENT root) were UNCHANGED by this run and remain degraded."
+  }
+}

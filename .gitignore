@@ -140,6 +140,10 @@ models/robustness/reports/dashboard_probe_*.sqlite
 # what makes "untracked" a decision rather than an accident.
 vlsi/reports/p2_fp_runs/
 vlsi/p2_block*.out
+# P5 (2026-09-10): the live run's real-silicon captures + producer log. Standing
+# rule for this run: commit no capture. The served numbers live in
+# models/robustness/reports/p5_live_run.json / p5_live_windows.jsonl.
+vlsi/reports/p5_live_runs/
 
 # Session scratch: logs, throwaway probes and their outputs. Evidence that
 # matters is promoted to a tracked red_team_v6_*.py / *_results.json at the

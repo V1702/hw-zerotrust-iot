@@ -78,6 +78,7 @@ if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
 from core.config.hive import flag_state, read_hive        # noqa: E402
+from core.ai_defense.alert_webhook import redact_webhook_url  # noqa: E402
 
 P2_RUNS = REPO / "vlsi" / "reports" / "p2_fp_runs"
 OUT = REPO / "models" / "robustness" / "reports" / "alert_chain_run.json"
@@ -443,7 +444,8 @@ def main() -> int:
         # rests on, and what a single ambiguous read would destroy.
         "flag": {"name": "ZT_ALERT_WEBHOOK_URL", "default": "UNSET (OFF)",
                  "armed_in_this_process_only": True,
-                 "promoted": read_hive("ZT_ALERT_WEBHOOK_URL"),
+                 # REDACTED (P5): the URL's path is the pager credential.
+                 "promoted": redact_webhook_url(read_hive("ZT_ALERT_WEBHOOK_URL")),
                  "requires_also": "ZT_ALERT_CHANNELS=webhook"},
         "deployed_configuration_read_not_asserted": config_state,
         "delivery_proof_is": (

@@ -21,7 +21,8 @@ from dataclasses import dataclass, field
 
 from loguru import logger
 
-from core.ai_defense.alert_webhook import (AlertDeliveryError, default_webhook_url,
+from core.ai_defense.alert_webhook import (redact_webhook_url,
+                                           AlertDeliveryError, default_webhook_url,
                                            post_alert, unarmed_warning,
                                            unroutable_warning)
 
@@ -146,7 +147,8 @@ class SecurityAlerter:
         elif self._webhook_url:
             logger.warning(
                 f"Alert webhook ARMED: alerts will be POSTed to "
-                f"{self._webhook_url} (timeout-bounded, synchronous)")
+                f"{redact_webhook_url(self._webhook_url)} "
+                f"(timeout-bounded, synchronous)")
         elif channels is not None and "webhook" in channels:
             # F16, the MIRROR of the branch above and the DEPLOYED state of this
             # host. Routing selects the webhook while no URL is armed, so every
@@ -238,7 +240,8 @@ class SecurityAlerter:
             # AlertDeliveryError). This is the leg an UNATTENDED deployment can
             # rely on -- a websocket only delivers into an open browser tab.
             status = post_alert(self._webhook_url, payload)
-            logger.info(f"[webhook->{self._webhook_url}] DELIVERED "
+            # REDACTED (P5): the path of a push-relay URL is its credential.
+            logger.info(f"[webhook->{redact_webhook_url(self._webhook_url)}] DELIVERED "
                         f"HTTP {status} alert_id={alert.alert_id}")
             return status
         else:

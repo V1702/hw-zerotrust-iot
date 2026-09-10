@@ -1,0 +1,127 @@
+{
+  "study": "P5 Gate 4 \u2014 positive control through the REAL promoted pager",
+  "generated_utc": "2026-09-10T14:56:19.408503+00:00",
+  "plan": "P5_LIVE_RUN_PLAN.md \u00a7B Gate 4",
+  "what_reached_the_phone": "ONE SYNTHETIC page from device SYNTHETIC_P5_positive_control. It is the positive control, NOT a detection: window_alert was forged on a real benign window. The benign campaign is a separate process and these windows are never in its denominator.",
+  "counting": "ONE END \u2014 `delivered` is the pipeline's own count of 2xx receipts from a third-party endpoint. The independent confirmation is the operator's phone.",
+  "deployed_flags": {
+    "ZT_MODEL_VERSION": "v6",
+    "ZT_WINDOW_ALERT": "10:3",
+    "ZT_TRIAGE_UI": "1",
+    "ZT_WARMUP_EXCLUDE": "2",
+    "ZT_RAW_FRONTEND": null,
+    "ZT_TRIAGE_BAND": "0.0:0.20",
+    "ZT_TRIAGE_PERSIST": "1",
+    "ZT_HSM_BACKEND": null,
+    "ZT_HSM_PKCS11_LIB": null,
+    "ZT_PKI_STRICT": null,
+    "ZT_PKI_CRL": "certs/crl.pem",
+    "GATEWAY_CA": "certs/ca-chain.crt",
+    "GATEWAY_CERT": "certs/gateway.crt",
+    "GATEWAY_KEY": "certs/gateway.key",
+    "ZT_ALERT_POLICY": "consensus",
+    "ZT_ALERT_CHANNELS": "webhook",
+    "ZT_ALERT_WEBHOOK_URL": "<redacted: armed>",
+    "ZT_BOARD_SERIAL": "210292B578F2A",
+    "ZT_READY_STRICT": null,
+    "ZT_WINDOW_ALERT_LONG": "100:8",
+    "ZT_WARMUP_ALERT": "3",
+    "ZT_DESPECKLE": null
+  },
+  "deployed_flags_source": "read from the HKCU hive, not the inherited block; ZT_BOARD_SERIAL is then set in-process by arm_front_end() by design",
+  "live_alerter_carries_the_hive_url": true,
+  "url_recorded": "NO \u2014 the topic is a secret",
+  "front_end": {
+    "model_version": "v6",
+    "model_path": "models/trained/zerotrust_ai_v6.tflite",
+    "feature_version": 2,
+    "gain": 0.11884443925232054
+  },
+  "source_capture": {
+    "file": "run01.csv",
+    "census": {
+      "capture": "run01.csv",
+      "rows_total": 2048,
+      "strobes": 2048,
+      "phase0": 1024,
+      "phase1": 1024,
+      "admissible": true
+    },
+    "provenance": "committed August real-silicon capture, benign, read-only"
+  },
+  "arm_positive_control_SYNTHETIC": {
+    "device_id": "SYNTHETIC_P5_positive_control",
+    "windows_served": 3,
+    "forced_window_index": 2,
+    "forced_fields": {
+      "window_alert": true
+    },
+    "is_attack_forced": false,
+    "the_real_prediction_under_the_forgery": {
+      "class_name": "NO_ATTACK",
+      "confidence": 0.9647055864334106,
+      "is_attack": false,
+      "decision": "allow",
+      "margin": 0.9375846013426781,
+      "window_alert": false
+    },
+    "warmup_blinded": 2,
+    "alert_id": "f860e76f6e4d4fb9adf9a854e1b7eedf",
+    "delivered_on": [
+      "webhook"
+    ],
+    "process_trace_ms_for_the_paged_window": 2127.7,
+    "hops": {
+      "detections": 1,
+      "alerts_created": 1,
+      "past_dedup": 1,
+      "dispatched": 1,
+      "delivered": 1,
+      "_delivery_failed": 0,
+      "_suppressed_by_dedup": 0,
+      "_withheld_by_policy": 0
+    }
+  },
+  "arm_benign_control_same_vector_SYNTHETIC": {
+    "device_id": "SYNTHETIC_P5_negative_control",
+    "windows_served": 31,
+    "forced_fields": {
+      "window_alert": false,
+      "long_window_alert": false
+    },
+    "is_attack_forced": false,
+    "warmup_blinded": 2,
+    "elapsed_ms": 301.6,
+    "hops": {
+      "detections": 0,
+      "alerts_created": 0,
+      "past_dedup": 0,
+      "dispatched": 0,
+      "delivered": 0,
+      "_delivery_failed": 0,
+      "_suppressed_by_dedup": 0,
+      "_withheld_by_policy": 0
+    }
+  },
+  "gate": {
+    "verdict": "PASS",
+    "checks": [
+      {
+        "check": "the positive control was ADJUDICATED, not a blinded window",
+        "pass": true
+      },
+      {
+        "check": "the positive control dispatched exactly one page",
+        "pass": true
+      },
+      {
+        "check": "the positive control was receipted 2xx (one end)",
+        "pass": true
+      },
+      {
+        "check": "the benign control for this vector dispatched NOTHING",
+        "pass": true
+      }
+    ]
+  }
+}

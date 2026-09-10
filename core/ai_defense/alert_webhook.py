@@ -68,6 +68,43 @@ WEBHOOK_TIMEOUT_S = 3.0
 
 VALID_SCHEMES = ("http", "https")
 
+#: What every operator-facing surface shows in place of a webhook's path.
+REDACTED = "<redacted>"
+
+
+def redact_webhook_url(url: str | None) -> str | None:
+    """``scheme://host[:port]`` plus a marker -- never the path, query or userinfo.
+
+    P5 (2026-09-10). A push-relay webhook (ntfy, Slack, Discord, Teams) carries
+    its CREDENTIAL IN THE PATH: whoever holds the full URL can post to the
+    pager, and for ntfy can also SUBSCRIBE to it. The full URL was on ``/ready``
+    (in ``PUBLIC_PREFIXES``, unauthenticated), in ``python -m gateway --check``,
+    in the ARMED warning at construction, in every delivery error and in the
+    INFO line of every delivered page. The host stays visible because an
+    operator must still be able to tell WHICH destination is armed; the secret
+    half does not.
+
+    DISPLAY ONLY. Dispatch posts to the real URL; nothing here is posted to.
+    Never raises.
+    """
+    if url is None:
+        return None
+    text = str(url).strip()
+    if not text:
+        return text
+    try:
+        p = urlparse(text)
+        host = p.hostname or ""
+        if p.port is not None:
+            host = f"{host}:{p.port}"
+    except ValueError:
+        return REDACTED
+    if not p.scheme or not host:
+        return REDACTED
+    secret = bool(p.path.strip("/") or p.query or p.fragment
+                  or p.username or p.password)
+    return f"{p.scheme}://{host}/{REDACTED}" if secret else f"{p.scheme}://{host}"
+
 
 class AlertWebhookError(ValueError):
     """``ZT_ALERT_WEBHOOK_URL`` is not a usable destination.
@@ -125,13 +162,21 @@ def webhook_status() -> dict:
               "alert_webhook_error": None}
     if raw is None or not raw.strip():
         return status
+    # REDACTED (P5): this dict is served on the unauthenticated /ready and
+    # printed by --check. `alert_webhook_armed` is still computed from the
+    # real value, so the readiness disclosure is unchanged.
+    shown = redact_webhook_url(raw)
     try:
         resolved = parse_webhook_url(raw)
     except AlertWebhookError as exc:
-        status["alert_webhook"] = raw.strip()
-        status["alert_webhook_error"] = f"{type(exc).__name__}: {str(exc)[:160]}"
+        msg = str(exc)
+        for s in {raw, raw.strip()}:
+            if s:
+                msg = msg.replace(s, shown)
+        status["alert_webhook"] = shown
+        status["alert_webhook_error"] = f"{type(exc).__name__}: {msg[:160]}"
         return status
-    status["alert_webhook"] = resolved
+    status["alert_webhook"] = shown
     status["alert_webhook_armed"] = resolved is not None
     return status
 
@@ -157,20 +202,20 @@ def post_alert(url: str, payload: dict, timeout: float = WEBHOOK_TIMEOUT_S) -> i
             code = int(resp.status)
     except urllib.error.HTTPError as exc:
         raise AlertDeliveryError(
-            f"webhook {url} rejected the alert: HTTP {exc.code}") from exc
+            f"webhook {redact_webhook_url(url)}rejected the alert: HTTP {exc.code}") from exc
     except Exception as exc:  # noqa: BLE001  (URLError, socket.timeout, OSError)
         raise AlertDeliveryError(
-            f"webhook {url} unreachable: {type(exc).__name__}: "
+            f"webhook {redact_webhook_url(url)}unreachable: {type(exc).__name__}: "
             f"{str(exc)[:120]}") from exc
     if not 200 <= code < 300:
         raise AlertDeliveryError(
-            f"webhook {url} answered HTTP {code}, which is not a receipt")
+            f"webhook {redact_webhook_url(url)}answered HTTP {code}, which is not a receipt")
     return code
 
 
 def unroutable_warning(url: str, channels) -> str:
     """The armed-but-unroutable message (see the module docstring's trap)."""
-    return (f"{ENV_VAR} is ARMED ({url}) but 'webhook' is NOT in the alert "
+    return (f"{ENV_VAR} is ARMED ({redact_webhook_url(url)}) but 'webhook' is NOT in the alert "
             f"channel list {list(channels)} -- NOTHING WILL BE DELIVERED. "
             f"Set ZT_ALERT_CHANNELS=webhook as well; arming a destination with "
             f"no channel routing to it is a guardrail with no producer.")
@@ -248,7 +293,7 @@ def probe_destination(url: str, timeout: float = WEBHOOK_TIMEOUT_S) -> dict:
     """
     import time
 
-    out = {"url": url, "reachable": False, "status": None,
+    out = {"url": redact_webhook_url(url), "reachable": False, "status": None,
            "latency_ms": None, "error": None, "timeout_s": timeout,
            "probe_was_marked": PROBE_MARKER}
     try:
@@ -259,7 +304,7 @@ def probe_destination(url: str, timeout: float = WEBHOOK_TIMEOUT_S) -> dict:
     if resolved is None:
         out["error"] = f"{ENV_VAR} is empty; there is no destination to probe"
         return out
-    out["url"] = resolved
+    out["url"] = redact_webhook_url(resolved)
     t0 = time.perf_counter()
     try:
         out["status"] = post_alert(resolved, probe_payload(), timeout=timeout)

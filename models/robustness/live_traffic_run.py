@@ -229,6 +229,19 @@ def arm_front_end(serial: str = BOARD_SERIAL) -> dict:
 # --------------------------------------------------------------------------- #
 # P4.5 / Q1 — the alert chain, armed for the DURATION OF THE RUN
 # --------------------------------------------------------------------------- #
+def _flag_shown(flag: str):
+    """A flag's value as the run artefact records it.
+
+    P5 (2026-09-10): ``ZT_ALERT_WEBHOOK_URL`` went into ``deployed_flags``
+    VERBATIM, and a push-relay URL's path is its credential. The state is still
+    recorded (armed or null) -- only the secret half is not.
+    """
+    from core.ai_defense.alert_webhook import redact_webhook_url
+
+    value = os.environ.get(flag)
+    return redact_webhook_url(value) if flag == "ZT_ALERT_WEBHOOK_URL" else value
+
+
 def arm_alert_webhook(receipts_path: Path):
     """Arm the webhook pair PROCESS-SCOPED at a receiver that lives for the run.
 
@@ -703,6 +716,15 @@ def main() -> int:
                                               "reports" / "live_traffic_queue.sqlite"),
                     help="throwaway queue DB; never the deployed dashboard's")
     ap.add_argument("--out", default=str(OUT))
+    # P5 (2026-09-10). The per-window file had NO flag: it was hard-coded to
+    # the COMMITTED August `live_traffic_windows.jsonl`, which
+    # margin_window_pairing / p2_fp_campaign / alert_policy_replay all read, and
+    # it is opened "w" -- so a fresh run truncated committed evidence the moment
+    # the consumer came up, whatever --runs-dir said. Same default, so the
+    # default path is byte-identical; a new run points it somewhere new.
+    ap.add_argument("--jsonl", default=str(JSONL),
+                    help="per-window JSONL; NEVER the committed default for a "
+                         "new run")
     ap.add_argument("--alert-webhook", action="store_true",
                     help="P4.5/Q1: arm the webhook pair PROCESS-SCOPED at an "
                          "in-process receiver that lives for the run, so the "
@@ -812,7 +834,7 @@ def main() -> int:
         # trusting a note written somewhere else. An absent flag is a fact about
         # the run, not an absence of one.
         "deployed_flags": {
-            **{f: os.environ.get(f) for f in ALL_DEPLOYMENT_FLAGS},
+            **{f: _flag_shown(f) for f in ALL_DEPLOYMENT_FLAGS},
             # P2b. Kept EXPLICIT as well as covered by the inventory above --
             # same value, deliberate redundancy:
             # test_the_live_run_records_the_flag_STATE_either_way pins this
@@ -849,7 +871,7 @@ def main() -> int:
 
     seen: set[str] = set()
     t_last = time.time()
-    jsonl = open(JSONL, "w", encoding="utf-8")
+    jsonl = open(args.jsonl, "w", encoding="utf-8")
 
     print("=== LIVE traffic run — consumer up ===")
     print(f"  front-end ARMED via registry: gain {front_end['gain']:.6f} "
@@ -1186,7 +1208,8 @@ def main() -> int:
           f" = {a['benign_fp_rate']}  CI95 {a['benign_fp_ci95_clopper_pearson']}"
           f"   ({a['windows_blinded']} blinded of {a['windows_served']} served)")
     print(f"  window alerts 10:3  : {a['window_alerts_10_3']}")
-    print(f"  quarantines         : {a['quarantine_decisions']} (band unset — expected 0)")
+    print(f"  quarantines         : {a['quarantine_decisions']} (band "
+          f"{os.environ.get('ZT_TRIAGE_BAND')!r} read from the environment)")
     print(f"  margin              : {a['margin']}")
     print(f"  per-window ms       : {a['latency_per_window_ms']}")
     print(f"  inference ms        : {a['inference_ms']}")

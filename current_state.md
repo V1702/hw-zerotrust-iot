@@ -380,7 +380,14 @@ re-open a part marked DONE.** Do not re-plan, re-ask or reorder it.
             P4.6 and P4.7). It changed the work in five places, two of which would have been
             outright errors. **Process failure disclosed: the device leaves were rotated while
             the first consult was still running.**
-  - [ ] **P5. THE LIVE-TRAFFIC RUN AGAIN**, on the PROMOTED config (the first run, 6afaf3f,
+  - [x] **P5. THE LIVE-TRAFFIC RUN — DONE 2026-09-10, PROJECT CLOSED** -> `P5_RESULT.md`.
+        6 REAL benign captures live / 186 windows / 174 adjudicated / **0 FP** / 1 withheld /
+        0 consensus alerts / 0 benign pages. Positive control: 1 page 2xx, seen on the phone (operator).
+        Suite **1125/0 ALONE** (1083 + 24 P4.13 + 4 + 14, attributed); md5s unmoved.
+        Benign-only => no recall measured. Pager-URL leak on /ready FIXED (redacted to host);
+        topic rotation owed (operator). P6/ESP32 NEXT, NOT STARTED (user's go). Briefing below
+        kept as written.
+        ~~P5. THE LIVE-TRAFFIC RUN AGAIN~~, on the PROMOTED config (the first run, 6afaf3f,
         went before the batch and inverted the user's own answer (a); P5 puts that right).
         **P4.12 INPUTS, SUPERSEDING P4.8's: FOURTEEN flags are live now, not twelve or nine** —
         open a NEW shell or carry all fourteen in the child env, or P5 measures the

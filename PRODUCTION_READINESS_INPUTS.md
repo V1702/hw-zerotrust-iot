@@ -14,8 +14,21 @@ are independent: supplying one does not require the others.
 
 ## 1. A real alert destination — **the smallest and highest-value one**
 
-**What is needed:** one webhook URL you own. A Slack, Teams or Discord incoming
-webhook is enough; so is any HTTP endpoint that answers 2xx.
+**STATUS 2026-09-10: DONE.** Armed to an ntfy.sh topic (the URL lives in the
+`HKCU:\Environment` hive only); the degraded list went 3 -> 2. P5 delivered a
+positive-control page through it (`P5_RESULT.md`).
+
+**What is needed:** one webhook URL you own that answers 2xx **to this
+project's raw JSON body**. ntfy (what this host uses) or any endpoint that
+accepts an arbitrary JSON POST will do.
+
+**CORRECTION (2026-09-10) — a raw Slack, Teams or Discord incoming webhook is
+NOT enough, and an earlier version of this line said it was.** `post_alert`
+(`core/ai_defense/alert_webhook.py`) and `probe_payload()` POST the project's
+own alert dict as raw JSON, with no `text` key (Slack) and no `content` key
+(Discord). Those providers answer **HTTP 400**, so the probe refuses to arm and
+every page would count as a delivery failure. A chat destination needs a
+translating relay in front of it; no such shim exists in this repo.
 
 **Why nothing else substitutes:** the delivery chain is *proven* — a detection
 inside `MonitoringPipeline.process_trace` causes a real POST that leaves the
