@@ -1,0 +1,120 @@
+{
+  "phase": "hl",
+  "phase_name": "Fast host link: UART -> AXI4-Lite bridge",
+  "timestamp": "2026-10-05T12:28:37.358227+00:00",
+  "overall_status": "PASS",
+  "hw_status": "NOT-DONE",
+  "checks": {
+    "V1_elaborates": {
+      "label": "RTL-SIM",
+      "status": "PASS",
+      "note": "verilator -Wall lint + iverilog -g2012",
+      "log": "ELAB_OK\n"
+    },
+    "V2_cocotb_1000_random": {
+      "label": "RTL-SIM",
+      "status": "PASS",
+      "note": "1000 txns, 0 CRC err, 0 mismatches",
+      "result": {
+        "transactions": 1000,
+        "response_crc_errors": 0,
+        "stop_bit_errors": 0,
+        "bridge_crc_err": 0,
+        "bridge_frame_err": 0,
+        "bridge_fifo_ovf": 0,
+        "bridge_cmd_ok": 1000,
+        "status_errors": 0,
+        "data_mismatches": 0,
+        "reads_of_unwritten_ram": 0,
+        "first_mismatches": [],
+        "sim_time_ms": 10.836351663
+      }
+    },
+    "V3a_error_paths": {
+      "label": "RTL-SIM",
+      "status": "PASS",
+      "result": {
+        "bad_crc": true,
+        "bad_eof": true,
+        "bad_op": true,
+        "burst_zero": true,
+        "ro_write": true,
+        "unmapped": true,
+        "no_resp_to_truncated": true,
+        "corrupt_write_not_applied": true,
+        "recovers": true,
+        "crc_err_counted": true
+      }
+    },
+    "V3b_burst_and_fifo16": {
+      "label": "RTL-SIM",
+      "status": "PASS",
+      "result": {
+        "burst_inc": true,
+        "burst_fixed_monotonic": true,
+        "fifo16_no_overflow": true,
+        "fifo17_overflows_once": true
+      }
+    },
+    "V3c_baud_tolerance_pm2p5pct": {
+      "label": "RTL-SIM",
+      "status": "PASS",
+      "result": {
+        "fast": {
+          "pairs": 64,
+          "errors": 0,
+          "bridge_crc_err": 0,
+          "bridge_frame_err": 0
+        },
+        "slow": {
+          "pairs": 64,
+          "errors": 0,
+          "bridge_crc_err": 0,
+          "bridge_frame_err": 0
+        }
+      }
+    },
+    "V4_impl_timing_and_pins": {
+      "label": "IMPL",
+      "status": "PASS",
+      "note": "WNS 3.36 ns, WHS 0.037 ns, C4=IN D4=OUT E3@10ns",
+      "result": {
+        "baud": 12000000,
+        "wns_ns": 3.36,
+        "whs_ns": 0.037,
+        "bram_tiles": 0,
+        "pin_uart_txd_in": "C4",
+        "dir_uart_txd_in": "IN",
+        "pin_uart_rxd_out": "D4",
+        "dir_uart_rxd_out": "OUT",
+        "pin_clk": "E3",
+        "clk_period_ns": 10.0
+      }
+    },
+    "V5_driver_100k_clean": {
+      "label": "SIM-HOST",
+      "status": "PASS",
+      "note": "0 data errors over 100000 pairs, 0 injected flips, 0 retries"
+    },
+    "V5_driver_100k_noisy": {
+      "label": "SIM-HOST",
+      "status": "PASS",
+      "note": "0 data errors over 100000 pairs, 1386 injected flips, 1062 retries"
+    },
+    "V6_hw_100k_roundtrips_0_errors": {
+      "label": "MEASURED-HW",
+      "status": "NOT-DONE",
+      "note": "board not attached (no FT2232 channel-B COM port)"
+    },
+    "V7_hw_latency_mean_p99": {
+      "label": "MEASURED-HW",
+      "status": "NOT-DONE",
+      "note": "board not attached (no FT2232 channel-B COM port)"
+    },
+    "V8_hw_block_throughput": {
+      "label": "MEASURED-HW",
+      "status": "NOT-DONE",
+      "note": "board not attached (no FT2232 channel-B COM port)"
+    }
+  }
+}

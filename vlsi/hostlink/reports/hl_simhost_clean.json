@@ -1,0 +1,44 @@
+{
+  "meta": {
+    "when": "2026-10-05T17:57:55",
+    "host": "VISHI2005-Laptop",
+    "baud": 12000000,
+    "window": 16,
+    "seed": 20261005,
+    "label": "SIM-HOST",
+    "p_flip": 0.0
+  },
+  "id": "0x484c0100",
+  "id_ok": true,
+  "stress": {
+    "pairs": 100000,
+    "round_trips": 100000,
+    "data_mismatches": 0,
+    "first_mismatches": [],
+    "seconds": 1.96,
+    "pairs_per_s": 51031.6
+  },
+  "latency_ms": {
+    "n": 2000,
+    "mean": 0.012,
+    "p50": 0.0112,
+    "p99": 0.0276,
+    "max": 0.0741
+  },
+  "block_read": {
+    "block_words": 4096,
+    "reps": 5,
+    "words_per_s": 249835.0,
+    "payload_kB_per_s": 999.34,
+    "wire_kB_per_s": 2998.02
+  },
+  "link_stats": {
+    "retries": 0,
+    "crc_or_frame_faults": 0,
+    "timeouts": 0,
+    "frames_tx": 202007,
+    "frames_rx": 222482
+  },
+  "data_errors_total": 0,
+  "injected_bit_flips": 0
+}

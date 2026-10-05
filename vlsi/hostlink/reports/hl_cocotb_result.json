@@ -1,0 +1,48 @@
+{
+  "random_1000": {
+    "transactions": 1000,
+    "response_crc_errors": 0,
+    "stop_bit_errors": 0,
+    "bridge_crc_err": 0,
+    "bridge_frame_err": 0,
+    "bridge_fifo_ovf": 0,
+    "bridge_cmd_ok": 1000,
+    "status_errors": 0,
+    "data_mismatches": 0,
+    "reads_of_unwritten_ram": 0,
+    "first_mismatches": [],
+    "sim_time_ms": 10.836351663
+  },
+  "error_paths": {
+    "bad_crc": true,
+    "bad_eof": true,
+    "bad_op": true,
+    "burst_zero": true,
+    "ro_write": true,
+    "unmapped": true,
+    "no_resp_to_truncated": true,
+    "corrupt_write_not_applied": true,
+    "recovers": true,
+    "crc_err_counted": true
+  },
+  "burst_fifo": {
+    "burst_inc": true,
+    "burst_fixed_monotonic": true,
+    "fifo16_no_overflow": true,
+    "fifo17_overflows_once": true
+  },
+  "baud_tolerance": {
+    "fast": {
+      "pairs": 64,
+      "errors": 0,
+      "bridge_crc_err": 0,
+      "bridge_frame_err": 0
+    },
+    "slow": {
+      "pairs": 64,
+      "errors": 0,
+      "bridge_crc_err": 0,
+      "bridge_frame_err": 0
+    }
+  }
+}

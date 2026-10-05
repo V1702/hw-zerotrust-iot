@@ -674,6 +674,8 @@ Vivado F:/2025.2/Vivado/bin/vivado.bat (native Win).
 - DO-NOT-REPEAT: UART IS DEAD on this host (FT2232 Ch B / COM3 passes 0 bytes
   both directions — 2 host stacks, USB replug, sw re-enum, pin-loopback all
   failed; JTAG Ch A works). Use JTAG/ILA for ALL data off the board.
+  CORRECTION 2026-10-05 (HL): every UART XDC here had C4/D4 SWAPPED vs the Digilent
+  master (C4=uart_txd_in=host->FPGA). Likely the real cause; see vlsi/hostlink/.
 - ILA gotchas: ALL_PROBE_SAME_MU_CNT must be 2-16 (not 1). CONTROL.TRIGGER_MODE
   is read-only. dbg_hub C_CLK_INPUT_FREQ_HZ=25000000 MUST be set BEFORE
   implement_debug_core (after -> place_design fails; wrong freq -> "No trigger
