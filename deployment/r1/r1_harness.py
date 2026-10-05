@@ -48,7 +48,6 @@ LATENCY_RUNS = int(os.environ.get("ZT_R1_LATENCY_RUNS", "200"))
 SAMPLE_S = 0.7116 / 2048
 WIN_LEN, WIN_STRIDE = 128, 64
 FRESH_DIR = REPO / "vlsi" / "reports" / "r1_fresh_benign"
-HLCAP_CAL = REPO / "vlsi" / "reports" / "frontend_calibration_hlcap.json"
 OPERATOR = "r1-verify-operator"
 
 # --------------------------------------------------------------------------- #
@@ -69,7 +68,7 @@ R1_ENV = {
     "ZT_R1_CRL_PATH": str(PKI / "crl.pem"),
 }
 for _k in ("ZT_TRIAGE_PERSIST", "ZT_ALERT_WEBHOOK_URL", "ZT_PKI_CRL",
-           "ZT_RAW_FRONTEND", "ZT_BOARD_SERIAL"):
+           "ZT_RAW_FRONTEND", "ZT_BOARD_SERIAL", "ZT_BITSTREAM_SHA256"):
     os.environ.pop(_k, None)
 os.environ.update(DEPLOYED_FLAGS)
 os.environ.update(R1_ENV)
@@ -400,7 +399,11 @@ PLAIN = "publish:sensors/{id}/temperature"
 # --------------------------------------------------------------------------- #
 def benign_corpus(L) -> dict:
     """ALL recorded MEASURED-HW benign captures, de-duplicated by content,
-    admissibility-filtered by the project's unrelaxed census bar."""
+    admissibility-filtered by the project's unrelaxed census bar. Every capture
+    must carry the (serial, bitstream) pair whose registered transform is the
+    one the live extractor was armed with; otherwise the run is refused."""
+    from core.sidechannel import feature_extractor as fx
+    armed = fx.lookup_calibration(L.BOARD_SERIAL, L.BITSTREAM_SHA256)
     dirs = ["live_traffic_runs", "p2_fp_runs", "p5_live_runs", "factor3_runs"]
     seen: dict[str, Path] = {}
     per_dir, rejected = {}, []
@@ -415,6 +418,7 @@ def benign_corpus(L) -> dict:
             if not adm.get("admissible"):
                 rejected.append({"capture": f"{d}/{p.name}", **adm})
                 continue
+            fx.frontend_for_capture(p, calibration_path=armed)    # raises if not
             seen[h] = p
     caps = sorted(seen.values(), key=lambda p: (p.parent.name, p.name))
     return {"paths": caps, "files_per_dir": per_dir,
@@ -681,7 +685,9 @@ def run_checks(gw: Gateway, R: dict, C: dict) -> None:
     check(C, "quarantine_network_isolation",
           pre["broker_tcp"]["connected"] and not post["broker_tcp_from_device_ns"]["connected"]
           and len(rules) == 4 and in_quarantine_set(post["nft_list_ruleset"], A.ip),
-          "SW-MEASURED", broker_tcp_before=pre["broker_tcp"],
+          "SW-MEASURED", device_ip=A.ip,
+          device_ip_in_quarantine_set=in_quarantine_set(post["nft_list_ruleset"], A.ip),
+          broker_tcp_before=pre["broker_tcp"],
           broker_tcp_after=post["broker_tcp_from_device_ns"],
           nft_device_rules_readback=rules, nft_list_ruleset=post["nft_list_ruleset"])
     check(C, "quarantine_session_key_rotated",
@@ -720,9 +726,14 @@ def run_checks(gw: Gateway, R: dict, C: dict) -> None:
                      "state": A.state, "nft_rules": A.nft_rules(),
                      "broker_tcp": A.broker_tcp(), "mqtt_new_token": A.mqtt(),
                      "http_verify_new_token": A.http("/api/v1/auth/verify"),
-                     "audit": gw.trust.get(A.id).history[-1]}
+                     "audit": gw.trust.get(A.id).history[-1],
+                     "nft_list_ruleset": gw.enforcer.ruleset_text()}
+    after_restore["device_ip_in_quarantine_set"] = in_quarantine_set(
+        after_restore["nft_list_ruleset"], A.ip)
     check(C, "operator_restore", after_restore["state"] == "TRUSTED"
-          and not after_restore["nft_rules"] and after_restore["broker_tcp"]["connected"]
+          and not after_restore["nft_rules"]
+          and after_restore["device_ip_in_quarantine_set"] is False
+          and after_restore["broker_tcp"]["connected"]
           and after_restore["mqtt_new_token"].get("accepted") is True
           and after_restore["http_verify_new_token"] == 200
           and restore["new_cert_serial"] != old_serial
@@ -929,18 +940,22 @@ def cross_device(gw, L, caps, prefix: str) -> dict:
             gw.feed(d.id, ben[j][i % len(ben[j]):i % len(ben[j]) + 1], new_capture=False)
         if devs[0].state == "QUARANTINED":
             break
+    ruleset = gw.enforcer.ruleset_text()
     out = {"attacked": {"id": devs[0].id, "state": devs[0].state,
-                        "broker_tcp": devs[0].broker_tcp()}}
-    ok = devs[0].state == "QUARANTINED" and not out["attacked"]["broker_tcp"]["connected"]
+                        "broker_tcp": devs[0].broker_tcp(), "ip": devs[0].ip,
+                        "ip_in_quarantine_set": in_quarantine_set(ruleset, devs[0].ip)},
+           "nft_list_ruleset": ruleset}
+    ok = devs[0].state == "QUARANTINED" and not out["attacked"]["broker_tcp"]["connected"]         and out["attacked"]["ip_in_quarantine_set"] is True
     for d in devs[1:]:
         info = {"state": d.state, "broker_tcp": d.broker_tcp(),
                 "http_verify": d.http("/api/v1/auth/verify"), "mqtt": d.mqtt(),
-                "nft_rules": len(d.nft_rules()),
+                "nft_rules": len(d.nft_rules()), "ip": d.ip,
+                "ip_in_quarantine_set": in_quarantine_set(ruleset, d.ip),
                 "trust_history": gw.trust.get(d.id).history}
         out[d.id] = info
         ok = ok and info["state"] == "TRUSTED" and info["broker_tcp"]["connected"] \
             and info["http_verify"] == 200 and info["mqtt"].get("accepted") is True \
-            and info["nft_rules"] == 0 and len(info["trust_history"]) == 1
+            and info["nft_rules"] == 0 and info["ip_in_quarantine_set"] is False             and len(info["trust_history"]) == 1
     out["ok"] = ok
     return out
 
@@ -1068,17 +1083,25 @@ def benign_run(gw, L, caps, device_id: str, starts: dict | None = None) -> dict:
 
 def fresh_benign_run(gw, L) -> dict:
     """The R1 benign GATE: fresh captures taken over the UART host link AFTER
-    amendment A1, on hl_cap_top, scored with that bitstream's own calibration
-    (registry key 210292B578F2A-hlcap). The front-end is swapped for this run
+    amendment A1, on hl_cap_top, scored with the transform
+    registered for the captures' own (serial, bitstream) pair, resolved from
+    their metadata and never named here. The front-end is swapped for this run
     only and restored after."""
-    from vlsi.sca.raw_frontend import AffineFrontEnd
+    from core.sidechannel import feature_extractor as fx
     caps = sorted(FRESH_DIR.glob("run*.csv"))
     metas = {c: json.loads(c.with_suffix(".json").read_text()) for c in caps}
     adm = {c.name: bool(L.admissible(c).get("admissible")) for c in caps}
     caps = [c for c in caps if adm[c.name]]
     session = json.loads((FRESH_DIR / "session.json").read_text())
+    idents = {(i["board_serial"], i["bitstream_sha256"])
+              for i in (fx.capture_identity(c) for c in caps)}
+    if len(idents) != 1:
+        raise RuntimeError(f"fresh captures span several (serial, bitstream) pairs: {idents}")
+    (serial, digest), = idents
+    cal = fx.lookup_calibration(serial, digest)
+    fe = fx.frontend_for_capture(caps[0])
     saved = gw.fe.raw_frontend
-    gw.fe.raw_frontend = AffineFrontEnd.from_calibration_file(str(HLCAP_CAL))
+    gw.fe.raw_frontend = fe
     try:
         ben = benign_run(gw, L, caps, "r1-benign-fresh",
                          starts={c: metas[c]["campaign_start_unix"] for c in caps})
@@ -1091,7 +1114,8 @@ def fresh_benign_run(gw, L) -> dict:
                      "capture_start_utc": {c.name: metas[c]["campaign_start_seen_utc"]
                                            for c in caps},
                      "admissible": adm,
-                     "front_end_calibration": str(HLCAP_CAL.relative_to(REPO)),
+                     "front_end_calibration": str(Path(cal).relative_to(REPO)),
+                     "front_end_pair": {"board_serial": serial, "bitstream_sha256": digest},
                      "front_end_restored": gw.fe.raw_frontend is saved,
                      "after_commit_A1": "bc96101"}
     ben["n_fresh_captures"] = len(caps)

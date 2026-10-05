@@ -96,6 +96,10 @@ ALL_DEPLOYMENT_FLAGS = (
     # available per-call. Same rule as F7 above: a real new flag left out of
     # the inventory re-opens F1 by one entry.
     "ZT_WINDOW_ALERT_LONG", "ZT_WARMUP_ALERT", "ZT_DESPECKLE",
+    # added by the R1 close-out: the calibration registry is keyed by
+    # (ZT_BOARD_SERIAL, ZT_BITSTREAM_SHA256); a serial alone is refused. HELD
+    # unset, like ZT_BOARD_SERIAL.
+    "ZT_BITSTREAM_SHA256",
 )
 
 #: The literals shipped in the repo's dev ``.env``. Any of these still present

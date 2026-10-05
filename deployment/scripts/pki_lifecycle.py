@@ -48,6 +48,19 @@ EXIT CODES (these are the scheduler's interface -- do not renumber)
      inside the window, an expired object, an unparseable file)
   2  --check found work that ``--renew`` would do. Not an error; a signal.
   3  a renewal was attempted and FAILED. The underlying script printed why.
+     Takes precedence over 1: an expired CRL whose renewal failed is a 3.
+
+FAILURES RAISE AND ALERT (R1 close-out)
+--------------------------------------
+From 2026-09-25 to 2026-10-05 every scheduled run exited 3 and the log said
+why -- ``execvpe(/bin/bash) failed`` -- and nobody read it, so the CRL expired
+on 2026-10-04. The cause: the task's PATH put ``System32/bash.exe``
+(the WSL launcher) first, and since Docker Desktop the default WSL distro is
+``docker-desktop``, which has no ``/bin/bash``. ``_bash()`` now refuses the WSL
+launcher and finds Git Bash. And an exit code in a log is not an alert: a failed
+renewal now raises :class:`RenewalFailed`, and ``--renew`` POSTs an alert to
+``ZT_ALERT_WEBHOOK_URL`` for any outcome that needs a human (exit 1 or 3). If no
+webhook is armed, or the POST fails, that is printed to stderr as well.
 
 NOTE: ``certs/`` is gitignored and has never been committed. Everything this
 touches is local to the host it runs on.
@@ -57,6 +70,8 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -176,10 +191,79 @@ def classify(entries: list[dict], threshold: int,
     }
 
 
+class RenewalFailed(RuntimeError):
+    """One or more renewals failed; ``results`` holds every attempt."""
+
+    def __init__(self, results: list[dict]):
+        self.results = results
+        bad = [r for r in results if not r["ok"]]
+        super().__init__("renewal FAILED: " + "; ".join(
+            f"{r['name']} rc={r['returncode']}: {r['log'][-200:]}" for r in bad))
+
+
+#: Launchers that run bash INSIDE WSL, not a Windows bash. Their /bin/bash is
+#: whatever the default distro has -- on this host docker-desktop, i.e. none.
+_WSL_LAUNCHER_DIRS = (r"\windows\system32", r"\microsoft\windowsapps")
+_GIT_BASH_CANDIDATES = (r"C:\Program Files\Git\bin\bash.exe",
+                        r"C:\Program Files\Git\usr\bin\bash.exe")
+
+
+def _is_wsl_launcher(path: str) -> bool:
+    return any(d in path.lower() for d in _WSL_LAUNCHER_DIRS)
+
+
+def _tool_failure(log: str) -> RenewalFailed:
+    return RenewalFailed([{"name": "bash", "kind": "tool", "ok": False,
+                           "returncode": None, "log": log}])
+
+
+def _bash() -> str:
+    """A bash that runs the scripts on THIS host, never the WSL launcher."""
+    if os.name != "nt":
+        found = shutil.which("bash")
+        if not found:
+            raise _tool_failure("no bash on PATH")
+        return found
+    for d in os.environ.get("PATH", "").split(os.pathsep):
+        cand = os.path.join(d, "bash.exe")
+        if d and os.path.isfile(cand) and not _is_wsl_launcher(cand):
+            return cand
+    for cand in _GIT_BASH_CANDIDATES:
+        if os.path.isfile(cand):
+            return cand
+    raise _tool_failure("no Windows bash found (only the WSL launcher); "
+                        "install Git for Windows")
+
+
+def send_alert(payload: dict) -> str:
+    """POST *payload* to ZT_ALERT_WEBHOOK_URL. Returns a one-line outcome.
+
+    Never raises: the caller is already on a failure path and its exit code
+    must survive a dead pager. Every non-delivery is printed to stderr.
+    """
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from core.ai_defense.alert_webhook import default_webhook_url, post_alert
+    try:
+        url = default_webhook_url()
+    except Exception as exc:  # noqa: BLE001
+        msg = f"ALERT NOT SENT: ZT_ALERT_WEBHOOK_URL unusable: {exc}"
+    else:
+        if not url:
+            msg = "ALERT NOT SENT: ZT_ALERT_WEBHOOK_URL is not set"
+        else:
+            try:
+                return f"alert delivered: HTTP {post_alert(url, payload)}"
+            except Exception as exc:  # noqa: BLE001
+                msg = f"ALERT NOT SENT: {exc}"
+    print(msg, file=sys.stderr)
+    return msg
+
+
 def _run(script: str, *args: str) -> tuple[int, str]:
     path = ROOT / "deployment" / "scripts" / script
     # bash, not sh: both scripts are `set -euo pipefail` and use bashisms.
-    proc = subprocess.run(["bash", str(path), *args], cwd=str(ROOT),
+    proc = subprocess.run([_bash(), str(path), *args], cwd=str(ROOT),
                           capture_output=True, text=True)
     return proc.returncode, (proc.stdout or "") + (proc.stderr or "")
 
@@ -187,6 +271,12 @@ def _run(script: str, *args: str) -> tuple[int, str]:
 def renew(targets: list[dict]) -> list[dict]:
     """Run the safe tool for each renewable *target*. Never gen_pki.sh."""
     results = []
+    try:
+        bash = _bash()
+    except RenewalFailed as exc:
+        raise RenewalFailed([{**exc.results[0], "name": e["name"],
+                              "kind": e["kind"]} for e in targets]) from None
+    del bash
     for entry in targets:
         if not entry["renewable"]:                        # pragma: no cover
             raise AssertionError(
@@ -200,6 +290,8 @@ def renew(targets: list[dict]) -> list[dict]:
         results.append({"name": entry["name"], "kind": entry["kind"],
                         "ok": code == 0, "returncode": code,
                         "log": log.strip()})
+    if any(not r["ok"] for r in results):
+        raise RenewalFailed(results)
     return results
 
 
@@ -229,8 +321,14 @@ def main(argv: list[str] | None = None) -> int:
               "crl_threshold_days": args.crl_threshold,
               "inventory": entries, **buckets, "renewals": []}
 
+    failed = False
     if args.renew and buckets["renewable"]:
-        report["renewals"] = renew(buckets["renewable"])
+        try:
+            report["renewals"] = renew(buckets["renewable"])
+        except RenewalFailed as exc:
+            report["renewals"] = exc.results
+            failed = True
+        failed = failed or any(not r["ok"] for r in report["renewals"])
         # Re-inventory: the point of the run is the state it LEAVES, not the
         # state it found. A renewal that silently no-ops shows up here.
         report["inventory_after"] = inventory()
@@ -257,10 +355,28 @@ def main(argv: list[str] | None = None) -> int:
         for e in buckets["unparseable"]:
             print(f"\n!! {e['name']} could not be parsed: {e.get('error')}")
 
-    if buckets["unparseable"] or buckets["manual"] or buckets["expired"]:
-        return 1
-    if any(not r["ok"] for r in report["renewals"]):
-        return 3
+    if failed:
+        code = 3
+    elif buckets["unparseable"] or buckets["manual"] or buckets["expired"]:
+        code = 1
+    else:
+        code = None
+    if code is not None:
+        if args.renew:
+            after = report.get("inventory_after", entries)
+            send_alert({
+                "source": "pki_lifecycle", "severity": "critical",
+                "exit_code": code,
+                "summary": ("PKI renewal FAILED" if code == 3 else
+                            "PKI needs a human (expired / manual / unparseable)"),
+                "failed": [{"name": r["name"], "returncode": r["returncode"],
+                            "log_tail": r["log"][-300:]}
+                           for r in report["renewals"] if not r["ok"]],
+                "expired": [e["name"] for e in after
+                            if (e.get("days_remaining") or 0) < 0],
+                "manual": [e["name"] for e in buckets["manual"]],
+                "generated": report["generated"]})
+        return code
     if args.renew:
         return 0
     return 2 if buckets["renewable"] else 0

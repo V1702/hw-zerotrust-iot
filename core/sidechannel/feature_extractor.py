@@ -119,10 +119,13 @@ def _spectral_extra_features(mag: np.ndarray) -> np.ndarray:
 
 #: Board selector for the fleet calibration registry (D6).
 BOARD_SERIAL_ENV = "ZT_BOARD_SERIAL"
-#: Registry mapping board serial -> calibration JSON.
-BOARDS_REGISTRY = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-    "config", "boards.yaml")
+#: Bitstream selector: the registry is keyed by (serial, bitstream SHA-256).
+BITSTREAM_ENV = "ZT_BITSTREAM_SHA256"
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+#: Registry mapping (board serial, bitstream SHA-256) -> calibration JSON.
+BOARDS_REGISTRY = os.path.join(_REPO_ROOT, "config", "boards.yaml")
+#: Directory -> (serial, digest) for captures that predate digest recording.
+CAPTURE_IDENTITY = os.path.join(_REPO_ROOT, "config", "capture_identity.yaml")
 
 
 class UnknownBoardError(RuntimeError):
@@ -136,64 +139,199 @@ class UnknownBoardError(RuntimeError):
     """
 
 
+class UnregisteredCalibrationError(UnknownBoardError):
+    """The (serial, bitstream) pair has no registered transform, or the
+    calibration offered is not the one registered for it.
+
+    The same board running a different bitstream is a different sensor: on
+    210292B578F2A, hl_cap_top reads 98 LSB below v84_ila. So a known serial
+    is not enough, and v84's calibration on hl_cap_top data is refused.
+    """
+
+
+def _load_yaml(path: str) -> dict:
+    import yaml
+
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = yaml.safe_load(fh) or {}
+    except (OSError, yaml.YAMLError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
 def load_board_registry(path: str | None = None) -> dict:
-    """Load ``config/boards.yaml`` -> ``{serial: {calibration: ..., ...}}``.
+    """Load ``config/boards.yaml`` -> ``{serial: {calibrations: {sha256: ...}}}``.
 
     An absent or unreadable registry yields ``{}``; that is only ever reached
     when a serial was requested, and the caller turns it into UnknownBoardError
     rather than silently proceeding.
     """
-    import yaml
-
-    try:
-        with open(path or BOARDS_REGISTRY, encoding="utf-8") as fh:
-            data = yaml.safe_load(fh) or {}
-    except (OSError, yaml.YAMLError):
-        return {}
-    boards = data.get("boards") or {}
+    boards = _load_yaml(path or BOARDS_REGISTRY).get("boards") or {}
     return boards if isinstance(boards, dict) else {}
+
+
+def _abs(path: str) -> str:
+    if os.path.isabs(path):
+        return path
+    return os.path.join(_REPO_ROOT, path.replace("/", os.sep))
+
+
+def registered_pairs(registry_path: str | None = None) -> list[dict]:
+    """Every (serial, bitstream) pair with a transform. Aliases excluded."""
+    out = []
+    for serial, entry in load_board_registry(registry_path).items():
+        if not isinstance(entry, dict) or entry.get("alias_of"):
+            continue
+        for digest, cal in (entry.get("calibrations") or {}).items():
+            out.append({"serial": serial, "bitstream_sha256": str(digest),
+                        **(cal if isinstance(cal, dict) else {})})
+    return out
+
+
+def lookup_calibration(serial: str, bitstream_sha256: str | None,
+                       registry_path: str | None = None) -> str:
+    """Absolute calibration path for (serial, bitstream). Refuses anything else."""
+    where = registry_path or BOARDS_REGISTRY
+    registry = load_board_registry(registry_path)
+    entry = registry.get(serial)
+    if isinstance(entry, dict) and entry.get("alias_of"):
+        entry = registry.get(entry["alias_of"])
+    if entry is None:
+        raise UnknownBoardError(
+            f"{BOARD_SERIAL_ENV}={serial!r} has no entry in {where}. Known boards: "
+            f"{', '.join(sorted(registry)) or '(none)'}. A calibration is "
+            f"per-board and must not be guessed -- capture this board's own "
+            f"benign substrate and add an entry. See docs/BOARD_BRINGUP.md.")
+    cals = entry.get("calibrations") if isinstance(entry, dict) else None
+    if not cals:
+        raise UnknownBoardError(
+            f"{BOARD_SERIAL_ENV}={serial!r} is listed but has no "
+            f"'calibrations' (per-bitstream calibration paths) in {where}.")
+    digest = (bitstream_sha256 or "").strip().lower()
+    if not digest:
+        raise UnregisteredCalibrationError(
+            f"board {serial!r} given with no bitstream SHA-256 ({BITSTREAM_ENV}). "
+            f"A calibration is per (board, bitstream); registered bitstreams: "
+            f"{', '.join(sorted(map(str, cals)))}.")
+    cal = cals.get(digest)
+    if cal is None:
+        raise UnregisteredCalibrationError(
+            f"(serial {serial!r}, bitstream {digest[:16]}...) has no registered "
+            f"transform in {where}. Registered bitstreams for this board: "
+            f"{', '.join(sorted(map(str, cals)))}. Calibrate this pair from its own "
+            f"benign captures; another bitstream's calibration is refused.")
+    path = cal.get("calibration") if isinstance(cal, dict) else cal
+    if not path:
+        raise UnknownBoardError(
+            f"(serial {serial!r}, bitstream {digest[:16]}...) is listed but has no "
+            f"'calibration' path in {where}.")
+    return _abs(path)
+
+
+def _same_file(a: str, b: str) -> bool:
+    return os.path.normcase(os.path.abspath(_abs(a))) == os.path.normcase(
+        os.path.abspath(_abs(b)))
+
+
+def frontend_for(serial: str, bitstream_sha256: str | None,
+                 calibration_path: str | None = None,
+                 registry_path: str | None = None):
+    """The registered AffineFrontEnd for (serial, bitstream).
+
+    *calibration_path*, when given, must BE the registered transform for the
+    pair -- this is what refuses v84's calibration on hl_cap_top data.
+    """
+    path = lookup_calibration(serial, bitstream_sha256, registry_path)
+    if calibration_path is not None and not _same_file(calibration_path, path):
+        raise UnregisteredCalibrationError(
+            f"calibration {calibration_path!r} is not the registered transform for "
+            f"(serial {serial!r}, bitstream {(bitstream_sha256 or '')[:16]}...); "
+            f"registered: {path!r}. Refused.")
+    from vlsi.sca.raw_frontend import AffineFrontEnd
+    return AffineFrontEnd.from_calibration_file(path)
+
+
+def capture_identity(capture_path, identity_path: str | None = None) -> dict:
+    """``{"board_serial", "bitstream_sha256", "source"}`` for a recorded capture.
+
+    Order: the capture's sidecar (``runNN.json``), its directory's
+    ``session.json``, then ``config/capture_identity.yaml`` per directory.
+    Each field takes the first source that has it. Missing fields stay None.
+    """
+    import json
+    from pathlib import Path
+
+    p = Path(capture_path).resolve()
+    found = {"board_serial": None, "bitstream_sha256": None, "source": []}
+    candidates = [p.with_suffix(".json"), p.parent / "session.json"]
+    for c in candidates:
+        try:
+            meta = json.loads(c.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for k in ("board_serial", "bitstream_sha256"):
+            if found[k] is None and meta.get(k):
+                found[k] = str(meta[k])
+                found["source"].append(f"{c.name}:{k}")
+    dirs = _load_yaml(identity_path or CAPTURE_IDENTITY).get("directories") or {}
+    for rel, meta in dirs.items():
+        if isinstance(meta, dict) and _same_file(rel, str(p.parent)):
+            for k in ("board_serial", "bitstream_sha256"):
+                if found[k] is None and meta.get(k):
+                    found[k] = str(meta[k])
+                    found["source"].append(f"capture_identity.yaml:{k}")
+    return found
+
+
+def frontend_for_capture(capture_path, calibration_path: str | None = None,
+                         registry_path: str | None = None,
+                         identity_path: str | None = None):
+    """Load the registered transform for a recorded capture, or refuse.
+
+    A capture with no recorded serial or bitstream digest is refused, as is a
+    pair with no registered transform, as is a *calibration_path* that is not
+    the registered one for the capture's pair.
+    """
+    ident = capture_identity(capture_path, identity_path)
+    if not ident["board_serial"] or not ident["bitstream_sha256"]:
+        raise UnregisteredCalibrationError(
+            f"capture {capture_path} has no recorded "
+            f"{'board serial' if not ident['board_serial'] else 'bitstream SHA-256'}"
+            f"; its (serial, bitstream) pair cannot be established, so no "
+            f"calibration may be applied to it.")
+    return frontend_for(ident["board_serial"], ident["bitstream_sha256"],
+                        calibration_path, registry_path)
 
 
 def resolve_raw_frontend_path(registry_path: str | None = None):
     """Resolve the calibration path. Returns ``(path_or_None, source)``.
 
-    Strict order (D6):
-      1. ``ZT_RAW_FRONTEND``  -> ("<path>", "explicit")
-      2. ``ZT_BOARD_SERIAL``  -> ("<registry path>", "registry")
+    Strict order (D6, pair-keyed since the R1 close-out):
+      1. ``ZT_RAW_FRONTEND``  -> ("<path>", "explicit"); if a serial AND a
+         digest are also set, the path must be the pair's registered one
+      2. ``ZT_BOARD_SERIAL`` + ``ZT_BITSTREAM_SHA256`` -> ("<path>", "registry")
       3. neither              -> (None, "none")
 
-    An explicit path always wins, so a one-off override never needs the
-    registry edited. An unrecognised serial raises ``UnknownBoardError``.
+    An unrecognised serial raises ``UnknownBoardError``; a serial without a
+    digest, or a pair with no transform, raises ``UnregisteredCalibrationError``.
     """
     explicit = os.environ.get("ZT_RAW_FRONTEND", "").strip()
+    serial = os.environ.get(BOARD_SERIAL_ENV, "").strip()
+    digest = os.environ.get(BITSTREAM_ENV, "").strip()
     if explicit:
+        if serial and digest:
+            registered = lookup_calibration(serial, digest, registry_path)
+            if not _same_file(explicit, registered):
+                raise UnregisteredCalibrationError(
+                    f"ZT_RAW_FRONTEND={explicit!r} is not the registered transform "
+                    f"for (serial {serial!r}, bitstream {digest[:16]}...); "
+                    f"registered: {registered!r}.")
         return explicit, "explicit"
 
-    serial = os.environ.get(BOARD_SERIAL_ENV, "").strip()
     if not serial:
         return None, "none"
-
-    registry = load_board_registry(registry_path)
-    entry = registry.get(serial)
-    if entry is None:
-        raise UnknownBoardError(
-            f"{BOARD_SERIAL_ENV}={serial!r} has no entry in "
-            f"{registry_path or BOARDS_REGISTRY}. Known boards: "
-            f"{', '.join(sorted(registry)) or '(none)'}. A calibration is "
-            f"per-board and must not be guessed -- capture this board's own "
-            f"benign substrate and add an entry. See docs/BOARD_BRINGUP.md.")
-
-    calibration = (entry or {}).get("calibration") if isinstance(entry, dict) else entry
-    if not calibration:
-        raise UnknownBoardError(
-            f"{BOARD_SERIAL_ENV}={serial!r} is listed but has no "
-            f"'calibration' path in {registry_path or BOARDS_REGISTRY}.")
-
-    if not os.path.isabs(calibration):
-        repo_root = os.path.dirname(os.path.dirname(
-            os.path.dirname(os.path.abspath(__file__))))
-        calibration = os.path.join(repo_root, calibration.replace("/", os.sep))
-    return calibration, "registry"
+    return lookup_calibration(serial, digest, registry_path), "registry"
 
 
 def default_raw_frontend():
@@ -237,12 +375,14 @@ def raw_frontend_status() -> dict:
     except UnknownBoardError as exc:
         return {"raw_frontend": None, "raw_frontend_active": False,
                 "raw_frontend_error": f"{type(exc).__name__}: {str(exc)[:200]}",
-                "raw_frontend_serial": serial, "raw_frontend_source": "registry"}
+                "raw_frontend_serial": serial, "raw_frontend_source": "registry",
+                "raw_frontend_bitstream": os.environ.get(BITSTREAM_ENV, "").strip() or None}
 
     status = {"raw_frontend": path or None, "raw_frontend_active": False,
               "raw_frontend_error": None}
     if source != "none":
         status["raw_frontend_serial"] = serial or None
+        status["raw_frontend_bitstream"] = os.environ.get(BITSTREAM_ENV, "").strip() or None
         status["raw_frontend_source"] = source
     if not path:
         return status

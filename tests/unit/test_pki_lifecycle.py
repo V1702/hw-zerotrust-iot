@@ -29,6 +29,13 @@ sys.modules["pki_lifecycle"] = pki_lifecycle
 _SPEC.loader.exec_module(pki_lifecycle)
 
 
+@pytest.fixture(autouse=True)
+def _never_page_a_human(monkeypatch):
+    """The deployed host arms ZT_ALERT_WEBHOOK_URL (a real pager) in the user
+    environment the suite inherits. No test here may reach it."""
+    monkeypatch.delenv("ZT_ALERT_WEBHOOK_URL", raising=False)
+
+
 def _entry(kind, name, days, renewable=None):
     return {"kind": kind, "name": name, "path": f"/x/{name}",
             "not_after": "2026-01-01T00:00:00+00:00", "days_remaining": days,
@@ -186,3 +193,103 @@ def test_days_remaining_is_measured_against_the_supplied_clock():
     assert all(e["days_remaining"] < 0
                for e in pki_lifecycle.inventory(now=future)
                if e["days_remaining"] is not None)
+
+
+# --------------------------------------------------------------------------- #
+# R1 close-out: failures RAISE and ALERT; bash is never the WSL launcher.
+# --------------------------------------------------------------------------- #
+def test_the_wsl_launcher_is_never_chosen_as_bash(monkeypatch, tmp_path):
+    if pki_lifecycle.os.name != "nt":
+        pytest.skip("Windows-only resolution")
+    fake = tmp_path / "Windows" / "System32"
+    fake.mkdir(parents=True)
+    (fake / "bash.exe").write_bytes(b"")
+    monkeypatch.setenv("PATH", str(fake))
+    monkeypatch.setattr(pki_lifecycle, "_GIT_BASH_CANDIDATES", ())
+    with pytest.raises(pki_lifecycle.RenewalFailed, match="only the WSL launcher"):
+        pki_lifecycle._bash()
+
+
+def test_a_failing_renewal_script_RAISES(monkeypatch):
+    monkeypatch.setattr(pki_lifecycle, "_run", lambda *a: (1, "execvpe failed"))
+    with pytest.raises(pki_lifecycle.RenewalFailed) as ei:
+        pki_lifecycle.renew([_entry("crl", "crl", 3)])
+    assert ei.value.results[0]["ok"] is False
+
+
+def test_no_bash_at_all_raises_for_every_target(monkeypatch):
+    def nobash():
+        raise pki_lifecycle._tool_failure("none")
+    monkeypatch.setattr(pki_lifecycle, "_bash", nobash)
+    with pytest.raises(pki_lifecycle.RenewalFailed) as ei:
+        pki_lifecycle.renew([_entry("crl", "crl", 3), _entry("leaf", "gateway", 5)])
+    assert [r["name"] for r in ei.value.results] == ["crl", "gateway"]
+
+
+def _stub_server(status=200):
+    import http.server
+    import json
+    import threading
+    got = []
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            got.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            self.send_response(status)
+            self.end_headers()
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, got
+
+
+def test_a_failed_renewal_ALERTS_and_exits_3_even_when_also_expired(monkeypatch):
+    srv, got = _stub_server()
+    try:
+        monkeypatch.setenv("ZT_ALERT_WEBHOOK_URL",
+                           f"http://127.0.0.1:{srv.server_port}/hook")
+        monkeypatch.setattr(pki_lifecycle, "inventory",
+                            lambda *a, **k: [_entry("crl", "crl", -1)])
+        monkeypatch.setattr(pki_lifecycle, "_run",
+                            lambda *a: (1, "execvpe(/bin/bash) failed"))
+        assert pki_lifecycle.main(["--renew", "--json"]) == 3
+    finally:
+        srv.shutdown()
+    assert len(got) == 1
+    assert got[0]["exit_code"] == 3 and got[0]["failed"][0]["name"] == "crl"
+    assert "execvpe" in got[0]["failed"][0]["log_tail"]
+    assert got[0]["expired"] == ["crl"]
+
+
+def test_an_unarmed_pager_is_SAID_on_stderr_and_the_exit_code_survives(
+        monkeypatch, capsys):
+    monkeypatch.setattr(pki_lifecycle, "inventory",
+                        lambda *a, **k: [_entry("crl", "crl", 3)])
+    monkeypatch.setattr(pki_lifecycle, "_run", lambda *a: (1, "boom"))
+    assert pki_lifecycle.main(["--renew", "--json"]) == 3
+    assert "ALERT NOT SENT: ZT_ALERT_WEBHOOK_URL is not set" in capsys.readouterr().err
+
+
+def test_a_dead_pager_does_not_mask_the_failure(monkeypatch, capsys):
+    srv, _ = _stub_server(status=500)
+    try:
+        monkeypatch.setenv("ZT_ALERT_WEBHOOK_URL",
+                           f"http://127.0.0.1:{srv.server_port}/hook")
+        monkeypatch.setattr(pki_lifecycle, "inventory",
+                            lambda *a, **k: [_entry("crl", "crl", 3)])
+        monkeypatch.setattr(pki_lifecycle, "_run", lambda *a: (1, "boom"))
+        assert pki_lifecycle.main(["--renew", "--json"]) == 3
+    finally:
+        srv.shutdown()
+    assert "ALERT NOT SENT" in capsys.readouterr().err
+
+
+def test_check_mode_never_alerts(monkeypatch):
+    monkeypatch.setattr(pki_lifecycle, "inventory",
+                        lambda *a, **k: [_entry("crl", "crl", -1)])
+    monkeypatch.setattr(pki_lifecycle, "send_alert",
+                        lambda p: pytest.fail("--check must not page"))
+    assert pki_lifecycle.main(["--check"]) == 1

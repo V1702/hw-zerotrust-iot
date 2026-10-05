@@ -1,9 +1,13 @@
-"""Workstream D6 — the fleet calibration registry.
+"""Workstream D6 — the fleet calibration registry, keyed by (serial, bitstream).
 
 ``ZT_RAW_FRONTEND`` is a PER-BOARD absolute path. With more than one board
 there was no resolver, and getting it wrong is not a soft failure: applying
 one board's affine calibration to another inverts the defect it corrects
 (measured on this host: benign FP 0.02 -> 1.00, all 50 traces UNKNOWN).
+
+R1 close-out: the SAME board on a different bitstream is a different sensor
+(hl_cap_top reads 98 LSB below v84_ila on 210292B578F2A), so the key is the
+pair (hardware serial, bitstream SHA-256).
 
 So the rule under test is: resolve exactly, or refuse. Never guess.
 """
@@ -15,17 +19,32 @@ import sys
 import pytest
 
 from core.sidechannel.feature_extractor import (
-    BOARDS_REGISTRY, BOARD_SERIAL_ENV, UnknownBoardError, load_board_registry,
-    raw_frontend_status, resolve_raw_frontend_path)
+    BITSTREAM_ENV, BOARDS_REGISTRY, BOARD_SERIAL_ENV, UnknownBoardError,
+    UnregisteredCalibrationError, capture_identity, frontend_for,
+    frontend_for_capture, load_board_registry, lookup_calibration,
+    raw_frontend_status, registered_pairs, resolve_raw_frontend_path)
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SERIAL = "210292B578F2A"
+V84 = "f0e5d376bc0b0e2c4f207f7f15540b728ad4d3eef99d55907311ad015556e10e"
+HLCAP = "13b281a331f6f2adc28af875292e2d04a985dffaafe64bf02020209590bad349"
+V84_CAL = "vlsi/reports/frontend_calibration.json"
+HLCAP_CAL = "vlsi/reports/frontend_calibration_hlcap.json"
+HLCAP_CAPTURE = os.path.join(REPO_ROOT, "vlsi", "reports", "r1_fresh_benign", "run01.csv")
+V84_CAPTURE = os.path.join(REPO_ROOT, "vlsi", "reports", "factor3_runs", "run01.csv")
+
+
+def _yaml(serial="BOARD-123", digest="ab" * 32, cal="a/b.json"):
+    return (f"boards:\n  {serial}:\n    calibrations:\n"
+            f"      {digest}:\n        calibration: {cal}\n")
 
 
 @pytest.fixture(autouse=True)
-def _both_flags_unset(monkeypatch):
-    """Neither flag is set on this host, and tests must not leave one set."""
+def _flags_unset(monkeypatch):
+    """None of the flags is set on this host, and tests must not leave one set."""
     monkeypatch.delenv("ZT_RAW_FRONTEND", raising=False)
     monkeypatch.delenv(BOARD_SERIAL_ENV, raising=False)
+    monkeypatch.delenv(BITSTREAM_ENV, raising=False)
 
 
 @pytest.fixture
@@ -54,8 +73,8 @@ def test_nothing_set_emits_no_d6_keys():
 def test_describe_is_byte_identical_with_both_flags_unset():
     """The strong form, in a clean interpreter."""
     env = dict(os.environ)
-    env.pop("ZT_RAW_FRONTEND", None)
-    env.pop(BOARD_SERIAL_ENV, None)
+    for k in ("ZT_RAW_FRONTEND", BOARD_SERIAL_ENV, BITSTREAM_ENV):
+        env.pop(k, None)
     proc = subprocess.run(
         [sys.executable, "-c",
          "import json;from core.model_registry import describe;"
@@ -67,162 +86,168 @@ def test_describe_is_byte_identical_with_both_flags_unset():
     assert cfg["raw_frontend_active"] is False
     assert "raw_frontend_serial" not in cfg
     assert "raw_frontend_source" not in cfg
+    assert "raw_frontend_bitstream" not in cfg
 
 
 # --------------------------------------------------------------------------- #
 # The shipped registry
 # --------------------------------------------------------------------------- #
 def test_the_shipped_registry_parses():
-    boards = load_board_registry()
-    assert boards, "config/boards.yaml must ship at least the known board"
+    assert load_board_registry(), "config/boards.yaml must ship the known board"
 
 
-def test_every_shipped_board_names_a_calibration_that_exists():
-    for serial, entry in load_board_registry().items():
-        calibration = entry["calibration"]
-        full = os.path.join(REPO_ROOT, calibration.replace("/", os.sep))
-        assert os.path.exists(full), f"{serial}: missing {calibration}"
+def test_the_registry_ships_exactly_the_expected_pairs():
+    """YAML silently keeps the LAST of two identical keys, so pin every pair."""
+    pairs = {(p["serial"], p["bitstream_sha256"]): p["calibration"]
+             for p in registered_pairs()}
+    assert pairs == {(SERIAL, V84): V84_CAL, (SERIAL, HLCAP): HLCAP_CAL}
+    assert set(load_board_registry()) == {SERIAL, "nexys-a7-50t-dev"}
 
 
-def test_every_shipped_board_calibration_actually_loads():
-    """Existence is not loadability.
-
-    D6 shipped an entry naming vlsi/reports/v5rs_raw_frontend_zerotrust_ai_v6.json
-    -- a file that exists, but is the RF-1..RF-8 GATE REPORT, which carries the
-    constants nested under "front_end" rather than at the top level. It passed
-    the existence test above and raised KeyError: 'mu_dev' at every real use, so
-    the registry never once loaded (found 2026-08-06). Any JSON in the repo
-    satisfies existence; only this asserts the artefact is a calibration.
-    """
-    from vlsi.sca.raw_frontend import AffineFrontEnd
-    for serial, entry in load_board_registry().items():
-        full = os.path.join(REPO_ROOT, entry["calibration"].replace("/", os.sep))
-        fe = AffineFrontEnd.from_calibration_file(full)          # must not raise
-        assert fe.mu_dev > 0, serial
-        assert fe.sd_dev > 0, serial
-        assert fe.sd_eff > 0, serial
+def test_no_serial_is_an_invented_suffix():
+    """The serial-only key forced '210292B578F2A-hlcap'. Never again."""
+    assert not any("-hlcap" in s for s in load_board_registry())
 
 
-def test_every_shipped_serial_reports_a_clean_front_end_status(monkeypatch):
-    """The surface an operator actually reads.
-
-    raw_frontend_status() is what core.model_registry.describe() and
-    `python -m gateway --check` render. The mis-pointed entry surfaced here as
-    raw_frontend_error "KeyError: 'mu_dev'" with active false, and took
-    gateway --check to rc 1 / ready false.
-    """
-    for serial in load_board_registry():
-        monkeypatch.setenv(BOARD_SERIAL_ENV, serial)
-        status = raw_frontend_status()
-        assert status["raw_frontend_error"] is None, f"{serial}: {status}"
-        assert status["raw_frontend_active"] is True, f"{serial}: {status}"
-        assert status["raw_frontend_source"] == "registry", serial
-        assert status["raw_frontend_serial"] == serial
+def test_every_registered_pair_names_its_bitstream_with_the_matching_digest():
+    import hashlib
+    for p in registered_pairs():
+        full = os.path.join(REPO_ROOT, p["bitstream"].replace("/", os.sep))
+        if not os.path.exists(full):
+            pytest.skip(f"{p['bitstream']} not on this host")
+        with open(full, "rb") as fh:
+            assert hashlib.sha256(fh.read()).hexdigest() == p["bitstream_sha256"]
 
 
-def test_the_registry_ships_exactly_the_expected_keys():
-    """YAML silently keeps the LAST of two identical keys.
-
-    The board is registered twice on purpose -- hardware serial plus the
-    logical alias D6 shipped -- so a fumbled duplicate would look like a
-    successful load. Pin the count and every spelling. R1 (fix round) added
-    the third key: the same board on the hl_cap_top bitstream, which has its
-    own calibration and must NOT share v84's.
-    """
-    registry = load_board_registry()
-    assert set(registry) == {"210292B578F2A", "nexys-a7-50t-dev",
-                             "210292B578F2A-hlcap"}, sorted(registry)
-    assert len(registry) == 3
-    assert (registry["210292B578F2A-hlcap"]["calibration"]
-            != registry["210292B578F2A"]["calibration"]), "hlcap needs its own calibration"
-    assert (registry["210292B578F2A"]["calibration"]
-            == registry["nexys-a7-50t-dev"]["calibration"]), "alias must not drift"
+def test_every_registered_calibration_actually_loads():
+    """Existence is not loadability (D6 shipped a gate report as a calibration
+    and it raised KeyError: 'mu_dev' at every real use, 2026-08-06)."""
+    for p in registered_pairs():
+        fe = frontend_for(p["serial"], p["bitstream_sha256"])     # must not raise
+        assert fe.mu_dev > 0 and fe.sd_dev > 0 and fe.sd_eff > 0, p
 
 
-def test_every_shipped_board_records_its_evidence():
+def test_every_registered_pair_records_its_evidence():
     """A registry entry with no stated evidence is a guess with a filename."""
+    for p in registered_pairs():
+        assert p.get("evidence"), p
     for serial, entry in load_board_registry().items():
-        assert entry.get("evidence"), serial
+        if entry.get("alias_of"):
+            assert entry.get("evidence"), serial
+
+
+def test_the_alias_resolves_to_the_same_calibrations():
+    for digest in (V84, HLCAP):
+        assert (lookup_calibration("nexys-a7-50t-dev", digest)
+                == lookup_calibration(SERIAL, digest))
+
+
+def test_every_registered_pair_reports_a_clean_front_end_status(monkeypatch):
+    for p in registered_pairs():
+        monkeypatch.setenv(BOARD_SERIAL_ENV, p["serial"])
+        monkeypatch.setenv(BITSTREAM_ENV, p["bitstream_sha256"])
+        status = raw_frontend_status()
+        assert status["raw_frontend_error"] is None, status
+        assert status["raw_frontend_active"] is True, status
+        assert status["raw_frontend_source"] == "registry"
+        assert status["raw_frontend_serial"] == p["serial"]
+        assert status["raw_frontend_bitstream"] == p["bitstream_sha256"]
 
 
 # --------------------------------------------------------------------------- #
 # Resolution order
 # --------------------------------------------------------------------------- #
-def test_a_known_serial_resolves_from_the_registry(monkeypatch, registry):
-    path = registry(
-        "boards:\n"
-        "  BOARD-123:\n"
-        "    calibration: vlsi/reports/v5rs_raw_frontend_zerotrust_ai_v6.json\n")
+def test_a_known_pair_resolves_from_the_registry(monkeypatch, registry):
+    path = registry(_yaml(cal="vlsi/reports/frontend_calibration.json"))
     monkeypatch.setenv(BOARD_SERIAL_ENV, "BOARD-123")
+    monkeypatch.setenv(BITSTREAM_ENV, "ab" * 32)
     resolved, source = resolve_raw_frontend_path(registry_path=path)
     assert source == "registry"
-    assert resolved.endswith("v5rs_raw_frontend_zerotrust_ai_v6.json")
-    assert os.path.isabs(resolved)
+    assert resolved.endswith("frontend_calibration.json") and os.path.isabs(resolved)
 
 
-def test_the_real_shipped_serial_resolves(monkeypatch):
-    serial = next(iter(load_board_registry()))
-    monkeypatch.setenv(BOARD_SERIAL_ENV, serial)
-    resolved, source = resolve_raw_frontend_path()
-    assert source == "registry"
-    assert os.path.exists(resolved)
+def test_the_two_bitstreams_of_one_board_resolve_to_different_calibrations():
+    assert lookup_calibration(SERIAL, V84) != lookup_calibration(SERIAL, HLCAP)
+    assert frontend_for(SERIAL, V84).mu_dev == 2859.0
+    assert frontend_for(SERIAL, HLCAP).mu_dev == 2761.0
 
 
-def test_an_explicit_path_beats_a_set_serial(monkeypatch, registry):
-    path = registry("boards:\n  BOARD-123:\n    calibration: a/b.json\n")
-    monkeypatch.setenv(BOARD_SERIAL_ENV, "BOARD-123")
-    monkeypatch.setenv("ZT_RAW_FRONTEND", "C:/explicit/override.json")
-    resolved, source = resolve_raw_frontend_path(registry_path=path)
-    assert source == "explicit"
-    assert resolved == "C:/explicit/override.json"
-
-
-def test_an_explicit_path_does_not_need_the_registry_at_all(monkeypatch):
+def test_an_explicit_path_beats_the_registry_when_no_pair_is_given(monkeypatch):
     monkeypatch.setenv("ZT_RAW_FRONTEND", "C:/explicit/override.json")
     assert resolve_raw_frontend_path() == ("C:/explicit/override.json", "explicit")
 
 
+def test_an_explicit_path_must_match_the_pair_when_one_is_given(monkeypatch):
+    monkeypatch.setenv(BOARD_SERIAL_ENV, SERIAL)
+    monkeypatch.setenv(BITSTREAM_ENV, HLCAP)
+    monkeypatch.setenv("ZT_RAW_FRONTEND", os.path.join(REPO_ROOT, V84_CAL))
+    with pytest.raises(UnregisteredCalibrationError):
+        resolve_raw_frontend_path()
+    monkeypatch.setenv("ZT_RAW_FRONTEND", os.path.join(REPO_ROOT, HLCAP_CAL))
+    assert resolve_raw_frontend_path()[1] == "explicit"
+
+
 # --------------------------------------------------------------------------- #
-# The gate: an unknown serial NEVER falls back
+# The gate: an unregistered pair NEVER falls back
 # --------------------------------------------------------------------------- #
+def test_a_serial_without_a_bitstream_digest_is_refused(monkeypatch):
+    monkeypatch.setenv(BOARD_SERIAL_ENV, SERIAL)
+    with pytest.raises(UnregisteredCalibrationError, match="no bitstream SHA-256"):
+        resolve_raw_frontend_path()
+    status = raw_frontend_status()
+    assert status["raw_frontend_active"] is False
+    assert "UnregisteredCalibrationError" in status["raw_frontend_error"]
+
+
+def test_a_known_serial_on_an_unknown_bitstream_is_refused(monkeypatch):
+    monkeypatch.setenv(BOARD_SERIAL_ENV, SERIAL)
+    monkeypatch.setenv(BITSTREAM_ENV, "cd" * 32)
+    with pytest.raises(UnregisteredCalibrationError) as ei:
+        resolve_raw_frontend_path()
+    assert V84 in str(ei.value) and HLCAP in str(ei.value), "list what IS known"
+    assert raw_frontend_status()["raw_frontend"] is None
+
+
 def test_an_unknown_serial_raises_and_never_falls_back(monkeypatch, registry):
-    path = registry("boards:\n  BOARD-123:\n    calibration: a/b.json\n")
+    path = registry(_yaml())
     monkeypatch.setenv(BOARD_SERIAL_ENV, "BOARD-999")
+    monkeypatch.setenv(BITSTREAM_ENV, "ab" * 32)
     with pytest.raises(UnknownBoardError) as excinfo:
         resolve_raw_frontend_path(registry_path=path)
-    message = str(excinfo.value)
-    assert "BOARD-999" in message
-    assert "BOARD-123" in message, "the error should list what IS known"
+    assert "BOARD-999" in str(excinfo.value) and "BOARD-123" in str(excinfo.value)
 
 
 def test_an_unknown_serial_is_a_readiness_failure(monkeypatch):
-    """Not a silent fallback -- the same rule an unloadable path already had."""
     monkeypatch.setenv(BOARD_SERIAL_ENV, "NOT-A-REAL-BOARD")
+    monkeypatch.setenv(BITSTREAM_ENV, V84)
     status = raw_frontend_status()
     assert status["raw_frontend_active"] is False
     assert status["raw_frontend"] is None
     assert "UnknownBoardError" in status["raw_frontend_error"]
     assert status["raw_frontend_serial"] == "NOT-A-REAL-BOARD"
+    assert V84_CAL not in json.dumps(status)
 
 
-def test_an_unknown_serial_never_borrows_another_boards_calibration(monkeypatch):
-    monkeypatch.setenv(BOARD_SERIAL_ENV, "NOT-A-REAL-BOARD")
-    known = next(iter(load_board_registry().values()))["calibration"]
-    status = raw_frontend_status()
-    assert status["raw_frontend"] is None
-    assert known not in json.dumps(status)
-
-
-def test_a_serial_listed_without_a_calibration_path_raises(monkeypatch, registry):
+def test_a_serial_listed_without_calibrations_raises(monkeypatch, registry):
     path = registry("boards:\n  BOARD-123:\n    part: xc7a50t\n")
     monkeypatch.setenv(BOARD_SERIAL_ENV, "BOARD-123")
+    monkeypatch.setenv(BITSTREAM_ENV, "ab" * 32)
     with pytest.raises(UnknownBoardError):
         resolve_raw_frontend_path(registry_path=path)
 
 
-def test_a_missing_registry_file_still_refuses_rather_than_falling_back(
-        monkeypatch, tmp_path):
+def test_a_legacy_serial_only_entry_is_refused(monkeypatch, registry):
+    """The pre-close-out format (serial -> calibration) has no bitstream: refused."""
+    path = registry("boards:\n  BOARD-123:\n    calibration: a/b.json\n")
     monkeypatch.setenv(BOARD_SERIAL_ENV, "BOARD-123")
+    monkeypatch.setenv(BITSTREAM_ENV, "ab" * 32)
+    with pytest.raises(UnknownBoardError):
+        resolve_raw_frontend_path(registry_path=path)
+
+
+def test_a_missing_registry_file_still_refuses(monkeypatch, tmp_path):
+    monkeypatch.setenv(BOARD_SERIAL_ENV, "BOARD-123")
+    monkeypatch.setenv(BITSTREAM_ENV, "ab" * 32)
     with pytest.raises(UnknownBoardError):
         resolve_raw_frontend_path(registry_path=str(tmp_path / "absent.yaml"))
 
@@ -230,33 +255,63 @@ def test_a_missing_registry_file_still_refuses_rather_than_falling_back(
 def test_a_malformed_registry_still_refuses(monkeypatch, registry):
     path = registry("boards: [this, is, not, a, mapping]\n")
     monkeypatch.setenv(BOARD_SERIAL_ENV, "BOARD-123")
+    monkeypatch.setenv(BITSTREAM_ENV, "ab" * 32)
     with pytest.raises(UnknownBoardError):
         resolve_raw_frontend_path(registry_path=path)
 
 
 # --------------------------------------------------------------------------- #
-# Status reporting
+# Loading a recorded capture: the pair comes from the capture's own metadata
 # --------------------------------------------------------------------------- #
-def test_status_reports_the_source_for_an_explicit_path(monkeypatch, tmp_path):
-    bogus = tmp_path / "calib.json"
-    bogus.write_text("{ not valid calibration }", encoding="utf-8")
-    monkeypatch.setenv("ZT_RAW_FRONTEND", str(bogus))
-    status = raw_frontend_status()
-    assert status["raw_frontend_source"] == "explicit"
-    assert status["raw_frontend_serial"] is None
-    assert status["raw_frontend_error"]      # broken file stays a failure
+needs_captures = pytest.mark.skipif(
+    not (os.path.exists(HLCAP_CAPTURE) and os.path.exists(V84_CAPTURE)),
+    reason="recorded captures not on this host")
 
 
-def test_status_reports_the_source_for_a_registry_hit(monkeypatch):
-    serial = next(iter(load_board_registry()))
-    monkeypatch.setenv(BOARD_SERIAL_ENV, serial)
-    status = raw_frontend_status()
-    assert status["raw_frontend_source"] == "registry"
-    assert status["raw_frontend_serial"] == serial
+@needs_captures
+def test_v84_calibration_on_hl_cap_top_data_is_REFUSED():
+    """The negative test the close-out asked for, on a real hl_cap_top capture."""
+    ident = capture_identity(HLCAP_CAPTURE)
+    assert (ident["board_serial"], ident["bitstream_sha256"]) == (SERIAL, HLCAP)
+    with pytest.raises(UnregisteredCalibrationError, match="not the registered transform"):
+        frontend_for_capture(HLCAP_CAPTURE, calibration_path=V84_CAL)
 
 
-def test_this_host_has_neither_flag_set_outside_monkeypatch():
-    """Invariant: both stay UNSET here. On synthetic traces the front-end
+@needs_captures
+def test_hl_cap_top_calibration_on_v84_data_is_REFUSED():
+    with pytest.raises(UnregisteredCalibrationError):
+        frontend_for_capture(V84_CAPTURE, calibration_path=HLCAP_CAL)
+
+
+@needs_captures
+def test_each_capture_loads_its_own_pairs_transform():
+    assert frontend_for_capture(HLCAP_CAPTURE).mu_dev == 2761.0
+    assert frontend_for_capture(V84_CAPTURE).mu_dev == 2859.0
+    assert frontend_for_capture(HLCAP_CAPTURE, calibration_path=HLCAP_CAL).mu_dev == 2761.0
+
+
+def test_a_capture_with_no_recorded_bitstream_is_REFUSED(tmp_path):
+    cap = tmp_path / "run01.csv"
+    cap.write_text("x\n")
+    with pytest.raises(UnregisteredCalibrationError, match="no recorded"):
+        frontend_for_capture(str(cap))
+
+
+def test_a_capture_whose_pair_has_no_transform_is_REFUSED(tmp_path):
+    cap = tmp_path / "run01.csv"
+    cap.write_text("x\n")
+    (tmp_path / "run01.json").write_text(json.dumps(
+        {"board_serial": SERIAL, "bitstream_sha256": "ef" * 32}))
+    with pytest.raises(UnregisteredCalibrationError, match="no registered"):
+        frontend_for_capture(str(cap))
+
+
+def test_this_host_has_none_of_the_flags_set_outside_monkeypatch():
+    """Invariant: all stay UNSET here. On synthetic traces the front-end
     inverts the defect it fixes."""
-    assert not os.environ.get("ZT_RAW_FRONTEND", "").strip()
-    assert not os.environ.get(BOARD_SERIAL_ENV, "").strip()
+    for k in ("ZT_RAW_FRONTEND", BOARD_SERIAL_ENV, BITSTREAM_ENV):
+        assert not os.environ.get(k, "").strip(), k
+
+
+def test_registry_path_constant_points_at_the_shipped_file():
+    assert BOARDS_REGISTRY.endswith(os.path.join("config", "boards.yaml"))

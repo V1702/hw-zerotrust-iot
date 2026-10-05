@@ -8,7 +8,10 @@
 - Benign gate on 40 FRESH HL captures (hl_cap_top, own calibration): 0 state changes. Old 131 = seen data, not gating.
 - Hold timer runs on capture time; restore-after-hold and alert-resets-hold both PASS.
 - Latency n=200: QUARANTINED p99 27.6 / max 50.0 ms (was 114); REVOKED p99 41.0 / max 49.4 ms (was 148).
-- OPEN: live certs/crl.pem expired 2026-10-04 (renewal task did not run) -> suite 1173/1; user decision owed.
+- Close-out: CRL reissued (to 2026-11-04). Renewal had exited 3 since 09-25: task PATH bash = WSL launcher
+  (docker-desktop distro, no /bin/bash). Now Git bash, failures raise + page; readiness DEGRADED <24 h, FAILED expired.
+  Broker on expired CRL measured: REJECTS ALL clients. Calibration keyed by (serial, bitstream sha); hl shift -98 LSB.
+  Suite 1199/0.
 
 ## HL — FAST HOST LINK (UART -> AXI4-Lite), 2026-10-05 -> `vlsi/hostlink/README.md`, `verify_hl.py`
 - **DONE. Tag `hl`.** `verify_hl.py --hw`: overall PASS on BOTH builds (quiet + EMI = v84's aggressor,

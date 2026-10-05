@@ -338,6 +338,7 @@ def run_mode(mode: str, port: int, queue_db: str) -> dict:
         # SYNTHETIC traces are already in the model's native scale; arming the
         # affine front-end here would invert the defect it fixes.
         os.environ.pop("ZT_BOARD_SERIAL", None)
+        os.environ.pop("ZT_BITSTREAM_SHA256", None)
 
     serve_on_a_thread(port)
     carrier = TokenCarrier(port, DEVICE_ID)
@@ -417,7 +418,7 @@ def main() -> int:
         print(f"=== mode {m}: {desc}")
         env = dict(os.environ)
         for k in ("ZT_TRIAGE_BAND", "ZT_TRIAGE_PERSIST", "ZT_BOARD_SERIAL",
-                  "ZT_QUEUE_DB"):
+                  "ZT_BITSTREAM_SHA256", "ZT_QUEUE_DB"):
             env.pop(k, None)
         proc = subprocess.run(
             [sys.executable, __file__, "--mode", m, "--port", str(port)],

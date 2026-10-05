@@ -1,0 +1,48 @@
+{
+  "what": "R1 broker TLS/CRL layer with fresh vs expired CRL",
+  "broker_image": "iegomez/mosquitto-go-auth:latest",
+  "broker_image_id": "sha256:acd65f8566f22126e3bf3b72fe5bee8a5002ca57695f211b1904013953560c3f",
+  "listener": "8883 tlsv1.3 require_certificate crlfile; auth plugin removed so only TLS/CRL decides",
+  "measured_utc": "2026-10-05T19:21:17.972304+00:00",
+  "cases": {
+    "fresh": {
+      "broker_running": true,
+      "good_client": {
+        "returncode": 0,
+        "connected": true,
+        "client_output_tail": "Client null sending CONNECT\nClient null received CONNACK (0)\nClient null sending PUBLISH (d0, q1, r0, m1, 'probe', ... (1 bytes))\nClient null received PUBACK (Mid: 1, RC:0)\nClient null sending DISCONNECT"
+      },
+      "revoked_client": {
+        "returncode": 7,
+        "connected": false,
+        "client_output_tail": "Client null sending CONNECT\nOpenSSL Error[0]: error:0A000414:SSL routines::ssl/tls alert certificate revoked\nError: The connection was lost."
+      },
+      "broker_log_tail": ""
+    },
+    "expired": {
+      "broker_running": true,
+      "good_client": {
+        "returncode": 7,
+        "connected": false,
+        "client_output_tail": "Client null sending CONNECT\nOpenSSL Error[0]: error:0A000415:SSL routines::ssl/tls alert certificate expired\nError: The connection was lost."
+      },
+      "revoked_client": {
+        "returncode": 7,
+        "connected": false,
+        "client_output_tail": "Client null sending CONNECT\nOpenSSL Error[0]: error:0A000415:SSL routines::ssl/tls alert certificate expired\nError: The connection was lost."
+      },
+      "broker_log_tail": ""
+    }
+  },
+  "crls": {
+    "fresh": {
+      "last_update": "2026-10-04T19:21:17.972304+00:00",
+      "next_update": "2026-11-04T19:21:17.972304+00:00"
+    },
+    "expired": {
+      "last_update": "2026-08-26T19:21:17.972304+00:00",
+      "next_update": "2026-09-25T19:21:17.972304+00:00"
+    }
+  },
+  "finding": "REJECT ALL"
+}

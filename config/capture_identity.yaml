@@ -1,0 +1,31 @@
+# Capture identity for recorded captures that PREDATE per-capture digest
+# recording (R1 close-out). Maps a capture directory (relative to the repo root)
+# -> the board serial and the SHA-256 of the bitstream that produced EVERY
+# capture in it. A capture's own metadata (runNN.json / session.json with
+# `bitstream_sha256`) always wins over this file; a capture with neither is
+# refused by core.sidechannel.feature_extractor.frontend_for_capture.
+#
+# v84_ila.bit (vlsi/syn/vivado/v84_ila.bit) last changed in 9f9e142, 2026-06-26;
+# every capture below is later than that.
+
+directories:
+  vlsi/reports/factor3_runs:
+    board_serial: 210292B578F2A
+    bitstream_sha256: f0e5d376bc0b0e2c4f207f7f15540b728ad4d3eef99d55907311ad015556e10e
+    evidence: v84_ila_multicapture.tcl (set BIT syn/vivado/v84_ila.bit); runs added in 282c360, 2026-07-01
+  vlsi/reports/live_traffic_runs:
+    board_serial: 210292B578F2A
+    bitstream_sha256: f0e5d376bc0b0e2c4f207f7f15540b728ad4d3eef99d55907311ad015556e10e
+    evidence: v84_ila_livetraffic.tcl (set BIT syn/vivado/v84_ila.bit, "same v84_ila.bit"); runs added in 6afaf3f, 2026-08-09
+  vlsi/reports/p2_fp_runs:
+    board_serial: 210292B578F2A
+    bitstream_sha256: f0e5d376bc0b0e2c4f207f7f15540b728ad4d3eef99d55907311ad015556e10e
+    evidence: v84_ila_livetraffic.tcl via models/robustness/p2_fp_campaign.py; captured 2026-08-10 (gitignored data)
+  vlsi/reports/p5_live_runs:
+    board_serial: 210292B578F2A
+    bitstream_sha256: f0e5d376bc0b0e2c4f207f7f15540b728ad4d3eef99d55907311ad015556e10e
+    evidence: v84_ila_livetraffic.tcl (P5 live run); captured 2026-09-10 (gitignored data)
+  vlsi/reports/r1_hlcap_calib:
+    board_serial: 210292B578F2A
+  vlsi/reports/r1_fresh_benign:
+    board_serial: 210292B578F2A
