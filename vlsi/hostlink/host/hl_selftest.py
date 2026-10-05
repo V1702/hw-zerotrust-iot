@@ -13,8 +13,10 @@
    discarded, then re-sent with the SAME SEQ until acknowledged. DOORBELL must advance by
    exactly dedup_n. REG_DUP_HITS (replays served) is reported alongside.
 4. stream: stream_in() on the free-running CYCLES counter; every word must be strictly
-   increasing and stats["stream_lost"] must be 0.
-5. latency: sequential single read_reg() calls -> mean/p50/p99.
+   increasing and stats["stream_lost"] must be 0. Lost responses are recovered with
+   RESEND from the bridge's stream buffer; the first-pass stream FER (with a 95 % upper
+   bound) and the RESEND count are reported.
+5. latency: sequential single read_reg() calls -> mean/p50/p95/p99/max.
 6. throughput: read_block() of `block_words` words over RAM filled with a known pattern,
    every word checked.
 Raw link quality is reported separately from the delivered result: the bridge's own
@@ -64,11 +66,17 @@ def run(hl: HostLink, n: int, lat_n: int, block_words: int, block_reps: int, ram
     build = hl.read_reg(REG_BUILD)
     res["build"] = BUILD_NAMES.get(build, f"unknown {build}")
     if build == 1:
-        e0 = hl.read_reg(REG_EXT0)
-        time.sleep(0.2)
-        e1 = hl.read_reg(REG_EXT0)
-        res["aggressor"] = {"aes_encryptions_in_200ms": (e1 - e0) & 0xFFFF_FFFF,
-                            "running": e1 != e0}
+        # v84 pacing: one encryption per UART frame at 115200 baud. v84's FSM drops 3 of
+        # its 7 frame bytes (ENG_NOTES, the uart_tx busy race), so only 4 go on the wire:
+        # 347.52 us per encryption, board-measured on v84 itself in Aug 2026 -> ~2877/s.
+        # (The 7-byte figure, ~1645/s, is what the header comment claims, not what runs.)
+        e0, t0 = hl.read_reg(REG_EXT0), time.perf_counter()
+        time.sleep(1.0)
+        e1, t1 = hl.read_reg(REG_EXT0), time.perf_counter()
+        rate = ((e1 - e0) & 0xFFFF_FFFF) / (t1 - t0)
+        res["aggressor"] = {"aes_encryptions_per_s": round(rate, 1), "running": e1 != e0,
+                            "v84_expected_per_s": 2877.5,
+                            "v84_pacing_ok": abs(rate / 2877.5 - 1) <= 0.03}
     before = bridge_counters(hl)
     tx0 = hl.stats["frames_tx"]
 
@@ -135,15 +143,24 @@ def run(hl: HostLink, n: int, lat_n: int, block_words: int, block_reps: int, ram
 
     # ---- 4. stream: CYCLES must be strictly increasing, nothing lost ----------------
     seen: list[int] = []
-    lost0 = hl.stats["stream_lost"]
+    s0 = {k: hl.stats[k] for k in ("stream_lost", "stream_frames_expected",
+                                     "stream_missing_first_pass", "stream_resend_requests")}
     t0 = time.perf_counter()
     hl.stream_in(seen.extend, addr=REG_CYCLES, max_words=stream_words)
     st_s = time.perf_counter() - t0
     nonmono = sum(1 for x, y in zip(seen, seen[1:]) if ((y - x) & 0xFFFF_FFFF) == 0
                   or ((y - x) & 0xFFFF_FFFF) > 0x8000_0000)
+    sd = {k: hl.stats[k] - v for k, v in s0.items()}
     res["stream"] = {"words_target": stream_words, "words_delivered": len(seen),
-                     "stream_lost": hl.stats["stream_lost"] - lost0, "non_monotonic": nonmono,
-                     "words_per_s": round(len(seen) / st_s, 1)}
+                     "stream_lost": sd["stream_lost"], "non_monotonic": nonmono,
+                     "words_per_s": round(len(seen) / st_s, 1),
+                     "frames_expected": sd["stream_frames_expected"],
+                     "frames_missing_first_pass": sd["stream_missing_first_pass"],
+                     "resend_requests": sd["stream_resend_requests"],
+                     "stream_fer": (sd["stream_missing_first_pass"] / sd["stream_frames_expected"]
+                                    if sd["stream_frames_expected"] else None),
+                     "stream_fer_upper95": binom_upper95(sd["stream_missing_first_pass"],
+                                                         sd["stream_frames_expected"])}
 
     # ---- 5. latency ------------------------------------------------------------------
     hl.write_reg(REG_SCRATCH, 0x5A5A_1234)
@@ -154,9 +171,9 @@ def run(hl: HostLink, n: int, lat_n: int, block_words: int, block_reps: int, ram
         lat.append((time.perf_counter() - t) * 1e3)
         lat_bad += v != 0x5A5A_1234
     lat.sort()
+    q = lambda f: round(lat[min(len(lat) - 1, int(f * len(lat)))], 4)   # noqa: E731
     res["latency_ms"] = {"n": lat_n, "mean": round(statistics.fmean(lat), 4),
-                         "p50": round(lat[len(lat) // 2], 4),
-                         "p99": round(lat[min(len(lat) - 1, int(0.99 * len(lat)))], 4),
+                         "p50": q(0.50), "p95": q(0.95), "p99": q(0.99),
                          "max": round(lat[-1], 4), "data_mismatches": lat_bad}
 
     # ---- 6. throughput over a known pattern ------------------------------------------
@@ -239,10 +256,11 @@ def main() -> int:
             print("NOT-DONE: no FT2232 channel-B COM port (board not attached)")
             return 2
         lt = ftdi_latency_timer_ms(port)
-        meta.update(label="MEASURED-HW", port=port, ftdi_latency_timer_ms=lt)
-        if lt is not None and lt > 2:
-            print(f"WARNING: FTDI latency timer on {port} is {lt} ms; set it to 1 ms "
-                  "or single-access latency is floored near that value")
+        meta.update(label="MEASURED-HW", port=port, ftdi_latency_timer_ms=lt,
+                    ftdi_latency_timer_source=r"registry HKLM\SYSTEM\CurrentControlSet\Enum\FTDIBUS\<dev>\0000\Device Parameters\LatencyTimer")
+        if lt != 1:
+            print(f"WARNING: FTDI latency timer on {port} reads {lt} ms (must be 1 ms); "
+                  "the latency gate will FAIL")
         hl = HostLink(port, baud=a.baud, window=a.window)
 
     try:
@@ -251,6 +269,8 @@ def main() -> int:
                       a.dedup_n, a.stream_words)
     except HLError as e:
         res = {"fatal": str(e), "link_stats": dict(hl.stats)}
+    if not a.fake:      # re-read after the run: the value must not have changed under us
+        meta["ftdi_latency_timer_ms_after"] = ftdi_latency_timer_ms(meta["port"])
     if a.fake:
         res["injected_bit_flips"] = fb.flips
         res["injected_response_drops"] = fb.drops

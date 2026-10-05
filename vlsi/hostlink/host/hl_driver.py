@@ -1,4 +1,4 @@
-"""Host driver for the Nexys A7 UART -> AXI4-Lite bridge (rtl/hl_bridge.sv, wire format v2).
+"""Host driver for the Nexys A7 UART -> AXI4-Lite bridge (rtl/hl_bridge.sv, wire format v3).
 
 Talks to the FT2232 channel-B COM port directly (pyserial), never through Vivado.
 
@@ -41,7 +41,8 @@ import serial
 from serial.tools import list_ports
 
 from hl_proto import (FRAME_LEN, LINK_FAULTS, MAX_BURST, OP_BURST, OP_BURST_FIXED, OP_READ,
-                      OP_SYNC, OP_WRITE, REG_CYCLES, REPLAY_DEPTH, ST_CRC, ST_DUP, ST_FRAME,
+                      OP_RESEND, OP_SYNC, OP_WRITE, REG_CYCLES, REPLAY_DEPTH, STREAM_BUF,
+                      ST_CRC, ST_DUP, ST_FRAME,
                       ST_OVF, ST_SEQ, STATUS_NAMES, Deframer, Frame, FrameError, pack)
 
 FTDI_VID, FT2232_PID = 0x0403, 0x6010
@@ -61,7 +62,10 @@ STAT_KEYS = {
     "retries": "re-send rounds",
     "unrecovered": "transactions abandoned after the retry budget (HLError)",
     "syncs": "SYNC exchanges (link open + after each abandoned transaction)",
-    "stream_lost": "stream_in words lost (not retried: a FIFO pop is not idempotent)",
+    "stream_frames_expected": "stream_in words requested (one response frame each)",
+    "stream_missing_first_pass": "stream_in words whose first response was lost or corrupt",
+    "stream_resend_requests": "RESEND requests sent to recover them from the bridge buffer",
+    "stream_lost": "stream_in words NOT recovered even by RESEND (a real loss)",
 }
 
 
@@ -256,14 +260,14 @@ class HostLink:
             out += self._run(reqs[i:i + self.window])
         return out
 
-    def _burst(self, op: int, addr: int, n: int) -> list[Frame]:
+    def _burst(self, op: int, addr: int, n: int) -> tuple[int, list[Frame]]:
         """One BURST/BURST_FIXED request, executed at most once. Returns its good response
         frames in arrival order (possibly a partial set: those whose responses were lost
         are NOT re-read here, because the request already executed).
 
         A request that did not execute (E1/E2/E6/E8, or no answer at all) is re-sent
         with the SAME SEQ; if the bridge then answers E7 the first send had executed and
-        all of its responses were lost, so [] is returned."""
+        all of its responses were lost, so no frames are returned. Returns (SEQ, frames)."""
         s = self.next_seq()
         for attempt in range(self.retries + 1):
             if attempt:
@@ -279,9 +283,9 @@ class HostLink:
                     mine.append(f)
             good = [f for f in mine if f.status == (op | 0x80)]
             if good:
-                return good
+                return s, good
             if any(f.status == ST_DUP for f in mine):
-                return []
+                return s, []
             for f in mine:
                 if f.status in LINK_FAULTS:
                     self._classify_fault(f.status)
@@ -302,7 +306,7 @@ class HostLink:
         while n > 0:
             k = min(n, chunk, MAX_BURST)
             got = 0
-            for f in self._burst(OP_BURST, addr, k):
+            for f in self._burst(OP_BURST, addr, k)[1]:
                 if f.addr != addr + 4 * got:
                     break                       # a response in the middle was lost
                 out.append(f.data)
@@ -321,22 +325,42 @@ class HostLink:
         return out
 
     def stream_in(self, callback: Callable[[list[int]], bool | None], addr: int = REG_CYCLES,
-                  chunk: int = 256, max_words: int | None = None) -> int:
+                  chunk: int = STREAM_BUF, max_words: int | None = None) -> int:
         """Repeatedly read `addr` (a FIFO pop port or live counter) in BURST_FIXED chunks,
-        handing each chunk's good words to callback. Stops when callback returns False or
-        max_words is reached. Returns words delivered.
+        handing each chunk's words to callback in order. Stops when callback returns False
+        or max_words is reached. Returns words delivered.
 
-        A chunk whose REQUEST was not executed is re-sent (safe: nothing was popped). A
-        word whose RESPONSE was lost is NOT re-read - the pop already happened, so the word
-        is gone - and is counted in stats["stream_lost"], which a caller must treat as a
-        failure where loss matters (verify_hl.py fails the hardware stress on it)."""
+        Each response carries its word index. A word whose response was lost is fetched
+        again with RESEND from the bridge's stream buffer, which holds the words this
+        burst popped: the source is never popped twice and nothing is lost. Only a word
+        that still cannot be recovered within the retry budget (per stall) is counted in
+        stats["stream_lost"] and skipped; verify_hl.py fails on any."""
+        assert 1 <= chunk <= STREAM_BUF
         total = 0
         while max_words is None or total < max_words:
             k = chunk if max_words is None else min(chunk, max_words - total)
-            words = [f.data for f in self._burst(OP_BURST_FIXED, addr, k) if f.addr == addr]
-            if len(words) < k:
-                self.stats["stream_lost"] += k - len(words)
+            bseq, frames = self._burst(OP_BURST_FIXED, addr, k)
+            got = {f.addr: f.data for f in frames if f.addr < k}
+            self.stats["stream_frames_expected"] += k
+            self.stats["stream_missing_first_pass"] += k - len(got)
+            stalls = 0
+            while len(got) < k and stalls <= self.retries:
                 self.flush()
+                miss = [i for i in range(k) if i not in got]
+                lo, n = miss[0], miss[-1] - miss[0] + 1
+                self.stats["stream_resend_requests"] += 1
+                before = len(got)
+                _, fr = self._burst(OP_RESEND, (bseq << 24) | lo, n)
+                for f in fr:
+                    if lo <= f.addr < lo + n:
+                        got.setdefault(f.addr, f.data)
+                stalls = 0 if len(got) > before else stalls + 1
+                if len(got) < k:
+                    self.stats["retries"] += 1
+            if len(got) < k:
+                self.stats["stream_lost"] += k - len(got)
+                self.flush()
+            words = [got[i] for i in range(k) if i in got]
             total += len(words)
             if callback(words) is False:
                 break

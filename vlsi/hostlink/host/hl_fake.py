@@ -1,7 +1,7 @@
 """A behavioural stand-in for the board, at the serial-port API the driver uses.
 
-Executes frames exactly as rtl/hl_bridge.sv + hl_axil_regbank.sv do (wire format v2,
-SEQ replay cache, DOORBELL side-effect register), and can corrupt bytes in either
+Executes frames exactly as rtl/hl_bridge.sv + hl_axil_regbank.sv do (wire format v3,
+SEQ replay cache, stream replay buffer, DOORBELL side-effect register), and can corrupt bytes in either
 direction with probability `p_flip` and drop whole responses with probability `p_drop`,
 so the driver's retry and exactly-once paths are exercised without hardware. Results
 obtained with it are labelled SIM-HOST, never HW.
@@ -11,7 +11,7 @@ from __future__ import annotations
 import random
 
 from hl_proto import (CSR, EOF, FRAME_LEN, ID_VALUE, OP_BURST, OP_BURST_FIXED, OP_READ,
-                      OP_SYNC, OP_WRITE, REG_DOORBELL, REG_SCRATCH, REPLAY_DEPTH, SOF,
+                      OP_RESEND, OP_SYNC, OP_WRITE, STREAM_BUF, ST_GONE, REG_DOORBELL, REG_SCRATCH, REPLAY_DEPTH, SOF,
                       ST_BADOP, ST_CRC, ST_DECERR, ST_DUP, ST_FRAME, ST_SEQ, ST_SLVERR,
                       crc8, pack)
 
@@ -34,6 +34,8 @@ class FakeBridge:
         self.tx = bytearray()     # board -> host
         self.cache: dict[int, tuple[int, int, int, int]] = {}   # slot -> (seq, st, addr, data)
         self.exp_seq: int | None = None                           # None after reset: any
+        self.sb: list[int] = []                                    # stream replay buffer
+        self.sb_seq = -1
         self.flips = 0
         self.drops = 0
 
@@ -146,13 +148,28 @@ class FakeBridge:
             r, v = self._rd(a)
             self._cache(seq, self._st(op, r), a, v)
             self._resp(seq, self._st(op, r), a, v)
-        elif op in (OP_BURST, OP_BURST_FIXED) and d & 0xFFFF:
+        elif op == OP_BURST and d & 0xFFFF:
             self._cache(seq, ST_DUP, a, d)
             for _ in range(d & 0xFFFF):
                 r, v = self._rd(a)
                 self._resp(seq, self._st(op, r), a, v)
-                if op == OP_BURST:
-                    a += 4
+                a += 4
+        elif op == OP_BURST_FIXED and 0 < d & 0xFFFF <= STREAM_BUF:
+            self._cache(seq, ST_DUP, a, d)
+            self.sb, self.sb_seq = [], seq
+            for i in range(d & 0xFFFF):
+                r, v = self._rd(a)
+                self.sb.append(v)
+                self._resp(seq, self._st(op, r), i, v)
+        elif op == OP_RESEND:
+            i, n = a & 0xFFFF, d & 0xFFFF
+            if self.sb and a >> 24 == self.sb_seq and (a >> 16) & 0xFF == 0 and n                     and i + n <= len(self.sb):
+                self._cache(seq, ST_DUP, a, d)
+                for j in range(i, i + n):
+                    self._resp(seq, OP_RESEND | 0x80, j, self.sb[j])
+            else:
+                self._cache(seq, ST_GONE, a, d)
+                self._resp(seq, ST_GONE, a, d)
         else:
             self._cache(seq, ST_BADOP, a, d)
             self._resp(seq, ST_BADOP, a, d)

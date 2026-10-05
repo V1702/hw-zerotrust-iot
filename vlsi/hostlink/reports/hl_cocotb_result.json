@@ -65,5 +65,263 @@
       "bridge_crc_err": 0,
       "bridge_frame_err": 0
     }
+  },
+  "resync_sof": {
+    "cases": [
+      {
+        "gap": true,
+        "cut": 1,
+        "all_answered_ok": true,
+        "doorbell_delta": 3,
+        "ram_ok": true,
+        "send_rounds": 1,
+        "error_answers": 0,
+        "pass": true
+      },
+      {
+        "gap": true,
+        "cut": 2,
+        "all_answered_ok": true,
+        "doorbell_delta": 3,
+        "ram_ok": true,
+        "send_rounds": 1,
+        "error_answers": 0,
+        "pass": true
+      },
+      {
+        "gap": true,
+        "cut": 3,
+        "all_answered_ok": true,
+        "doorbell_delta": 3,
+        "ram_ok": true,
+        "send_rounds": 1,
+        "error_answers": 0,
+        "pass": true
+      },
+      {
+        "gap": true,
+        "cut": 4,
+        "all_answered_ok": true,
+        "doorbell_delta": 3,
+        "ram_ok": true,
+        "send_rounds": 1,
+        "error_answers": 0,
+        "pass": true
+      },
+      {
+        "gap": true,
+        "cut": 5,
+        "all_answered_ok": true,
+        "doorbell_delta": 3,
+        "ram_ok": true,
+        "send_rounds": 1,
+        "error_answers": 0,
+        "pass": true
+      },
+      {
+        "gap": true,
+        "cut": 6,
+        "all_answered_ok": true,
+        "doorbell_delta": 3,
+        "ram_ok": true,
+        "send_rounds": 1,
+        "error_answers": 0,
+        "pass": true
+      },
+      {
+        "gap": true,
+        "cut": 7,
+        "all_answered_ok": true,
+        "doorbell_delta": 3,
+        "ram_ok": true,
+        "send_rounds": 1,
+        "error_answers": 0,
+        "pass": true
+      },
+      {
+        "gap": true,
+        "cut": 8,
+        "all_answered_ok": true,
+        "doorbell_delta": 3,
+        "ram_ok": true,
+        "send_rounds": 1,
+        "error_answers": 0,
+        "pass": true
+      },
+      {
+        "gap": true,
+        "cut": 9,
+        "all_answered_ok": true,
+        "doorbell_delta": 3,
+        "ram_ok": true,
+        "send_rounds": 1,
+        "error_answers": 0,
+        "pass": true
+      },
+      {
+        "gap": true,
+        "cut": 10,
+        "all_answered_ok": true,
+        "doorbell_delta": 3,
+        "ram_ok": true,
+        "send_rounds": 1,
+        "error_answers": 0,
+        "pass": true
+      },
+      {
+        "gap": true,
+        "cut": 11,
+        "all_answered_ok": true,
+        "doorbell_delta": 3,
+        "ram_ok": true,
+        "send_rounds": 1,
+        "error_answers": 0,
+        "pass": true
+      },
+      {
+        "gap": true,
+        "cut": 12,
+        "all_answered_ok": true,
+        "doorbell_delta": 3,
+        "ram_ok": true,
+        "send_rounds": 1,
+        "error_answers": 0,
+        "pass": true
+      },
+      {
+        "gap": false,
+        "cut": 1,
+        "all_answered_ok": true,
+        "doorbell_delta": 3,
+        "ram_ok": true,
+        "send_rounds": 2,
+        "error_answers": 5,
+        "pass": true
+      },
+      {
+        "gap": false,
+        "cut": 2,
+        "all_answered_ok": true,
+        "doorbell_delta": 3,
+        "ram_ok": true,
+        "send_rounds": 2,
+        "error_answers": 5,
+        "pass": true
+      },
+      {
+        "gap": false,
+        "cut": 3,
+        "all_answered_ok": true,
+        "doorbell_delta": 3,
+        "ram_ok": true,
+        "send_rounds": 2,
+        "error_answers": 5,
+        "pass": true
+      },
+      {
+        "gap": false,
+        "cut": 4,
+        "all_answered_ok": true,
+        "doorbell_delta": 3,
+        "ram_ok": true,
+        "send_rounds": 2,
+        "error_answers": 5,
+        "pass": true
+      },
+      {
+        "gap": false,
+        "cut": 5,
+        "all_answered_ok": true,
+        "doorbell_delta": 3,
+        "ram_ok": true,
+        "send_rounds": 2,
+        "error_answers": 5,
+        "pass": true
+      },
+      {
+        "gap": false,
+        "cut": 6,
+        "all_answered_ok": true,
+        "doorbell_delta": 3,
+        "ram_ok": true,
+        "send_rounds": 2,
+        "error_answers": 5,
+        "pass": true
+      },
+      {
+        "gap": false,
+        "cut": 7,
+        "all_answered_ok": true,
+        "doorbell_delta": 3,
+        "ram_ok": true,
+        "send_rounds": 2,
+        "error_answers": 5,
+        "pass": true
+      },
+      {
+        "gap": false,
+        "cut": 8,
+        "all_answered_ok": true,
+        "doorbell_delta": 3,
+        "ram_ok": true,
+        "send_rounds": 2,
+        "error_answers": 5,
+        "pass": true
+      },
+      {
+        "gap": false,
+        "cut": 9,
+        "all_answered_ok": true,
+        "doorbell_delta": 3,
+        "ram_ok": true,
+        "send_rounds": 2,
+        "error_answers": 5,
+        "pass": true
+      },
+      {
+        "gap": false,
+        "cut": 10,
+        "all_answered_ok": true,
+        "doorbell_delta": 3,
+        "ram_ok": true,
+        "send_rounds": 2,
+        "error_answers": 5,
+        "pass": true
+      },
+      {
+        "gap": false,
+        "cut": 11,
+        "all_answered_ok": true,
+        "doorbell_delta": 3,
+        "ram_ok": true,
+        "send_rounds": 2,
+        "error_answers": 5,
+        "pass": true
+      },
+      {
+        "gap": false,
+        "cut": 12,
+        "all_answered_ok": true,
+        "doorbell_delta": 3,
+        "ram_ok": true,
+        "send_rounds": 2,
+        "error_answers": 5,
+        "pass": true
+      }
+    ],
+    "cases_total": 24,
+    "cases_pass": 24,
+    "gap_cases_first_send_clean": true,
+    "back_to_back_max_rounds": 2,
+    "exactly_once_every_case": true
+  },
+  "stream_replay": {
+    "indexed": true,
+    "source_popped_once": true,
+    "resend_same_words": true,
+    "resend_out_of_range_E9": true,
+    "resend_wrong_burst_E9": true,
+    "burstf_over_buffer_BADOP": true,
+    "old_burst_gone_after_new": true
   }
 }

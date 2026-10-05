@@ -3,17 +3,11 @@
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
 ## HL — FAST HOST LINK (UART -> AXI4-Lite), 2026-10-05 -> `vlsi/hostlink/README.md`, `verify_hl.py`
-- Tag is `hl-sim` (151420a). **`hl` is created ONLY after `verify_hl.py --hw` is all-PASS on BOTH builds.**
-- verify_hl: **overall PASS, hw_status NOT-DONE** (no board: no FT2232 channel-B COM port).
-  Wire v2: SEQ byte, 16-entry replay cache (exactly-once), in-order execution (E8, go-back-N), SYNC,
-  FIFO overflow answered E6. cocotb 5/5 incl. dropped-ack DOORBELL increments exactly once.
-  IMPL (Vivado 2026.1, PATH fixed): quiet WNS +2.06 / 989 LUT; EMI (AES + 16 RO gated as v84)
-  WNS +0.87 / 6334 LUT / 288 RO LUT. SIM-HOST 100k clean + noisy (0.39 % raw frame errors): 0
-  mismatches, 0 unrecovered; raw failures/retries/stream_lost reported separately, not hidden.
-- HW gate per build (quiet AND emi): 0 unrecovered, 0 pattern mismatches, exactly-once, stream_lost 0,
-  latency mean+p99 < 5 ms; raw error rate + 95 % upper bound reported. Result must match the bitstream SHA.
-- C4/D4 swap in older XDCs = HYPOTHESIS (vlsi/ENG_NOTES.md); v84 untouched. Mark CONFIRMED/REFUTED after --hw.
-- NEXT (needs the board): FTDI latency timer -> 1 ms, then `python verify_hl.py --hw`.
+- **DONE. Tag `hl`.** `verify_hl.py --hw`: overall PASS on BOTH builds (quiet + EMI = v84's aggressor,
+  measured equal by compare_v84.tcl). 100k pairs 0 mismatches/0 unrecovered, exactly-once, stream 0 lost,
+  latency p99 1.45 ms (timer 1 ms), ~300-340 kB/s. Without --hw it is INCOMPLETE (exit 2), by design.
+- C4/D4 pin swap = **CONFIRMED** (ENG_NOTES): "UART IS DEAD" was the swap. v84 files untouched.
+- v84 real pacing is 2877/s (drops 3 of 7 UART bytes), not the 1645/s of its header. Details: ENG_NOTES HL section.
 
 ## THE ORDER OF THE REMAINING WORK — RE-SET BY THE USER 2026-08-09 (evening), BINDING
 **THIS IS THE ONE LIVE ORDER. Mark each part DONE here the moment it closes, and never
@@ -1678,4 +1672,4 @@ BEFORE §4 CAN START: T0 above, and ONE USER INPUT — windows per board per day
 - [Phase V10-HF]: branch=phase-v10-hf-pipeline, tag=vV10-hf (pipelined sca_monitor_hf: clean SKY130 GDSII @50 MHz -- DRC=0, LVS clean, setup +1.66 ns SS; equivalence bit-identical vs base, test_sca_equiv.py)
 - [Phase V10-HF2-100]: branch=phase-v10-hf-pipeline, tag=vV10-hf2-100 (sca_monitor_hf2 SIGNS OFF @100 MHz via broad datapath multicycle, SDC-only on frozen+equiv-proven RTL: all corners MET -- SS setup +0.74 ns, hold +0.106 FF; DRC=0, XOR=0, route DRC=0, LVS match-unique; die 0.293 mm^2; signoff asic/reports/openlane_signoff_hf2_100mhz_mcp.json)
 - [Phase V10-TT]: branch=phase-v10-hf-pipeline, tag=vV10-TT (Tiny Tapeout submission package: tt_um_ztiot_sca_monitor.v self-contained Verilog, 7-bit/16-sample/4-WHT-bin demo; lint clean + sim 11/11 PASS; asic/tinytapeout/SUBMISSION_STEPS.md)
-- [Phase HL]: branch=phase-hl-hostlink, tag=hl-sim (UART->AXI4-Lite bridge @12 Mbaud, wire v2 SEQ/exactly-once/in-order, quiet + EMI builds; RTL-SIM + IMPL + SIM-HOST PASS, MEASURED-HW NOT-DONE — tag `hl` waits on --hw)
+- [Phase HL]: branch=phase-hl-hostlink, tag=hl (UART->AXI4-Lite bridge @12 Mbaud, wire v3; verify_hl --hw overall PASS on quiet AND EMI builds 2026-10-05)

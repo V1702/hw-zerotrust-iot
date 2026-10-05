@@ -19,7 +19,7 @@ from cocotb.utils import get_sim_time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "host"))
 from hl_proto import (FRAME_LEN, ID_VALUE, OP_BURST, OP_BURST_FIXED, OP_READ,  # noqa: E402
-                      OP_SYNC, OP_WRITE, REG_CYCLES, REG_DOORBELL, REG_DUP_HITS, REG_ID,
+                      OP_RESEND, OP_SYNC, ST_GONE, OP_WRITE, REG_CYCLES, REG_DOORBELL, REG_DUP_HITS, REG_ID,
                       REG_SCRATCH, ST_BADOP, ST_CRC, ST_DECERR, ST_DUP, ST_FRAME, ST_OVF,
                       ST_SEQ, ST_SLVERR, Deframer, FrameError, pack)
 
@@ -357,3 +357,93 @@ async def test_baud_tolerance(dut):
                     "bridge_frame_err": stat(dut, "st_frame_err")}
     _record("baud_tolerance", res)
     assert all(v["errors"] == 0 and v["bridge_crc_err"] == 0 for v in res.values()), res
+
+
+@cocotb.test()
+async def test_resync_sof_in_payload(dut):
+    """The RTL parser itself (not the fake board) resynchronises after a corrupted partial
+    frame whose SEQ / payload bytes equal SOF (0xA5), and every valid frame that follows
+    executes exactly once, both after an idle gap and when the valid frames follow the
+    partial back-to-back (the host then resends from the first unanswered SEQ)."""
+    u = await setup(dut)
+    res = {"cases": []}
+    doorbell = 0
+
+    async def rd(a):
+        return (await xact(u, OP_READ, a))[0].data
+
+    for gap in (True, False):
+        for cut in range(1, FRAME_LEN):          # every partial length 1..12
+            await u.send(pack(0xA3, OP_SYNC, 0, 0))             # next expected SEQ = 0xA4
+            assert (await u.frames.get()).status == (OP_SYNC | 0x80)
+            u.seq = 0xA4
+            db0 = await rd(REG_DOORBELL)                        # SEQ 0xA4
+            # valid frames: SEQ 0xA5 onward, payloads full of 0xA5
+            reqs = [(OP_WRITE, REG_DOORBELL, 0xA5A5A5A5),
+                    (OP_WRITE, 0x3A4, 0xA5A5_0000 + cut),
+                    (OP_WRITE, REG_DOORBELL, 0x5AA5_A55A),
+                    (OP_WRITE, 0x3A8, 0x00A5_5A00 | cut << 24),
+                    (OP_WRITE, REG_DOORBELL, 0xA5)]
+            seqs = [u.next_seq() for _ in reqs]
+            assert seqs[0] == 0xA5
+            junk = bytearray(pack(0xA5, OP_WRITE, 0xA5A5_A5A5, 0xA5A5_A5A5))[:cut]
+            if cut > 3:
+                junk[3] ^= 0x10                                 # corrupted, too
+            stream = b"".join(pack(q, *r) for q, r in zip(seqs, reqs))
+            await u.send(bytes(junk))
+            if gap:
+                await Timer(100 * BIT_PS, "ps")                 # > the 64-bit-time idle timeout
+            await u.send(stream)
+            ok, rounds, junk_answers = {}, 1, 0
+            while True:
+                for f in await drain(u, 40 * FRAME_LEN * 10):
+                    if f.seq in seqs and f.ok and f.status == (reqs[seqs.index(f.seq)][0] | 0x80)                             and f.addr == reqs[seqs.index(f.seq)][1]:
+                        ok[f.seq] = ok.get(f.seq, 0) + 1
+                    elif not f.ok:
+                        junk_answers += 1
+                if len(ok) == len(seqs) or rounds >= 6:
+                    break
+                first = next(i for i, q in enumerate(seqs) if q not in ok)   # go-back-N
+                rounds += 1
+                await u.send(b"".join(pack(q, *r) for q, r in list(zip(seqs, reqs))[first:]))
+            u.seq = (seqs[-1] + 1) & 0xFF
+            db = (await rd(REG_DOORBELL) - db0) & 0xFFFF_FFFF
+            ram_ok = (await rd(0x3A4)) == 0xA5A5_0000 + cut and                 (await rd(0x3A8)) == (0x00A5_5A00 | cut << 24)
+            case = {"gap": gap, "cut": cut, "all_answered_ok": len(ok) == len(seqs),
+                    "doorbell_delta": db, "ram_ok": ram_ok, "send_rounds": rounds,
+                    "error_answers": junk_answers}
+            case["pass"] = case["all_answered_ok"] and db == 3 and ram_ok                 and (not gap or rounds == 1)
+            res["cases"].append(case)
+            doorbell += db
+    res["cases_total"] = len(res["cases"])
+    res["cases_pass"] = sum(c["pass"] for c in res["cases"])
+    res["gap_cases_first_send_clean"] = all(c["send_rounds"] == 1 for c in res["cases"] if c["gap"])
+    res["back_to_back_max_rounds"] = max(c["send_rounds"] for c in res["cases"] if not c["gap"])
+    res["exactly_once_every_case"] = all(c["doorbell_delta"] == 3 for c in res["cases"])
+    dut._log.info({k: v for k, v in res.items() if k != "cases"})
+    _record("resync_sof", res)
+    assert res["cases_pass"] == res["cases_total"], [c for c in res["cases"] if not c["pass"]]
+
+
+@cocotb.test()
+async def test_stream_replay(dut):
+    """BURST_FIXED responses carry the word index; RESEND re-delivers words from the
+    stream buffer WITHOUT popping the source again (CYCLES is not re-read)."""
+    u = await setup(dut)
+    res = {}
+    s = u.next_seq()
+    fr = await xact(u, OP_BURST_FIXED, REG_CYCLES, 64, n_resp=64, seq=s)
+    res["indexed"] = [f.addr for f in fr] == list(range(64))
+    orig = [f.data for f in fr]
+    res["source_popped_once"] = all(b > a for a, b in zip(orig, orig[1:]))
+    await Timer(500 * BIT_PS, "ps")
+    rs = await xact(u, OP_RESEND, (s << 24) | 10, 20, n_resp=20)
+    res["resend_same_words"] = [f.data for f in rs] == orig[10:30] and         [f.addr for f in rs] == list(range(10, 30)) and all(f.status == (OP_RESEND | 0x80) for f in rs)
+    res["resend_out_of_range_E9"] = (await xact(u, OP_RESEND, (s << 24) | 60, 5))[0].status == ST_GONE
+    res["resend_wrong_burst_E9"] = (await xact(u, OP_RESEND, ((s + 1) & 0xFF) << 24, 1))[0].status         == ST_GONE
+    res["burstf_over_buffer_BADOP"] = (await xact(u, OP_BURST_FIXED, REG_CYCLES, 257))[0].status         == ST_BADOP
+    s2 = u.next_seq()
+    await xact(u, OP_BURST_FIXED, REG_CYCLES, 8, n_resp=8, seq=s2)
+    res["old_burst_gone_after_new"] = (await xact(u, OP_RESEND, s << 24, 1))[0].status == ST_GONE
+    _record("stream_replay", res)
+    assert all(res.values()), res

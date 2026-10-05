@@ -1,6 +1,6 @@
 // hl_bridge.sv — framed UART -> AXI4-Lite master with exactly-once execution.
 //
-// WIRE FORMAT v2 (fixed 13 bytes both ways, multi-byte fields big-endian):
+// WIRE FORMAT v3 (fixed 13 bytes both ways, multi-byte fields big-endian):
 //   [0] SOF 0xA5  [1] SEQ  [2] OP/STATUS  [3..6] ADDR  [7..10] DATA  [11] CRC-8  [12] EOF 0x5A
 //   CRC-8: poly 0x07, init 0x00, no reflection, over bytes [1..10]. A response echoes SEQ.
 //
@@ -12,6 +12,15 @@
 //   0x04 BURSTF addr, n -> n reads of    0xE6 command FIFO overflow: NOT executed, resend
 //        the SAME addr (FIFO streaming)  0xE7 duplicate SEQ of a burst: NOT re-executed
 //   0x05 SYNC   (seq) -> 0x85            0xE8 SEQ out of order: NOT executed, resend
+//   0x06 RESEND addr={bseq,0,i}, n ->     0xE9 RESEND: buffer does not hold that burst/range
+//        words i..i+n-1 of BURSTF bseq
+// STREAM REPLAY (v3): a BURSTF (n <= SB_DEPTH, else 0xE3) pops its source n times; each
+// response carries the WORD INDEX 0..n-1 in ADDR, and the popped words are also kept in
+// a SB_DEPTH-word buffer tagged with the burst's SEQ. A host that lost some of those
+// responses asks for them again with RESEND, which reads the buffer and never touches
+// the source, so a FIFO pop is not repeated and no word is lost. RESEND is an ordinary
+// in-order request (cached as 0xE7 like a burst); its responses also carry the index.
+// The buffer is overwritten by the next BURSTF.
 // Every request gets exactly one response (a burst gets n), so the host can count.
 // A READ's DATA field is don't-care but still CRC-covered. A WRITE echoes its data.
 //
@@ -79,10 +88,11 @@ module hl_bridge #(
 );
     localparam logic [7:0] SOF = 8'hA5, EOF = 8'h5A;
     localparam logic [7:0] OP_RD = 8'h01, OP_WR = 8'h02, OP_BURST = 8'h03, OP_BURSTF = 8'h04;
-    localparam logic [7:0] OP_SYNC = 8'h05;
+    localparam logic [7:0] OP_SYNC = 8'h05, OP_RESEND = 8'h06;
     localparam logic [7:0] TOK_CRC = 8'hE1, TOK_FRM = 8'hE2;
     localparam logic [7:0] ST_BADOP = 8'hE3, ST_SLVERR = 8'hE4, ST_DECERR = 8'hE5;
-    localparam logic [7:0] ST_OVF = 8'hE6, ST_DUP = 8'hE7, ST_SEQ = 8'hE8;
+    localparam logic [7:0] ST_OVF = 8'hE6, ST_DUP = 8'hE7, ST_SEQ = 8'hE8, ST_GONE = 8'hE9;
+    localparam int SB_DEPTH = 256;         // stream replay buffer (words of the last BURSTF)
     localparam int TO_CLKS = (IDLE_TO > 0) ? IDLE_TO : (64 * (CLK_HZ / BAUD));
     localparam int AW = $clog2(FIFO_DEPTH);
     localparam int REPLAY_DEPTH = 16;      // indexed by SEQ[3:0]
@@ -202,13 +212,20 @@ module hl_bridge #(
     logic        exp_v;                    // 0 after reset: accept any
 
     // ---------------------------------------------------------------- executor
-    typedef enum logic [2:0] {X_IDLE, X_DECODE, X_WR, X_RD, X_RESP} xstate_t;
+    typedef enum logic [2:0] {X_IDLE, X_DECODE, X_WR, X_RD, X_RESP, X_SB} xstate_t;
     xstate_t     xs;
     logic [7:0]  c_seq, c_op, r_status;
     logic [31:0] c_addr, c_data, r_data;
     logic [15:0] burst_left;
     logic [3:0]  tx_idx;
     logic [7:0]  tx_crc;
+    logic [31:0] sb_mem [SB_DEPTH];        // stream replay buffer
+    logic [7:0]  sb_seq;                   // SEQ of the BURSTF it holds
+    logic [16:0] sb_n;                     // words held (0 = none)
+    logic [15:0] b_idx;                    // word index within a BURSTF / RESEND
+    logic        idx_mode;                 // response ADDR = word index
+    wire  [16:0] rs_end = {1'b0, c_addr[15:0]} + {1'b0, c_data[15:0]};
+    wire  [31:0] resp_addr = idx_mode ? {16'h0, b_idx} : c_addr;
 
     wire  [3:0]  slot     = c_seq[3:0];
     wire         uncached = (c_op == TOK_CRC) || (c_op == TOK_FRM) || (c_op == ST_OVF);
@@ -234,6 +251,7 @@ module hl_bridge #(
             m_arvalid <= 1'b0; m_rready <= 1'b0;
             tx_v <= 1'b0; tx_idx <= '0; st_cmd_ok <= '0; st_dup_hits <= '0;
             burst_left <= '0; rc_v <= '0; exp_v <= 1'b0; exp_seq <= '0;
+            sb_n <= '0; b_idx <= '0; idx_mode <= 1'b0;
         end else begin
             case (xs)
                 X_IDLE: if (!o_empty) begin
@@ -247,6 +265,8 @@ module hl_bridge #(
                 X_DECODE: begin
                     r_data <= c_data;
                     burst_left <= '0;
+                    idx_mode <= 1'b0;
+                    b_idx <= '0;
                     if (dup) begin                            // already executed: replay only
                         r_status <= rc_st[slot];
                         c_addr   <= rc_addr[slot];
@@ -265,8 +285,12 @@ module hl_bridge #(
                             burst_left <= 16'd1;
                             m_araddr <= c_addr; m_arvalid <= 1'b1; m_rready <= 1'b1; xs <= X_RD;
                         end
-                        OP_BURST, OP_BURSTF: if (c_data[15:0] != 0) begin
+                        OP_BURST, OP_BURSTF: if (c_data[15:0] != 0 &&
+                                (c_op == OP_BURST || c_data[15:0] <= 16'(SB_DEPTH))) begin
                             burst_left <= c_data[15:0];
+                            if (c_op == OP_BURSTF) begin
+                                idx_mode <= 1'b1; sb_seq <= c_seq; sb_n <= '0;
+                            end
                             m_araddr <= c_addr; m_arvalid <= 1'b1; m_rready <= 1'b1; xs <= X_RD;
                             rc_v[slot] <= 1'b1; rc_seq[slot] <= c_seq; rc_st[slot] <= ST_DUP;
                             rc_addr[slot] <= c_addr; rc_data[slot] <= c_data;
@@ -274,6 +298,17 @@ module hl_bridge #(
                             r_status <= ST_BADOP; xs <= X_RESP;
                             rc_v[slot] <= 1'b1; rc_seq[slot] <= c_seq; rc_st[slot] <= ST_BADOP;
                             rc_addr[slot] <= c_addr; rc_data[slot] <= c_data;
+                        end
+                        OP_RESEND: begin
+                            rc_v[slot] <= 1'b1; rc_seq[slot] <= c_seq;
+                            rc_addr[slot] <= c_addr; rc_data[slot] <= c_data;
+                            if (sb_n != 0 && c_addr[31:24] == sb_seq && c_addr[23:16] == 8'h00
+                                && c_data[15:0] != 0 && rs_end <= sb_n) begin
+                                burst_left <= c_data[15:0]; b_idx <= c_addr[15:0];
+                                idx_mode <= 1'b1; rc_st[slot] <= ST_DUP; xs <= X_SB;
+                            end else begin
+                                r_status <= ST_GONE; rc_st[slot] <= ST_GONE; xs <= X_RESP;
+                            end
                         end
                         OP_WR: begin
                             m_awaddr <= c_addr; m_wdata <= c_data; m_wstrb <= 4'hF;
@@ -308,12 +343,22 @@ module hl_bridge #(
                         m_rready <= 1'b0;
                         r_data   <= m_rdata;
                         r_status <= resp_status(c_op, m_rresp);
+                        if (c_op == OP_BURSTF) begin
+                            sb_mem[b_idx[7:0]] <= m_rdata;
+                            sb_n <= {1'b0, b_idx} + 17'd1;
+                        end
                         if (c_op == OP_RD) begin
                             rc_v[slot] <= 1'b1; rc_seq[slot] <= c_seq; rc_st[slot] <= resp_status(c_op, m_rresp);
                             rc_addr[slot] <= c_addr; rc_data[slot] <= m_rdata;
                         end
                         xs <= X_RESP;
                     end
+                end
+
+                X_SB: begin                                   // RESEND: one buffered word
+                    r_data   <= sb_mem[b_idx[7:0]];
+                    r_status <= OP_RESEND | 8'h80;
+                    xs       <= X_RESP;
                 end
 
                 X_RESP: begin
@@ -324,10 +369,10 @@ module hl_bridge #(
                             4'd0:  begin tx_byte <= SOF; tx_crc <= 8'h00; end
                             4'd1:  tx_byte <= c_seq;
                             4'd2:  tx_byte <= r_status;
-                            4'd3:  tx_byte <= c_addr[31:24];
-                            4'd4:  tx_byte <= c_addr[23:16];
-                            4'd5:  tx_byte <= c_addr[15:8];
-                            4'd6:  tx_byte <= c_addr[7:0];
+                            4'd3:  tx_byte <= resp_addr[31:24];
+                            4'd4:  tx_byte <= resp_addr[23:16];
+                            4'd5:  tx_byte <= resp_addr[15:8];
+                            4'd6:  tx_byte <= resp_addr[7:0];
                             4'd7:  tx_byte <= r_data[31:24];
                             4'd8:  tx_byte <= r_data[23:16];
                             4'd9:  tx_byte <= r_data[15:8];
@@ -343,10 +388,14 @@ module hl_bridge #(
                             if (r_status[7:4] == 4'h8 && st_cmd_ok != '1) st_cmd_ok <= st_cmd_ok + 1;
                             if (burst_left > 16'd1) begin
                                 burst_left <= burst_left - 16'd1;
-                                if (c_op == OP_BURST) c_addr <= c_addr + 32'd4;
-                                m_araddr  <= (c_op == OP_BURST) ? c_addr + 32'd4 : c_addr;
-                                m_arvalid <= 1'b1; m_rready <= 1'b1;
-                                xs <= X_RD;
+                                b_idx <= b_idx + 16'd1;
+                                if (c_op == OP_RESEND) xs <= X_SB;
+                                else begin
+                                    if (c_op == OP_BURST) c_addr <= c_addr + 32'd4;
+                                    m_araddr  <= (c_op == OP_BURST) ? c_addr + 32'd4 : c_addr;
+                                    m_arvalid <= 1'b1; m_rready <= 1'b1;
+                                    xs <= X_RD;
+                                end
                             end else begin
                                 burst_left <= '0;
                                 xs <= X_IDLE;

@@ -1,6 +1,6 @@
 {
   "meta": {
-    "when": "2026-10-05T18:50:52",
+    "when": "2026-10-05T21:06:05",
     "host": "VISHI2005-Laptop",
     "baud": 12000000,
     "window": 16,
@@ -13,7 +13,7 @@
     "port": null,
     "ftdi_latency_timer_ms": null
   },
-  "id": "0x484c0200",
+  "id": "0x484c0300",
   "id_ok": true,
   "build": "quiet",
   "stress": {
@@ -22,8 +22,8 @@
     "data_mismatches": 0,
     "unrecovered_pairs": 0,
     "first_failures": [],
-    "seconds": 2.812,
-    "pairs_per_s": 35565.1
+    "seconds": 2.152,
+    "pairs_per_s": 46469.3
   },
   "exactly_once": {
     "writes": 1000,
@@ -37,23 +37,29 @@
     "words_delivered": 100000,
     "stream_lost": 0,
     "non_monotonic": 0,
-    "words_per_s": 159187.6
+    "words_per_s": 186239.9,
+    "frames_expected": 100000,
+    "frames_missing_first_pass": 0,
+    "resend_requests": 0,
+    "stream_fer": 0.0,
+    "stream_fer_upper95": 2.995687401941005e-05
   },
   "latency_ms": {
     "n": 2000,
-    "mean": 0.0205,
-    "p50": 0.0188,
-    "p99": 0.0406,
-    "max": 0.1565,
+    "mean": 0.0172,
+    "p50": 0.0163,
+    "p95": 0.0224,
+    "p99": 0.0398,
+    "max": 0.0635,
     "data_mismatches": 0
   },
   "block_read": {
     "block_words": 4096,
     "reps": 5,
     "data_mismatches": 0,
-    "words_per_s": 192986.2,
-    "payload_kB_per_s": 771.94,
-    "wire_kB_per_s": 2508.82
+    "words_per_s": 246864.8,
+    "payload_kB_per_s": 987.46,
+    "wire_kB_per_s": 3209.24
   },
   "raw_link": {
     "request_frames": 208500,
@@ -84,6 +90,9 @@
     "retries": 0,
     "unrecovered": 0,
     "syncs": 1,
+    "stream_frames_expected": 100000,
+    "stream_missing_first_pass": 0,
+    "stream_resend_requests": 0,
     "stream_lost": 0
   },
   "link_stats_legend": {
@@ -101,7 +110,10 @@
     "retries": "re-send rounds",
     "unrecovered": "transactions abandoned after the retry budget (HLError)",
     "syncs": "SYNC exchanges (link open + after each abandoned transaction)",
-    "stream_lost": "stream_in words lost (not retried: a FIFO pop is not idempotent)"
+    "stream_frames_expected": "stream_in words requested (one response frame each)",
+    "stream_missing_first_pass": "stream_in words whose first response was lost or corrupt",
+    "stream_resend_requests": "RESEND requests sent to recover them from the bridge buffer",
+    "stream_lost": "stream_in words NOT recovered even by RESEND (a real loss)"
   },
   "unrecovered_errors_total": 0,
   "data_errors_total": 0,

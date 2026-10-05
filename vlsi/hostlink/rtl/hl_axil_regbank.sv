@@ -2,7 +2,7 @@
 //
 // Map (byte addresses):
 //   0x0000_0000 .. RAM_WORDS*4-1   RW scratch RAM (block RAM, byte strobes honoured)
-//   0x0001_0000  ID        RO  0x484C_0100  ("HL", v2.0: 13-byte frames with SEQ)
+//   0x0001_0000  ID        RO  0x484C_0300  ("HL", wire v3: SEQ + stream replay)
 //   0x0001_0004  CLK_HZ    RO
 //   0x0001_0008  BAUD      RO
 //   0x0001_000C  CYCLES    RO  free-running clock counter (streaming source)
@@ -53,7 +53,7 @@ module hl_axil_regbank #(
     input  logic [31:0] ext1
 );
     localparam int RW = $clog2(RAM_WORDS);
-    localparam logic [31:0] ID_VAL = 32'h484C_0200;
+    localparam logic [31:0] ID_VAL = 32'h484C_0300;
     localparam logic [31:0] CSR    = 32'h0001_0000;
 
     (* ram_style = "block" *) logic [31:0] ram [RAM_WORDS];

@@ -681,6 +681,10 @@ Vivado F:/2025.2/Vivado/bin/vivado.bat (native Win).
   that it CAUSED the dead link is the hypothesis. Test: `python verify_hl.py --hw`
   (hl_top uses C4=IN/D4=OUT); it writes pin_swap_hypothesis into verify_hl_result.json.
   Mark this CONFIRMED or REFUTED here after that run. v84 files stay untouched.
+  => CONFIRMED 2026-10-05 by `verify_hl.py --hw`: with C4=IN/D4=OUT, the same FT2232
+  channel B (now COM4) carries 614k frames per build, 0 raw frame failures, on both the
+  quiet and the EMI build. The "UART IS DEAD" line above was a pin swap, not the host.
+  v84's own XDC is still swapped (left untouched); see the HL section at the end of this file.
 - ILA gotchas: ALL_PROBE_SAME_MU_CNT must be 2-16 (not 1). CONTROL.TRIGGER_MODE
   is read-only. dbg_hub C_CLK_INPUT_FREQ_HZ=25000000 MUST be set BEFORE
   implement_debug_core (after -> place_design fails; wrong freq -> "No trigger
@@ -2596,3 +2600,36 @@ signature (RSS 409 MB, 14 s CPU over 25 min), and thermal, host scheduling and T
 are all consistent with it — which is to say the mechanism is **not attributable from this data**.
 It is reported rather than averaged into an agreeable mean, because a +7 % drift over 25 minutes
 would matter over hours and this run cannot say whether it is linear or an early-run settling.
+
+## HL fast host link: EMI build, v84 provenance, gate (2026-10-05)
+- EMI BUILD = v84's aggressor, measured not asserted (`syn/compare_v84.tcl`, check V4c):
+  1 AES core vs 1, AES LUTs 4128 vs 4125, RO LUTs/cells 288/1072 = 288/1072, gate_cnt
+  FFs 17 = 17, AES and sensor both on clk_25m. Clock tree (report_clocks): clk_100m
+  10 ns (E3) + clk_25m 40 ns generated at u_bufg/O. Only the bridge/regbank are on
+  clk_100m; the clk_25m->clk_100m crossing (Gray enc_count) is max_delay -datapath_only.
+  Timing: WNS +1.176, WHS +0.015, 6602 LUTs, default flow.
+- DIFFERENCES from v84, all of them: (1) the campaign loops forever instead of BTNU-
+  started N=512 (auto-start); (2) v84's uart_tx is kept (DONT_TOUCH) for its pacing but
+  NOT bonded out - C4/D4 belong to the bridge; (3) no ILA / dbg_hub; (4) HL bridge +
+  regbank added on clk_100m; enc_count (Gray) exported to REG_EXT0, LD3 = AES running.
+- REFERENCE PROVENANCE (do not repeat the mistake): the reference is HEAD's
+  v84_fpga_top (9f9e142) = the netlist of v84_ila.bit (blob caa5a118, = disk), which ran
+  every capture. NOT v84_post_route.dcp (Jun 25, pre-sensor-redesign, 16 one-LUT g_ro
+  rings -> RO LUTs 0), NOT v84_post_synth.dcp (5-core debris of stash c7977dd, an
+  abandoned WIP; 25366 AES LUTs). File mtimes 11:57:48 are from a stash/checkout, not
+  builds. A 5-core HL build copied from the stash missed timing (WNS -5.057) - abandoned.
+- An EARLIER HL EMI build was NOT representative (~600x harsher than v84: AES back-to-
+  back, sensor gate always open). Superseded; the numbers above replace it.
+- PACING: the board measures 2877.3 enc/s on the EMI build = 347.6 us/enc, matching
+  v84's board-measured 347.52 us (Aug 2026). The "1645/s" the selftest first expected
+  came from v84's header comment (7-byte frame); v84 actually drops 3 of 7 bytes (uart_tx
+  busy race), so 4 bytes go out per frame. The check now expects 2877.5/s +-3%.
+- stream_in: option (b) - SEQ + 256-word replay buffer + RESEND (op 0x06), because R3
+  streams per-round sensor samples through it and a FIFO must never be popped twice.
+- HW, the gating run (verify_hl.py --hw, overall PASS, both builds, latency timer 1 ms
+  from the registry before and after): 100k pairs 0 mismatches 0 unrecovered; exactly-
+  once 1000/1000; stream 100k/100k, first-pass FER 0, stream_lost 0. Raw frame failures:
+  quiet 2/616.6k (1 retry, 95% upper 1.0e-5), EMI 0/614.5k (95% upper 4.9e-6). Latency
+  p50/p95/p99/max: quiet 1.00/1.28/1.45/7.64 ms, EMI 1.00/1.27/1.45/10.43 ms (the max is a
+  Windows scheduling outlier; the gate is mean and p99 < 5 ms). EMI pacing 2875.9/s.
+  Block read 300 kB/s quiet, 339 kB/s EMI.

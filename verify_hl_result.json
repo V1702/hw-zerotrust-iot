@@ -1,13 +1,14 @@
 {
   "phase": "hl",
   "phase_name": "Fast host link: UART -> AXI4-Lite bridge",
-  "timestamp": "2026-10-05T13:22:09.624316+00:00",
+  "timestamp": "2026-10-05T15:39:10.136913+00:00",
   "overall_status": "PASS",
-  "hw_status": "NOT-DONE",
+  "overall_rule": "PASS only with --hw, both builds run in this invocation, every check PASS and hardware results matching the current bitstream SHA-256; otherwise INCOMPLETE (exit 2) or FAIL (exit 1)",
+  "hw_status": "PASS",
   "hw_rule": "PASS only if every MEASURED-HW check passes on BOTH the quiet and EMI builds",
-  "pin_swap_hypothesis": "OPEN (no hardware run yet)",
+  "pin_swap_hypothesis": "CONFIRMED (link answers with C4=IN, D4=OUT)",
   "reproducibility": {
-    "git_head": "151420a8b6269ebd8187aab297d0fcee1ca76998",
+    "git_head": "a06da3e31251834cf7ac00d656c9ce3c02d5d7bb",
     "vivado_path": "F:\\2026.1\\Vivado\\bin\\vivado.bat",
     "vivado_version": [
       "2026.1"
@@ -15,18 +16,18 @@
     "bitstreams": {
       "quiet": {
         "path": "vlsi/hostlink/build/hl_top.bit",
-        "sha256": "b9a278f9ca0a814472f6b4ca4bfce3ae43e20dc5862561668cc60b2bad324536"
+        "sha256": "3a75d3bf796f49f309ce2e89da62a0d39f8a7751fed3b3fcd50f69a5533e1422"
       },
       "emi": {
         "path": "vlsi/hostlink/build/hl_emi_top.bit",
-        "sha256": "22cc93a575d205ec3abe7bbc92f8162fe36ad2e6c5765e27da7cbd2401b024d7"
+        "sha256": "14313f79ff4e14d436973a718cfdb3700b5d857ddcfab108312ddc20d0853003"
       }
     },
     "baud": [
       12000000
     ],
-    "com_port": null,
-    "ftdi_latency_timer_ms": null,
+    "com_port": "COM4",
+    "ftdi_latency_timer_ms": 1,
     "docker_image": "ztiot-vlsi:v9"
   },
   "checks": {
@@ -106,6 +107,19 @@
         "after_sync_old_seq_refused": true
       }
     },
+    "V3e_stream_replay_no_repop": {
+      "label": "RTL-SIM",
+      "status": "PASS",
+      "result": {
+        "indexed": true,
+        "source_popped_once": true,
+        "resend_same_words": true,
+        "resend_out_of_range_E9": true,
+        "resend_wrong_burst_E9": true,
+        "burstf_over_buffer_BADOP": true,
+        "old_burst_gone_after_new": true
+      }
+    },
     "V3d_baud_tolerance_pm2p5pct": {
       "label": "RTL-SIM",
       "status": "PASS",
@@ -124,18 +138,30 @@
         }
       }
     },
+    "V3f_rtl_resync_sof_in_payload": {
+      "label": "RTL-SIM",
+      "status": "PASS",
+      "note": "24/24 cases: a corrupted partial frame (1..12 bytes, SEQ and payload 0xA5) then 5 valid frames, with and without an idle gap; DOORBELL +3 exactly in every case; back-to-back needs <= 2 send rounds (go-back-N)",
+      "result": {
+        "cases_total": 24,
+        "cases_pass": 24,
+        "gap_cases_first_send_clean": true,
+        "back_to_back_max_rounds": 2,
+        "exactly_once_every_case": true
+      }
+    },
     "V4_impl_quiet": {
       "label": "IMPL",
       "status": "PASS",
-      "note": "Vivado 2026.1, WNS 2.063 ns, WHS 0.041 ns, 989 LUTs, C4=IN D4=OUT",
+      "note": "Vivado 2026.1, WNS 1.131 ns, WHS 0.06 ns, 1102 LUTs, C4=IN D4=OUT",
       "result": {
         "top": "hl_top",
         "variant": "quiet",
         "vivado_version": "2026.1",
         "baud": 12000000,
-        "wns_ns": 2.063,
-        "whs_ns": 0.041,
-        "luts": 989,
+        "wns_ns": 1.131,
+        "whs_ns": 0.06,
+        "luts": 1102,
         "bram_tiles": 4,
         "ro_sensor_luts": 0,
         "ro_sensor_cells": 0,
@@ -145,22 +171,33 @@
         "dir_uart_rxd_out": "OUT",
         "pin_clk": "E3",
         "clk_period_ns": 10.0,
+        "clocks": [
+          {
+            "name": "clk_100m",
+            "period_ns": 10.0,
+            "source": "clk_100m",
+            "generated": false
+          }
+        ],
         "bitstream": "vlsi/hostlink/build/hl_top.bit",
-        "bitstream_sha256": "b9a278f9ca0a814472f6b4ca4bfce3ae43e20dc5862561668cc60b2bad324536"
+        "bitstream_sha256": "3a75d3bf796f49f309ce2e89da62a0d39f8a7751fed3b3fcd50f69a5533e1422",
+        "clock_tree": {
+          "clk_100m": 10.0
+        }
       }
     },
     "V4_impl_emi": {
       "label": "IMPL",
       "status": "PASS",
-      "note": "Vivado 2026.1, WNS 0.874 ns, WHS 0.008 ns, 6334 LUTs, 288 RO-sensor LUTs, C4=IN D4=OUT",
+      "note": "Vivado 2026.1, WNS 1.176 ns, WHS 0.015 ns, 6602 LUTs, 288 RO-sensor LUTs, C4=IN D4=OUT",
       "result": {
         "top": "hl_emi_top",
         "variant": "emi",
         "vivado_version": "2026.1",
         "baud": 12000000,
-        "wns_ns": 0.874,
-        "whs_ns": 0.008,
-        "luts": 6334,
+        "wns_ns": 1.176,
+        "whs_ns": 0.015,
+        "luts": 6602,
         "bram_tiles": 4,
         "ro_sensor_luts": 288,
         "ro_sensor_cells": 1072,
@@ -170,14 +207,75 @@
         "dir_uart_rxd_out": "OUT",
         "pin_clk": "E3",
         "clk_period_ns": 10.0,
+        "clocks": [
+          {
+            "name": "clk_100m",
+            "period_ns": 10.0,
+            "source": "clk_100m",
+            "generated": false
+          },
+          {
+            "name": "clk_25m",
+            "period_ns": 40.0,
+            "source": "u_bufg/O",
+            "generated": true
+          }
+        ],
         "bitstream": "vlsi/hostlink/build/hl_emi_top.bit",
-        "bitstream_sha256": "22cc93a575d205ec3abe7bbc92f8162fe36ad2e6c5765e27da7cbd2401b024d7"
+        "bitstream_sha256": "14313f79ff4e14d436973a718cfdb3700b5d857ddcfab108312ddc20d0853003",
+        "clock_tree": {
+          "clk_100m": 10.0,
+          "clk_25m": 40.0
+        }
+      }
+    },
+    "V4c_emi_aggressor_matches_v84": {
+      "label": "IMPL",
+      "status": "PASS",
+      "note": "RO LUTs 288 vs v84 288, gate FFs 17 vs 17, AES clock clk_25m / sensor clock clk_25m (v84 clk_25m / clk_25m); bridge on clk_100m only; AES cores 1 vs 1, AES LUTs 4128 vs 4125; reference = HEAD's v84_fpga_top synthesized + opt_design (the netlist of v84_ila.bit, blob caa5a118)",
+      "result": {
+        "same": {
+          "ro_luts": true,
+          "ro_cells": true,
+          "gate_cnt_ffs": true,
+          "aes_clock": true,
+          "sensor_clock": true,
+          "clk_25m_40ns": true,
+          "aes_cores": true,
+          "aes_luts_within_2pct": true
+        },
+        "v84": {
+          "ro_luts": 288,
+          "ro_cells": 1072,
+          "aes_luts": 4125,
+          "aes_cores": 1,
+          "gate_cnt_ffs": 17,
+          "clocks": {
+            "clk_100m": 10.0,
+            "clk_25m": 40.0
+          },
+          "aes_clock": "clk_25m",
+          "sensor_clock": "clk_25m"
+        },
+        "hl_emi": {
+          "ro_luts": 288,
+          "ro_cells": 1072,
+          "aes_luts": 4128,
+          "aes_cores": 1,
+          "gate_cnt_ffs": 17,
+          "clocks": {
+            "clk_100m": 10.0,
+            "clk_25m": 40.0
+          },
+          "aes_clock": "clk_25m",
+          "sensor_clock": "clk_25m"
+        }
       }
     },
     "V5_driver_100k_clean": {
       "label": "SIM-HOST",
       "status": "PASS",
-      "note": "0 mismatches / 0 unrecovered over 100000 pairs; exactly-once ok; 0 flips + 0 dropped responses injected -> raw failures 0, retries 0, stream_lost 0 (counted, not hidden)",
+      "note": "0 mismatches / 0 unrecovered over 100000 pairs; exactly-once ok; 0 flips + 0 dropped responses injected -> raw failures 0, retries 0; stream first-pass FER 0.0 (95% upper 2.995687401941005e-05), 0 words recovered by RESEND, stream_lost 0",
       "result": {
         "stress": {
           "pairs": 100000,
@@ -185,8 +283,8 @@
           "data_mismatches": 0,
           "unrecovered_pairs": 0,
           "first_failures": [],
-          "seconds": 2.812,
-          "pairs_per_s": 35565.1
+          "seconds": 2.152,
+          "pairs_per_s": 46469.3
         },
         "exactly_once": {
           "writes": 1000,
@@ -200,7 +298,12 @@
           "words_delivered": 100000,
           "stream_lost": 0,
           "non_monotonic": 0,
-          "words_per_s": 159187.6
+          "words_per_s": 186239.9,
+          "frames_expected": 100000,
+          "frames_missing_first_pass": 0,
+          "resend_requests": 0,
+          "stream_fer": 0.0,
+          "stream_fer_upper95": 2.995687401941005e-05
         },
         "raw_link": {
           "request_frames": 208500,
@@ -221,7 +324,7 @@
     "V5_driver_100k_noisy": {
       "label": "SIM-HOST",
       "status": "PASS",
-      "note": "0 mismatches / 0 unrecovered over 100000 pairs; exactly-once ok; 1789 flips + 454 dropped responses injected -> raw failures 2595, retries 1372, stream_lost 384 (counted, not hidden)",
+      "note": "0 mismatches / 0 unrecovered over 100000 pairs; exactly-once ok; 1975 flips + 535 dropped responses injected -> raw failures 2796, retries 1403; stream first-pass FER 0.00386 (95% upper 0.004198452721996271), 386 words recovered by RESEND, stream_lost 0",
       "result": {
         "stress": {
           "pairs": 100000,
@@ -229,8 +332,8 @@
           "data_mismatches": 0,
           "unrecovered_pairs": 0,
           "first_failures": [],
-          "seconds": 48.731,
-          "pairs_per_s": 2052.1
+          "seconds": 47.628,
+          "pairs_per_s": 2099.6
         },
         "exactly_once": {
           "writes": 1000,
@@ -242,85 +345,229 @@
         "stream": {
           "words_target": 100000,
           "words_delivered": 100000,
-          "stream_lost": 384,
+          "stream_lost": 0,
           "non_monotonic": 0,
-          "words_per_s": 6557.8
+          "words_per_s": 6121.0,
+          "frames_expected": 100000,
+          "frames_missing_first_pass": 386,
+          "resend_requests": 244,
+          "stream_fer": 0.00386,
+          "stream_fer_upper95": 0.004198452721996271
         },
         "raw_link": {
-          "request_frames": 213979,
-          "response_frames_good": 458114,
-          "bridge_crc_err": 504,
+          "request_frames": 214230,
+          "response_frames_good": 515860,
+          "bridge_crc_err": 509,
           "bridge_frame_err": 46,
           "bridge_fifo_ovf": 0,
-          "host_resp_corrupt": 1104,
-          "host_resp_missing": 941,
-          "retries": 1372,
-          "raw_frame_failures": 2595,
-          "raw_frame_error_rate": 0.0038610727979609964,
-          "raw_frame_error_rate_upper95": 0.003987842644911963,
+          "host_resp_corrupt": 1276,
+          "host_resp_missing": 965,
+          "retries": 1403,
+          "raw_frame_failures": 2796,
+          "raw_frame_error_rate": 0.0038296648358421563,
+          "raw_frame_error_rate_upper95": 0.0039507191267912556,
           "note": "failures = bridge CRC + bridge frame + host corrupt + host missing responses, over all frames both directions; upper95 is one-sided Clopper-Pearson"
         }
       }
     },
     "V6_100k_roundtrips_quiet": {
       "label": "MEASURED-HW",
-      "status": "NOT-DONE",
-      "note": "board not attached (no FT2232 channel-B COM port)"
+      "status": "PASS",
+      "note": "build=quiet, 100000 pairs, 0 mismatches vs known pattern, 0 unrecovered",
+      "result": {
+        "stress": {
+          "pairs": 100000,
+          "round_trips": 200000,
+          "data_mismatches": 0,
+          "unrecovered_pairs": 0,
+          "first_failures": [],
+          "seconds": 13.405,
+          "pairs_per_s": 7460.0
+        },
+        "aggressor": {},
+        "fatal": null
+      }
     },
     "V7_exactly_once_quiet": {
       "label": "MEASURED-HW",
-      "status": "NOT-DONE",
-      "note": "board not attached (no FT2232 channel-B COM port)"
+      "status": "PASS",
+      "note": "1000 DOORBELL writes with the ack dropped and resent: delta 1000, replays 1000",
+      "result": {
+        "writes": 1000,
+        "doorbell_delta": 1000,
+        "dup_hits_delta": 1000,
+        "replayed_acks_received": 1000,
+        "ok": true
+      }
     },
     "V8_stream_no_loss_quiet": {
       "label": "MEASURED-HW",
-      "status": "NOT-DONE",
-      "note": "board not attached (no FT2232 channel-B COM port)"
+      "status": "PASS",
+      "note": "100000/100000 words, stream_lost 0, non-monotonic 0; first-pass stream FER 0.0 (95% upper 2.995687401941005e-05), 0 words recovered by 0 RESENDs",
+      "result": {
+        "words_target": 100000,
+        "words_delivered": 100000,
+        "stream_lost": 0,
+        "non_monotonic": 0,
+        "words_per_s": 62562.4,
+        "frames_expected": 100000,
+        "frames_missing_first_pass": 0,
+        "resend_requests": 0,
+        "stream_fer": 0.0,
+        "stream_fer_upper95": 2.995687401941005e-05
+      }
     },
     "V9_latency_mean_p99_quiet": {
       "label": "MEASURED-HW",
-      "status": "NOT-DONE",
-      "note": "board not attached (no FT2232 channel-B COM port)"
+      "status": "PASS",
+      "note": "mean 1.0047 / p50 0.9993 / p95 1.2774 / p99 1.4456 / max 7.6426 ms (mean and p99 < 5.0 ms); FTDI latency timer read from the registry: 1 ms before, 1 ms after (must be 1)",
+      "result": {
+        "n": 10000,
+        "mean": 1.0047,
+        "p50": 0.9993,
+        "p95": 1.2774,
+        "p99": 1.4456,
+        "max": 7.6426,
+        "data_mismatches": 0,
+        "ftdi_latency_timer_ms": [
+          1,
+          1
+        ]
+      }
     },
     "V10_block_read_quiet": {
       "label": "MEASURED-HW",
-      "status": "NOT-DONE",
-      "note": "board not attached (no FT2232 channel-B COM port)"
+      "status": "PASS",
+      "note": "300.38 kB/s payload, 0 mismatches",
+      "result": {
+        "block_words": 4096,
+        "reps": 20,
+        "data_mismatches": 0,
+        "words_per_s": 75094.9,
+        "payload_kB_per_s": 300.38,
+        "wire_kB_per_s": 976.23
+      }
     },
     "V11_raw_link_quality_quiet": {
       "label": "MEASURED-HW",
-      "status": "NOT-DONE",
-      "note": "board not attached (no FT2232 channel-B COM port)"
+      "status": "INFO",
+      "note": "raw frame failures 2 / 616571 frames, rate 3.2437464622890146e-06, 95% upper 1.0210943573048941e-05, retries 1",
+      "result": {
+        "request_frames": 216516,
+        "response_frames_good": 400055,
+        "bridge_crc_err": 0,
+        "bridge_frame_err": 0,
+        "bridge_fifo_ovf": 0,
+        "host_resp_corrupt": 1,
+        "host_resp_missing": 1,
+        "retries": 1,
+        "raw_frame_failures": 2,
+        "raw_frame_error_rate": 3.2437464622890146e-06,
+        "raw_frame_error_rate_upper95": 1.0210943573048941e-05,
+        "note": "failures = bridge CRC + bridge frame + host corrupt + host missing responses, over all frames both directions; upper95 is one-sided Clopper-Pearson"
+      }
     },
     "V6_100k_roundtrips_emi": {
       "label": "MEASURED-HW",
-      "status": "NOT-DONE",
-      "note": "board not attached (no FT2232 channel-B COM port)"
+      "status": "PASS",
+      "note": "build=emi, 100000 pairs, 0 mismatches vs known pattern, 0 unrecovered, AES running=True (2875.9/s, v84 board-measured pacing 2877.5/s +-3% ok=True)",
+      "result": {
+        "stress": {
+          "pairs": 100000,
+          "round_trips": 200000,
+          "data_mismatches": 0,
+          "unrecovered_pairs": 0,
+          "first_failures": [],
+          "seconds": 13.324,
+          "pairs_per_s": 7505.3
+        },
+        "aggressor": {
+          "aes_encryptions_per_s": 2875.9,
+          "running": true,
+          "v84_expected_per_s": 2877.5,
+          "v84_pacing_ok": true
+        },
+        "fatal": null
+      }
     },
     "V7_exactly_once_emi": {
       "label": "MEASURED-HW",
-      "status": "NOT-DONE",
-      "note": "board not attached (no FT2232 channel-B COM port)"
+      "status": "PASS",
+      "note": "1000 DOORBELL writes with the ack dropped and resent: delta 1000, replays 1000",
+      "result": {
+        "writes": 1000,
+        "doorbell_delta": 1000,
+        "dup_hits_delta": 1000,
+        "replayed_acks_received": 1000,
+        "ok": true
+      }
     },
     "V8_stream_no_loss_emi": {
       "label": "MEASURED-HW",
-      "status": "NOT-DONE",
-      "note": "board not attached (no FT2232 channel-B COM port)"
+      "status": "PASS",
+      "note": "100000/100000 words, stream_lost 0, non-monotonic 0; first-pass stream FER 0.0 (95% upper 2.995687401941005e-05), 0 words recovered by 0 RESENDs",
+      "result": {
+        "words_target": 100000,
+        "words_delivered": 100000,
+        "stream_lost": 0,
+        "non_monotonic": 0,
+        "words_per_s": 63070.5,
+        "frames_expected": 100000,
+        "frames_missing_first_pass": 0,
+        "resend_requests": 0,
+        "stream_fer": 0.0,
+        "stream_fer_upper95": 2.995687401941005e-05
+      }
     },
     "V9_latency_mean_p99_emi": {
       "label": "MEASURED-HW",
-      "status": "NOT-DONE",
-      "note": "board not attached (no FT2232 channel-B COM port)"
+      "status": "PASS",
+      "note": "mean 1.0047 / p50 0.9992 / p95 1.268 / p99 1.4505 / max 10.4342 ms (mean and p99 < 5.0 ms); FTDI latency timer read from the registry: 1 ms before, 1 ms after (must be 1)",
+      "result": {
+        "n": 10000,
+        "mean": 1.0047,
+        "p50": 0.9992,
+        "p95": 1.268,
+        "p99": 1.4505,
+        "max": 10.4342,
+        "data_mismatches": 0,
+        "ftdi_latency_timer_ms": [
+          1,
+          1
+        ]
+      }
     },
     "V10_block_read_emi": {
       "label": "MEASURED-HW",
-      "status": "NOT-DONE",
-      "note": "board not attached (no FT2232 channel-B COM port)"
+      "status": "PASS",
+      "note": "338.75 kB/s payload, 0 mismatches",
+      "result": {
+        "block_words": 4096,
+        "reps": 20,
+        "data_mismatches": 0,
+        "words_per_s": 84688.2,
+        "payload_kB_per_s": 338.75,
+        "wire_kB_per_s": 1100.95
+      }
     },
     "V11_raw_link_quality_emi": {
       "label": "MEASURED-HW",
-      "status": "NOT-DONE",
-      "note": "board not attached (no FT2232 channel-B COM port)"
+      "status": "INFO",
+      "note": "raw frame failures 0 / 614547 frames, rate 0.0, 95% upper 4.874688139255845e-06, retries 0",
+      "result": {
+        "request_frames": 216515,
+        "response_frames_good": 398032,
+        "bridge_crc_err": 0,
+        "bridge_frame_err": 0,
+        "bridge_fifo_ovf": 0,
+        "host_resp_corrupt": 0,
+        "host_resp_missing": 0,
+        "retries": 0,
+        "raw_frame_failures": 0,
+        "raw_frame_error_rate": 0.0,
+        "raw_frame_error_rate_upper95": 4.874688139255845e-06,
+        "note": "failures = bridge CRC + bridge frame + host corrupt + host missing responses, over all frames both directions; upper95 is one-sided Clopper-Pearson"
+      }
     }
   }
 }

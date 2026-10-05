@@ -1,12 +1,16 @@
 """Wire format of the host link (shared by the driver, the fake board and the cocotb TB).
 
-v2: 13-byte frame both directions, multi-byte fields big-endian:
+v3: 13-byte frame both directions, multi-byte fields big-endian:
     [0] SOF 0xA5 | [1] SEQ | [2] OP/STATUS | [3:7] ADDR | [7:11] DATA | [11] CRC-8 | [12] EOF 0x5A
 CRC-8 = poly 0x07, init 0x00, unreflected, over bytes [1:11]. Mirrors rtl/hl_bridge.sv.
 A response echoes its request's SEQ; the bridge replays (does not re-execute) a SEQ it has
 already answered, so a retry after a lost acknowledgement is exactly-once, and it executes
 a new SEQ only if it is the next one (else 0xE8), so a pipeline retried from its first gap
 also stays in order. OP_SYNC resets the bridge's SEQ space.
+v3 adds stream replay: a BURST_FIXED response carries the WORD INDEX (0..n-1) in ADDR, and
+the bridge keeps the words of the most recent BURST_FIXED (n <= STREAM_BUF) in a buffer;
+OP_RESEND (ADDR = {burst SEQ, 8'h00, first index}, DATA = count) re-sends words from it
+without popping the source again. 0xE9 = that buffer no longer holds the requested burst.
 """
 from __future__ import annotations
 
@@ -19,11 +23,13 @@ FRAME_LEN = 13
 REPLAY_DEPTH = 16             # bridge replay cache, indexed by SEQ & 0xF
 
 OP_READ, OP_WRITE, OP_BURST, OP_BURST_FIXED, OP_SYNC = 0x01, 0x02, 0x03, 0x04, 0x05
+OP_RESEND = 0x06
+STREAM_BUF = 256             # words of the last BURST_FIXED kept for OP_RESEND
 ST_CRC, ST_FRAME, ST_BADOP, ST_SLVERR, ST_DECERR = 0xE1, 0xE2, 0xE3, 0xE4, 0xE5
-ST_OVF, ST_DUP, ST_SEQ = 0xE6, 0xE7, 0xE8
+ST_OVF, ST_DUP, ST_SEQ, ST_GONE = 0xE6, 0xE7, 0xE8, 0xE9
 STATUS_NAMES = {ST_CRC: "CRC", ST_FRAME: "FRAME", ST_BADOP: "BADOP", ST_SLVERR: "SLVERR",
                 ST_DECERR: "DECERR", ST_OVF: "FIFO_OVERFLOW", ST_DUP: "DUP_BURST",
-                ST_SEQ: "OUT_OF_ORDER"}
+                ST_SEQ: "OUT_OF_ORDER", ST_GONE: "STREAM_BUF_GONE"}
 LINK_FAULTS = (ST_CRC, ST_FRAME, ST_OVF, ST_SEQ)   # the request did not execute: resend it
 
 MAX_BURST = 0xFFFF
@@ -35,7 +41,7 @@ REG_ID, REG_CLK_HZ, REG_BAUD, REG_CYCLES = CSR + 0x00, CSR + 0x04, CSR + 0x08, C
 REG_CRC_ERR, REG_FRAME_ERR, REG_FIFO_OVF, REG_CMD_OK = CSR + 0x10, CSR + 0x14, CSR + 0x18, CSR + 0x1C
 REG_SCRATCH, REG_DOORBELL, REG_DUP_HITS, REG_BUILD = CSR + 0x20, CSR + 0x24, CSR + 0x28, CSR + 0x2C
 REG_EXT0, REG_EXT1 = CSR + 0x30, CSR + 0x34
-ID_VALUE = 0x484C_0200
+ID_VALUE = 0x484C_0300
 BUILD_NAMES = {0: "quiet", 1: "emi"}
 
 

@@ -1,6 +1,6 @@
 {
   "meta": {
-    "when": "2026-10-05T18:50:56",
+    "when": "2026-10-05T21:06:08",
     "host": "VISHI2005-Laptop",
     "baud": 12000000,
     "window": 16,
@@ -13,7 +13,7 @@
     "port": null,
     "ftdi_latency_timer_ms": null
   },
-  "id": "0x484c0200",
+  "id": "0x484c0300",
   "id_ok": true,
   "build": "quiet",
   "stress": {
@@ -22,8 +22,8 @@
     "data_mismatches": 0,
     "unrecovered_pairs": 0,
     "first_failures": [],
-    "seconds": 48.731,
-    "pairs_per_s": 2052.1
+    "seconds": 47.628,
+    "pairs_per_s": 2099.6
   },
   "exactly_once": {
     "writes": 1000,
@@ -35,56 +35,65 @@
   "stream": {
     "words_target": 100000,
     "words_delivered": 100000,
-    "stream_lost": 384,
+    "stream_lost": 0,
     "non_monotonic": 0,
-    "words_per_s": 6557.8
+    "words_per_s": 6121.0,
+    "frames_expected": 100000,
+    "frames_missing_first_pass": 386,
+    "resend_requests": 244,
+    "stream_fer": 0.00386,
+    "stream_fer_upper95": 0.004198452721996271
   },
   "latency_ms": {
     "n": 2000,
-    "mean": 0.2137,
-    "p50": 0.0215,
-    "p99": 0.1161,
-    "max": 52.7865,
+    "mean": 0.3694,
+    "p50": 0.0191,
+    "p95": 0.027,
+    "p99": 0.091,
+    "max": 53.1342,
     "data_mismatches": 0
   },
   "block_read": {
     "block_words": 4096,
     "reps": 5,
     "data_mismatches": 0,
-    "words_per_s": 2872.4,
-    "payload_kB_per_s": 11.49,
-    "wire_kB_per_s": 37.34
+    "words_per_s": 2173.3,
+    "payload_kB_per_s": 8.69,
+    "wire_kB_per_s": 28.25
   },
   "raw_link": {
-    "request_frames": 213979,
-    "response_frames_good": 458114,
-    "bridge_crc_err": 504,
+    "request_frames": 214230,
+    "response_frames_good": 515860,
+    "bridge_crc_err": 509,
     "bridge_frame_err": 46,
     "bridge_fifo_ovf": 0,
-    "host_resp_corrupt": 1104,
-    "host_resp_missing": 941,
-    "retries": 1372,
-    "raw_frame_failures": 2595,
-    "raw_frame_error_rate": 0.0038610727979609964,
-    "raw_frame_error_rate_upper95": 0.003987842644911963,
+    "host_resp_corrupt": 1276,
+    "host_resp_missing": 965,
+    "retries": 1403,
+    "raw_frame_failures": 2796,
+    "raw_frame_error_rate": 0.0038296648358421563,
+    "raw_frame_error_rate_upper95": 0.0039507191267912556,
     "note": "failures = bridge CRC + bridge frame + host corrupt + host missing responses, over all frames both directions; upper95 is one-sided Clopper-Pearson"
   },
   "link_stats": {
-    "frames_tx": 213985,
-    "frames_rx": 458114,
-    "req_crc_reported": 457,
+    "frames_tx": 214236,
+    "frames_rx": 515860,
+    "req_crc_reported": 460,
     "req_frame_reported": 45,
     "fifo_overflow_reported": 0,
-    "out_of_order_reported": 4039,
-    "resp_corrupt": 1104,
-    "resp_missing": 941,
-    "stale_responses": 43,
+    "out_of_order_reported": 4021,
+    "resp_corrupt": 1276,
+    "resp_missing": 965,
+    "stale_responses": 44,
     "seq_addr_mismatch": 0,
-    "timeouts": 1167,
-    "retries": 1372,
+    "timeouts": 1217,
+    "retries": 1403,
     "unrecovered": 0,
     "syncs": 1,
-    "stream_lost": 384
+    "stream_frames_expected": 100000,
+    "stream_missing_first_pass": 386,
+    "stream_resend_requests": 244,
+    "stream_lost": 0
   },
   "link_stats_legend": {
     "frames_tx": "request frames written (including re-sends)",
@@ -101,10 +110,13 @@
     "retries": "re-send rounds",
     "unrecovered": "transactions abandoned after the retry budget (HLError)",
     "syncs": "SYNC exchanges (link open + after each abandoned transaction)",
-    "stream_lost": "stream_in words lost (not retried: a FIFO pop is not idempotent)"
+    "stream_frames_expected": "stream_in words requested (one response frame each)",
+    "stream_missing_first_pass": "stream_in words whose first response was lost or corrupt",
+    "stream_resend_requests": "RESEND requests sent to recover them from the bridge buffer",
+    "stream_lost": "stream_in words NOT recovered even by RESEND (a real loss)"
   },
   "unrecovered_errors_total": 0,
   "data_errors_total": 0,
-  "injected_bit_flips": 1789,
-  "injected_response_drops": 454
+  "injected_bit_flips": 1975,
+  "injected_response_drops": 535
 }

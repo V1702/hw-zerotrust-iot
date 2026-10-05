@@ -14,7 +14,7 @@ if {$variant eq "emi"} {
     set_msg_config -id {Synth 8-5435} -new_severity INFO
     set_msg_config -id {Synth 8-5436} -new_severity INFO
     read_verilog -sv [concat ../rtl/security_pkg.sv ../rtl/crypto/aes_pkg.sv \
-        ../rtl/crypto/aes256_core.sv ../rtl/sca_monitor/power_proxy_sensor.sv \
+        ../rtl/crypto/aes256_core.sv ../rtl/sca_monitor/power_proxy_sensor.sv ../rtl/misc/uart_tx.sv \
         $hl rtl/hl_emi_top.sv]
     read_xdc constraints/hl_nexys_a7.xdc
     read_xdc constraints/hl_emi.xdc
@@ -28,10 +28,18 @@ if {$variant eq "emi"} {
 opt_design
 place_design
 route_design
+write_checkpoint -force $out/${top}_routed.dcp
 report_timing_summary -file $out/${top}_timing_summary.rpt
 report_utilization    -file $out/${top}_utilization.rpt
 report_io             -file $out/${top}_io.rpt
 report_drc            -file $out/${top}_drc.rpt
+report_clocks         -file $out/${top}_clocks.rpt
+report_clock_interaction -delay_type min_max -file $out/${top}_clock_interaction.rpt
+set clk_json {}
+foreach c [get_clocks] {
+    set src [get_property SOURCE_PINS $c]
+    lappend clk_json "{\"name\": \"[get_property NAME $c]\", \"period_ns\": [get_property PERIOD $c], \"source\": \"$src\", \"generated\": [expr {[get_property IS_GENERATED $c] ? "true" : "false"}]}"
+}
 set wns [get_property SLACK [get_timing_paths -delay_type max]]
 set whs [get_property SLACK [get_timing_paths -delay_type min]]
 set luts [llength [get_cells -hier -filter {PRIMITIVE_GROUP == LUT}]]
@@ -42,6 +50,7 @@ puts $fp " \"bram_tiles\": [llength [get_cells -hier -filter {REF_NAME =~ RAMB*}
 puts $fp " \"ro_sensor_luts\": [llength [get_cells -hier -filter {NAME =~ *g_ring* && PRIMITIVE_GROUP == LUT}]], \"ro_sensor_cells\": [llength [get_cells -hier -filter {NAME =~ *g_ring*}]],"
 puts $fp " \"pin_uart_txd_in\": \"[get_property PACKAGE_PIN [get_ports uart_txd_in]]\", \"dir_uart_txd_in\": \"[get_property DIRECTION [get_ports uart_txd_in]]\","
 puts $fp " \"pin_uart_rxd_out\": \"[get_property PACKAGE_PIN [get_ports uart_rxd_out]]\", \"dir_uart_rxd_out\": \"[get_property DIRECTION [get_ports uart_rxd_out]]\","
-puts $fp " \"pin_clk\": \"[get_property PACKAGE_PIN [get_ports clk_100m]]\", \"clk_period_ns\": [get_property PERIOD [get_clocks clk_100m]]}"
+puts $fp " \"pin_clk\": \"[get_property PACKAGE_PIN [get_ports clk_100m]]\", \"clk_period_ns\": [get_property PERIOD [get_clocks clk_100m]],"
+puts $fp " \"clocks\": \[[join $clk_json {, }]\]}"
 close $fp
 write_bitstream -force $out/${top}.bit

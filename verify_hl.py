@@ -80,11 +80,12 @@ def hw_checks(build: str, hw: dict | None, why_not: str) -> None:
     ok = (hw.get("id_ok") and hw.get("build") == want_build and "fatal" not in hw
           and st.get("pairs") == N_PAIRS and st.get("data_mismatches") == 0
           and hw.get("unrecovered_errors_total") == 0
-          and (build != "emi" or agg.get("running")))
+          and (build != "emi" or (agg.get("running") and agg.get("v84_pacing_ok"))))
     check("V6_100k_roundtrips" + tag, "MEASURED-HW", "PASS" if ok else "FAIL",
           note=f"build={hw.get('build')}, {st.get('pairs')} pairs, {st.get('data_mismatches')} "
                f"mismatches vs known pattern, {hw.get('unrecovered_errors_total')} unrecovered"
-               + (f", AES running={agg.get('running')} ({agg.get('aes_encryptions_in_200ms')}/200 ms)"
+               + (f", AES running={agg.get('running')} ({agg.get('aes_encryptions_per_s')}/s, "
+                     f"v84 board-measured pacing 2877.5/s +-3% ok={agg.get('v84_pacing_ok')})"
                   if build == "emi" else "") + (f", FATAL {hw['fatal']}" if "fatal" in hw else ""),
           result={"stress": st, "aggressor": agg, "fatal": hw.get("fatal")})
     eo = hw.get("exactly_once", {})
@@ -92,16 +93,23 @@ def hw_checks(build: str, hw: dict | None, why_not: str) -> None:
           note=f"{eo.get('writes')} DOORBELL writes with the ack dropped and resent: delta "
                f"{eo.get('doorbell_delta')}, replays {eo.get('dup_hits_delta')}", result=eo)
     sm = hw.get("stream", {})
-    ok = bool(sm) and sm.get("stream_lost") == 0 and sm.get("non_monotonic") == 0
+    ok = bool(sm) and sm.get("stream_lost") == 0 and sm.get("non_monotonic") == 0 \
+        and sm.get("words_delivered") == sm.get("words_target")
     check("V8_stream_no_loss" + tag, "MEASURED-HW", "PASS" if ok else "FAIL",
-          note=f"{sm.get('words_delivered')} words, stream_lost {sm.get('stream_lost')}, "
-               f"non-monotonic {sm.get('non_monotonic')}", result=sm)
+          note=f"{sm.get('words_delivered')}/{sm.get('words_target')} words, stream_lost "
+               f"{sm.get('stream_lost')}, non-monotonic {sm.get('non_monotonic')}; first-pass "
+               f"stream FER {sm.get('stream_fer')} (95% upper {sm.get('stream_fer_upper95')}), "
+               f"{sm.get('frames_missing_first_pass')} words recovered by "
+               f"{sm.get('resend_requests')} RESENDs", result=sm)
     lat = hw.get("latency_ms", {})
+    lt0, lt1 = hw["meta"].get("ftdi_latency_timer_ms"), hw["meta"].get("ftdi_latency_timer_ms_after")
     ok = bool(lat) and lat["mean"] < LAT_TARGET_MS and lat["p99"] < LAT_TARGET_MS \
-        and lat.get("data_mismatches") == 0
+        and lat.get("data_mismatches") == 0 and lt0 == 1 and lt1 == 1
     check("V9_latency_mean_p99" + tag, "MEASURED-HW", "PASS" if ok else "FAIL",
-          note=f"mean {lat.get('mean')} ms, p99 {lat.get('p99')} ms (target both < {LAT_TARGET_MS} "
-               f"ms; FTDI latency timer {hw['meta'].get('ftdi_latency_timer_ms')} ms)", result=lat)
+          note=f"mean {lat.get('mean')} / p50 {lat.get('p50')} / p95 {lat.get('p95')} / p99 "
+               f"{lat.get('p99')} / max {lat.get('max')} ms (mean and p99 < {LAT_TARGET_MS} ms); "
+               f"FTDI latency timer read from the registry: {lt0} ms before, {lt1} ms after "
+               f"(must be 1)", result={**lat, "ftdi_latency_timer_ms": [lt0, lt1]})
     br = hw.get("block_read", {})
     ok = bool(br) and br.get("data_mismatches") == 0
     check("V10_block_read" + tag, "MEASURED-HW", "PASS" if ok else "FAIL",
@@ -124,7 +132,7 @@ def main() -> int:
     REPORTS.mkdir(parents=True, exist_ok=True)
     hl_rtl = "rtl/hl_uart.sv rtl/hl_bridge.sv rtl/hl_axil_regbank.sv rtl/hl_core.sv"
     v84 = ("../rtl/security_pkg.sv ../rtl/crypto/aes_pkg.sv ../rtl/crypto/aes256_core.sv "
-           "../rtl/sca_monitor/power_proxy_sensor.sv")
+           "../rtl/sca_monitor/power_proxy_sensor.sv ../rtl/misc/uart_tx.sv")
 
     # ---- V1 elaboration ----------------------------------------------------------------
     if a.reuse and (REPORTS / "hl_cocotb_result.json").exists():
@@ -157,12 +165,22 @@ def main() -> int:
                f"{r1.get('data_mismatches')} mismatches", result=r1)
     for key, name in (("error_paths", "V3a_error_paths"),
                       ("burst_fifo", "V3b_burst_fifo16_and_overflow_status"),
-                      ("exactly_once", "V3c_exactly_once_dropped_ack")):
+                      ("exactly_once", "V3c_exactly_once_dropped_ack"),
+                      ("stream_replay", "V3e_stream_replay_no_repop")):
         d = sim.get(key, {})
         check(name, "RTL-SIM", "PASS" if d and all(d.values()) else "FAIL", result=d)
     bt = sim.get("baud_tolerance", {})
     ok = bool(bt) and all(v["errors"] == 0 and v["bridge_crc_err"] == 0 for v in bt.values())
     check("V3d_baud_tolerance_pm2p5pct", "RTL-SIM", "PASS" if ok else "FAIL", result=bt)
+    rs = sim.get("resync_sof", {})
+    ok = bool(rs) and rs.get("cases_pass") == rs.get("cases_total") == 24 \
+        and rs.get("exactly_once_every_case") and rs.get("gap_cases_first_send_clean")
+    check("V3f_rtl_resync_sof_in_payload", "RTL-SIM", "PASS" if ok else "FAIL",
+          note=f"{rs.get('cases_pass')}/{rs.get('cases_total')} cases: a corrupted partial frame "
+               f"(1..12 bytes, SEQ and payload 0xA5) then 5 valid frames, with and without an "
+               f"idle gap; DOORBELL +3 exactly in every case; back-to-back needs <= "
+               f"{rs.get('back_to_back_max_rounds')} send rounds (go-back-N)",
+          result={k: v for k, v in rs.items() if k != "cases"})
 
     # ---- V4 implementation (both builds) ------------------------------------------------
     builds: dict[str, dict] = {}
@@ -181,11 +199,39 @@ def main() -> int:
               and b["pin_clk"] == "E3" and abs(b["clk_period_ns"] - 10.0) < 1e-6
               and b["wns_ns"] >= 0 and b["whs_ns"] >= 0
               and (bname != "emi" or b.get("ro_sensor_luts", 0) >= 16))
+        clks = {c["name"]: c["period_ns"] for c in b.get("clocks", [])}
+        b["clock_tree"] = clks
+        ok = ok and clks.get("clk_100m") == 10.0 and (
+            set(clks) == {"clk_100m"} if bname == "quiet" else
+            set(clks) == {"clk_100m", "clk_25m"} and clks["clk_25m"] == 40.0)
         check(f"V4_impl_{bname}", "IMPL", "PASS" if ok else "FAIL",
               note=f"Vivado {b.get('vivado_version')}, WNS {b['wns_ns']} ns, WHS {b['whs_ns']} ns, "
                    f"{b.get('luts')} LUTs" + (f", {b.get('ro_sensor_luts')} RO-sensor LUTs"
                                              if bname == "emi" else "") + ", C4=IN D4=OUT",
               result=b)
+
+    # ---- V4c the EMI aggressor, measured against v84's own routed checkpoint ----------
+    cmp_p = HL / "build" / "v84_vs_hl_emi.json"
+    if cmp_p.exists() and "emi" in builds and cmp_p.stat().st_mtime >= \
+            (HL / "build" / "hl_emi_top_build.json").stat().st_mtime:
+        c = json.loads(cmp_p.read_text())
+        v, h = c["v84"], c["hl_emi"]
+        same = {k: v[k] == h[k] for k in ("ro_luts", "ro_cells", "gate_cnt_ffs", "aes_clock",
+                                         "sensor_clock")}
+        same["clk_25m_40ns"] = v["clocks"].get("clk_25m") == h["clocks"].get("clk_25m") == 40.0
+        same["aes_cores"] = v.get("aes_cores") == h.get("aes_cores") == 1
+        same["aes_luts_within_2pct"] = abs(h["aes_luts"] - v["aes_luts"]) <= 0.02 * v["aes_luts"]
+        check("V4c_emi_aggressor_matches_v84", "IMPL", "PASS" if all(same.values()) else "FAIL",
+              note=f"RO LUTs {h['ro_luts']} vs v84 {v['ro_luts']}, gate FFs {h['gate_cnt_ffs']} "
+                   f"vs {v['gate_cnt_ffs']}, AES clock {h['aes_clock']} / sensor clock "
+                   f"{h['sensor_clock']} (v84 {v['aes_clock']} / {v['sensor_clock']}); bridge on "
+                   f"clk_100m only; AES cores {h.get('aes_cores')} vs {v.get('aes_cores')}, AES LUTs "
+                   f"{h['aes_luts']} vs {v['aes_luts']}; reference = HEAD's v84_fpga_top "
+                   f"synthesized + opt_design (the netlist of v84_ila.bit, blob caa5a118)",
+              result={"same": same, **c})
+    else:
+        check("V4c_emi_aggressor_matches_v84", "IMPL", "NOT-DONE",
+              note="run syn/compare_v84.tcl after the emi build")
 
     # ---- V5 driver against the behavioural board -----------------------------------------
     for tag, args in (("clean", []), ("noisy", ["--p-flip", "2e-4", "--p-drop", "1e-3"])):
@@ -199,20 +245,23 @@ def main() -> int:
         ok = (d.get("data_errors_total") == 0 and d.get("unrecovered_errors_total") == 0
               and d.get("stress", {}).get("pairs") == N_PAIRS
               and d.get("exactly_once", {}).get("ok")
-              and (tag == "noisy" or sm.get("stream_lost") == 0))
+              and sm.get("stream_lost") == 0)
         rl = d.get("raw_link", {})
         check(f"V5_driver_100k_{tag}", "SIM-HOST", "PASS" if ok else "FAIL",
               note=(f"0 mismatches / 0 unrecovered over {N_PAIRS} pairs; exactly-once ok; "
                     f"{d.get('injected_bit_flips', 0)} flips + {d.get('injected_response_drops', 0)} "
                     f"dropped responses injected -> raw failures {rl.get('raw_frame_failures')}, "
-                    f"retries {rl.get('retries')}, stream_lost {sm.get('stream_lost')} (counted, "
-                    f"not hidden)") if ok else str(d.get("fatal") or "see result"),
+                    f"retries {rl.get('retries')}; stream first-pass FER {sm.get('stream_fer')} "
+                    f"(95% upper {sm.get('stream_fer_upper95')}), {sm.get('frames_missing_first_pass')} "
+                    f"words recovered by RESEND, stream_lost {sm.get('stream_lost')}") if ok else str(d.get("fatal") or "see result"),
               result={k: d.get(k) for k in ("stress", "exactly_once", "stream", "raw_link")})
 
     # ---- V6-V11 hardware, per build ---------------------------------------------------
     from hl_driver import find_port, ftdi_latency_timer_ms
     port = find_port()
     want = [b for b in a.hw_builds.split(",") if b in BUILDS]
+    if a.hw and set(want) != set(BUILDS):
+        print(f"--hw needs both builds ({','.join(BUILDS)}); a partial run cannot PASS")
     if a.hw and port:
         for bname in want:
             top = BUILDS[bname][0]
@@ -259,9 +308,19 @@ def main() -> int:
     statuses = [c["status"] for c in checks.values()]
     hw_status = [c["status"] for c in checks.values()
                  if c["label"] == "MEASURED-HW" and c["status"] != "INFO"]
+    hw_done = (a.hw and set(want) == set(BUILDS) and bool(hw_status)
+               and all(s == "PASS" for s in hw_status))
+    # A gate never passes without its hardware checks: no --hw (or anything NOT-DONE)
+    # is INCOMPLETE, exit 2. PASS needs --hw, both builds run now, every check PASS, and
+    # every hardware result tied to the current bitstream SHA-256 (else it is NOT-DONE).
+    overall = ("FAIL" if "FAIL" in statuses else
+               "PASS" if hw_done and "NOT-DONE" not in statuses else "INCOMPLETE")
     out = {"phase": "hl", "phase_name": "Fast host link: UART -> AXI4-Lite bridge",
            "timestamp": datetime.now(timezone.utc).isoformat(),
-           "overall_status": "FAIL" if "FAIL" in statuses else "PASS",
+           "overall_status": overall,
+           "overall_rule": "PASS only with --hw, both builds run in this invocation, every "
+                           "check PASS and hardware results matching the current bitstream "
+                           "SHA-256; otherwise INCOMPLETE (exit 2) or FAIL (exit 1)",
            "hw_status": "FAIL" if "FAIL" in hw_status else ("NOT-DONE" if "NOT-DONE" in hw_status
                                                             else "PASS"),
            "hw_rule": "PASS only if every MEASURED-HW check passes on BOTH the quiet and EMI builds",
@@ -271,7 +330,7 @@ def main() -> int:
     (ROOT / "verify_hl_result.json").write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
     print(f"\noverall_status={out['overall_status']}  hw_status={out['hw_status']}  "
           f"pin_swap={pin_swap}")
-    return 0 if out["overall_status"] == "PASS" else 1
+    return {"PASS": 0, "FAIL": 1}.get(overall, 2)
 
 
 if __name__ == "__main__":
