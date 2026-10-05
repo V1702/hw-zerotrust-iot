@@ -68,7 +68,9 @@ def run(hl: HostLink, n: int, lat_n: int, block_words: int, block_reps: int, ram
     if build == 1:
         # v84 pacing: one encryption per UART frame at 115200 baud. v84's FSM drops 3 of
         # its 7 frame bytes (ENG_NOTES, the uart_tx busy race), so only 4 go on the wire:
-        # 347.52 us per encryption, board-measured on v84 itself in Aug 2026 -> ~2877/s.
+        # 347.52 us per encryption -> 2877.5/s, DERIVED from the committed v84 RTL and
+        # board-validated by an ILA fill-rate fit of 2850.7/s (ratio 0.991), e2a810b, 2026-08-06,
+        # vlsi/reports/campaign_cadence.json + timed_runs_validation.json.
         # (The 7-byte figure, ~1645/s, is what the header comment claims, not what runs.)
         e0, t0 = hl.read_reg(REG_EXT0), time.perf_counter()
         time.sleep(1.0)

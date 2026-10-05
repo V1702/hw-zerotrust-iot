@@ -45,6 +45,34 @@ sys.path.insert(0, str(HL / "host"))
 checks: dict[str, dict] = {}
 
 
+# History of the V6_emi v84-pacing expectation; see ENG_NOTES HL section.
+PACING_AMENDMENTS = [
+    {
+        "id": "A0",
+        "when": "2026-10-05, uncommitted (between a06da3e and e3bf6b6)",
+        "expected_per_s": 1645,
+        "tolerance": "+-3%",
+        "source": "v84_fpga_top.sv header comment (7-byte frame at 115200 baud)",
+        "outcome": "first --hw run FAIL on V6_emi only: measured 2877.3/s, ok=False; every other HW check PASS"
+    },
+    {
+        "id": "A1",
+        "when": "e3bf6b6, 2026-10-05 21:09:56 +0530",
+        "expected_per_s": 2877.5,
+        "tolerance": "+-3% (unchanged)",
+        "source": "vlsi/reports/campaign_cadence.json (e2a810b, 2026-08-06): 8688 cyc/enc at 25 MHz, 4 of 7 frame bytes reach the wire",
+        "outcome": "rerun PASS at 2875.9/s; tag hl. Defect: mislabelled 'board-measured'"
+    },
+    {
+        "id": "A2",
+        "when": "this commit (label only; expected value and tolerance unchanged; no rerun)",
+        "expected_per_s": 2877.5,
+        "tolerance": "+-3% (unchanged)",
+        "source": "DERIVED from committed v84 RTL by cycle-accurate model (campaign_cadence.json, provenance 'no board run'); BOARD-VALIDATED by ILA STATUS.SAMPLE_COUNT fill-rate fit 2850.7/s, ratio 0.991, r2 0.9989 (timed_runs_validation.json G2_direct, e2a810b 2026-08-06). Method: JTAG/ILA, not UART; the v84 UART line was dead (C4/D4 swap).",
+        "outcome": "label corrected. Note the A1 choice was made AFTER seeing the measured 2877.3/s; the prior artifact predates it, but the selection of which prior to use did not"
+    }
+]
+
 def check(name: str, label: str, status: str, **detail) -> None:
     checks[name] = {"label": label, "status": status, **detail}
     print(f"[{status:8s}] {label:11s} {name}" + (f"  {detail.get('note', '')}" if detail.get("note") else ""))
@@ -85,7 +113,7 @@ def hw_checks(build: str, hw: dict | None, why_not: str) -> None:
           note=f"build={hw.get('build')}, {st.get('pairs')} pairs, {st.get('data_mismatches')} "
                f"mismatches vs known pattern, {hw.get('unrecovered_errors_total')} unrecovered"
                + (f", AES running={agg.get('running')} ({agg.get('aes_encryptions_per_s')}/s, "
-                     f"v84 board-measured pacing 2877.5/s +-3% ok={agg.get('v84_pacing_ok')})"
+                     f"v84 RTL-derived pacing 2877.5/s (ILA-validated 2850.7/s) +-3% ok={agg.get('v84_pacing_ok')})"
                   if build == "emi" else "") + (f", FATAL {hw['fatal']}" if "fatal" in hw else ""),
           result={"stress": st, "aggressor": agg, "fatal": hw.get("fatal")})
     eo = hw.get("exactly_once", {})
@@ -326,6 +354,7 @@ def main() -> int:
            "hw_rule": "PASS only if every MEASURED-HW check passes on BOTH the quiet and EMI builds",
            "pin_swap_hypothesis": pin_swap,
            "reproducibility": repro,
+           "pacing_amendments": PACING_AMENDMENTS,
            "checks": checks}
     (ROOT / "verify_hl_result.json").write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
     print(f"\noverall_status={out['overall_status']}  hw_status={out['hw_status']}  "

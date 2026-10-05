@@ -47,7 +47,7 @@ cd vlsi/hostlink && F:\2026.1\Vivado\bin\vivado.bat -mode batch -source syn/buil
 passing, each result tied to the current bitstream SHA-256: 0 unrecovered, 0 mismatches
 against the known pattern, exactly-once DOORBELL, `stream_lost == 0`, mean and p99 latency
 < 5 ms with the FTDI latency timer read as 1 ms (before and after), and on the EMI build the
-aggressor at v84's board-measured pacing (2877.5 enc/s ±3 %; v84 drops 3 of its 7 UART bytes). Raw frame failures, retries, the raw error rate and the stream
+aggressor at v84's pacing (2877.5 enc/s ±3 %, derived from v84's RTL and validated on the board by an ILA fill-rate fit of 2850.7/s in Aug 2026; v84 drops 3 of its 7 UART bytes). Raw frame failures, retries, the raw error rate and the stream
 FER (each with a 95 % upper bound) and p50/p95/p99/max latency are reported per build.
 
 ## Before the first hardware run

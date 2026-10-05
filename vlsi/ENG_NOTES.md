@@ -2621,7 +2621,13 @@ would matter over hours and this run cannot say whether it is linear or an early
 - An EARLIER HL EMI build was NOT representative (~600x harsher than v84: AES back-to-
   back, sensor gate always open). Superseded; the numbers above replace it.
 - PACING: the board measures 2877.3 enc/s on the EMI build = 347.6 us/enc, matching
-  v84's board-measured 347.52 us (Aug 2026). The "1645/s" the selftest first expected
+  v84's 347.52 us. PROVENANCE: that figure is DERIVED from the committed v84 RTL
+  (vlsi/sca/campaign_cadence.py -> vlsi/reports/campaign_cadence.json) and VALIDATED on
+  the board by ILA STATUS.SAMPLE_COUNT fill-rate fit, 2850.7/s, ratio 0.991, r2 0.9989
+  (timed_runs_validation.json), both in e2a810b, 2026-08-06. No UART was involved: the
+  v84 UART line was dead on this host (now explained by the C4/D4 swap). An earlier
+  label here said "board-measured"; that was wrong. Full history: verify_hl_result.json
+  pacing_amendments. The "1645/s" the selftest first expected
   came from v84's header comment (7-byte frame); v84 actually drops 3 of 7 bytes (uart_tx
   busy race), so 4 bytes go out per frame. The check now expects 2877.5/s +-3%.
 - stream_in: option (b) - SEQ + 256-word replay buffer + RESEND (op 0x06), because R3
