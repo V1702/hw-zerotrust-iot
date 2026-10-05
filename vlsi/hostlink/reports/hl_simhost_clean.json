@@ -1,44 +1,110 @@
 {
   "meta": {
-    "when": "2026-10-05T17:57:55",
+    "when": "2026-10-05T18:50:52",
     "host": "VISHI2005-Laptop",
     "baud": 12000000,
     "window": 16,
     "seed": 20261005,
+    "bitstream": null,
+    "bitstream_sha256": null,
     "label": "SIM-HOST",
-    "p_flip": 0.0
+    "p_flip": 0.0,
+    "p_drop": 0.0,
+    "port": null,
+    "ftdi_latency_timer_ms": null
   },
-  "id": "0x484c0100",
+  "id": "0x484c0200",
   "id_ok": true,
+  "build": "quiet",
   "stress": {
     "pairs": 100000,
-    "round_trips": 100000,
+    "round_trips": 200000,
     "data_mismatches": 0,
-    "first_mismatches": [],
-    "seconds": 1.96,
-    "pairs_per_s": 51031.6
+    "unrecovered_pairs": 0,
+    "first_failures": [],
+    "seconds": 2.812,
+    "pairs_per_s": 35565.1
+  },
+  "exactly_once": {
+    "writes": 1000,
+    "doorbell_delta": 1000,
+    "dup_hits_delta": 1000,
+    "replayed_acks_received": 1000,
+    "ok": true
+  },
+  "stream": {
+    "words_target": 100000,
+    "words_delivered": 100000,
+    "stream_lost": 0,
+    "non_monotonic": 0,
+    "words_per_s": 159187.6
   },
   "latency_ms": {
     "n": 2000,
-    "mean": 0.012,
-    "p50": 0.0112,
-    "p99": 0.0276,
-    "max": 0.0741
+    "mean": 0.0205,
+    "p50": 0.0188,
+    "p99": 0.0406,
+    "max": 0.1565,
+    "data_mismatches": 0
   },
   "block_read": {
     "block_words": 4096,
     "reps": 5,
-    "words_per_s": 249835.0,
-    "payload_kB_per_s": 999.34,
-    "wire_kB_per_s": 2998.02
+    "data_mismatches": 0,
+    "words_per_s": 192986.2,
+    "payload_kB_per_s": 771.94,
+    "wire_kB_per_s": 2508.82
+  },
+  "raw_link": {
+    "request_frames": 208500,
+    "response_frames_good": 328590,
+    "bridge_crc_err": 0,
+    "bridge_frame_err": 0,
+    "bridge_fifo_ovf": 0,
+    "host_resp_corrupt": 0,
+    "host_resp_missing": 0,
+    "retries": 0,
+    "raw_frame_failures": 0,
+    "raw_frame_error_rate": 0.0,
+    "raw_frame_error_rate_upper95": 5.577694462632898e-06,
+    "note": "failures = bridge CRC + bridge frame + host corrupt + host missing responses, over all frames both directions; upper95 is one-sided Clopper-Pearson"
   },
   "link_stats": {
-    "retries": 0,
-    "crc_or_frame_faults": 0,
+    "frames_tx": 208506,
+    "frames_rx": 328590,
+    "req_crc_reported": 0,
+    "req_frame_reported": 0,
+    "fifo_overflow_reported": 0,
+    "out_of_order_reported": 0,
+    "resp_corrupt": 0,
+    "resp_missing": 0,
+    "stale_responses": 0,
+    "seq_addr_mismatch": 0,
     "timeouts": 0,
-    "frames_tx": 202007,
-    "frames_rx": 222482
+    "retries": 0,
+    "unrecovered": 0,
+    "syncs": 1,
+    "stream_lost": 0
   },
+  "link_stats_legend": {
+    "frames_tx": "request frames written (including re-sends)",
+    "frames_rx": "good response frames received",
+    "req_crc_reported": "bridge answered E1: it received one of our frames with a bad CRC",
+    "req_frame_reported": "bridge answered E2: it received one of our frames with a bad EOF",
+    "fifo_overflow_reported": "bridge answered E6: its command FIFO was full, frame dropped",
+    "out_of_order_reported": "bridge answered E8: an earlier SEQ was missing, frame dropped",
+    "resp_corrupt": "response frames that failed CRC/delimiters on the host (events)",
+    "resp_missing": "requests whose response never arrived before the deadline",
+    "stale_responses": "well-formed responses for a SEQ not outstanding (late/duplicate)",
+    "seq_addr_mismatch": "a response with a pending SEQ but the wrong address",
+    "timeouts": "collection deadlines that expired",
+    "retries": "re-send rounds",
+    "unrecovered": "transactions abandoned after the retry budget (HLError)",
+    "syncs": "SYNC exchanges (link open + after each abandoned transaction)",
+    "stream_lost": "stream_in words lost (not retried: a FIFO pop is not idempotent)"
+  },
+  "unrecovered_errors_total": 0,
   "data_errors_total": 0,
-  "injected_bit_flips": 0
+  "injected_bit_flips": 0,
+  "injected_response_drops": 0
 }

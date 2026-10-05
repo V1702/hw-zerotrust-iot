@@ -18,9 +18,10 @@ from cocotb.triggers import Event, FallingEdge, RisingEdge, Timer
 from cocotb.utils import get_sim_time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "host"))
-from hl_proto import (CSR, ID_VALUE, OP_BURST, OP_BURST_FIXED, OP_READ, OP_WRITE,  # noqa: E402
-                      REG_CYCLES, REG_ID, REG_SCRATCH, ST_BADOP, ST_CRC, ST_DECERR,
-                      ST_FRAME, ST_SLVERR, Deframer, FrameError, pack)
+from hl_proto import (FRAME_LEN, ID_VALUE, OP_BURST, OP_BURST_FIXED, OP_READ,  # noqa: E402
+                      OP_SYNC, OP_WRITE, REG_CYCLES, REG_DOORBELL, REG_DUP_HITS, REG_ID,
+                      REG_SCRATCH, ST_BADOP, ST_CRC, ST_DECERR, ST_DUP, ST_FRAME, ST_OVF,
+                      ST_SEQ, ST_SLVERR, Deframer, FrameError, pack)
 
 BAUD = 12_000_000
 BIT_PS = round(1e12 / BAUD)          # 83333 ps
@@ -42,7 +43,13 @@ class Uart:
         self.deframer = Deframer()
         self.bad_frames = 0
         self.stop_errors = 0
+        self.seq = 0                 # next SEQ the bridge expects (after reset: any)
         dut.rxd.value = 1
+
+    def next_seq(self) -> int:
+        s = self.seq
+        self.seq = (self.seq + 1) & 0xFF
+        return s
 
     async def send(self, data: bytes, gap_bits: int = 0) -> None:
         for b in data:
@@ -72,6 +79,8 @@ class Uart:
 
 async def setup(dut, bit_ps: int = BIT_PS) -> Uart:
     cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
+    dut.ext0.value = 0
+    dut.ext1.value = 0
     u = Uart(dut, bit_ps)
     dut.rst.value = 1
     for _ in range(10):
@@ -83,13 +92,22 @@ async def setup(dut, bit_ps: int = BIT_PS) -> Uart:
     return u
 
 
-async def xact(u: Uart, op: int, addr: int, data: int = 0, n_resp: int = 1):
-    await u.send(pack(op, addr, data))
+async def xact(u: Uart, op: int, addr: int, data: int = 0, n_resp: int = 1, seq: int | None = None):
+    """Send one request with the next SEQ (or an explicit one) and wait for n responses."""
+    await u.send(pack(u.next_seq() if seq is None else seq, op, addr, data))
     return [await u.frames.get() for _ in range(n_resp)]
 
 
 def stat(dut, name: str) -> int:
     return int(getattr(dut.u_bridge, name).value)
+
+
+async def drain(u: Uart, bits: int = 400) -> list:
+    await Timer(bits * BIT_PS, "ps")
+    out = []
+    while not u.frames.empty():
+        out.append(u.frames.get_nowait())
+    return out
 
 
 # --------------------------------------------------------------------------------------
@@ -111,26 +129,28 @@ async def test_random_1000(dut):
             txns.append((OP_WRITE, REG_SCRATCH, rng.getrandbits(32)))
         else:
             txns.append((OP_READ, rng.choice([REG_ID, REG_SCRATCH]), 0))
+    seqs = [u.next_seq() for _ in txns]
 
     window = Event()
     outstanding = 0
 
     async def sender():
         nonlocal outstanding
-        for t in txns:
+        for s, t in zip(seqs, txns):
             while outstanding >= 16:
                 window.clear()
                 await window.wait()
             outstanding += 1
-            await u.send(pack(*t), gap_bits=rng.choice([0, 0, 0, 1, 3]))
+            await u.send(pack(s, *t), gap_bits=rng.choice([0, 0, 0, 1, 3]))
 
     cocotb.start_soon(sender())
-    mismatches, unchecked, status_err = 0, 0, 0
+    mismatches, status_err, seq_err = 0, 0, 0
     first = []
-    for op, a, d in txns:
+    for s, (op, a, d) in zip(seqs, txns):
         f = await u.frames.get()
         outstanding -= 1
         window.set()
+        seq_err += f.seq != s
         if f.status != (op | 0x80) or f.addr != a:
             status_err += 1
             continue
@@ -146,9 +166,7 @@ async def test_random_1000(dut):
             want = scratch
         else:
             want = ram[a >> 2]
-        if want is None:
-            unchecked += 1                            # read of never-written RAM
-        elif f.data != want:
+        if f.data != want:
             mismatches += 1
             if len(first) < 5:
                 first.append((hex(a), hex(want), hex(f.data)))
@@ -160,27 +178,33 @@ async def test_random_1000(dut):
            "bridge_frame_err": stat(dut, "st_frame_err"),
            "bridge_fifo_ovf": stat(dut, "st_fifo_ovf"),
            "bridge_cmd_ok": stat(dut, "st_cmd_ok"),
+           "bridge_dup_hits": stat(dut, "st_dup_hits"),
+           "seq_echo_errors": seq_err,
            "status_errors": status_err, "data_mismatches": mismatches,
-           "reads_of_unwritten_ram": unchecked, "first_mismatches": first,
-           "sim_time_ms": get_sim_time("ms")}
+           "first_mismatches": first, "sim_time_ms": get_sim_time("ms")}
     dut._log.info(res)
     _record("random_1000", res)
     assert res["response_crc_errors"] == 0 and res["bridge_crc_err"] == 0
-    assert res["status_errors"] == 0 and res["data_mismatches"] == 0
+    assert res["status_errors"] == 0 and res["data_mismatches"] == 0 and seq_err == 0
     assert res["bridge_cmd_ok"] == 1000 and res["bridge_fifo_ovf"] == 0
+    assert res["bridge_dup_hits"] == 0
 
 
 @cocotb.test()
 async def test_error_paths(dut):
-    """Every error status is produced, and the link recovers after each."""
+    """Every error status is produced, the SEQ is echoed, and the link recovers."""
     u = await setup(dut)
     seen = {}
 
-    bad = bytearray(pack(OP_WRITE, 0x40, 0x1234)); bad[10] ^= 0x01
-    await u.send(bytes(bad)); seen["bad_crc"] = (await u.frames.get()).status == ST_CRC
+    s = u.next_seq()                                  # corrupted frames do not execute,
+    bad = bytearray(pack(s, OP_WRITE, 0x40, 0x1234)); bad[11] ^= 0x01   # so s is reused
+    await u.send(bytes(bad)); f = await u.frames.get()
+    seen["bad_crc"] = f.status == ST_CRC and f.seq == s
 
-    bad = bytearray(pack(OP_WRITE, 0x40, 0x1234)); bad[11] = 0x00
-    await u.send(bytes(bad)); seen["bad_eof"] = (await u.frames.get()).status == ST_FRAME
+    bad = bytearray(pack(s, OP_WRITE, 0x40, 0x1234)); bad[12] = 0x00
+    await u.send(bytes(bad)); f = await u.frames.get()
+    seen["bad_eof"] = f.status == ST_FRAME and f.seq == s
+    u.seq = s
 
     seen["bad_op"] = (await xact(u, 0x7F, 0x40))[0].status == ST_BADOP
     seen["burst_zero"] = (await xact(u, OP_BURST, 0x40, 0))[0].status == ST_BADOP
@@ -188,10 +212,11 @@ async def test_error_paths(dut):
     seen["unmapped"] = (await xact(u, OP_READ, 0x8000_0000))[0].status == ST_DECERR
 
     # a frame that loses a byte mid-way: the idle timeout must resync the parser
-    trunc = pack(OP_WRITE, 0x44, 0xAAAA)[:7]
-    await u.send(trunc)
+    s = u.next_seq()
+    await u.send(pack(s, OP_WRITE, 0x44, 0xAAAA)[:7])
     await Timer(200 * BIT_PS, "ps")
     seen["no_resp_to_truncated"] = u.frames.empty()
+    u.seq = s                                         # it never executed: reuse its SEQ
 
     # the BAD write must not have landed; a good one must
     r = await xact(u, OP_READ, 0x40)
@@ -205,7 +230,8 @@ async def test_error_paths(dut):
 
 @cocotb.test()
 async def test_burst_and_fifo(dut):
-    """BURST/BURST_FIXED, and the 16-deep command FIFO holds a full pipeline."""
+    """BURST/BURST_FIXED; the 16-deep FIFO holds a full pipeline; a 17th queued frame is
+    answered with the overflow status (0xE6) carrying its SEQ, and is NOT executed."""
     u = await setup(dut)
     res = {}
     for i in range(32):
@@ -218,20 +244,101 @@ async def test_burst_and_fifo(dut):
     res["burst_fixed_monotonic"] = all(b > a for a, b in zip(cyc, cyc[1:]))
 
     # long burst keeps the executor busy; 16 queued frames must all survive
-    await u.send(pack(OP_BURST, 0x100, 32))
-    await u.send(b"".join(pack(OP_READ, 0x100 + 4 * i) for i in range(16)))
+    await u.send(pack(u.next_seq(), OP_BURST, 0x100, 32))
+    await u.send(b"".join(pack(u.next_seq(), OP_READ, 0x100 + 4 * i) for i in range(16)))
     fr = [await u.frames.get() for _ in range(48)]
     res["fifo16_no_overflow"] = stat(dut, "st_fifo_ovf") == 0 and \
         [f.data for f in fr[32:]] == [0xB000_0000 + i for i in range(16)]
 
-    # a 17th queued frame while the executor is busy is the documented overflow
-    await u.send(pack(OP_BURST, 0x100, 32))
-    await u.send(b"".join(pack(OP_READ, 0x100) for _ in range(17)))
-    await Timer((32 + 17 + 4) * 12 * 10 * BIT_PS, "ps")
-    res["fifo17_overflows_once"] = stat(dut, "st_fifo_ovf") == 1
-    while not u.frames.empty():
-        u.frames.get_nowait()
+    # a 17th queued frame while the executor is busy: the documented overflow. It is a
+    # WRITE to SCRATCH, so "not executed" is observable.
+    await xact(u, OP_WRITE, REG_SCRATCH, 0x1111_1111)
+    await u.send(pack(u.next_seq(), OP_BURST, 0x100, 32))
+    await u.send(b"".join(pack(u.next_seq(), OP_READ, 0x100) for _ in range(16)))
+    s17 = u.next_seq()
+    await u.send(pack(s17, OP_WRITE, REG_SCRATCH, 0x2222_2222))
+    got = await drain(u, (32 + 17 + 4) * FRAME_LEN * 10)
+    ovf = [f for f in got if f.status == ST_OVF]
+    res["fifo17_overflow_counted_once"] = stat(dut, "st_fifo_ovf") == 1
+    res["fifo17_host_sees_overflow_status"] = len(ovf) == 1 and ovf[0].seq == s17 \
+        and ovf[0].addr == REG_SCRATCH
+    res["fifo17_others_answered"] = sum(f.status == (OP_READ | 0x80) for f in got) == 16
+    u.seq = s17                                       # not executed: resend the same SEQ
+    res["fifo17_overflowed_write_not_applied"] = \
+        (await xact(u, OP_READ, REG_SCRATCH, seq=(s17 + 1) & 0xFF))[0].status == ST_SEQ
+    u.seq = s17
+    res["fifo17_resend_executes"] = (await xact(u, OP_WRITE, REG_SCRATCH, 0x2222_2222))[0].ok \
+        and (await xact(u, OP_READ, REG_SCRATCH))[0].data == 0x2222_2222
     _record("burst_fifo", res)
+    assert all(res.values()), res
+
+
+@cocotb.test()
+async def test_exactly_once(dut):
+    """A lost acknowledgement + host retry with the same SEQ fires DOORBELL exactly once;
+    a pipeline with a corrupted WRITE cannot let the READ behind it return stale data."""
+    u = await setup(dut)
+    res = {}
+    rd = lambda a: xact(u, OP_READ, a)               # noqa: E731
+
+    # 1. single write: send, DROP the ack, resend the same SEQ
+    s = u.next_seq()
+    await u.send(pack(s, OP_WRITE, REG_DOORBELL, 1))
+    dropped = await u.frames.get()                    # the host "never saw" this
+    await u.send(pack(s, OP_WRITE, REG_DOORBELL, 1))
+    replay = await u.frames.get()
+    res["replay_same_seq_and_status"] = replay.seq == s and replay.status == dropped.status \
+        == (OP_WRITE | 0x80)
+    res["doorbell_once_single"] = (await rd(REG_DOORBELL))[0].data == 1
+    res["dup_hits_1"] = (await rd(REG_DUP_HITS))[0].data == 1
+
+    # 2. a pipelined group of 8 doorbell writes, all acks dropped, whole group resent
+    seqs = [u.next_seq() for _ in range(8)]
+    await u.send(b"".join(pack(q, OP_WRITE, REG_DOORBELL, 1) for q in seqs))
+    for _ in seqs:
+        await u.frames.get()
+    await u.send(b"".join(pack(q, OP_WRITE, REG_DOORBELL, 1) for q in seqs))
+    again = [await u.frames.get() for _ in seqs]
+    res["group_replayed_in_order"] = [f.seq for f in again] == seqs and all(f.ok for f in again)
+    res["doorbell_once_group"] = (await rd(REG_DOORBELL))[0].data == 9
+    res["dup_hits_9"] = stat(dut, "st_dup_hits") == 9
+
+    # 3. a replayed READ returns the value from its first execution, not a re-read
+    s = u.next_seq()
+    await u.send(pack(s, OP_READ, REG_CYCLES))
+    first = await u.frames.get()
+    await Timer(50 * BIT_PS, "ps")
+    await u.send(pack(s, OP_READ, REG_CYCLES))
+    res["read_replay_is_cached"] = (await u.frames.get()).data == first.data
+
+    # 4. in-order: WRITE frame corrupted, READ of the same address right behind it
+    await xact(u, OP_WRITE, 0x80, 0x1111_1111)
+    sw, sr = u.next_seq(), u.next_seq()
+    bad = bytearray(pack(sw, OP_WRITE, 0x80, 0x2222_2222)); bad[11] ^= 0x40
+    await u.send(bytes(bad) + pack(sr, OP_READ, 0x80))
+    a, b = await u.frames.get(), await u.frames.get()
+    res["corrupt_write_answered_E1"] = a.seq == sw and a.status == ST_CRC
+    res["read_behind_it_refused_E8"] = b.seq == sr and b.status == ST_SEQ
+    await u.send(pack(sw, OP_WRITE, 0x80, 0x2222_2222) + pack(sr, OP_READ, 0x80))  # go-back-N
+    a, b = await u.frames.get(), await u.frames.get()
+    res["go_back_n_read_sees_new_data"] = a.ok and b.ok and b.data == 0x2222_2222
+
+    # 5. a duplicate burst is answered E7, not re-executed
+    s = u.next_seq()
+    await u.send(pack(s, OP_BURST, 0x100, 4))
+    for _ in range(4):
+        await u.frames.get()
+    await u.send(pack(s, OP_BURST, 0x100, 4))
+    got = await drain(u)
+    res["dup_burst_single_E7"] = len(got) == 1 and got[0].status == ST_DUP and got[0].seq == s
+
+    # 6. SYNC: resets the SEQ space and the cache
+    await u.send(pack(200, OP_SYNC, 0, 0))
+    res["sync_ok"] = (await u.frames.get()).status == (OP_SYNC | 0x80)
+    u.seq = 201
+    res["after_sync_next_seq_runs"] = (await rd(REG_ID))[0].data == ID_VALUE
+    res["after_sync_old_seq_refused"] = (await xact(u, OP_READ, REG_ID, seq=5))[0].status == ST_SEQ
+    _record("exactly_once", res)
     assert all(res.values()), res
 
 

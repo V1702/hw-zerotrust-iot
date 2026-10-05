@@ -2,7 +2,7 @@
 //
 // Map (byte addresses):
 //   0x0000_0000 .. RAM_WORDS*4-1   RW scratch RAM (block RAM, byte strobes honoured)
-//   0x0001_0000  ID        RO  0x484C_0100  ("HL", v1.0)
+//   0x0001_0000  ID        RO  0x484C_0100  ("HL", v2.0: 13-byte frames with SEQ)
 //   0x0001_0004  CLK_HZ    RO
 //   0x0001_0008  BAUD      RO
 //   0x0001_000C  CYCLES    RO  free-running clock counter (streaming source)
@@ -11,12 +11,19 @@
 //   0x0001_0018  FIFO_OVF  RO
 //   0x0001_001C  CMD_OK    RO
 //   0x0001_0020  SCRATCH   RW
+//   0x0001_0024  DOORBELL  W: count += 1 per write (data ignored), R: count. A deliberately
+//                          NON-idempotent register: the exactly-once test target.
+//   0x0001_0028  DUP_HITS  RO  requests answered from the bridge's replay cache
+//   0x0001_002C  BUILD     RO  BUILD_ID parameter (0 = quiet build, 1 = EMI build)
+//   0x0001_0030  EXT0      RO  board-specific status inputs (EMI build: AES encryptions)
+//   0x0001_0034  EXT1      RO  (EMI build: {ct_xor, last RO-sensor sample})
 // Anything else -> DECERR; a write to a RO register -> SLVERR.
 
 module hl_axil_regbank #(
     parameter int CLK_HZ    = 100_000_000,
     parameter int BAUD      = 12_000_000,
-    parameter int RAM_WORDS = 4096
+    parameter int RAM_WORDS = 4096,
+    parameter int BUILD_ID  = 0
 ) (
     input  logic        clk,
     input  logic        rst,
@@ -40,14 +47,17 @@ module hl_axil_regbank #(
     input  logic [31:0] st_crc_err,
     input  logic [31:0] st_frame_err,
     input  logic [31:0] st_fifo_ovf,
-    input  logic [31:0] st_cmd_ok
+    input  logic [31:0] st_cmd_ok,
+    input  logic [31:0] st_dup_hits,
+    input  logic [31:0] ext0,
+    input  logic [31:0] ext1
 );
     localparam int RW = $clog2(RAM_WORDS);
-    localparam logic [31:0] ID_VAL = 32'h484C_0100;
+    localparam logic [31:0] ID_VAL = 32'h484C_0200;
     localparam logic [31:0] CSR    = 32'h0001_0000;
 
     (* ram_style = "block" *) logic [31:0] ram [RAM_WORDS];
-    logic [31:0] cycles, scratch;
+    logic [31:0] cycles, scratch, doorbell;
 
     always_ff @(posedge clk)
         if (rst) cycles <= '0; else cycles <= cycles + 1;
@@ -66,7 +76,7 @@ module hl_axil_regbank #(
 
     always_ff @(posedge clk) begin
         if (rst) begin
-            s_bvalid <= 1'b0; s_bresp <= 2'b00; scratch <= '0;
+            s_bvalid <= 1'b0; s_bresp <= 2'b00; scratch <= '0; doorbell <= '0;
         end else begin
             if (s_bvalid && s_bready) s_bvalid <= 1'b0;
             if (wr_go) begin
@@ -75,7 +85,9 @@ module hl_axil_regbank #(
                     s_bresp <= 2'b00;
                 end else if (s_awaddr == CSR + 32'h20) begin
                     scratch <= s_wdata; s_bresp <= 2'b00;
-                end else if (s_awaddr >= CSR && s_awaddr < CSR + 32'h20) begin
+                end else if (s_awaddr == CSR + 32'h24) begin
+                    doorbell <= doorbell + 1; s_bresp <= 2'b00;
+                end else if (s_awaddr >= CSR && s_awaddr < CSR + 32'h38) begin
                     s_bresp <= 2'b10;
                 end else begin
                     s_bresp <= 2'b11;
@@ -120,6 +132,11 @@ module hl_axil_regbank #(
                     CSR + 32'h18: s_rdata <= st_fifo_ovf;
                     CSR + 32'h1C: s_rdata <= st_cmd_ok;
                     CSR + 32'h20: s_rdata <= scratch;
+                    CSR + 32'h24: s_rdata <= doorbell;
+                    CSR + 32'h28: s_rdata <= st_dup_hits;
+                    CSR + 32'h2C: s_rdata <= BUILD_ID;
+                    CSR + 32'h30: s_rdata <= ext0;
+                    CSR + 32'h34: s_rdata <= ext1;
                     default: begin s_rdata <= 32'hDEAD_BEEF; s_rresp <= 2'b11; end
                 endcase
             end

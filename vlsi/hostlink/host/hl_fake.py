@@ -1,28 +1,41 @@
 """A behavioural stand-in for the board, at the serial-port API the driver uses.
 
-Executes frames exactly as rtl/hl_bridge.sv + hl_axil_regbank.sv do, and can corrupt
-bytes in either direction with probability `p_flip`, so the driver's retry path is
-exercised without hardware. Results obtained with it are labelled SIM-HOST, never HW.
+Executes frames exactly as rtl/hl_bridge.sv + hl_axil_regbank.sv do (wire format v2,
+SEQ replay cache, DOORBELL side-effect register), and can corrupt bytes in either
+direction with probability `p_flip` and drop whole responses with probability `p_drop`,
+so the driver's retry and exactly-once paths are exercised without hardware. Results
+obtained with it are labelled SIM-HOST, never HW.
 """
 from __future__ import annotations
 
 import random
 
 from hl_proto import (CSR, EOF, FRAME_LEN, ID_VALUE, OP_BURST, OP_BURST_FIXED, OP_READ,
-                      OP_WRITE, REG_SCRATCH, SOF, ST_BADOP, ST_CRC, ST_DECERR, ST_FRAME,
-                      ST_SLVERR, crc8, pack)
+                      OP_SYNC, OP_WRITE, REG_DOORBELL, REG_SCRATCH, REPLAY_DEPTH, SOF,
+                      ST_BADOP, ST_CRC, ST_DECERR, ST_DUP, ST_FRAME, ST_SEQ, ST_SLVERR,
+                      crc8, pack)
 
 
 class FakeBridge:
-    def __init__(self, ram_words: int = 4096, p_flip: float = 0.0, seed: int = 1):
+    def __init__(self, ram_words: int = 4096, p_flip: float = 0.0, p_drop: float = 0.0,
+                 seed: int = 1, build_id: int = 0):
         self.ram = [0] * ram_words
         self.scratch = 0
+        self.doorbell = 0
+        self.dup_hits = 0
+        self.crc_err = 0
+        self.frame_err = 0
         self.cycles = 0
+        self.build_id = build_id
         self.p_flip = p_flip
+        self.p_drop = p_drop
         self.rng = random.Random(seed)
         self.rx = bytearray()     # host -> board, not yet parsed
         self.tx = bytearray()     # board -> host
+        self.cache: dict[int, tuple[int, int, int, int]] = {}   # slot -> (seq, st, addr, data)
+        self.exp_seq: int | None = None                           # None after reset: any
         self.flips = 0
+        self.drops = 0
 
     # -- serial.Serial surface ------------------------------------------------
     timeout = 0.0
@@ -33,6 +46,10 @@ class FakeBridge:
         return len(self.tx)
 
     def write(self, b: bytes) -> int:
+        # Separate host writes are >> 64 bit-times apart (USB turnaround), so the RTL's
+        # mid-frame idle timeout (hl_bridge IDLE_TO) has already dropped any partial frame.
+        # Without this, a misaligned parse can lock onto a SEQ byte of 0xA5 (= SOF) forever.
+        self.rx.clear()
         self.rx += self._noise(b)
         self._parse()
         return len(b)
@@ -70,45 +87,75 @@ class FakeBridge:
                 return
             f = bytes(self.rx[:FRAME_LEN])
             del self.rx[:FRAME_LEN]
-            op, a, d = f[1], int.from_bytes(f[2:6], "big"), int.from_bytes(f[6:10], "big")
-            if f[11] != EOF:
-                self._resp(ST_FRAME, a, d)
-            elif crc8(f[1:10]) != f[10]:
-                self._resp(ST_CRC, a, d)
+            seq, op = f[1], f[2]
+            a, d = int.from_bytes(f[3:7], "big"), int.from_bytes(f[7:11], "big")
+            if f[12] != EOF:
+                self.frame_err += 1
+                self._resp(seq, ST_FRAME, a, d)
+            elif crc8(f[1:11]) != f[11]:
+                self.crc_err += 1
+                self._resp(seq, ST_CRC, a, d)
+            elif op == OP_SYNC:
+                self.cache.clear()
+                self.exp_seq = (seq + 1) & 0xFF
+                self._resp(seq, OP_SYNC | 0x80, a, d)
             else:
-                self._exec(op, a, d)
+                hit = self.cache.get(seq % REPLAY_DEPTH)
+                if hit and hit[0] == seq:
+                    self.dup_hits += 1
+                    self._resp(*hit)
+                elif self.exp_seq is not None and seq != self.exp_seq:
+                    self._resp(seq, ST_SEQ, a, d)
+                else:
+                    self.exp_seq = (seq + 1) & 0xFF
+                    self._exec(seq, op, a, d)
 
-    def _resp(self, st: int, a: int, d: int) -> None:
-        self.tx += self._noise(pack(st, a, d))
+    def _resp(self, seq: int, st: int, a: int, d: int) -> None:
+        if self.p_drop and self.rng.random() < self.p_drop:
+            self.drops += 1
+            return
+        self.tx += self._noise(pack(seq, st, a, d))
+
+    def _cache(self, seq: int, st: int, a: int, d: int) -> None:
+        self.cache[seq % REPLAY_DEPTH] = (seq, st, a, d)
 
     def _rd(self, a: int) -> tuple[int, int]:
         self.cycles += 37
         if a < len(self.ram) * 4:
             return 0, self.ram[a >> 2]
         regs = {CSR: ID_VALUE, CSR + 4: 100_000_000, CSR + 8: 12_000_000, CSR + 0xC: self.cycles,
-                CSR + 0x10: 0, CSR + 0x14: 0, CSR + 0x18: 0, CSR + 0x1C: 0, REG_SCRATCH: self.scratch}
+                CSR + 0x10: self.crc_err, CSR + 0x14: self.frame_err, CSR + 0x18: 0,
+                CSR + 0x1C: 0, REG_SCRATCH: self.scratch, REG_DOORBELL: self.doorbell,
+                CSR + 0x28: self.dup_hits, CSR + 0x2C: self.build_id,
+                CSR + 0x30: self.cycles // 50 if self.build_id else 0, CSR + 0x34: 0}
         return (0, regs[a]) if a in regs else (3, 0xDEADBEEF)
 
-    def _exec(self, op: int, a: int, d: int) -> None:
+    def _exec(self, seq: int, op: int, a: int, d: int) -> None:
         if op == OP_WRITE:
             if a < len(self.ram) * 4:
                 self.ram[a >> 2] = d; r = 0
             elif a == REG_SCRATCH:
                 self.scratch = d; r = 0
+            elif a == REG_DOORBELL:
+                self.doorbell += 1; r = 0
             else:
-                r = 2 if CSR <= a < REG_SCRATCH else 3
-            self._resp(self._st(op, r), a, d)
+                r = 2 if CSR <= a < CSR + 0x38 else 3
+            self._cache(seq, self._st(op, r), a, d)
+            self._resp(seq, self._st(op, r), a, d)
         elif op == OP_READ:
             r, v = self._rd(a)
-            self._resp(self._st(op, r), a, v)
+            self._cache(seq, self._st(op, r), a, v)
+            self._resp(seq, self._st(op, r), a, v)
         elif op in (OP_BURST, OP_BURST_FIXED) and d & 0xFFFF:
+            self._cache(seq, ST_DUP, a, d)
             for _ in range(d & 0xFFFF):
                 r, v = self._rd(a)
-                self._resp(self._st(op, r), a, v)
+                self._resp(seq, self._st(op, r), a, v)
                 if op == OP_BURST:
                     a += 4
         else:
-            self._resp(ST_BADOP, a, d)
+            self._cache(seq, ST_BADOP, a, d)
+            self._resp(seq, ST_BADOP, a, d)
 
     @staticmethod
     def _st(op: int, resp: int) -> int:

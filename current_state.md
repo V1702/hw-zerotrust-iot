@@ -3,14 +3,17 @@
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
 ## HL — FAST HOST LINK (UART -> AXI4-Lite), 2026-10-05 -> `vlsi/hostlink/README.md`, `verify_hl.py`
-- verify_hl: **overall PASS, hw_status NOT-DONE** (no board enumerated: no FTDI/COM port).
-  RTL-SIM: cocotb 1000 random txns 0 CRC / 0 mismatch; error paths, FIFO=16 exact, +/-2.5 % baud.
-  IMPL (Vivado 2026.1 at F:6.1 — the PATH entry for 2025.2 is stale): WNS +3.36 / WHS +0.037 ns,
-  668 LUT, 4 BRAM, placed C4=IN D4=OUT. SIM-HOST driver: 100k pairs 0 errors, incl. 1386 injected flips.
-- **FINDING: every older UART XDC in this repo has C4/D4 SWAPPED** (Digilent master: C4=UART_TXD_IN
-  =host->FPGA, D4=UART_RXD_OUT). A sufficient explanation for "UART is dead" — UNCONFIRMED on board.
-  v84 XDC/bitstream NOT touched (patent evidence).
-- NEXT (needs the board): set FTDI latency timer to 1 ms, then `python verify_hl.py --hw`.
+- Tag is `hl-sim` (151420a). **`hl` is created ONLY after `verify_hl.py --hw` is all-PASS on BOTH builds.**
+- verify_hl: **overall PASS, hw_status NOT-DONE** (no board: no FT2232 channel-B COM port).
+  Wire v2: SEQ byte, 16-entry replay cache (exactly-once), in-order execution (E8, go-back-N), SYNC,
+  FIFO overflow answered E6. cocotb 5/5 incl. dropped-ack DOORBELL increments exactly once.
+  IMPL (Vivado 2026.1, PATH fixed): quiet WNS +2.06 / 989 LUT; EMI (AES + 16 RO gated as v84)
+  WNS +0.87 / 6334 LUT / 288 RO LUT. SIM-HOST 100k clean + noisy (0.39 % raw frame errors): 0
+  mismatches, 0 unrecovered; raw failures/retries/stream_lost reported separately, not hidden.
+- HW gate per build (quiet AND emi): 0 unrecovered, 0 pattern mismatches, exactly-once, stream_lost 0,
+  latency mean+p99 < 5 ms; raw error rate + 95 % upper bound reported. Result must match the bitstream SHA.
+- C4/D4 swap in older XDCs = HYPOTHESIS (vlsi/ENG_NOTES.md); v84 untouched. Mark CONFIRMED/REFUTED after --hw.
+- NEXT (needs the board): FTDI latency timer -> 1 ms, then `python verify_hl.py --hw`.
 
 ## THE ORDER OF THE REMAINING WORK — RE-SET BY THE USER 2026-08-09 (evening), BINDING
 **THIS IS THE ONE LIVE ORDER. Mark each part DONE here the moment it closes, and never
@@ -1675,4 +1678,4 @@ BEFORE §4 CAN START: T0 above, and ONE USER INPUT — windows per board per day
 - [Phase V10-HF]: branch=phase-v10-hf-pipeline, tag=vV10-hf (pipelined sca_monitor_hf: clean SKY130 GDSII @50 MHz -- DRC=0, LVS clean, setup +1.66 ns SS; equivalence bit-identical vs base, test_sca_equiv.py)
 - [Phase V10-HF2-100]: branch=phase-v10-hf-pipeline, tag=vV10-hf2-100 (sca_monitor_hf2 SIGNS OFF @100 MHz via broad datapath multicycle, SDC-only on frozen+equiv-proven RTL: all corners MET -- SS setup +0.74 ns, hold +0.106 FF; DRC=0, XOR=0, route DRC=0, LVS match-unique; die 0.293 mm^2; signoff asic/reports/openlane_signoff_hf2_100mhz_mcp.json)
 - [Phase V10-TT]: branch=phase-v10-hf-pipeline, tag=vV10-TT (Tiny Tapeout submission package: tt_um_ztiot_sca_monitor.v self-contained Verilog, 7-bit/16-sample/4-WHT-bin demo; lint clean + sim 11/11 PASS; asic/tinytapeout/SUBMISSION_STEPS.md)
-- [Phase HL]: branch=phase-hl-hostlink, tag=hl (UART->AXI4-Lite bridge @12 Mbaud, CRC-8, 16-deep FIFO, Python driver; RTL-SIM + IMPL PASS, MEASURED-HW NOT-DONE — board not attached)
+- [Phase HL]: branch=phase-hl-hostlink, tag=hl-sim (UART->AXI4-Lite bridge @12 Mbaud, wire v2 SEQ/exactly-once/in-order, quiet + EMI builds; RTL-SIM + IMPL + SIM-HOST PASS, MEASURED-HW NOT-DONE — tag `hl` waits on --hw)

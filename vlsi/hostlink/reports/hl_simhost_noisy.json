@@ -1,44 +1,110 @@
 {
   "meta": {
-    "when": "2026-10-05T17:57:57",
+    "when": "2026-10-05T18:50:56",
     "host": "VISHI2005-Laptop",
     "baud": 12000000,
     "window": 16,
     "seed": 20261005,
+    "bitstream": null,
+    "bitstream_sha256": null,
     "label": "SIM-HOST",
-    "p_flip": 0.0002
+    "p_flip": 0.0002,
+    "p_drop": 0.001,
+    "port": null,
+    "ftdi_latency_timer_ms": null
   },
-  "id": "0x484c0100",
+  "id": "0x484c0200",
   "id_ok": true,
+  "build": "quiet",
   "stress": {
     "pairs": 100000,
-    "round_trips": 100000,
+    "round_trips": 200000,
     "data_mismatches": 0,
-    "first_mismatches": [],
-    "seconds": 33.69,
-    "pairs_per_s": 2968.3
+    "unrecovered_pairs": 0,
+    "first_failures": [],
+    "seconds": 48.731,
+    "pairs_per_s": 2052.1
+  },
+  "exactly_once": {
+    "writes": 1000,
+    "doorbell_delta": 1000,
+    "dup_hits_delta": 1002,
+    "replayed_acks_received": 1000,
+    "ok": true
+  },
+  "stream": {
+    "words_target": 100000,
+    "words_delivered": 100000,
+    "stream_lost": 384,
+    "non_monotonic": 0,
+    "words_per_s": 6557.8
   },
   "latency_ms": {
     "n": 2000,
-    "mean": 0.1049,
-    "p50": 0.0138,
-    "p99": 0.0677,
-    "max": 55.5184
+    "mean": 0.2137,
+    "p50": 0.0215,
+    "p99": 0.1161,
+    "max": 52.7865,
+    "data_mismatches": 0
   },
   "block_read": {
     "block_words": 4096,
     "reps": 5,
-    "words_per_s": 3600.7,
-    "payload_kB_per_s": 14.4,
-    "wire_kB_per_s": 43.21
+    "data_mismatches": 0,
+    "words_per_s": 2872.4,
+    "payload_kB_per_s": 11.49,
+    "wire_kB_per_s": 37.34
+  },
+  "raw_link": {
+    "request_frames": 213979,
+    "response_frames_good": 458114,
+    "bridge_crc_err": 504,
+    "bridge_frame_err": 46,
+    "bridge_fifo_ovf": 0,
+    "host_resp_corrupt": 1104,
+    "host_resp_missing": 941,
+    "retries": 1372,
+    "raw_frame_failures": 2595,
+    "raw_frame_error_rate": 0.0038610727979609964,
+    "raw_frame_error_rate_upper95": 0.003987842644911963,
+    "note": "failures = bridge CRC + bridge frame + host corrupt + host missing responses, over all frames both directions; upper95 is one-sided Clopper-Pearson"
   },
   "link_stats": {
-    "retries": 1062,
-    "crc_or_frame_faults": 1062,
-    "timeouts": 615,
-    "frames_tx": 218084,
-    "frames_rx": 211224
+    "frames_tx": 213985,
+    "frames_rx": 458114,
+    "req_crc_reported": 457,
+    "req_frame_reported": 45,
+    "fifo_overflow_reported": 0,
+    "out_of_order_reported": 4039,
+    "resp_corrupt": 1104,
+    "resp_missing": 941,
+    "stale_responses": 43,
+    "seq_addr_mismatch": 0,
+    "timeouts": 1167,
+    "retries": 1372,
+    "unrecovered": 0,
+    "syncs": 1,
+    "stream_lost": 384
   },
+  "link_stats_legend": {
+    "frames_tx": "request frames written (including re-sends)",
+    "frames_rx": "good response frames received",
+    "req_crc_reported": "bridge answered E1: it received one of our frames with a bad CRC",
+    "req_frame_reported": "bridge answered E2: it received one of our frames with a bad EOF",
+    "fifo_overflow_reported": "bridge answered E6: its command FIFO was full, frame dropped",
+    "out_of_order_reported": "bridge answered E8: an earlier SEQ was missing, frame dropped",
+    "resp_corrupt": "response frames that failed CRC/delimiters on the host (events)",
+    "resp_missing": "requests whose response never arrived before the deadline",
+    "stale_responses": "well-formed responses for a SEQ not outstanding (late/duplicate)",
+    "seq_addr_mismatch": "a response with a pending SEQ but the wrong address",
+    "timeouts": "collection deadlines that expired",
+    "retries": "re-send rounds",
+    "unrecovered": "transactions abandoned after the retry budget (HLError)",
+    "syncs": "SYNC exchanges (link open + after each abandoned transaction)",
+    "stream_lost": "stream_in words lost (not retried: a FIFO pop is not idempotent)"
+  },
+  "unrecovered_errors_total": 0,
   "data_errors_total": 0,
-  "injected_bit_flips": 1386
+  "injected_bit_flips": 1789,
+  "injected_response_drops": 454
 }

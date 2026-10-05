@@ -1,5 +1,0 @@
-{"baud": 12000000, "wns_ns": 3.360, "whs_ns": 0.037,
- "bram_tiles": 0,
- "pin_uart_txd_in": "C4", "dir_uart_txd_in": "IN",
- "pin_uart_rxd_out": "D4", "dir_uart_rxd_out": "OUT",
- "pin_clk": "E3", "clk_period_ns": 10.000}

@@ -7,11 +7,12 @@
     "bridge_frame_err": 0,
     "bridge_fifo_ovf": 0,
     "bridge_cmd_ok": 1000,
+    "bridge_dup_hits": 0,
+    "seq_echo_errors": 0,
     "status_errors": 0,
     "data_mismatches": 0,
-    "reads_of_unwritten_ram": 0,
     "first_mismatches": [],
-    "sim_time_ms": 10.836351663
+    "sim_time_ms": 11.739361663
   },
   "error_paths": {
     "bad_crc": true,
@@ -29,7 +30,27 @@
     "burst_inc": true,
     "burst_fixed_monotonic": true,
     "fifo16_no_overflow": true,
-    "fifo17_overflows_once": true
+    "fifo17_overflow_counted_once": true,
+    "fifo17_host_sees_overflow_status": true,
+    "fifo17_others_answered": true,
+    "fifo17_overflowed_write_not_applied": true,
+    "fifo17_resend_executes": true
+  },
+  "exactly_once": {
+    "replay_same_seq_and_status": true,
+    "doorbell_once_single": true,
+    "dup_hits_1": true,
+    "group_replayed_in_order": true,
+    "doorbell_once_group": true,
+    "dup_hits_9": true,
+    "read_replay_is_cached": true,
+    "corrupt_write_answered_E1": true,
+    "read_behind_it_refused_E8": true,
+    "go_back_n_read_sees_new_data": true,
+    "dup_burst_single_E7": true,
+    "sync_ok": true,
+    "after_sync_next_seq_runs": true,
+    "after_sync_old_seq_refused": true
   },
   "baud_tolerance": {
     "fast": {

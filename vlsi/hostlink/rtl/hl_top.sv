@@ -20,7 +20,7 @@ module hl_top #(
 
     hl_core #(.CLK_HZ(100_000_000), .BAUD(BAUD)) u_core (
         .clk(clk_100m), .rst, .rxd(uart_txd_in), .txd(uart_rxd_out),
-        .act_rx, .act_err);
+        .act_rx, .act_err, .ext0(32'h0), .ext1(32'h0));
 
     always_ff @(posedge clk_100m) begin
         hb <= hb + 1;
