@@ -2632,4 +2632,8 @@ would matter over hours and this run cannot say whether it is linear or an early
   quiet 2/616.6k (1 retry, 95% upper 1.0e-5), EMI 0/614.5k (95% upper 4.9e-6). Latency
   p50/p95/p99/max: quiet 1.00/1.28/1.45/7.64 ms, EMI 1.00/1.27/1.45/10.43 ms (the max is a
   Windows scheduling outlier; the gate is mean and p99 < 5 ms). EMI pacing 2875.9/s.
-  Block read 300 kB/s quiet, 339 kB/s EMI.
+  Baud 12 Mbaud. Block read (4096-word blocks x20): quiet 75 095 words/s (300 kB/s), EMI
+  84 688 words/s (339 kB/s). HW DOORBELL exactly-once: 1000 writes, ack dropped and resent,
+  doorbell +1000 and 1000 replays on each build.
+  v84's XDC (nexys_a7_v84.xdc) is deliberately NOT edited: it is a source of v84_ila.bit, so
+  the C4/D4 swap warning lives here only. Anyone reviving v84's UART: swap C4/D4 first.

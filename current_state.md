@@ -6,6 +6,9 @@
 - **DONE. Tag `hl`.** `verify_hl.py --hw`: overall PASS on BOTH builds (quiet + EMI = v84's aggressor,
   measured equal by compare_v84.tcl). 100k pairs 0 mismatches/0 unrecovered, exactly-once, stream 0 lost,
   latency p99 1.45 ms (timer 1 ms), ~300-340 kB/s. Without --hw it is INCOMPLETE (exit 2), by design.
+- Baud 12 000 000. Block read (4096-word blocks x20, 0 mismatches): quiet 75 095 words/s (300.4 kB/s),
+  EMI 84 688 words/s (338.8 kB/s). HW DOORBELL exactly-once, both builds: 1000 writes with the ack
+  dropped and resent -> doorbell +1000, 1000 replays (executed once each). Source: verify_hl_result.json.
 - C4/D4 pin swap = **CONFIRMED** (ENG_NOTES): "UART IS DEAD" was the swap. v84 files untouched.
 - v84 real pacing is 2877/s (drops 3 of 7 UART bytes), not the 1645/s of its header. Details: ENG_NOTES HL section.
 

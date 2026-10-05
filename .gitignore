@@ -154,3 +154,6 @@ vlsi/reports/p5_live_runs/
 # build whose measurements are committed. Same rule as _v6_ep2_regraft_auxhead.npz.
 models/trained/_v6_auxgate_emi.h5
 models/trained/_v6_auxhead_emi.npz
+
+# Vivado report_timing scratch from hostlink builds
+vlsi/hostlink/tight_setup_hold_pins.txt
