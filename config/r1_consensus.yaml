@@ -1,0 +1,87 @@
+# R1 consensus + trust-state parameters — FROZEN BEFORE THE FIRST verify_r1 RUN.
+#
+# Changing ANY value in this file after the first verify_r1.py run is an
+# amended threshold and verify_r1 records it as FAIL (it hashes this file and
+# compares against the hash committed with the first run's result).
+#
+# Authority: docs/trust_states.md (Section K, provisional draft v0.1, doc rev 14)
+# plus the R1 scope notes recorded there.
+
+version: 1
+
+# --------------------------------------------------------------------------- #
+# Consensus: two rungs, tracked PER DEVICE.
+#
+# Unit = one ADJUDICATED window of that device. A window withheld by the
+# deployed warm-up exclusion (ZT_WARMUP_EXCLUDE) is ABSENT from both rungs, not
+# benign — same semantics as the engine's own deque (P2b).
+# A window "votes attack" iff the deployed engine's adjudicated is_attack is true.
+#
+# The values are the DEPLOYED rungs (ZT_WINDOW_ALERT=10:3,
+# ZT_WINDOW_ALERT_LONG=100:8), not new ones. What is new is that they are kept
+# per device: the engine's deques are process-global, so one device's attack
+# windows would otherwise count toward another device's consensus.
+# --------------------------------------------------------------------------- #
+consensus:
+  short_rung: {size: 10, threshold: 3}
+  long_rung:  {size: 100, threshold: 8}
+  exactly_one_rung_alerting: DEGRADED
+  both_rungs_alerting: QUARANTINED
+
+# REVOKED entry conditions in scope for R1 (Section K row 4):
+revoked:
+  # "Fault-class attack confirmed": at the moment both rungs alert, at least
+  # min_windows of the device's last `of_last` adjudicated windows have class
+  # FAULT. Below that, the both-rung verdict is QUARANTINED.
+  fault_confirm: {class: FAULT, min_windows: 5, of_last: 10}
+  # "Repeated quarantine": the Nth entry into QUARANTINED within one enrolment
+  # (one certificate) goes to REVOKED instead. Re-enrolment resets the count.
+  repeated_quarantine_limit: 2
+
+# Other DEGRADED entry conditions (Section K row 2) that have a producer in R1:
+degraded_inputs:
+  # "warm-up alert": the deployed NV-4 warm-up page tripping for the device
+  # (ZT_WARMUP_ALERT; the pipeline's warmup_alert_tripped edge).
+  warmup_alert: true
+  # "quarantine-band rate above a limit": decision == "quarantine" in at least
+  # `threshold` of the device's last `size` adjudicated windows.
+  quarantine_band_rate: {size: 10, threshold: 3}
+  # "calibration drift": the RAW front-end drift flag on at least `threshold`
+  # of the device's last `size` windows.
+  calibration_drift: {size: 10, threshold: 3}
+
+# DEGRADED -> TRUSTED (Section K [0055]): a hold time with no alert. Any
+# DEGRADED-or-worse input during the hold restarts it from zero.
+degraded_hold_s: 30
+
+# Credential lifetime by trust state (seconds). Enforced at validation time as
+# a cap on (now - iat), so it also shortens tokens issued BEFORE the change.
+credential_lifetime_s:
+  TRUSTED: 900
+  DEGRADED: 120
+  QUARANTINED: 0
+  QUARANTINED_PENDING: 0
+  REVOKED: 0
+
+# "Sensitive actions denied" in DEGRADED (Section K row 2). Matched with the
+# policy engine's own MQTT-wildcard matcher. Everything is denied in
+# QUARANTINED, QUARANTINED_PENDING and REVOKED.
+sensitive_actions:
+  - "subscribe:config/#"
+  - "publish:config/#"
+  - "publish:commands/#"
+  - "subscribe:commands/#"
+  - "publish:firmware/#"
+  - "subscribe:keys/#"
+  - "admin:#"
+
+# Risk score side-channel term (see core/zerotrust/trust_state.py:risk_score).
+risk:
+  side_channel_weight: 0.5
+
+# SLA severity used when recording each enforcement in SLAMonitor.
+sla_severity:
+  DEGRADED: HIGH
+  QUARANTINED: CRITICAL
+  QUARANTINED_PENDING: CRITICAL
+  REVOKED: CRITICAL
