@@ -429,13 +429,20 @@ class IdentityManager:
             .last_update(_now())
             .next_update(_now() + datetime.timedelta(days=1))
         )
+        # R1 fix round: entries are built ONCE per serial and reused (pre-built,
+        # incremental): only a newly revoked serial costs a build, and its
+        # revocation date stays the date it was first published instead of
+        # moving on every re-sign.
+        cache = self.__dict__.setdefault("_crl_entries", {})
         for serial in self._store.revoked_serials():
-            revoked = (
-                x509.RevokedCertificateBuilder()
-                .serial_number(serial)
-                .revocation_date(_now())
-                .build()
-            )
+            revoked = cache.get(serial)
+            if revoked is None:
+                revoked = cache[serial] = (
+                    x509.RevokedCertificateBuilder()
+                    .serial_number(serial)
+                    .revocation_date(_now())
+                    .build()
+                )
             builder = builder.add_revoked_certificate(revoked)
         crl = builder.sign(private_key=self._ca_key, algorithm=hashes.SHA256())
         return crl.public_bytes(serialization.Encoding.PEM)

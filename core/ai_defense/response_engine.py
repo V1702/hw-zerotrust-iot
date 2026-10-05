@@ -180,7 +180,8 @@ class ResponseEngine:
         if context.get("consensus") is not None:
             return self._handle_consensus(device_id, classification,
                                           context["consensus"],
-                                          context.get("t_consensus_ns"))
+                                          context.get("t_consensus_ns"),
+                                          context.get("capture_ts"))
         t0 = time.perf_counter()
         atype = self._attack_type(classification)
         severity = self._severity(classification, atype)
@@ -251,7 +252,8 @@ class ResponseEngine:
                                f"gateway must inject real collaborators")
 
     def _handle_consensus(self, device_id: str, classification, verdict,
-                          t_consensus_ns: int | None) -> ResponseResult:
+                          t_consensus_ns: int | None,
+                          capture_ts: float | None = None) -> ResponseResult:
         """Drive the trust-state machine from one consensus verdict."""
         self._require_r1()
         stamps = {"consensus": t_consensus_ns or time.perf_counter_ns()}
@@ -288,7 +290,8 @@ class ResponseEngine:
             elif frm is TrustState.QUARANTINED_PENDING:
                 actions.append("noop:QUARANTINED_PENDING")
             else:  # DEGRADED
-                changed = trust.transition(device_id, TrustState.DEGRADED, reason)
+                changed = trust.transition(device_id, TrustState.DEGRADED, reason,
+                                           at=capture_ts)
                 stamps["trust_change"] = time.perf_counter_ns()
                 actions.append("degraded" if changed else "degraded_hold_reset")
         except ENFORCEMENT_FAILURES as exc:

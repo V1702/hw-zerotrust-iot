@@ -44,6 +44,11 @@ SOFTHSM_LIB = "/usr/lib/softhsm/libsofthsm2.so"
 HSM_LABEL, HSM_PIN = "ztiot-token", "1234"
 GW_DEV_IP = "10.0.1.1"
 LATENCY_RUNS = int(os.environ.get("ZT_R1_LATENCY_RUNS", "200"))
+# capture-time geometry (v84 campaign: 2048 samples in 711.6 ms; windows 128/64)
+SAMPLE_S = 0.7116 / 2048
+WIN_LEN, WIN_STRIDE = 128, 64
+FRESH_DIR = REPO / "vlsi" / "reports" / "r1_fresh_benign"
+HLCAP_CAL = REPO / "vlsi" / "reports" / "frontend_calibration_hlcap.json"
 OPERATOR = "r1-verify-operator"
 
 # --------------------------------------------------------------------------- #
@@ -135,6 +140,17 @@ def token_objects() -> list[dict]:
     return objs
 
 
+def in_quarantine_set(ruleset_text: str, ip: str) -> bool:
+    """Independent TEXT read-back: is ``ip`` listed in the elements of the
+    gateway's @zt_quarantine set in ``nft list ruleset``?"""
+    import re as _re
+    m = _re.search(r"set zt_quarantine \{(.*?)\n\s*\}", ruleset_text, _re.S)
+    if not m:
+        return False
+    em = _re.search(r"elements = \{([^}]*)\}", m.group(1), _re.S)
+    return bool(em) and ip in {e.strip() for e in em.group(1).split(",")}
+
+
 def token_ids_for(label: str) -> set[str]:
     return {o.get("id", "").lower() for o in token_objects() if o.get("label") == label}
 
@@ -172,6 +188,8 @@ class Gateway:
         self.registry = deps.get_device_registry()
         self.gain = self.fe.raw_frontend.gain
         self.preds: list = []
+        self._next_ts: dict[str, float] = {}
+        self.last_ts: dict[str, float] = {}
         L.tap_predictions(self.engine, self.preds)
 
     def serve(self) -> dict:
@@ -201,13 +219,28 @@ class Gateway:
 
     # ------------------------------------------------------------- traces
     def feed(self, device_id: str, windows: np.ndarray, stop=None,
-             new_capture: bool = True) -> int:
-        """Serve windows through the REAL pipeline. Returns windows served."""
+             new_capture: bool = True, capture_start: float | None = None) -> int:
+        """Serve windows through the REAL pipeline. Returns windows served.
+
+        Every window carries its CAPTURE timestamp (``capture_ts``): window s
+        of a capture ends at start + (s*64 + 128) samples of the v84 sample
+        clock (711.6 ms per 2048 samples). ``capture_start`` is the recorded
+        campaign start (fresh host-link captures); without one the device's
+        capture clock runs on contiguously from its previous window (old
+        captures carry no timestamp: labelled CONTIGUOUS capture time)."""
         if new_capture:
             self.pipe.begin_capture(device_id)
+        if capture_start is not None:
+            nxt = capture_start + WIN_LEN * SAMPLE_S
+        else:
+            nxt = self._next_ts.get(device_id, time.time())
         for i, row in enumerate(windows):
+            self._next_ts[device_id] = nxt + WIN_STRIDE * SAMPLE_S
             self.pipe.process_trace(SimpleNamespace(
-                device_id=device_id, samples=np.asarray(row, dtype=np.float32)))
+                device_id=device_id, samples=np.asarray(row, dtype=np.float32),
+                capture_ts=nxt))
+            self.last_ts[device_id] = nxt
+            nxt += WIN_STRIDE * SAMPLE_S
             if stop is not None and stop():
                 return i + 1
         return len(windows)
@@ -470,7 +503,8 @@ def main() -> int:
         gw = Gateway()
         R["meta"]["front_end"] = {k: v for k, v in gw.front_end.items() if k != "status"}
         R["meta"]["serving"] = gw.serve()
-        install_log_sinks()                 # serve() imported gateway.api.main
+        # NO re-install here: the gateway no longer removes other handlers on
+        # import (fix round item 6); log_sink_survives_gateway_import proves it.
         R["meta"]["bootstrap"] = gw.summary
         run_checks(gw, R, C)
     except Exception as exc:                                   # noqa: BLE001
@@ -510,6 +544,16 @@ def run_checks(gw: Gateway, R: dict, C: dict) -> None:
                    "attack": "SW-SYNTHETIC: training DPA (superimpose_dpa) / front-end "
                              "gain, on RECORDED benign captures",
                    "front_end_gain": gw.gain}
+
+    # ------------------------------------------------------ log handlers (item 6)
+    n0 = len(ERROR_LOG)
+    logger.error("r1-log-sink-probe: an external ERROR sink must survive the gateway import")
+    check(C, "log_sink_survives_gateway_import",
+          "gateway.api.main" in sys.modules
+          and any("r1-log-sink-probe" in m for m in ERROR_LOG[n0:]),
+          "SW-MEASURED", gateway_main_imported="gateway.api.main" in sys.modules,
+          harness_sink_reinstalled_after_serve=False,
+          captured=[m for m in ERROR_LOG[n0:] if "r1-log-sink-probe" in m][:1])
 
     # ------------------------------------------------------ G runtime types
     e = gw.resp
@@ -636,7 +680,7 @@ def run_checks(gw: Gateway, R: dict, C: dict) -> None:
           policy_plain=post["policy_plain"])
     check(C, "quarantine_network_isolation",
           pre["broker_tcp"]["connected"] and not post["broker_tcp_from_device_ns"]["connected"]
-          and len(rules) == 4 and f"zt-q:{A.id}" in post["nft_list_ruleset"],
+          and len(rules) == 4 and in_quarantine_set(post["nft_list_ruleset"], A.ip),
           "SW-MEASURED", broker_tcp_before=pre["broker_tcp"],
           broker_tcp_after=post["broker_tcp_from_device_ns"],
           nft_device_rules_readback=rules, nft_list_ruleset=post["nft_list_ruleset"])
@@ -731,18 +775,44 @@ def run_checks(gw: Gateway, R: dict, C: dict) -> None:
     check(C, "fail_closed_nft_failure", fc["ok"], "SW-MEASURED", **fc)
 
     # ------------------------------------------------------ benign (MEASURED-HW input)
-    ben = benign_run(gw, L, caps, "r1-benign")
-    R["benign"] = ben
-    check(C, "benign_no_state_change", ben["ok"], "MEASURED-HW input / SW-MEASURED loop",
-          **{k: v for k, v in ben.items() if k != "per_capture"})
+    fresh = fresh_benign_run(gw, L)
+    R["benign"] = fresh
+    check(C, "benign_no_state_change", fresh["ok"],
+          "MEASURED-HW input (FRESH, host link, after A1) / SW-MEASURED loop",
+          **{k: v for k, v in fresh.items() if k != "per_capture"})
+    seen = benign_run(gw, L, caps, "r1-benign-seen")
+    seen["label"] = "post-amendment, seen data, not gating"
+    R["benign_seen_data"] = seen          # reported, NOT a check
+
+    # ------------------------------------------------------ hold timer (capture time)
+    hr = hold_timer_replay(gw, L, caps)
+    R["hold_timer_replay"] = hr
+    check(C, "hold_restores_after_quiet_hold_capture_time", hr["a_restore_after_quiet_hold"]["ok"],
+          "SW-MEASURED (loop) / SW-SYNTHETIC (detection)", **hr["a_restore_after_quiet_hold"])
+    check(C, "hold_alert_during_hold_resets_it", hr["b_alert_resets_hold"]["ok"],
+          "SW-MEASURED (loop) / SW-SYNTHETIC (detection)", **hr["b_alert_resets_hold"])
 
     # ------------------------------------------------------ latency
     lat = latency_runs(gw, L, caps)
+    lat["before_run1"] = json.loads(
+        (REPO / "deployment" / "r1" / "latency_baseline_run1.json").read_text())
     R["latency"] = lat
     check(C, "latency_measured_200_runs",
           lat["quarantine_chain"]["n_runs"] >= 200 and lat["revoked_chain"]["n_runs"] >= 200,
           "SW-MEASURED", n_quarantine=lat["quarantine_chain"]["n_runs"],
           n_revoked=lat["revoked_chain"]["n_runs"])
+    qt = lat["quarantine_chain"]["total_to_quarantined_ms"]
+    rt = lat["revoked_chain"]["total_to_broker_refuses_ms"]
+    check(C, "latency_critical_p99_under_100ms",
+          lat["quarantine_chain"]["n_runs"] >= 200 and lat["revoked_chain"]["n_runs"] >= 200
+          and not lat["failures"] and qt["p99"] < 100.0 and rt["p99"] < 100.0,
+          "SW-MEASURED",
+          target_ms=100.0, statistic="p99 over >= 200 runs, endpoints unchanged",
+          quarantine_endpoint="quarantined (after nft readback + session key rotation)",
+          quarantine_p99_ms=qt["p99"], quarantine_max_ms=qt["max"],
+          revoked_endpoint="broker refuses the old cert (after CRL publish + broker reload)",
+          revoked_p99_ms=rt["p99"], revoked_max_ms=rt["max"],
+          failures=lat["failures"])
     R["sla_target"] = {"CRITICAL_ms": 100.0,
                        "quarantine_chain_p99_ms": lat["quarantine_chain"]["total_to_quarantined_ms"]["p99"],
                        "quarantine_chain_max_ms": lat["quarantine_chain"]["total_to_quarantined_ms"]["max"],
@@ -875,29 +945,60 @@ def cross_device(gw, L, caps, prefix: str) -> dict:
     return out
 
 
+_CAP_NET_ADMIN = 12
+
+
+def _thread_net_admin(on: bool) -> None:
+    """Raise/lower CAP_NET_ADMIN in THIS thread's effective set (capset(2) is
+    per-thread; the permitted set keeps it, so it can be raised again)."""
+    import ctypes
+
+    class Hdr(ctypes.Structure):
+        _fields_ = [("version", ctypes.c_uint32), ("pid", ctypes.c_int)]
+
+    class Data(ctypes.Structure):
+        _fields_ = [("effective", ctypes.c_uint32), ("permitted", ctypes.c_uint32),
+                    ("inheritable", ctypes.c_uint32)]
+
+    libc = ctypes.CDLL(None, use_errno=True)
+    hdr, data = Hdr(0x20080522, 0), (Data * 2)()
+    if libc.capget(ctypes.byref(hdr), data) != 0:
+        raise OSError(ctypes.get_errno(), "capget")
+    bit = 1 << _CAP_NET_ADMIN
+    data[0].effective = (data[0].effective | bit) if on else (data[0].effective & ~bit)
+    if libc.capset(ctypes.byref(hdr), data) != 0:
+        raise OSError(ctypes.get_errno(), "capset")
+
+
 def fail_closed(gw, L, caps, EnforcementError) -> dict:
-    """Planted fault: nft run WITHOUT CAP_NET_ADMIN (setpriv drops it)."""
+    """Planted fault: the gateway's nft context loses CAP_NET_ADMIN. The calling
+    thread drops it from its effective set and the enforcer's libnftables
+    context (its netlink socket) is re-opened under those credentials."""
     F = Device(gw, "r1-dev-faulty").enroll()
-    wrapper = Path("/tmp/nft-no-netadmin")
-    wrapper.write_text("#!/bin/sh\nexec setpriv --inh-caps=-net_admin "
-                       "--bounding-set=-net_admin /usr/sbin/nft \"$@\"\n")
-    wrapper.chmod(0o755)
-    proof = sh([str(wrapper), "list", "tables"], check=False)
-    real_nft = gw.enforcer.nft
     sla_before = len(gw.sla.get_results())
     log_before = len(ERROR_LOG)
-    gw.enforcer.nft = str(wrapper)
+    _thread_net_admin(False)
+    gw.enforcer.reopen()
     try:
+        try:
+            gw.enforcer.ruleset_text()
+            proof = SimpleNamespace(returncode=0,
+                                    stderr="list ruleset SUCCEEDED without CAP_NET_ADMIN")
+        except Exception as exc:  # noqa: BLE001 - proof that the fault is live
+            proof = SimpleNamespace(returncode=1, stderr=str(exc))
         gw.feed(F.id, attack_windows(L, gw.gain, caps[10], seed=301),
                 stop=lambda: gw.pipe.get_device_stats(F.id)["enforcement_failures"] >= 1)
     finally:
-        gw.enforcer.nft = real_nft                      # revert the planted fault
+        _thread_net_admin(True)                         # revert the planted fault
+        gw.enforcer.reopen()
     last = gw.pipe.last_response(F.id)
     sla_new = gw.sla.get_results()[sla_before:]
     logged = [m for m in ERROR_LOG[log_before:] if "ENFORCEMENT FAILED" in m or
               "enforcement FAILED" in m]
-    out = {"wrapper_without_net_admin_rc": proof.returncode,
-           "wrapper_stderr": proof.stderr.strip()[:200],
+    out = {"fault": "CAP_NET_ADMIN dropped from the gateway thread; libnftables "
+                    "context re-opened under it",
+           "fault_probe_rc": proof.returncode,
+           "fault_probe_error": proof.stderr.strip()[:200],
            "error_type": type(last).__name__,
            "error": str(last), "stage": getattr(last, "stage", None),
            "state": F.state,
@@ -922,17 +1023,21 @@ def fail_closed(gw, L, caps, EnforcementError) -> dict:
     return out
 
 
-def benign_run(gw, L, caps, device_id: str, tracker=None) -> dict:
-    """ALL MEASURED-HW benign captures on ONE device through the real pipeline."""
+def benign_run(gw, L, caps, device_id: str, starts: dict | None = None) -> dict:
+    """MEASURED-HW benign captures on ONE device through the real pipeline.
+    ``starts`` maps capture -> recorded campaign start (unix s); without it the
+    device's capture clock runs contiguously (old captures have no timestamp)."""
     d = Device(gw, device_id).enroll()
     before = {"jwt": d.http("/api/v1/auth/verify"), "broker_tcp": d.broker_tcp()}
     serial = d.serial
     per_cap, windows = [], 0
     for c in caps:
         n0 = len(gw.preds)
-        windows += gw.feed(d.id, L.windows_from_capture(c))
+        start = starts.get(c) if starts else None
+        windows += gw.feed(d.id, L.windows_from_capture(c), capture_start=start)
         ps = gw.preds[n0:]
         per_cap.append({"capture": f"{c.parent.name}/{c.name}", "windows": len(ps),
+                        "capture_start_unix": start,
                         "raw_attack_windows": sum(1 for p in ps if p.get("withheld_is_attack")
                                                   or p["is_attack"]),
                         "adjudicated_attack_windows": sum(1 for p in ps if p["is_attack"]),
@@ -959,6 +1064,109 @@ def benign_run(gw, L, caps, device_id: str, tracker=None) -> dict:
             "adjudicated_attack_windows_total": sum(p["adjudicated_attack_windows"]
                                                     for p in per_cap),
             "before": before, "after": after, "per_capture": per_cap}
+
+
+def fresh_benign_run(gw, L) -> dict:
+    """The R1 benign GATE: fresh captures taken over the UART host link AFTER
+    amendment A1, on hl_cap_top, scored with that bitstream's own calibration
+    (registry key 210292B578F2A-hlcap). The front-end is swapped for this run
+    only and restored after."""
+    from vlsi.sca.raw_frontend import AffineFrontEnd
+    caps = sorted(FRESH_DIR.glob("run*.csv"))
+    metas = {c: json.loads(c.with_suffix(".json").read_text()) for c in caps}
+    adm = {c.name: bool(L.admissible(c).get("admissible")) for c in caps}
+    caps = [c for c in caps if adm[c.name]]
+    session = json.loads((FRESH_DIR / "session.json").read_text())
+    saved = gw.fe.raw_frontend
+    gw.fe.raw_frontend = AffineFrontEnd.from_calibration_file(str(HLCAP_CAL))
+    try:
+        ben = benign_run(gw, L, caps, "r1-benign-fresh",
+                         starts={c: metas[c]["campaign_start_unix"] for c in caps})
+    finally:
+        gw.fe.raw_frontend = saved
+    ben["source"] = {"dir": str(FRESH_DIR.relative_to(REPO)),
+                     "link": "UART host link (vlsi/hostlink, hl_cap_top), not JTAG/ILA",
+                     "bitstream_sha256": session["bitstream_sha256"],
+                     "captured_utc": [session["started_utc"], session["finished_utc"]],
+                     "capture_start_utc": {c.name: metas[c]["campaign_start_seen_utc"]
+                                           for c in caps},
+                     "admissible": adm,
+                     "front_end_calibration": str(HLCAP_CAL.relative_to(REPO)),
+                     "front_end_restored": gw.fe.raw_frontend is saved,
+                     "after_commit_A1": "bc96101"}
+    ben["n_fresh_captures"] = len(caps)
+    ben["ok"] = bool(ben["ok"] and len(caps) >= 30)
+    return ben
+
+
+def hold_timer_replay(gw, L, caps, prefix="r1-hold") -> dict:
+    """Section K [0055] in REPLAY, on capture time. (a) DEGRADED -> TRUSTED once
+    the hold elapsed with no alert; (b) an alert during the hold restarts it.
+    The replay runs far faster than capture time, so a wall-clock hold could
+    never restore inside it -- that is the point of the check."""
+    hold = gw.trust.config.degraded_hold_s
+    step = WIN_STRIDE * SAMPLE_S
+    filler = list(caps)[:80]
+
+    def drive(dev_id, inject_at_s=None, seed=777):
+        d = Device(gw, dev_id).enroll()
+        t_wall0 = time.perf_counter()
+        gw.feed(d.id, attack_windows(L, gw.gain, caps[2], seed=seed),
+                stop=until_state(d, "DEGRADED"))
+        if d.state != "DEGRADED":
+            return {"entered_degraded": False, "state": d.state}
+        t_deg = gw.trust.get(d.id).hold_started
+        log, injected, restored_at = [], None, None
+        for c in filler:
+            gw.pipe.begin_capture(d.id)
+            for w in L.windows_from_capture(c):
+                gw.feed(d.id, w[None, :], new_capture=False)
+                rec = gw.trust.get(d.id)
+                log.append((gw.last_ts[d.id], rec.state.value, rec.hold_started))
+                if rec.state.value != "DEGRADED":
+                    restored_at = gw.last_ts[d.id] if rec.state.value == "TRUSTED" else None
+                    break
+            if log[-1][1] != "DEGRADED":
+                break
+            if (inject_at_s is not None and injected is None
+                    and gw.last_ts[d.id] - t_deg >= inject_at_s):
+                h0 = gw.trust.get(d.id).hold_started
+                gw.feed(d.id, attack_windows(L, gw.gain, caps[3], seed=seed + 1),
+                        stop=lambda: ((gw.trust.get(d.id).hold_started or 0) > h0
+                                      or d.state != "DEGRADED"))
+                injected = {"hold_before": h0,
+                            "hold_after": gw.trust.get(d.id).hold_started,
+                            "state": d.state}
+        holds = [h for _, st, h in log if st == "DEGRADED" and h is not None]
+        last_alert = max(holds) if holds else t_deg
+        before = [x for x in log if x[0] < last_alert + hold]
+        return {"entered_degraded": True, "degraded_at_capture_ts": t_deg,
+                "last_alert_capture_ts": last_alert, "restored_at_capture_ts": restored_at,
+                "final_state": d.state,
+                "restore_minus_last_alert_s": (None if restored_at is None
+                                               else round(restored_at - last_alert, 4)),
+                "windows_replayed": len(log),
+                "wall_s": round(time.perf_counter() - t_wall0, 2),
+                "capture_s_replayed": round(log[-1][0] - t_deg, 2) if log else 0.0,
+                "degraded_throughout_hold": all(st == "DEGRADED" for _, st, _ in before),
+                "injected": injected, "history": gw.trust.get(d.id).history}
+
+    def within(x):
+        r = x.get("restore_minus_last_alert_s")
+        return r is not None and hold <= r < hold + 2 * step
+
+    a = drive(f"{prefix}-a")
+    a["ok"] = bool(a.get("entered_degraded") and within(a)
+                   and a["degraded_throughout_hold"] and a["wall_s"] < hold)
+    b = drive(f"{prefix}-b", inject_at_s=hold * 2 / 3, seed=787)
+    inj = b.get("injected") or {}
+    b["ok"] = bool(b.get("entered_degraded") and inj.get("state") == "DEGRADED"
+                   and (inj.get("hold_after") or 0) > (inj.get("hold_before") or 0)
+                   and b["restored_at_capture_ts"] is not None
+                   and b["restored_at_capture_ts"] >= inj["hold_before"] + hold + 1.0
+                   and within(b) and b["degraded_throughout_hold"])
+    return {"a_restore_after_quiet_hold": a, "b_alert_resets_hold": b,
+            "hold_s": hold, "clock": "capture time (each window's capture_ts)"}
 
 
 def latency_runs(gw, L, caps) -> dict:
@@ -1075,6 +1283,19 @@ def negative_controls(gw, L, caps, ts, IllegalTransition, TrustStateMachine,
         sm = state_machine_checks(gw, ts, IllegalTransition, TrustStateMachine)
     finally:
         ts.LEGAL[T.REVOKED] = original
+    # 4. hold timer on WALL clock -> the capture-time hold check must fail
+    saved_now = gw.trust._now
+    gw.trust._now = lambda at: time.time()
+    try:
+        hr = hold_timer_replay(gw, L, caps, prefix="r1-nc4-hold")
+    finally:
+        gw.trust._now = saved_now
+    out["hold_timer_on_wall_clock"] = {
+        "check_passed": hr["a_restore_after_quiet_hold"]["ok"],
+        "failed_as_expected": not hr["a_restore_after_quiet_hold"]["ok"],
+        "final_state": hr["a_restore_after_quiet_hold"].get("final_state"),
+        "wall_s": hr["a_restore_after_quiet_hold"].get("wall_s"),
+        "reverted": gw.trust._now == saved_now}
     out["illegal_transition_with_revoked_to_trusted_allowed"] = {
         "check_passed": sm["ok"], "failed_as_expected": not sm["ok"],
         "mismatches": sm["mismatches"], "reverted": ts.LEGAL[T.REVOKED] == original}

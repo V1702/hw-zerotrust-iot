@@ -382,8 +382,14 @@ class MonitoringPipeline:
 
         # R1: enforcement BEFORE paging -- the page reports a state that has
         # already been applied, never one that is about to be.
+        # The DEGRADED hold counts CAPTURE time: a trace carries the capture
+        # timestamp of its window (`capture_ts`, seconds); a replay at any
+        # speed then ages the hold exactly as the board did. A live trace
+        # without one is stamped now, which IS its capture time.
         if self._response is not None:
-            self._enforce(device_id, prediction, adjudicate, st)
+            capture_ts = getattr(trace, "capture_ts", None)
+            self._enforce(device_id, prediction, adjudicate, st,
+                          time.time() if capture_ts is None else float(capture_ts))
 
         alert: Optional[Alert] = None
         if dispatch:
@@ -412,7 +418,8 @@ class MonitoringPipeline:
         return alert
 
     # ---------------------------- R1 closed loop ---------------------------- #
-    def _enforce(self, device_id: str, prediction, adjudicate: bool, st: dict) -> None:
+    def _enforce(self, device_id: str, prediction, adjudicate: bool, st: dict,
+                 capture_ts: float | None = None) -> None:
         """Feed the per-device consensus; on a verdict, call handle_attack.
 
         ``EnforcementError`` is the ONLY exception handled here: it means the
@@ -443,7 +450,7 @@ class MonitoringPipeline:
                                f"record: consensus is NOT enforced for it")
             return
         if not verdict.is_alert:
-            trust.maybe_restore_degraded(device_id)
+            trust.maybe_restore_degraded(device_id, at=capture_ts)
             return
         st["consensus_verdicts"] += 1
         classification = SimpleNamespace(attack_type=prediction["class_name"],
@@ -451,7 +458,8 @@ class MonitoringPipeline:
         try:
             self._last_response[device_id] = self._response.handle_attack(
                 device_id, classification,
-                {"consensus": verdict, "t_consensus_ns": t_consensus_ns})
+                {"consensus": verdict, "t_consensus_ns": t_consensus_ns,
+                 "capture_ts": capture_ts})
         except EnforcementError as exc:
             st["enforcement_failures"] += 1
             self._last_response[device_id] = exc

@@ -1,0 +1,196 @@
+{
+ "source": "verify_r1_result.json of run 1 (sha d094a26, OVERALL FAIL), saved before the fix-round rerun overwrites it",
+ "git_sha": "d094a2678b4a759edea67704d6fd5036bbc8aa1f",
+ "started_unix": 1791223957.4889421,
+ "quarantine_chain": {
+  "n_runs": 200,
+  "stage_order": [
+   "consensus",
+   "trust_change",
+   "jwt_blacklisted",
+   "nft_applied",
+   "nft_readback",
+   "session_key_rotated",
+   "quarantined"
+  ],
+  "consensus->trust_change_ms": {
+   "n": 200,
+   "p50": 0.351,
+   "p95": 0.718,
+   "p99": 1.135,
+   "max": 2.005,
+   "mean": 0.404
+  },
+  "trust_change->jwt_blacklisted_ms": {
+   "n": 200,
+   "p50": 0.167,
+   "p95": 0.505,
+   "p99": 1.073,
+   "max": 2.336,
+   "mean": 0.237
+  },
+  "jwt_blacklisted->nft_applied_ms": {
+   "n": 200,
+   "p50": 27.386,
+   "p95": 43.241,
+   "p99": 53.958,
+   "max": 63.292,
+   "mean": 27.265
+  },
+  "nft_applied->nft_readback_ms": {
+   "n": 200,
+   "p50": 20.833,
+   "p95": 37.745,
+   "p99": 42.621,
+   "max": 49.143,
+   "mean": 21.447
+  },
+  "nft_readback->session_key_rotated_ms": {
+   "n": 200,
+   "p50": 16.468,
+   "p95": 22.251,
+   "p99": 24.294,
+   "max": 38.35,
+   "mean": 16.641
+  },
+  "session_key_rotated->quarantined_ms": {
+   "n": 200,
+   "p50": 0.27,
+   "p95": 0.478,
+   "p99": 0.653,
+   "max": 1.383,
+   "mean": 0.309
+  },
+  "total_to_quarantined_ms": {
+   "n": 200,
+   "p50": 64.282,
+   "p95": 95.807,
+   "p99": 114.207,
+   "max": 120.121,
+   "mean": 66.303
+  },
+  "total_to_nft_readback_confirmed_ms": {
+   "n": 200,
+   "p50": 48.947,
+   "p95": 77.609,
+   "p99": 89.756,
+   "max": 94.806,
+   "mean": 49.353
+  },
+  "sla_CRITICAL_100ms_pass_p99": false,
+  "sla_CRITICAL_100ms_runs_over": 7
+ },
+ "revoked_chain": {
+  "n_runs": 200,
+  "stage_order": [
+   "consensus",
+   "trust_change",
+   "jwt_blacklisted",
+   "nft_applied",
+   "nft_readback",
+   "cert_revoked",
+   "crl_published",
+   "broker_reload_sent",
+   "keys_zeroized",
+   "broker_refuses_old_cert"
+  ],
+  "consensus->trust_change_ms": {
+   "n": 200,
+   "p50": 0.342,
+   "p95": 0.708,
+   "p99": 1.1,
+   "max": 1.201,
+   "mean": 0.396
+  },
+  "trust_change->jwt_blacklisted_ms": {
+   "n": 200,
+   "p50": 0.169,
+   "p95": 0.379,
+   "p99": 0.989,
+   "max": 1.851,
+   "mean": 0.217
+  },
+  "jwt_blacklisted->nft_applied_ms": {
+   "n": 200,
+   "p50": 26.722,
+   "p95": 43.975,
+   "p99": 50.218,
+   "max": 53.037,
+   "mean": 27.517
+  },
+  "nft_applied->nft_readback_ms": {
+   "n": 200,
+   "p50": 21.805,
+   "p95": 38.997,
+   "p99": 43.901,
+   "max": 67.18,
+   "mean": 21.85
+  },
+  "nft_readback->cert_revoked_ms": {
+   "n": 200,
+   "p50": 0.619,
+   "p95": 1.376,
+   "p99": 2.207,
+   "max": 10.798,
+   "mean": 0.779
+  },
+  "cert_revoked->crl_published_ms": {
+   "n": 200,
+   "p50": 9.175,
+   "p95": 14.033,
+   "p99": 30.062,
+   "max": 51.56,
+   "mean": 9.988
+  },
+  "crl_published->broker_reload_sent_ms": {
+   "n": 200,
+   "p50": 0.923,
+   "p95": 2.894,
+   "p99": 4.031,
+   "max": 11.768,
+   "mean": 1.269
+  },
+  "broker_reload_sent->keys_zeroized_ms": {
+   "n": 200,
+   "p50": 1.418,
+   "p95": 2.994,
+   "p99": 3.668,
+   "max": 5.418,
+   "mean": 1.652
+  },
+  "keys_zeroized->broker_refuses_old_cert_ms": {
+   "n": 200,
+   "p50": 11.466,
+   "p95": 20.686,
+   "p99": 38.008,
+   "max": 104.304,
+   "mean": 13.259
+  },
+  "total_to_broker_refuses_ms": {
+   "n": 200,
+   "p50": 76.012,
+   "p95": 111.936,
+   "p99": 147.907,
+   "max": 217.003,
+   "mean": 76.928
+  },
+  "total_to_keys_zeroized_ms": {
+   "n": 200,
+   "p50": 62.009,
+   "p95": 96.689,
+   "p99": 111.305,
+   "max": 178.306,
+   "mean": 63.669
+  },
+  "broker_probe_attempts": {
+   "n": 200,
+   "p50": 1.0,
+   "p95": 2.0,
+   "p99": 2.0,
+   "max": 2.0,
+   "mean": 1.305
+  },
+  "all_serials_in_crl": true,
+  "sla_CRITICAL_100ms_pass_p99": false
+ }
+}

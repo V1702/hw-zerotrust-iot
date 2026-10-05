@@ -48,22 +48,39 @@ class CRLPublisher:
     def publish(self, must_contain: int | None = None) -> dict:
         """Re-sign, write, verify, reload. Returns the published serial list."""
         pem = self._identity.generate_crl()
-        crl = x509.load_pem_x509_crl(pem)
-        serials = sorted(r.serial_number for r in crl)
-        if must_contain is not None and must_contain not in serials:
-            raise CRLPublishError(
-                f"serial {must_contain} missing from the freshly signed CRL")
         tmp = self.crl_path.with_suffix(".tmp")
         tmp.write_bytes(pem)
         os.replace(tmp, self.crl_path)
-        if x509.load_pem_x509_crl(self.crl_path.read_bytes()).fingerprint(
-                crl.signature_hash_algorithm) != crl.fingerprint(crl.signature_hash_algorithm):
+        # Read-back: the file the broker will load must be byte-identical to
+        # what was signed, and must contain the serial. Parsed once, from disk.
+        on_disk = self.crl_path.read_bytes()
+        if on_disk != pem:
             raise CRLPublishError("CRL on disk differs from the one signed")
+        crl = x509.load_pem_x509_crl(on_disk)
+        if must_contain is not None and crl.get_revoked_certificate_by_serial_number(
+                must_contain) is None:
+            raise CRLPublishError(
+                f"serial {must_contain} missing from the published CRL")
+        serials = sorted(r.serial_number for r in crl)
         logger.warning(f"CRL published: {self.crl_path} ({len(serials)} revoked)")
         return {"path": str(self.crl_path), "revoked_serials": serials}
 
+    def _broker_pids(self) -> list[int]:
+        """Cached PIDs, re-validated against /proc/<pid>/comm on every call
+        (one read each); a full /proc scan only when the cache is stale."""
+        cached = getattr(self, "_pids", None)
+        if cached:
+            try:
+                if all(Path(f"/proc/{p}/comm").read_text().strip() == self.broker_process
+                       for p in cached):
+                    return cached
+            except (FileNotFoundError, ProcessLookupError, PermissionError):
+                pass
+        self._pids = find_pids(self.broker_process)
+        return self._pids
+
     def reload_broker(self) -> list[int]:
-        pids = find_pids(self.broker_process)
+        pids = self._broker_pids()
         if not pids:
             raise CRLPublishError(
                 f"no '{self.broker_process}' process visible to signal; the "

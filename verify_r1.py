@@ -37,14 +37,21 @@ REPO = Path(__file__).resolve().parent
 RESULT = REPO / "verify_r1_result.json"
 COMPOSE = REPO / "deployment" / "r1" / "docker-compose.r1.yml"
 RAW = REPO / "deployment" / "r1" / "out" / "verify_r1_raw.json"
-#: The commit that froze the definitions BEFORE the first run (A).
-FREEZE_COMMIT = "8b462c4"
+#: The commit that froze the definitions BEFORE the first run (A0).
+A0_COMMIT = "8b462c4"
+#: Amendment A1 (chosen after seeing run-1 data; config/r1_amendments.json).
+#: The definitions must be byte-identical to THIS commit, and the A0 -> A1 diff
+#: may touch only the frozen files and the amendment record.
+FREEZE_COMMIT = "bc96101"
+AMENDMENTS = "config/r1_amendments.json"
 FROZEN = {"consensus_yaml": "config/r1_consensus.yaml",
           "trust_states_md": "docs/trust_states.md"}
 SCAN_ROOTS = ("core", "gateway")
 GUARDED_NAMES = re.compile(r"rotate|revoke|isolate|provision", re.I)
 COMMITTED_PATHS = ["core", "gateway", "config", "deployment", "docs", "tests",
-                   "verify_r1.py", "models/robustness"]
+                   "verify_r1.py", "models/robustness", "vlsi/sca", "vlsi/hostlink",
+                   "vlsi/reports/r1_fresh_benign", "vlsi/reports/r1_hlcap_calib",
+                   "vlsi/reports/frontend_calibration_hlcap.json"]
 
 
 def sha256_text(text: str) -> str:
@@ -127,20 +134,98 @@ def static_scan() -> dict:
 # A — freeze
 # --------------------------------------------------------------------------- #
 def freeze_check() -> dict:
-    out = {"freeze_commit": FREEZE_COMMIT}
+    out = {"freeze_commit": FREEZE_COMMIT, "a0_commit": A0_COMMIT}
     ok = True
     for key, rel in FROZEN.items():
         now = sha256_text((REPO / rel).read_text(encoding="utf-8"))
         frozen = sha256_text(git("show", f"{FREEZE_COMMIT}:{rel}"))
+        a0 = sha256_text(git("show", f"{A0_COMMIT}:{rel}"))
         same = now == frozen
         ok &= same
         out[key] = {"path": rel, "sha256": now, "sha256_at_freeze": frozen,
-                    "unchanged_since_freeze": same}
-    first_run = git("log", "--format=%h %cI", "-1", FREEZE_COMMIT).strip()
-    out["frozen_at"] = first_run
+                    "sha256_at_A0": a0, "unchanged_since_freeze": same}
+    # A1's OWN diff may touch only the frozen files + the record, and the frozen
+    # files must be unchanged from A0 up to A1's parent (nothing else amended them).
+    touched = sorted(git("diff", "--name-only", f"{FREEZE_COMMIT}^", FREEZE_COMMIT).split())
+    out["unchanged_A0_to_A1_parent"] = all(
+        sha256_text(git("show", f"{A0_COMMIT}:{rel}"))
+        == sha256_text(git("show", f"{FREEZE_COMMIT}^:{rel}")) for rel in FROZEN.values())
+    ok &= out["unchanged_A0_to_A1_parent"]
+    allowed = sorted([*FROZEN.values(), AMENDMENTS])
+    rec = json.loads((REPO / AMENDMENTS).read_text(encoding="utf-8"))
+    a1 = [a for a in rec.get("amendments", []) if a.get("id") == "A1"]
+    out["a1_commit_files"] = touched
+    out["a0_to_a1_only_frozen_files_and_record"] = touched == allowed
+    out["a1_recorded_as_chosen_after_seeing_data"] = bool(
+        a1 and a1[0].get("chosen_after_seeing_run1_data") is True)
+    ok &= out["a0_to_a1_only_frozen_files_and_record"]
+    ok &= out["a1_recorded_as_chosen_after_seeing_data"]
+    out["frozen_at"] = git("log", "--format=%h %cI", "-1", A0_COMMIT).strip()
+    out["amended_at"] = git("log", "--format=%h %cI", "-1", FREEZE_COMMIT).strip()
     out["pass"] = ok
     if not ok:
         out["verdict"] = "AMENDED after freeze -> FAIL"
+    return out
+
+
+def _cmd(args: list[str], timeout: float = 30) -> str:
+    try:
+        p = subprocess.run(args, capture_output=True, timeout=timeout)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return f"unavailable: {type(exc).__name__}: {exc}"
+    raw = p.stdout or p.stderr
+    # `wsl --version` writes UTF-16LE
+    text = raw.decode("utf-16-le", "replace") if raw[1:2] == b"\x00" else raw.decode(
+        "utf-8", "replace")
+    return text.replace("\x00", "").strip()
+
+
+def platform_info(tag: str) -> dict:
+    """Host OS, Docker/WSL2 versions, CPU, and what else was running (item 5)."""
+    import platform as _pf
+    ps = ["powershell", "-NoProfile", "-Command"]
+    busy = _cmd(ps + [
+        "Get-Counter '\\Process(*)\\% Processor Time' -SampleInterval 2 -MaxSamples 1 | "
+        "Select-Object -ExpandProperty CounterSamples | "
+        "Where-Object { $_.InstanceName -notin @('_total','idle') -and $_.CookedValue -gt 5 } | "
+        "Sort-Object CookedValue -Descending | Select-Object -First 15 | "
+        "ForEach-Object { '{0} {1:N0}%' -f $_.InstanceName, $_.CookedValue }"], timeout=60)
+    return {
+        "when": tag, "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "host_os": _pf.platform(), "host_os_release": _cmd(ps + [
+            "(Get-CimInstance Win32_OperatingSystem | Select-Object -Property Caption,Version,"
+            "BuildNumber | ConvertTo-Json -Compress)"]),
+        "cpu": _cmd(ps + ["(Get-CimInstance Win32_Processor | Select-Object -Property Name,"
+                          "NumberOfCores,NumberOfLogicalProcessors,MaxClockSpeed | "
+                          "ConvertTo-Json -Compress)"]),
+        "host_ram_gb": _cmd(ps + ["[math]::Round((Get-CimInstance Win32_ComputerSystem)."
+                                  "TotalPhysicalMemory/1GB,1)"]),
+        "docker_version": _cmd(["docker", "version", "--format",
+                                "client {{.Client.Version}} / server {{.Server.Version}}"]),
+        "docker_engine": _cmd(["docker", "info", "--format",
+                               "{{.OperatingSystem}} | kernel {{.KernelVersion}} | "
+                               "{{.NCPU}} CPU | {{.MemTotal}} B"]),
+        "wsl_version": _cmd(["wsl", "--version"]),
+        "other_containers_running": _cmd(["docker", "ps", "--format",
+                                          "{{.Names}} {{.Image}} {{.Status}}"]),
+        "host_processes_over_5pct_cpu": busy,
+    }
+
+
+def latency_compare(raw: dict) -> dict:
+    """Per-stage p50/p99/max: run 1 (before) vs this run (after)."""
+    lat = raw.get("latency") or {}
+    before = lat.get("before_run1") or {}
+    out = {}
+    for chain in ("quarantine_chain", "revoked_chain"):
+        a, b = lat.get(chain) or {}, before.get(chain) or {}
+        rows = {}
+        for k, v in a.items():
+            if k.endswith("_ms") and isinstance(v, dict):
+                o = b.get(k) or {}
+                rows[k] = {"before": {x: o.get(x) for x in ("p50", "p99", "max")},
+                           "after": {x: v.get(x) for x in ("p50", "p99", "max")}}
+        out[chain] = rows
     return out
 
 
@@ -209,9 +294,12 @@ def main() -> int:
     ap.add_argument("--timeout", type=int, default=7200)
     args = ap.parse_args()
 
-    result: dict = {"phase": "R1 closed loop", "started": time.time(),
+    result: dict = {"phase": "R1 closed loop (fix round)", "started": time.time(),
                     "git": git_state(), "static_scan": static_scan(),
-                    "freeze": freeze_check()}
+                    "freeze": freeze_check(),
+                    "amendments": json.loads((REPO / AMENDMENTS).read_text(
+                        encoding="utf-8"))["amendments"],
+                    "platform": {"start": platform_info("start")}}
     result["trust_states_md_sha256"] = result["freeze"]["trust_states_md"]["sha256"]
     result["consensus_yaml_sha256"] = result["freeze"]["consensus_yaml"]["sha256"]
     result["device_side_ack"] = ("device-side acknowledgement over the host link: "
@@ -227,6 +315,7 @@ def main() -> int:
         reasons.append(f"no Docker run: {why}")
     else:
         result["docker"]["run"] = docker_run(result["git"]["sha"], args.timeout)
+        result["platform"]["end"] = platform_info("end")
         if RAW.exists():
             raw = json.loads(RAW.read_text(encoding="utf-8"))
         else:
@@ -238,6 +327,7 @@ def main() -> int:
                                                      "tier": "static"}}
     if raw is not None:
         result["run"] = raw
+        result["latency_before_after"] = latency_compare(raw)
         if raw.get("harness_error"):
             checks["harness_completed"] = {"pass": False, "tier": "SW-MEASURED",
                                            "error": raw["harness_error"]}

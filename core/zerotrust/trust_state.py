@@ -145,7 +145,7 @@ class TrustRecord:
     cert_serial: int | None
     since: float = field(default_factory=time.time)
     quarantine_count: int = 0
-    hold_started: float | None = None        # monotonic; set while DEGRADED
+    hold_started: float | None = None        # CAPTURE time (s); set while DEGRADED
     side_channel_term: float = 0.0
     risk_score: float = 0.0
     reason: str = "enrolled"
@@ -163,7 +163,11 @@ class TrustRecord:
 class TrustStateMachine:
     """Thread-safe store of one ``TrustRecord`` per enrolled device."""
 
-    def __init__(self, config: R1Config | None = None, clock=time.monotonic):
+    def __init__(self, config: R1Config | None = None, clock=time.time):
+        # The DEGRADED hold counts CAPTURE time: every hold call takes ``at`` =
+        # the capture timestamp of the window that caused it. ``clock`` is only
+        # the fallback for a caller with no window (a direct API call); it is
+        # time.time so the fallback shares the capture timestamps' epoch.
         self.config = config or load_r1_config()
         self._clock = clock
         self._records: dict[str, TrustRecord] = {}
@@ -226,7 +230,8 @@ class TrustStateMachine:
             return {k: v.to_dict() for k, v in self._records.items()}
 
     # -------------------------------------------------------- transitions
-    def transition(self, device_id: str, to: TrustState, reason: str) -> bool:
+    def transition(self, device_id: str, to: TrustState, reason: str,
+                   at: float | None = None) -> bool:
         """Move ``device_id`` to ``to``. Returns True iff the state changed.
 
         Same-state is an idempotent no-op (False). A forbidden move raises
@@ -239,7 +244,7 @@ class TrustStateMachine:
             frm = rec.state
             if frm is to:
                 if to is TrustState.DEGRADED:
-                    self.note_alert(device_id)
+                    self.note_alert(device_id, at)
                 return False
             if (frm, to) in GUARDED:
                 raise IllegalTransition(
@@ -248,26 +253,33 @@ class TrustStateMachine:
             if to not in LEGAL[frm]:
                 raise IllegalTransition(f"{frm.value} -> {to.value} is forbidden "
                                         f"(docs/trust_states.md)")
-            self._apply(rec, to, reason)
+            self._apply(rec, to, reason, at)
             return True
 
-    def note_alert(self, device_id: str) -> None:
-        """An alert arrived: restart the DEGRADED hold (Section K [0055])."""
+    def _now(self, at: float | None) -> float:
+        return self._clock() if at is None else float(at)
+
+    def note_alert(self, device_id: str, at: float | None = None) -> None:
+        """An alert arrived at capture time ``at``: restart the DEGRADED hold
+        (Section K [0055])."""
         with self._lock:
             rec = self._get(device_id)
             if rec.state is TrustState.DEGRADED:
-                rec.hold_started = self._clock()
+                rec.hold_started = self._now(at)
 
-    def maybe_restore_degraded(self, device_id: str) -> bool:
-        """DEGRADED -> TRUSTED iff the hold elapsed with no alert."""
+    def maybe_restore_degraded(self, device_id: str, at: float | None = None) -> bool:
+        """DEGRADED -> TRUSTED iff the hold elapsed with no alert, measured in
+        CAPTURE time: ``at`` is the capture timestamp of the alert-free window
+        being processed. Replay speed and wall-clock gaps do not count."""
         with self._lock:
             rec = self._get(device_id)
             if rec.state is not TrustState.DEGRADED or rec.hold_started is None:
                 return False
-            if self._clock() - rec.hold_started < self.config.degraded_hold_s:
+            if self._now(at) - rec.hold_started < self.config.degraded_hold_s:
                 return False
             self._apply(rec, TrustState.TRUSTED,
-                        f"hold {self.config.degraded_hold_s:g}s elapsed with no alert")
+                        f"hold {self.config.degraded_hold_s:g}s elapsed with no alert",
+                        at)
             return True
 
     def operator_restore(self, device_id: str, operator: str,
@@ -320,12 +332,13 @@ class TrustStateMachine:
             raise UnknownDevice(device_id)
         return rec
 
-    def _apply(self, rec: TrustRecord, to: TrustState, reason: str) -> None:
+    def _apply(self, rec: TrustRecord, to: TrustState, reason: str,
+               at: float | None = None) -> None:
         frm = rec.state
         rec.state = to
         rec.since = time.time()
         rec.reason = reason
-        rec.hold_started = self._clock() if to is TrustState.DEGRADED else None
+        rec.hold_started = self._now(at) if to is TrustState.DEGRADED else None
         if to is TrustState.QUARANTINED:
             rec.quarantine_count += 1
         self._log(rec.device_id, frm, to, reason)

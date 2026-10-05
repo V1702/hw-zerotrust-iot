@@ -260,3 +260,57 @@ def test_out_of_scope_entry_conditions_are_direct_call_transitions():
             m.transition("d", T.QUARANTINED_PENDING, cond)
         m.transition("d", to, cond)
         assert m.state("d") is to and m.audit[-1]["reason"] == cond
+
+
+# ------------------------------------------- R1 fix round: A1 + capture time
+def test_a1_warmup_alert_does_not_enter_degraded():
+    """Amendment A1: a warm-up alert edge alone is not a DEGRADED condition."""
+    assert CFG.warmup_alert is False
+    tr = ConsensusTracker(CFG)
+    v = tr.observe("w", adjudicated=False, is_attack=True, class_name="DPA",
+                   warmup_alert=True)
+    assert v.level is None and v.conditions == []
+
+
+class _WallClockForbidden:
+    """A clock that fails the test if the hold ever consults wall time."""
+
+    def __call__(self):
+        raise AssertionError("hold consulted the wall clock, not capture time")
+
+
+def _degraded_at(t0: float) -> TrustStateMachine:
+    m = TrustStateMachine(CFG, clock=_WallClockForbidden())
+    m.enroll("d", 1)
+    m.transition("d", T.DEGRADED, "single-rung alert", at=t0)
+    return m
+
+
+def test_hold_restores_after_hold_in_capture_time_with_no_alert():
+    t0 = 5_000.0
+    m = _degraded_at(t0)
+    assert m.maybe_restore_degraded("d", at=t0 + CFG.degraded_hold_s - 0.023) is False
+    assert m.state("d") is T.DEGRADED
+    assert m.maybe_restore_degraded("d", at=t0 + CFG.degraded_hold_s) is True
+    assert m.state("d") is T.TRUSTED
+
+
+def test_alert_during_hold_resets_it_in_capture_time():
+    t0 = 5_000.0
+    m = _degraded_at(t0)
+    t_alert = t0 + CFG.degraded_hold_s - 1
+    m.transition("d", T.DEGRADED, "alert again", at=t_alert)   # same state = alert
+    assert m.maybe_restore_degraded("d", at=t0 + CFG.degraded_hold_s + 1) is False
+    assert m.maybe_restore_degraded("d", at=t_alert + CFG.degraded_hold_s - 0.023) is False
+    assert m.maybe_restore_degraded("d", at=t_alert + CFG.degraded_hold_s) is True
+
+
+def test_wall_clock_elapsing_does_not_restore():
+    """A replay can run for hours of wall time; only capture time counts."""
+    clk = Clock()
+    m = TrustStateMachine(CFG, clock=clk)
+    m.enroll("d", 1)
+    m.transition("d", T.DEGRADED, "single-rung alert", at=100.0)
+    clk.t += 10 * CFG.degraded_hold_s
+    assert m.maybe_restore_degraded("d", at=100.0 + CFG.degraded_hold_s / 2) is False
+    assert m.state("d") is T.DEGRADED
