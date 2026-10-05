@@ -24,12 +24,14 @@
         {
           "ref": "provisional draft v0.1 [0017]",
           "path": null,
-          "note": "user-supplied, not in repo; text not verified in-repo"
+          "note": "user-supplied, not in repo; text not verified in-repo",
+          "verified": "by reviewer against provisional draft rev 14 (confidential, not in repo), 2026-10-06"
         },
         {
           "ref": "provisional draft v0.1 Claim 6",
           "path": null,
-          "note": "user-supplied, not in repo; NOT docs/patent_technical_spec.md Claim 6, which is a different claim"
+          "note": "user-supplied, not in repo; NOT docs/patent_technical_spec.md Claim 6, which is a different claim",
+          "verified": "by reviewer against provisional draft rev 14 (confidential, not in repo), 2026-10-06"
         },
         {
           "ref": "warm-up exclusion built (ZT_WARMUP_EXCLUDE)",
@@ -51,7 +53,8 @@
         }
       ],
       "chosen_after_seeing_run1_data": true,
-      "gating_consequence": "benign gate after A1 uses only FRESH captures taken after the A1 commit; the 131 run-1 captures are reported as 'post-amendment, seen data, not gating'"
+      "gating_consequence": "benign gate after A1 uses only FRESH captures taken after the A1 commit; the 131 run-1 captures are reported as 'post-amendment, seen data, not gating'",
+      "reviewer_verification": "[0017]/Claim 6 verified by reviewer against provisional draft rev 14 (confidential, not in repo)"
     }
   ]
 }

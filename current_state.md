@@ -2,6 +2,14 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
+## R1 — CLOSED LOOP, 2026-10-06 -> `verify_r1.py`, `docs/trust_states.md`, `config/r1_amendments.json`
+- **PASS, TAGGED `r1` on a3871e4** (clean tree, one run, 31/31 checks). Not pushed. Awaiting user before R2.
+- Amendment A1 (bc96101, chosen AFTER seeing run-1 data): warm-up alert no longer enters DEGRADED.
+- Benign gate on 40 FRESH HL captures (hl_cap_top, own calibration): 0 state changes. Old 131 = seen data, not gating.
+- Hold timer runs on capture time; restore-after-hold and alert-resets-hold both PASS.
+- Latency n=200: QUARANTINED p99 27.6 / max 50.0 ms (was 114); REVOKED p99 41.0 / max 49.4 ms (was 148).
+- OPEN: live certs/crl.pem expired 2026-10-04 (renewal task did not run) -> suite 1173/1; user decision owed.
+
 ## HL — FAST HOST LINK (UART -> AXI4-Lite), 2026-10-05 -> `vlsi/hostlink/README.md`, `verify_hl.py`
 - **DONE. Tag `hl`.** `verify_hl.py --hw`: overall PASS on BOTH builds (quiet + EMI = v84's aggressor,
   measured equal by compare_v84.tcl). 100k pairs 0 mismatches/0 unrecovered, exactly-once, stream 0 lost,
