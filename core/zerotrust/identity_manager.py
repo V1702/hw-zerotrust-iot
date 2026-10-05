@@ -202,10 +202,7 @@ class _CertStore:
         return [{"ts": r[0], "device_id": r[1], "event": r[2], "detail": r[3]} for r in rows]
 
     def close(self) -> None:
-        try:
-            self._conn.close()
-        except Exception:  # noqa: BLE001
-            pass
+        self._conn.close()
 
 
 # --------------------------------------------------------------------------- #
@@ -487,7 +484,8 @@ class IdentityManager:
         """Legacy: verify a DER cert, return CN if valid else None."""
         try:
             cert = x509.load_der_x509_certificate(cert_der)
-        except Exception:  # noqa: BLE001
+        except ValueError as exc:      # malformed DER: an invalid cert, said so
+            logger.warning(f"verify_device_cert: unparseable DER ({exc})")
             return None
         result = self.verify_certificate(cert.public_bytes(serialization.Encoding.PEM))
         return result.device_id if result.is_valid else None

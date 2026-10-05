@@ -69,8 +69,14 @@ class AuthEngine:
     MAX_ATTEMPTS = RATE_LIMIT_MAX
 
     def __init__(self, hsm=None, puf_engine=None, policy_engine=None,
-                 identity_manager=None, signing_key_pem: bytes | None = None):
+                 identity_manager=None, signing_key_pem: bytes | None = None,
+                 trust_states=None):
         self._hsm = hsm
+        #: R1: the per-device TrustStateMachine. When set, a device it knows
+        #: gets a credential lifetime from its trust state (capped at
+        #: validation, so it also shortens tokens issued earlier) and no token
+        #: at all in QUARANTINED / QUARANTINED_PENDING / REVOKED.
+        self._trust = trust_states
         self._puf = puf_engine
         self._policy = policy_engine
         self._identity = identity_manager
@@ -89,6 +95,7 @@ class AuthEngine:
 
         self._sessions: dict[str, Session] = {}        # device_id -> Session
         self._revoked_jti: set[str] = set()
+        self._device_jtis: dict[str, set[str]] = {}    # device_id -> issued jtis
         self._attempts: dict[str, list[float]] = {}    # device_id -> attempt timestamps
         self._challenges: dict[str, bytes] = {}        # device_id -> expected response
         self._audit: list[dict] = []
@@ -104,6 +111,12 @@ class AuthEngine:
             return None
 
         self._record_attempt(device_id)
+
+        if self._trust is not None and self._trust_denies(device_id):
+            self.log_auth_event(device_id, "trust_state_denied", False)
+            logger.error(f"Auth refused: device={device_id} trust state "
+                         f"{self._trust.state(device_id).value}")
+            return None
 
         # 1. certificate validity (if an identity manager is wired in)
         cert_ok = True
@@ -155,7 +168,37 @@ class AuthEngine:
         if claims.get("jti") in self._revoked_jti:
             logger.debug("Token rejected: jti revoked")
             return None
+        sub = claims.get("sub", "")
+        if self._trust is not None and self._trust.known(sub):
+            if self._trust_denies(sub):
+                logger.debug(f"Token rejected: {sub} trust state denies all")
+                return None
+            if time.time() - float(claims.get("iat", 0)) > self._trust.credential_lifetime_s(sub):
+                logger.debug(f"Token rejected: older than the {sub} trust-state lifetime")
+                return None
         return claims
+
+    def _trust_denies(self, device_id: str) -> bool:
+        from core.zerotrust.trust_state import DENY_ALL
+        return self._trust.known(device_id) and self._trust.state(device_id) in DENY_ALL
+
+    def revoke_device(self, device_id: str) -> list[str]:
+        """Blacklist EVERY outstanding jti issued to ``device_id``; drop its
+        session. Returns the jtis blacklisted. (R1: the legacy ``revoke`` only
+        knew the session's latest jti, so an earlier still-valid token
+        survived a revoke.)"""
+        jtis = sorted(self._device_jtis.get(device_id, set()) - self._revoked_jti)
+        self._revoked_jti.update(jtis)
+        self._sessions.pop(device_id, None)
+        self.log_auth_event(device_id, "device_revoked", True)
+        logger.warning(f"Device credentials revoked: {device_id} ({len(jtis)} jti)")
+        return jtis
+
+    def is_jti_revoked(self, jti: str) -> bool:
+        return jti in self._revoked_jti
+
+    def device_jtis(self, device_id: str) -> set[str]:
+        return set(self._device_jtis.get(device_id, set()))
 
     def refresh_token(self, token: str) -> AuthToken | None:
         """Issue a new token from a currently valid one."""
@@ -227,12 +270,15 @@ class AuthEngine:
     def _generate_jwt(self, device_id: str, claims: dict) -> str:
         """Build and RS256-sign a JWT for ``device_id`` (15-min expiry)."""
         now = int(time.time())
+        ttl = TOKEN_TTL_SECONDS
+        if self._trust is not None and self._trust.known(device_id):
+            ttl = min(ttl, self._trust.credential_lifetime_s(device_id))
         payload = {
             "sub": device_id,
             "iss": ISSUER,
             "aud": AUDIENCE,
             "iat": now,
-            "exp": now + TOKEN_TTL_SECONDS,
+            "exp": now + ttl,
             "jti": uuid.uuid4().hex,
             "device_fingerprint": claims.get("device_fingerprint", ""),
             "cert_thumbprint": claims.get("cert_thumbprint", ""),
@@ -241,6 +287,7 @@ class AuthEngine:
         # allow callers to attach extra non-reserved claims
         for k, v in claims.items():
             payload.setdefault(k, v)
+        self._device_jtis.setdefault(device_id, set()).add(payload["jti"])
         return jwt.encode(payload, self._priv_pem, algorithm="RS256")
 
     def _verify_challenge_response(self, device_id: str, response: bytes) -> bool:
@@ -306,9 +353,5 @@ class AuthEngine:
 
     # ----------------- back-compat (ai_defense response engine) ------------ #
     def revoke(self, device_id: str) -> None:
-        """Legacy: drop a device's session (called by the response engine)."""
-        sess = self._sessions.pop(device_id, None)
-        if sess:
-            self._revoked_jti.add(sess.jti)
-        self.log_auth_event(device_id, "device_revoked", True)
-        logger.warning(f"Device revoked: {device_id}")
+        """Legacy name for ``revoke_device``."""
+        self.revoke_device(device_id)

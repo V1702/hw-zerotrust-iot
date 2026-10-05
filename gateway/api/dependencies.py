@@ -22,14 +22,71 @@ from fastapi import Request
 # --------------------------------------------------------------------------- #
 @lru_cache(maxsize=1)
 def get_identity_manager():
+    """The device CA. ``ZT_CA_KEY_PATH`` + ``ZT_CA_CERT_PATH`` load a CA from
+    disk (the R1 container: the same CA the broker trusts and whose CRL it
+    reads); unset auto-generates one, as before."""
+    import os
+    from pathlib import Path
     from core.zerotrust.identity_manager import IdentityManager
+    key, cert = os.environ.get("ZT_CA_KEY_PATH"), os.environ.get("ZT_CA_CERT_PATH")
+    if key and cert:
+        return IdentityManager(ca_key_pem=Path(key).read_bytes(),
+                               ca_cert_pem=Path(cert).read_bytes())
     return IdentityManager()
+
+
+@lru_cache(maxsize=1)
+def get_trust_states():
+    """R1: the per-device Section K trust-state machine (frozen YAML)."""
+    from core.zerotrust.trust_state import TrustStateMachine
+    return TrustStateMachine()
+
+
+@lru_cache(maxsize=1)
+def get_consensus_tracker():
+    """R1: per-device two-rung consensus (config/r1_consensus.yaml)."""
+    from core.zerotrust.consensus import ConsensusTracker
+    return ConsensusTracker(get_trust_states().config)
 
 
 @lru_cache(maxsize=1)
 def get_policy_engine():
     from core.zerotrust.policy_engine import PolicyEngine
-    return PolicyEngine()
+    return PolicyEngine(trust_states=get_trust_states())
+
+
+@lru_cache(maxsize=1)
+def get_key_manager():
+    """KeyManager on the HSM resolved by ``ZT_HSM_BACKEND`` (sim | pkcs11).
+
+    pkcs11 binds the real token (SoftHSM2 in the R1 container) and raises if it
+    cannot -- it never degrades to the software bridge (Workstream D3)."""
+    import os
+    from core.hsm.hsm_interface import HSMInterface
+    from core.hsm.key_manager import KeyManager
+    hsm = HSMInterface(pkcs11_lib_path=os.environ.get("ZT_HSM_PKCS11_LIB", ""),
+                       token_label=os.environ.get("HSM_TOKEN_LABEL", "ztiot-token"),
+                       pin=os.environ.get("HSM_PIN", "123456"))
+    hsm.connect()
+    return KeyManager(hsm)
+
+
+@lru_cache(maxsize=1)
+def get_net_enforcer():
+    """R1: nftables enforcement point (Linux; the table is created at start-up
+    by the serving entry point, never lazily)."""
+    from core.zerotrust.net_enforcer import NftEnforcer
+    return NftEnforcer()
+
+
+@lru_cache(maxsize=1)
+def get_crl_publisher():
+    """R1: writes the CA's CRL where the broker's ``crlfile`` points."""
+    import os
+    from core.zerotrust.crl_publisher import CRLPublisher
+    from core.zerotrust.mtls_config import resolve_trust_anchor
+    path = os.environ.get("ZT_R1_CRL_PATH") or resolve_trust_anchor()["crl"]
+    return CRLPublisher(get_identity_manager(), path)
 
 
 @lru_cache(maxsize=1)
@@ -50,6 +107,7 @@ def get_auth_engine():
     return AuthEngine(
         policy_engine=get_policy_engine(),
         identity_manager=get_identity_manager(),
+        trust_states=get_trust_states(),
     )
 
 
@@ -67,13 +125,23 @@ def get_alerter():
 
 @lru_cache(maxsize=1)
 def get_response_engine():
-    """Automated defense dispatcher (key-rotate/mask/shield/wipe/isolate)."""
+    """Automated defense dispatcher, with REAL collaborators (R1).
+
+    Before R1 this had no key manager, no network enforcer, no CRL path and no
+    trust state, and nothing outside the tests ever called it."""
     from core.ai_defense.response_engine import ResponseEngine
     return ResponseEngine(
         policy_engine=get_policy_engine(),
         micro_seg=get_micro_seg(),
+        key_manager=get_key_manager(),
         alerter=get_alerter(),
         auth_engine=get_auth_engine(),
+        trust_states=get_trust_states(),
+        net_enforcer=get_net_enforcer(),
+        identity_manager=get_identity_manager(),
+        crl_publisher=get_crl_publisher(),
+        sla_monitor=get_sla_monitor(),
+        consensus=get_consensus_tracker(),
     )
 
 

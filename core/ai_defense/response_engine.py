@@ -16,6 +16,25 @@ Response policy per attack type:
 
 The legacy ``respond(event)`` / ``Countermeasure`` API is retained for
 backward compatibility with the AI-defense unit tests and the monitoring loop.
+
+R1 — THE CLOSED LOOP. ``handle_attack(..., context={"consensus": verdict})`` is
+what ``MonitoringPipeline`` calls on a per-device CONSENSUS verdict (never per
+window). That path drives the Section K trust-state machine
+(docs/trust_states.md) and executes each state's effects for real:
+
+    DEGRADED     state change (credential lifetime + sensitive-action denial
+                 are read from the state by AuthEngine / PolicyEngine)
+    QUARANTINED  QUARANTINED_PENDING first (fail closed) -> every JWT jti
+                 blacklisted -> nftables quarantine applied -> read back ->
+                 SoftHSM session key rotated -> QUARANTINED
+    REVOKED      credentials + isolation as above -> REVOKED -> certificate
+                 revoked -> CRL re-signed and published -> broker SIGHUP ->
+                 every SoftHSM key of the device destroyed
+
+Nothing on this path swallows an exception or probes for a method with
+``hasattr``/``getattr``: a collaborator that lacks a method raises. A network
+or HSM failure leaves the device in QUARANTINED_PENDING (all access denied),
+marks the SLA record failed and raises ``EnforcementError``.
 """
 from __future__ import annotations
 
@@ -29,6 +48,27 @@ from loguru import logger
 
 from core.ai_defense.attack_classifier import AttackType
 from core.ai_defense.countermeasures import Countermeasures
+from core.hsm.hsm_interface import HSMError
+from core.zerotrust.crl_publisher import CRLPublishError
+from core.zerotrust.net_enforcer import NetworkEnforcementError
+from core.zerotrust.trust_state import TrustState
+
+#: Failures an enforcement step is ALLOWED to report as a failed enforcement.
+#: Anything else (AttributeError from a missing method, TypeError, ...) is a
+#: bug and propagates.
+ENFORCEMENT_FAILURES = (NetworkEnforcementError, HSMError, CRLPublishError)
+
+
+class EnforcementError(RuntimeError):
+    """An effect could not be applied. The device is left fail-closed."""
+
+    def __init__(self, device_id: str, stage: str, cause: Exception, result=None):
+        super().__init__(f"{device_id}: enforcement failed at {stage}: "
+                         f"{type(cause).__name__}: {cause}")
+        self.device_id = device_id
+        self.stage = stage
+        self.cause = cause
+        self.result = result
 
 
 # --------------------------------------------------------------------------- #
@@ -89,6 +129,12 @@ class ResponseResult:
     response_time_ms: float
     success: bool
     timestamp: float = field(default_factory=time.time)
+    #: R1 consensus path only: trust state after the response, the verdict,
+    #: and perf_counter_ns stamps per enforcement stage (``consensus`` first).
+    trust_state: str | None = None
+    verdict: dict | None = None
+    stamps: dict = field(default_factory=dict)
+    error: str | None = None
 
     def __getitem__(self, k):
         return getattr(self, k)
@@ -97,14 +143,25 @@ class ResponseResult:
         return {"device_id": self.device_id, "attack_type": self.attack_type,
                 "severity": self.severity, "actions_taken": self.actions_taken,
                 "response_time_ms": self.response_time_ms, "success": self.success,
-                "timestamp": self.timestamp}
+                "timestamp": self.timestamp, "trust_state": self.trust_state,
+                "verdict": self.verdict, "stamps": dict(self.stamps),
+                "error": self.error}
 
 
 class ResponseEngine:
     def __init__(self, policy_engine=None, micro_seg=None, key_manager=None,
                  mqtt_client=None, alerter=None, auth_engine=None,
-                 countermeasures: Countermeasures | None = None):
+                 countermeasures: Countermeasures | None = None, *,
+                 trust_states=None, net_enforcer=None, identity_manager=None,
+                 crl_publisher=None, sla_monitor=None, consensus=None):
         self._policy = policy_engine
+        # R1 collaborators (all required by the consensus path; checked there)
+        self.trust_states = trust_states
+        self.net_enforcer = net_enforcer
+        self.identity_manager = identity_manager
+        self.crl_publisher = crl_publisher
+        self.sla_monitor = sla_monitor
+        self.consensus = consensus
         self._seg = micro_seg
         self._keys = key_manager
         self._mqtt = mqtt_client
@@ -120,6 +177,10 @@ class ResponseEngine:
     def handle_attack(self, device_id: str, classification, context: dict | None = None) -> ResponseResult:
         """Dispatch the correct countermeasure for a classified attack (< 100ms)."""
         context = context or {}
+        if context.get("consensus") is not None:
+            return self._handle_consensus(device_id, classification,
+                                          context["consensus"],
+                                          context.get("t_consensus_ns"))
         t0 = time.perf_counter()
         atype = self._attack_type(classification)
         severity = self._severity(classification, atype)
@@ -158,9 +219,10 @@ class ResponseEngine:
                 # bursts escalate at CAMPAIGN level via the sliding window.
                 self._alert_and_escalate(device_id, atype.name, severity)
                 actions += ["alert_operator", "log_event", "monitor"]
-        except Exception as exc:  # noqa: BLE001
+        except ENFORCEMENT_FAILURES as exc:
             success = False
-            logger.error(f"handle_attack failed for {device_id}: {exc}")
+            logger.error(f"handle_attack failed for {device_id}: "
+                         f"{type(exc).__name__}: {exc}")
 
         response_ms = (time.perf_counter() - t0) * 1000
         record = ResponseRecord(device_id, atype.name, severity, actions,
@@ -170,6 +232,180 @@ class ResponseEngine:
                     f"actions={actions} in {response_ms:.2f}ms")
         return ResponseResult(device_id, atype.name, severity, actions,
                               response_ms, success)
+
+    # ===================================================================== #
+    # R1 — consensus verdict -> trust state -> enforcement
+    # ===================================================================== #
+    def _require_r1(self) -> None:
+        missing = [n for n, v in (("trust_states", self.trust_states),
+                                  ("auth_engine", self._auth),
+                                  ("policy_engine", self._policy),
+                                  ("key_manager", self._keys),
+                                  ("net_enforcer", self.net_enforcer),
+                                  ("micro_seg", self._seg),
+                                  ("identity_manager", self.identity_manager),
+                                  ("crl_publisher", self.crl_publisher),
+                                  ("sla_monitor", self.sla_monitor)) if v is None]
+        if missing:
+            raise RuntimeError(f"consensus enforcement needs {missing}; the "
+                               f"gateway must inject real collaborators")
+
+    def _handle_consensus(self, device_id: str, classification, verdict,
+                          t_consensus_ns: int | None) -> ResponseResult:
+        """Drive the trust-state machine from one consensus verdict."""
+        self._require_r1()
+        stamps = {"consensus": t_consensus_ns or time.perf_counter_ns()}
+        trust = self.trust_states
+        atype = self._attack_type(classification)
+        frm = trust.get(device_id).state          # raises UnknownDevice
+
+        # risk WITH the side-channel term (the base excludes it: sc forced 0)
+        base = self._policy.calculate_risk_score(
+            device_id, "verdict:risk", {"trust_level": "hardware",
+                                        "side_channel_term": 0.0})
+        trust.set_side_channel_term(device_id, verdict.side_channel_term, base)
+
+        target = verdict.level
+        reason = ", ".join(verdict.conditions) or "consensus"
+        if (target is TrustState.QUARANTINED
+                and frm in (TrustState.TRUSTED, TrustState.DEGRADED)
+                and trust.get(device_id).quarantine_count + 1
+                >= trust.config.repeated_quarantine_limit):
+            target, reason = TrustState.REVOKED, f"repeated quarantine ({reason})"
+
+        actions: list[str] = []
+        try:
+            if frm is TrustState.REVOKED or target is None:
+                actions.append(f"noop:{frm.value}")
+            elif target is TrustState.REVOKED:
+                self._enter_revoked(device_id, reason, stamps, actions)
+            elif frm is TrustState.QUARANTINED:
+                # No automatic path out of, or sideways from, QUARANTINED.
+                actions.append("noop:QUARANTINED")
+            elif target is TrustState.QUARANTINED:
+                # also the retry path out of QUARANTINED_PENDING
+                self._enter_quarantined(device_id, reason, stamps, actions)
+            elif frm is TrustState.QUARANTINED_PENDING:
+                actions.append("noop:QUARANTINED_PENDING")
+            else:  # DEGRADED
+                changed = trust.transition(device_id, TrustState.DEGRADED, reason)
+                stamps["trust_change"] = time.perf_counter_ns()
+                actions.append("degraded" if changed else "degraded_hold_reset")
+        except ENFORCEMENT_FAILURES as exc:
+            error = f"{type(exc).__name__}: {exc}"
+            stage = list(stamps)[-1]
+            result = self._consensus_result(device_id, atype, verdict, actions,
+                                            stamps, success=False, error=error)
+            logger.error(f"ENFORCEMENT FAILED for {device_id} after stage "
+                         f"'{stage}': {error}; device is "
+                         f"{trust.state(device_id).value} (fail closed)")
+            raise EnforcementError(device_id, stage, exc, result) from exc
+        return self._consensus_result(device_id, atype, verdict, actions, stamps,
+                                      success=True, error=None)
+
+    def _isolate_network(self, device_id: str, reason: str, stamps: dict,
+                         actions: list) -> None:
+        ip = self._seg.get_device_ip(device_id)
+        if ip is None:
+            raise NetworkEnforcementError(f"{device_id} has no known address")
+        applied = self.net_enforcer.apply(device_id, ip)
+        stamps["nft_applied"] = time.perf_counter_ns()
+        self.net_enforcer.confirm(device_id)
+        stamps["nft_readback"] = time.perf_counter_ns()
+        self._seg.isolate_device(device_id, reason)
+        actions.append("nft_quarantine_applied" if applied
+                       else "nft_quarantine_present")
+
+    def _enter_quarantined(self, device_id: str, reason: str, stamps: dict,
+                           actions: list) -> None:
+        trust = self.trust_states
+        if trust.state(device_id) is not TrustState.QUARANTINED_PENDING:
+            trust.transition(device_id, TrustState.QUARANTINED_PENDING, reason)
+        stamps["trust_change"] = time.perf_counter_ns()
+        jtis = self._auth.revoke_device(device_id)
+        stamps["jwt_blacklisted"] = time.perf_counter_ns()
+        actions.append(f"jwt_blacklisted:{len(jtis)}")
+        self._isolate_network(device_id, reason, stamps, actions)
+        self._keys.rotate_session_key(device_id)
+        stamps["session_key_rotated"] = time.perf_counter_ns()
+        actions.append("session_key_rotated")
+        trust.transition(device_id, TrustState.QUARANTINED, reason)
+        stamps["quarantined"] = time.perf_counter_ns()
+
+    def _enter_revoked(self, device_id: str, reason: str, stamps: dict,
+                       actions: list) -> None:
+        trust = self.trust_states
+        trust.transition(device_id, TrustState.REVOKED, reason)
+        stamps["trust_change"] = time.perf_counter_ns()
+        jtis = self._auth.revoke_device(device_id)
+        stamps["jwt_blacklisted"] = time.perf_counter_ns()
+        actions.append(f"jwt_blacklisted:{len(jtis)}")
+        self._isolate_network(device_id, reason, stamps, actions)
+        serial = trust.get(device_id).cert_serial
+        if not self.identity_manager.revoke_certificate(device_id, reason):
+            raise CRLPublishError(f"revoke_certificate({device_id}) revoked nothing")
+        stamps["cert_revoked"] = time.perf_counter_ns()
+        self.crl_publisher.publish(must_contain=serial)
+        stamps["crl_published"] = time.perf_counter_ns()
+        self.crl_publisher.reload_broker()
+        stamps["broker_reload_sent"] = time.perf_counter_ns()
+        wiped = self._keys.wipe_device_keys(device_id)
+        stamps["keys_zeroized"] = time.perf_counter_ns()
+        actions += ["cert_revoked", "crl_published", "broker_reloaded",
+                    f"keys_zeroized:{wiped}"]
+
+    def _consensus_result(self, device_id, atype, verdict, actions, stamps,
+                          success: bool, error: str | None) -> ResponseResult:
+        state = self.trust_states.state(device_id)
+        sev = (self.trust_states.config.sla_severity.get(state.value, "MEDIUM")
+               if verdict.level else "LOW")
+        total_ms = (list(stamps.values())[-1] - stamps["consensus"]) / 1e6
+        enforced = verdict.level is not None and not all(
+            a.startswith("noop:") for a in actions)
+        if enforced or not success:
+            self.sla_monitor.record_response(
+                f"{device_id}:{verdict.level.value}:{stamps['consensus']}",
+                total_ms, sev, success=success)
+        self._history.append(ResponseRecord(device_id, atype.name, sev, actions,
+                                            total_ms, success))
+        logger.info(f"Consensus response device={device_id} -> {state.value} "
+                    f"actions={actions} in {total_ms:.2f}ms")
+        return ResponseResult(device_id, atype.name, sev, actions, total_ms,
+                              success, trust_state=state.value,
+                              verdict=verdict.to_dict(), stamps=dict(stamps),
+                              error=error)
+
+    def restore_device(self, device_id: str, operator: str,
+                       fresh_record_valid: bool) -> dict:
+        """Operator restore, QUARANTINED -> TRUSTED (Section K [0055]).
+
+        Never called automatically. Re-issues credentials (new certificate,
+        new session key), releases the nftables quarantine, resets the device's
+        consensus windows and logs who did it. Old JWTs stay blacklisted; the
+        device must authenticate again.
+        """
+        self._require_r1()
+        from core.zerotrust.trust_state import IllegalTransition
+        trust = self.trust_states
+        if trust.state(device_id) is not TrustState.QUARANTINED:
+            raise IllegalTransition(f"restore needs QUARANTINED; {device_id} is "
+                                    f"{trust.state(device_id).value}")
+        if not operator:
+            raise IllegalTransition("operator restore requires an operator id")
+        released = self.net_enforcer.release(device_id)
+        self._seg.restore_device(device_id)
+        cert = self.identity_manager.renew_certificate(device_id)
+        handle = self._keys.rotate_session_key(device_id)[1]
+        if self.consensus is not None:
+            self.consensus.reset(device_id)
+        rec = trust.operator_restore(device_id, operator, fresh_record_valid)
+        rec.cert_serial = cert.serial
+        logger.warning(f"OPERATOR RESTORE {device_id} by {operator}: "
+                       f"{released} nft rules released, new cert {cert.serial}")
+        return {"device_id": device_id, "operator": operator,
+                "nft_rules_released": released, "new_cert_serial": cert.serial,
+                "new_cert_pem": cert.cert_pem.decode(),
+                "new_session_key_handle": handle, "state": rec.state.value}
 
     # ----------------------------- actions --------------------------------- #
     def _apply_timing_jitter(self, device_id: str, duration_ms: int = 300) -> None:
@@ -181,55 +417,46 @@ class ResponseEngine:
         logger.debug(f"Timing jitter {jitter_us}us enabled on {device_id}")
 
     def _rotate_session_key(self, device_id: str) -> bool:
-        """Generate a fresh AES-256 session key and push it to the device."""
-        new_key = os.urandom(32)                      # AES-256
+        """Rotate the device's AES-256 session key in the HSM and signal it.
+
+        R1: this called ``self._keys.rotate(device_id)`` — a method KeyManager
+        never had — inside ``except Exception: pass``, so no key was ever
+        rotated and nothing said so. It now calls the real method and raises.
+        """
         if self._keys is not None:
-            try:
-                self._keys.rotate(device_id)
-            except Exception:  # noqa: BLE001
-                pass
+            self._keys.rotate_session_key(device_id)
         if self._mqtt is not None:
             self._mqtt.publish(f"ztiot/{device_id}/key",
                                f"rotate:{secrets.token_hex(8)}")
-        logger.warning(f"Session key rotated for {device_id} (len={len(new_key)})")
+        logger.warning(f"Session key rotated for {device_id}")
         return True
 
     def _isolate_device(self, device_id: str, reason: str) -> bool:
-        """Quarantine the device, revoke its token and block MQTT."""
+        """Quarantine the device, revoke its tokens and block MQTT."""
         if self._seg is not None:
-            isolate = getattr(self._seg, "isolate_device", None) or getattr(self._seg, "isolate")
-            try:
-                isolate(device_id, reason)
-            except TypeError:
-                isolate(device_id)
+            self._seg.isolate_device(device_id, reason)
+            if self.net_enforcer is not None:
+                ip = self._seg.get_device_ip(device_id)
+                if ip is None:
+                    raise NetworkEnforcementError(f"{device_id} has no known address")
+                self.net_enforcer.isolate(device_id, ip)
         if self._auth is not None:
-            try:
-                self._auth.revoke(device_id)
-            except Exception:  # noqa: BLE001
-                pass
+            self._auth.revoke_device(device_id)
         if self._mqtt is not None:
             self._mqtt.publish(f"ztiot/{device_id}/cmd", "block")
         logger.warning(f"Device isolated: {device_id} reason={reason}")
         return True
 
     def _emergency_key_wipe(self, device_id: str) -> bool:
-        """Wipe all device keys from the HSM and revoke its certificates."""
+        """Destroy every HSM key of the device.
+
+        R1: this probed three method names with getattr and swallowed every
+        exception, then tried ``policy.revoke_device`` — which PolicyEngine
+        never had. Access denial now comes from the trust state; the wipe calls
+        the one real method and raises.
+        """
         if self._keys is not None:
-            for fn in ("wipe_device_keys", "delete_device_keys", "wipe"):
-                m = getattr(self._keys, fn, None)
-                if callable(m):
-                    try:
-                        m(device_id)
-                    except Exception:  # noqa: BLE001
-                        pass
-                    break
-        if self._policy is not None:
-            revoke = getattr(self._policy, "revoke_device", None)
-            if callable(revoke):
-                try:
-                    revoke(device_id)
-                except Exception:  # noqa: BLE001
-                    pass
+            self._keys.wipe_device_keys(device_id)
         logger.critical(f"EMERGENCY KEY WIPE: {device_id}")
         return True
 
@@ -242,32 +469,10 @@ class ResponseEngine:
         if self._alerter is None:
             logger.critical(f"[OPERATOR ALERT] {severity} {attack} on {device_id}")
             return
-        try:
-            alert = self._alerter.create_alert(
-                device_id, {"class_name": attack, "risk_level": severity,
-                            "confidence": 1.0})
-            alert_id = getattr(alert, "alert_id", None)
-            if alert_id and hasattr(self._alerter, "escalate_alert"):
-                self._alerter.escalate_alert(alert_id)
-        except Exception as exc:  # noqa: BLE001
-            logger.error(f"alert/escalate failed: {exc}")
-
-    def restore_device(self, device_id: str) -> bool:
-        """Re-enroll the device, issue a fresh cert and return it to its segment."""
-        if self._keys is not None and hasattr(self._keys, "provision_device_identity"):
-            try:
-                self._keys.provision_device_identity(device_id)
-            except Exception:  # noqa: BLE001
-                pass
-        if self._seg is not None and hasattr(self._seg, "restore_device"):
-            try:
-                self._seg.restore_device(device_id)
-            except Exception:  # noqa: BLE001
-                pass
-        if self._mqtt is not None:
-            self._mqtt.publish(f"ztiot/{device_id}/cmd", "unblock")
-        logger.info(f"Device restored to normal operation: {device_id}")
-        return True
+        alert = self._alerter.create_alert(
+            device_id, {"class_name": attack, "risk_level": severity,
+                        "confidence": 1.0})
+        self._alerter.escalate_alert(alert.alert_id)
 
     # ------------------------------- stats --------------------------------- #
     def get_response_history(self, device_id: str, hours: int = 24) -> list[ResponseRecord]:
@@ -355,7 +560,7 @@ class ResponseEngine:
             try:
                 self._apply_legacy(event.device_id, cm)
                 applied.append(cm)
-            except Exception as e:  # noqa: BLE001
+            except ENFORCEMENT_FAILURES as e:
                 logger.error(f"Countermeasure {cm} failed for {event.device_id}: {e}")
         self._response_log.append({
             "ts": time.time(), "device": event.device_id,
@@ -364,12 +569,13 @@ class ResponseEngine:
 
     def _apply_legacy(self, device_id: str, cm: Countermeasure):
         if cm == Countermeasure.REVOKE_SESSION and self._auth:
-            self._auth.revoke(device_id)
+            self._auth.revoke_device(device_id)
         elif cm == Countermeasure.ISOLATE_DEVICE and self._seg:
-            self._seg.isolate(device_id)
+            self._seg.isolate_device(device_id, "legacy countermeasure")
         elif cm == Countermeasure.ROTATE_KEYS and self._keys:
-            for slot in range(4):
-                self._keys.rotate(slot)
+            # R1: was ``self._keys.rotate(slot)`` for slots 0-3 -- no such method
+            # on KeyManager, so this always raised and was logged-and-dropped.
+            self._keys.rotate_session_key(device_id)
         elif cm == Countermeasure.ALERT_OPERATOR:
             logger.critical(f"[OPERATOR ALERT] Attack on {device_id}")
         elif cm == Countermeasure.FIRMWARE_ATTESTATION:

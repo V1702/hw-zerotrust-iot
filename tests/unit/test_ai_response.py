@@ -62,15 +62,17 @@ def test_isolate_device_returns_true():
     eng = _engine()
     assert eng._isolate_device("devI", "reason") is True
     eng._seg.isolate_device.assert_called()
-    eng._auth.revoke.assert_called_with("devI")
+    eng._auth.revoke_device.assert_called_with("devI")
 
 
-def test_rotate_and_wipe_and_restore():
+def test_rotate_and_wipe():
     eng = _engine()
     assert eng._rotate_session_key("devR") is True
+    eng._keys.rotate_session_key.assert_called_with("devR")
     assert eng._emergency_key_wipe("devW") is True
-    assert eng.restore_device("devR") is True
-    eng._seg.restore_device.assert_called()
+    eng._keys.wipe_device_keys.assert_called_with("devW")
+    # restore_device is now the R1 operator restore (QUARANTINED -> TRUSTED),
+    # exercised against real collaborators in tests/unit/test_r1_trust.py.
 
 
 # --------------------------------------------------------------------------- #
@@ -144,7 +146,7 @@ def test_legacy_respond_still_works():
     eng = ResponseEngine(micro_seg=seg)
     applied = eng.respond(AttackEvent("dev_001", "fault_injection", 0.99))
     assert Countermeasure.ISOLATE_DEVICE in applied
-    seg.isolate.assert_called_with("dev_001")
+    seg.isolate_device.assert_called_with("dev_001", "legacy countermeasure")
     assert eng.get_log()
 
 

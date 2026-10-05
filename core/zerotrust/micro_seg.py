@@ -44,6 +44,7 @@ class MicroSegmentation:
         self._pre_isolation: dict[str, str] = {}       # device_id -> prior segment
         self._rules: dict[str, list[str]] = {}         # device_id -> firewall rules
         self._isolation_reason: dict[str, str] = {}
+        self._device_ip: dict[str, str] = {}           # device_id -> address (R1)
         for sid, cidr in self.DEFAULT_SEGMENTS.items():
             self._segments[sid] = Segment(id=sid, cidr=cidr)
         logger.info(f"MicroSegmentation initialised with {len(self._segments)} default segments")
@@ -79,6 +80,13 @@ class MicroSegmentation:
             seg.allowed_devices.remove(device_id)
         self._rules.pop(device_id, None)
         return True
+
+    def set_device_ip(self, device_id: str, ip: str) -> None:
+        """Record the device's address; the R1 nftables enforcer keys on it."""
+        self._device_ip[device_id] = ip
+
+    def get_device_ip(self, device_id: str) -> str | None:
+        return self._device_ip.get(device_id)
 
     def get_device_segment(self, device_id: str) -> Segment | None:
         sid = self._device_segment.get(device_id)

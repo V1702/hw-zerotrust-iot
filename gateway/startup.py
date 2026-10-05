@@ -573,12 +573,17 @@ def start_monitoring(devices: Optional[list[str]] = None) -> dict:
     try:
         from core.ai_defense.monitoring_pipeline import MonitoringPipeline
         from gateway.api.dependencies import (
-            get_feature_extractor, get_inference_engine)
+            get_consensus_tracker, get_feature_extractor, get_inference_engine,
+            get_response_engine)
+        # R1: the consensus verdict now changes zero-trust state. Before R1 the
+        # pipeline could only page; ResponseEngine was reachable from tests.
         pipeline = MonitoringPipeline(
             inference_engine=get_inference_engine(),
             feature_extractor=get_feature_extractor(),
             alerter=get_alerter_or_none(),
             alert_channels=channels,
+            response_engine=get_response_engine(),
+            consensus=get_consensus_tracker(),
         )
         _MONITORING_PIPELINE = pipeline
         for did in ids:

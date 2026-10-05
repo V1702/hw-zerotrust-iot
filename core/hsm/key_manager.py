@@ -131,10 +131,7 @@ class _MetadataStore:
                        created_at=row[3], expires_at=row[4])
 
     def close(self) -> None:
-        try:
-            self._conn.close()
-        except Exception:                                  # noqa: BLE001
-            pass
+        self._conn.close()
 
 
 class KeyManager:
@@ -197,22 +194,20 @@ class KeyManager:
             raise HSMKeyError(f"cannot rotate unknown key {key_label!r}")
         old = self._handles.get(key_label)
         if old is not None:
-            try:
-                self.hsm.destroy_key(old)
-            except HSMKeyError:
-                pass
+            # R1: this used to swallow HSMKeyError, so a rotation whose old key
+            # could not be destroyed reported success with the old key still on
+            # the token. The old key must be GONE, or the rotation failed.
+            self.hsm.destroy_key(old)
         new_handle = self.hsm.generate_key(info.key_type, key_label)
         self._record(key_label, info.key_type, new_handle)
         logger.info(f"Key rotated: {key_label} -> {new_handle}")
         return new_handle
 
     def delete_key(self, key_label: str) -> bool:
-        handle = self._handles.pop(key_label, None)
+        handle = self._handles.get(key_label)
         if handle is not None:
-            try:
-                self.hsm.destroy_key(handle)
-            except HSMKeyError:
-                pass
+            self.hsm.destroy_key(handle)        # raises if it is not destroyed
+            self._handles.pop(key_label)
         return self.store.delete(key_label)
 
     def wipe_device_keys(self, device_id: str) -> int:
@@ -224,14 +219,37 @@ class KeyManager:
         the number of keys wiped.
         """
         identity_label = f"device-identity-{device_id}"
-        session_prefix = f"session-{device_id}"
+        session_label = self.session_label(device_id)
         wiped = 0
         for info in self.store.list_all():
-            if info.label == identity_label or info.label.startswith(session_prefix):
+            # R1: was ``startswith(f"session-{device_id}")``, which also matched
+            # every device whose id merely STARTS with this one (dev-1 wiped
+            # dev-10's keys). Exact label, or the label plus a ':' suffix.
+            if info.label in (identity_label, session_label) or                     info.label.startswith(session_label + ":"):
                 if self.delete_key(info.label):
                     wiped += 1
         logger.critical(f"Emergency key wipe: {device_id} ({wiped} keys destroyed)")
         return wiped
+
+    # ------------------------------------------------------- per-device session
+    @staticmethod
+    def session_label(device_id: str) -> str:
+        return f"session-{device_id}"
+
+    def provision_session_key(self, device_id: str) -> str:
+        """Generate the device's AES-256 session key on the token; its handle."""
+        self.generate_session_key(device_id)
+        return self._handles[self.session_label(device_id)]
+
+    def rotate_session_key(self, device_id: str) -> tuple[str, str]:
+        """Destroy the device's session key and generate a new one.
+
+        Returns (old_handle, new_handle). Raises if the device has no session
+        key or the old one could not be destroyed.
+        """
+        label = self.session_label(device_id)
+        old = self.get_key(label)
+        return old, self.rotate_key(label)
 
     def export_public_key(self, key_label: str) -> bytes:
         return self.hsm.export_public_key(self.get_key(key_label))
