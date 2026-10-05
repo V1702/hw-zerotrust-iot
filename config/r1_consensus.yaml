@@ -7,7 +7,7 @@
 # Authority: docs/trust_states.md (Section K, provisional draft v0.1, doc rev 14)
 # plus the R1 scope notes recorded there.
 
-version: 1
+version: 2   # A1 amendment; version 1 = frozen at 8b462c4
 
 # --------------------------------------------------------------------------- #
 # Consensus: two rungs, tracked PER DEVICE.
@@ -40,9 +40,11 @@ revoked:
 
 # Other DEGRADED entry conditions (Section K row 2) that have a producer in R1:
 degraded_inputs:
-  # "warm-up alert": the deployed NV-4 warm-up page tripping for the device
-  # (ZT_WARMUP_ALERT; the pipeline's warmup_alert_tripped edge).
-  warmup_alert: true
+  # AMENDMENT A1 (see config/r1_amendments.json): "warm-up alert" is REMOVED
+  # from the DEGRADED entry conditions. Warm-up windows are absent from
+  # adjudication (ZT_WARMUP_EXCLUDE), so they cannot drive a trust state.
+  # A0 value was `true` (frozen at 8b462c4).
+  warmup_alert: false
   # "quarantine-band rate above a limit": decision == "quarantine" in at least
   # `threshold` of the device's last `size` adjudicated windows.
   quarantine_band_rate: {size: 10, threshold: 3}

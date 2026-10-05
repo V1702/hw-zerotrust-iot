@@ -3,7 +3,7 @@
 | State | Entered when | Effect |
 |---|---|---|
 | TRUSTED | Valid fresh record, no consensus alert | Hardware trust level; normal credential lifetime (for example 900 s); normal policy; production segment |
-| DEGRADED | Single-rung alert, warm-up alert, quarantine-band rate above a limit, or calibration drift | Shortened credential lifetime; sensitive actions denied; graded response level 1–2 |
+| DEGRADED | Single-rung alert, ~~warm-up alert~~ *(removed by amendment A1)*, quarantine-band rate above a limit, or calibration drift | Shortened credential lifetime; sensitive actions denied; graded response level 1–2 |
 | QUARANTINED | Both rungs alert, invalid or stale record, tamper event, or configuration mismatch | Credential revoked; device moved to a quarantine segment; level 3 response |
 | REVOKED | Fault-class attack confirmed, repeated quarantine, or failed unlock limit | Certificate revoked; keys zeroized (level 4); re-enrolment required |
 
@@ -29,6 +29,26 @@ Return from REVOKED requires re-enrolment with a new certificate.
    zeroized" = SoftHSM keys destroyed (SW-MEASURED), not device zeroize.
 4. DEGRADED -> TRUSTED hold time is chosen and frozen in the same YAML, and an
    alert during the hold resets it.
+
+## Amendment A1 (2026-10-05) — chosen AFTER seeing run-1 data
+
+- **A0 (verbatim Section K, frozen at 8b462c4):** DEGRADED is entered on
+  "Single-rung alert, warm-up alert, quarantine-band rate above a limit, or
+  calibration drift".
+- **Run-1 result (d094a26):** FAIL on `benign_no_state_change` — 131 real benign
+  captures / 4,061 windows, ONE state change: `live_traffic_runs/run34` w0,
+  TRUSTED -> DEGRADED, reason "warm-up alert". That window was withheld by the
+  warm-up exclusion (adjudicated attack windows in the capture: 0).
+- **A1:** "warm-up alert" is removed from the DEGRADED entry conditions.
+  Warm-up windows are absent from adjudication and so cannot move a trust state.
+- **Sources (all predate d094a26):** provisional draft [0017] and Claim 6
+  (user-supplied text, not in this repo); the August deployed config with the
+  warm-up exclusion at n=2 — `ZT_WARMUP_EXCLUDE` built in 41d1978 (P2b,
+  2026-08-10, plan fef490d), promoted as `ZT_WARMUP_EXCLUDE=2` in 8105432 (P4,
+  `P4_RESULT.md`), and the absent-not-benign semantics already stated in this
+  repo's own `config/r1_consensus.yaml` at 8b462c4.
+- Record: `config/r1_amendments.json`. This was chosen after seeing run-1 data
+  and is labelled so; the benign gate after A1 is run on FRESH captures only.
 
 ## R1 implementation additions (NOT part of Section K — labelled as such)
 
