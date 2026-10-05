@@ -120,16 +120,21 @@ def test_every_shipped_serial_reports_a_clean_front_end_status(monkeypatch):
         assert status["raw_frontend_serial"] == serial
 
 
-def test_the_registry_ships_exactly_the_two_expected_keys():
+def test_the_registry_ships_exactly_the_expected_keys():
     """YAML silently keeps the LAST of two identical keys.
 
     The board is registered twice on purpose -- hardware serial plus the
     logical alias D6 shipped -- so a fumbled duplicate would look like a
-    successful load. Pin the count and both spellings.
+    successful load. Pin the count and every spelling. R1 (fix round) added
+    the third key: the same board on the hl_cap_top bitstream, which has its
+    own calibration and must NOT share v84's.
     """
     registry = load_board_registry()
-    assert set(registry) == {"210292B578F2A", "nexys-a7-50t-dev"}, sorted(registry)
-    assert len(registry) == 2
+    assert set(registry) == {"210292B578F2A", "nexys-a7-50t-dev",
+                             "210292B578F2A-hlcap"}, sorted(registry)
+    assert len(registry) == 3
+    assert (registry["210292B578F2A-hlcap"]["calibration"]
+            != registry["210292B578F2A"]["calibration"]), "hlcap needs its own calibration"
     assert (registry["210292B578F2A"]["calibration"]
             == registry["nexys-a7-50t-dev"]["calibration"]), "alias must not drift"
 

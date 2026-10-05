@@ -1,0 +1,66 @@
+{
+  "artifact": "affine RAW normalization front-end calibration",
+  "board_serial": "Digilent 210292B578F2A (Nexys A7-50T), bitstream hl_cap_top",
+  "bitstream_sha256": "13b281a331f6f2adc28af875292e2d04a985dffaafe64bf02020209590bad349",
+  "provenance": "REAL SILICON benign-only, captured over the UART host link (hl_cap_top: v84 aggressor + capture BRAM). NO attack traces.",
+  "split_note": "calibration-only captures; the R1 benign gate uses disjoint captures taken after this file was committed",
+  "calib_runs": [
+    {
+      "file": "vlsi/reports/r1_hlcap_calib/run01.csv",
+      "md5": "087df7f15fe000633b46cf144e95d548",
+      "n_strobes": 2048
+    },
+    {
+      "file": "vlsi/reports/r1_hlcap_calib/run02.csv",
+      "md5": "260f7374252ee0ef1aff7f48c4038bdc",
+      "n_strobes": 2048
+    },
+    {
+      "file": "vlsi/reports/r1_hlcap_calib/run03.csv",
+      "md5": "6307a2744cfc434d9bcbb7cb3da75453",
+      "n_strobes": 2048
+    }
+  ],
+  "per_run_stats": {
+    "run01.csv": {
+      "n": 2048,
+      "mean": 2760.3018,
+      "median": 2760.0,
+      "std": 1.7508
+    },
+    "run02.csv": {
+      "n": 2048,
+      "mean": 2760.5669,
+      "median": 2761.0,
+      "std": 1.7745
+    },
+    "run03.csv": {
+      "n": 2048,
+      "mean": 2760.769,
+      "median": 2761.0,
+      "std": 1.817
+    }
+  },
+  "run_to_run_dc_spread_lsb": 0.4672,
+  "drift_threshold_lsb": 11.8608,
+  "n_samples": 6144,
+  "mu_dev": 2761.0,
+  "sd_dev": 1.4826,
+  "sd_eff": 1.4826,
+  "sd_floor": 0.5,
+  "gain": 0.11884443925232054,
+  "drift_k": 8.0,
+  "ref_mean": 1.6004221439361572,
+  "ref_std": 0.17619876563549042,
+  "ref_seed": 20260720,
+  "estimator_crosschecks": {
+    "median": 2761.0,
+    "mean": 2760.5458984375,
+    "mad_sigma": 1.4826,
+    "std": 1.7912301115718563,
+    "estimator_used": "mad_sigma",
+    "n_samples": 6144
+  },
+  "method": "median/MAD affine \u2014 deterministic, benign-calibrated, attack-blind (vlsi/sca/raw_frontend.calibrate, same defaults as the v84 calibration)",
+  "created": "2026-10-05T18:41:49+00:00"
+}

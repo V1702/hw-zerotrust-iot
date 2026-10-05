@@ -103,7 +103,7 @@ def main() -> int:
     (out / "rejected").mkdir(parents=True, exist_ok=True)
     bit_sha = hashlib.sha256(args.bit.read_bytes()).hexdigest()
 
-    hl = HostLink.open()
+    hl = HostLink.auto()
     build = hl.read_reg(REG_BUILD)
     if build != 2:
         print(f"BUILD reads {build}, not 2: the board is not running hl_cap_top", file=sys.stderr)

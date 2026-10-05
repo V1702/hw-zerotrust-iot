@@ -82,3 +82,19 @@ boards:
       independent evidence of its own by design -- if the two entries ever
       diverge, the hardware serial is authoritative.
     model: zerotrust_ai_v6
+
+  # SAME physical board (210292B578F2A) running a DIFFERENT bitstream:
+  # vlsi/hostlink hl_cap_top (v84 aggressor + capture BRAM, captures over the
+  # UART host link). Its placement puts the ring oscillators ~98 LSB below
+  # v84_ila's (DC 2761 vs 2859), so v84's calibration does not apply. Select it
+  # only for captures taken on that bitstream (sha256 recorded in the JSON).
+  210292B578F2A-hlcap:
+    calibration: vlsi/reports/frontend_calibration_hlcap.json
+    part: xc7a50t-1csg324
+    evidence: >-
+      REAL silicon, benign-only, three calibration-only captures over the host
+      link (vlsi/reports/r1_hlcap_calib run01-03), same calibrate() and
+      defaults as the v84 entry: mu_dev 2761.0, sd_dev 1.4826, gain 0.118844.
+      The R1 fresh benign gate uses disjoint captures taken after this entry
+      was committed.
+    model: zerotrust_ai_v6
