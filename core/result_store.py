@@ -36,3 +36,22 @@ def write_result(phase: str, result: dict, sha: str | None = None,
         f.write(json.dumps(result, indent=1, default=str) + "\n")
     shutil.copyfile(run, REPO / (latest_name or f"verify_{phase}_result.json"))
     return run
+
+
+def require_clean_tree(paths: list[str], script: str, repo: Path = REPO) -> None:
+    """Refuse to run on a dirty tree (R2 pre-task 2).
+
+    A verify result is evidence about a commit; if any of *paths* has
+    uncommitted or untracked changes, the result would describe code that no
+    commit holds. Prints the dirty paths and exits with status 3.
+    """
+    p = subprocess.run(["git", "status", "--porcelain", "--", *paths], cwd=repo,
+                       capture_output=True, text=True)
+    if p.returncode != 0:
+        raise SystemExit(f"{script}: REFUSED - git status failed: {p.stderr.strip()}")
+    dirty = [l for l in p.stdout.splitlines() if l.strip()]
+    if dirty:
+        print(f"{script}: REFUSED - dirty tree (commit or stash first):")
+        for l in dirty:
+            print("   ", l)
+        raise SystemExit(3)

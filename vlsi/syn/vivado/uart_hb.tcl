@@ -18,6 +18,8 @@ place_design
 route_design
 report_timing_summary -file "reports/uart_hb_timing.rpt"
 write_bitstream -force -file $BIT
+source [file join [file dirname [file normalize [info script]]] ../zt_provenance.tcl]
+zt_write_provenance $BIT
 puts "\[uart_hb\] bitstream -> $BIT"
 
 if {$do_program} {

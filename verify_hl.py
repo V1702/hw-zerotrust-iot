@@ -34,6 +34,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 HL = ROOT / "vlsi" / "hostlink"
 REPORTS = HL / "reports"
+# code under test: a run on a dirty tree is refused (R2 pre-task 2); generated
+# reports/ and build/ outputs are excluded so a run does not refuse its own outputs
+HL_SOURCE_PATHS = ["verify_hl.py", "core/result_store.py", "vlsi/rtl", "vlsi/syn",
+                   ":(exclude)vlsi/hostlink/reports", ":(exclude)vlsi/hostlink/build",
+                   "vlsi/hostlink"]
 IMAGE = "ztiot-vlsi:v9"
 VIVADO = os.environ.get("ZT_VIVADO", r"F:\2026.1\Vivado\bin\vivado.bat")
 LAT_TARGET_MS = 5.0
@@ -157,6 +162,8 @@ def main() -> int:
     ap.add_argument("--hw", action="store_true")
     ap.add_argument("--hw-builds", default="quiet,emi")
     a = ap.parse_args()
+    from core.result_store import require_clean_tree
+    require_clean_tree(HL_SOURCE_PATHS, "verify_hl.py")
     REPORTS.mkdir(parents=True, exist_ok=True)
     hl_rtl = "rtl/hl_uart.sv rtl/hl_bridge.sv rtl/hl_axil_regbank.sv rtl/hl_core.sv"
     v84 = ("../rtl/security_pkg.sv ../rtl/crypto/aes_pkg.sv ../rtl/crypto/aes256_core.sv "
