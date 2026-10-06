@@ -3,7 +3,7 @@
   "target_hardware": "ESP32 + ATECC608A (firmware built host-arch for sim)",
   "devices_loaded": 3,
   "firmware": {
-    "flashed": true,
+    "flashed": "NOT-DONE (never flashed to a device; the firmware is host-compiled and run as a host process)",
     "secure_boot_ok": true,
     "hsm_init_ok": true,
     "firmware_binary": "firmware\\build\\device_agent.bin",

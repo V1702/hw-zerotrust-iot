@@ -75,10 +75,10 @@ results["final_scorecard"] = {
 }
 score = sum(results["final_scorecard"].values())
 results["metrics"]["completion_score"] = f"{score}/11"
-results["project_complete"] = score == 11
-
 fails = [k for k,v in results["checks"].items() if "FAIL" in str(v["status"])]
 results["overall_status"] = "FAIL" if fails else "PASS"
+# A FAIL can never be reported as a complete project.
+results["project_complete"] = score == 11 and not fails
 
 # Persist the canonical, clean result artifact.
 Path("verify_phase12_result.json").write_text(json.dumps(results,indent=2),

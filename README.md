@@ -1,10 +1,10 @@
 # Hardware Zero-Trust IoT with Side-Channel AI Defense
 
-A full-stack hardware-security platform that combines **zero-trust architecture** for IoT devices (ESP32 + ATECC608A class) with a **CNN-LSTM AI detector** that identifies side-channel attacks (power/timing/EM/fault) in real time and drives automated countermeasures.
+A full-stack hardware-security platform that combines **zero-trust architecture** for IoT devices (ESP32 + ATECC608A class) with a **CNN-LSTM AI detector** that identifies side-channel attacks (power/timing/EM/fault) and drives a **software verifier loop** (trust-state change, JWT blacklist, nftables isolation, key rotation, CRL revocation; p99 < 100 ms in containers, **SW-MEASURED**, `verify_r1.py`). **Hardware countermeasures are not yet built**: no masking, shielding or key zeroization is driven by a verdict on any device.
 
 > **Status:** Software phases 0–12 complete and self-verified (full suite **525 passing / 0 failed**). The deployed detector is **`zerotrust_ai_v6`** — a 9-class open-set model (8 attack classes + `UNKNOWN`) on an 88-dim feature contract — selected at runtime by `ZT_MODEL_VERSION=v6`, with campaign consensus armed via `ZT_WINDOW_ALERT=10:3`. Synthetic single-trace accuracy **0.9969**, macro-F1 **0.9973**, p99 latency **1.32 ms** (`models/robustness/reports/deployment_readiness_v6raw88sg.json`). Rollback is one line: `ZT_MODEL_VERSION=v1`. VLSI/silicon track V0–V10 complete: the SCA Monitor IP is signed off through a full ASIC flow (OpenLane v1.1.1 + SkyWater SKY130A 130 nm) at **37 / 50 / 100 MHz**, formally proven (5/5 invariants), and validated by **real-silicon TVLA on a physical Xilinx Artix-7 FPGA**. See §7 and `docs/patent_technical_spec.md`.
 >
-> **Honesty note:** the software layer is a host-based simulation. The cryptography (AES-256-GCM, RSA, EC-P256, RS256 JWT, TLS 1.3 mTLS, X.509 CA), the trained AI model, the FastAPI gateway, and the Dockerised PostgreSQL/InfluxDB/Mosquitto/Redis services are **real**. Software-layer side-channel traces are **physics-based synthetic** signals; the device firmware is **host-compiled** (no physical ESP32/ATECC608A or hardware side-channel rig). The **VLSI layer is not synthetic** — it is real RTL signed off through a physical ASIC flow, with TVLA leakage measured on a real Artix-7 FPGA. Synthetic vs. measured vs. formally-proven evidence is labelled throughout. See `docs/security_audit_report.md` §7 for residual risks.
+> **Honesty note:** the software layer is a host-based simulation. The cryptography (AES-256-GCM, RSA, EC-P256, RS256 JWT, TLS 1.3 mTLS, X.509 CA), the trained AI model, the FastAPI gateway, and the Dockerised PostgreSQL/InfluxDB/Mosquitto/Redis services are **real**. Software-layer side-channel traces are **physics-based synthetic** signals; the device firmware is **host-compiled and has never been flashed** (no physical ESP32/ATECC608A). The response path is a **software verifier loop, p99 < 100 ms in containers (SW-MEASURED)**. In two of four R1 runs the revoked-path max was above 100 ms (117.9 ms on 66a4bcd, 112.1 ms on b24cf69). **Hardware countermeasures are not yet built.** The **VLSI layer is not synthetic** — it is real RTL signed off through a physical ASIC flow, with TVLA leakage measured on a real Artix-7 FPGA. Synthetic vs. measured vs. formally-proven evidence is labelled throughout. See `docs/security_audit_report.md` §7 for residual risks.
 
 ---
 
@@ -12,8 +12,8 @@ A full-stack hardware-security platform that combines **zero-trust architecture*
 
 ```
                          ┌─────────────────────────────────────────────┐
-   IoT device            │                 GATEWAY                      │
-  (ESP32 + ATECC608A)    │  FastAPI :8443 (TLS1.3)   MQTT :8883 (mTLS)  │
+   IoT device SIMULATED  │                 GATEWAY                      │
+  (host-built ESP32 fw)   │  FastAPI :8443 (TLS1.3)   MQTT :8883 (mTLS)  │
    ┌──────────────┐      │   │                          │              │
    │ secure boot  │      │   ▼  middleware              ▼              │
    │ HSM/PUF id   │ mTLS │  request-id→ratelimit→JWT→audit             │
@@ -27,8 +27,9 @@ A full-stack hardware-security platform that combines **zero-trust architecture*
    │ acquisition  │──────┼──►  AI DEFENSE                               │
    │ 88-dim feats │      │   InferenceEngine (CNN-LSTM, TFLite)         │
    └──────────────┘      │     → AttackClassifier → ResponseEngine      │
-                         │       → {rotate, mask, shield, wipe,         │
-                         │          isolate, alert}                     │
+                         │       → {rotate, revoke, isolate, alert}     │
+                         │         (software only; mask/shield/wipe     │
+                         │          in hardware: NOT BUILT)             │
                          │   Stores: PostgreSQL · InfluxDB · Redis      │
                          └─────────────────────────────────────────────┘
 ```

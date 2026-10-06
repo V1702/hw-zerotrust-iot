@@ -53,12 +53,15 @@ _TRACE_LEN = 2000
 # --------------------------------------------------------------------------- #
 def flash_and_boot() -> dict:
     if not BIN.exists():
-        return {"flashed": False, "secure_boot_ok": False, "hsm_init_ok": False}
+        return {"flashed": "NOT-DONE (never flashed; host-compiled)", "host_run_ok": False,
+                "secure_boot_ok": False, "hsm_init_ok": False}
     proc = subprocess.run([str(BIN)], cwd=str(ROOT), capture_output=True,
                           text=True, timeout=30)
     log = proc.stdout + proc.stderr
     return {
-        "flashed": proc.returncode == 0,
+        # Nothing is flashed: the binary runs as a host process. Never report True.
+        "flashed": "NOT-DONE (never flashed to a device; the firmware is host-compiled and run as a host process)",
+        "host_run_ok": proc.returncode == 0,
         "secure_boot_ok": "SECURE BOOT OK" in log,
         "hsm_init_ok": "HSM INIT OK" in log,
         "firmware_binary": str(BIN.relative_to(ROOT)),
