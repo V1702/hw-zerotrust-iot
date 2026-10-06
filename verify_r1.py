@@ -18,7 +18,7 @@ What runs where:
                state (nft list ruleset, the SoftHSM token, the published CRL,
                HTTP status codes, MQTT CONNACKs, TLS alerts).
 
-Writes verify_r1_result.json.
+Writes results/r1/<sha>_<utc>.json (append-only); verify_r1_result.json is a copy of the latest.
 """
 from __future__ import annotations
 
@@ -354,7 +354,9 @@ def main() -> int:
     result["overall"] = overall
     result["incomplete_reasons"] = reasons
     result["finished"] = time.time()
-    RESULT.write_text(json.dumps(result, indent=1, default=str), encoding="utf-8")
+    from core.result_store import write_result
+    run_file = write_result("r1", result, sha=result["git"]["short"])
+    print(f"result: {run_file.relative_to(REPO)} (copied to {RESULT.name})")
 
     print(f"static scan: {'PASS' if result['static_scan']['pass'] else 'FAIL'} "
           f"({len(result['static_scan']['hits'])} hits)")
