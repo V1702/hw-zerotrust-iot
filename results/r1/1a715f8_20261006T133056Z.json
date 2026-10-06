@@ -1,0 +1,5521 @@
+{
+ "phase": "R1 closed loop (fix round)",
+ "started": 1791293204.3894894,
+ "git": {
+  "sha": "1a715f8edc581ba5368d089978c39711849c3b59",
+  "short": "1a715f8",
+  "branch": "phase-r2-pretasks",
+  "clean": true,
+  "dirty_paths": []
+ },
+ "static_scan": {
+  "pass": true,
+  "files_scanned": 71,
+  "hits": [],
+  "rules": [
+   "no MagicMock/Mock/patch import",
+   "no bare except",
+   "no `except Exception` whose body is only pass/continue/return None",
+   "no hasattr()-guarded call to rotate/revoke/isolate/provision",
+   "no hasattr/getattr probe for a rotate/revoke/isolate/provision name"
+  ]
+ },
+ "freeze": {
+  "freeze_commit": "bc96101",
+  "a0_commit": "8b462c4",
+  "consensus_yaml": {
+   "path": "config/r1_consensus.yaml",
+   "sha256": "efbb6250b2fcebfb4501abd0e95e29b19f2c41a0d4f08bdca0d59659c3da3086",
+   "sha256_at_freeze": "efbb6250b2fcebfb4501abd0e95e29b19f2c41a0d4f08bdca0d59659c3da3086",
+   "sha256_at_A0": "25f9fc4ac5777c5c0b7c39d3e691f5cf06dad6c05392bd3115c3574d0ddaf429",
+   "unchanged_since_freeze": true
+  },
+  "trust_states_md": {
+   "path": "docs/trust_states.md",
+   "sha256": "5d6a33a283aef5b3351fa621a5c44f8e385d90d96c796f0173507f80ad82b8b4",
+   "sha256_at_freeze": "5d6a33a283aef5b3351fa621a5c44f8e385d90d96c796f0173507f80ad82b8b4",
+   "sha256_at_A0": "b928d6f0c8bd4d9aea64c7d20a847d5de8844c67737c03348d98f46a36924448",
+   "unchanged_since_freeze": true
+  },
+  "unchanged_A0_to_A1_parent": true,
+  "a1_commit_files": [
+   "config/r1_amendments.json",
+   "config/r1_consensus.yaml",
+   "docs/trust_states.md"
+  ],
+  "a0_to_a1_only_frozen_files_and_record": true,
+  "a1_recorded_as_chosen_after_seeing_data": true,
+  "frozen_at": "8b462c4 2026-10-05T21:58:01+05:30",
+  "amended_at": "bc96101 2026-10-05T23:55:24+05:30",
+  "pass": true
+ },
+ "amendments": [
+  {
+   "id": "A1",
+   "date": "2026-10-05",
+   "files": [
+    "config/r1_consensus.yaml",
+    "docs/trust_states.md"
+   ],
+   "A0_rule": "DEGRADED entered on: single-rung alert, warm-up alert, quarantine-band rate above a limit, or calibration drift (Section K row 2, frozen at 8b462c4; yaml degraded_inputs.warmup_alert: true)",
+   "run1": {
+    "sha": "d094a2678b4a759edea67704d6fd5036bbc8aa1f",
+    "overall": "FAIL",
+    "check": "benign_no_state_change",
+    "captures": 131,
+    "windows": 4061,
+    "state_changes": 1,
+    "detail": "live_traffic_runs/run34.csv: TRUSTED->DEGRADED, reason 'warm-up alert'; 1 raw attack window, 0 adjudicated (withheld by warm-up exclusion)",
+    "false_isolations": 0
+   },
+   "A1_change": "remove 'warm-up alert' from DEGRADED entry conditions (yaml degraded_inputs.warmup_alert: false); warm-up windows are absent from adjudication",
+   "reason": "a warm-up window is withheld from adjudication by the deployed warm-up exclusion; letting its raw verdict drive DEGRADED contradicts the absent-not-benign semantics the same frozen yaml states for consensus",
+   "sources": [
+    {
+     "ref": "provisional draft v0.1 [0017]",
+     "path": null,
+     "note": "user-supplied, not in repo; text not verified in-repo",
+     "verified": "by reviewer against provisional draft rev 14 (confidential, not in repo), 2026-10-06"
+    },
+    {
+     "ref": "provisional draft v0.1 Claim 6",
+     "path": null,
+     "note": "user-supplied, not in repo; NOT docs/patent_technical_spec.md Claim 6, which is a different claim",
+     "verified": "by reviewer against provisional draft rev 14 (confidential, not in repo), 2026-10-06"
+    },
+    {
+     "ref": "warm-up exclusion built (ZT_WARMUP_EXCLUDE)",
+     "commit": "41d1978",
+     "date": "2026-08-10",
+     "path": "P2B_WARMUP_EXCLUSION_RESULT.md",
+     "plan_commit": "fef490d"
+    },
+    {
+     "ref": "August deployed config ZT_WARMUP_EXCLUDE=2 (n=2)",
+     "commit": "8105432",
+     "date": "2026-08-10",
+     "path": "P4_RESULT.md"
+    },
+    {
+     "ref": "absent-not-benign semantics for withheld windows",
+     "commit": "8b462c4",
+     "path": "config/r1_consensus.yaml"
+    }
+   ],
+   "chosen_after_seeing_run1_data": true,
+   "gating_consequence": "benign gate after A1 uses only FRESH captures taken after the A1 commit; the 131 run-1 captures are reported as 'post-amendment, seen data, not gating'",
+   "reviewer_verification": "[0017]/Claim 6 verified by reviewer against provisional draft rev 14 (confidential, not in repo)"
+  }
+ ],
+ "platform": {
+  "start": {
+   "when": "start",
+   "utc": "2026-10-06T13:26:48Z",
+   "host_os": "Windows-11-10.0.26300-SP0",
+   "host_os_release": "{\"Caption\":\"Microsoft Windows 11 Home\",\"Version\":\"10.0.26300\",\"BuildNumber\":\"26300\"}",
+   "cpu": "{\"Name\":\"Intel(R) Core(TM) i5-8300H CPU @ 2.30GHz\",\"NumberOfCores\":4,\"NumberOfLogicalProcessors\":8,\"MaxClockSpeed\":2304}",
+   "host_ram_gb": "15.9",
+   "docker_version": "client 29.8.1 / server 29.8.1",
+   "docker_engine": "Docker Desktop (containerized) | kernel 6.18.40.1-microsoft-standard-WSL2 | 8 CPU | 8267358208 B",
+   "wsl_version": "WSL version: 3.0.1.0\r\nKernel version: 6.18.40.1-1\r\nWSLg version: 1.0.79\r\nMSRDC version: 1.2.7214\r\nDirect3D version: 1.611.1-81528511\r\nDXCore version: 10.0.26100.1-240331-1435.ge-release\r\nWindows version: 10.0.26300.9550",
+   "other_containers_running": "",
+   "host_processes_over_5pct_cpu": "msedge 29%\r\nmsedge 15%\r\nmsedge 15%\r\nsystem 13%\r\nmsedge 9%"
+  },
+  "end": {
+   "when": "end",
+   "utc": "2026-10-06T13:30:53Z",
+   "host_os": "Windows-11-10.0.26300-SP0",
+   "host_os_release": "{\"Caption\":\"Microsoft Windows 11 Home\",\"Version\":\"10.0.26300\",\"BuildNumber\":\"26300\"}",
+   "cpu": "{\"Name\":\"Intel(R) Core(TM) i5-8300H CPU @ 2.30GHz\",\"NumberOfCores\":4,\"NumberOfLogicalProcessors\":8,\"MaxClockSpeed\":2304}",
+   "host_ram_gb": "15.9",
+   "docker_version": "client 29.8.1 / server 29.8.1",
+   "docker_engine": "Docker Desktop (containerized) | kernel 6.18.40.1-microsoft-standard-WSL2 | 8 CPU | 8267358208 B",
+   "wsl_version": "WSL version: 3.0.1.0\r\nKernel version: 6.18.40.1-1\r\nWSLg version: 1.0.79\r\nMSRDC version: 1.2.7214\r\nDirect3D version: 1.611.1-81528511\r\nDXCore version: 10.0.26100.1-240331-1435.ge-release\r\nWindows version: 10.0.26300.9550",
+   "other_containers_running": "",
+   "host_processes_over_5pct_cpu": "system 9%"
+  }
+ },
+ "trust_states_md_sha256": "5d6a33a283aef5b3351fa621a5c44f8e385d90d96c796f0173507f80ad82b8b4",
+ "consensus_yaml_sha256": "efbb6250b2fcebfb4501abd0e95e29b19f2c41a0d4f08bdca0d59659c3da3086",
+ "device_side_ack": "device-side acknowledgement over the host link: NOT-DONE (R3)",
+ "docker": {
+  "available": true,
+  "detail": "ok",
+  "run": {
+   "exit_code": 0,
+   "elapsed_s": 237.7,
+   "raw_present": true
+  }
+ },
+ "run": {
+  "meta": {
+   "started": 1791293218.5682764,
+   "git_sha": "1a715f8edc581ba5368d089978c39711849c3b59",
+   "python": "3.12.15 (main, Oct  1 2026, 21:47:32) [GCC 14.2.0]",
+   "deployed_flags": {
+    "ZT_MODEL_VERSION": "v6",
+    "ZT_WINDOW_ALERT": "10:3",
+    "ZT_WINDOW_ALERT_LONG": "100:8",
+    "ZT_WARMUP_EXCLUDE": "2",
+    "ZT_WARMUP_ALERT": "3",
+    "ZT_TRIAGE_BAND": "0.0:0.20",
+    "ZT_ALERT_POLICY": "consensus"
+   },
+   "r1_env": {
+    "ZT_ALERT_CHANNELS": "websocket",
+    "ZT_HSM_BACKEND": "pkcs11",
+    "ZT_HSM_PKCS11_LIB": "/usr/lib/softhsm/libsofthsm2.so",
+    "HSM_TOKEN_LABEL": "ztiot-token",
+    "ZT_CA_KEY_PATH": "/pki/ca.key",
+    "ZT_CA_CERT_PATH": "/pki/ca.crt",
+    "ZT_R1_CRL_PATH": "/pki/crl.pem"
+   },
+   "softhsm": {
+    "module": "/usr/lib/softhsm/libsofthsm2.so",
+    "token": "ztiot-token",
+    "version": "2.6.1"
+   },
+   "network": {
+    "bridge": "br0",
+    "bridge_mac": "02:5a:74:00:01:01",
+    "gateway_device_side": "10.0.1.1",
+    "nat": "masquerade 10.0.0.0/16 -> eth0"
+   },
+   "front_end": {
+    "describe_raw_frontend_active": true,
+    "model_version": "v6",
+    "model_path": "models/trained/zerotrust_ai_v6.tflite",
+    "feature_version": 2,
+    "gain": 0.11884443925232054,
+    "mu_dev": 2859.0,
+    "sd_eff": 1.4826,
+    "scope": "PROCESS-SCOPED os.environ only; no setx; rollback = process exit"
+   },
+   "serving": {
+    "https_api": "10.0.1.1:8443 (TLS)",
+    "mqtt_auth_backend": "172.20.0.3:8081 (broker side only)",
+    "broker": "broker:8883 (172.20.0.2)"
+   },
+   "bootstrap": {
+    "identity_manager": true,
+    "policy_engine": true,
+    "micro_seg": true,
+    "auth_engine": true,
+    "alerter": true,
+    "sla_monitor": true,
+    "response_engine": true,
+    "device_registry": true
+   },
+   "finished": 1791293447.9525943
+  },
+  "checks": {
+   "log_sink_survives_gateway_import": {
+    "pass": true,
+    "tier": "SW-MEASURED",
+    "evidence": {
+     "gateway_main_imported": true,
+     "harness_sink_reinstalled_after_serve": false,
+     "captured": [
+      "2026-10-06 13:27:09.432 | ERROR    | __main__:run_checks:613 - r1-log-sink-probe: an external ERROR sink must survive the gateway import\n"
+     ]
+    }
+   },
+   "runtime_real_collaborators": {
+    "pass": true,
+    "tier": "SW-MEASURED",
+    "evidence": {
+     "types": {
+      "key_manager": "core.hsm.key_manager.KeyManager",
+      "policy_engine": "core.zerotrust.policy_engine.PolicyEngine",
+      "auth_engine": "core.zerotrust.auth_engine.AuthEngine",
+      "micro_seg": "core.zerotrust.micro_seg.MicroSegmentation",
+      "net_enforcer": "core.zerotrust.net_enforcer.NftEnforcer",
+      "identity_manager": "core.zerotrust.identity_manager.IdentityManager",
+      "crl_publisher": "core.zerotrust.crl_publisher.CRLPublisher",
+      "sla_monitor": "core.ai_defense.sla_monitor.SLAMonitor",
+      "trust_states": "core.zerotrust.trust_state.TrustStateMachine",
+      "consensus": "core.zerotrust.consensus.ConsensusTracker"
+     },
+     "exact_type": {
+      "key_manager": true,
+      "policy_engine": true,
+      "auth_engine": true,
+      "micro_seg": true,
+      "net_enforcer": true,
+      "identity_manager": true,
+      "crl_publisher": true,
+      "sla_monitor": true,
+      "trust_states": true,
+      "consensus": true
+     },
+     "shared": {
+      "pipeline_response_engine_is_gateway_singleton": true,
+      "pipeline_consensus_is_engine_consensus": true,
+      "policy_trust_is_engine_trust": true,
+      "auth_trust_is_engine_trust": true
+     },
+     "mock_objects_found": [],
+     "hsm_backend": "native-pkcs11",
+     "response_engine": "core.ai_defense.response_engine.ResponseEngine"
+    }
+   },
+   "broker_hardened": {
+    "pass": true,
+    "tier": "SW-MEASURED",
+    "evidence": {
+     "from_device_ns": {
+      "1883": {
+       "connected": false,
+       "error": "ConnectionRefusedError: [Errno 111] Connection refused",
+       "ms": 2.53
+      },
+      "9001": {
+       "connected": false,
+       "error": "ConnectionRefusedError: [Errno 111] Connection refused",
+       "ms": 2.15
+      }
+     },
+     "from_gateway_ns": {
+      "1883": {
+       "connected": false,
+       "error": "ConnectionRefusedError: [Errno 111] Connection refused",
+       "ms": 0.6
+      },
+      "9001": {
+       "connected": false,
+       "error": "ConnectionRefusedError: [Errno 111] Connection refused",
+       "ms": 0.46
+      }
+     },
+     "anonymous_8883_valid_cert_no_credentials": {
+      "host": "broker",
+      "port": 8883,
+      "client_cert": true,
+      "username": false,
+      "layer": "mqtt",
+      "accepted": false,
+      "connack_rc": 5,
+      "connack": "not authorized",
+      "ms": 3.9
+     },
+     "no_client_cert_8883": {
+      "host": "broker",
+      "port": 8883,
+      "client_cert": false,
+      "username": true,
+      "layer": "tls",
+      "accepted": false,
+      "error": "SSLError: TLSV13_ALERT_CERTIFICATE_REQUIRED",
+      "ms": 2.53
+     },
+     "valid_mtls_and_jwt_8883": {
+      "host": "broker",
+      "port": 8883,
+      "client_cert": true,
+      "username": true,
+      "layer": "mqtt",
+      "accepted": true,
+      "connack_rc": 0,
+      "connack": "accepted",
+      "ms": 51.81
+     },
+     "config": "# Mosquitto \u2014 R1 HARDENED profile (the broker on the R1 closed-loop path).\n#\n# Differences from config/mosquitto/mosquitto.conf (the Phase-10 bring-up):\n#   * NO plaintext 1883 listener and NO 9001 websocket listener.\n#   * allow_anonymous false.\n#   * ONE listener: 8883, TLS 1.3, client certificate REQUIRED and checked\n#     against the CA's CRL (crlfile; re-read on SIGHUP after a revocation).\n#   * Identity is NOT taken from the certificate alone: the client must also\n#     present username = device id and password = its gateway JWT, which the\n#     go-auth HTTP backend validates against the gateway's AuthEngine on every\n#     CONNECT, and every PUBLISH/SUBSCRIBE is checked against the gateway's\n#     PolicyEngine (trust-state aware). No cache, so a revocation is immediate.\n\nper_listener_settings false\nallow_anonymous false\n\nlistener 8883\nprotocol mqtt\ncafile /pki/ca.crt\ncertfile /pki/broker.crt\nkeyfile /pki/broker.key\ncrlfile /pki/crl.pem\nrequire_certificate true\nuse_identity_as_username false\ntls_version tlsv1.3\n\nauth_plugin /mosquitto/go-auth.so\nauth_opt_backends http\nauth_opt_http_host gateway\nauth_opt_http_port 8081\nauth_opt_http_getuser_uri /mqtt/user\nauth_opt_http_superuser_uri /mqtt/superuser\nauth_opt_http_aclcheck_uri /mqtt/acl\nauth_opt_http_response_mode status\nauth_opt_http_params_mode json\nauth_opt_http_timeout 5\nauth_opt_cache false\nauth_opt_log_level info\n\nlog_dest stdout\nlog_type error\nlog_type warning\nlog_type notice\nlog_type information\nconnection_messages true\npersistence false\n"
+    }
+   },
+   "degraded_effects": {
+    "pass": true,
+    "tier": "SW-MEASURED (loop) / SW-SYNTHETIC (detection)",
+    "evidence": {
+     "windows_to_degraded": 5,
+     "state": "DEGRADED",
+     "policy_sensitive": {
+      "allow": false,
+      "policy_id": "TRUST-STATE",
+      "reason": "trust state DEGRADED: sensitive action denied",
+      "risk_score": 0.6
+     },
+     "policy_plain": {
+      "allow": true,
+      "policy_id": "POL-001",
+      "reason": "action permitted by policy",
+      "risk_score": 0.6
+     },
+     "credential_lifetime_s": 120,
+     "http_verify_token_younger_than_cap": 200,
+     "verdict": {
+      "device_id": "r1-dev-a",
+      "short_alert": true,
+      "long_alert": false,
+      "short_count": 3,
+      "long_count": 3,
+      "fault_count": 0,
+      "side_channel_term": 1.0,
+      "level": "DEGRADED",
+      "conditions": [
+       "single-rung alert"
+      ]
+     }
+    }
+   },
+   "pre_quarantine_baseline": {
+    "pass": true,
+    "tier": "SW-MEASURED",
+    "evidence": {
+     "state": "TRUSTED",
+     "broker_tcp": {
+      "connected": true,
+      "ms": 2.81
+     },
+     "http_verify": 200,
+     "http_protected": 200,
+     "mqtt": {
+      "host": "broker",
+      "port": 8883,
+      "client_cert": true,
+      "username": true,
+      "layer": "mqtt",
+      "accepted": true,
+      "connack_rc": 0,
+      "connack": "accepted",
+      "ms": 51.95
+     },
+     "mqtt_session_plain_pub_sensitive_sub": {
+      "connected": true,
+      "connect_rc": "Success",
+      "suback": [
+       "Granted QoS 1"
+      ],
+      "subscribe_granted": true,
+      "puback_log": [
+       "Received PUBACK (Mid: 2)"
+      ]
+     },
+     "policy_sensitive": {
+      "allow": true,
+      "policy_id": "POL-001",
+      "reason": "action permitted by policy",
+      "risk_score": 0.1
+     },
+     "policy_plain": {
+      "allow": true,
+      "policy_id": "POL-001",
+      "reason": "action permitted by policy",
+      "risk_score": 0.1
+     },
+     "session_key_ids_on_token": [
+      "1ca32098107e4cd2b3145b2b614bc37f"
+     ],
+     "risk": 0.0,
+     "credential_lifetime_s": 900,
+     "nft_rules": []
+    }
+   },
+   "quarantine_trust_level_changed": {
+    "pass": true,
+    "tier": "SW-MEASURED (loop) / SW-SYNTHETIC (detection)",
+    "evidence": {
+     "state": "QUARANTINED",
+     "history": [
+      {
+       "ts": 1791293230.0006304,
+       "device_id": "r1-dev-a",
+       "from": null,
+       "to": "TRUSTED",
+       "reason": "enrolled"
+      },
+      {
+       "ts": 1791293231.687204,
+       "device_id": "r1-dev-a",
+       "from": "TRUSTED",
+       "to": "DEGRADED",
+       "reason": "single-rung alert"
+      },
+      {
+       "ts": 1791293231.73149,
+       "device_id": "r1-dev-a",
+       "from": "DEGRADED",
+       "to": "QUARANTINED_PENDING",
+       "reason": "both rungs alert"
+      },
+      {
+       "ts": 1791293231.7460039,
+       "device_id": "r1-dev-a",
+       "from": "QUARANTINED_PENDING",
+       "to": "QUARANTINED",
+       "reason": "both rungs alert"
+      },
+      {
+       "ts": 1791293234.5603666,
+       "device_id": "r1-dev-a",
+       "from": "QUARANTINED",
+       "to": "TRUSTED",
+       "reason": "operator restore by r1-verify-operator"
+      },
+      {
+       "ts": 1791293234.8526976,
+       "device_id": "r1-dev-a",
+       "from": "TRUSTED",
+       "to": "DEGRADED",
+       "reason": "single-rung alert"
+      },
+      {
+       "ts": 1791293234.882491,
+       "device_id": "r1-dev-a",
+       "from": "DEGRADED",
+       "to": "REVOKED",
+       "reason": "repeated quarantine (both rungs alert)"
+      }
+     ],
+     "windows": 10
+    }
+   },
+   "quarantine_jwt_rejected": {
+    "pass": true,
+    "tier": "SW-MEASURED",
+    "evidence": {
+     "jwt_jtis_blacklisted": true,
+     "http_verify_old_token": 401,
+     "http_protected_old_token": 401,
+     "mgmt_path_tcp_8443_from_device": {
+      "connected": true,
+      "ms": 2.41
+     },
+     "mqtt_old_jwt_from_gateway_side": {
+      "host": "broker",
+      "port": 8883,
+      "client_cert": true,
+      "username": true,
+      "layer": "mqtt",
+      "accepted": false,
+      "connack_rc": 5,
+      "connack": "not authorized",
+      "ms": 5.69
+     }
+    }
+   },
+   "quarantine_policy_deny": {
+    "pass": true,
+    "tier": "SW-MEASURED",
+    "evidence": {
+     "policy_sensitive": {
+      "allow": false,
+      "policy_id": "TRUST-STATE",
+      "reason": "trust state QUARANTINED: all actions denied",
+      "risk_score": 0.6
+     },
+     "policy_plain": {
+      "allow": false,
+      "policy_id": "TRUST-STATE",
+      "reason": "trust state QUARANTINED: all actions denied",
+      "risk_score": 0.6
+     }
+    }
+   },
+   "quarantine_network_isolation": {
+    "pass": true,
+    "tier": "SW-MEASURED",
+    "evidence": {
+     "device_ip": "10.0.2.3",
+     "device_ip_in_quarantine_set": true,
+     "broker_tcp_before": {
+      "connected": true,
+      "ms": 2.81
+     },
+     "broker_tcp_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2004.38
+     },
+     "nft_device_rules_readback": [
+      {
+       "family": "inet",
+       "table": "ztiot",
+       "chain": "forward",
+       "handle": 4,
+       "comment": "zt-q:set",
+       "expr": [
+        {
+         "match": {
+          "op": "==",
+          "left": {
+           "payload": {
+            "protocol": "ip",
+            "field": "saddr"
+           }
+          },
+          "right": "@zt_quarantine"
+         }
+        },
+        {
+         "drop": null
+        }
+       ]
+      },
+      {
+       "family": "inet",
+       "table": "ztiot",
+       "chain": "forward",
+       "handle": 5,
+       "comment": "zt-q:set",
+       "expr": [
+        {
+         "match": {
+          "op": "==",
+          "left": {
+           "payload": {
+            "protocol": "ip",
+            "field": "daddr"
+           }
+          },
+          "right": "@zt_quarantine"
+         }
+        },
+        {
+         "drop": null
+        }
+       ]
+      },
+      {
+       "family": "inet",
+       "table": "ztiot",
+       "chain": "input",
+       "handle": 6,
+       "comment": "zt-q:set",
+       "expr": [
+        {
+         "match": {
+          "op": "==",
+          "left": {
+           "payload": {
+            "protocol": "ip",
+            "field": "saddr"
+           }
+          },
+          "right": "@zt_quarantine"
+         }
+        },
+        {
+         "match": {
+          "op": "==",
+          "left": {
+           "payload": {
+            "protocol": "tcp",
+            "field": "dport"
+           }
+          },
+          "right": 8443
+         }
+        },
+        {
+         "accept": null
+        }
+       ]
+      },
+      {
+       "family": "inet",
+       "table": "ztiot",
+       "chain": "input",
+       "handle": 7,
+       "comment": "zt-q:set",
+       "expr": [
+        {
+         "match": {
+          "op": "==",
+          "left": {
+           "payload": {
+            "protocol": "ip",
+            "field": "saddr"
+           }
+          },
+          "right": "@zt_quarantine"
+         }
+        },
+        {
+         "drop": null
+        }
+       ]
+      }
+     ],
+     "nft_list_ruleset": "table ip nat {\n\tchain DOCKER_OUTPUT {\n\t\tip daddr 127.0.0.11 tcp dport 53 counter packets 0 bytes 0 xt target \"DNAT\"\n\t\tip daddr 127.0.0.11 udp dport 53 counter packets 9 bytes 468 xt target \"DNAT\"\n\t}\n\n\tchain OUTPUT {\n\t\ttype nat hook output priority dstnat; policy accept;\n\t\tip daddr 127.0.0.11 counter packets 9 bytes 468 jump DOCKER_OUTPUT\n\t}\n\n\tchain DOCKER_POSTROUTING {\n\t\tip saddr 127.0.0.11 tcp sport 45339 counter packets 0 bytes 0 xt target \"SNAT\"\n\t\tip saddr 127.0.0.11 udp sport 43135 counter packets 0 bytes 0 xt target \"SNAT\"\n\t}\n\n\tchain POSTROUTING {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip daddr 127.0.0.11 counter packets 9 bytes 468 jump DOCKER_POSTROUTING\n\t}\n}\ntable ip ztnat {\n\tchain post {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip saddr 10.0.0.0/16 oifname \"eth0\" masquerade\n\t}\n}\ntable inet ztiot {\n\tset zt_quarantine {\n\t\ttype ipv4_addr\n\t\telements = { 10.0.2.3 }\n\t}\n\n\tchain forward {\n\t\ttype filter hook forward priority filter - 10; policy accept;\n\t\tip saddr @zt_quarantine drop comment \"zt-q:set\"\n\t\tip daddr @zt_quarantine drop comment \"zt-q:set\"\n\t}\n\n\tchain input {\n\t\ttype filter hook input priority filter - 10; policy accept;\n\t\tip saddr @zt_quarantine tcp dport 8443 accept comment \"zt-q:set\"\n\t\tip saddr @zt_quarantine drop comment \"zt-q:set\"\n\t}\n}\n"
+    }
+   },
+   "quarantine_session_key_rotated": {
+    "pass": true,
+    "tier": "SW-MEASURED",
+    "evidence": {
+     "before": [
+      "1ca32098107e4cd2b3145b2b614bc37f"
+     ],
+     "after": [
+      "37f31f412ad346ac8fc0eb22711d1139"
+     ],
+     "hsm_list_keys": [
+      {
+       "handle": "37f31f412ad346ac8fc0eb22711d1139",
+       "label": "session-r1-dev-a",
+       "classes": [
+        "CKO_SECRET_KEY"
+       ],
+       "public_only": false,
+       "type": "AES-256-GCM",
+       "created_at": 1791293231.745408
+      }
+     ]
+    }
+   },
+   "quarantine_risk_has_side_channel_term": {
+    "pass": true,
+    "tier": "SW-MEASURED",
+    "evidence": {
+     "risk_before": 0.0,
+     "risk_after": 0.6,
+     "side_channel_term": 1.0
+    }
+   },
+   "quarantine_does_not_touch_crl": {
+    "pass": true,
+    "tier": "SW-MEASURED",
+    "evidence": {
+     "note": "Section K scope note 1: CRL belongs to REVOKED"
+    }
+   },
+   "no_automatic_restore": {
+    "pass": true,
+    "tier": "SW-MEASURED",
+    "evidence": {
+     "benign_windows_after_quarantine": 93,
+     "state": "QUARANTINED"
+    }
+   },
+   "idempotent_quarantine": {
+    "pass": true,
+    "tier": "SW-MEASURED",
+    "evidence": {
+     "extra_verdicts": 10,
+     "rules": 4,
+     "quarantine_count": 1
+    }
+   },
+   "operator_restore": {
+    "pass": true,
+    "tier": "SW-MEASURED",
+    "evidence": {
+     "restore": {
+      "device_id": "r1-dev-a",
+      "operator": "r1-verify-operator",
+      "nft_rules_released": 1,
+      "new_cert_serial": 680962491586331271624162481971567067451950427126,
+      "new_session_key_handle": "6006866d396541599b1ccfa35e518a0f",
+      "state": "TRUSTED"
+     },
+     "state": "TRUSTED",
+     "nft_rules": [],
+     "broker_tcp": {
+      "connected": true,
+      "ms": 2.23
+     },
+     "mqtt_new_token": {
+      "host": "broker",
+      "port": 8883,
+      "client_cert": true,
+      "username": true,
+      "layer": "mqtt",
+      "accepted": true,
+      "connack_rc": 0,
+      "connack": "accepted",
+      "ms": 49.78
+     },
+     "http_verify_new_token": 200,
+     "audit": {
+      "ts": 1791293234.5603666,
+      "device_id": "r1-dev-a",
+      "from": "QUARANTINED",
+      "to": "TRUSTED",
+      "reason": "operator restore by r1-verify-operator"
+     },
+     "nft_list_ruleset": "table ip nat {\n\tchain DOCKER_OUTPUT {\n\t\tip daddr 127.0.0.11 tcp dport 53 counter packets 0 bytes 0 xt target \"DNAT\"\n\t\tip daddr 127.0.0.11 udp dport 53 counter packets 9 bytes 468 xt target \"DNAT\"\n\t}\n\n\tchain OUTPUT {\n\t\ttype nat hook output priority dstnat; policy accept;\n\t\tip daddr 127.0.0.11 counter packets 9 bytes 468 jump DOCKER_OUTPUT\n\t}\n\n\tchain DOCKER_POSTROUTING {\n\t\tip saddr 127.0.0.11 tcp sport 45339 counter packets 0 bytes 0 xt target \"SNAT\"\n\t\tip saddr 127.0.0.11 udp sport 43135 counter packets 0 bytes 0 xt target \"SNAT\"\n\t}\n\n\tchain POSTROUTING {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip daddr 127.0.0.11 counter packets 9 bytes 468 jump DOCKER_POSTROUTING\n\t}\n}\ntable ip ztnat {\n\tchain post {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip saddr 10.0.0.0/16 oifname \"eth0\" masquerade\n\t}\n}\ntable inet ztiot {\n\tset zt_quarantine {\n\t\ttype ipv4_addr\n\t}\n\n\tchain forward {\n\t\ttype filter hook forward priority filter - 10; policy accept;\n\t\tip saddr @zt_quarantine drop comment \"zt-q:set\"\n\t\tip daddr @zt_quarantine drop comment \"zt-q:set\"\n\t}\n\n\tchain input {\n\t\ttype filter hook input priority filter - 10; policy accept;\n\t\tip saddr @zt_quarantine tcp dport 8443 accept comment \"zt-q:set\"\n\t\tip saddr @zt_quarantine drop comment \"zt-q:set\"\n\t}\n}\n",
+     "device_ip_in_quarantine_set": false
+    }
+   },
+   "revoked_by_repeated_quarantine_crl_and_keys": {
+    "pass": true,
+    "tier": "SW-MEASURED",
+    "evidence": {
+     "windows": 10,
+     "state": "REVOKED",
+     "response": {
+      "device_id": "r1-dev-a",
+      "attack_type": "DPA",
+      "severity": "CRITICAL",
+      "actions_taken": [
+       "jwt_blacklisted:1",
+       "nft_quarantine_applied",
+       "cert_revoked",
+       "crl_published",
+       "broker_reloaded",
+       "keys_zeroized:1"
+      ],
+      "response_time_ms": 13.85888,
+      "success": true,
+      "timestamp": 1791293234.8968098,
+      "trust_state": "REVOKED",
+      "verdict": {
+       "device_id": "r1-dev-a",
+       "short_alert": true,
+       "long_alert": true,
+       "short_count": 8,
+       "long_count": 8,
+       "fault_count": 0,
+       "side_channel_term": 1.0,
+       "level": "QUARANTINED",
+       "conditions": [
+        "both rungs alert"
+       ]
+      },
+      "stamps": {
+       "consensus": 5996128173019,
+       "trust_change": 5996128731190,
+       "jwt_blacklisted": 5996129560196,
+       "nft_applied": 5996130503817,
+       "nft_readback": 5996131008882,
+       "cert_revoked": 5996132872020,
+       "crl_published": 5996139099517,
+       "broker_reload_sent": 5996140284969,
+       "keys_zeroized": 5996142031899
+      },
+      "error": null
+     },
+     "crl_serials": [
+      "680962491586331271624162481971567067451950427126"
+     ],
+     "openssl_crl_text_contains_serial": true,
+     "openssl_crl_text": "Certificate Revocation List (CRL):\n        Version 2 (0x1)\n        Signature Algorithm: sha256WithRSAEncryption\n        Issuer: CN=ZTIoT-R1-LAB-CA, O=ZTIOT\n        Last Update: Oct  6 13:27:14 2026 GMT\n        Next Update: Oct  7 13:27:14 2026 GMT\nRevoked Certificates:\n    Serial Number: 77476A08F439A7A3F142F17C873CBAE82A1CEBF6\n        Revocation Date: Oct  6 13:27:14 2026 GMT\n    Signature Algorithm: sha256WithRSAEncryption\n    Signature Value:\n        86:d5:3d:a8:d1:58:82:60:e4:9f:de:9a:1d:3a:d3:af:50:74:\n        83:51:ca:d7:3b:34:98:88:4a:d9:91:03:76:93:52:63:b7:c4:\n        ed:15:67:f8:14:e5:e3:c0:33:37:fd:99:72:ea:aa:f1:9d:c1:\n        45:de:04:e5:f0:bb:a8:84:97:8f:21:1a:c1:35:3d:41:f5:d1:\n        ba:78:8c:43:22:4b:71:3d:ec:5f:00:e0:1b:86:76:b1:a4:27:\n        ac:96:97:d3:63:0d:34:c8:8e:47:30:e2:d4:9a:c8:be:d2:7b:\n        cf:e3:07:24:8a:19:89:bb:e7:66:cc:40:81:3d:f2:4f:14:91:\n        6e:37:3e:15:f9:26:ba:70:11:ed:93:64:56:04:5d:5b:26:b7:\n        fe:9d:0f:0d:66:4f:1c:a6:8f:35:58:94:59:27:6a:69:6a:01:\n        87:3a:f0:1a:3b:c6:ab:5b:1e:7e:d9:04:ea:6a:fc:73:62:e4:\n        5f:fc:3a:0a:23:93:d1:19:d3:97:39:72:f2:23:d0:41:71:5e:\n        04:db:1e:4e:89:23:97:1d:c9:2e:1b:7c:42:48:c2:1a:36:f3:\n        92:f8:86:9a:33:82:98:ab:c8:d5:4c:d0:28:1b:b9:2f:26:0c:\n        e2:98:cb:df:e2:8b:53:a0:33:93:a5:63:f5:bb:f9:0c:3e:08:\n        23:13:3a:c6:c3:73:c8:11:48:1b:f5:ee:77:32:f8:93:ed:64:\n        1f:cb:66:58:f3:ed:62:5c:64:91:73:66:d0:75:8c:07:b4:36:\n        ea:94:68:fa:a7:2d:4b:32:5d:7b:11:24:28:58:3e:fc:c9:65:\n        40:13:6a:3a:06:0a:7d:32:1a:e9:44:76:60:63:9f:6f:4a:07:\n        d1:2f:d3:45:a9:ef:1c:82:c1:99:7b:0a:6d:13:3d:eb:6e:98:\n        14:2d:5c:37:b6:9d:1f:cd:65:54:1c:b3:c8:33:fd:ac:64:a4:\n        7c:f9:ac:97:e0:7d:0d:2a:60:50:fb:92:eb:a3:8d:dd:05:d1:\n        c4:27:4c:be:27:66:eb:c9:32:26:04:19:60:2e:48:f7:c0:9b:\n        7d:55:ca:d7:cf:8f:01:a8:df:18:f4:ec:59:57:ef:84:dd:f8:\n        4a:de:6f:38:c3:5d:da:2c:5a:b3:85:52:49:99:7f:e6:c3:fa:\n        d0:4c:04:ce:a2:03:8b:5d:09:3a:e5:f6:de:5d:a8:51:33:59:\n        2a:a7:e9:b7:c8:26:5d:f2:89:39:64:76:84:9d:77:83:49:9d:\n        29:81:65:0f:45:fd:1c:0e:07:da:d9:4d:90:25:b8:94:86:3c:\n        fc:d7:db:ca:51:c4:a1:b4:0f:c9:7a:a1:a4:7c:ae:30:91:58:\n        f0:42:3d:c7:93:15:b8:1b\n",
+     "broker_refusal": {
+      "refused": true,
+      "attempts": 1,
+      "last": {
+       "host": "broker",
+       "port": 8883,
+       "client_cert": true,
+       "username": false,
+       "layer": "tls",
+       "accepted": false,
+       "error": "SSLError: SSLV3_ALERT_CERTIFICATE_REVOKED",
+       "ms": 4.53
+      },
+      "t_refused_ns": 5996148397480,
+      "wait_ms": 4.735456
+     },
+     "session_key_ids_on_token": [],
+     "hsm_list_keys_device": [],
+     "http_verify": 401,
+     "policy_plain": {
+      "allow": false,
+      "policy_id": "TRUST-STATE",
+      "reason": "trust state REVOKED: all actions denied",
+      "risk_score": 0.6
+     }
+    }
+   },
+   "idempotent_revoked": {
+    "pass": true,
+    "tier": "SW-MEASURED",
+    "evidence": {
+     "extra_verdicts": 10,
+     "crl_entries_for_serial": 1,
+     "rules": 4
+    }
+   },
+   "state_machine_transitions": {
+    "pass": true,
+    "tier": "SW-MEASURED",
+    "evidence": {
+     "ok": true,
+     "legal_transitions_ok": 10,
+     "illegal_transitions_raised": 10,
+     "mismatches": [],
+     "revoked_to_trusted_raises": true
+    }
+   },
+   "cross_device_isolation": {
+    "pass": true,
+    "tier": "SW-MEASURED",
+    "evidence": {
+     "attacked": {
+      "id": "r1-x1",
+      "state": "QUARANTINED",
+      "broker_tcp": {
+       "connected": false,
+       "error": "TimeoutError: timed out",
+       "ms": 2004.77
+      },
+      "ip": "10.0.2.4",
+      "ip_in_quarantine_set": true
+     },
+     "nft_list_ruleset": "table ip nat {\n\tchain DOCKER_OUTPUT {\n\t\tip daddr 127.0.0.11 tcp dport 53 counter packets 0 bytes 0 xt target \"DNAT\"\n\t\tip daddr 127.0.0.11 udp dport 53 counter packets 13 bytes 676 xt target \"DNAT\"\n\t}\n\n\tchain OUTPUT {\n\t\ttype nat hook output priority dstnat; policy accept;\n\t\tip daddr 127.0.0.11 counter packets 13 bytes 676 jump DOCKER_OUTPUT\n\t}\n\n\tchain DOCKER_POSTROUTING {\n\t\tip saddr 127.0.0.11 tcp sport 45339 counter packets 0 bytes 0 xt target \"SNAT\"\n\t\tip saddr 127.0.0.11 udp sport 43135 counter packets 0 bytes 0 xt target \"SNAT\"\n\t}\n\n\tchain POSTROUTING {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip daddr 127.0.0.11 counter packets 13 bytes 676 jump DOCKER_POSTROUTING\n\t}\n}\ntable ip ztnat {\n\tchain post {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip saddr 10.0.0.0/16 oifname \"eth0\" masquerade\n\t}\n}\ntable inet ztiot {\n\tset zt_quarantine {\n\t\ttype ipv4_addr\n\t\telements = { 10.0.2.3, 10.0.2.4 }\n\t}\n\n\tchain forward {\n\t\ttype filter hook forward priority filter - 10; policy accept;\n\t\tip saddr @zt_quarantine drop comment \"zt-q:set\"\n\t\tip daddr @zt_quarantine drop comment \"zt-q:set\"\n\t}\n\n\tchain input {\n\t\ttype filter hook input priority filter - 10; policy accept;\n\t\tip saddr @zt_quarantine tcp dport 8443 accept comment \"zt-q:set\"\n\t\tip saddr @zt_quarantine drop comment \"zt-q:set\"\n\t}\n}\n",
+     "pre_test_readiness": {
+      "r1-x1": {
+       "ready": true,
+       "attempts": 1,
+       "ms": 131.5
+      },
+      "r1-x2": {
+       "ready": true,
+       "attempts": 1,
+       "ms": 139.4
+      },
+      "r1-x3": {
+       "ready": true,
+       "attempts": 1,
+       "ms": 139.9
+      }
+     },
+     "r1-x2": {
+      "state": "TRUSTED",
+      "broker_tcp": {
+       "connected": true,
+       "ms": 2.13
+      },
+      "http_verify": 200,
+      "mqtt": {
+       "host": "broker",
+       "port": 8883,
+       "client_cert": true,
+       "username": true,
+       "layer": "mqtt",
+       "accepted": true,
+       "connack_rc": 0,
+       "connack": "accepted",
+       "ms": 51.48
+      },
+      "nft_rules": 0,
+      "ip": "10.0.2.5",
+      "ip_in_quarantine_set": false,
+      "trust_history": [
+       {
+        "ts": 1791293235.3298163,
+        "device_id": "r1-x2",
+        "from": null,
+        "to": "TRUSTED",
+        "reason": "enrolled"
+       }
+      ]
+     },
+     "r1-x3": {
+      "state": "TRUSTED",
+      "broker_tcp": {
+       "connected": true,
+       "ms": 2.11
+      },
+      "http_verify": 200,
+      "mqtt": {
+       "host": "broker",
+       "port": 8883,
+       "client_cert": true,
+       "username": true,
+       "layer": "mqtt",
+       "accepted": true,
+       "connack_rc": 0,
+       "connack": "accepted",
+       "ms": 52.27
+      },
+      "nft_rules": 0,
+      "ip": "10.0.2.6",
+      "ip_in_quarantine_set": false,
+      "trust_history": [
+       {
+        "ts": 1791293235.598051,
+        "device_id": "r1-x3",
+        "from": null,
+        "to": "TRUSTED",
+        "reason": "enrolled"
+       }
+      ]
+     },
+     "ok": true
+    }
+   },
+   "fail_closed_nft_failure": {
+    "pass": true,
+    "tier": "SW-MEASURED",
+    "evidence": {
+     "fault": "CAP_NET_ADMIN dropped from the gateway thread; libnftables context re-opened under it",
+     "fault_probe_rc": 1,
+     "fault_probe_error": "nft 'list ruleset' failed (rc=-1): netlink: Error: cache initialization failed: Operation not permitted",
+     "error_type": "EnforcementError",
+     "error": "r1-dev-faulty: enforcement failed at jwt_blacklisted: NetworkEnforcementError: nft 'create element inet ztiot zt_quarantine { 10.0.2.7 }' failed (rc=-1): netlink: Error: cache initialization failed: Operation not permitted",
+     "stage": "jwt_blacklisted",
+     "state": "QUARANTINED_PENDING",
+     "policy_sensitive": {
+      "allow": false,
+      "policy_id": "TRUST-STATE",
+      "reason": "trust state QUARANTINED_PENDING: all actions denied",
+      "risk_score": 0.6
+     },
+     "policy_plain": {
+      "allow": false,
+      "policy_id": "TRUST-STATE",
+      "reason": "trust state QUARANTINED_PENDING: all actions denied",
+      "risk_score": 0.6
+     },
+     "http_verify_old_token": 401,
+     "nft_rules_present": 0,
+     "sla_records": [
+      {
+       "failed": false,
+       "compliant": true,
+       "ms": 0.332446,
+       "severity": "HIGH"
+      },
+      {
+       "failed": false,
+       "compliant": true,
+       "ms": 0.07181,
+       "severity": "HIGH"
+      },
+      {
+       "failed": false,
+       "compliant": true,
+       "ms": 0.063409,
+       "severity": "HIGH"
+      },
+      {
+       "failed": false,
+       "compliant": true,
+       "ms": 0.065009,
+       "severity": "HIGH"
+      },
+      {
+       "failed": false,
+       "compliant": true,
+       "ms": 0.065709,
+       "severity": "HIGH"
+      },
+      {
+       "failed": true,
+       "compliant": false,
+       "ms": 0.779008,
+       "severity": "CRITICAL"
+      }
+     ],
+     "error_logged": [
+      "2026-10-06 13:27:19.211 | ERROR    | core.ai_defense.response_engine:_handle_consensus:302 - ENFORCEMENT FAILED for r1-dev-faulty after stage 'jwt_blacklisted': NetworkEnforcementError: nft 'create element inet ztiot zt_quarantine { 10.0.2.7 }' failed (rc=-1): netlink: Error: cache initialization failed: Operation not permitted; device is QUARANTINED_PENDING (fail closed)\n",
+      "2026-10-06 13:27:19.212 | ERROR    | core.ai_defense.monitoring_pipeline:_enforce:466 - consensus enforcement FAILED (fail closed): r1-dev-faulty: enforcement failed at jwt_blacklisted: NetworkEnforcementError: nft 'create element inet ztiot zt_quarantine { 10.0.2.7 }' failed (rc=-1): netlink: Error: cache initialization failed: Operation not permitted\n"
+     ],
+     "after_fault_removed": {
+      "state": "QUARANTINED",
+      "nft_rules": 4
+     },
+     "ok": true
+    }
+   },
+   "benign_no_state_change": {
+    "pass": true,
+    "tier": "MEASURED-HW input (FRESH, host link, after A1) / SW-MEASURED loop",
+    "evidence": {
+     "ok": true,
+     "device": "r1-benign-fresh",
+     "captures": 40,
+     "windows": 1240,
+     "trust_changes": [],
+     "false_isolations": 0,
+     "false_degraded": 0,
+     "false_isolation_rate_upper95_per_window": 0.002413,
+     "false_isolation_rate_upper95_per_capture": 0.072158,
+     "raw_attack_windows_total": 5,
+     "adjudicated_attack_windows_total": 5,
+     "before": {
+      "jwt": 200,
+      "broker_tcp": {
+       "connected": true,
+       "ms": 2.29
+      }
+     },
+     "after": {
+      "state": "TRUSTED",
+      "jwt": 200,
+      "broker_tcp": {
+       "connected": true,
+       "ms": 2.34
+      },
+      "policy_sensitive": {
+       "allow": true,
+       "policy_id": "POL-001",
+       "reason": "action permitted by policy",
+       "risk_score": 0.1
+      },
+      "nft_rules": 0,
+      "serial_in_crl": false
+     },
+     "source": {
+      "dir": "vlsi/reports/r1_fresh_benign",
+      "link": "UART host link (vlsi/hostlink, hl_cap_top), not JTAG/ILA",
+      "bitstream_sha256": "13b281a331f6f2adc28af875292e2d04a985dffaafe64bf02020209590bad349",
+      "captured_utc": [
+       "2026-10-05T18:43:01.012+00:00",
+       "2026-10-05T18:43:57.590+00:00"
+      ],
+      "capture_start_utc": {
+       "run01.csv": "2026-10-05T18:43:01.323+00:00",
+       "run02.csv": "2026-10-05T18:43:02.744+00:00",
+       "run03.csv": "2026-10-05T18:43:04.145+00:00",
+       "run04.csv": "2026-10-05T18:43:05.569+00:00",
+       "run05.csv": "2026-10-05T18:43:06.991+00:00",
+       "run06.csv": "2026-10-05T18:43:08.414+00:00",
+       "run07.csv": "2026-10-05T18:43:09.881+00:00",
+       "run08.csv": "2026-10-05T18:43:11.264+00:00",
+       "run09.csv": "2026-10-05T18:43:12.706+00:00",
+       "run10.csv": "2026-10-05T18:43:14.123+00:00",
+       "run11.csv": "2026-10-05T18:43:15.545+00:00",
+       "run12.csv": "2026-10-05T18:43:16.966+00:00",
+       "run13.csv": "2026-10-05T18:43:18.391+00:00",
+       "run14.csv": "2026-10-05T18:43:19.802+00:00",
+       "run15.csv": "2026-10-05T18:43:21.219+00:00",
+       "run16.csv": "2026-10-05T18:43:22.688+00:00",
+       "run17.csv": "2026-10-05T18:43:24.069+00:00",
+       "run18.csv": "2026-10-05T18:43:25.489+00:00",
+       "run19.csv": "2026-10-05T18:43:26.958+00:00",
+       "run20.csv": "2026-10-05T18:43:28.352+00:00",
+       "run21.csv": "2026-10-05T18:43:29.767+00:00",
+       "run22.csv": "2026-10-05T18:43:31.190+00:00",
+       "run23.csv": "2026-10-05T18:43:32.612+00:00",
+       "run24.csv": "2026-10-05T18:43:34.036+00:00",
+       "run25.csv": "2026-10-05T18:43:35.456+00:00",
+       "run26.csv": "2026-10-05T18:43:36.923+00:00",
+       "run27.csv": "2026-10-05T18:43:38.344+00:00",
+       "run28.csv": "2026-10-05T18:43:39.765+00:00",
+       "run29.csv": "2026-10-05T18:43:41.180+00:00",
+       "run30.csv": "2026-10-05T18:43:42.617+00:00",
+       "run31.csv": "2026-10-05T18:43:44.033+00:00",
+       "run32.csv": "2026-10-05T18:43:45.449+00:00",
+       "run33.csv": "2026-10-05T18:43:46.866+00:00",
+       "run34.csv": "2026-10-05T18:43:48.292+00:00",
+       "run35.csv": "2026-10-05T18:43:49.709+00:00",
+       "run36.csv": "2026-10-05T18:43:51.131+00:00",
+       "run37.csv": "2026-10-05T18:43:52.552+00:00",
+       "run38.csv": "2026-10-05T18:43:53.995+00:00",
+       "run39.csv": "2026-10-05T18:43:55.418+00:00",
+       "run40.csv": "2026-10-05T18:43:56.840+00:00"
+      },
+      "admissible": {
+       "run01.csv": true,
+       "run02.csv": true,
+       "run03.csv": true,
+       "run04.csv": true,
+       "run05.csv": true,
+       "run06.csv": true,
+       "run07.csv": true,
+       "run08.csv": true,
+       "run09.csv": true,
+       "run10.csv": true,
+       "run11.csv": true,
+       "run12.csv": true,
+       "run13.csv": true,
+       "run14.csv": true,
+       "run15.csv": true,
+       "run16.csv": true,
+       "run17.csv": true,
+       "run18.csv": true,
+       "run19.csv": true,
+       "run20.csv": true,
+       "run21.csv": true,
+       "run22.csv": true,
+       "run23.csv": true,
+       "run24.csv": true,
+       "run25.csv": true,
+       "run26.csv": true,
+       "run27.csv": true,
+       "run28.csv": true,
+       "run29.csv": true,
+       "run30.csv": true,
+       "run31.csv": true,
+       "run32.csv": true,
+       "run33.csv": true,
+       "run34.csv": true,
+       "run35.csv": true,
+       "run36.csv": true,
+       "run37.csv": true,
+       "run38.csv": true,
+       "run39.csv": true,
+       "run40.csv": true
+      },
+      "front_end_calibration": "vlsi/reports/frontend_calibration_hlcap.json",
+      "front_end_pair": {
+       "board_serial": "210292B578F2A",
+       "bitstream_sha256": "13b281a331f6f2adc28af875292e2d04a985dffaafe64bf02020209590bad349"
+      },
+      "front_end_restored": true,
+      "after_commit_A1": "bc96101"
+     },
+     "n_fresh_captures": 40
+    }
+   },
+   "hold_restores_after_quiet_hold_capture_time": {
+    "pass": true,
+    "tier": "SW-MEASURED (loop) / SW-SYNTHETIC (detection)",
+    "evidence": {
+     "entered_degraded": true,
+     "degraded_at_capture_ts": 1791293266.527186,
+     "last_alert_capture_ts": 1791293266.7273238,
+     "restored_at_capture_ts": 1791293296.7480018,
+     "final_state": "TRUSTED",
+     "restore_minus_last_alert_s": 30.0207,
+     "windows_replayed": 1359,
+     "wall_s": 6.26,
+     "capture_s_replayed": 30.22,
+     "degraded_throughout_hold": true,
+     "injected": null,
+     "history": [
+      {
+       "ts": 1791293266.1885138,
+       "device_id": "r1-hold-a",
+       "from": null,
+       "to": "TRUSTED",
+       "reason": "enrolled"
+      },
+      {
+       "ts": 1791293266.4601934,
+       "device_id": "r1-hold-a",
+       "from": "TRUSTED",
+       "to": "DEGRADED",
+       "reason": "single-rung alert"
+      },
+      {
+       "ts": 1791293272.6884704,
+       "device_id": "r1-hold-a",
+       "from": "DEGRADED",
+       "to": "TRUSTED",
+       "reason": "hold 30s elapsed with no alert"
+      }
+     ],
+     "ok": true
+    }
+   },
+   "hold_alert_during_hold_resets_it": {
+    "pass": true,
+    "tier": "SW-MEASURED (loop) / SW-SYNTHETIC (detection)",
+    "evidence": {
+     "entered_degraded": true,
+     "degraded_at_capture_ts": 1791293273.0668073,
+     "last_alert_capture_ts": 1791293294.0590444,
+     "restored_at_capture_ts": 1791293324.0797224,
+     "final_state": "TRUSTED",
+     "restore_minus_last_alert_s": 30.0207,
+     "windows_replayed": 2289,
+     "wall_s": 10.58,
+     "capture_s_replayed": 51.01,
+     "degraded_throughout_hold": true,
+     "injected": {
+      "hold_before": 1791293273.2669451,
+      "hold_after": 1791293293.8589065,
+      "state": "DEGRADED"
+     },
+     "history": [
+      {
+       "ts": 1791293272.7065632,
+       "device_id": "r1-hold-b",
+       "from": null,
+       "to": "TRUSTED",
+       "reason": "enrolled"
+      },
+      {
+       "ts": 1791293273.0003054,
+       "device_id": "r1-hold-b",
+       "from": "TRUSTED",
+       "to": "DEGRADED",
+       "reason": "single-rung alert"
+      },
+      {
+       "ts": 1791293283.5499554,
+       "device_id": "r1-hold-b",
+       "from": "DEGRADED",
+       "to": "TRUSTED",
+       "reason": "hold 30s elapsed with no alert"
+      }
+     ],
+     "ok": true
+    }
+   },
+   "latency_measured_200_runs": {
+    "pass": true,
+    "tier": "SW-MEASURED",
+    "evidence": {
+     "n_quarantine": 200,
+     "n_revoked": 200
+    }
+   },
+   "latency_critical_p99_under_100ms": {
+    "pass": true,
+    "tier": "SW-MEASURED",
+    "evidence": {
+     "target_ms": 100.0,
+     "statistic": "p99 over >= 200 runs, endpoints unchanged",
+     "quarantine_endpoint": "quarantined (after nft readback + session key rotation)",
+     "quarantine_p99_ms": 21.304,
+     "quarantine_max_ms": 27.08,
+     "revoked_endpoint": "broker refuses the old cert (after CRL publish + broker reload)",
+     "revoked_p99_ms": 42.078,
+     "revoked_max_ms": 74.199,
+     "failures": []
+    }
+   },
+   "sla_endpoint_real_data": {
+    "pass": true,
+    "tier": "SW-MEASURED",
+    "evidence": {
+     "endpoint_report": {
+      "total": 2463,
+      "compliant": 2462,
+      "violations": 1,
+      "failed": 1,
+      "compliance_rate": 0.9995939910678034,
+      "by_severity": {
+       "HIGH": {
+        "total": 2058,
+        "compliant": 2058
+       },
+       "CRITICAL": {
+        "total": 405,
+        "compliant": 404
+       }
+      },
+      "avg_response_ms": 2.586
+     },
+     "monitor_records": 2463,
+     "monitor_failed": 1,
+     "severities": {
+      "HIGH": 2058,
+      "CRITICAL": 405
+     }
+    }
+   },
+   "negative_controls_fail_when_broken": {
+    "pass": true,
+    "tier": "SW-MEASURED",
+    "evidence": {
+     "benign_run_with_threshold_1": true,
+     "cross_device_with_global_consensus": true,
+     "hold_timer_on_wall_clock": true,
+     "illegal_transition_with_revoked_to_trusted_allowed": true
+    }
+   },
+   "no_isolated_claim_without_rule": {
+    "pass": true,
+    "tier": "SW-MEASURED",
+    "evidence": {
+     "violations": [],
+     "devices": 217
+    }
+   }
+  },
+  "latency": {
+   "tier": "SW-MEASURED",
+   "clock": "time.perf_counter_ns, one process (the gateway); the broker-refusal stage is observed by an in-process TLS probe from the gateway namespace",
+   "quarantine_chain": {
+    "n_runs": 200,
+    "stage_order": [
+     "consensus",
+     "trust_change",
+     "jwt_blacklisted",
+     "nft_applied",
+     "nft_readback",
+     "session_key_rotated",
+     "quarantined"
+    ],
+    "consensus->trust_change_ms": {
+     "n": 200,
+     "p50": 0.407,
+     "p95": 0.555,
+     "p99": 0.665,
+     "max": 0.835,
+     "mean": 0.424
+    },
+    "trust_change->jwt_blacklisted_ms": {
+     "n": 200,
+     "p50": 0.562,
+     "p95": 1.04,
+     "p99": 1.317,
+     "max": 2.596,
+     "mean": 0.626
+    },
+    "jwt_blacklisted->nft_applied_ms": {
+     "n": 200,
+     "p50": 0.991,
+     "p95": 1.291,
+     "p99": 1.497,
+     "max": 2.458,
+     "mean": 1.009
+    },
+    "nft_applied->nft_readback_ms": {
+     "n": 200,
+     "p50": 0.823,
+     "p95": 1.219,
+     "p99": 1.45,
+     "max": 2.891,
+     "mean": 0.85
+    },
+    "nft_readback->session_key_rotated_ms": {
+     "n": 200,
+     "p50": 13.173,
+     "p95": 15.564,
+     "p99": 16.602,
+     "max": 17.734,
+     "mean": 13.305
+    },
+    "session_key_rotated->quarantined_ms": {
+     "n": 200,
+     "p50": 0.431,
+     "p95": 0.599,
+     "p99": 0.808,
+     "max": 0.855,
+     "mean": 0.441
+    },
+    "total_to_quarantined_ms": {
+     "n": 200,
+     "p50": 16.414,
+     "p95": 19.751,
+     "p99": 21.304,
+     "max": 27.08,
+     "mean": 16.655
+    },
+    "total_to_nft_readback_confirmed_ms": {
+     "n": 200,
+     "p50": 2.82,
+     "p95": 3.878,
+     "p99": 4.314,
+     "max": 8.541,
+     "mean": 2.908
+    },
+    "sla_CRITICAL_100ms_pass_p99": true,
+    "sla_CRITICAL_100ms_runs_over": 0
+   },
+   "revoked_chain": {
+    "n_runs": 200,
+    "stage_order": [
+     "consensus",
+     "trust_change",
+     "jwt_blacklisted",
+     "nft_applied",
+     "nft_readback",
+     "cert_revoked",
+     "crl_published",
+     "broker_reload_sent",
+     "keys_zeroized",
+     "broker_refuses_old_cert"
+    ],
+    "consensus->trust_change_ms": {
+     "n": 200,
+     "p50": 0.419,
+     "p95": 0.519,
+     "p99": 0.629,
+     "max": 0.779,
+     "mean": 0.428
+    },
+    "trust_change->jwt_blacklisted_ms": {
+     "n": 200,
+     "p50": 0.585,
+     "p95": 1.033,
+     "p99": 1.225,
+     "max": 1.257,
+     "mean": 0.635
+    },
+    "jwt_blacklisted->nft_applied_ms": {
+     "n": 200,
+     "p50": 0.979,
+     "p95": 1.265,
+     "p99": 1.47,
+     "max": 12.092,
+     "mean": 1.063
+    },
+    "nft_applied->nft_readback_ms": {
+     "n": 200,
+     "p50": 0.837,
+     "p95": 1.274,
+     "p99": 1.349,
+     "max": 3.692,
+     "mean": 0.872
+    },
+    "nft_readback->cert_revoked_ms": {
+     "n": 200,
+     "p50": 1.163,
+     "p95": 1.73,
+     "p99": 2.047,
+     "max": 13.901,
+     "mean": 1.283
+    },
+    "cert_revoked->crl_published_ms": {
+     "n": 200,
+     "p50": 6.77,
+     "p95": 8.397,
+     "p99": 11.385,
+     "max": 23.427,
+     "mean": 6.902
+    },
+    "crl_published->broker_reload_sent_ms": {
+     "n": 200,
+     "p50": 0.507,
+     "p95": 0.842,
+     "p99": 1.055,
+     "max": 2.489,
+     "mean": 0.554
+    },
+    "broker_reload_sent->keys_zeroized_ms": {
+     "n": 200,
+     "p50": 1.541,
+     "p95": 2.098,
+     "p99": 2.329,
+     "max": 3.766,
+     "mean": 1.61
+    },
+    "keys_zeroized->broker_refuses_old_cert_ms": {
+     "n": 200,
+     "p50": 11.31,
+     "p95": 14.558,
+     "p99": 16.78,
+     "max": 22.719,
+     "mean": 10.476
+    },
+    "total_to_broker_refuses_ms": {
+     "n": 200,
+     "p50": 23.178,
+     "p95": 30.358,
+     "p99": 42.078,
+     "max": 74.199,
+     "mean": 23.823
+    },
+    "total_to_keys_zeroized_ms": {
+     "n": 200,
+     "p50": 12.904,
+     "p95": 16.158,
+     "p99": 19.46,
+     "max": 56.483,
+     "mean": 13.348
+    },
+    "broker_probe_attempts": {
+     "n": 200,
+     "p50": 1.5,
+     "p95": 2.0,
+     "p99": 2.0,
+     "max": 2.0,
+     "mean": 1.5
+    },
+    "all_serials_in_crl": true,
+    "sla_CRITICAL_100ms_pass_p99": true
+   },
+   "failures": [],
+   "device_side_ack": "device-side acknowledgement over the host link: NOT-DONE (R3)",
+   "scope": "software enforcement inside one Linux host (containers); NOT end-to-end-to-hardware",
+   "before_run1": {
+    "source": "verify_r1_result.json of run 1 (sha d094a26, OVERALL FAIL), saved before the fix-round rerun overwrites it",
+    "git_sha": "d094a2678b4a759edea67704d6fd5036bbc8aa1f",
+    "started_unix": 1791223957.4889421,
+    "quarantine_chain": {
+     "n_runs": 200,
+     "stage_order": [
+      "consensus",
+      "trust_change",
+      "jwt_blacklisted",
+      "nft_applied",
+      "nft_readback",
+      "session_key_rotated",
+      "quarantined"
+     ],
+     "consensus->trust_change_ms": {
+      "n": 200,
+      "p50": 0.351,
+      "p95": 0.718,
+      "p99": 1.135,
+      "max": 2.005,
+      "mean": 0.404
+     },
+     "trust_change->jwt_blacklisted_ms": {
+      "n": 200,
+      "p50": 0.167,
+      "p95": 0.505,
+      "p99": 1.073,
+      "max": 2.336,
+      "mean": 0.237
+     },
+     "jwt_blacklisted->nft_applied_ms": {
+      "n": 200,
+      "p50": 27.386,
+      "p95": 43.241,
+      "p99": 53.958,
+      "max": 63.292,
+      "mean": 27.265
+     },
+     "nft_applied->nft_readback_ms": {
+      "n": 200,
+      "p50": 20.833,
+      "p95": 37.745,
+      "p99": 42.621,
+      "max": 49.143,
+      "mean": 21.447
+     },
+     "nft_readback->session_key_rotated_ms": {
+      "n": 200,
+      "p50": 16.468,
+      "p95": 22.251,
+      "p99": 24.294,
+      "max": 38.35,
+      "mean": 16.641
+     },
+     "session_key_rotated->quarantined_ms": {
+      "n": 200,
+      "p50": 0.27,
+      "p95": 0.478,
+      "p99": 0.653,
+      "max": 1.383,
+      "mean": 0.309
+     },
+     "total_to_quarantined_ms": {
+      "n": 200,
+      "p50": 64.282,
+      "p95": 95.807,
+      "p99": 114.207,
+      "max": 120.121,
+      "mean": 66.303
+     },
+     "total_to_nft_readback_confirmed_ms": {
+      "n": 200,
+      "p50": 48.947,
+      "p95": 77.609,
+      "p99": 89.756,
+      "max": 94.806,
+      "mean": 49.353
+     },
+     "sla_CRITICAL_100ms_pass_p99": false,
+     "sla_CRITICAL_100ms_runs_over": 7
+    },
+    "revoked_chain": {
+     "n_runs": 200,
+     "stage_order": [
+      "consensus",
+      "trust_change",
+      "jwt_blacklisted",
+      "nft_applied",
+      "nft_readback",
+      "cert_revoked",
+      "crl_published",
+      "broker_reload_sent",
+      "keys_zeroized",
+      "broker_refuses_old_cert"
+     ],
+     "consensus->trust_change_ms": {
+      "n": 200,
+      "p50": 0.342,
+      "p95": 0.708,
+      "p99": 1.1,
+      "max": 1.201,
+      "mean": 0.396
+     },
+     "trust_change->jwt_blacklisted_ms": {
+      "n": 200,
+      "p50": 0.169,
+      "p95": 0.379,
+      "p99": 0.989,
+      "max": 1.851,
+      "mean": 0.217
+     },
+     "jwt_blacklisted->nft_applied_ms": {
+      "n": 200,
+      "p50": 26.722,
+      "p95": 43.975,
+      "p99": 50.218,
+      "max": 53.037,
+      "mean": 27.517
+     },
+     "nft_applied->nft_readback_ms": {
+      "n": 200,
+      "p50": 21.805,
+      "p95": 38.997,
+      "p99": 43.901,
+      "max": 67.18,
+      "mean": 21.85
+     },
+     "nft_readback->cert_revoked_ms": {
+      "n": 200,
+      "p50": 0.619,
+      "p95": 1.376,
+      "p99": 2.207,
+      "max": 10.798,
+      "mean": 0.779
+     },
+     "cert_revoked->crl_published_ms": {
+      "n": 200,
+      "p50": 9.175,
+      "p95": 14.033,
+      "p99": 30.062,
+      "max": 51.56,
+      "mean": 9.988
+     },
+     "crl_published->broker_reload_sent_ms": {
+      "n": 200,
+      "p50": 0.923,
+      "p95": 2.894,
+      "p99": 4.031,
+      "max": 11.768,
+      "mean": 1.269
+     },
+     "broker_reload_sent->keys_zeroized_ms": {
+      "n": 200,
+      "p50": 1.418,
+      "p95": 2.994,
+      "p99": 3.668,
+      "max": 5.418,
+      "mean": 1.652
+     },
+     "keys_zeroized->broker_refuses_old_cert_ms": {
+      "n": 200,
+      "p50": 11.466,
+      "p95": 20.686,
+      "p99": 38.008,
+      "max": 104.304,
+      "mean": 13.259
+     },
+     "total_to_broker_refuses_ms": {
+      "n": 200,
+      "p50": 76.012,
+      "p95": 111.936,
+      "p99": 147.907,
+      "max": 217.003,
+      "mean": 76.928
+     },
+     "total_to_keys_zeroized_ms": {
+      "n": 200,
+      "p50": 62.009,
+      "p95": 96.689,
+      "p99": 111.305,
+      "max": 178.306,
+      "mean": 63.669
+     },
+     "broker_probe_attempts": {
+      "n": 200,
+      "p50": 1.0,
+      "p95": 2.0,
+      "p99": 2.0,
+      "max": 2.0,
+      "mean": 1.305
+     },
+     "all_serials_in_crl": true,
+     "sla_CRITICAL_100ms_pass_p99": false
+    }
+   }
+  },
+  "benign": {
+   "ok": true,
+   "device": "r1-benign-fresh",
+   "captures": 40,
+   "windows": 1240,
+   "trust_changes": [],
+   "false_isolations": 0,
+   "false_degraded": 0,
+   "false_isolation_rate_upper95_per_window": 0.002413,
+   "false_isolation_rate_upper95_per_capture": 0.072158,
+   "raw_attack_windows_total": 5,
+   "adjudicated_attack_windows_total": 5,
+   "before": {
+    "jwt": 200,
+    "broker_tcp": {
+     "connected": true,
+     "ms": 2.29
+    }
+   },
+   "after": {
+    "state": "TRUSTED",
+    "jwt": 200,
+    "broker_tcp": {
+     "connected": true,
+     "ms": 2.34
+    },
+    "policy_sensitive": {
+     "allow": true,
+     "policy_id": "POL-001",
+     "reason": "action permitted by policy",
+     "risk_score": 0.1
+    },
+    "nft_rules": 0,
+    "serial_in_crl": false
+   },
+   "per_capture": [
+    {
+     "capture": "r1_fresh_benign/run01.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225781.3232834,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run02.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225782.7442467,
+     "raw_attack_windows": 1,
+     "adjudicated_attack_windows": 1,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run03.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225784.1453242,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run04.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225785.569191,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run05.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225786.991168,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run06.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225788.4142976,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run07.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225789.8810356,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run08.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225791.2649539,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run09.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225792.7069726,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run10.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225794.1239145,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run11.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225795.5458984,
+     "raw_attack_windows": 2,
+     "adjudicated_attack_windows": 2,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run12.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225796.966069,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run13.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225798.3917143,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run14.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225799.802934,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run15.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225801.2196639,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run16.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225802.6886647,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run17.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225804.0690184,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run18.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225805.489682,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run19.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225806.958526,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run20.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225808.3527114,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run21.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225809.767439,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run22.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225811.1907208,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run23.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225812.6123264,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run24.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225814.0363314,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run25.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225815.4566061,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run26.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225816.9232082,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run27.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225818.3441567,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run28.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225819.765162,
+     "raw_attack_windows": 2,
+     "adjudicated_attack_windows": 2,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run29.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225821.180206,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run30.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225822.617214,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run31.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225824.033994,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run32.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225825.4490292,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run33.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225826.8668787,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run34.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225828.2928436,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run35.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225829.709781,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run36.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225831.131783,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run37.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225832.5527859,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run38.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225833.9959562,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run39.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225835.4189801,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "r1_fresh_benign/run40.csv",
+     "windows": 31,
+     "capture_start_unix": 1791225836.8406374,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    }
+   ],
+   "source": {
+    "dir": "vlsi/reports/r1_fresh_benign",
+    "link": "UART host link (vlsi/hostlink, hl_cap_top), not JTAG/ILA",
+    "bitstream_sha256": "13b281a331f6f2adc28af875292e2d04a985dffaafe64bf02020209590bad349",
+    "captured_utc": [
+     "2026-10-05T18:43:01.012+00:00",
+     "2026-10-05T18:43:57.590+00:00"
+    ],
+    "capture_start_utc": {
+     "run01.csv": "2026-10-05T18:43:01.323+00:00",
+     "run02.csv": "2026-10-05T18:43:02.744+00:00",
+     "run03.csv": "2026-10-05T18:43:04.145+00:00",
+     "run04.csv": "2026-10-05T18:43:05.569+00:00",
+     "run05.csv": "2026-10-05T18:43:06.991+00:00",
+     "run06.csv": "2026-10-05T18:43:08.414+00:00",
+     "run07.csv": "2026-10-05T18:43:09.881+00:00",
+     "run08.csv": "2026-10-05T18:43:11.264+00:00",
+     "run09.csv": "2026-10-05T18:43:12.706+00:00",
+     "run10.csv": "2026-10-05T18:43:14.123+00:00",
+     "run11.csv": "2026-10-05T18:43:15.545+00:00",
+     "run12.csv": "2026-10-05T18:43:16.966+00:00",
+     "run13.csv": "2026-10-05T18:43:18.391+00:00",
+     "run14.csv": "2026-10-05T18:43:19.802+00:00",
+     "run15.csv": "2026-10-05T18:43:21.219+00:00",
+     "run16.csv": "2026-10-05T18:43:22.688+00:00",
+     "run17.csv": "2026-10-05T18:43:24.069+00:00",
+     "run18.csv": "2026-10-05T18:43:25.489+00:00",
+     "run19.csv": "2026-10-05T18:43:26.958+00:00",
+     "run20.csv": "2026-10-05T18:43:28.352+00:00",
+     "run21.csv": "2026-10-05T18:43:29.767+00:00",
+     "run22.csv": "2026-10-05T18:43:31.190+00:00",
+     "run23.csv": "2026-10-05T18:43:32.612+00:00",
+     "run24.csv": "2026-10-05T18:43:34.036+00:00",
+     "run25.csv": "2026-10-05T18:43:35.456+00:00",
+     "run26.csv": "2026-10-05T18:43:36.923+00:00",
+     "run27.csv": "2026-10-05T18:43:38.344+00:00",
+     "run28.csv": "2026-10-05T18:43:39.765+00:00",
+     "run29.csv": "2026-10-05T18:43:41.180+00:00",
+     "run30.csv": "2026-10-05T18:43:42.617+00:00",
+     "run31.csv": "2026-10-05T18:43:44.033+00:00",
+     "run32.csv": "2026-10-05T18:43:45.449+00:00",
+     "run33.csv": "2026-10-05T18:43:46.866+00:00",
+     "run34.csv": "2026-10-05T18:43:48.292+00:00",
+     "run35.csv": "2026-10-05T18:43:49.709+00:00",
+     "run36.csv": "2026-10-05T18:43:51.131+00:00",
+     "run37.csv": "2026-10-05T18:43:52.552+00:00",
+     "run38.csv": "2026-10-05T18:43:53.995+00:00",
+     "run39.csv": "2026-10-05T18:43:55.418+00:00",
+     "run40.csv": "2026-10-05T18:43:56.840+00:00"
+    },
+    "admissible": {
+     "run01.csv": true,
+     "run02.csv": true,
+     "run03.csv": true,
+     "run04.csv": true,
+     "run05.csv": true,
+     "run06.csv": true,
+     "run07.csv": true,
+     "run08.csv": true,
+     "run09.csv": true,
+     "run10.csv": true,
+     "run11.csv": true,
+     "run12.csv": true,
+     "run13.csv": true,
+     "run14.csv": true,
+     "run15.csv": true,
+     "run16.csv": true,
+     "run17.csv": true,
+     "run18.csv": true,
+     "run19.csv": true,
+     "run20.csv": true,
+     "run21.csv": true,
+     "run22.csv": true,
+     "run23.csv": true,
+     "run24.csv": true,
+     "run25.csv": true,
+     "run26.csv": true,
+     "run27.csv": true,
+     "run28.csv": true,
+     "run29.csv": true,
+     "run30.csv": true,
+     "run31.csv": true,
+     "run32.csv": true,
+     "run33.csv": true,
+     "run34.csv": true,
+     "run35.csv": true,
+     "run36.csv": true,
+     "run37.csv": true,
+     "run38.csv": true,
+     "run39.csv": true,
+     "run40.csv": true
+    },
+    "front_end_calibration": "vlsi/reports/frontend_calibration_hlcap.json",
+    "front_end_pair": {
+     "board_serial": "210292B578F2A",
+     "bitstream_sha256": "13b281a331f6f2adc28af875292e2d04a985dffaafe64bf02020209590bad349"
+    },
+    "front_end_restored": true,
+    "after_commit_A1": "bc96101"
+   },
+   "n_fresh_captures": 40
+  },
+  "negative_controls": {
+   "benign_run_with_threshold_1": {
+    "check_passed": false,
+    "failed_as_expected": true,
+    "trust_changes": 2,
+    "false_isolations": 2,
+    "reverted": true
+   },
+   "cross_device_with_global_consensus": {
+    "check_passed": false,
+    "failed_as_expected": true,
+    "bystander_states": {
+     "r1-xb2": "QUARANTINED",
+     "r1-xb3": "QUARANTINED"
+    },
+    "reverted": true
+   },
+   "hold_timer_on_wall_clock": {
+    "check_passed": false,
+    "failed_as_expected": true,
+    "final_state": "DEGRADED",
+    "wall_s": 11.42,
+    "reverted": true
+   },
+   "illegal_transition_with_revoked_to_trusted_allowed": {
+    "check_passed": false,
+    "failed_as_expected": true,
+    "mismatches": [],
+    "reverted": true
+   }
+  },
+  "not_done": {
+   "device_side_ack": "device-side acknowledgement over the host link: NOT-DONE (R3)",
+   "graded_response_levels_on_hardware": "NOT-DONE (R3)",
+   "invalid_or_stale_record_producer": "NOT-DONE (R2); state-machine input tested by direct call",
+   "configuration_mismatch_producer": "NOT-DONE (R2); state-machine input tested by direct call",
+   "tamper_event_producer": "NOT-DONE (R10); state-machine input tested by direct call",
+   "failed_unlock_limit_producer": "NOT-DONE (R10); state-machine input tested by direct call",
+   "fresh_valid_record_on_restore": "operator-asserted in R1; attested record is R2",
+   "keys_zeroized": "SoftHSM keys destroyed (SW-MEASURED), NOT device zeroize"
+  },
+  "inputs": {
+   "benign_files_per_dir": {
+    "live_traffic_runs": 25,
+    "p2_fp_runs": 94,
+    "p5_live_runs": 6,
+    "factor3_runs": 11
+   },
+   "benign_unique_admissible_captures": 131,
+   "benign_rejected": [
+    {
+     "capture": "run01.csv",
+     "rows_total": 2048,
+     "strobes": 2047,
+     "phase0": 1024,
+     "phase1": 1023,
+     "admissible": false
+    },
+    {
+     "capture": "run08.csv",
+     "rows_total": 2048,
+     "strobes": 2047,
+     "phase0": 1024,
+     "phase1": 1023,
+     "admissible": false
+    },
+    {
+     "capture": "run11.csv",
+     "rows_total": 2048,
+     "strobes": 2047,
+     "phase0": 1024,
+     "phase1": 1023,
+     "admissible": false
+    },
+    {
+     "capture": "run20.csv",
+     "rows_total": 2048,
+     "strobes": 2047,
+     "phase0": 1024,
+     "phase1": 1023,
+     "admissible": false
+    },
+    {
+     "capture": "run47.csv",
+     "rows_total": 2048,
+     "strobes": 2047,
+     "phase0": 1024,
+     "phase1": 1023,
+     "admissible": false
+    }
+   ],
+   "attack": "SW-SYNTHETIC: training DPA (superimpose_dpa) / front-end gain, on RECORDED benign captures",
+   "front_end_gain": 0.11884443925232054
+  },
+  "benign_seen_data": {
+   "ok": true,
+   "device": "r1-benign-seen",
+   "captures": 131,
+   "windows": 4061,
+   "trust_changes": [],
+   "false_isolations": 0,
+   "false_degraded": 0,
+   "false_isolation_rate_upper95_per_window": 0.000737,
+   "false_isolation_rate_upper95_per_capture": 0.022609,
+   "raw_attack_windows_total": 21,
+   "adjudicated_attack_windows_total": 4,
+   "before": {
+    "jwt": 200,
+    "broker_tcp": {
+     "connected": true,
+     "ms": 2.1
+    }
+   },
+   "after": {
+    "state": "TRUSTED",
+    "jwt": 200,
+    "broker_tcp": {
+     "connected": true,
+     "ms": 2.2
+    },
+    "policy_sensitive": {
+     "allow": true,
+     "policy_id": "POL-001",
+     "reason": "action permitted by policy",
+     "risk_score": 0.1
+    },
+    "nft_rules": 0,
+    "serial_in_crl": false
+   },
+   "per_capture": [
+    {
+     "capture": "factor3_runs/run02.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "factor3_runs/run03.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "factor3_runs/run06.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 1,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "factor3_runs/run43.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "factor3_runs/run44.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "factor3_runs/run45.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "live_traffic_runs/run01.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "live_traffic_runs/run02.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "live_traffic_runs/run03.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "live_traffic_runs/run05.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "live_traffic_runs/run06.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "live_traffic_runs/run08.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "live_traffic_runs/run10.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "live_traffic_runs/run15.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 1,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "live_traffic_runs/run16.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "live_traffic_runs/run17.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 1,
+     "adjudicated_attack_windows": 1,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "live_traffic_runs/run20.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "live_traffic_runs/run24.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "live_traffic_runs/run27.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 1,
+     "adjudicated_attack_windows": 1,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "live_traffic_runs/run30.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "live_traffic_runs/run34.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 1,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "live_traffic_runs/run36.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "live_traffic_runs/run37.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "live_traffic_runs/run38.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 1,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "live_traffic_runs/run40.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "live_traffic_runs/run42.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "live_traffic_runs/run49.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "live_traffic_runs/run71.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "live_traffic_runs/run72.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "live_traffic_runs/run77.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "live_traffic_runs/run78.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run01.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run02.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run03.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run04.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 1,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run07.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 1,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run08.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run113.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run114.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run115.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run116.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run12.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run122.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run124.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run128.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run13.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run136.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run14.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run141.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run144.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run151.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run157.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run160.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run161.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 1,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run166.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run167.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 1,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run170.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run171.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run177.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run182.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run185.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run186.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 2,
+     "adjudicated_attack_windows": 1,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run193.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run196.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 1,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run198.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 1,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run203.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run205.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run206.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run209.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 1,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run211.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run212.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run215.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run217.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 1,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run220.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run222.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run224.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run227.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run230.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 1,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run232.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run24.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 1,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run246.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run250.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run254.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run255.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run262.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run264.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run272.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run277.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run281.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run282.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run285.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run288.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run289.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run292.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run296.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run297.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run298.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run300.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run32.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run34.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run35.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run38.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run40.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run42.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run43.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run45.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run49.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 2,
+     "adjudicated_attack_windows": 1,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run51.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run52.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run53.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run58.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run66.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run69.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run71.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run74.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run76.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run78.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run79.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run80.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run83.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run91.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run96.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run97.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run98.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p2_fp_runs/run99.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p5_live_runs/run01.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p5_live_runs/run06.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 1,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p5_live_runs/run08.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p5_live_runs/run10.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p5_live_runs/run13.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    },
+    {
+     "capture": "p5_live_runs/run18.csv",
+     "windows": 31,
+     "capture_start_unix": null,
+     "raw_attack_windows": 0,
+     "adjudicated_attack_windows": 0,
+     "state_after": "TRUSTED"
+    }
+   ],
+   "label": "post-amendment, seen data, not gating"
+  },
+  "hold_timer_replay": {
+   "a_restore_after_quiet_hold": {
+    "entered_degraded": true,
+    "degraded_at_capture_ts": 1791293266.527186,
+    "last_alert_capture_ts": 1791293266.7273238,
+    "restored_at_capture_ts": 1791293296.7480018,
+    "final_state": "TRUSTED",
+    "restore_minus_last_alert_s": 30.0207,
+    "windows_replayed": 1359,
+    "wall_s": 6.26,
+    "capture_s_replayed": 30.22,
+    "degraded_throughout_hold": true,
+    "injected": null,
+    "history": [
+     {
+      "ts": 1791293266.1885138,
+      "device_id": "r1-hold-a",
+      "from": null,
+      "to": "TRUSTED",
+      "reason": "enrolled"
+     },
+     {
+      "ts": 1791293266.4601934,
+      "device_id": "r1-hold-a",
+      "from": "TRUSTED",
+      "to": "DEGRADED",
+      "reason": "single-rung alert"
+     },
+     {
+      "ts": 1791293272.6884704,
+      "device_id": "r1-hold-a",
+      "from": "DEGRADED",
+      "to": "TRUSTED",
+      "reason": "hold 30s elapsed with no alert"
+     }
+    ],
+    "ok": true
+   },
+   "b_alert_resets_hold": {
+    "entered_degraded": true,
+    "degraded_at_capture_ts": 1791293273.0668073,
+    "last_alert_capture_ts": 1791293294.0590444,
+    "restored_at_capture_ts": 1791293324.0797224,
+    "final_state": "TRUSTED",
+    "restore_minus_last_alert_s": 30.0207,
+    "windows_replayed": 2289,
+    "wall_s": 10.58,
+    "capture_s_replayed": 51.01,
+    "degraded_throughout_hold": true,
+    "injected": {
+     "hold_before": 1791293273.2669451,
+     "hold_after": 1791293293.8589065,
+     "state": "DEGRADED"
+    },
+    "history": [
+     {
+      "ts": 1791293272.7065632,
+      "device_id": "r1-hold-b",
+      "from": null,
+      "to": "TRUSTED",
+      "reason": "enrolled"
+     },
+     {
+      "ts": 1791293273.0003054,
+      "device_id": "r1-hold-b",
+      "from": "TRUSTED",
+      "to": "DEGRADED",
+      "reason": "single-rung alert"
+     },
+     {
+      "ts": 1791293283.5499554,
+      "device_id": "r1-hold-b",
+      "from": "DEGRADED",
+      "to": "TRUSTED",
+      "reason": "hold 30s elapsed with no alert"
+     }
+    ],
+    "ok": true
+   },
+   "hold_s": 30.0,
+   "clock": "capture time (each window's capture_ts)"
+  },
+  "sla_target": {
+   "CRITICAL_ms": 100.0,
+   "quarantine_chain_p99_ms": 21.304,
+   "quarantine_chain_max_ms": 27.08,
+   "revoked_chain_p99_ms": 42.078
+  },
+  "br0_mac_log": [
+   {
+    "device": "r1-broker-probe",
+    "veth": "va0",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "a2:ac:4f:94:a0:86"
+   },
+   {
+    "device": "r1-dev-a",
+    "veth": "va1",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "c2:fb:f4:83:08:d0"
+   },
+   {
+    "device": "r1-x1",
+    "veth": "va2",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "0e:5d:70:f3:20:81"
+   },
+   {
+    "device": "r1-x2",
+    "veth": "va3",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "36:f9:15:88:e6:b1"
+   },
+   {
+    "device": "r1-x3",
+    "veth": "va4",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "7e:31:6f:dd:30:b9"
+   },
+   {
+    "device": "r1-dev-faulty",
+    "veth": "va5",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "aa:4b:74:14:59:53"
+   },
+   {
+    "device": "r1-benign-fresh",
+    "veth": "va6",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "72:3c:f7:4f:01:6e"
+   },
+   {
+    "device": "r1-benign-seen",
+    "veth": "va7",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "76:b6:3a:09:c0:69"
+   },
+   {
+    "device": "r1-hold-a",
+    "veth": "va8",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "ee:13:aa:37:03:85"
+   },
+   {
+    "device": "r1-hold-b",
+    "veth": "va9",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "86:25:13:1d:71:91"
+   },
+   {
+    "device": "r1-lat-000",
+    "veth": "va10",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "c2:ec:d5:75:2e:2b"
+   },
+   {
+    "device": "r1-lat-001",
+    "veth": "va11",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "02:23:f7:4f:a1:3b"
+   },
+   {
+    "device": "r1-lat-002",
+    "veth": "va12",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "96:60:8d:b5:19:fe"
+   },
+   {
+    "device": "r1-lat-003",
+    "veth": "va13",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "26:7e:4b:da:a4:dd"
+   },
+   {
+    "device": "r1-lat-004",
+    "veth": "va14",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "32:26:79:ce:29:71"
+   },
+   {
+    "device": "r1-lat-005",
+    "veth": "va15",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "1a:ad:10:aa:c9:87"
+   },
+   {
+    "device": "r1-lat-006",
+    "veth": "va16",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "42:af:4f:af:d2:2d"
+   },
+   {
+    "device": "r1-lat-007",
+    "veth": "va17",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "9a:16:22:48:9f:ea"
+   },
+   {
+    "device": "r1-lat-008",
+    "veth": "va18",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "fa:ce:71:c3:d9:38"
+   },
+   {
+    "device": "r1-lat-009",
+    "veth": "va19",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "42:bc:c1:e6:2e:05"
+   },
+   {
+    "device": "r1-lat-010",
+    "veth": "va20",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "a2:0c:21:1b:50:15"
+   },
+   {
+    "device": "r1-lat-011",
+    "veth": "va21",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "a2:30:cb:02:c0:24"
+   },
+   {
+    "device": "r1-lat-012",
+    "veth": "va22",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "6e:5d:61:2d:61:0b"
+   },
+   {
+    "device": "r1-lat-013",
+    "veth": "va23",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "a2:32:4c:6a:b2:ff"
+   },
+   {
+    "device": "r1-lat-014",
+    "veth": "va24",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "2a:32:42:23:e2:88"
+   },
+   {
+    "device": "r1-lat-015",
+    "veth": "va25",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "0e:ca:16:8c:34:ab"
+   },
+   {
+    "device": "r1-lat-016",
+    "veth": "va26",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "c6:44:bd:9f:49:20"
+   },
+   {
+    "device": "r1-lat-017",
+    "veth": "va27",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "82:00:29:68:e4:c6"
+   },
+   {
+    "device": "r1-lat-018",
+    "veth": "va28",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "7a:6c:6e:0b:61:17"
+   },
+   {
+    "device": "r1-lat-019",
+    "veth": "va29",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "fe:38:ce:f7:15:54"
+   },
+   {
+    "device": "r1-lat-020",
+    "veth": "va30",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "96:33:8c:b1:58:70"
+   },
+   {
+    "device": "r1-lat-021",
+    "veth": "va31",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "b2:5d:99:ea:6d:d0"
+   },
+   {
+    "device": "r1-lat-022",
+    "veth": "va32",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "ae:41:3e:66:c7:ed"
+   },
+   {
+    "device": "r1-lat-023",
+    "veth": "va33",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "e2:d7:07:01:0b:34"
+   },
+   {
+    "device": "r1-lat-024",
+    "veth": "va34",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "4a:55:17:53:0c:64"
+   },
+   {
+    "device": "r1-lat-025",
+    "veth": "va35",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "e6:db:1d:d2:73:bd"
+   },
+   {
+    "device": "r1-lat-026",
+    "veth": "va36",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "ea:33:04:f1:49:93"
+   },
+   {
+    "device": "r1-lat-027",
+    "veth": "va37",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "ce:89:e8:34:88:23"
+   },
+   {
+    "device": "r1-lat-028",
+    "veth": "va38",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "12:a5:d1:98:42:e1"
+   },
+   {
+    "device": "r1-lat-029",
+    "veth": "va39",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "4e:91:f4:cc:72:30"
+   },
+   {
+    "device": "r1-lat-030",
+    "veth": "va40",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "aa:fe:19:26:1c:1a"
+   },
+   {
+    "device": "r1-lat-031",
+    "veth": "va41",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "06:e0:16:e3:a1:a4"
+   },
+   {
+    "device": "r1-lat-032",
+    "veth": "va42",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "82:c0:69:a9:c0:e5"
+   },
+   {
+    "device": "r1-lat-033",
+    "veth": "va43",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "e2:fb:04:36:c8:5a"
+   },
+   {
+    "device": "r1-lat-034",
+    "veth": "va44",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "5e:52:fa:11:2c:8b"
+   },
+   {
+    "device": "r1-lat-035",
+    "veth": "va45",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "1e:59:96:64:dd:9f"
+   },
+   {
+    "device": "r1-lat-036",
+    "veth": "va46",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "ba:1b:3b:77:97:2b"
+   },
+   {
+    "device": "r1-lat-037",
+    "veth": "va47",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "9a:eb:3a:6c:7b:5e"
+   },
+   {
+    "device": "r1-lat-038",
+    "veth": "va48",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "a6:88:1c:bf:ce:a0"
+   },
+   {
+    "device": "r1-lat-039",
+    "veth": "va49",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "0e:2c:ac:4f:8c:69"
+   },
+   {
+    "device": "r1-lat-040",
+    "veth": "va50",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "22:a3:73:57:db:98"
+   },
+   {
+    "device": "r1-lat-041",
+    "veth": "va51",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "3e:56:e0:80:97:6a"
+   },
+   {
+    "device": "r1-lat-042",
+    "veth": "va52",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "a6:99:6e:41:51:96"
+   },
+   {
+    "device": "r1-lat-043",
+    "veth": "va53",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "ca:4f:ce:c9:48:79"
+   },
+   {
+    "device": "r1-lat-044",
+    "veth": "va54",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "aa:b5:15:8c:55:0f"
+   },
+   {
+    "device": "r1-lat-045",
+    "veth": "va55",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "fa:cb:dc:a9:70:df"
+   },
+   {
+    "device": "r1-lat-046",
+    "veth": "va56",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "f2:ea:dc:d0:36:6e"
+   },
+   {
+    "device": "r1-lat-047",
+    "veth": "va57",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "5a:1a:3a:4b:b6:24"
+   },
+   {
+    "device": "r1-lat-048",
+    "veth": "va58",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "fa:25:1d:b3:de:df"
+   },
+   {
+    "device": "r1-lat-049",
+    "veth": "va59",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "8e:08:0a:c1:3a:f4"
+   },
+   {
+    "device": "r1-lat-050",
+    "veth": "va60",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "9a:61:34:d8:4e:14"
+   },
+   {
+    "device": "r1-lat-051",
+    "veth": "va61",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "72:15:ba:14:05:e5"
+   },
+   {
+    "device": "r1-lat-052",
+    "veth": "va62",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "da:7b:0f:4d:cd:be"
+   },
+   {
+    "device": "r1-lat-053",
+    "veth": "va63",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "0a:cf:d7:79:5f:fa"
+   },
+   {
+    "device": "r1-lat-054",
+    "veth": "va64",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "ba:00:84:4a:b9:2b"
+   },
+   {
+    "device": "r1-lat-055",
+    "veth": "va65",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "ba:8f:51:79:f3:74"
+   },
+   {
+    "device": "r1-lat-056",
+    "veth": "va66",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "b2:99:f4:e6:47:29"
+   },
+   {
+    "device": "r1-lat-057",
+    "veth": "va67",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "ea:35:b1:b2:cf:82"
+   },
+   {
+    "device": "r1-lat-058",
+    "veth": "va68",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "f6:c5:f7:3e:2a:da"
+   },
+   {
+    "device": "r1-lat-059",
+    "veth": "va69",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "12:33:fd:ff:e0:7b"
+   },
+   {
+    "device": "r1-lat-060",
+    "veth": "va70",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "d2:f1:04:c6:02:9f"
+   },
+   {
+    "device": "r1-lat-061",
+    "veth": "va71",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "de:8a:54:02:c1:7c"
+   },
+   {
+    "device": "r1-lat-062",
+    "veth": "va72",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "ba:aa:3d:c2:e2:d8"
+   },
+   {
+    "device": "r1-lat-063",
+    "veth": "va73",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "72:8c:67:78:62:f7"
+   },
+   {
+    "device": "r1-lat-064",
+    "veth": "va74",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "4e:ec:5e:c1:4d:2e"
+   },
+   {
+    "device": "r1-lat-065",
+    "veth": "va75",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "46:65:96:85:50:3a"
+   },
+   {
+    "device": "r1-lat-066",
+    "veth": "va76",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "52:7d:23:ea:b6:e4"
+   },
+   {
+    "device": "r1-lat-067",
+    "veth": "va77",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "36:7c:ea:62:f7:ab"
+   },
+   {
+    "device": "r1-lat-068",
+    "veth": "va78",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "8e:75:f0:b6:a6:cb"
+   },
+   {
+    "device": "r1-lat-069",
+    "veth": "va79",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "62:c0:96:d8:cd:1f"
+   },
+   {
+    "device": "r1-lat-070",
+    "veth": "va80",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "2e:72:eb:c7:be:bc"
+   },
+   {
+    "device": "r1-lat-071",
+    "veth": "va81",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "8a:f9:ec:2e:16:9c"
+   },
+   {
+    "device": "r1-lat-072",
+    "veth": "va82",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "8a:98:27:07:ad:b6"
+   },
+   {
+    "device": "r1-lat-073",
+    "veth": "va83",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "0e:ac:c5:f1:17:9c"
+   },
+   {
+    "device": "r1-lat-074",
+    "veth": "va84",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "12:06:0c:e0:e6:b8"
+   },
+   {
+    "device": "r1-lat-075",
+    "veth": "va85",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "1e:a2:27:04:a1:e8"
+   },
+   {
+    "device": "r1-lat-076",
+    "veth": "va86",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "aa:9c:6b:f5:65:39"
+   },
+   {
+    "device": "r1-lat-077",
+    "veth": "va87",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "12:97:ab:4a:0e:66"
+   },
+   {
+    "device": "r1-lat-078",
+    "veth": "va88",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "f6:4e:f9:b1:29:76"
+   },
+   {
+    "device": "r1-lat-079",
+    "veth": "va89",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "56:49:f5:e2:24:47"
+   },
+   {
+    "device": "r1-lat-080",
+    "veth": "va90",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "fe:25:04:b5:8f:00"
+   },
+   {
+    "device": "r1-lat-081",
+    "veth": "va91",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "06:69:20:b6:52:63"
+   },
+   {
+    "device": "r1-lat-082",
+    "veth": "va92",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "92:9d:27:55:1f:e3"
+   },
+   {
+    "device": "r1-lat-083",
+    "veth": "va93",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "22:bc:e8:a7:0f:61"
+   },
+   {
+    "device": "r1-lat-084",
+    "veth": "va94",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "ba:a0:51:97:7e:06"
+   },
+   {
+    "device": "r1-lat-085",
+    "veth": "va95",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "ee:4e:dd:46:0d:26"
+   },
+   {
+    "device": "r1-lat-086",
+    "veth": "va96",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "4e:f9:2e:32:2c:34"
+   },
+   {
+    "device": "r1-lat-087",
+    "veth": "va97",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "fa:5f:3c:5c:21:fc"
+   },
+   {
+    "device": "r1-lat-088",
+    "veth": "va98",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "16:fa:c2:f4:35:18"
+   },
+   {
+    "device": "r1-lat-089",
+    "veth": "va99",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "92:43:96:ea:61:49"
+   },
+   {
+    "device": "r1-lat-090",
+    "veth": "va100",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "d2:cc:f4:08:b9:8c"
+   },
+   {
+    "device": "r1-lat-091",
+    "veth": "va101",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "e6:a8:5f:8b:ce:c7"
+   },
+   {
+    "device": "r1-lat-092",
+    "veth": "va102",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "f6:48:0d:6c:33:e4"
+   },
+   {
+    "device": "r1-lat-093",
+    "veth": "va103",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "a2:df:3e:4f:b5:be"
+   },
+   {
+    "device": "r1-lat-094",
+    "veth": "va104",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "1e:f5:04:d5:c9:e9"
+   },
+   {
+    "device": "r1-lat-095",
+    "veth": "va105",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "ae:bb:8c:84:ba:19"
+   },
+   {
+    "device": "r1-lat-096",
+    "veth": "va106",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "2e:0b:0c:f4:07:81"
+   },
+   {
+    "device": "r1-lat-097",
+    "veth": "va107",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "d6:21:b3:30:51:62"
+   },
+   {
+    "device": "r1-lat-098",
+    "veth": "va108",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "d6:2a:ef:10:86:0d"
+   },
+   {
+    "device": "r1-lat-099",
+    "veth": "va109",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "ee:46:4b:3c:2e:41"
+   },
+   {
+    "device": "r1-lat-100",
+    "veth": "va110",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "f2:9a:20:3e:09:34"
+   },
+   {
+    "device": "r1-lat-101",
+    "veth": "va111",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "b6:38:a2:62:2c:ba"
+   },
+   {
+    "device": "r1-lat-102",
+    "veth": "va112",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "de:a5:05:ba:07:0a"
+   },
+   {
+    "device": "r1-lat-103",
+    "veth": "va113",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "aa:69:2f:16:c5:f1"
+   },
+   {
+    "device": "r1-lat-104",
+    "veth": "va114",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "c2:c3:09:62:a0:7a"
+   },
+   {
+    "device": "r1-lat-105",
+    "veth": "va115",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "4e:2f:b2:18:37:00"
+   },
+   {
+    "device": "r1-lat-106",
+    "veth": "va116",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "a6:23:cb:14:8b:8a"
+   },
+   {
+    "device": "r1-lat-107",
+    "veth": "va117",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "6a:31:86:c4:d8:8d"
+   },
+   {
+    "device": "r1-lat-108",
+    "veth": "va118",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "06:57:7a:2f:08:d7"
+   },
+   {
+    "device": "r1-lat-109",
+    "veth": "va119",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "c6:90:a8:ae:76:a2"
+   },
+   {
+    "device": "r1-lat-110",
+    "veth": "va120",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "4e:46:b6:0d:5a:28"
+   },
+   {
+    "device": "r1-lat-111",
+    "veth": "va121",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "22:93:60:4e:e1:d5"
+   },
+   {
+    "device": "r1-lat-112",
+    "veth": "va122",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "66:84:92:84:c9:45"
+   },
+   {
+    "device": "r1-lat-113",
+    "veth": "va123",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "66:1c:75:f4:1f:f9"
+   },
+   {
+    "device": "r1-lat-114",
+    "veth": "va124",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "2e:46:fc:83:cc:70"
+   },
+   {
+    "device": "r1-lat-115",
+    "veth": "va125",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "ce:95:94:ed:db:ca"
+   },
+   {
+    "device": "r1-lat-116",
+    "veth": "va126",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "36:24:75:f2:e9:6a"
+   },
+   {
+    "device": "r1-lat-117",
+    "veth": "va127",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "3e:cb:5c:10:ca:d1"
+   },
+   {
+    "device": "r1-lat-118",
+    "veth": "va128",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "1e:08:de:0e:d8:b6"
+   },
+   {
+    "device": "r1-lat-119",
+    "veth": "va129",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "12:1b:4c:85:2a:f3"
+   },
+   {
+    "device": "r1-lat-120",
+    "veth": "va130",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "ce:fc:f8:1b:49:e7"
+   },
+   {
+    "device": "r1-lat-121",
+    "veth": "va131",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "6a:23:61:04:b3:8e"
+   },
+   {
+    "device": "r1-lat-122",
+    "veth": "va132",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "a2:bf:ec:da:ab:c0"
+   },
+   {
+    "device": "r1-lat-123",
+    "veth": "va133",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "aa:c6:68:01:86:13"
+   },
+   {
+    "device": "r1-lat-124",
+    "veth": "va134",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "5e:74:eb:1a:04:3e"
+   },
+   {
+    "device": "r1-lat-125",
+    "veth": "va135",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "b6:24:b0:e5:27:ac"
+   },
+   {
+    "device": "r1-lat-126",
+    "veth": "va136",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "8e:fc:b7:11:0f:50"
+   },
+   {
+    "device": "r1-lat-127",
+    "veth": "va137",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "2e:2e:54:b3:bf:f7"
+   },
+   {
+    "device": "r1-lat-128",
+    "veth": "va138",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "9e:6e:e7:3b:32:f7"
+   },
+   {
+    "device": "r1-lat-129",
+    "veth": "va139",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "b6:44:4b:3c:fd:b9"
+   },
+   {
+    "device": "r1-lat-130",
+    "veth": "va140",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "a2:97:d9:59:ef:1a"
+   },
+   {
+    "device": "r1-lat-131",
+    "veth": "va141",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "fa:05:d0:8b:b9:34"
+   },
+   {
+    "device": "r1-lat-132",
+    "veth": "va142",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "36:5e:73:86:5e:74"
+   },
+   {
+    "device": "r1-lat-133",
+    "veth": "va143",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "aa:06:75:30:e3:ad"
+   },
+   {
+    "device": "r1-lat-134",
+    "veth": "va144",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "3a:b5:ed:d8:cb:2a"
+   },
+   {
+    "device": "r1-lat-135",
+    "veth": "va145",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "b6:6e:9e:e5:a3:58"
+   },
+   {
+    "device": "r1-lat-136",
+    "veth": "va146",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "12:bb:96:fb:cc:2e"
+   },
+   {
+    "device": "r1-lat-137",
+    "veth": "va147",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "ce:a7:f6:3a:ee:ec"
+   },
+   {
+    "device": "r1-lat-138",
+    "veth": "va148",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "b2:54:e1:f0:0c:e5"
+   },
+   {
+    "device": "r1-lat-139",
+    "veth": "va149",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "7e:0b:9f:5d:76:13"
+   },
+   {
+    "device": "r1-lat-140",
+    "veth": "va150",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "12:6c:54:e7:eb:a1"
+   },
+   {
+    "device": "r1-lat-141",
+    "veth": "va151",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "8e:93:6c:f9:b0:db"
+   },
+   {
+    "device": "r1-lat-142",
+    "veth": "va152",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "12:c1:a6:23:e6:28"
+   },
+   {
+    "device": "r1-lat-143",
+    "veth": "va153",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "72:54:c6:1a:4b:9c"
+   },
+   {
+    "device": "r1-lat-144",
+    "veth": "va154",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "d6:7c:cf:4e:65:8d"
+   },
+   {
+    "device": "r1-lat-145",
+    "veth": "va155",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "5a:cb:37:ad:eb:23"
+   },
+   {
+    "device": "r1-lat-146",
+    "veth": "va156",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "f2:8a:dd:43:03:8f"
+   },
+   {
+    "device": "r1-lat-147",
+    "veth": "va157",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "a6:0b:41:e1:81:7a"
+   },
+   {
+    "device": "r1-lat-148",
+    "veth": "va158",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "42:3a:ed:97:cf:cb"
+   },
+   {
+    "device": "r1-lat-149",
+    "veth": "va159",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "42:cd:78:88:36:81"
+   },
+   {
+    "device": "r1-lat-150",
+    "veth": "va160",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "22:72:34:54:49:a3"
+   },
+   {
+    "device": "r1-lat-151",
+    "veth": "va161",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "0e:c1:36:ff:2f:b1"
+   },
+   {
+    "device": "r1-lat-152",
+    "veth": "va162",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "6e:ed:be:9f:e8:fc"
+   },
+   {
+    "device": "r1-lat-153",
+    "veth": "va163",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "e6:2f:eb:8c:4d:6d"
+   },
+   {
+    "device": "r1-lat-154",
+    "veth": "va164",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "1a:29:77:19:c2:5b"
+   },
+   {
+    "device": "r1-lat-155",
+    "veth": "va165",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "0e:f8:93:7c:61:b2"
+   },
+   {
+    "device": "r1-lat-156",
+    "veth": "va166",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "c2:68:3d:7f:60:14"
+   },
+   {
+    "device": "r1-lat-157",
+    "veth": "va167",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "8a:23:38:ca:67:ef"
+   },
+   {
+    "device": "r1-lat-158",
+    "veth": "va168",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "f6:4f:f1:00:be:1c"
+   },
+   {
+    "device": "r1-lat-159",
+    "veth": "va169",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "9e:ba:25:24:23:86"
+   },
+   {
+    "device": "r1-lat-160",
+    "veth": "va170",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "e2:dd:dd:92:20:1f"
+   },
+   {
+    "device": "r1-lat-161",
+    "veth": "va171",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "de:ff:aa:f5:98:65"
+   },
+   {
+    "device": "r1-lat-162",
+    "veth": "va172",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "72:f7:de:e4:95:0c"
+   },
+   {
+    "device": "r1-lat-163",
+    "veth": "va173",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "02:f0:7d:9b:2c:21"
+   },
+   {
+    "device": "r1-lat-164",
+    "veth": "va174",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "e2:92:d2:69:1a:4c"
+   },
+   {
+    "device": "r1-lat-165",
+    "veth": "va175",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "0e:b4:4f:98:03:7b"
+   },
+   {
+    "device": "r1-lat-166",
+    "veth": "va176",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "ce:c8:be:e5:7e:d9"
+   },
+   {
+    "device": "r1-lat-167",
+    "veth": "va177",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "86:1a:f6:3e:4d:0e"
+   },
+   {
+    "device": "r1-lat-168",
+    "veth": "va178",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "f6:69:b9:ed:f2:ae"
+   },
+   {
+    "device": "r1-lat-169",
+    "veth": "va179",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "7a:66:d4:60:5a:3c"
+   },
+   {
+    "device": "r1-lat-170",
+    "veth": "va180",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "e2:91:97:bd:6b:5f"
+   },
+   {
+    "device": "r1-lat-171",
+    "veth": "va181",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "52:1c:cb:ae:f9:1b"
+   },
+   {
+    "device": "r1-lat-172",
+    "veth": "va182",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "86:6a:87:d7:93:50"
+   },
+   {
+    "device": "r1-lat-173",
+    "veth": "va183",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "fa:ee:3b:0b:f1:2b"
+   },
+   {
+    "device": "r1-lat-174",
+    "veth": "va184",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "36:a8:88:c2:04:a4"
+   },
+   {
+    "device": "r1-lat-175",
+    "veth": "va185",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "ce:60:0d:27:cf:ea"
+   },
+   {
+    "device": "r1-lat-176",
+    "veth": "va186",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "0a:4b:fd:1c:af:89"
+   },
+   {
+    "device": "r1-lat-177",
+    "veth": "va187",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "62:2e:69:e5:13:29"
+   },
+   {
+    "device": "r1-lat-178",
+    "veth": "va188",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "1a:72:0f:01:c2:0d"
+   },
+   {
+    "device": "r1-lat-179",
+    "veth": "va189",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "aa:bb:5b:3a:3f:ca"
+   },
+   {
+    "device": "r1-lat-180",
+    "veth": "va190",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "8a:07:8a:8c:93:19"
+   },
+   {
+    "device": "r1-lat-181",
+    "veth": "va191",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "fe:9e:c9:2a:bb:68"
+   },
+   {
+    "device": "r1-lat-182",
+    "veth": "va192",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "4a:c8:1c:b4:8e:48"
+   },
+   {
+    "device": "r1-lat-183",
+    "veth": "va193",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "6a:a2:72:e7:88:93"
+   },
+   {
+    "device": "r1-lat-184",
+    "veth": "va194",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "ce:ec:bf:57:b5:ce"
+   },
+   {
+    "device": "r1-lat-185",
+    "veth": "va195",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "a2:f7:f1:97:19:8f"
+   },
+   {
+    "device": "r1-lat-186",
+    "veth": "va196",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "4e:49:cf:47:0a:2c"
+   },
+   {
+    "device": "r1-lat-187",
+    "veth": "va197",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "02:cc:95:fe:a1:0c"
+   },
+   {
+    "device": "r1-lat-188",
+    "veth": "va198",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "2e:a4:17:b5:e0:46"
+   },
+   {
+    "device": "r1-lat-189",
+    "veth": "va199",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "fe:d8:fa:6c:2f:a8"
+   },
+   {
+    "device": "r1-lat-190",
+    "veth": "va200",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "da:07:4a:6d:71:7b"
+   },
+   {
+    "device": "r1-lat-191",
+    "veth": "va201",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "a2:cb:70:2e:41:ad"
+   },
+   {
+    "device": "r1-lat-192",
+    "veth": "va202",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "ee:40:cc:a2:d0:4b"
+   },
+   {
+    "device": "r1-lat-193",
+    "veth": "va203",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "22:c2:e1:48:bd:bb"
+   },
+   {
+    "device": "r1-lat-194",
+    "veth": "va204",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "66:8d:49:f8:15:c9"
+   },
+   {
+    "device": "r1-lat-195",
+    "veth": "va205",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "0a:6d:17:15:41:09"
+   },
+   {
+    "device": "r1-lat-196",
+    "veth": "va206",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "3e:b0:3b:e4:57:30"
+   },
+   {
+    "device": "r1-lat-197",
+    "veth": "va207",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "f6:94:ed:cb:3c:72"
+   },
+   {
+    "device": "r1-lat-198",
+    "veth": "va208",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "e2:ee:3a:ab:a2:97"
+   },
+   {
+    "device": "r1-lat-199",
+    "veth": "va209",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "36:5f:eb:01:f7:cf"
+   },
+   {
+    "device": "r1-sla-reader",
+    "veth": "va210",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "62:b3:1b:d6:57:c9"
+   },
+   {
+    "device": "r1-benign-broken",
+    "veth": "va211",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "3a:20:9b:fd:87:03"
+   },
+   {
+    "device": "r1-xb1",
+    "veth": "va212",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "e6:97:88:b9:18:d0"
+   },
+   {
+    "device": "r1-xb2",
+    "veth": "va213",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "92:fb:a6:8d:5c:0b"
+   },
+   {
+    "device": "r1-xb3",
+    "veth": "va214",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "b2:42:53:de:1c:fa"
+   },
+   {
+    "device": "r1-nc4-hold-a",
+    "veth": "va215",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "de:07:cc:66:5a:8a"
+   },
+   {
+    "device": "r1-nc4-hold-b",
+    "veth": "va216",
+    "before": "02:5a:74:00:01:01",
+    "after": "02:5a:74:00:01:01",
+    "veth_mac": "92:5e:5d:37:8f:ac"
+   }
+  ],
+  "error_log_lines": [
+   "2026-10-06 13:28:53.777 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-101 (1 keys destroyed)\n",
+   "2026-10-06 13:28:54.213 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-102 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:28:54.283 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-102 (1 keys destroyed)\n",
+   "2026-10-06 13:28:54.687 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-103 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:28:54.745 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-103 (1 keys destroyed)\n",
+   "2026-10-06 13:28:55.143 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-104 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:28:55.207 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-104 (1 keys destroyed)\n",
+   "2026-10-06 13:28:55.622 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-105 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:28:55.685 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-105 (1 keys destroyed)\n",
+   "2026-10-06 13:28:56.094 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-106 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:28:56.159 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-106 (1 keys destroyed)\n",
+   "2026-10-06 13:28:56.576 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-107 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:28:56.642 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-107 (1 keys destroyed)\n",
+   "2026-10-06 13:28:57.069 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-108 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:28:57.140 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-108 (1 keys destroyed)\n",
+   "2026-10-06 13:28:57.556 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-109 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:28:57.614 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-109 (1 keys destroyed)\n",
+   "2026-10-06 13:28:58.056 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-110 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:28:58.123 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-110 (1 keys destroyed)\n",
+   "2026-10-06 13:28:58.564 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-111 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:28:58.622 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-111 (1 keys destroyed)\n",
+   "2026-10-06 13:28:59.058 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-112 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:28:59.122 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-112 (1 keys destroyed)\n",
+   "2026-10-06 13:28:59.549 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-113 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:28:59.615 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-113 (1 keys destroyed)\n",
+   "2026-10-06 13:29:00.035 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-114 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:00.103 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-114 (1 keys destroyed)\n",
+   "2026-10-06 13:29:00.497 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-115 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:00.556 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-115 (1 keys destroyed)\n",
+   "2026-10-06 13:29:00.971 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-116 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:01.031 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-116 (1 keys destroyed)\n",
+   "2026-10-06 13:29:01.444 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-117 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:01.511 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-117 (1 keys destroyed)\n",
+   "2026-10-06 13:29:01.933 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-118 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:01.995 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-118 (1 keys destroyed)\n",
+   "2026-10-06 13:29:02.438 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-119 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:02.505 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-119 (1 keys destroyed)\n",
+   "2026-10-06 13:29:02.910 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-120 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:02.976 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-120 (1 keys destroyed)\n",
+   "2026-10-06 13:29:03.413 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-121 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:03.472 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-121 (1 keys destroyed)\n",
+   "2026-10-06 13:29:03.909 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-122 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:03.977 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-122 (1 keys destroyed)\n",
+   "2026-10-06 13:29:04.416 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-123 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:04.477 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-123 (1 keys destroyed)\n",
+   "2026-10-06 13:29:04.923 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-124 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:04.982 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-124 (1 keys destroyed)\n",
+   "2026-10-06 13:29:05.404 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-125 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:05.465 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-125 (1 keys destroyed)\n",
+   "2026-10-06 13:29:05.913 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-126 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:05.971 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-126 (1 keys destroyed)\n",
+   "2026-10-06 13:29:06.392 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-127 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:06.455 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-127 (1 keys destroyed)\n",
+   "2026-10-06 13:29:06.871 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-128 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:06.938 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-128 (1 keys destroyed)\n",
+   "2026-10-06 13:29:07.336 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-129 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:07.401 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-129 (1 keys destroyed)\n",
+   "2026-10-06 13:29:07.847 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-130 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:07.915 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-130 (1 keys destroyed)\n",
+   "2026-10-06 13:29:08.348 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-131 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:08.412 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-131 (1 keys destroyed)\n",
+   "2026-10-06 13:29:08.817 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-132 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:08.880 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-132 (1 keys destroyed)\n",
+   "2026-10-06 13:29:09.299 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-133 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:09.369 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-133 (1 keys destroyed)\n",
+   "2026-10-06 13:29:09.792 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-134 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:09.858 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-134 (1 keys destroyed)\n",
+   "2026-10-06 13:29:10.278 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-135 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:10.353 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-135 (1 keys destroyed)\n",
+   "2026-10-06 13:29:10.759 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-136 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:10.826 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-136 (1 keys destroyed)\n",
+   "2026-10-06 13:29:11.235 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-137 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:11.302 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-137 (1 keys destroyed)\n",
+   "2026-10-06 13:29:11.712 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-138 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:11.777 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-138 (1 keys destroyed)\n",
+   "2026-10-06 13:29:12.191 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-139 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:12.252 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-139 (1 keys destroyed)\n",
+   "2026-10-06 13:29:12.667 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-140 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:12.741 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-140 (1 keys destroyed)\n",
+   "2026-10-06 13:29:13.173 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-141 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:13.239 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-141 (1 keys destroyed)\n",
+   "2026-10-06 13:29:13.661 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-142 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:13.726 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-142 (1 keys destroyed)\n",
+   "2026-10-06 13:29:14.149 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-143 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:14.211 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-143 (1 keys destroyed)\n",
+   "2026-10-06 13:29:14.626 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-144 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:14.685 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-144 (1 keys destroyed)\n",
+   "2026-10-06 13:29:15.086 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-145 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:15.148 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-145 (1 keys destroyed)\n",
+   "2026-10-06 13:29:15.565 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-146 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:15.636 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-146 (1 keys destroyed)\n",
+   "2026-10-06 13:29:16.051 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-147 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:16.115 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-147 (1 keys destroyed)\n",
+   "2026-10-06 13:29:16.545 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-148 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:16.611 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-148 (1 keys destroyed)\n",
+   "2026-10-06 13:29:17.038 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-149 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:17.102 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-149 (1 keys destroyed)\n",
+   "2026-10-06 13:29:17.524 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-150 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:17.594 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-150 (1 keys destroyed)\n",
+   "2026-10-06 13:29:18.015 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-151 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:18.077 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-151 (1 keys destroyed)\n",
+   "2026-10-06 13:29:18.502 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-152 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:18.571 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-152 (1 keys destroyed)\n",
+   "2026-10-06 13:29:18.983 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-153 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:19.052 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-153 (1 keys destroyed)\n",
+   "2026-10-06 13:29:19.508 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-154 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:19.582 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-154 (1 keys destroyed)\n",
+   "2026-10-06 13:29:20.016 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-155 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:20.086 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-155 (1 keys destroyed)\n",
+   "2026-10-06 13:29:20.531 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-156 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:20.594 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-156 (1 keys destroyed)\n",
+   "2026-10-06 13:29:21.014 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-157 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:21.073 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-157 (1 keys destroyed)\n",
+   "2026-10-06 13:29:21.463 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-158 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:21.537 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-158 (1 keys destroyed)\n",
+   "2026-10-06 13:29:21.939 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-159 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:22.008 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-159 (1 keys destroyed)\n",
+   "2026-10-06 13:29:22.442 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-160 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:22.509 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-160 (1 keys destroyed)\n",
+   "2026-10-06 13:29:22.919 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-161 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:22.981 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-161 (1 keys destroyed)\n",
+   "2026-10-06 13:29:23.410 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-162 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:23.478 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-162 (1 keys destroyed)\n",
+   "2026-10-06 13:29:23.894 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-163 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:23.964 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-163 (1 keys destroyed)\n",
+   "2026-10-06 13:29:24.376 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-164 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:24.439 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-164 (1 keys destroyed)\n",
+   "2026-10-06 13:29:24.872 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-165 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:24.939 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-165 (1 keys destroyed)\n",
+   "2026-10-06 13:29:25.373 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-166 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:25.446 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-166 (1 keys destroyed)\n",
+   "2026-10-06 13:29:25.863 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-167 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:25.927 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-167 (1 keys destroyed)\n",
+   "2026-10-06 13:29:26.367 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-168 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:26.431 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-168 (1 keys destroyed)\n",
+   "2026-10-06 13:29:26.842 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-169 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:26.904 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-169 (1 keys destroyed)\n",
+   "2026-10-06 13:29:27.339 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-170 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:27.401 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-170 (1 keys destroyed)\n",
+   "2026-10-06 13:29:27.828 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-171 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:27.898 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-171 (1 keys destroyed)\n",
+   "2026-10-06 13:29:28.308 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-172 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:28.369 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-172 (1 keys destroyed)\n",
+   "2026-10-06 13:29:28.800 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-173 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:28.874 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-173 (1 keys destroyed)\n",
+   "2026-10-06 13:29:29.298 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-174 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:29.366 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-174 (1 keys destroyed)\n",
+   "2026-10-06 13:29:29.767 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-175 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:29.830 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-175 (1 keys destroyed)\n",
+   "2026-10-06 13:29:30.260 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-176 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:30.327 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-176 (1 keys destroyed)\n",
+   "2026-10-06 13:29:30.744 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-177 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:30.806 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-177 (1 keys destroyed)\n",
+   "2026-10-06 13:29:31.263 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-178 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:31.331 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-178 (1 keys destroyed)\n",
+   "2026-10-06 13:29:31.779 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-179 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:31.846 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-179 (1 keys destroyed)\n",
+   "2026-10-06 13:29:32.602 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-180 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:32.760 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-180 (1 keys destroyed)\n",
+   "2026-10-06 13:29:33.358 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-181 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:33.440 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-181 (1 keys destroyed)\n",
+   "2026-10-06 13:29:33.886 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-182 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:33.965 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-182 (1 keys destroyed)\n",
+   "2026-10-06 13:29:34.468 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-183 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:34.542 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-183 (1 keys destroyed)\n",
+   "2026-10-06 13:29:34.956 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-184 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:35.028 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-184 (1 keys destroyed)\n",
+   "2026-10-06 13:29:35.484 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-185 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:35.549 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-185 (1 keys destroyed)\n",
+   "2026-10-06 13:29:36.012 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-186 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:36.075 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-186 (1 keys destroyed)\n",
+   "2026-10-06 13:29:36.489 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-187 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:36.556 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-187 (1 keys destroyed)\n",
+   "2026-10-06 13:29:36.990 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-188 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:37.059 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-188 (1 keys destroyed)\n",
+   "2026-10-06 13:29:37.494 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-189 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:37.556 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-189 (1 keys destroyed)\n",
+   "2026-10-06 13:29:37.996 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-190 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:38.064 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-190 (1 keys destroyed)\n",
+   "2026-10-06 13:29:38.459 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-191 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:38.524 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-191 (1 keys destroyed)\n",
+   "2026-10-06 13:29:38.937 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-192 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:39.003 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-192 (1 keys destroyed)\n",
+   "2026-10-06 13:29:39.415 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-193 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:39.478 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-193 (1 keys destroyed)\n",
+   "2026-10-06 13:29:39.907 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-194 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:39.975 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-194 (1 keys destroyed)\n",
+   "2026-10-06 13:29:40.394 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-195 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:40.455 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-195 (1 keys destroyed)\n",
+   "2026-10-06 13:29:40.876 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-196 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:40.937 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-196 (1 keys destroyed)\n",
+   "2026-10-06 13:29:41.346 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-197 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:41.409 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-197 (1 keys destroyed)\n",
+   "2026-10-06 13:29:41.832 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-198 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:41.896 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-198 (1 keys destroyed)\n",
+   "2026-10-06 13:29:42.330 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-199 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:29:42.398 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-199 (1 keys destroyed)\n",
+   "2026-10-06 13:29:46.154 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-benign-broken (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:30:25.139 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-nc4-hold-a (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 13:30:36.778 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-nc4-hold-b (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n"
+  ]
+ },
+ "latency_before_after": {
+  "quarantine_chain": {
+   "consensus->trust_change_ms": {
+    "before": {
+     "p50": 0.351,
+     "p99": 1.135,
+     "max": 2.005
+    },
+    "after": {
+     "p50": 0.407,
+     "p99": 0.665,
+     "max": 0.835
+    }
+   },
+   "trust_change->jwt_blacklisted_ms": {
+    "before": {
+     "p50": 0.167,
+     "p99": 1.073,
+     "max": 2.336
+    },
+    "after": {
+     "p50": 0.562,
+     "p99": 1.317,
+     "max": 2.596
+    }
+   },
+   "jwt_blacklisted->nft_applied_ms": {
+    "before": {
+     "p50": 27.386,
+     "p99": 53.958,
+     "max": 63.292
+    },
+    "after": {
+     "p50": 0.991,
+     "p99": 1.497,
+     "max": 2.458
+    }
+   },
+   "nft_applied->nft_readback_ms": {
+    "before": {
+     "p50": 20.833,
+     "p99": 42.621,
+     "max": 49.143
+    },
+    "after": {
+     "p50": 0.823,
+     "p99": 1.45,
+     "max": 2.891
+    }
+   },
+   "nft_readback->session_key_rotated_ms": {
+    "before": {
+     "p50": 16.468,
+     "p99": 24.294,
+     "max": 38.35
+    },
+    "after": {
+     "p50": 13.173,
+     "p99": 16.602,
+     "max": 17.734
+    }
+   },
+   "session_key_rotated->quarantined_ms": {
+    "before": {
+     "p50": 0.27,
+     "p99": 0.653,
+     "max": 1.383
+    },
+    "after": {
+     "p50": 0.431,
+     "p99": 0.808,
+     "max": 0.855
+    }
+   },
+   "total_to_quarantined_ms": {
+    "before": {
+     "p50": 64.282,
+     "p99": 114.207,
+     "max": 120.121
+    },
+    "after": {
+     "p50": 16.414,
+     "p99": 21.304,
+     "max": 27.08
+    }
+   },
+   "total_to_nft_readback_confirmed_ms": {
+    "before": {
+     "p50": 48.947,
+     "p99": 89.756,
+     "max": 94.806
+    },
+    "after": {
+     "p50": 2.82,
+     "p99": 4.314,
+     "max": 8.541
+    }
+   }
+  },
+  "revoked_chain": {
+   "consensus->trust_change_ms": {
+    "before": {
+     "p50": 0.342,
+     "p99": 1.1,
+     "max": 1.201
+    },
+    "after": {
+     "p50": 0.419,
+     "p99": 0.629,
+     "max": 0.779
+    }
+   },
+   "trust_change->jwt_blacklisted_ms": {
+    "before": {
+     "p50": 0.169,
+     "p99": 0.989,
+     "max": 1.851
+    },
+    "after": {
+     "p50": 0.585,
+     "p99": 1.225,
+     "max": 1.257
+    }
+   },
+   "jwt_blacklisted->nft_applied_ms": {
+    "before": {
+     "p50": 26.722,
+     "p99": 50.218,
+     "max": 53.037
+    },
+    "after": {
+     "p50": 0.979,
+     "p99": 1.47,
+     "max": 12.092
+    }
+   },
+   "nft_applied->nft_readback_ms": {
+    "before": {
+     "p50": 21.805,
+     "p99": 43.901,
+     "max": 67.18
+    },
+    "after": {
+     "p50": 0.837,
+     "p99": 1.349,
+     "max": 3.692
+    }
+   },
+   "nft_readback->cert_revoked_ms": {
+    "before": {
+     "p50": 0.619,
+     "p99": 2.207,
+     "max": 10.798
+    },
+    "after": {
+     "p50": 1.163,
+     "p99": 2.047,
+     "max": 13.901
+    }
+   },
+   "cert_revoked->crl_published_ms": {
+    "before": {
+     "p50": 9.175,
+     "p99": 30.062,
+     "max": 51.56
+    },
+    "after": {
+     "p50": 6.77,
+     "p99": 11.385,
+     "max": 23.427
+    }
+   },
+   "crl_published->broker_reload_sent_ms": {
+    "before": {
+     "p50": 0.923,
+     "p99": 4.031,
+     "max": 11.768
+    },
+    "after": {
+     "p50": 0.507,
+     "p99": 1.055,
+     "max": 2.489
+    }
+   },
+   "broker_reload_sent->keys_zeroized_ms": {
+    "before": {
+     "p50": 1.418,
+     "p99": 3.668,
+     "max": 5.418
+    },
+    "after": {
+     "p50": 1.541,
+     "p99": 2.329,
+     "max": 3.766
+    }
+   },
+   "keys_zeroized->broker_refuses_old_cert_ms": {
+    "before": {
+     "p50": 11.466,
+     "p99": 38.008,
+     "max": 104.304
+    },
+    "after": {
+     "p50": 11.31,
+     "p99": 16.78,
+     "max": 22.719
+    }
+   },
+   "total_to_broker_refuses_ms": {
+    "before": {
+     "p50": 76.012,
+     "p99": 147.907,
+     "max": 217.003
+    },
+    "after": {
+     "p50": 23.178,
+     "p99": 42.078,
+     "max": 74.199
+    }
+   },
+   "total_to_keys_zeroized_ms": {
+    "before": {
+     "p50": 62.009,
+     "p99": 111.305,
+     "max": 178.306
+    },
+    "after": {
+     "p50": 12.904,
+     "p99": 19.46,
+     "max": 56.483
+    }
+   }
+  }
+ },
+ "checks": {
+  "static_scan": {
+   "pass": true,
+   "tier": "static"
+  },
+  "frozen_definitions_unchanged": {
+   "pass": true,
+   "tier": "static"
+  },
+  "harness_completed": {
+   "pass": true,
+   "tier": "SW-MEASURED"
+  },
+  "log_sink_survives_gateway_import": {
+   "pass": true,
+   "tier": "SW-MEASURED"
+  },
+  "runtime_real_collaborators": {
+   "pass": true,
+   "tier": "SW-MEASURED"
+  },
+  "broker_hardened": {
+   "pass": true,
+   "tier": "SW-MEASURED"
+  },
+  "degraded_effects": {
+   "pass": true,
+   "tier": "SW-MEASURED (loop) / SW-SYNTHETIC (detection)"
+  },
+  "pre_quarantine_baseline": {
+   "pass": true,
+   "tier": "SW-MEASURED"
+  },
+  "quarantine_trust_level_changed": {
+   "pass": true,
+   "tier": "SW-MEASURED (loop) / SW-SYNTHETIC (detection)"
+  },
+  "quarantine_jwt_rejected": {
+   "pass": true,
+   "tier": "SW-MEASURED"
+  },
+  "quarantine_policy_deny": {
+   "pass": true,
+   "tier": "SW-MEASURED"
+  },
+  "quarantine_network_isolation": {
+   "pass": true,
+   "tier": "SW-MEASURED"
+  },
+  "quarantine_session_key_rotated": {
+   "pass": true,
+   "tier": "SW-MEASURED"
+  },
+  "quarantine_risk_has_side_channel_term": {
+   "pass": true,
+   "tier": "SW-MEASURED"
+  },
+  "quarantine_does_not_touch_crl": {
+   "pass": true,
+   "tier": "SW-MEASURED"
+  },
+  "no_automatic_restore": {
+   "pass": true,
+   "tier": "SW-MEASURED"
+  },
+  "idempotent_quarantine": {
+   "pass": true,
+   "tier": "SW-MEASURED"
+  },
+  "operator_restore": {
+   "pass": true,
+   "tier": "SW-MEASURED"
+  },
+  "revoked_by_repeated_quarantine_crl_and_keys": {
+   "pass": true,
+   "tier": "SW-MEASURED"
+  },
+  "idempotent_revoked": {
+   "pass": true,
+   "tier": "SW-MEASURED"
+  },
+  "state_machine_transitions": {
+   "pass": true,
+   "tier": "SW-MEASURED"
+  },
+  "cross_device_isolation": {
+   "pass": true,
+   "tier": "SW-MEASURED"
+  },
+  "fail_closed_nft_failure": {
+   "pass": true,
+   "tier": "SW-MEASURED"
+  },
+  "benign_no_state_change": {
+   "pass": true,
+   "tier": "MEASURED-HW input (FRESH, host link, after A1) / SW-MEASURED loop"
+  },
+  "hold_restores_after_quiet_hold_capture_time": {
+   "pass": true,
+   "tier": "SW-MEASURED (loop) / SW-SYNTHETIC (detection)"
+  },
+  "hold_alert_during_hold_resets_it": {
+   "pass": true,
+   "tier": "SW-MEASURED (loop) / SW-SYNTHETIC (detection)"
+  },
+  "latency_measured_200_runs": {
+   "pass": true,
+   "tier": "SW-MEASURED"
+  },
+  "latency_critical_p99_under_100ms": {
+   "pass": true,
+   "tier": "SW-MEASURED"
+  },
+  "sla_endpoint_real_data": {
+   "pass": true,
+   "tier": "SW-MEASURED"
+  },
+  "negative_controls_fail_when_broken": {
+   "pass": true,
+   "tier": "SW-MEASURED"
+  },
+  "no_isolated_claim_without_rule": {
+   "pass": true,
+   "tier": "SW-MEASURED"
+  }
+ },
+ "failed_checks": [],
+ "overall": "PASS",
+ "incomplete_reasons": [],
+ "finished": 1791293456.8634355
+}
