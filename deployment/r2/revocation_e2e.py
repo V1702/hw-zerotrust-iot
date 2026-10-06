@@ -66,7 +66,7 @@ def run(R: dict) -> None:
     res = gw.pipe.last_response(a.id)
     refused = H.wait_broker_refuses(a, timeout_s=15.0)
     R["state_a"], R["state_b"] = a.state, b.state
-    R["response"] = {"actions": getattr(res, "actions", None),
+    R["response"] = {"actions": getattr(res, "actions_taken", None),
                      "stamps": getattr(res, "stamps", None),
                      "success": getattr(res, "success", None)}
     R["refused"] = refused
