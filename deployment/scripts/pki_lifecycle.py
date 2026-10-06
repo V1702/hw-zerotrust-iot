@@ -78,6 +78,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CERTS = ROOT / "certs"
+#: The broker's copy of the CRL (bind-mounted as /mosquitto/certs/crl.pem; the
+#: DEFAULT mosquitto.conf enforces it). It must stay byte-identical to
+#: certs/crl.pem, or the broker enforces a stale revocation list (R2 pre-task 3).
+BROKER_CRL = ROOT / "config" / "mosquitto" / "certs" / "crl.pem"
 
 #: Renew anything inside this many days of expiry. 30 matches
 #: ``gateway.startup.PKI_EXPIRY_WARN_DAYS`` on purpose: the scheduler should act
@@ -108,13 +112,16 @@ def _load_cert(path: Path):
     return x509.load_pem_x509_certificate(path.read_bytes())
 
 
-def inventory(certs_dir: Path | None = None, now=None) -> list[dict]:
+def inventory(certs_dir: Path | None = None, now=None,
+              broker_crl: Path | None = None) -> list[dict]:
     """Every certificate in *certs_dir*, plus the CRL, with days remaining.
 
     Each entry: ``{kind, name, path, not_after, days_remaining, renewable,
     tool}``. ``renewable`` is False for the CA objects -- see the module
     docstring. Sorted soonest-first so the caller reads the deadline first.
     """
+    if broker_crl is None and certs_dir is None:
+        broker_crl = BROKER_CRL
     certs_dir = certs_dir or CERTS
     now = now or _now()
     out: list[dict] = []
@@ -160,6 +167,17 @@ def inventory(certs_dir: Path | None = None, now=None) -> list[dict]:
                         "not_after": None, "days_remaining": None,
                         "renewable": False, "tool": None,
                         "error": f"{type(exc).__name__}: {str(exc)[:120]}"})
+        # The broker's copy: missing or different = the broker is enforcing a
+        # stale (or no) CRL. Due NOW (days_remaining 0); reissue_crl.sh re-stages.
+        if broker_crl is not None:
+            staged = Path(broker_crl)
+            state = ("missing" if not staged.exists() else
+                     "match" if staged.read_bytes() == crl.read_bytes() else "differs")
+            if state != "match":
+                out.append({"kind": "crl_stage", "name": "broker_crl",
+                            "path": str(staged), "not_after": f"copy {state}",
+                            "days_remaining": 0, "renewable": True,
+                            "tool": "reissue_crl.sh", "stage_state": state})
 
     out.sort(key=lambda e: (e["days_remaining"] is None,
                             e["days_remaining"] if e["days_remaining"]
@@ -168,6 +186,8 @@ def inventory(certs_dir: Path | None = None, now=None) -> list[dict]:
 
 
 def _threshold_for(entry: dict, threshold: int, crl_threshold: int) -> int:
+    if entry["kind"] == "crl_stage":
+        return 1                    # drift is always due, whatever the thresholds
     return crl_threshold if entry["kind"] == "crl" else threshold
 
 
@@ -277,14 +297,18 @@ def renew(targets: list[dict]) -> list[dict]:
         raise RenewalFailed([{**exc.results[0], "name": e["name"],
                               "kind": e["kind"]} for e in targets]) from None
     del bash
+    crl_done = False
     for entry in targets:
+        if entry["kind"] in ("crl", "crl_stage") and crl_done:
+            continue            # one reissue_crl.sh renews AND re-stages both copies
         if not entry["renewable"]:                        # pragma: no cover
             raise AssertionError(
                 f"refusing to auto-renew {entry['name']}: no safe tool exists. "
                 "The only script that reissues a CA is gen_pki.sh, which mints "
                 "a NEW ROOT.")
-        if entry["kind"] == "crl":
+        if entry["kind"] in ("crl", "crl_stage"):
             code, log = _run("reissue_crl.sh")
+            crl_done = True
         else:
             code, log = _run("reissue_leaf.sh", entry["name"])
         results.append({"name": entry["name"], "kind": entry["kind"],

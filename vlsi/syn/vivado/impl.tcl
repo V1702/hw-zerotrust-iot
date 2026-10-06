@@ -151,6 +151,8 @@ if {$BOARD_BITSTREAM} {
         puts "WARN \[impl.tcl\] write_bitstream skipped: $berr"
     } else {
         puts "\[impl.tcl\] wrote security_soc.bit"
+        source [file join [file dirname [file normalize [info script]]] ../zt_provenance.tcl]
+        zt_write_provenance security_soc.bit
     }
 } else {
     puts "\[impl.tcl\] bitstream skipped (timing-only XDC has no pin LOCs)"

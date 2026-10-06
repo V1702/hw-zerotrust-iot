@@ -256,6 +256,14 @@ def _tcp_ok(host, port) -> bool:
 # --------------------------------------------------------------------------- #
 # devices
 # --------------------------------------------------------------------------- #
+def _br0_mac() -> str:
+    return Path("/sys/class/net/br0/address").read_text().strip()
+
+
+#: br0's MAC before/after every veth attach (diagnostic for the readiness FAILs)
+BR0_MAC_LOG: list[dict] = []
+
+
 class Device:
     _next = 0
 
@@ -301,7 +309,11 @@ class Device:
         a, b = f"va{self.idx}", f"vb{self.idx}"
         sh(["ip", "netns", "add", self.ns])
         sh(["ip", "link", "add", a, "type", "veth", "peer", "name", b])
+        mac_before = _br0_mac()
         sh(["ip", "link", "set", a, "master", "br0"])
+        BR0_MAC_LOG.append({"device": self.id, "veth": a, "before": mac_before,
+                            "after": _br0_mac(),
+                            "veth_mac": Path(f"/sys/class/net/{a}/address").read_text().strip()})
         sh(["ip", "link", "set", a, "up"])
         sh(["ip", "link", "set", b, "netns", self.ns])
         sh(["ip", "-n", self.ns, "addr", "add", f"{self.ip}/16", "dev", b])
@@ -328,8 +340,16 @@ class Device:
                 return {"ready": True, "attempts": attempts,
                         "ms": round((time.perf_counter() - t0) * 1e3, 1)}
             time.sleep(0.25)
+        diag = {"ns": self.net_diag(), "br0_mac_now": _br0_mac(),
+                "br0_mac_log": BR0_MAC_LOG,
+                "host_neigh": sh(["ip", "neigh"], check=False).stdout[-3000:],
+                "bridge_fdb": sh(["bridge", "fdb", "show", "br", "br0"],
+                                 check=False).stdout[-3000:],
+                "bridge_links": sh(["bridge", "link"], check=False).stdout[-2000:],
+                "nft": sh(["nft", "list", "ruleset"], check=False).stdout[-4000:]}
         raise RuntimeError(f"{self.id} netns {self.ns} not ready after "
-                           f"{deadline_s}s ({attempts} attempts): {last}")
+                           f"{deadline_s}s ({attempts} attempts): {last} "
+                           f"DIAG={json.dumps(diag)}")
 
     def net_diag(self) -> dict:
         """Namespace-side network state, captured when a probe fails."""
@@ -547,6 +567,7 @@ def main() -> int:
         R["harness_traceback"] = traceback.format_exc()
         print(R["harness_traceback"], flush=True)
     R["meta"]["finished"] = time.time()
+    R["br0_mac_log"] = BR0_MAC_LOG
     R["error_log_lines"] = ERROR_LOG[-200:]
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "verify_r1_raw.json").write_text(json.dumps(R, indent=1, default=str))

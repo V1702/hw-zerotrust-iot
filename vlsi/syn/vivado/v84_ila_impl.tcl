@@ -93,5 +93,7 @@ puts "\[v84_ila\] WNS = $wns ns"
 
 write_debug_probes -force $LTX
 write_bitstream -force -file $BIT
+source [file join [file dirname [file normalize [info script]]] ../zt_provenance.tcl]
+zt_write_provenance $BIT
 puts "\[v84_ila\] bitstream -> $BIT"
 puts "\[v84_ila\] probes    -> $LTX"
