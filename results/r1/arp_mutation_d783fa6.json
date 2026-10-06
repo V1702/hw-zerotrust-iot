@@ -1,0 +1,2289 @@
+{
+ "what": "ARP mutation control for the br0 MAC pin (1a715f8)",
+ "git_sha": "d783fa6",
+ "tree": {
+  "head": "d783fa605045808feb477b6214f05292bed2590b",
+  "describe": "v6-amcpa-complete-207-gd783fa6-dirty",
+  "allowlist": [
+   ".gitignore",
+   "current_state.md"
+  ],
+  "allowlisted_diffs": {
+   ".gitignore": "658d2c8e77ad4d7a18e218cd7611ee69b1452b6d07f3e854d29c891e298d6847",
+   "current_state.md": "a6f2c6da2d6d818f35cefb2ee325b6f9c51b6f901aeed6d09d6a5bdc513bc98d"
+  }
+ },
+ "elapsed_s": 102.6,
+ "counts": {
+  "off": {
+   "cycles": 50,
+   "failed": 31,
+   "stale_neighbour": 31,
+   "connect_failed": 22,
+   "br0_moved": 31,
+   "precondition_failed": 0
+  },
+  "on": {
+   "cycles": 50,
+   "failed": 1,
+   "stale_neighbour": 0,
+   "connect_failed": 1,
+   "br0_moved": 0,
+   "precondition_failed": 1
+  }
+ },
+ "verdict": {
+  "on_zero_failures": false,
+  "off_fails": true,
+  "root_cause": "fix ON FAILED"
+ },
+ "raw": {
+  "started": 1791308718.4983413,
+  "off": {
+   "fix_bridge_mac": false,
+   "cycles": 50,
+   "precondition_failed": 0,
+   "br0_moved": 31,
+   "stale_neighbour": 31,
+   "connect_failed": 22,
+   "failed": 31,
+   "rows": [
+    {
+     "cycle": 0,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb500 lladdr 7a:08:48:3b:92:e2 REACHABLE",
+      "lladdr": "7a:08:48:3b:92:e2"
+     },
+     "br0_before": "7a:08:48:3b:92:e2",
+     "br0_after": "7a:08:48:3b:92:e2",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb500 lladdr 7a:08:48:3b:92:e2 REACHABLE",
+      "lladdr": "7a:08:48:3b:92:e2"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.38
+     },
+     "failed": false
+    },
+    {
+     "cycle": 1,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb503 lladdr 1a:3a:3b:4c:ac:64 REACHABLE",
+      "lladdr": "1a:3a:3b:4c:ac:64"
+     },
+     "br0_before": "1a:3a:3b:4c:ac:64",
+     "br0_after": "1a:3a:3b:4c:ac:64",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb503 lladdr 1a:3a:3b:4c:ac:64 REACHABLE",
+      "lladdr": "1a:3a:3b:4c:ac:64"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.13
+     },
+     "failed": false
+    },
+    {
+     "cycle": 2,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb506 lladdr 9a:e6:cc:a1:26:98 REACHABLE",
+      "lladdr": "9a:e6:cc:a1:26:98"
+     },
+     "br0_before": "9a:e6:cc:a1:26:98",
+     "br0_after": "5a:88:c0:06:c7:97",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb506 lladdr 9a:e6:cc:a1:26:98 REACHABLE",
+      "lladdr": "9a:e6:cc:a1:26:98"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.17
+     },
+     "failed": true
+    },
+    {
+     "cycle": 3,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb509 lladdr 1a:a3:23:4d:c7:0b REACHABLE",
+      "lladdr": "1a:a3:23:4d:c7:0b"
+     },
+     "br0_before": "1a:a3:23:4d:c7:0b",
+     "br0_after": "d6:c0:98:b2:f8:bb",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb509 lladdr 1a:a3:23:4d:c7:0b REACHABLE",
+      "lladdr": "1a:a3:23:4d:c7:0b"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2005.05
+     },
+     "failed": true
+    },
+    {
+     "cycle": 4,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb512 lladdr 42:63:6b:0b:93:a3 REACHABLE",
+      "lladdr": "42:63:6b:0b:93:a3"
+     },
+     "br0_before": "42:63:6b:0b:93:a3",
+     "br0_after": "26:e9:6a:58:53:b2",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb512 lladdr 42:63:6b:0b:93:a3 REACHABLE",
+      "lladdr": "42:63:6b:0b:93:a3"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2004.73
+     },
+     "failed": true
+    },
+    {
+     "cycle": 5,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb515 lladdr 52:75:a7:62:36:d1 REACHABLE",
+      "lladdr": "52:75:a7:62:36:d1"
+     },
+     "br0_before": "52:75:a7:62:36:d1",
+     "br0_after": "36:e8:7e:56:4b:92",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb515 lladdr 52:75:a7:62:36:d1 REACHABLE",
+      "lladdr": "52:75:a7:62:36:d1"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.6
+     },
+     "failed": true
+    },
+    {
+     "cycle": 6,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb518 lladdr 22:15:3f:39:ba:ce REACHABLE",
+      "lladdr": "22:15:3f:39:ba:ce"
+     },
+     "br0_before": "22:15:3f:39:ba:ce",
+     "br0_after": "92:f6:bb:dd:d0:09",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb518 lladdr 22:15:3f:39:ba:ce REACHABLE",
+      "lladdr": "22:15:3f:39:ba:ce"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2004.57
+     },
+     "failed": true
+    },
+    {
+     "cycle": 7,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb521 lladdr 02:3c:11:01:fa:02 REACHABLE",
+      "lladdr": "02:3c:11:01:fa:02"
+     },
+     "br0_before": "02:3c:11:01:fa:02",
+     "br0_after": "66:59:2f:df:ee:35",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb521 lladdr 02:3c:11:01:fa:02 REACHABLE",
+      "lladdr": "02:3c:11:01:fa:02"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2005.03
+     },
+     "failed": true
+    },
+    {
+     "cycle": 8,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb524 lladdr 26:cd:b5:5c:c4:d9 REACHABLE",
+      "lladdr": "26:cd:b5:5c:c4:d9"
+     },
+     "br0_before": "26:cd:b5:5c:c4:d9",
+     "br0_after": "26:cd:b5:5c:c4:d9",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb524 lladdr 26:cd:b5:5c:c4:d9 REACHABLE",
+      "lladdr": "26:cd:b5:5c:c4:d9"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.9
+     },
+     "failed": false
+    },
+    {
+     "cycle": 9,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb527 lladdr 46:01:e3:73:d2:78 REACHABLE",
+      "lladdr": "46:01:e3:73:d2:78"
+     },
+     "br0_before": "46:01:e3:73:d2:78",
+     "br0_after": "8e:e8:3d:b1:50:44",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb527 lladdr 46:01:e3:73:d2:78 REACHABLE",
+      "lladdr": "46:01:e3:73:d2:78"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2004.87
+     },
+     "failed": true
+    },
+    {
+     "cycle": 10,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb530 lladdr 06:a6:dd:e2:27:eb REACHABLE",
+      "lladdr": "06:a6:dd:e2:27:eb"
+     },
+     "br0_before": "06:a6:dd:e2:27:eb",
+     "br0_after": "06:a6:dd:e2:27:eb",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb530 lladdr 06:a6:dd:e2:27:eb REACHABLE",
+      "lladdr": "06:a6:dd:e2:27:eb"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.3
+     },
+     "failed": false
+    },
+    {
+     "cycle": 11,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb533 lladdr 96:66:af:e0:82:0f REACHABLE",
+      "lladdr": "96:66:af:e0:82:0f"
+     },
+     "br0_before": "96:66:af:e0:82:0f",
+     "br0_after": "3a:87:8f:5b:c8:73",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb533 lladdr 96:66:af:e0:82:0f REACHABLE",
+      "lladdr": "96:66:af:e0:82:0f"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.22
+     },
+     "failed": true
+    },
+    {
+     "cycle": 12,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb536 lladdr 46:d2:f5:2b:b4:f8 REACHABLE",
+      "lladdr": "46:d2:f5:2b:b4:f8"
+     },
+     "br0_before": "46:d2:f5:2b:b4:f8",
+     "br0_after": "8e:56:dc:de:e0:76",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb536 lladdr 46:d2:f5:2b:b4:f8 REACHABLE",
+      "lladdr": "46:d2:f5:2b:b4:f8"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2004.83
+     },
+     "failed": true
+    },
+    {
+     "cycle": 13,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb539 lladdr 4a:9b:24:06:6d:92 REACHABLE",
+      "lladdr": "4a:9b:24:06:6d:92"
+     },
+     "br0_before": "4a:9b:24:06:6d:92",
+     "br0_after": "4a:9b:24:06:6d:92",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb539 lladdr 4a:9b:24:06:6d:92 REACHABLE",
+      "lladdr": "4a:9b:24:06:6d:92"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.25
+     },
+     "failed": false
+    },
+    {
+     "cycle": 14,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb542 lladdr e2:12:8e:6d:11:c4 REACHABLE",
+      "lladdr": "e2:12:8e:6d:11:c4"
+     },
+     "br0_before": "e2:12:8e:6d:11:c4",
+     "br0_after": "9e:26:25:c6:44:f0",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb542 lladdr e2:12:8e:6d:11:c4 REACHABLE",
+      "lladdr": "e2:12:8e:6d:11:c4"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2004.21
+     },
+     "failed": true
+    },
+    {
+     "cycle": 15,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb545 lladdr 1a:ab:32:a2:60:d5 REACHABLE",
+      "lladdr": "1a:ab:32:a2:60:d5"
+     },
+     "br0_before": "1a:ab:32:a2:60:d5",
+     "br0_after": "1a:ab:32:a2:60:d5",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb545 lladdr 1a:ab:32:a2:60:d5 REACHABLE",
+      "lladdr": "1a:ab:32:a2:60:d5"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.2
+     },
+     "failed": false
+    },
+    {
+     "cycle": 16,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb548 lladdr 52:37:7e:ad:5d:28 REACHABLE",
+      "lladdr": "52:37:7e:ad:5d:28"
+     },
+     "br0_before": "52:37:7e:ad:5d:28",
+     "br0_after": "06:48:a7:11:d3:dc",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb548 lladdr 52:37:7e:ad:5d:28 REACHABLE",
+      "lladdr": "52:37:7e:ad:5d:28"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.3
+     },
+     "failed": true
+    },
+    {
+     "cycle": 17,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb551 lladdr 76:92:cf:59:00:af REACHABLE",
+      "lladdr": "76:92:cf:59:00:af"
+     },
+     "br0_before": "76:92:cf:59:00:af",
+     "br0_after": "22:50:42:35:af:83",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb551 lladdr 76:92:cf:59:00:af REACHABLE",
+      "lladdr": "76:92:cf:59:00:af"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.3
+     },
+     "failed": true
+    },
+    {
+     "cycle": 18,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb554 lladdr 26:68:07:4b:d5:a5 REACHABLE",
+      "lladdr": "26:68:07:4b:d5:a5"
+     },
+     "br0_before": "26:68:07:4b:d5:a5",
+     "br0_after": "06:62:0c:64:4e:6a",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb554 lladdr 26:68:07:4b:d5:a5 REACHABLE",
+      "lladdr": "26:68:07:4b:d5:a5"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.26
+     },
+     "failed": true
+    },
+    {
+     "cycle": 19,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb557 lladdr 42:9c:a9:e5:7f:dc REACHABLE",
+      "lladdr": "42:9c:a9:e5:7f:dc"
+     },
+     "br0_before": "42:9c:a9:e5:7f:dc",
+     "br0_after": "b2:99:a5:a3:f7:66",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb557 lladdr 42:9c:a9:e5:7f:dc REACHABLE",
+      "lladdr": "42:9c:a9:e5:7f:dc"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2005.78
+     },
+     "failed": true
+    },
+    {
+     "cycle": 20,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb560 lladdr 52:7a:8a:b3:09:6d REACHABLE",
+      "lladdr": "52:7a:8a:b3:09:6d"
+     },
+     "br0_before": "52:7a:8a:b3:09:6d",
+     "br0_after": "52:7a:8a:b3:09:6d",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb560 lladdr 52:7a:8a:b3:09:6d REACHABLE",
+      "lladdr": "52:7a:8a:b3:09:6d"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.74
+     },
+     "failed": false
+    },
+    {
+     "cycle": 21,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb563 lladdr 22:99:91:84:48:59 REACHABLE",
+      "lladdr": "22:99:91:84:48:59"
+     },
+     "br0_before": "22:99:91:84:48:59",
+     "br0_after": "16:65:c7:14:b1:94",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb563 lladdr 22:99:91:84:48:59 REACHABLE",
+      "lladdr": "22:99:91:84:48:59"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2004.37
+     },
+     "failed": true
+    },
+    {
+     "cycle": 22,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb566 lladdr 0e:19:0b:4c:0e:ee REACHABLE",
+      "lladdr": "0e:19:0b:4c:0e:ee"
+     },
+     "br0_before": "0e:19:0b:4c:0e:ee",
+     "br0_after": "8e:70:be:95:f2:33",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb566 lladdr 0e:19:0b:4c:0e:ee REACHABLE",
+      "lladdr": "0e:19:0b:4c:0e:ee"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2004.2
+     },
+     "failed": true
+    },
+    {
+     "cycle": 23,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb569 lladdr 8a:6e:a5:05:4e:84 REACHABLE",
+      "lladdr": "8a:6e:a5:05:4e:84"
+     },
+     "br0_before": "8a:6e:a5:05:4e:84",
+     "br0_after": "42:b5:13:f2:46:4f",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb569 lladdr 8a:6e:a5:05:4e:84 REACHABLE",
+      "lladdr": "8a:6e:a5:05:4e:84"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.19
+     },
+     "failed": true
+    },
+    {
+     "cycle": 24,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb572 lladdr 02:c7:76:bc:fb:0f REACHABLE",
+      "lladdr": "02:c7:76:bc:fb:0f"
+     },
+     "br0_before": "02:c7:76:bc:fb:0f",
+     "br0_after": "02:c7:76:bc:fb:0f",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb572 lladdr 02:c7:76:bc:fb:0f REACHABLE",
+      "lladdr": "02:c7:76:bc:fb:0f"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 5.3
+     },
+     "failed": false
+    },
+    {
+     "cycle": 25,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb575 lladdr 76:0c:f6:af:69:3f REACHABLE",
+      "lladdr": "76:0c:f6:af:69:3f"
+     },
+     "br0_before": "76:0c:f6:af:69:3f",
+     "br0_after": "2e:61:18:34:98:0e",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb575 lladdr 76:0c:f6:af:69:3f REACHABLE",
+      "lladdr": "76:0c:f6:af:69:3f"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2006.39
+     },
+     "failed": true
+    },
+    {
+     "cycle": 26,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb578 lladdr 6e:a3:28:c3:7d:f2 REACHABLE",
+      "lladdr": "6e:a3:28:c3:7d:f2"
+     },
+     "br0_before": "6e:a3:28:c3:7d:f2",
+     "br0_after": "0a:ed:3f:cb:b4:ab",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb578 lladdr 6e:a3:28:c3:7d:f2 REACHABLE",
+      "lladdr": "6e:a3:28:c3:7d:f2"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.2
+     },
+     "failed": true
+    },
+    {
+     "cycle": 27,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb581 lladdr 82:74:d4:89:b8:4a REACHABLE",
+      "lladdr": "82:74:d4:89:b8:4a"
+     },
+     "br0_before": "82:74:d4:89:b8:4a",
+     "br0_after": "4e:85:00:88:cd:7e",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb581 lladdr 82:74:d4:89:b8:4a REACHABLE",
+      "lladdr": "82:74:d4:89:b8:4a"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2004.42
+     },
+     "failed": true
+    },
+    {
+     "cycle": 28,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb584 lladdr 66:ae:cc:e9:7a:92 REACHABLE",
+      "lladdr": "66:ae:cc:e9:7a:92"
+     },
+     "br0_before": "66:ae:cc:e9:7a:92",
+     "br0_after": "7a:7b:ea:48:15:99",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb584 lladdr 66:ae:cc:e9:7a:92 REACHABLE",
+      "lladdr": "66:ae:cc:e9:7a:92"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2004.21
+     },
+     "failed": true
+    },
+    {
+     "cycle": 29,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb587 lladdr 62:2d:15:56:8a:65 REACHABLE",
+      "lladdr": "62:2d:15:56:8a:65"
+     },
+     "br0_before": "62:2d:15:56:8a:65",
+     "br0_after": "62:2d:15:56:8a:65",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb587 lladdr 62:2d:15:56:8a:65 REACHABLE",
+      "lladdr": "62:2d:15:56:8a:65"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.57
+     },
+     "failed": false
+    },
+    {
+     "cycle": 30,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb590 lladdr 7e:5e:cb:a3:29:dc REACHABLE",
+      "lladdr": "7e:5e:cb:a3:29:dc"
+     },
+     "br0_before": "7e:5e:cb:a3:29:dc",
+     "br0_after": "7e:5e:cb:a3:29:dc",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb590 lladdr 7e:5e:cb:a3:29:dc REACHABLE",
+      "lladdr": "7e:5e:cb:a3:29:dc"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.36
+     },
+     "failed": false
+    },
+    {
+     "cycle": 31,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb593 lladdr ce:22:cb:d2:a2:ff REACHABLE",
+      "lladdr": "ce:22:cb:d2:a2:ff"
+     },
+     "br0_before": "ce:22:cb:d2:a2:ff",
+     "br0_after": "aa:7f:5c:31:f4:7e",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb593 lladdr ce:22:cb:d2:a2:ff REACHABLE",
+      "lladdr": "ce:22:cb:d2:a2:ff"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2004.24
+     },
+     "failed": true
+    },
+    {
+     "cycle": 32,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb596 lladdr 56:e8:ae:18:7d:22 REACHABLE",
+      "lladdr": "56:e8:ae:18:7d:22"
+     },
+     "br0_before": "56:e8:ae:18:7d:22",
+     "br0_after": "66:74:a1:a2:69:f3",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb596 lladdr 56:e8:ae:18:7d:22 REACHABLE",
+      "lladdr": "56:e8:ae:18:7d:22"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2004.48
+     },
+     "failed": true
+    },
+    {
+     "cycle": 33,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb599 lladdr 7a:c3:5d:94:2c:2f REACHABLE",
+      "lladdr": "7a:c3:5d:94:2c:2f"
+     },
+     "br0_before": "7a:c3:5d:94:2c:2f",
+     "br0_after": "7a:c3:5d:94:2c:2f",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb599 lladdr 7a:c3:5d:94:2c:2f REACHABLE",
+      "lladdr": "7a:c3:5d:94:2c:2f"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 6.27
+     },
+     "failed": false
+    },
+    {
+     "cycle": 34,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb602 lladdr 36:30:75:8e:98:64 REACHABLE",
+      "lladdr": "36:30:75:8e:98:64"
+     },
+     "br0_before": "36:30:75:8e:98:64",
+     "br0_after": "36:30:75:8e:98:64",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb602 lladdr 36:30:75:8e:98:64 REACHABLE",
+      "lladdr": "36:30:75:8e:98:64"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.08
+     },
+     "failed": false
+    },
+    {
+     "cycle": 35,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb605 lladdr 2e:d1:32:f2:3a:2c REACHABLE",
+      "lladdr": "2e:d1:32:f2:3a:2c"
+     },
+     "br0_before": "2e:d1:32:f2:3a:2c",
+     "br0_after": "b2:73:61:56:c6:9a",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb605 lladdr 2e:d1:32:f2:3a:2c REACHABLE",
+      "lladdr": "2e:d1:32:f2:3a:2c"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2005.01
+     },
+     "failed": true
+    },
+    {
+     "cycle": 36,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb608 lladdr 22:9d:5f:45:f7:51 REACHABLE",
+      "lladdr": "22:9d:5f:45:f7:51"
+     },
+     "br0_before": "22:9d:5f:45:f7:51",
+     "br0_after": "22:9d:5f:45:f7:51",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb608 lladdr 22:9d:5f:45:f7:51 REACHABLE",
+      "lladdr": "22:9d:5f:45:f7:51"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.23
+     },
+     "failed": false
+    },
+    {
+     "cycle": 37,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb611 lladdr 4e:37:6c:e7:69:52 REACHABLE",
+      "lladdr": "4e:37:6c:e7:69:52"
+     },
+     "br0_before": "4e:37:6c:e7:69:52",
+     "br0_after": "4e:37:6c:e7:69:52",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb611 lladdr 4e:37:6c:e7:69:52 REACHABLE",
+      "lladdr": "4e:37:6c:e7:69:52"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.18
+     },
+     "failed": false
+    },
+    {
+     "cycle": 38,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb614 lladdr 2a:66:b7:65:88:b9 REACHABLE",
+      "lladdr": "2a:66:b7:65:88:b9"
+     },
+     "br0_before": "2a:66:b7:65:88:b9",
+     "br0_after": "2a:66:b7:65:88:b9",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb614 lladdr 2a:66:b7:65:88:b9 REACHABLE",
+      "lladdr": "2a:66:b7:65:88:b9"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.23
+     },
+     "failed": false
+    },
+    {
+     "cycle": 39,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb617 lladdr 02:cc:82:be:92:3b REACHABLE",
+      "lladdr": "02:cc:82:be:92:3b"
+     },
+     "br0_before": "02:cc:82:be:92:3b",
+     "br0_after": "02:cc:82:be:92:3b",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb617 lladdr 02:cc:82:be:92:3b REACHABLE",
+      "lladdr": "02:cc:82:be:92:3b"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.22
+     },
+     "failed": false
+    },
+    {
+     "cycle": 40,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb620 lladdr 4e:b0:af:e8:8c:bb REACHABLE",
+      "lladdr": "4e:b0:af:e8:8c:bb"
+     },
+     "br0_before": "4e:b0:af:e8:8c:bb",
+     "br0_after": "3a:0b:39:55:b6:a1",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb620 lladdr 4e:b0:af:e8:8c:bb REACHABLE",
+      "lladdr": "4e:b0:af:e8:8c:bb"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2004.6
+     },
+     "failed": true
+    },
+    {
+     "cycle": 41,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb623 lladdr 3e:af:7e:08:99:03 REACHABLE",
+      "lladdr": "3e:af:7e:08:99:03"
+     },
+     "br0_before": "3e:af:7e:08:99:03",
+     "br0_after": "3e:af:7e:08:99:03",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb623 lladdr 3e:af:7e:08:99:03 REACHABLE",
+      "lladdr": "3e:af:7e:08:99:03"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.19
+     },
+     "failed": false
+    },
+    {
+     "cycle": 42,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb626 lladdr 0e:5c:31:b1:3c:16 REACHABLE",
+      "lladdr": "0e:5c:31:b1:3c:16"
+     },
+     "br0_before": "0e:5c:31:b1:3c:16",
+     "br0_after": "1e:82:63:ac:22:28",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb626 lladdr 0e:5c:31:b1:3c:16 REACHABLE",
+      "lladdr": "0e:5c:31:b1:3c:16"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2004.58
+     },
+     "failed": true
+    },
+    {
+     "cycle": 43,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb629 lladdr ba:6f:77:91:8b:40 REACHABLE",
+      "lladdr": "ba:6f:77:91:8b:40"
+     },
+     "br0_before": "ba:6f:77:91:8b:40",
+     "br0_after": "52:ef:89:2e:14:7c",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb629 lladdr ba:6f:77:91:8b:40 REACHABLE",
+      "lladdr": "ba:6f:77:91:8b:40"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.27
+     },
+     "failed": true
+    },
+    {
+     "cycle": 44,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb632 lladdr 92:97:35:cb:25:b9 REACHABLE",
+      "lladdr": "92:97:35:cb:25:b9"
+     },
+     "br0_before": "92:97:35:cb:25:b9",
+     "br0_after": "4e:28:6d:0d:6d:29",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb632 lladdr 92:97:35:cb:25:b9 REACHABLE",
+      "lladdr": "92:97:35:cb:25:b9"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2004.66
+     },
+     "failed": true
+    },
+    {
+     "cycle": 45,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb635 lladdr 62:63:70:b8:7f:94 REACHABLE",
+      "lladdr": "62:63:70:b8:7f:94"
+     },
+     "br0_before": "62:63:70:b8:7f:94",
+     "br0_after": "62:63:70:b8:7f:94",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb635 lladdr 62:63:70:b8:7f:94 REACHABLE",
+      "lladdr": "62:63:70:b8:7f:94"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.68
+     },
+     "failed": false
+    },
+    {
+     "cycle": 46,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb638 lladdr e6:ef:c5:c0:c6:7b REACHABLE",
+      "lladdr": "e6:ef:c5:c0:c6:7b"
+     },
+     "br0_before": "e6:ef:c5:c0:c6:7b",
+     "br0_after": "0e:b8:3c:37:f6:06",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb638 lladdr e6:ef:c5:c0:c6:7b REACHABLE",
+      "lladdr": "e6:ef:c5:c0:c6:7b"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2004.67
+     },
+     "failed": true
+    },
+    {
+     "cycle": 47,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb641 lladdr 9a:98:48:e8:38:b5 REACHABLE",
+      "lladdr": "9a:98:48:e8:38:b5"
+     },
+     "br0_before": "9a:98:48:e8:38:b5",
+     "br0_after": "02:f4:31:f5:2a:7b",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb641 lladdr 9a:98:48:e8:38:b5 REACHABLE",
+      "lladdr": "9a:98:48:e8:38:b5"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2004.29
+     },
+     "failed": true
+    },
+    {
+     "cycle": 48,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb644 lladdr 1e:42:7a:df:6b:16 REACHABLE",
+      "lladdr": "1e:42:7a:df:6b:16"
+     },
+     "br0_before": "1e:42:7a:df:6b:16",
+     "br0_after": "96:a1:bb:f0:51:ff",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb644 lladdr 1e:42:7a:df:6b:16 REACHABLE",
+      "lladdr": "1e:42:7a:df:6b:16"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2004.53
+     },
+     "failed": true
+    },
+    {
+     "cycle": 49,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb647 lladdr 1a:37:21:91:a2:14 REACHABLE",
+      "lladdr": "1a:37:21:91:a2:14"
+     },
+     "br0_before": "1a:37:21:91:a2:14",
+     "br0_after": "1a:37:21:91:a2:14",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb647 lladdr 1a:37:21:91:a2:14 REACHABLE",
+      "lladdr": "1a:37:21:91:a2:14"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.23
+     },
+     "failed": false
+    }
+   ]
+  },
+  "on": {
+   "fix_bridge_mac": true,
+   "cycles": 50,
+   "precondition_failed": 1,
+   "br0_moved": 0,
+   "stale_neighbour": 0,
+   "connect_failed": 1,
+   "failed": 1,
+   "rows": [
+    {
+     "cycle": 0,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1000 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1000 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.23
+     },
+     "failed": false
+    },
+    {
+     "cycle": 1,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1003 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1003 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.25
+     },
+     "failed": false
+    },
+    {
+     "cycle": 2,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1006 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1006 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.42
+     },
+     "failed": false
+    },
+    {
+     "cycle": 3,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1009 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1009 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.42
+     },
+     "failed": false
+    },
+    {
+     "cycle": 4,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1012 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1012 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.08
+     },
+     "failed": false
+    },
+    {
+     "cycle": 5,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1015 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1015 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.33
+     },
+     "failed": false
+    },
+    {
+     "cycle": 6,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1018 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1018 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.38
+     },
+     "failed": false
+    },
+    {
+     "cycle": 7,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1021 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1021 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.18
+     },
+     "failed": false
+    },
+    {
+     "cycle": 8,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1024 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1024 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.28
+     },
+     "failed": false
+    },
+    {
+     "cycle": 9,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1027 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1027 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.39
+     },
+     "failed": false
+    },
+    {
+     "cycle": 10,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1030 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1030 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.15
+     },
+     "failed": false
+    },
+    {
+     "cycle": 11,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1033 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1033 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.5
+     },
+     "failed": false
+    },
+    {
+     "cycle": 12,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1036 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1036 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.85
+     },
+     "failed": false
+    },
+    {
+     "cycle": 13,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1039 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1039 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.65
+     },
+     "failed": false
+    },
+    {
+     "cycle": 14,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1042 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1042 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2004.99
+     },
+     "failed": true
+    },
+    {
+     "cycle": 15,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1045 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1045 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.2
+     },
+     "failed": false
+    },
+    {
+     "cycle": 16,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1048 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1048 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.11
+     },
+     "failed": false
+    },
+    {
+     "cycle": 17,
+     "fix_bridge_mac": true,
+     "precondition_connect": false,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1051 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1051 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.29
+     },
+     "failed": false
+    },
+    {
+     "cycle": 18,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1054 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1054 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.22
+     },
+     "failed": false
+    },
+    {
+     "cycle": 19,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1057 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1057 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.2
+     },
+     "failed": false
+    },
+    {
+     "cycle": 20,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1060 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1060 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.44
+     },
+     "failed": false
+    },
+    {
+     "cycle": 21,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1063 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1063 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.2
+     },
+     "failed": false
+    },
+    {
+     "cycle": 22,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1066 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1066 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.34
+     },
+     "failed": false
+    },
+    {
+     "cycle": 23,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1069 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1069 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.17
+     },
+     "failed": false
+    },
+    {
+     "cycle": 24,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1072 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1072 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.23
+     },
+     "failed": false
+    },
+    {
+     "cycle": 25,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1075 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1075 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.41
+     },
+     "failed": false
+    },
+    {
+     "cycle": 26,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1078 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1078 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.39
+     },
+     "failed": false
+    },
+    {
+     "cycle": 27,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1081 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1081 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.37
+     },
+     "failed": false
+    },
+    {
+     "cycle": 28,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1084 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1084 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.6
+     },
+     "failed": false
+    },
+    {
+     "cycle": 29,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1087 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1087 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.79
+     },
+     "failed": false
+    },
+    {
+     "cycle": 30,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1090 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1090 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.47
+     },
+     "failed": false
+    },
+    {
+     "cycle": 31,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1093 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1093 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.1
+     },
+     "failed": false
+    },
+    {
+     "cycle": 32,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1096 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1096 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.18
+     },
+     "failed": false
+    },
+    {
+     "cycle": 33,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1099 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1099 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.47
+     },
+     "failed": false
+    },
+    {
+     "cycle": 34,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1102 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1102 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.42
+     },
+     "failed": false
+    },
+    {
+     "cycle": 35,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1105 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1105 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.34
+     },
+     "failed": false
+    },
+    {
+     "cycle": 36,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1108 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1108 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.56
+     },
+     "failed": false
+    },
+    {
+     "cycle": 37,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1111 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1111 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.32
+     },
+     "failed": false
+    },
+    {
+     "cycle": 38,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1114 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1114 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.2
+     },
+     "failed": false
+    },
+    {
+     "cycle": 39,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1117 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1117 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.13
+     },
+     "failed": false
+    },
+    {
+     "cycle": 40,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1120 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1120 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.02
+     },
+     "failed": false
+    },
+    {
+     "cycle": 41,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1123 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1123 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.29
+     },
+     "failed": false
+    },
+    {
+     "cycle": 42,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1126 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1126 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.53
+     },
+     "failed": false
+    },
+    {
+     "cycle": 43,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1129 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1129 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.29
+     },
+     "failed": false
+    },
+    {
+     "cycle": 44,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1132 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1132 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.14
+     },
+     "failed": false
+    },
+    {
+     "cycle": 45,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1135 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1135 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.49
+     },
+     "failed": false
+    },
+    {
+     "cycle": 46,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1138 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1138 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.14
+     },
+     "failed": false
+    },
+    {
+     "cycle": 47,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1141 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1141 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.29
+     },
+     "failed": false
+    },
+    {
+     "cycle": 48,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1144 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1144 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.89
+     },
+     "failed": false
+    },
+    {
+     "cycle": 49,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1147 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1147 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.0
+     },
+     "failed": false
+    }
+   ]
+  },
+  "elapsed_s": 94.8
+ }
+}

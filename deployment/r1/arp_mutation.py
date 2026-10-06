@@ -18,6 +18,12 @@ One cycle, on a fresh br0 (so cycles are independent):
 A cycle FAILS if A is left stale or its connect fails. Unpinned, br0 takes the
 lowest port MAC, so it moves in step 3 iff X's MAC was the lowest (~1/2).
 
+Run 2 (after run 1 on d783fa6, where fix ON failed 1/50 with a CORRECT
+neighbour entry): every cycle uses fresh addresses (run 1 reused 10.0.2.2-.4,
+so the gateway's own neighbour entry for A could be another cycle's MAC), and a
+failed connect records diagnostics -- a 5 s retry, the gateway's neighbour
+entry for A, A's and br0's counters. Diagnostics never change the verdict.
+
 Writes /out/arp_mutation_raw.json.
 """
 from __future__ import annotations
@@ -52,30 +58,46 @@ def _teardown(*nss: str) -> None:
     H.sh(["ip", "link", "del", "br0"], check=False)
 
 
+def _diag(ns: str, ip: str) -> dict:
+    retry = H.sh(["ip", "netns", "exec", ns, sys.executable, "-m", "deployment.r1.probes",
+                  "tcp", json.dumps({"host": "broker", "port": 8883, "timeout": 5.0})],
+                 check=False, timeout=30).stdout.strip().splitlines()[-1:]
+    return {"retry_5s": json.loads(retry[0]) if retry else None,
+            "gateway_neigh_for_a": H.sh(["ip", "neigh", "show", ip], check=False).stdout.strip(),
+            "a_link": H.sh(["ip", "-n", ns, "-s", "link"], check=False).stdout[-1200:],
+            "br0_link": H.sh(["ip", "-s", "link", "show", "br0"], check=False).stdout[-800:],
+            "a_route": H.sh(["ip", "-n", ns, "route"], check=False).stdout.strip()}
+
+
 def cycle(i: int, fix: bool) -> dict:
     tag = "on" if fix else "off"
     a, x, b = f"m{tag}a{i}", f"m{tag}x{i}", f"m{tag}b{i}"
     base = (1000 if fix else 500) + 3 * i
+    net = 10 if fix else 20                       # fresh addresses every cycle
+    ip_a, ip_x, ip_b = (f"10.0.{net + k}.{2 + i}" for k in range(3))
     _teardown(a, x, b)
     H.make_bridge(fix)
     try:
-        H.attach_port(base, a, "10.0.2.2", "A")
-        H.attach_port(base + 1, x, "10.0.2.3", "X")
+        H.attach_port(base, a, ip_a, "A")
+        H.attach_port(base + 1, x, ip_x, "X")
         pre = _ns_tcp(a)
+        pre_diag = None if pre.get("connected") else _diag(a, ip_a)
         mac_cached = _neigh(a)
         br_before = H._br0_mac()
         H.sh(["ip", "netns", "del", x])
-        H.attach_port(base + 2, b, "10.0.2.4", "B")
+        H.attach_port(base + 2, b, ip_b, "B")
         br_after = H._br0_mac()
         neigh = _neigh(a)
         post = _ns_tcp(a)
+        post_diag = None if post.get("connected") else _diag(a, ip_a)
     finally:
         _teardown(a, x, b)
     stale = neigh["lladdr"] is not None and neigh["lladdr"] != br_after
     return {"cycle": i, "fix_bridge_mac": fix, "precondition_connect": pre.get("connected"),
             "neigh_before": mac_cached, "br0_before": br_before, "br0_after": br_after,
             "br0_moved": br_before != br_after, "neigh_after": neigh,
-            "stale_neighbour": stale, "connect_after": post,
+            "stale_neighbour": stale, "connect_after": post, "ip_a": ip_a,
+            "precondition_diag": pre_diag, "connect_diag": post_diag,
             "failed": bool(stale or not post.get("connected"))}
 
 
