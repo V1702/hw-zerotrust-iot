@@ -1,0 +1,212 @@
+{
+ "phase": "R2 first commits",
+ "started": 1791310081.7004094,
+ "tree": {
+  "head": "57713f321b20d3eae651600734cadba83093c1be",
+  "describe": "v6-amcpa-complete-215-g57713f3-dirty",
+  "allowlist": [
+   ".gitignore",
+   "current_state.md"
+  ],
+  "allowlisted_diffs": {
+   ".gitignore": "658d2c8e77ad4d7a18e218cd7611ee69b1452b6d07f3e854d29c891e298d6847",
+   "current_state.md": "2bd5379a48307f3d5a27443fb3a69491b95236022790e92e836b32d582559883"
+  }
+ },
+ "checks": {
+  "revocation_default_broker": {
+   "pass": true,
+   "tier": "SW-MEASURED",
+   "checks": {
+    "baseline_both_accepted": true,
+    "restored_cert_accepted": true,
+    "revoked_by_response_engine": true,
+    "revoked_cert_refused_at_tls": true,
+    "bystander_still_accepted": true,
+    "broker_copy_staged": true
+   },
+   "latency_ms": {
+    "revoked_verdict_to_refusal": 34.065447,
+    "trust_change_to_refusal": 33.597506,
+    "verdict_to_broker_reload_sent": 16.766051,
+    "probe_attempts": 1,
+    "clock": "time.perf_counter_ns, one process (gateway)"
+   },
+   "error": null
+  },
+  "arp_mutation_control": {
+   "pass": true,
+   "tier": "SW-MEASURED",
+   "file": "results\\r1\\arp_mutation_57713f3.json",
+   "counts": {
+    "off": {
+     "cycles": 50,
+     "failed": 32,
+     "stale_neighbour": 32,
+     "connect_failed": 23,
+     "br0_moved": 32,
+     "precondition_failed": 0
+    },
+    "on": {
+     "cycles": 50,
+     "failed": 0,
+     "stale_neighbour": 0,
+     "connect_failed": 0,
+     "br0_moved": 0,
+     "precondition_failed": 0
+    }
+   },
+   "verdict": {
+    "on_zero_failures": true,
+    "off_fails": true,
+    "root_cause": "demonstrated: fix OFF fails, fix ON does not"
+   },
+   "stdout_tail": "[arp] fix OFF: failed 32/50 (stale 32, connect_failed 23, br0_moved 32, precondition_failed 0)\n[arp] fix ON: failed 0/50 (stale 0, connect_failed 0, br0_moved 0, precondition_failed 0)\n\n{\n \"file\": \"results\\\\r1\\\\arp_mutation_57713f3.json\",\n \"off\": {\n  \"cycles\": 50,\n  \"failed\": 32,\n  \"stale_neighbour\": 32,\n  \"connect_failed\": 23,\n  \"br0_moved\": 32,\n  \"precondition_failed\": 0\n },\n \"on\": {\n  \"cycles\": 50,\n  \"failed\": 0,\n  \"stale_neighbour\": 0,\n  \"connect_failed\": 0,\n  \"br0_moved\": 0,\n  \"precondition_failed\": 0\n },\n \"on_zero_failures\": true,\n \"off_fails\": true,\n \"root_cause\": \"demonstrated: fix OFF fails, fix ON does not\"\n}\n"
+  }
+ },
+ "revocation_default_broker": {
+  "exit_code": 0,
+  "elapsed_s": 28.7,
+  "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | 1791310097: Client connection from 172.20.0.3 failed: error:0A000126:SSL routines::unexpected eof while reading.\nbroker-1  | 1791310106: Client connection from 172.20.0.3 failed: error:0A000126:SSL routines::unexpected eof while reading.\nbroker-1  | 1791310107: Client connection from 172.20.0.3 failed: error:0A000126:SSL routines::unexpected eof while reading.\nbroker-1  | 1791310107: New connection from 172.20.0.3:54662 on port 8883.\nbroker-1  | 1791310107: New client connected from 172.20.0.3:54662 as r2-rev-a-tlsprobe (p2, c1, k30, u'r2-rev-a').\nbroker-1  | 1791310107: OpenSSL Error[0]: error:0A000126:SSL routines::unexpected eof while reading\nbroker-1  | 1791310107: Client r2-rev-a-tlsprobe closed its connection.\nbroker-1  | 1791310107: New connection from 172.20.0.3:54670 on port 8883.\nbroker-1  | 1791310107: New client connected from 172.20.0.3:54670 as r2-rev-b-tlsprobe (p2, c1, k30, u'r2-rev-b').\nbroker-1  | 1791310107: OpenSSL Error[0]: error:0A000126:SSL routines::unexpected eof while reading\nbroker-1  | 1791310107: Client r2-rev-b-tlsprobe closed its connection.\nbroker-1  | 1791310107: New connection from 172.20.0.3:54672 on port 8883.\nbroker-1  | 1791310107: New client connected from 172.20.0.3:54672 as r2-rev-a-tlsprobe (p2, c1, k30, u'r2-rev-a').\nbroker-1  | 1791310107: OpenSSL Error[0]: error:0A000126:SSL routines::unexpected eof while reading\nbroker-1  | 1791310107: Client r2-rev-a-tlsprobe closed its connection.\nbroker-1  | 1791310107: New connection from 172.20.0.3:54682 on port 8883.\nbroker-1  | 1791310107: OpenSSL Error[0]: error:0A000086:SSL routines::certificate verify failed\nbroker-1  | 1791310107: Client <unknown> disconnected: Protocol error.\nbroker-1  | 1791310107: New connection from 172.20.0.3:54690 on port 8883.\nbroker-1  | 1791310107: New client connected from 172.20.0.3:54690 as r2-rev-b-tlsprobe (p2, c1, k30, u'r2-rev-b').\nbroker-1  | 1791310107: OpenSSL Error[0]: error:0A000126:SSL routines::unexpected eof while reading\nbroker-1  | 1791310107: Client r2-rev-b-tlsprobe closed its connection.\n",
+  "compose_tail": ".pem (1 revoked), staged to /broker-certs/crl.pem\ngateway-1  | {\"text\": \"2026-10-06 18:08:27.826 | WARNING  | core.zerotrust.crl_publisher:publish:87 - CRL published: /pki/crl.pem (1 revoked), staged to /broker-certs/crl.pem\\n\", \"record\": {\"elapsed\": {\"repr\": \"0:00:19.578985\", \"seconds\": 19.578985}, \"exception\": null, \"extra\": {}, \"file\": {\"name\": \"crl_publisher.py\", \"path\": \"/repo/core/zerotrust/crl_publisher.py\"}, \"function\": \"publish\", \"level\": {\"icon\": \"\u26a0\ufe0f\", \"name\": \"WARNING\", \"no\": 30}, \"line\": 87, \"message\": \"CRL published: /pki/crl.pem (1 revoked), staged to /broker-certs/crl.pem\", \"module\": \"crl_publisher\", \"name\": \"core.zerotrust.crl_publisher\", \"process\": {\"id\": 9, \"name\": \"MainProcess\"}, \"thread\": {\"id\": 139333219517248, \"name\": \"MainThread\"}, \"time\": {\"repr\": \"2026-10-06 18:08:27.826852+00:00\", \"timestamp\": 1791310107.826852}}}\ngateway-1  | 2026-10-06 18:08:27.827 | WARNING  | core.zerotrust.crl_publisher:reload_broker:111 - broker reload (SIGHUP): {'method': 'proc', 'sent': True, 'pids': [1]}\ngateway-1  | {\"text\": \"2026-10-06 18:08:27.827 | WARNING  | core.zerotrust.crl_publisher:reload_broker:111 - broker reload (SIGHUP): {'method': 'proc', 'sent': True, 'pids': [1]}\\n\", \"record\": {\"elapsed\": {\"repr\": \"0:00:19.579953\", \"seconds\": 19.579953}, \"exception\": null, \"extra\": {}, \"file\": {\"name\": \"crl_publisher.py\", \"path\": \"/repo/core/zerotrust/crl_publisher.py\"}, \"function\": \"reload_broker\", \"level\": {\"icon\": \"\u26a0\ufe0f\", \"name\": \"WARNING\", \"no\": 30}, \"line\": 111, \"message\": \"broker reload (SIGHUP): {'method': 'proc', 'sent': True, 'pids': [1]}\", \"module\": \"crl_publisher\", \"name\": \"core.zerotrust.crl_publisher\", \"process\": {\"id\": 9, \"name\": \"MainProcess\"}, \"thread\": {\"id\": 139333219517248, \"name\": \"MainThread\"}, \"time\": {\"repr\": \"2026-10-06 18:08:27.827820+00:00\", \"timestamp\": 1791310107.82782}}}\ngateway-1  | {\"text\": \"2026-10-06 18:08:27.829 | INFO     | core.hsm.hsm_interface:_emit:149 - {\\\"ts\\\": 1791310107.829401, \\\"op\\\": \\\"destroy_key\\\", \\\"token\\\": \\\"ztiot-token\\\", \\\"backend\\\": \\\"native-pkcs11\\\", \\\"handle\\\": \\\"b0e6d46a8e4d4a4a9b063a843e49069b\\\", \\\"label\\\": \\\"session-r2-rev-a\\\"}\\n\", \"record\": {\"elapsed\": {\"repr\": \"0:00:19.581578\", \"seconds\": 19.581578}, \"exception\": null, \"extra\": {\"component\": \"HSMInterface\", \"token\": \"ztiot-token\"}, \"file\": {\"name\": \"hsm_interface.py\", \"path\": \"/repo/core/hsm/hsm_interface.py\"}, \"function\": \"_emit\", \"level\": {\"icon\": \"\u2139\ufe0f\", \"name\": \"INFO\", \"no\": 20}, \"line\": 149, \"message\": \"{\\\"ts\\\": 1791310107.829401, \\\"op\\\": \\\"destroy_key\\\", \\\"token\\\": \\\"ztiot-token\\\", \\\"backend\\\": \\\"native-pkcs11\\\", \\\"handle\\\": \\\"b0e6d46a8e4d4a4a9b063a843e49069b\\\", \\\"label\\\": \\\"session-r2-rev-a\\\"}\", \"module\": \"hsm_interface\", \"name\": \"core.hsm.hsm_interface\", \"process\": {\"id\": 9, \"name\": \"MainProcess\"}, \"thread\": {\"id\": 139333219517248, \"name\": \"MainThread\"}, \"time\": {\"repr\": \"2026-10-06 18:08:27.829445+00:00\", \"timestamp\": 1791310107.829445}}}\ngateway-1  | 2026-10-06 18:08:27.829 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r2-rev-a (1 keys destroyed)\ngateway-1  | {\"text\": \"2026-10-06 18:08:27.829 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r2-rev-a (1 keys destroyed)\\n\", \"record\": {\"elapsed\": {\"repr\": \"0:00:19.581960\", \"seconds\": 19.58196}, \"exception\": null, \"extra\": {}, \"file\": {\"name\": \"key_manager.py\", \"path\": \"/repo/core/hsm/key_manager.py\"}, \"function\": \"wipe_device_keys\", \"level\": {\"icon\": \"\u2620\ufe0f\", \"name\": \"CRITICAL\", \"no\": 50}, \"line\": 231, \"message\": \"Emergency key wipe: r2-rev-a (1 keys destroyed)\", \"module\": \"key_manager\", \"name\": \"core.hsm.key_manager\", \"process\": {\"id\": 9, \"name\": \"MainProcess\"}, \"thread\": {\"id\": 139333219517248, \"name\": \"MainThread\"}, \"time\": {\"repr\": \"2026-10-06 18:08:27.829827+00:00\", \"timestamp\": 1791310107.829827}}}\ngateway-1  | {\"text\": \"2026-10-06 18:08:27.830 | INFO     | core.ai_defense.response_engine:_consensus_result:374 - Consensus response device=r2-rev-a -> REVOKED actions=['jwt_blacklisted:0', 'nft_quarantine_applied', 'cert_revoked', 'crl_published', 'broker_reloaded', 'keys_zeroized:1'] in 18.85ms\\n\", \"record\": {\"elapsed\": {\"repr\": \"0:00:19.582850\", \"seconds\": 19.58285}, \"exception\": null, \"extra\": {}, \"file\": {\"name\": \"response_engine.py\", \"path\": \"/repo/core/ai_defense/response_engine.py\"}, \"function\": \"_consensus_result\", \"level\": {\"icon\": \"\u2139\ufe0f\", \"name\": \"INFO\", \"no\": 20}, \"line\": 374, \"message\": \"Consensus response device=r2-rev-a -> REVOKED actions=['jwt_blacklisted:0', 'nft_quarantine_applied', 'cert_revoked', 'crl_published', 'broker_reloaded', 'keys_zeroized:1'] in 18.85ms\", \"module\": \"response_engine\", \"name\": \"core.ai_defense.response_engine\", \"process\": {\"id\": 9, \"name\": \"MainProcess\"}, \"thread\": {\"id\": 139333219517248, \"name\": \"MainThread\"}, \"time\": {\"repr\": \"2026-10-06 18:08:27.830717+00:00\", \"timestamp\": 1791310107.830717}}}\ngateway-1  | 2026-10-06 18:08:27.831 | WARNING  | core.ai_defense.alerter:create_alert:176 - MEDIUM side-channel alert: CACHE on r2-rev-a (conf=1.00)\ngateway-1  | {\"text\": \"2026-10-06 18:08:27.831 | WARNING  | core.ai_defense.alerter:create_alert:176 - MEDIUM side-channel alert: CACHE on r2-rev-a (conf=1.00)\\n\", \"record\": {\"elapsed\": {\"repr\": \"0:00:19.583159\", \"seconds\": 19.583159}, \"exception\": null, \"extra\": {}, \"file\": {\"name\": \"alerter.py\", \"path\": \"/repo/core/ai_defense/alerter.py\"}, \"function\": \"create_alert\", \"level\": {\"icon\": \"\u26a0\ufe0f\", \"name\": \"WARNING\", \"no\": 30}, \"line\": 176, \"message\": \"MEDIUM side-channel alert: CACHE on r2-rev-a (conf=1.00)\", \"module\": \"alerter\", \"name\": \"core.ai_defense.alerter\", \"process\": {\"id\": 9, \"name\": \"MainProcess\"}, \"thread\": {\"id\": 139333219517248, \"name\": \"MainThread\"}, \"time\": {\"repr\": \"2026-10-06 18:08:27.831026+00:00\", \"timestamp\": 1791310107.831026}}}\n Compose Stopping Aborting on container exit...\n Container ztiot-r2-revocation-gateway-1 Stopping \n Container ztiot-r2-revocation-gateway-1 Stopped \n Container ztiot-r2-revocation-broker-1 Stopping \n Container ztiot-r2-revocation-broker-1 Stopped \n",
+  "raw": {
+   "started": 1791310088.2694392,
+   "git_sha": "57713f3",
+   "softhsm": {
+    "module": "/usr/lib/softhsm/libsofthsm2.so",
+    "token": "ztiot-token",
+    "version": "2.6.1"
+   },
+   "network": {
+    "bridge": "br0",
+    "bridge_mac": "02:5a:74:00:01:01",
+    "gateway_device_side": "10.0.1.1",
+    "fix_bridge_mac": true,
+    "nat": "masquerade 10.0.0.0/16 -> eth0"
+   },
+   "serving": {
+    "https_api": "10.0.1.1:8443 (TLS)",
+    "mqtt_auth_backend": "172.20.0.3:8081 (broker side only)",
+    "broker": "broker:8883 (172.20.0.2)"
+   },
+   "publisher": {
+    "type": "core.zerotrust.crl_publisher.CRLPublisher",
+    "crl_path": "/pki/crl.pem",
+    "broker_copy": "/broker-certs/crl.pem",
+    "reload": "proc:mosquitto"
+   },
+   "baseline": {
+    "a": {
+     "host": "broker",
+     "port": 8883,
+     "client_cert": true,
+     "username": false,
+     "layer": "mqtt",
+     "accepted": true,
+     "connack_rc": 0,
+     "connack": "accepted",
+     "ms": 47.7
+    },
+    "b": {
+     "host": "broker",
+     "port": 8883,
+     "client_cert": true,
+     "username": false,
+     "layer": "mqtt",
+     "accepted": true,
+     "connack_rc": 0,
+     "connack": "accepted",
+     "ms": 47.73
+    }
+   },
+   "after_first_attack": "QUARANTINED",
+   "restored_serial": 686809431573696068454976631959682804491647965780,
+   "after_restore_probe": {
+    "host": "broker",
+    "port": 8883,
+    "client_cert": true,
+    "username": false,
+    "layer": "mqtt",
+    "accepted": true,
+    "connack_rc": 0,
+    "connack": "accepted",
+    "ms": 50.4
+   },
+   "state_a": "REVOKED",
+   "state_b": "TRUSTED",
+   "response": {
+    "actions": [
+     "jwt_blacklisted:0",
+     "nft_quarantine_applied",
+     "cert_revoked",
+     "crl_published",
+     "broker_reloaded",
+     "keys_zeroized:1"
+    ],
+    "stamps": {
+     "consensus": 120541343941,
+     "trust_change": 120541811882,
+     "jwt_blacklisted": 120542738562,
+     "nft_applied": 120544191888,
+     "nft_readback": 120545115668,
+     "cert_revoked": 120549549551,
+     "crl_published": 120556956492,
+     "broker_reload_sent": 120558109992,
+     "keys_zeroized": 120560193372
+    },
+    "success": true
+   },
+   "refused": {
+    "refused": true,
+    "attempts": 1,
+    "last": {
+     "host": "broker",
+     "port": 8883,
+     "client_cert": true,
+     "username": false,
+     "layer": "tls",
+     "accepted": false,
+     "error": "SSLError: SSLV3_ALERT_CERTIFICATE_REVOKED",
+     "ms": 13.43
+    },
+    "t_refused_ns": 120575409388,
+    "wait_ms": 13.920004
+   },
+   "bystander_after": {
+    "host": "broker",
+    "port": 8883,
+    "client_cert": true,
+    "username": false,
+    "layer": "mqtt",
+    "accepted": true,
+    "connack_rc": 0,
+    "connack": "accepted",
+    "ms": 49.13
+   },
+   "broker_copy": {
+    "byte_identical_to_authoritative": true,
+    "serial_in_broker_copy": true,
+    "crl_number": 2
+   },
+   "latency_ms": {
+    "revoked_verdict_to_refusal": 34.065447,
+    "trust_change_to_refusal": 33.597506,
+    "verdict_to_broker_reload_sent": 16.766051,
+    "probe_attempts": 1,
+    "clock": "time.perf_counter_ns, one process (gateway)"
+   },
+   "checks": {
+    "baseline_both_accepted": true,
+    "restored_cert_accepted": true,
+    "revoked_by_response_engine": true,
+    "revoked_cert_refused_at_tls": true,
+    "bystander_still_accepted": true,
+    "broker_copy_staged": true
+   },
+   "finished": 1791310107.8953815
+  }
+ },
+ "failed_checks": [],
+ "overall": "PASS",
+ "finished": 1791310348.769823
+}

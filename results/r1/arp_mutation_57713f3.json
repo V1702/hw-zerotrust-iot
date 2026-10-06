@@ -1,0 +1,2819 @@
+{
+ "what": "ARP mutation control for the br0 MAC pin (1a715f8)",
+ "git_sha": "57713f3",
+ "tree": {
+  "head": "57713f321b20d3eae651600734cadba83093c1be",
+  "describe": "v6-amcpa-complete-215-g57713f3-dirty",
+  "allowlist": [
+   ".gitignore",
+   "current_state.md"
+  ],
+  "allowlisted_diffs": {
+   ".gitignore": "658d2c8e77ad4d7a18e218cd7611ee69b1452b6d07f3e854d29c891e298d6847",
+   "current_state.md": "2bd5379a48307f3d5a27443fb3a69491b95236022790e92e836b32d582559883"
+  }
+ },
+ "elapsed_s": 237.3,
+ "counts": {
+  "off": {
+   "cycles": 50,
+   "failed": 32,
+   "stale_neighbour": 32,
+   "connect_failed": 23,
+   "br0_moved": 32,
+   "precondition_failed": 0
+  },
+  "on": {
+   "cycles": 50,
+   "failed": 0,
+   "stale_neighbour": 0,
+   "connect_failed": 0,
+   "br0_moved": 0,
+   "precondition_failed": 0
+  }
+ },
+ "verdict": {
+  "on_zero_failures": true,
+  "off_fails": true,
+  "root_cause": "demonstrated: fix OFF fails, fix ON does not"
+ },
+ "raw": {
+  "started": 1791310123.5077565,
+  "off": {
+   "fix_bridge_mac": false,
+   "cycles": 50,
+   "precondition_failed": 0,
+   "br0_moved": 32,
+   "stale_neighbour": 32,
+   "connect_failed": 23,
+   "failed": 32,
+   "rows": [
+    {
+     "cycle": 0,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb500 lladdr 16:62:9a:35:fd:64 REACHABLE",
+      "lladdr": "16:62:9a:35:fd:64"
+     },
+     "br0_before": "16:62:9a:35:fd:64",
+     "br0_after": "16:62:9a:35:fd:64",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb500 lladdr 16:62:9a:35:fd:64 REACHABLE",
+      "lladdr": "16:62:9a:35:fd:64"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.89
+     },
+     "ip_a": "10.0.20.2",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 1,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb503 lladdr 2a:0e:ef:24:b7:2a REACHABLE",
+      "lladdr": "2a:0e:ef:24:b7:2a"
+     },
+     "br0_before": "2a:0e:ef:24:b7:2a",
+     "br0_after": "42:8d:05:54:3d:81",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb503 lladdr 2a:0e:ef:24:b7:2a REACHABLE",
+      "lladdr": "2a:0e:ef:24:b7:2a"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2005.14
+     },
+     "ip_a": "10.0.20.3",
+     "precondition_diag": null,
+     "connect_diag": {
+      "retry_5s": {
+       "connected": false,
+       "error": "TimeoutError: timed out",
+       "ms": 5007.88
+      },
+      "gateway_neigh_for_a": "",
+      "a_link": "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    RX:  bytes packets errors dropped  missed   mcast           \n             0       0      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n             0       0      0       0       0       0 \n11: vb503@if12: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 62:36:4e:f0:a6:ca brd ff:ff:ff:ff:ff:ff link-netnsid 0\n    RX:  bytes packets errors dropped  missed   mcast           \n          2164      26      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n          1418      19      0       0       0       0 \n",
+      "br0_link": "10: br0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 42:8d:05:54:3d:81 brd ff:ff:ff:ff:ff:ff\n    RX:  bytes packets errors dropped  missed   mcast           \n          1296      20      0       0       0      15 \n    TX:  bytes packets errors dropped carrier collsns           \n          1066      13      0       0       0       0 \n",
+      "a_route": "default via 10.0.1.1 dev vb503 \n10.0.0.0/16 dev vb503 proto kernel scope link src 10.0.20.3"
+     },
+     "failed": true
+    },
+    {
+     "cycle": 2,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb506 lladdr 62:e8:03:64:b4:bb REACHABLE",
+      "lladdr": "62:e8:03:64:b4:bb"
+     },
+     "br0_before": "62:e8:03:64:b4:bb",
+     "br0_after": "62:e8:03:64:b4:bb",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb506 lladdr 62:e8:03:64:b4:bb REACHABLE",
+      "lladdr": "62:e8:03:64:b4:bb"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.64
+     },
+     "ip_a": "10.0.20.4",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 3,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb509 lladdr 12:99:18:c7:3e:e8 REACHABLE",
+      "lladdr": "12:99:18:c7:3e:e8"
+     },
+     "br0_before": "12:99:18:c7:3e:e8",
+     "br0_after": "12:99:18:c7:3e:e8",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb509 lladdr 12:99:18:c7:3e:e8 REACHABLE",
+      "lladdr": "12:99:18:c7:3e:e8"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.42
+     },
+     "ip_a": "10.0.20.5",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 4,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb512 lladdr 22:f2:57:ae:53:09 REACHABLE",
+      "lladdr": "22:f2:57:ae:53:09"
+     },
+     "br0_before": "22:f2:57:ae:53:09",
+     "br0_after": "22:67:f8:e7:a2:80",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb512 lladdr 22:f2:57:ae:53:09 REACHABLE",
+      "lladdr": "22:f2:57:ae:53:09"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.77
+     },
+     "ip_a": "10.0.20.6",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": true
+    },
+    {
+     "cycle": 5,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb515 lladdr 9a:c5:f0:68:24:f6 REACHABLE",
+      "lladdr": "9a:c5:f0:68:24:f6"
+     },
+     "br0_before": "9a:c5:f0:68:24:f6",
+     "br0_after": "0a:39:b8:14:55:bc",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb515 lladdr 9a:c5:f0:68:24:f6 REACHABLE",
+      "lladdr": "9a:c5:f0:68:24:f6"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2003.79
+     },
+     "ip_a": "10.0.20.7",
+     "precondition_diag": null,
+     "connect_diag": {
+      "retry_5s": {
+       "connected": false,
+       "error": "TimeoutError: timed out",
+       "ms": 5008.42
+      },
+      "gateway_neigh_for_a": "",
+      "a_link": "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    RX:  bytes packets errors dropped  missed   mcast           \n             0       0      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n             0       0      0       0       0       0 \n39: vb515@if40: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether be:5c:f1:b2:dc:75 brd ff:ff:ff:ff:ff:ff link-netnsid 0\n    RX:  bytes packets errors dropped  missed   mcast           \n          2164      26      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n          1418      19      0       0       0       0 \n",
+      "br0_link": "38: br0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 0a:39:b8:14:55:bc brd ff:ff:ff:ff:ff:ff\n    RX:  bytes packets errors dropped  missed   mcast           \n          1296      20      0       0       0      15 \n    TX:  bytes packets errors dropped carrier collsns           \n          1066      13      0       0       0       0 \n",
+      "a_route": "default via 10.0.1.1 dev vb515 \n10.0.0.0/16 dev vb515 proto kernel scope link src 10.0.20.7"
+     },
+     "failed": true
+    },
+    {
+     "cycle": 6,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb518 lladdr aa:89:75:80:02:e3 REACHABLE",
+      "lladdr": "aa:89:75:80:02:e3"
+     },
+     "br0_before": "aa:89:75:80:02:e3",
+     "br0_after": "aa:89:75:80:02:e3",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb518 lladdr aa:89:75:80:02:e3 REACHABLE",
+      "lladdr": "aa:89:75:80:02:e3"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 4.2
+     },
+     "ip_a": "10.0.20.8",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 7,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb521 lladdr 16:de:74:9c:13:64 REACHABLE",
+      "lladdr": "16:de:74:9c:13:64"
+     },
+     "br0_before": "16:de:74:9c:13:64",
+     "br0_after": "a6:40:4e:41:0b:6c",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb521 lladdr 16:de:74:9c:13:64 REACHABLE",
+      "lladdr": "16:de:74:9c:13:64"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2004.87
+     },
+     "ip_a": "10.0.20.9",
+     "precondition_diag": null,
+     "connect_diag": {
+      "retry_5s": {
+       "connected": false,
+       "error": "TimeoutError: timed out",
+       "ms": 5008.46
+      },
+      "gateway_neigh_for_a": "",
+      "a_link": "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    RX:  bytes packets errors dropped  missed   mcast           \n             0       0      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n             0       0      0       0       0       0 \n53: vb521@if54: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 02:f5:dc:08:b3:75 brd ff:ff:ff:ff:ff:ff link-netnsid 0\n    RX:  bytes packets errors dropped  missed   mcast           \n          2164      26      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n          1418      19      0       0       0       0 \n",
+      "br0_link": "52: br0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether a6:40:4e:41:0b:6c brd ff:ff:ff:ff:ff:ff\n    RX:  bytes packets errors dropped  missed   mcast           \n          1296      20      0       0       0      15 \n    TX:  bytes packets errors dropped carrier collsns           \n          1066      13      0       0       0       0 \n",
+      "a_route": "default via 10.0.1.1 dev vb521 \n10.0.0.0/16 dev vb521 proto kernel scope link src 10.0.20.9"
+     },
+     "failed": true
+    },
+    {
+     "cycle": 8,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb524 lladdr 0a:34:bb:78:bf:8a REACHABLE",
+      "lladdr": "0a:34:bb:78:bf:8a"
+     },
+     "br0_before": "0a:34:bb:78:bf:8a",
+     "br0_after": "3e:37:df:11:95:06",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb524 lladdr 0a:34:bb:78:bf:8a REACHABLE",
+      "lladdr": "0a:34:bb:78:bf:8a"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2006.76
+     },
+     "ip_a": "10.0.20.10",
+     "precondition_diag": null,
+     "connect_diag": {
+      "retry_5s": {
+       "connected": false,
+       "error": "TimeoutError: timed out",
+       "ms": 5008.77
+      },
+      "gateway_neigh_for_a": "",
+      "a_link": "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    RX:  bytes packets errors dropped  missed   mcast           \n             0       0      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n             0       0      0       0       0       0 \n60: vb524@if61: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 1e:53:45:f3:dc:79 brd ff:ff:ff:ff:ff:ff link-netnsid 0\n    RX:  bytes packets errors dropped  missed   mcast           \n          2164      26      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n          1418      19      0       0       0       0 \n",
+      "br0_link": "59: br0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 3e:37:df:11:95:06 brd ff:ff:ff:ff:ff:ff\n    RX:  bytes packets errors dropped  missed   mcast           \n          1296      20      0       0       0      15 \n    TX:  bytes packets errors dropped carrier collsns           \n          1066      13      0       0       0       0 \n",
+      "a_route": "default via 10.0.1.1 dev vb524 \n10.0.0.0/16 dev vb524 proto kernel scope link src 10.0.20.10"
+     },
+     "failed": true
+    },
+    {
+     "cycle": 9,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb527 lladdr 9a:fc:c3:b6:43:91 REACHABLE",
+      "lladdr": "9a:fc:c3:b6:43:91"
+     },
+     "br0_before": "9a:fc:c3:b6:43:91",
+     "br0_after": "62:63:80:9a:e0:07",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb527 lladdr 9a:fc:c3:b6:43:91 REACHABLE",
+      "lladdr": "9a:fc:c3:b6:43:91"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.97
+     },
+     "ip_a": "10.0.20.11",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": true
+    },
+    {
+     "cycle": 10,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb530 lladdr 3e:96:ea:de:58:65 REACHABLE",
+      "lladdr": "3e:96:ea:de:58:65"
+     },
+     "br0_before": "3e:96:ea:de:58:65",
+     "br0_after": "3e:96:ea:de:58:65",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb530 lladdr 3e:96:ea:de:58:65 REACHABLE",
+      "lladdr": "3e:96:ea:de:58:65"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.33
+     },
+     "ip_a": "10.0.20.12",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 11,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb533 lladdr 12:52:0c:1d:a8:76 REACHABLE",
+      "lladdr": "12:52:0c:1d:a8:76"
+     },
+     "br0_before": "12:52:0c:1d:a8:76",
+     "br0_after": "6a:4e:44:33:28:65",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb533 lladdr 12:52:0c:1d:a8:76 REACHABLE",
+      "lladdr": "12:52:0c:1d:a8:76"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2005.53
+     },
+     "ip_a": "10.0.20.13",
+     "precondition_diag": null,
+     "connect_diag": {
+      "retry_5s": {
+       "connected": false,
+       "error": "TimeoutError: timed out",
+       "ms": 5008.17
+      },
+      "gateway_neigh_for_a": "",
+      "a_link": "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    RX:  bytes packets errors dropped  missed   mcast           \n             0       0      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n             0       0      0       0       0       0 \n81: vb533@if82: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 62:8d:5d:02:af:f8 brd ff:ff:ff:ff:ff:ff link-netnsid 0\n    RX:  bytes packets errors dropped  missed   mcast           \n          2164      26      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n          1418      19      0       0       0       0 \n",
+      "br0_link": "80: br0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 6a:4e:44:33:28:65 brd ff:ff:ff:ff:ff:ff\n    RX:  bytes packets errors dropped  missed   mcast           \n          1296      20      0       0       0      15 \n    TX:  bytes packets errors dropped carrier collsns           \n          1066      13      0       0       0       0 \n",
+      "a_route": "default via 10.0.1.1 dev vb533 \n10.0.0.0/16 dev vb533 proto kernel scope link src 10.0.20.13"
+     },
+     "failed": true
+    },
+    {
+     "cycle": 12,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb536 lladdr 52:0c:73:21:53:cb REACHABLE",
+      "lladdr": "52:0c:73:21:53:cb"
+     },
+     "br0_before": "52:0c:73:21:53:cb",
+     "br0_after": "12:04:84:3b:79:3b",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb536 lladdr 52:0c:73:21:53:cb REACHABLE",
+      "lladdr": "52:0c:73:21:53:cb"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2005.04
+     },
+     "ip_a": "10.0.20.14",
+     "precondition_diag": null,
+     "connect_diag": {
+      "retry_5s": {
+       "connected": false,
+       "error": "TimeoutError: timed out",
+       "ms": 5008.63
+      },
+      "gateway_neigh_for_a": "",
+      "a_link": "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    RX:  bytes packets errors dropped  missed   mcast           \n             0       0      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n             0       0      0       0       0       0 \n88: vb536@if89: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 9e:19:47:65:41:63 brd ff:ff:ff:ff:ff:ff link-netnsid 0\n    RX:  bytes packets errors dropped  missed   mcast           \n          2164      26      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n          1418      19      0       0       0       0 \n",
+      "br0_link": "87: br0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 12:04:84:3b:79:3b brd ff:ff:ff:ff:ff:ff\n    RX:  bytes packets errors dropped  missed   mcast           \n          1296      20      0       0       0      15 \n    TX:  bytes packets errors dropped carrier collsns           \n          1066      13      0       0       0       0 \n",
+      "a_route": "default via 10.0.1.1 dev vb536 \n10.0.0.0/16 dev vb536 proto kernel scope link src 10.0.20.14"
+     },
+     "failed": true
+    },
+    {
+     "cycle": 13,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb539 lladdr 32:95:a4:89:cd:7f REACHABLE",
+      "lladdr": "32:95:a4:89:cd:7f"
+     },
+     "br0_before": "32:95:a4:89:cd:7f",
+     "br0_after": "32:95:a4:89:cd:7f",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb539 lladdr 32:95:a4:89:cd:7f REACHABLE",
+      "lladdr": "32:95:a4:89:cd:7f"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.04
+     },
+     "ip_a": "10.0.20.15",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 14,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb542 lladdr 12:ed:98:5c:81:45 REACHABLE",
+      "lladdr": "12:ed:98:5c:81:45"
+     },
+     "br0_before": "12:ed:98:5c:81:45",
+     "br0_after": "12:ed:98:5c:81:45",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb542 lladdr 12:ed:98:5c:81:45 REACHABLE",
+      "lladdr": "12:ed:98:5c:81:45"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.36
+     },
+     "ip_a": "10.0.20.16",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 15,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb545 lladdr 72:26:a3:41:50:8f REACHABLE",
+      "lladdr": "72:26:a3:41:50:8f"
+     },
+     "br0_before": "72:26:a3:41:50:8f",
+     "br0_after": "5a:22:08:28:73:02",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb545 lladdr 72:26:a3:41:50:8f REACHABLE",
+      "lladdr": "72:26:a3:41:50:8f"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": true,
+      "ms": 4.35
+     },
+     "ip_a": "10.0.20.17",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": true
+    },
+    {
+     "cycle": 16,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb548 lladdr 76:03:69:3c:72:29 REACHABLE",
+      "lladdr": "76:03:69:3c:72:29"
+     },
+     "br0_before": "76:03:69:3c:72:29",
+     "br0_after": "be:9f:2e:9a:bd:3f",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb548 lladdr 76:03:69:3c:72:29 REACHABLE",
+      "lladdr": "76:03:69:3c:72:29"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2005.25
+     },
+     "ip_a": "10.0.20.18",
+     "precondition_diag": null,
+     "connect_diag": {
+      "retry_5s": {
+       "connected": false,
+       "error": "TimeoutError: timed out",
+       "ms": 5008.01
+      },
+      "gateway_neigh_for_a": "",
+      "a_link": "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    RX:  bytes packets errors dropped  missed   mcast           \n             0       0      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n             0       0      0       0       0       0 \n116: vb548@if117: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether aa:9e:3c:50:8e:2c brd ff:ff:ff:ff:ff:ff link-netnsid 0\n    RX:  bytes packets errors dropped  missed   mcast           \n          2254      27      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n          1418      19      0       0       0       0 \n",
+      "br0_link": "115: br0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether be:9f:2e:9a:bd:3f brd ff:ff:ff:ff:ff:ff\n    RX:  bytes packets errors dropped  missed   mcast           \n          1372      21      0       0       0      16 \n    TX:  bytes packets errors dropped carrier collsns           \n          1066      13      0       0       0       0 \n",
+      "a_route": "default via 10.0.1.1 dev vb548 \n10.0.0.0/16 dev vb548 proto kernel scope link src 10.0.20.18"
+     },
+     "failed": true
+    },
+    {
+     "cycle": 17,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb551 lladdr 6a:38:82:e8:3a:fc REACHABLE",
+      "lladdr": "6a:38:82:e8:3a:fc"
+     },
+     "br0_before": "6a:38:82:e8:3a:fc",
+     "br0_after": "6a:38:82:e8:3a:fc",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb551 lladdr 6a:38:82:e8:3a:fc REACHABLE",
+      "lladdr": "6a:38:82:e8:3a:fc"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.73
+     },
+     "ip_a": "10.0.20.19",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 18,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb554 lladdr 1a:f1:00:5d:a1:7d REACHABLE",
+      "lladdr": "1a:f1:00:5d:a1:7d"
+     },
+     "br0_before": "1a:f1:00:5d:a1:7d",
+     "br0_after": "52:ca:0d:d3:8b:a0",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb554 lladdr 1a:f1:00:5d:a1:7d REACHABLE",
+      "lladdr": "1a:f1:00:5d:a1:7d"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2005.61
+     },
+     "ip_a": "10.0.20.20",
+     "precondition_diag": null,
+     "connect_diag": {
+      "retry_5s": {
+       "connected": false,
+       "error": "TimeoutError: timed out",
+       "ms": 5007.45
+      },
+      "gateway_neigh_for_a": "",
+      "a_link": "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    RX:  bytes packets errors dropped  missed   mcast           \n             0       0      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n             0       0      0       0       0       0 \n130: vb554@if131: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 42:0c:02:d7:03:d8 brd ff:ff:ff:ff:ff:ff link-netnsid 0\n    RX:  bytes packets errors dropped  missed   mcast           \n          2164      26      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n          1418      19      0       0       0       0 \n",
+      "br0_link": "129: br0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 52:ca:0d:d3:8b:a0 brd ff:ff:ff:ff:ff:ff\n    RX:  bytes packets errors dropped  missed   mcast           \n          1296      20      0       0       0      15 \n    TX:  bytes packets errors dropped carrier collsns           \n          1066      13      0       0       0       0 \n",
+      "a_route": "default via 10.0.1.1 dev vb554 \n10.0.0.0/16 dev vb554 proto kernel scope link src 10.0.20.20"
+     },
+     "failed": true
+    },
+    {
+     "cycle": 19,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb557 lladdr 0e:36:0d:70:7d:09 REACHABLE",
+      "lladdr": "0e:36:0d:70:7d:09"
+     },
+     "br0_before": "0e:36:0d:70:7d:09",
+     "br0_after": "62:ca:0e:1c:09:8e",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb557 lladdr 0e:36:0d:70:7d:09 REACHABLE",
+      "lladdr": "0e:36:0d:70:7d:09"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2004.54
+     },
+     "ip_a": "10.0.20.21",
+     "precondition_diag": null,
+     "connect_diag": {
+      "retry_5s": {
+       "connected": false,
+       "error": "TimeoutError: timed out",
+       "ms": 5009.58
+      },
+      "gateway_neigh_for_a": "",
+      "a_link": "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    RX:  bytes packets errors dropped  missed   mcast           \n             0       0      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n             0       0      0       0       0       0 \n137: vb557@if138: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 1e:ec:55:f1:19:ed brd ff:ff:ff:ff:ff:ff link-netnsid 0\n    RX:  bytes packets errors dropped  missed   mcast           \n          2164      26      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n          1418      19      0       0       0       0 \n",
+      "br0_link": "136: br0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 62:ca:0e:1c:09:8e brd ff:ff:ff:ff:ff:ff\n    RX:  bytes packets errors dropped  missed   mcast           \n          1296      20      0       0       0      15 \n    TX:  bytes packets errors dropped carrier collsns           \n          1066      13      0       0       0       0 \n",
+      "a_route": "default via 10.0.1.1 dev vb557 \n10.0.0.0/16 dev vb557 proto kernel scope link src 10.0.20.21"
+     },
+     "failed": true
+    },
+    {
+     "cycle": 20,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb560 lladdr 6a:aa:ce:ca:2a:43 REACHABLE",
+      "lladdr": "6a:aa:ce:ca:2a:43"
+     },
+     "br0_before": "6a:aa:ce:ca:2a:43",
+     "br0_after": "2a:89:9d:cb:3c:1a",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb560 lladdr 6a:aa:ce:ca:2a:43 REACHABLE",
+      "lladdr": "6a:aa:ce:ca:2a:43"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.61
+     },
+     "ip_a": "10.0.20.22",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": true
+    },
+    {
+     "cycle": 21,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb563 lladdr 22:f2:7c:41:9b:7d REACHABLE",
+      "lladdr": "22:f2:7c:41:9b:7d"
+     },
+     "br0_before": "22:f2:7c:41:9b:7d",
+     "br0_after": "66:20:25:e7:3b:31",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb563 lladdr 22:f2:7c:41:9b:7d REACHABLE",
+      "lladdr": "22:f2:7c:41:9b:7d"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2006.93
+     },
+     "ip_a": "10.0.20.23",
+     "precondition_diag": null,
+     "connect_diag": {
+      "retry_5s": {
+       "connected": false,
+       "error": "TimeoutError: timed out",
+       "ms": 5008.18
+      },
+      "gateway_neigh_for_a": "",
+      "a_link": "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    RX:  bytes packets errors dropped  missed   mcast           \n             0       0      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n             0       0      0       0       0       0 \n151: vb563@if152: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether de:32:57:b9:01:20 brd ff:ff:ff:ff:ff:ff link-netnsid 0\n    RX:  bytes packets errors dropped  missed   mcast           \n          2274      27      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n          1418      19      0       0       0       0 \n",
+      "br0_link": "150: br0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 66:20:25:e7:3b:31 brd ff:ff:ff:ff:ff:ff\n    RX:  bytes packets errors dropped  missed   mcast           \n          1296      20      0       0       0      15 \n    TX:  bytes packets errors dropped carrier collsns           \n          1176      14      0       0       0       0 \n",
+      "a_route": "default via 10.0.1.1 dev vb563 \n10.0.0.0/16 dev vb563 proto kernel scope link src 10.0.20.23"
+     },
+     "failed": true
+    },
+    {
+     "cycle": 22,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb566 lladdr b2:e7:eb:68:b4:3c REACHABLE",
+      "lladdr": "b2:e7:eb:68:b4:3c"
+     },
+     "br0_before": "b2:e7:eb:68:b4:3c",
+     "br0_after": "aa:0b:8a:3f:22:cf",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb566 lladdr b2:e7:eb:68:b4:3c REACHABLE",
+      "lladdr": "b2:e7:eb:68:b4:3c"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2007.99
+     },
+     "ip_a": "10.0.20.24",
+     "precondition_diag": null,
+     "connect_diag": {
+      "retry_5s": {
+       "connected": false,
+       "error": "TimeoutError: timed out",
+       "ms": 5007.78
+      },
+      "gateway_neigh_for_a": "",
+      "a_link": "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    RX:  bytes packets errors dropped  missed   mcast           \n             0       0      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n             0       0      0       0       0       0 \n158: vb566@if159: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 36:7f:3d:0b:3b:d4 brd ff:ff:ff:ff:ff:ff link-netnsid 0\n    RX:  bytes packets errors dropped  missed   mcast           \n          2164      26      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n          1418      19      0       0       0       0 \n",
+      "br0_link": "157: br0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether aa:0b:8a:3f:22:cf brd ff:ff:ff:ff:ff:ff\n    RX:  bytes packets errors dropped  missed   mcast           \n          1296      20      0       0       0      15 \n    TX:  bytes packets errors dropped carrier collsns           \n          1066      13      0       0       0       0 \n",
+      "a_route": "default via 10.0.1.1 dev vb566 \n10.0.0.0/16 dev vb566 proto kernel scope link src 10.0.20.24"
+     },
+     "failed": true
+    },
+    {
+     "cycle": 23,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb569 lladdr 26:7e:58:c3:30:7b REACHABLE",
+      "lladdr": "26:7e:58:c3:30:7b"
+     },
+     "br0_before": "26:7e:58:c3:30:7b",
+     "br0_after": "c6:a5:b8:15:29:af",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb569 lladdr 26:7e:58:c3:30:7b REACHABLE",
+      "lladdr": "26:7e:58:c3:30:7b"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2005.12
+     },
+     "ip_a": "10.0.20.25",
+     "precondition_diag": null,
+     "connect_diag": {
+      "retry_5s": {
+       "connected": false,
+       "error": "TimeoutError: timed out",
+       "ms": 5007.6
+      },
+      "gateway_neigh_for_a": "",
+      "a_link": "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    RX:  bytes packets errors dropped  missed   mcast           \n             0       0      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n             0       0      0       0       0       0 \n165: vb569@if166: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 8a:f6:2a:ab:3e:bb brd ff:ff:ff:ff:ff:ff link-netnsid 0\n    RX:  bytes packets errors dropped  missed   mcast           \n          2250      27      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n          1418      19      0       0       0       0 \n",
+      "br0_link": "164: br0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether c6:a5:b8:15:29:af brd ff:ff:ff:ff:ff:ff\n    RX:  bytes packets errors dropped  missed   mcast           \n          1368      21      0       0       0      16 \n    TX:  bytes packets errors dropped carrier collsns           \n          1066      13      0       0       0       0 \n",
+      "a_route": "default via 10.0.1.1 dev vb569 \n10.0.0.0/16 dev vb569 proto kernel scope link src 10.0.20.25"
+     },
+     "failed": true
+    },
+    {
+     "cycle": 24,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb572 lladdr 2e:15:0d:f9:50:d8 REACHABLE",
+      "lladdr": "2e:15:0d:f9:50:d8"
+     },
+     "br0_before": "2e:15:0d:f9:50:d8",
+     "br0_after": "2e:15:0d:f9:50:d8",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb572 lladdr 2e:15:0d:f9:50:d8 REACHABLE",
+      "lladdr": "2e:15:0d:f9:50:d8"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 4.16
+     },
+     "ip_a": "10.0.20.26",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 25,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb575 lladdr 2a:97:82:82:46:ee REACHABLE",
+      "lladdr": "2a:97:82:82:46:ee"
+     },
+     "br0_before": "2a:97:82:82:46:ee",
+     "br0_after": "1e:4d:e8:6c:53:6e",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb575 lladdr 2a:97:82:82:46:ee REACHABLE",
+      "lladdr": "2a:97:82:82:46:ee"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.3
+     },
+     "ip_a": "10.0.20.27",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": true
+    },
+    {
+     "cycle": 26,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb578 lladdr 0a:a4:97:d6:9e:67 REACHABLE",
+      "lladdr": "0a:a4:97:d6:9e:67"
+     },
+     "br0_before": "0a:a4:97:d6:9e:67",
+     "br0_after": "0a:a4:97:d6:9e:67",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb578 lladdr 0a:a4:97:d6:9e:67 REACHABLE",
+      "lladdr": "0a:a4:97:d6:9e:67"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.98
+     },
+     "ip_a": "10.0.20.28",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 27,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb581 lladdr 82:8b:ee:27:5c:e4 REACHABLE",
+      "lladdr": "82:8b:ee:27:5c:e4"
+     },
+     "br0_before": "82:8b:ee:27:5c:e4",
+     "br0_after": "82:8b:ee:27:5c:e4",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb581 lladdr 82:8b:ee:27:5c:e4 REACHABLE",
+      "lladdr": "82:8b:ee:27:5c:e4"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.86
+     },
+     "ip_a": "10.0.20.29",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 28,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb584 lladdr 96:a6:67:01:fc:e3 REACHABLE",
+      "lladdr": "96:a6:67:01:fc:e3"
+     },
+     "br0_before": "96:a6:67:01:fc:e3",
+     "br0_after": "46:cd:96:f2:21:8c",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb584 lladdr 96:a6:67:01:fc:e3 REACHABLE",
+      "lladdr": "96:a6:67:01:fc:e3"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2004.71
+     },
+     "ip_a": "10.0.20.30",
+     "precondition_diag": null,
+     "connect_diag": {
+      "retry_5s": {
+       "connected": false,
+       "error": "TimeoutError: timed out",
+       "ms": 5009.86
+      },
+      "gateway_neigh_for_a": "",
+      "a_link": "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    RX:  bytes packets errors dropped  missed   mcast           \n             0       0      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n             0       0      0       0       0       0 \n200: vb584@if201: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 72:4a:14:fc:0e:f2 brd ff:ff:ff:ff:ff:ff link-netnsid 0\n    RX:  bytes packets errors dropped  missed   mcast           \n          2254      27      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n          1418      19      0       0       0       0 \n",
+      "br0_link": "199: br0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 46:cd:96:f2:21:8c brd ff:ff:ff:ff:ff:ff\n    RX:  bytes packets errors dropped  missed   mcast           \n          1372      21      0       0       0      16 \n    TX:  bytes packets errors dropped carrier collsns           \n          1066      13      0       0       0       0 \n",
+      "a_route": "default via 10.0.1.1 dev vb584 \n10.0.0.0/16 dev vb584 proto kernel scope link src 10.0.20.30"
+     },
+     "failed": true
+    },
+    {
+     "cycle": 29,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb587 lladdr 6a:c9:14:1a:34:35 REACHABLE",
+      "lladdr": "6a:c9:14:1a:34:35"
+     },
+     "br0_before": "6a:c9:14:1a:34:35",
+     "br0_after": "6a:c9:14:1a:34:35",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb587 lladdr 6a:c9:14:1a:34:35 REACHABLE",
+      "lladdr": "6a:c9:14:1a:34:35"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 7.12
+     },
+     "ip_a": "10.0.20.31",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 30,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb590 lladdr 9a:31:5f:58:28:8a REACHABLE",
+      "lladdr": "9a:31:5f:58:28:8a"
+     },
+     "br0_before": "9a:31:5f:58:28:8a",
+     "br0_after": "7e:1c:ab:1b:8a:71",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb590 lladdr 9a:31:5f:58:28:8a REACHABLE",
+      "lladdr": "9a:31:5f:58:28:8a"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2005.69
+     },
+     "ip_a": "10.0.20.32",
+     "precondition_diag": null,
+     "connect_diag": {
+      "retry_5s": {
+       "connected": false,
+       "error": "TimeoutError: timed out",
+       "ms": 5012.26
+      },
+      "gateway_neigh_for_a": "",
+      "a_link": "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    RX:  bytes packets errors dropped  missed   mcast           \n             0       0      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n             0       0      0       0       0       0 \n214: vb590@if215: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 8a:e4:df:a3:85:22 brd ff:ff:ff:ff:ff:ff link-netnsid 0\n    RX:  bytes packets errors dropped  missed   mcast           \n          2164      26      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n          1418      19      0       0       0       0 \n",
+      "br0_link": "213: br0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 7e:1c:ab:1b:8a:71 brd ff:ff:ff:ff:ff:ff\n    RX:  bytes packets errors dropped  missed   mcast           \n          1296      20      0       0       0      15 \n    TX:  bytes packets errors dropped carrier collsns           \n          1066      13      0       0       0       0 \n",
+      "a_route": "default via 10.0.1.1 dev vb590 \n10.0.0.0/16 dev vb590 proto kernel scope link src 10.0.20.32"
+     },
+     "failed": true
+    },
+    {
+     "cycle": 31,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb593 lladdr de:39:45:22:e0:bd REACHABLE",
+      "lladdr": "de:39:45:22:e0:bd"
+     },
+     "br0_before": "de:39:45:22:e0:bd",
+     "br0_after": "32:d1:af:a8:45:ba",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb593 lladdr de:39:45:22:e0:bd REACHABLE",
+      "lladdr": "de:39:45:22:e0:bd"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.39
+     },
+     "ip_a": "10.0.20.33",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": true
+    },
+    {
+     "cycle": 32,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb596 lladdr 1e:c2:11:c2:e3:42 REACHABLE",
+      "lladdr": "1e:c2:11:c2:e3:42"
+     },
+     "br0_before": "1e:c2:11:c2:e3:42",
+     "br0_after": "1e:c2:11:c2:e3:42",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb596 lladdr 1e:c2:11:c2:e3:42 REACHABLE",
+      "lladdr": "1e:c2:11:c2:e3:42"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.78
+     },
+     "ip_a": "10.0.20.34",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 33,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb599 lladdr 52:71:50:50:0e:65 REACHABLE",
+      "lladdr": "52:71:50:50:0e:65"
+     },
+     "br0_before": "52:71:50:50:0e:65",
+     "br0_after": "42:61:88:58:ff:88",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb599 lladdr 52:71:50:50:0e:65 REACHABLE",
+      "lladdr": "52:71:50:50:0e:65"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": true,
+      "ms": 4.43
+     },
+     "ip_a": "10.0.20.35",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": true
+    },
+    {
+     "cycle": 34,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb602 lladdr 7e:79:56:7d:de:3e REACHABLE",
+      "lladdr": "7e:79:56:7d:de:3e"
+     },
+     "br0_before": "7e:79:56:7d:de:3e",
+     "br0_after": "7e:79:56:7d:de:3e",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb602 lladdr 7e:79:56:7d:de:3e REACHABLE",
+      "lladdr": "7e:79:56:7d:de:3e"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.86
+     },
+     "ip_a": "10.0.20.36",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 35,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb605 lladdr 96:38:af:1d:e9:14 REACHABLE",
+      "lladdr": "96:38:af:1d:e9:14"
+     },
+     "br0_before": "96:38:af:1d:e9:14",
+     "br0_after": "1e:4d:08:33:df:96",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb605 lladdr 96:38:af:1d:e9:14 REACHABLE",
+      "lladdr": "96:38:af:1d:e9:14"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.75
+     },
+     "ip_a": "10.0.20.37",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": true
+    },
+    {
+     "cycle": 36,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb608 lladdr 1a:87:06:ab:91:25 REACHABLE",
+      "lladdr": "1a:87:06:ab:91:25"
+     },
+     "br0_before": "1a:87:06:ab:91:25",
+     "br0_after": "86:f3:57:87:f8:f7",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb608 lladdr 1a:87:06:ab:91:25 REACHABLE",
+      "lladdr": "1a:87:06:ab:91:25"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2005.36
+     },
+     "ip_a": "10.0.20.38",
+     "precondition_diag": null,
+     "connect_diag": {
+      "retry_5s": {
+       "connected": false,
+       "error": "TimeoutError: timed out",
+       "ms": 5008.12
+      },
+      "gateway_neigh_for_a": "",
+      "a_link": "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    RX:  bytes packets errors dropped  missed   mcast           \n             0       0      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n             0       0      0       0       0       0 \n256: vb608@if257: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 7e:44:7c:67:64:d4 brd ff:ff:ff:ff:ff:ff link-netnsid 0\n    RX:  bytes packets errors dropped  missed   mcast           \n          2250      27      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n          1418      19      0       0       0       0 \n",
+      "br0_link": "255: br0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 86:f3:57:87:f8:f7 brd ff:ff:ff:ff:ff:ff\n    RX:  bytes packets errors dropped  missed   mcast           \n          1368      21      0       0       0      16 \n    TX:  bytes packets errors dropped carrier collsns           \n          1066      13      0       0       0       0 \n",
+      "a_route": "default via 10.0.1.1 dev vb608 \n10.0.0.0/16 dev vb608 proto kernel scope link src 10.0.20.38"
+     },
+     "failed": true
+    },
+    {
+     "cycle": 37,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb611 lladdr 66:d4:11:96:6e:68 REACHABLE",
+      "lladdr": "66:d4:11:96:6e:68"
+     },
+     "br0_before": "66:d4:11:96:6e:68",
+     "br0_after": "1a:5c:7a:d9:1a:07",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb611 lladdr 66:d4:11:96:6e:68 REACHABLE",
+      "lladdr": "66:d4:11:96:6e:68"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": true,
+      "ms": 5.42
+     },
+     "ip_a": "10.0.20.39",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": true
+    },
+    {
+     "cycle": 38,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb614 lladdr 36:00:ca:9d:19:2a REACHABLE",
+      "lladdr": "36:00:ca:9d:19:2a"
+     },
+     "br0_before": "36:00:ca:9d:19:2a",
+     "br0_after": "36:00:ca:9d:19:2a",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb614 lladdr 36:00:ca:9d:19:2a REACHABLE",
+      "lladdr": "36:00:ca:9d:19:2a"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 4.55
+     },
+     "ip_a": "10.0.20.40",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 39,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb617 lladdr 02:c8:20:d5:e7:3d REACHABLE",
+      "lladdr": "02:c8:20:d5:e7:3d"
+     },
+     "br0_before": "02:c8:20:d5:e7:3d",
+     "br0_after": "02:c8:20:d5:e7:3d",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb617 lladdr 02:c8:20:d5:e7:3d REACHABLE",
+      "lladdr": "02:c8:20:d5:e7:3d"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 6.09
+     },
+     "ip_a": "10.0.20.41",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 40,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb620 lladdr 1a:b4:90:1b:6e:aa REACHABLE",
+      "lladdr": "1a:b4:90:1b:6e:aa"
+     },
+     "br0_before": "1a:b4:90:1b:6e:aa",
+     "br0_after": "1e:2e:ea:e9:b8:9d",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb620 lladdr 1a:b4:90:1b:6e:aa REACHABLE",
+      "lladdr": "1a:b4:90:1b:6e:aa"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2005.3
+     },
+     "ip_a": "10.0.20.42",
+     "precondition_diag": null,
+     "connect_diag": {
+      "retry_5s": {
+       "connected": false,
+       "error": "TimeoutError: timed out",
+       "ms": 5007.8
+      },
+      "gateway_neigh_for_a": "",
+      "a_link": "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    RX:  bytes packets errors dropped  missed   mcast           \n             0       0      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n             0       0      0       0       0       0 \n284: vb620@if285: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 22:33:e8:46:c8:e6 brd ff:ff:ff:ff:ff:ff link-netnsid 0\n    RX:  bytes packets errors dropped  missed   mcast           \n          2164      26      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n          1418      19      0       0       0       0 \n",
+      "br0_link": "283: br0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 1e:2e:ea:e9:b8:9d brd ff:ff:ff:ff:ff:ff\n    RX:  bytes packets errors dropped  missed   mcast           \n          1296      20      0       0       0      15 \n    TX:  bytes packets errors dropped carrier collsns           \n          1066      13      0       0       0       0 \n",
+      "a_route": "default via 10.0.1.1 dev vb620 \n10.0.0.0/16 dev vb620 proto kernel scope link src 10.0.20.42"
+     },
+     "failed": true
+    },
+    {
+     "cycle": 41,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb623 lladdr 16:78:d7:ab:0b:ea REACHABLE",
+      "lladdr": "16:78:d7:ab:0b:ea"
+     },
+     "br0_before": "16:78:d7:ab:0b:ea",
+     "br0_after": "16:78:d7:ab:0b:ea",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb623 lladdr 16:78:d7:ab:0b:ea REACHABLE",
+      "lladdr": "16:78:d7:ab:0b:ea"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.48
+     },
+     "ip_a": "10.0.20.43",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 42,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb626 lladdr 9a:86:80:f8:a9:3b REACHABLE",
+      "lladdr": "9a:86:80:f8:a9:3b"
+     },
+     "br0_before": "9a:86:80:f8:a9:3b",
+     "br0_after": "a2:fe:35:97:21:d6",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb626 lladdr 9a:86:80:f8:a9:3b REACHABLE",
+      "lladdr": "9a:86:80:f8:a9:3b"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2005.59
+     },
+     "ip_a": "10.0.20.44",
+     "precondition_diag": null,
+     "connect_diag": {
+      "retry_5s": {
+       "connected": false,
+       "error": "TimeoutError: timed out",
+       "ms": 5007.86
+      },
+      "gateway_neigh_for_a": "",
+      "a_link": "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    RX:  bytes packets errors dropped  missed   mcast           \n             0       0      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n             0       0      0       0       0       0 \n298: vb626@if299: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 16:19:68:6a:f5:e9 brd ff:ff:ff:ff:ff:ff link-netnsid 0\n    RX:  bytes packets errors dropped  missed   mcast           \n          2164      26      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n          1418      19      0       0       0       0 \n",
+      "br0_link": "297: br0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether a2:fe:35:97:21:d6 brd ff:ff:ff:ff:ff:ff\n    RX:  bytes packets errors dropped  missed   mcast           \n          1296      20      0       0       0      15 \n    TX:  bytes packets errors dropped carrier collsns           \n          1066      13      0       0       0       0 \n",
+      "a_route": "default via 10.0.1.1 dev vb626 \n10.0.0.0/16 dev vb626 proto kernel scope link src 10.0.20.44"
+     },
+     "failed": true
+    },
+    {
+     "cycle": 43,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb629 lladdr 12:6b:ea:cd:85:fc REACHABLE",
+      "lladdr": "12:6b:ea:cd:85:fc"
+     },
+     "br0_before": "12:6b:ea:cd:85:fc",
+     "br0_after": "86:97:be:01:f7:bd",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb629 lladdr 12:6b:ea:cd:85:fc REACHABLE",
+      "lladdr": "12:6b:ea:cd:85:fc"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2005.43
+     },
+     "ip_a": "10.0.20.45",
+     "precondition_diag": null,
+     "connect_diag": {
+      "retry_5s": {
+       "connected": false,
+       "error": "TimeoutError: timed out",
+       "ms": 5006.25
+      },
+      "gateway_neigh_for_a": "",
+      "a_link": "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    RX:  bytes packets errors dropped  missed   mcast           \n             0       0      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n             0       0      0       0       0       0 \n305: vb629@if306: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether b6:39:dc:e9:3f:e5 brd ff:ff:ff:ff:ff:ff link-netnsid 0\n    RX:  bytes packets errors dropped  missed   mcast           \n          2164      26      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n          1418      19      0       0       0       0 \n",
+      "br0_link": "304: br0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 86:97:be:01:f7:bd brd ff:ff:ff:ff:ff:ff\n    RX:  bytes packets errors dropped  missed   mcast           \n          1296      20      0       0       0      15 \n    TX:  bytes packets errors dropped carrier collsns           \n          1066      13      0       0       0       0 \n",
+      "a_route": "default via 10.0.1.1 dev vb629 \n10.0.0.0/16 dev vb629 proto kernel scope link src 10.0.20.45"
+     },
+     "failed": true
+    },
+    {
+     "cycle": 44,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb632 lladdr 4a:b0:3c:ca:17:e8 REACHABLE",
+      "lladdr": "4a:b0:3c:ca:17:e8"
+     },
+     "br0_before": "4a:b0:3c:ca:17:e8",
+     "br0_after": "8e:6d:9f:2e:24:5a",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb632 lladdr 4a:b0:3c:ca:17:e8 REACHABLE",
+      "lladdr": "4a:b0:3c:ca:17:e8"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2005.47
+     },
+     "ip_a": "10.0.20.46",
+     "precondition_diag": null,
+     "connect_diag": {
+      "retry_5s": {
+       "connected": false,
+       "error": "TimeoutError: timed out",
+       "ms": 5009.29
+      },
+      "gateway_neigh_for_a": "",
+      "a_link": "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    RX:  bytes packets errors dropped  missed   mcast           \n             0       0      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n             0       0      0       0       0       0 \n312: vb632@if313: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether d6:36:ad:a4:c3:4f brd ff:ff:ff:ff:ff:ff link-netnsid 0\n    RX:  bytes packets errors dropped  missed   mcast           \n          2250      27      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n          1418      19      0       0       0       0 \n",
+      "br0_link": "311: br0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 8e:6d:9f:2e:24:5a brd ff:ff:ff:ff:ff:ff\n    RX:  bytes packets errors dropped  missed   mcast           \n          1368      21      0       0       0      16 \n    TX:  bytes packets errors dropped carrier collsns           \n          1066      13      0       0       0       0 \n",
+      "a_route": "default via 10.0.1.1 dev vb632 \n10.0.0.0/16 dev vb632 proto kernel scope link src 10.0.20.46"
+     },
+     "failed": true
+    },
+    {
+     "cycle": 45,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb635 lladdr 0a:20:e7:79:81:4c REACHABLE",
+      "lladdr": "0a:20:e7:79:81:4c"
+     },
+     "br0_before": "0a:20:e7:79:81:4c",
+     "br0_after": "4a:77:6c:c3:76:ba",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb635 lladdr 0a:20:e7:79:81:4c REACHABLE",
+      "lladdr": "0a:20:e7:79:81:4c"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2010.24
+     },
+     "ip_a": "10.0.20.47",
+     "precondition_diag": null,
+     "connect_diag": {
+      "retry_5s": {
+       "connected": false,
+       "error": "TimeoutError: timed out",
+       "ms": 5010.94
+      },
+      "gateway_neigh_for_a": "",
+      "a_link": "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    RX:  bytes packets errors dropped  missed   mcast           \n             0       0      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n             0       0      0       0       0       0 \n319: vb635@if320: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether fa:13:94:75:87:3c brd ff:ff:ff:ff:ff:ff link-netnsid 0\n    RX:  bytes packets errors dropped  missed   mcast           \n          2164      26      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n          1418      19      0       0       0       0 \n",
+      "br0_link": "318: br0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 4a:77:6c:c3:76:ba brd ff:ff:ff:ff:ff:ff\n    RX:  bytes packets errors dropped  missed   mcast           \n          1296      20      0       0       0      15 \n    TX:  bytes packets errors dropped carrier collsns           \n          1066      13      0       0       0       0 \n",
+      "a_route": "default via 10.0.1.1 dev vb635 \n10.0.0.0/16 dev vb635 proto kernel scope link src 10.0.20.47"
+     },
+     "failed": true
+    },
+    {
+     "cycle": 46,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb638 lladdr 06:fb:a3:23:8e:ac REACHABLE",
+      "lladdr": "06:fb:a3:23:8e:ac"
+     },
+     "br0_before": "06:fb:a3:23:8e:ac",
+     "br0_after": "06:fb:a3:23:8e:ac",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb638 lladdr 06:fb:a3:23:8e:ac REACHABLE",
+      "lladdr": "06:fb:a3:23:8e:ac"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.91
+     },
+     "ip_a": "10.0.20.48",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 47,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb641 lladdr 2e:31:e7:06:b8:6a REACHABLE",
+      "lladdr": "2e:31:e7:06:b8:6a"
+     },
+     "br0_before": "2e:31:e7:06:b8:6a",
+     "br0_after": "12:12:0d:35:a7:cb",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb641 lladdr 2e:31:e7:06:b8:6a REACHABLE",
+      "lladdr": "2e:31:e7:06:b8:6a"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2006.98
+     },
+     "ip_a": "10.0.20.49",
+     "precondition_diag": null,
+     "connect_diag": {
+      "retry_5s": {
+       "connected": false,
+       "error": "TimeoutError: timed out",
+       "ms": 5008.02
+      },
+      "gateway_neigh_for_a": "",
+      "a_link": "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    RX:  bytes packets errors dropped  missed   mcast           \n             0       0      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n             0       0      0       0       0       0 \n333: vb641@if334: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 1a:b1:74:d1:d9:9f brd ff:ff:ff:ff:ff:ff link-netnsid 0\n    RX:  bytes packets errors dropped  missed   mcast           \n          2164      26      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n          1418      19      0       0       0       0 \n",
+      "br0_link": "332: br0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 12:12:0d:35:a7:cb brd ff:ff:ff:ff:ff:ff\n    RX:  bytes packets errors dropped  missed   mcast           \n          1296      20      0       0       0      15 \n    TX:  bytes packets errors dropped carrier collsns           \n          1066      13      0       0       0       0 \n",
+      "a_route": "default via 10.0.1.1 dev vb641 \n10.0.0.0/16 dev vb641 proto kernel scope link src 10.0.20.49"
+     },
+     "failed": true
+    },
+    {
+     "cycle": 48,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb644 lladdr 26:61:cd:8e:78:8c REACHABLE",
+      "lladdr": "26:61:cd:8e:78:8c"
+     },
+     "br0_before": "26:61:cd:8e:78:8c",
+     "br0_after": "5e:24:7c:9f:3e:da",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb644 lladdr 26:61:cd:8e:78:8c REACHABLE",
+      "lladdr": "26:61:cd:8e:78:8c"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2006.02
+     },
+     "ip_a": "10.0.20.50",
+     "precondition_diag": null,
+     "connect_diag": {
+      "retry_5s": {
+       "connected": false,
+       "error": "TimeoutError: timed out",
+       "ms": 5008.89
+      },
+      "gateway_neigh_for_a": "",
+      "a_link": "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    RX:  bytes packets errors dropped  missed   mcast           \n             0       0      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n             0       0      0       0       0       0 \n340: vb644@if341: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 46:52:e4:bb:bc:36 brd ff:ff:ff:ff:ff:ff link-netnsid 0\n    RX:  bytes packets errors dropped  missed   mcast           \n          2164      26      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n          1418      19      0       0       0       0 \n",
+      "br0_link": "339: br0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 5e:24:7c:9f:3e:da brd ff:ff:ff:ff:ff:ff\n    RX:  bytes packets errors dropped  missed   mcast           \n          1296      20      0       0       0      15 \n    TX:  bytes packets errors dropped carrier collsns           \n          1066      13      0       0       0       0 \n",
+      "a_route": "default via 10.0.1.1 dev vb644 \n10.0.0.0/16 dev vb644 proto kernel scope link src 10.0.20.50"
+     },
+     "failed": true
+    },
+    {
+     "cycle": 49,
+     "fix_bridge_mac": false,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb647 lladdr 6e:23:10:ff:10:c6 REACHABLE",
+      "lladdr": "6e:23:10:ff:10:c6"
+     },
+     "br0_before": "6e:23:10:ff:10:c6",
+     "br0_after": "06:18:96:63:48:0f",
+     "br0_moved": true,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb647 lladdr 6e:23:10:ff:10:c6 REACHABLE",
+      "lladdr": "6e:23:10:ff:10:c6"
+     },
+     "stale_neighbour": true,
+     "connect_after": {
+      "connected": false,
+      "error": "TimeoutError: timed out",
+      "ms": 2005.95
+     },
+     "ip_a": "10.0.20.51",
+     "precondition_diag": null,
+     "connect_diag": {
+      "retry_5s": {
+       "connected": false,
+       "error": "TimeoutError: timed out",
+       "ms": 5011.84
+      },
+      "gateway_neigh_for_a": "",
+      "a_link": "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    RX:  bytes packets errors dropped  missed   mcast           \n             0       0      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n             0       0      0       0       0       0 \n347: vb647@if348: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether f6:19:6c:92:de:38 brd ff:ff:ff:ff:ff:ff link-netnsid 0\n    RX:  bytes packets errors dropped  missed   mcast           \n          2164      26      0       0       0       0 \n    TX:  bytes packets errors dropped carrier collsns           \n          1418      19      0       0       0       0 \n",
+      "br0_link": "346: br0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 06:18:96:63:48:0f brd ff:ff:ff:ff:ff:ff\n    RX:  bytes packets errors dropped  missed   mcast           \n          1296      20      0       0       0      15 \n    TX:  bytes packets errors dropped carrier collsns           \n          1066      13      0       0       0       0 \n",
+      "a_route": "default via 10.0.1.1 dev vb647 \n10.0.0.0/16 dev vb647 proto kernel scope link src 10.0.20.51"
+     },
+     "failed": true
+    }
+   ]
+  },
+  "on": {
+   "fix_bridge_mac": true,
+   "cycles": 50,
+   "precondition_failed": 0,
+   "br0_moved": 0,
+   "stale_neighbour": 0,
+   "connect_failed": 0,
+   "failed": 0,
+   "rows": [
+    {
+     "cycle": 0,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1000 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1000 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 5.14
+     },
+     "ip_a": "10.0.10.2",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 1,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1003 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1003 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 4.24
+     },
+     "ip_a": "10.0.10.3",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 2,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1006 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1006 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 4.07
+     },
+     "ip_a": "10.0.10.4",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 3,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1009 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1009 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.12
+     },
+     "ip_a": "10.0.10.5",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 4,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1012 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1012 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.46
+     },
+     "ip_a": "10.0.10.6",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 5,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1015 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1015 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 4.52
+     },
+     "ip_a": "10.0.10.7",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 6,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1018 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1018 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 4.06
+     },
+     "ip_a": "10.0.10.8",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 7,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1021 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1021 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 6.07
+     },
+     "ip_a": "10.0.10.9",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 8,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1024 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1024 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 4.27
+     },
+     "ip_a": "10.0.10.10",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 9,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1027 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1027 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.2
+     },
+     "ip_a": "10.0.10.11",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 10,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1030 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1030 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.13
+     },
+     "ip_a": "10.0.10.12",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 11,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1033 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1033 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 4.11
+     },
+     "ip_a": "10.0.10.13",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 12,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1036 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1036 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 4.41
+     },
+     "ip_a": "10.0.10.14",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 13,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1039 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1039 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 5.93
+     },
+     "ip_a": "10.0.10.15",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 14,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1042 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1042 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 5.41
+     },
+     "ip_a": "10.0.10.16",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 15,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1045 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1045 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 4.42
+     },
+     "ip_a": "10.0.10.17",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 16,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1048 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1048 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.99
+     },
+     "ip_a": "10.0.10.18",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 17,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1051 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1051 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 4.28
+     },
+     "ip_a": "10.0.10.19",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 18,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1054 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1054 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.86
+     },
+     "ip_a": "10.0.10.20",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 19,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1057 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1057 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.14
+     },
+     "ip_a": "10.0.10.21",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 20,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1060 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1060 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.28
+     },
+     "ip_a": "10.0.10.22",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 21,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1063 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1063 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.1
+     },
+     "ip_a": "10.0.10.23",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 22,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1066 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1066 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.52
+     },
+     "ip_a": "10.0.10.24",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 23,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1069 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1069 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.4
+     },
+     "ip_a": "10.0.10.25",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 24,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1072 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1072 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.88
+     },
+     "ip_a": "10.0.10.26",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 25,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1075 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1075 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 4.07
+     },
+     "ip_a": "10.0.10.27",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 26,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1078 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1078 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.76
+     },
+     "ip_a": "10.0.10.28",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 27,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1081 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1081 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.59
+     },
+     "ip_a": "10.0.10.29",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 28,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1084 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1084 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.62
+     },
+     "ip_a": "10.0.10.30",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 29,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1087 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1087 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.66
+     },
+     "ip_a": "10.0.10.31",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 30,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1090 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1090 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.76
+     },
+     "ip_a": "10.0.10.32",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 31,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1093 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1093 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.92
+     },
+     "ip_a": "10.0.10.33",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 32,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1096 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1096 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.8
+     },
+     "ip_a": "10.0.10.34",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 33,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1099 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1099 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.94
+     },
+     "ip_a": "10.0.10.35",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 34,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1102 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1102 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.01
+     },
+     "ip_a": "10.0.10.36",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 35,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1105 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1105 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.41
+     },
+     "ip_a": "10.0.10.37",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 36,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1108 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1108 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.73
+     },
+     "ip_a": "10.0.10.38",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 37,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1111 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1111 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 6.07
+     },
+     "ip_a": "10.0.10.39",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 38,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1114 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1114 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.88
+     },
+     "ip_a": "10.0.10.40",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 39,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1117 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1117 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.43
+     },
+     "ip_a": "10.0.10.41",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 40,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1120 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1120 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.28
+     },
+     "ip_a": "10.0.10.42",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 41,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1123 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1123 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 4.01
+     },
+     "ip_a": "10.0.10.43",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 42,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1126 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1126 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 2.75
+     },
+     "ip_a": "10.0.10.44",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 43,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1129 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1129 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 4.91
+     },
+     "ip_a": "10.0.10.45",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 44,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1132 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1132 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 4.77
+     },
+     "ip_a": "10.0.10.46",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 45,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1135 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1135 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.73
+     },
+     "ip_a": "10.0.10.47",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 46,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1138 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1138 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.81
+     },
+     "ip_a": "10.0.10.48",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 47,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1141 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1141 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.99
+     },
+     "ip_a": "10.0.10.49",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 48,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1144 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1144 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.82
+     },
+     "ip_a": "10.0.10.50",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    },
+    {
+     "cycle": 49,
+     "fix_bridge_mac": true,
+     "precondition_connect": true,
+     "neigh_before": {
+      "raw": "10.0.1.1 dev vb1147 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "br0_before": "02:5a:74:00:01:01",
+     "br0_after": "02:5a:74:00:01:01",
+     "br0_moved": false,
+     "neigh_after": {
+      "raw": "10.0.1.1 dev vb1147 lladdr 02:5a:74:00:01:01 REACHABLE",
+      "lladdr": "02:5a:74:00:01:01"
+     },
+     "stale_neighbour": false,
+     "connect_after": {
+      "connected": true,
+      "ms": 3.04
+     },
+     "ip_a": "10.0.10.51",
+     "precondition_diag": null,
+     "connect_diag": null,
+     "failed": false
+    }
+   ]
+  },
+  "elapsed_s": 223.3
+ }
+}
