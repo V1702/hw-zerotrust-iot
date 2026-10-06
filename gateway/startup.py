@@ -162,6 +162,68 @@ def crl_freshness(path: str | None, now=None) -> dict:
     return {**out, "state": "OK"}
 
 
+#: (state, authoritative sha256, broker sha256) already alerted on, so a /ready
+#: poll every few seconds pages once per distinct drift, not once per poll.
+_BROKER_CRL_ALERTED: set[tuple] = set()
+
+
+def _send_broker_crl_alert(report: dict) -> str:
+    """Page about a stale broker CRL: ERROR log always, webhook when armed."""
+    from core.ai_defense.alert_webhook import default_webhook_url, post_alert
+    msg = (f"broker CRL copy {report['state']}: {report['broker_copy']} vs "
+           f"{report['authoritative']} -- revoked certificates may still connect")
+    logger.error(msg)
+    url = default_webhook_url()
+    if not url:
+        return "logged (no webhook armed)"
+    try:
+        return f"webhook HTTP {post_alert(url, {'summary': msg, 'broker_crl': report})}"
+    except OSError as exc:
+        logger.error(f"broker CRL alert POST failed: {type(exc).__name__}: {exc}")
+        return f"webhook FAILED: {type(exc).__name__}"
+
+
+def check_broker_crl() -> dict:
+    """Is the broker enforcing the authoritative CRL? (R2 item 4)
+
+    The default broker reads its own copy (``ZT_BROKER_CRL``, else
+    ``config/mosquitto/certs/crl.pem``) of the authoritative CRL (``ZT_PKI_CRL``,
+    else ``certs/crl.pem``). Compared by crlNumber, then bytes
+    (:func:`core.zerotrust.crl_stage.compare`): a LOWER number or DIFFERENT
+    bytes means newly revoked certificates still connect, and a missing copy
+    means the broker will not start. Each is FAILED (``ok: False``, readiness
+    false) and alerts once per distinct drift. No authoritative CRL at all is
+    UNCONFIGURED and gates nothing.
+    """
+    from core.zerotrust import crl_stage
+    from core.zerotrust.mtls_config import resolve_trust_anchor
+    auth = resolve_trust_anchor()["crl"] or crl_stage.DEFAULT_AUTHORITATIVE
+    try:
+        cmp = crl_stage.compare(auth, crl_stage.broker_copy_path())
+    except (OSError, ValueError) as exc:
+        cmp = {"authoritative": str(auth), "broker_copy": str(crl_stage.broker_copy_path()),
+               "state": "unreadable", "ok": False,
+               "detail": f"{type(exc).__name__}: {str(exc)[:120]}"}
+    if cmp["state"] == "absent":
+        return {"name": "broker_crl", **cmp, "ok": True, "state": "UNCONFIGURED"}
+    if cmp["ok"]:
+        return {"name": "broker_crl", **cmp, "ok": True, "state": "OK"}
+    report = {"name": "broker_crl", **cmp, "ok": False, "state": "FAILED",
+              "drift": cmp["state"],
+              "detail": {"missing": "broker CRL copy missing: the broker will not start",
+                         "lower_number": "broker CRL copy is OLDER (lower crlNumber): "
+                                         "newly revoked certificates still connect",
+                         "differs": "broker CRL copy differs from the authoritative "
+                                    "CRL: the broker enforces a different list",
+                         }.get(cmp["state"], cmp.get("detail", cmp["state"]))
+              + "; run deployment/scripts/reissue_crl.sh"}
+    key = (cmp["state"], cmp.get("authoritative_sha256"), cmp.get("broker_sha256"))
+    if key not in _BROKER_CRL_ALERTED:
+        _BROKER_CRL_ALERTED.add(key)
+        report["alert"] = _send_broker_crl_alert(report)
+    return report
+
+
 def check_pki() -> dict:
     """Trust-anchor and leaf-certificate readiness, shaped like ``check_hsm()``.
 
@@ -368,7 +430,8 @@ def degraded_capabilities(core: list[dict]) -> list[dict]:
     # is a different defect and must not be silently reported as broken.
     for name, capability in (("hsm", "root of trust"),
                              ("ai_model", "AI detection"),
-                             ("pki", "PKI trust anchor")):
+                             ("pki", "PKI trust anchor"),
+                             ("broker_crl", "broker revocation list")):
         entry = by_name.get(name, {})
         if entry.get("ok") is False:
             out.append({
@@ -512,7 +575,7 @@ def readiness_report() -> dict:
     that an ABSENT PKI stays ``ok: true``, so a host without ``certs/`` is
     unaffected by the change.
     """
-    core = [check_hsm(), check_ai_model(), check_pki()]
+    core = [check_hsm(), check_ai_model(), check_pki(), check_broker_crl()]
     services = [check_database(), check_mqtt(), check_influxdb(), check_redis()]
     require_services = os.environ.get("REQUIRE_SERVICES", "0") == "1"
     ready = all(c["ok"] for c in core) and (
