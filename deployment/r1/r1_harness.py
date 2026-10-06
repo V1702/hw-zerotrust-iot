@@ -111,16 +111,23 @@ def init_softhsm() -> dict:
             "version": sh(["softhsm2-util", "--version"]).stdout.strip()}
 
 
+BR0_MAC = "02:5a:74:00:01:01"   # locally administered, fixed for the run
+
+
 def setup_network() -> dict:
     sh(["sysctl", "-w", "net.ipv4.ip_forward=1"])
-    sh(["ip", "link", "add", "br0", "type", "bridge"])
+    # Pin br0's MAC. Unpinned, a Linux bridge takes the lowest MAC of its ports,
+    # so attaching (or deleting) a random-MAC veth re-addresses the gateway and
+    # devices that already cached 10.0.1.1 go dark (the b24cf69 / 3b341e7
+    # readiness FAILs; captured in 522def7 run 5: neigh 16:68:e4.. vs br0 06:04:63..).
+    sh(["ip", "link", "add", "br0", "address", BR0_MAC, "type", "bridge"])
     sh(["ip", "addr", "add", f"{GW_DEV_IP}/16", "dev", "br0"])
     sh(["ip", "link", "set", "br0", "up"])
     sh(["nft", "-f", "-"], input=(
         "table ip ztnat {\n"
         "  chain post { type nat hook postrouting priority 100; "
         "ip saddr 10.0.0.0/16 oifname \"eth0\" masquerade; }\n}\n"))
-    return {"bridge": "br0", "gateway_device_side": GW_DEV_IP,
+    return {"bridge": "br0", "bridge_mac": _br0_mac(), "gateway_device_side": GW_DEV_IP,
             "nat": "masquerade 10.0.0.0/16 -> eth0"}
 
 
@@ -314,6 +321,8 @@ class Device:
         BR0_MAC_LOG.append({"device": self.id, "veth": a, "before": mac_before,
                             "after": _br0_mac(),
                             "veth_mac": Path(f"/sys/class/net/{a}/address").read_text().strip()})
+        if BR0_MAC_LOG[-1]["after"] != BR0_MAC:
+            raise RuntimeError(f"br0 MAC moved on attaching {a}: {BR0_MAC_LOG[-1]}")
         sh(["ip", "link", "set", a, "up"])
         sh(["ip", "link", "set", b, "netns", self.ns])
         sh(["ip", "-n", self.ns, "addr", "add", f"{self.ip}/16", "dev", b])
