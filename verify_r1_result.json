@@ -1,16 +1,16 @@
 {
  "phase": "R1 closed loop (fix round)",
- "started": 1791229096.765034,
+ "started": 1791283866.6666522,
  "git": {
-  "sha": "66a4bcd73bdb7342b28da925c86a247559f9d18f",
-  "short": "66a4bcd",
+  "sha": "31f2bc0cc82171d963e4e5ace12f6d2466d4202f",
+  "short": "31f2bc0",
   "branch": "phase-r1-closed-loop",
   "clean": true,
   "dirty_paths": []
  },
  "static_scan": {
   "pass": true,
-  "files_scanned": 70,
+  "files_scanned": 71,
   "hits": [],
   "rules": [
    "no MagicMock/Mock/patch import",
@@ -110,29 +110,29 @@
  "platform": {
   "start": {
    "when": "start",
-   "utc": "2026-10-05T19:38:20Z",
+   "utc": "2026-10-06T10:51:10Z",
    "host_os": "Windows-11-10.0.26300-SP0",
    "host_os_release": "{\"Caption\":\"Microsoft Windows 11 Home\",\"Version\":\"10.0.26300\",\"BuildNumber\":\"26300\"}",
    "cpu": "{\"Name\":\"Intel(R) Core(TM) i5-8300H CPU @ 2.30GHz\",\"NumberOfCores\":4,\"NumberOfLogicalProcessors\":8,\"MaxClockSpeed\":2304}",
    "host_ram_gb": "15.9",
    "docker_version": "client 29.8.1 / server 29.8.1",
-   "docker_engine": "Docker Desktop (containerized) | kernel 6.18.40.1-microsoft-standard-WSL2 | 8 CPU | 8267362304 B",
+   "docker_engine": "Docker Desktop (containerized) | kernel 6.18.40.1-microsoft-standard-WSL2 | 8 CPU | 8267366400 B",
    "wsl_version": "WSL version: 3.0.1.0\r\nKernel version: 6.18.40.1-1\r\nWSLg version: 1.0.79\r\nMSRDC version: 1.2.7214\r\nDirect3D version: 1.611.1-81528511\r\nDXCore version: 10.0.26100.1-240331-1435.ge-release\r\nWindows version: 10.0.26300.9550",
    "other_containers_running": "",
-   "host_processes_over_5pct_cpu": "antigravity ide 23%\r\nmsmpeng 20%\r\nantigravity ide 9%\r\nsystem 8%\r\nclaude 6%"
+   "host_processes_over_5pct_cpu": "antigravity ide 45%\r\nantigravity ide 8%\r\nsystem 6%\r\nantigravity ide 6%\r\nclaude 5%"
   },
   "end": {
    "when": "end",
-   "utc": "2026-10-05T19:42:17Z",
+   "utc": "2026-10-06T10:55:22Z",
    "host_os": "Windows-11-10.0.26300-SP0",
    "host_os_release": "{\"Caption\":\"Microsoft Windows 11 Home\",\"Version\":\"10.0.26300\",\"BuildNumber\":\"26300\"}",
    "cpu": "{\"Name\":\"Intel(R) Core(TM) i5-8300H CPU @ 2.30GHz\",\"NumberOfCores\":4,\"NumberOfLogicalProcessors\":8,\"MaxClockSpeed\":2304}",
    "host_ram_gb": "15.9",
    "docker_version": "client 29.8.1 / server 29.8.1",
-   "docker_engine": "Docker Desktop (containerized) | kernel 6.18.40.1-microsoft-standard-WSL2 | 8 CPU | 8267362304 B",
+   "docker_engine": "Docker Desktop (containerized) | kernel 6.18.40.1-microsoft-standard-WSL2 | 8 CPU | 8267366400 B",
    "wsl_version": "WSL version: 3.0.1.0\r\nKernel version: 6.18.40.1-1\r\nWSLg version: 1.0.79\r\nMSRDC version: 1.2.7214\r\nDirect3D version: 1.611.1-81528511\r\nDXCore version: 10.0.26100.1-240331-1435.ge-release\r\nWindows version: 10.0.26300.9550",
    "other_containers_running": "",
-   "host_processes_over_5pct_cpu": "antigravity ide 59%\r\nmemory compression 9%\r\nantigravity ide 7%\r\nsystem 6%"
+   "host_processes_over_5pct_cpu": "svchost 29%\r\nantigravity ide 11%\r\nsystem 7%\r\nantigravity ide 6%\r\nvmmemwsl 5%"
   }
  },
  "trust_states_md_sha256": "5d6a33a283aef5b3351fa621a5c44f8e385d90d96c796f0173507f80ad82b8b4",
@@ -143,14 +143,14 @@
   "detail": "ok",
   "run": {
    "exit_code": 0,
-   "elapsed_s": 222.9,
+   "elapsed_s": 245.2,
    "raw_present": true
   }
  },
  "run": {
   "meta": {
-   "started": 1791229117.4829206,
-   "git_sha": "66a4bcd73bdb7342b28da925c86a247559f9d18f",
+   "started": 1791283879.1109173,
+   "git_sha": "31f2bc0cc82171d963e4e5ace12f6d2466d4202f",
    "python": "3.12.15 (main, Oct  1 2026, 21:47:32) [GCC 14.2.0]",
    "deployed_flags": {
     "ZT_MODEL_VERSION": "v6",
@@ -205,7 +205,7 @@
     "response_engine": true,
     "device_registry": true
    },
-   "finished": 1791229332.683726
+   "finished": 1791284117.657723
   },
   "checks": {
    "log_sink_survives_gateway_import": {
@@ -215,7 +215,7 @@
      "gateway_main_imported": true,
      "harness_sink_reinstalled_after_serve": false,
      "captured": [
-      "2026-10-05 19:38:53.096 | ERROR    | __main__:run_checks:554 - r1-log-sink-probe: an external ERROR sink must survive the gateway import\n"
+      "2026-10-06 10:51:32.393 | ERROR    | __main__:run_checks:554 - r1-log-sink-probe: an external ERROR sink must survive the gateway import\n"
      ]
     }
    },
@@ -266,24 +266,24 @@
       "1883": {
        "connected": false,
        "error": "ConnectionRefusedError: [Errno 111] Connection refused",
-       "ms": 2.45
+       "ms": 2.59
       },
       "9001": {
        "connected": false,
        "error": "ConnectionRefusedError: [Errno 111] Connection refused",
-       "ms": 2.58
+       "ms": 2.18
       }
      },
      "from_gateway_ns": {
       "1883": {
        "connected": false,
        "error": "ConnectionRefusedError: [Errno 111] Connection refused",
-       "ms": 0.58
+       "ms": 0.8
       },
       "9001": {
        "connected": false,
        "error": "ConnectionRefusedError: [Errno 111] Connection refused",
-       "ms": 0.44
+       "ms": 0.62
       }
      },
      "anonymous_8883_valid_cert_no_credentials": {
@@ -295,7 +295,7 @@
       "accepted": false,
       "connack_rc": 5,
       "connack": "not authorized",
-      "ms": 3.74
+      "ms": 4.12
      },
      "no_client_cert_8883": {
       "host": "broker",
@@ -305,7 +305,7 @@
       "layer": "tls",
       "accepted": false,
       "error": "SSLError: TLSV13_ALERT_CERTIFICATE_REQUIRED",
-      "ms": 2.6
+      "ms": 3.31
      },
      "valid_mtls_and_jwt_8883": {
       "host": "broker",
@@ -316,7 +316,7 @@
       "accepted": true,
       "connack_rc": 0,
       "connack": "accepted",
-      "ms": 49.97
+      "ms": 53.89
      },
      "config": "# Mosquitto \u2014 R1 HARDENED profile (the broker on the R1 closed-loop path).\n#\n# Differences from config/mosquitto/mosquitto.conf (the Phase-10 bring-up):\n#   * NO plaintext 1883 listener and NO 9001 websocket listener.\n#   * allow_anonymous false.\n#   * ONE listener: 8883, TLS 1.3, client certificate REQUIRED and checked\n#     against the CA's CRL (crlfile; re-read on SIGHUP after a revocation).\n#   * Identity is NOT taken from the certificate alone: the client must also\n#     present username = device id and password = its gateway JWT, which the\n#     go-auth HTTP backend validates against the gateway's AuthEngine on every\n#     CONNECT, and every PUBLISH/SUBSCRIBE is checked against the gateway's\n#     PolicyEngine (trust-state aware). No cache, so a revocation is immediate.\n\nper_listener_settings false\nallow_anonymous false\n\nlistener 8883\nprotocol mqtt\ncafile /pki/ca.crt\ncertfile /pki/broker.crt\nkeyfile /pki/broker.key\ncrlfile /pki/crl.pem\nrequire_certificate true\nuse_identity_as_username false\ntls_version tlsv1.3\n\nauth_plugin /mosquitto/go-auth.so\nauth_opt_backends http\nauth_opt_http_host gateway\nauth_opt_http_port 8081\nauth_opt_http_getuser_uri /mqtt/user\nauth_opt_http_superuser_uri /mqtt/superuser\nauth_opt_http_aclcheck_uri /mqtt/acl\nauth_opt_http_response_mode status\nauth_opt_http_params_mode json\nauth_opt_http_timeout 5\nauth_opt_cache false\nauth_opt_log_level info\n\nlog_dest stdout\nlog_type error\nlog_type warning\nlog_type notice\nlog_type information\nconnection_messages true\npersistence false\n"
     }
@@ -363,7 +363,7 @@
      "state": "TRUSTED",
      "broker_tcp": {
       "connected": true,
-      "ms": 2.59
+      "ms": 2.35
      },
      "http_verify": 200,
      "http_protected": 200,
@@ -376,7 +376,7 @@
       "accepted": true,
       "connack_rc": 0,
       "connack": "accepted",
-      "ms": 51.7
+      "ms": 53.15
      },
      "mqtt_session_plain_pub_sensitive_sub": {
       "connected": true,
@@ -402,7 +402,7 @@
       "risk_score": 0.1
      },
      "session_key_ids_on_token": [
-      "ead00a4cd9bc407897e38abdfbf31eb7"
+      "93eb8750e1ba4293955a0a7f19b49cd1"
      ],
      "risk": 0.0,
      "credential_lifetime_s": 900,
@@ -416,49 +416,49 @@
      "state": "QUARANTINED",
      "history": [
       {
-       "ts": 1791229133.5949392,
+       "ts": 1791283892.891707,
        "device_id": "r1-dev-a",
        "from": null,
        "to": "TRUSTED",
        "reason": "enrolled"
       },
       {
-       "ts": 1791229135.229676,
+       "ts": 1791283894.5931227,
        "device_id": "r1-dev-a",
        "from": "TRUSTED",
        "to": "DEGRADED",
        "reason": "single-rung alert"
       },
       {
-       "ts": 1791229135.2762225,
+       "ts": 1791283894.6598122,
        "device_id": "r1-dev-a",
        "from": "DEGRADED",
        "to": "QUARANTINED_PENDING",
        "reason": "both rungs alert"
       },
       {
-       "ts": 1791229135.2908728,
+       "ts": 1791283894.6788287,
        "device_id": "r1-dev-a",
        "from": "QUARANTINED_PENDING",
        "to": "QUARANTINED",
        "reason": "both rungs alert"
       },
       {
-       "ts": 1791229138.2115958,
+       "ts": 1791283897.7557485,
        "device_id": "r1-dev-a",
        "from": "QUARANTINED",
        "to": "TRUSTED",
        "reason": "operator restore by r1-verify-operator"
       },
       {
-       "ts": 1791229138.5132847,
+       "ts": 1791283898.1225476,
        "device_id": "r1-dev-a",
        "from": "TRUSTED",
        "to": "DEGRADED",
        "reason": "single-rung alert"
       },
       {
-       "ts": 1791229138.5487201,
+       "ts": 1791283898.1579332,
        "device_id": "r1-dev-a",
        "from": "DEGRADED",
        "to": "REVOKED",
@@ -477,7 +477,7 @@
      "http_protected_old_token": 401,
      "mgmt_path_tcp_8443_from_device": {
       "connected": true,
-      "ms": 2.12
+      "ms": 2.22
      },
      "mqtt_old_jwt_from_gateway_side": {
       "host": "broker",
@@ -488,7 +488,7 @@
       "accepted": false,
       "connack_rc": 5,
       "connack": "not authorized",
-      "ms": 5.66
+      "ms": 5.63
      }
     }
    },
@@ -518,12 +518,12 @@
      "device_ip_in_quarantine_set": true,
      "broker_tcp_before": {
       "connected": true,
-      "ms": 2.59
+      "ms": 2.35
      },
      "broker_tcp_after": {
       "connected": false,
       "error": "TimeoutError: timed out",
-      "ms": 2005.05
+      "ms": 2004.37
      },
      "nft_device_rules_readback": [
       {
@@ -635,7 +635,7 @@
        ]
       }
      ],
-     "nft_list_ruleset": "table ip nat {\n\tchain DOCKER_OUTPUT {\n\t\tip daddr 127.0.0.11 tcp dport 53 counter packets 0 bytes 0 xt target \"DNAT\"\n\t\tip daddr 127.0.0.11 udp dport 53 counter packets 9 bytes 468 xt target \"DNAT\"\n\t}\n\n\tchain OUTPUT {\n\t\ttype nat hook output priority dstnat; policy accept;\n\t\tip daddr 127.0.0.11 counter packets 9 bytes 468 jump DOCKER_OUTPUT\n\t}\n\n\tchain DOCKER_POSTROUTING {\n\t\tip saddr 127.0.0.11 tcp sport 37729 counter packets 0 bytes 0 xt target \"SNAT\"\n\t\tip saddr 127.0.0.11 udp sport 45210 counter packets 0 bytes 0 xt target \"SNAT\"\n\t}\n\n\tchain POSTROUTING {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip daddr 127.0.0.11 counter packets 9 bytes 468 jump DOCKER_POSTROUTING\n\t}\n}\ntable ip ztnat {\n\tchain post {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip saddr 10.0.0.0/16 oifname \"eth0\" masquerade\n\t}\n}\ntable inet ztiot {\n\tset zt_quarantine {\n\t\ttype ipv4_addr\n\t\telements = { 10.0.2.3 }\n\t}\n\n\tchain forward {\n\t\ttype filter hook forward priority filter - 10; policy accept;\n\t\tip saddr @zt_quarantine drop comment \"zt-q:set\"\n\t\tip daddr @zt_quarantine drop comment \"zt-q:set\"\n\t}\n\n\tchain input {\n\t\ttype filter hook input priority filter - 10; policy accept;\n\t\tip saddr @zt_quarantine tcp dport 8443 accept comment \"zt-q:set\"\n\t\tip saddr @zt_quarantine drop comment \"zt-q:set\"\n\t}\n}\n"
+     "nft_list_ruleset": "table ip nat {\n\tchain DOCKER_OUTPUT {\n\t\tip daddr 127.0.0.11 tcp dport 53 counter packets 0 bytes 0 xt target \"DNAT\"\n\t\tip daddr 127.0.0.11 udp dport 53 counter packets 9 bytes 468 xt target \"DNAT\"\n\t}\n\n\tchain OUTPUT {\n\t\ttype nat hook output priority dstnat; policy accept;\n\t\tip daddr 127.0.0.11 counter packets 9 bytes 468 jump DOCKER_OUTPUT\n\t}\n\n\tchain DOCKER_POSTROUTING {\n\t\tip saddr 127.0.0.11 tcp sport 39251 counter packets 0 bytes 0 xt target \"SNAT\"\n\t\tip saddr 127.0.0.11 udp sport 53401 counter packets 0 bytes 0 xt target \"SNAT\"\n\t}\n\n\tchain POSTROUTING {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip daddr 127.0.0.11 counter packets 9 bytes 468 jump DOCKER_POSTROUTING\n\t}\n}\ntable ip ztnat {\n\tchain post {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip saddr 10.0.0.0/16 oifname \"eth0\" masquerade\n\t}\n}\ntable inet ztiot {\n\tset zt_quarantine {\n\t\ttype ipv4_addr\n\t\telements = { 10.0.2.3 }\n\t}\n\n\tchain forward {\n\t\ttype filter hook forward priority filter - 10; policy accept;\n\t\tip saddr @zt_quarantine drop comment \"zt-q:set\"\n\t\tip daddr @zt_quarantine drop comment \"zt-q:set\"\n\t}\n\n\tchain input {\n\t\ttype filter hook input priority filter - 10; policy accept;\n\t\tip saddr @zt_quarantine tcp dport 8443 accept comment \"zt-q:set\"\n\t\tip saddr @zt_quarantine drop comment \"zt-q:set\"\n\t}\n}\n"
     }
    },
    "quarantine_session_key_rotated": {
@@ -643,21 +643,21 @@
     "tier": "SW-MEASURED",
     "evidence": {
      "before": [
-      "ead00a4cd9bc407897e38abdfbf31eb7"
+      "93eb8750e1ba4293955a0a7f19b49cd1"
      ],
      "after": [
-      "a55a5a3be7cc4609886a9bb746add0e2"
+      "d23843d37ae1466a9d4f74edd5f90bee"
      ],
      "hsm_list_keys": [
       {
-       "handle": "a55a5a3be7cc4609886a9bb746add0e2",
+       "handle": "d23843d37ae1466a9d4f74edd5f90bee",
        "label": "session-r1-dev-a",
        "classes": [
         "CKO_SECRET_KEY"
        ],
        "public_only": false,
        "type": "AES-256-GCM",
-       "created_at": 1791229135.2902503
+       "created_at": 1791283894.678085
       }
      ]
     }
@@ -703,15 +703,15 @@
       "device_id": "r1-dev-a",
       "operator": "r1-verify-operator",
       "nft_rules_released": 1,
-      "new_cert_serial": 332781683383964227066079567717871455465505120569,
-      "new_session_key_handle": "7e04d364363a424aa2ecba58db277bfc",
+      "new_cert_serial": 556999249170009597647350892709540718212070770327,
+      "new_session_key_handle": "1866fea420784761aa82cd0aaf18a531",
       "state": "TRUSTED"
      },
      "state": "TRUSTED",
      "nft_rules": [],
      "broker_tcp": {
       "connected": true,
-      "ms": 2.68
+      "ms": 2.33
      },
      "mqtt_new_token": {
       "host": "broker",
@@ -722,17 +722,17 @@
       "accepted": true,
       "connack_rc": 0,
       "connack": "accepted",
-      "ms": 49.27
+      "ms": 53.13
      },
      "http_verify_new_token": 200,
      "audit": {
-      "ts": 1791229138.2115958,
+      "ts": 1791283897.7557485,
       "device_id": "r1-dev-a",
       "from": "QUARANTINED",
       "to": "TRUSTED",
       "reason": "operator restore by r1-verify-operator"
      },
-     "nft_list_ruleset": "table ip nat {\n\tchain DOCKER_OUTPUT {\n\t\tip daddr 127.0.0.11 tcp dport 53 counter packets 0 bytes 0 xt target \"DNAT\"\n\t\tip daddr 127.0.0.11 udp dport 53 counter packets 9 bytes 468 xt target \"DNAT\"\n\t}\n\n\tchain OUTPUT {\n\t\ttype nat hook output priority dstnat; policy accept;\n\t\tip daddr 127.0.0.11 counter packets 9 bytes 468 jump DOCKER_OUTPUT\n\t}\n\n\tchain DOCKER_POSTROUTING {\n\t\tip saddr 127.0.0.11 tcp sport 37729 counter packets 0 bytes 0 xt target \"SNAT\"\n\t\tip saddr 127.0.0.11 udp sport 45210 counter packets 0 bytes 0 xt target \"SNAT\"\n\t}\n\n\tchain POSTROUTING {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip daddr 127.0.0.11 counter packets 9 bytes 468 jump DOCKER_POSTROUTING\n\t}\n}\ntable ip ztnat {\n\tchain post {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip saddr 10.0.0.0/16 oifname \"eth0\" masquerade\n\t}\n}\ntable inet ztiot {\n\tset zt_quarantine {\n\t\ttype ipv4_addr\n\t}\n\n\tchain forward {\n\t\ttype filter hook forward priority filter - 10; policy accept;\n\t\tip saddr @zt_quarantine drop comment \"zt-q:set\"\n\t\tip daddr @zt_quarantine drop comment \"zt-q:set\"\n\t}\n\n\tchain input {\n\t\ttype filter hook input priority filter - 10; policy accept;\n\t\tip saddr @zt_quarantine tcp dport 8443 accept comment \"zt-q:set\"\n\t\tip saddr @zt_quarantine drop comment \"zt-q:set\"\n\t}\n}\n",
+     "nft_list_ruleset": "table ip nat {\n\tchain DOCKER_OUTPUT {\n\t\tip daddr 127.0.0.11 tcp dport 53 counter packets 0 bytes 0 xt target \"DNAT\"\n\t\tip daddr 127.0.0.11 udp dport 53 counter packets 9 bytes 468 xt target \"DNAT\"\n\t}\n\n\tchain OUTPUT {\n\t\ttype nat hook output priority dstnat; policy accept;\n\t\tip daddr 127.0.0.11 counter packets 9 bytes 468 jump DOCKER_OUTPUT\n\t}\n\n\tchain DOCKER_POSTROUTING {\n\t\tip saddr 127.0.0.11 tcp sport 39251 counter packets 0 bytes 0 xt target \"SNAT\"\n\t\tip saddr 127.0.0.11 udp sport 53401 counter packets 0 bytes 0 xt target \"SNAT\"\n\t}\n\n\tchain POSTROUTING {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip daddr 127.0.0.11 counter packets 9 bytes 468 jump DOCKER_POSTROUTING\n\t}\n}\ntable ip ztnat {\n\tchain post {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip saddr 10.0.0.0/16 oifname \"eth0\" masquerade\n\t}\n}\ntable inet ztiot {\n\tset zt_quarantine {\n\t\ttype ipv4_addr\n\t}\n\n\tchain forward {\n\t\ttype filter hook forward priority filter - 10; policy accept;\n\t\tip saddr @zt_quarantine drop comment \"zt-q:set\"\n\t\tip daddr @zt_quarantine drop comment \"zt-q:set\"\n\t}\n\n\tchain input {\n\t\ttype filter hook input priority filter - 10; policy accept;\n\t\tip saddr @zt_quarantine tcp dport 8443 accept comment \"zt-q:set\"\n\t\tip saddr @zt_quarantine drop comment \"zt-q:set\"\n\t}\n}\n",
      "device_ip_in_quarantine_set": false
     }
    },
@@ -754,9 +754,9 @@
        "broker_reloaded",
        "keys_zeroized:1"
       ],
-      "response_time_ms": 14.5218,
+      "response_time_ms": 14.550265,
       "success": true,
-      "timestamp": 1791229138.5635984,
+      "timestamp": 1791283898.1729374,
       "trust_state": "REVOKED",
       "verdict": {
        "device_id": "r1-dev-a",
@@ -772,23 +772,23 @@
        ]
       },
       "stamps": {
-       "consensus": 32870487616,
-       "trust_change": 32870847516,
-       "jwt_blacklisted": 32872102016,
-       "nft_applied": 32873439816,
-       "nft_readback": 32874475416,
-       "cert_revoked": 32876695916,
-       "crl_published": 32882436416,
-       "broker_reload_sent": 32883450616,
-       "keys_zeroized": 32885009416
+       "consensus": 374393150531,
+       "trust_change": 374393662469,
+       "jwt_blacklisted": 374394398823,
+       "nft_applied": 374395645514,
+       "nft_readback": 374396597084,
+       "cert_revoked": 374398449219,
+       "crl_published": 374404917692,
+       "broker_reload_sent": 374406185685,
+       "keys_zeroized": 374407700796
       },
       "error": null
      },
      "crl_serials": [
-      "332781683383964227066079567717871455465505120569"
+      "556999249170009597647350892709540718212070770327"
      ],
      "openssl_crl_text_contains_serial": true,
-     "openssl_crl_text": "Certificate Revocation List (CRL):\n        Version 2 (0x1)\n        Signature Algorithm: sha256WithRSAEncryption\n        Issuer: CN=ZTIoT-R1-LAB-CA, O=ZTIOT\n        Last Update: Oct  5 19:38:58 2026 GMT\n        Next Update: Oct  6 19:38:58 2026 GMT\nRevoked Certificates:\n    Serial Number: 3A4A72602FFCE534DB9DB2B818A8886419756139\n        Revocation Date: Oct  5 19:38:58 2026 GMT\n    Signature Algorithm: sha256WithRSAEncryption\n    Signature Value:\n        3f:7b:fd:e5:c9:50:e3:45:f6:c4:27:d9:83:f0:c9:f9:4f:8a:\n        b9:53:e2:d8:c0:71:7e:7c:03:54:08:65:66:ad:ff:fc:b8:87:\n        e4:8b:a1:ba:e0:db:bc:8d:f2:01:24:93:61:5b:d1:3c:d7:48:\n        71:03:45:f3:6c:55:fd:df:50:ba:4a:e8:7c:5d:93:8e:1b:49:\n        64:03:93:59:92:02:c6:ac:6a:bb:b8:4f:2a:f5:01:ff:a4:9f:\n        28:57:e3:5c:05:ae:0d:0c:a3:74:6a:8d:c2:c4:02:39:3e:ba:\n        58:0b:7b:92:15:5c:ac:a2:b4:cf:7c:99:7c:f1:44:51:74:b7:\n        a3:bb:9b:7f:49:14:a1:1b:9d:f1:54:95:85:5c:ec:06:d2:90:\n        3a:ab:10:e4:2e:c3:17:e8:35:36:c2:77:d3:41:c8:d8:23:1d:\n        a9:c7:01:5e:47:8d:4e:f0:e4:6e:30:b6:5f:4a:93:21:57:d7:\n        5a:3a:8b:9b:41:f8:88:f8:a5:f2:d9:5e:20:1e:6e:27:d4:a2:\n        0a:84:fb:32:44:3a:89:4f:8a:7a:17:86:bb:04:c8:27:70:2f:\n        94:67:de:51:28:ff:be:9f:36:29:b7:8f:b1:9e:81:bd:57:36:\n        0e:65:63:15:8b:8a:3e:5b:44:b6:ba:73:36:0e:7f:40:bc:a5:\n        3e:ac:fd:c5:f7:19:a6:a2:c5:22:ea:4c:f4:36:52:b8:d9:93:\n        b2:36:c1:a2:80:b4:59:dd:33:df:cd:c9:da:3c:a7:c9:da:82:\n        1a:91:de:ff:60:9a:c6:5a:34:47:2c:38:de:84:f9:da:e7:a6:\n        09:76:da:fa:f4:3b:77:5f:3e:03:82:b1:b3:fe:e7:d9:c6:e9:\n        9e:d3:ef:7a:bd:95:05:33:87:e1:01:22:14:31:a5:15:f0:0f:\n        08:6b:f9:ae:d6:f9:5f:4d:a5:cf:09:0e:85:fd:e7:81:a4:b1:\n        8b:89:a2:d9:76:28:d0:2e:78:dd:79:bd:7e:97:62:53:28:97:\n        da:21:78:57:7b:6d:33:c9:4b:d4:27:da:20:2a:aa:e4:7b:fa:\n        03:83:43:cb:69:1f:3b:f0:d3:ee:c8:26:39:03:5c:2d:e7:0f:\n        ec:ca:bb:a8:b6:db:af:d5:73:c9:f1:b1:4d:d4:cf:b7:d5:69:\n        52:cc:f0:d3:4d:fc:9d:bc:d2:d7:7b:68:6f:17:91:87:73:bf:\n        58:4d:52:56:09:a2:2e:d1:d5:12:d5:5b:b1:5b:f5:6e:d7:b6:\n        3b:63:4d:45:e4:42:1a:b1:02:12:26:84:24:78:db:d0:85:31:\n        e0:0a:23:f1:4a:96:9c:86:d6:37:1d:f0:43:4c:b4:c8:fe:b9:\n        d9:96:d0:bc:34:0a:24:32\n",
+     "openssl_crl_text": "Certificate Revocation List (CRL):\n        Version 2 (0x1)\n        Signature Algorithm: sha256WithRSAEncryption\n        Issuer: CN=ZTIoT-R1-LAB-CA, O=ZTIOT\n        Last Update: Oct  6 10:51:38 2026 GMT\n        Next Update: Oct  7 10:51:38 2026 GMT\nRevoked Certificates:\n    Serial Number: 6190B5CD076CDEFBB16C4C128C04CDED5D840697\n        Revocation Date: Oct  6 10:51:38 2026 GMT\n    Signature Algorithm: sha256WithRSAEncryption\n    Signature Value:\n        71:5a:ff:7c:0c:ef:78:37:4d:7a:75:f2:58:80:7f:5e:eb:d3:\n        8c:e7:63:20:dc:f0:1a:05:ca:71:57:78:71:bd:98:40:99:5d:\n        75:e5:0d:91:b3:ad:58:cf:60:9e:19:17:86:9d:37:53:e7:85:\n        64:10:9d:a6:c2:aa:d0:83:49:7b:f0:c7:30:3b:eb:ae:52:de:\n        b1:ce:33:2a:33:9e:05:c4:5a:6a:55:e3:0a:df:40:55:10:d8:\n        10:a5:77:45:4b:ba:56:f8:8c:15:39:e5:07:aa:03:a7:a1:04:\n        52:7a:19:ed:33:62:ab:9a:50:ff:0f:c9:45:e7:13:54:4c:bb:\n        82:da:fd:e0:6b:b4:bf:7b:b3:82:58:e4:96:5b:b3:fe:0c:8f:\n        8c:8a:4e:45:17:16:81:39:f8:f8:a7:20:59:7c:af:5e:6f:3b:\n        5a:de:35:16:00:c2:45:02:2e:87:ad:a1:55:d7:75:65:1c:e1:\n        41:77:95:f6:29:aa:d8:08:e4:d4:69:86:fa:13:78:39:c8:e4:\n        63:c6:cf:8c:c0:b1:79:cb:27:b9:6b:29:d0:02:7f:e3:a5:43:\n        15:b6:11:ef:ad:48:2b:f0:9f:d6:eb:72:e9:62:9f:9a:bf:e7:\n        ca:24:af:b5:7b:a4:11:37:e7:9b:04:b2:f5:82:a5:1e:cc:6c:\n        2e:12:0e:cf:00:c6:c5:3c:21:cf:d2:04:40:f1:b3:f2:b2:0f:\n        9f:6d:5a:37:a6:d6:3f:f4:88:44:ba:79:92:be:fd:83:74:f8:\n        f3:d7:2c:3d:65:d3:5c:93:bd:50:f8:e1:89:26:47:db:7d:0a:\n        d2:f0:62:b0:85:51:e8:49:de:bd:83:f5:c2:8f:75:20:fc:1a:\n        78:07:02:5c:b3:ca:f7:a6:c4:08:dc:1e:62:26:a1:f5:79:f1:\n        b9:08:c7:27:88:8a:c2:5f:39:cc:cb:dd:80:ee:31:eb:64:93:\n        f5:8b:0a:e5:64:e8:fe:e1:25:a9:11:92:19:4d:bf:cf:39:df:\n        ce:b2:f0:82:7e:5b:4b:1a:5e:05:4e:2a:14:49:06:a5:77:4a:\n        a5:59:df:33:2f:d5:28:2f:48:29:b2:60:25:48:a1:b3:44:b3:\n        d6:30:7e:82:64:b5:2e:14:63:86:83:4d:e7:0e:20:2a:6e:07:\n        0a:ae:2a:68:f6:bd:ec:ff:0c:27:ba:3a:1a:a5:20:fd:35:ac:\n        b8:22:e2:3e:17:14:68:af:e2:42:f3:01:11:a9:45:2f:bb:49:\n        ac:fe:94:e5:30:7b:42:23:f9:10:28:dc:ca:44:e8:f9:e7:9b:\n        39:52:b1:6f:a1:26:37:ad:15:a6:ef:1e:6b:b8:1d:71:e0:2d:\n        9a:a3:e8:b5:fd:1a:e7:dc\n",
      "broker_refusal": {
       "refused": true,
       "attempts": 1,
@@ -800,10 +800,10 @@
        "layer": "tls",
        "accepted": false,
        "error": "SSLError: SSLV3_ALERT_CERTIFICATE_REVOKED",
-       "ms": 8.3
+       "ms": 8.83
       },
-      "t_refused_ns": 32894798816,
-      "wait_ms": 8.4881
+      "t_refused_ns": 374418075955,
+      "wait_ms": 9.029561
      },
      "session_key_ids_on_token": [],
      "hsm_list_keys_device": [],
@@ -846,17 +846,17 @@
       "broker_tcp": {
        "connected": false,
        "error": "TimeoutError: timed out",
-       "ms": 2005.11
+       "ms": 2004.55
       },
       "ip": "10.0.2.4",
       "ip_in_quarantine_set": true
      },
-     "nft_list_ruleset": "table ip nat {\n\tchain DOCKER_OUTPUT {\n\t\tip daddr 127.0.0.11 tcp dport 53 counter packets 0 bytes 0 xt target \"DNAT\"\n\t\tip daddr 127.0.0.11 udp dport 53 counter packets 13 bytes 676 xt target \"DNAT\"\n\t}\n\n\tchain OUTPUT {\n\t\ttype nat hook output priority dstnat; policy accept;\n\t\tip daddr 127.0.0.11 counter packets 13 bytes 676 jump DOCKER_OUTPUT\n\t}\n\n\tchain DOCKER_POSTROUTING {\n\t\tip saddr 127.0.0.11 tcp sport 37729 counter packets 0 bytes 0 xt target \"SNAT\"\n\t\tip saddr 127.0.0.11 udp sport 45210 counter packets 0 bytes 0 xt target \"SNAT\"\n\t}\n\n\tchain POSTROUTING {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip daddr 127.0.0.11 counter packets 13 bytes 676 jump DOCKER_POSTROUTING\n\t}\n}\ntable ip ztnat {\n\tchain post {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip saddr 10.0.0.0/16 oifname \"eth0\" masquerade\n\t}\n}\ntable inet ztiot {\n\tset zt_quarantine {\n\t\ttype ipv4_addr\n\t\telements = { 10.0.2.3, 10.0.2.4 }\n\t}\n\n\tchain forward {\n\t\ttype filter hook forward priority filter - 10; policy accept;\n\t\tip saddr @zt_quarantine drop comment \"zt-q:set\"\n\t\tip daddr @zt_quarantine drop comment \"zt-q:set\"\n\t}\n\n\tchain input {\n\t\ttype filter hook input priority filter - 10; policy accept;\n\t\tip saddr @zt_quarantine tcp dport 8443 accept comment \"zt-q:set\"\n\t\tip saddr @zt_quarantine drop comment \"zt-q:set\"\n\t}\n}\n",
+     "nft_list_ruleset": "table ip nat {\n\tchain DOCKER_OUTPUT {\n\t\tip daddr 127.0.0.11 tcp dport 53 counter packets 0 bytes 0 xt target \"DNAT\"\n\t\tip daddr 127.0.0.11 udp dport 53 counter packets 13 bytes 676 xt target \"DNAT\"\n\t}\n\n\tchain OUTPUT {\n\t\ttype nat hook output priority dstnat; policy accept;\n\t\tip daddr 127.0.0.11 counter packets 13 bytes 676 jump DOCKER_OUTPUT\n\t}\n\n\tchain DOCKER_POSTROUTING {\n\t\tip saddr 127.0.0.11 tcp sport 39251 counter packets 0 bytes 0 xt target \"SNAT\"\n\t\tip saddr 127.0.0.11 udp sport 53401 counter packets 0 bytes 0 xt target \"SNAT\"\n\t}\n\n\tchain POSTROUTING {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip daddr 127.0.0.11 counter packets 13 bytes 676 jump DOCKER_POSTROUTING\n\t}\n}\ntable ip ztnat {\n\tchain post {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip saddr 10.0.0.0/16 oifname \"eth0\" masquerade\n\t}\n}\ntable inet ztiot {\n\tset zt_quarantine {\n\t\ttype ipv4_addr\n\t\telements = { 10.0.2.3, 10.0.2.4 }\n\t}\n\n\tchain forward {\n\t\ttype filter hook forward priority filter - 10; policy accept;\n\t\tip saddr @zt_quarantine drop comment \"zt-q:set\"\n\t\tip daddr @zt_quarantine drop comment \"zt-q:set\"\n\t}\n\n\tchain input {\n\t\ttype filter hook input priority filter - 10; policy accept;\n\t\tip saddr @zt_quarantine tcp dport 8443 accept comment \"zt-q:set\"\n\t\tip saddr @zt_quarantine drop comment \"zt-q:set\"\n\t}\n}\n",
      "r1-x2": {
       "state": "TRUSTED",
       "broker_tcp": {
        "connected": true,
-       "ms": 2.34
+       "ms": 2.12
       },
       "http_verify": 200,
       "mqtt": {
@@ -868,14 +868,14 @@
        "accepted": true,
        "connack_rc": 0,
        "connack": "accepted",
-       "ms": 51.43
+       "ms": 51.55
       },
       "nft_rules": 0,
       "ip": "10.0.2.5",
       "ip_in_quarantine_set": false,
       "trust_history": [
        {
-        "ts": 1791229138.8786757,
+        "ts": 1791283898.5126154,
         "device_id": "r1-x2",
         "from": null,
         "to": "TRUSTED",
@@ -899,14 +899,14 @@
        "accepted": true,
        "connack_rc": 0,
        "connack": "accepted",
-       "ms": 50.62
+       "ms": 49.86
       },
       "nft_rules": 0,
       "ip": "10.0.2.6",
       "ip_in_quarantine_set": false,
       "trust_history": [
        {
-        "ts": 1791229139.0130358,
+        "ts": 1791283898.6591685,
         "device_id": "r1-x3",
         "from": null,
         "to": "TRUSTED",
@@ -946,43 +946,43 @@
       {
        "failed": false,
        "compliant": true,
-       "ms": 0.363993,
+       "ms": 0.451533,
        "severity": "HIGH"
       },
       {
        "failed": false,
        "compliant": true,
-       "ms": 0.071699,
+       "ms": 0.115908,
        "severity": "HIGH"
       },
       {
        "failed": false,
        "compliant": true,
-       "ms": 0.081998,
+       "ms": 0.116309,
        "severity": "HIGH"
       },
       {
        "failed": false,
        "compliant": true,
-       "ms": 0.068198,
+       "ms": 0.163412,
        "severity": "HIGH"
       },
       {
        "failed": false,
        "compliant": true,
-       "ms": 0.082199,
+       "ms": 0.106408,
        "severity": "HIGH"
       },
       {
        "failed": true,
        "compliant": false,
-       "ms": 0.944781,
+       "ms": 1.482008,
        "severity": "CRITICAL"
       }
      ],
      "error_logged": [
-      "2026-10-05 19:39:02.036 | ERROR    | core.ai_defense.response_engine:_handle_consensus:302 - ENFORCEMENT FAILED for r1-dev-faulty after stage 'jwt_blacklisted': NetworkEnforcementError: nft 'create element inet ztiot zt_quarantine { 10.0.2.7 }' failed (rc=-1): netlink: Error: cache initialization failed: Operation not permitted; device is QUARANTINED_PENDING (fail closed)\n",
-      "2026-10-05 19:39:02.037 | ERROR    | core.ai_defense.monitoring_pipeline:_enforce:466 - consensus enforcement FAILED (fail closed): r1-dev-faulty: enforcement failed at jwt_blacklisted: NetworkEnforcementError: nft 'create element inet ztiot zt_quarantine { 10.0.2.7 }' failed (rc=-1): netlink: Error: cache initialization failed: Operation not permitted\n"
+      "2026-10-06 10:51:41.798 | ERROR    | core.ai_defense.response_engine:_handle_consensus:302 - ENFORCEMENT FAILED for r1-dev-faulty after stage 'jwt_blacklisted': NetworkEnforcementError: nft 'create element inet ztiot zt_quarantine { 10.0.2.7 }' failed (rc=-1): netlink: Error: cache initialization failed: Operation not permitted; device is QUARANTINED_PENDING (fail closed)\n",
+      "2026-10-06 10:51:41.799 | ERROR    | core.ai_defense.monitoring_pipeline:_enforce:466 - consensus enforcement FAILED (fail closed): r1-dev-faulty: enforcement failed at jwt_blacklisted: NetworkEnforcementError: nft 'create element inet ztiot zt_quarantine { 10.0.2.7 }' failed (rc=-1): netlink: Error: cache initialization failed: Operation not permitted\n"
      ],
      "after_fault_removed": {
       "state": "QUARANTINED",
@@ -1010,7 +1010,7 @@
       "jwt": 200,
       "broker_tcp": {
        "connected": true,
-       "ms": 3.25
+       "ms": 2.25
       }
      },
      "after": {
@@ -1018,7 +1018,7 @@
       "jwt": 200,
       "broker_tcp": {
        "connected": true,
-       "ms": 2.36
+       "ms": 3.47
       },
       "policy_sensitive": {
        "allow": true,
@@ -1137,33 +1137,33 @@
     "tier": "SW-MEASURED (loop) / SW-SYNTHETIC (detection)",
     "evidence": {
      "entered_degraded": true,
-     "degraded_at_capture_ts": 1791229171.2163332,
-     "last_alert_capture_ts": 1791229171.416471,
-     "restored_at_capture_ts": 1791229201.437149,
+     "degraded_at_capture_ts": 1791283932.5095036,
+     "last_alert_capture_ts": 1791283932.7096415,
+     "restored_at_capture_ts": 1791283962.7303195,
      "final_state": "TRUSTED",
      "restore_minus_last_alert_s": 30.0207,
      "windows_replayed": 1359,
-     "wall_s": 6.8,
+     "wall_s": 7.15,
      "capture_s_replayed": 30.22,
      "degraded_throughout_hold": true,
      "injected": null,
      "history": [
       {
-       "ts": 1791229170.989353,
+       "ts": 1791283932.2922106,
        "device_id": "r1-hold-a",
        "from": null,
        "to": "TRUSTED",
        "reason": "enrolled"
       },
       {
-       "ts": 1791229171.1495895,
+       "ts": 1791283932.4517524,
        "device_id": "r1-hold-a",
        "from": "TRUSTED",
        "to": "DEGRADED",
        "reason": "single-rung alert"
       },
       {
-       "ts": 1791229177.9157114,
+       "ts": 1791283939.5529058,
        "device_id": "r1-hold-a",
        "from": "DEGRADED",
        "to": "TRUSTED",
@@ -1178,37 +1178,37 @@
     "tier": "SW-MEASURED (loop) / SW-SYNTHETIC (detection)",
     "evidence": {
      "entered_degraded": true,
-     "degraded_at_capture_ts": 1791229178.145026,
-     "last_alert_capture_ts": 1791229199.137263,
-     "restored_at_capture_ts": 1791229229.157941,
+     "degraded_at_capture_ts": 1791283939.8416562,
+     "last_alert_capture_ts": 1791283960.8338933,
+     "restored_at_capture_ts": 1791283990.8545713,
      "final_state": "TRUSTED",
      "restore_minus_last_alert_s": 30.0207,
      "windows_replayed": 2289,
-     "wall_s": 11.72,
+     "wall_s": 12.09,
      "capture_s_replayed": 51.01,
      "degraded_throughout_hold": true,
      "injected": {
-      "hold_before": 1791229178.3451638,
-      "hold_after": 1791229198.9371252,
+      "hold_before": 1791283940.041794,
+      "hold_after": 1791283960.6337554,
       "state": "DEGRADED"
      },
      "history": [
       {
-       "ts": 1791229177.9326198,
+       "ts": 1791283939.583681,
        "device_id": "r1-hold-b",
        "from": null,
        "to": "TRUSTED",
        "reason": "enrolled"
       },
       {
-       "ts": 1791229178.078587,
+       "ts": 1791283939.7832623,
        "device_id": "r1-hold-b",
        "from": "TRUSTED",
        "to": "DEGRADED",
        "reason": "single-rung alert"
       },
       {
-       "ts": 1791229189.762545,
+       "ts": 1791283951.8234239,
        "device_id": "r1-hold-b",
        "from": "DEGRADED",
        "to": "TRUSTED",
@@ -1233,11 +1233,11 @@
      "target_ms": 100.0,
      "statistic": "p99 over >= 200 runs, endpoints unchanged",
      "quarantine_endpoint": "quarantined (after nft readback + session key rotation)",
-     "quarantine_p99_ms": 28.06,
-     "quarantine_max_ms": 51.922,
+     "quarantine_p99_ms": 31.47,
+     "quarantine_max_ms": 32.242,
      "revoked_endpoint": "broker refuses the old cert (after CRL publish + broker reload)",
-     "revoked_p99_ms": 82.707,
-     "revoked_max_ms": 117.941,
+     "revoked_p99_ms": 43.716,
+     "revoked_max_ms": 57.74,
      "failures": []
     }
    },
@@ -1261,7 +1261,7 @@
         "compliant": 404
        }
       },
-      "avg_response_ms": 2.857
+      "avg_response_ms": 3.455
      },
      "monitor_records": 2463,
      "monitor_failed": 1,
@@ -1306,67 +1306,67 @@
     ],
     "consensus->trust_change_ms": {
      "n": 200,
-     "p50": 0.439,
-     "p95": 0.701,
-     "p99": 0.891,
-     "max": 8.952,
-     "mean": 0.51
+     "p50": 0.533,
+     "p95": 0.861,
+     "p99": 1.107,
+     "max": 5.72,
+     "mean": 0.594
     },
     "trust_change->jwt_blacklisted_ms": {
      "n": 200,
-     "p50": 0.624,
-     "p95": 1.178,
-     "p99": 1.86,
-     "max": 11.196,
-     "mean": 0.759
+     "p50": 0.877,
+     "p95": 1.672,
+     "p99": 2.057,
+     "max": 2.978,
+     "mean": 0.957
     },
     "jwt_blacklisted->nft_applied_ms": {
      "n": 200,
-     "p50": 1.046,
-     "p95": 1.553,
-     "p99": 2.381,
-     "max": 4.163,
-     "mean": 1.114
+     "p50": 1.279,
+     "p95": 1.754,
+     "p99": 2.547,
+     "max": 4.84,
+     "mean": 1.358
     },
     "nft_applied->nft_readback_ms": {
      "n": 200,
-     "p50": 0.908,
-     "p95": 1.524,
-     "p99": 2.12,
-     "max": 3.425,
-     "mean": 0.962
+     "p50": 1.218,
+     "p95": 1.682,
+     "p99": 1.798,
+     "max": 2.099,
+     "mean": 1.214
     },
     "nft_readback->session_key_rotated_ms": {
      "n": 200,
-     "p50": 14.109,
-     "p95": 17.422,
-     "p99": 21.191,
-     "max": 37.456,
-     "mean": 14.559
+     "p50": 18.432,
+     "p95": 22.287,
+     "p99": 24.59,
+     "max": 26.029,
+     "mean": 18.689
     },
     "session_key_rotated->quarantined_ms": {
      "n": 200,
-     "p50": 0.478,
-     "p95": 0.786,
-     "p99": 1.266,
-     "max": 1.636,
-     "mean": 0.506
+     "p50": 0.623,
+     "p95": 0.886,
+     "p99": 1.182,
+     "max": 1.486,
+     "mean": 0.641
     },
     "total_to_quarantined_ms": {
      "n": 200,
-     "p50": 17.68,
-     "p95": 22.475,
-     "p99": 28.06,
-     "max": 51.922,
-     "mean": 18.411
+     "p50": 23.162,
+     "p95": 27.289,
+     "p99": 31.47,
+     "max": 32.242,
+     "mean": 23.453
     },
     "total_to_nft_readback_confirmed_ms": {
      "n": 200,
-     "p50": 3.095,
-     "p95": 4.971,
-     "p99": 8.791,
-     "max": 15.026,
-     "mean": 3.345
+     "p50": 3.923,
+     "p95": 5.634,
+     "p99": 8.02,
+     "max": 9.498,
+     "mean": 4.123
     },
     "sla_CRITICAL_100ms_pass_p99": true,
     "sla_CRITICAL_100ms_runs_over": 0
@@ -1387,99 +1387,99 @@
     ],
     "consensus->trust_change_ms": {
      "n": 200,
-     "p50": 0.456,
-     "p95": 0.666,
-     "p99": 0.887,
-     "max": 1.366,
-     "mean": 0.479
+     "p50": 0.531,
+     "p95": 0.799,
+     "p99": 1.151,
+     "max": 2.555,
+     "mean": 0.564
     },
     "trust_change->jwt_blacklisted_ms": {
      "n": 200,
-     "p50": 0.684,
-     "p95": 1.363,
-     "p99": 1.676,
-     "max": 1.998,
-     "mean": 0.746
+     "p50": 0.91,
+     "p95": 1.795,
+     "p99": 2.173,
+     "max": 7.622,
+     "mean": 1.022
     },
     "jwt_blacklisted->nft_applied_ms": {
      "n": 200,
-     "p50": 1.062,
-     "p95": 1.415,
-     "p99": 1.672,
-     "max": 1.788,
-     "mean": 1.083
+     "p50": 1.309,
+     "p95": 1.757,
+     "p99": 1.943,
+     "max": 3.106,
+     "mean": 1.347
     },
     "nft_applied->nft_readback_ms": {
      "n": 200,
-     "p50": 0.895,
-     "p95": 1.421,
-     "p99": 1.763,
-     "max": 4.784,
-     "mean": 0.962
+     "p50": 1.202,
+     "p95": 1.649,
+     "p99": 2.103,
+     "max": 4.508,
+     "mean": 1.239
     },
     "nft_readback->cert_revoked_ms": {
      "n": 200,
-     "p50": 1.293,
-     "p95": 1.919,
-     "p99": 2.101,
-     "max": 7.001,
-     "mean": 1.365
+     "p50": 1.634,
+     "p95": 2.636,
+     "p99": 2.89,
+     "max": 3.182,
+     "mean": 1.715
     },
     "cert_revoked->crl_published_ms": {
      "n": 200,
-     "p50": 7.307,
-     "p95": 9.977,
-     "p99": 14.903,
-     "max": 22.656,
-     "mean": 7.616
+     "p50": 7.649,
+     "p95": 10.42,
+     "p99": 12.826,
+     "max": 14.926,
+     "mean": 7.904
     },
     "crl_published->broker_reload_sent_ms": {
      "n": 200,
-     "p50": 0.598,
-     "p95": 1.048,
-     "p99": 1.284,
-     "max": 21.924,
-     "mean": 0.743
+     "p50": 0.685,
+     "p95": 1.283,
+     "p99": 1.45,
+     "max": 2.404,
+     "mean": 0.777
     },
     "broker_reload_sent->keys_zeroized_ms": {
      "n": 200,
-     "p50": 1.708,
-     "p95": 2.661,
-     "p99": 3.086,
-     "max": 3.707,
-     "mean": 1.811
+     "p50": 2.041,
+     "p95": 3.072,
+     "p99": 4.098,
+     "max": 4.83,
+     "mean": 2.179
     },
     "keys_zeroized->broker_refuses_old_cert_ms": {
      "n": 200,
-     "p50": 12.281,
-     "p95": 16.318,
-     "p99": 41.194,
-     "max": 101.275,
-     "mean": 12.623
+     "p50": 13.687,
+     "p95": 17.219,
+     "p99": 22.833,
+     "max": 33.515,
+     "mean": 12.636
     },
     "total_to_broker_refuses_ms": {
      "n": 200,
-     "p50": 26.096,
-     "p95": 33.323,
-     "p99": 82.707,
-     "max": 117.941,
-     "mean": 27.429
+     "p50": 29.12,
+     "p95": 37.239,
+     "p99": 43.716,
+     "max": 57.74,
+     "mean": 29.383
     },
     "total_to_keys_zeroized_ms": {
      "n": 200,
-     "p50": 14.18,
-     "p95": 19.131,
-     "p99": 23.376,
-     "max": 41.568,
-     "mean": 14.805
+     "p50": 16.331,
+     "p95": 21.647,
+     "p99": 24.632,
+     "max": 27.005,
+     "mean": 16.747
     },
     "broker_probe_attempts": {
      "n": 200,
-     "p50": 2.0,
+     "p50": 1.0,
      "p95": 2.0,
      "p99": 2.0,
      "max": 2.0,
-     "mean": 1.595
+     "mean": 1.495
     },
     "all_serials_in_crl": true,
     "sla_CRITICAL_100ms_pass_p99": true
@@ -1700,7 +1700,7 @@
     "jwt": 200,
     "broker_tcp": {
      "connected": true,
-     "ms": 3.25
+     "ms": 2.25
     }
    },
    "after": {
@@ -1708,7 +1708,7 @@
     "jwt": 200,
     "broker_tcp": {
      "connected": true,
-     "ms": 2.36
+     "ms": 3.47
     },
     "policy_sensitive": {
      "allow": true,
@@ -2164,7 +2164,7 @@
     "check_passed": false,
     "failed_as_expected": true,
     "final_state": "DEGRADED",
-    "wall_s": 12.5,
+    "wall_s": 18.79,
     "reverted": true
    },
    "illegal_transition_with_revoked_to_trusted_allowed": {
@@ -2253,7 +2253,7 @@
     "jwt": 200,
     "broker_tcp": {
      "connected": true,
-     "ms": 2.19
+     "ms": 2.58
     }
    },
    "after": {
@@ -2261,7 +2261,7 @@
     "jwt": 200,
     "broker_tcp": {
      "connected": true,
-     "ms": 3.15
+     "ms": 2.38
     },
     "policy_sensitive": {
      "allow": true,
@@ -3327,33 +3327,33 @@
   "hold_timer_replay": {
    "a_restore_after_quiet_hold": {
     "entered_degraded": true,
-    "degraded_at_capture_ts": 1791229171.2163332,
-    "last_alert_capture_ts": 1791229171.416471,
-    "restored_at_capture_ts": 1791229201.437149,
+    "degraded_at_capture_ts": 1791283932.5095036,
+    "last_alert_capture_ts": 1791283932.7096415,
+    "restored_at_capture_ts": 1791283962.7303195,
     "final_state": "TRUSTED",
     "restore_minus_last_alert_s": 30.0207,
     "windows_replayed": 1359,
-    "wall_s": 6.8,
+    "wall_s": 7.15,
     "capture_s_replayed": 30.22,
     "degraded_throughout_hold": true,
     "injected": null,
     "history": [
      {
-      "ts": 1791229170.989353,
+      "ts": 1791283932.2922106,
       "device_id": "r1-hold-a",
       "from": null,
       "to": "TRUSTED",
       "reason": "enrolled"
      },
      {
-      "ts": 1791229171.1495895,
+      "ts": 1791283932.4517524,
       "device_id": "r1-hold-a",
       "from": "TRUSTED",
       "to": "DEGRADED",
       "reason": "single-rung alert"
      },
      {
-      "ts": 1791229177.9157114,
+      "ts": 1791283939.5529058,
       "device_id": "r1-hold-a",
       "from": "DEGRADED",
       "to": "TRUSTED",
@@ -3364,37 +3364,37 @@
    },
    "b_alert_resets_hold": {
     "entered_degraded": true,
-    "degraded_at_capture_ts": 1791229178.145026,
-    "last_alert_capture_ts": 1791229199.137263,
-    "restored_at_capture_ts": 1791229229.157941,
+    "degraded_at_capture_ts": 1791283939.8416562,
+    "last_alert_capture_ts": 1791283960.8338933,
+    "restored_at_capture_ts": 1791283990.8545713,
     "final_state": "TRUSTED",
     "restore_minus_last_alert_s": 30.0207,
     "windows_replayed": 2289,
-    "wall_s": 11.72,
+    "wall_s": 12.09,
     "capture_s_replayed": 51.01,
     "degraded_throughout_hold": true,
     "injected": {
-     "hold_before": 1791229178.3451638,
-     "hold_after": 1791229198.9371252,
+     "hold_before": 1791283940.041794,
+     "hold_after": 1791283960.6337554,
      "state": "DEGRADED"
     },
     "history": [
      {
-      "ts": 1791229177.9326198,
+      "ts": 1791283939.583681,
       "device_id": "r1-hold-b",
       "from": null,
       "to": "TRUSTED",
       "reason": "enrolled"
      },
      {
-      "ts": 1791229178.078587,
+      "ts": 1791283939.7832623,
       "device_id": "r1-hold-b",
       "from": "TRUSTED",
       "to": "DEGRADED",
       "reason": "single-rung alert"
      },
      {
-      "ts": 1791229189.762545,
+      "ts": 1791283951.8234239,
       "device_id": "r1-hold-b",
       "from": "DEGRADED",
       "to": "TRUSTED",
@@ -3408,211 +3408,211 @@
   },
   "sla_target": {
    "CRITICAL_ms": 100.0,
-   "quarantine_chain_p99_ms": 28.06,
-   "quarantine_chain_max_ms": 51.922,
-   "revoked_chain_p99_ms": 82.707
+   "quarantine_chain_p99_ms": 31.47,
+   "quarantine_chain_max_ms": 32.242,
+   "revoked_chain_p99_ms": 43.716
   },
   "error_log_lines": [
-   "2026-10-05 19:40:29.546 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-101 (1 keys destroyed)\n",
-   "2026-10-05 19:40:29.857 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-102 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:29.936 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-102 (1 keys destroyed)\n",
-   "2026-10-05 19:40:30.276 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-103 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:30.348 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-103 (1 keys destroyed)\n",
-   "2026-10-05 19:40:30.668 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-104 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:30.732 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-104 (1 keys destroyed)\n",
-   "2026-10-05 19:40:31.052 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-105 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:31.123 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-105 (1 keys destroyed)\n",
-   "2026-10-05 19:40:31.418 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-106 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:31.483 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-106 (1 keys destroyed)\n",
-   "2026-10-05 19:40:31.809 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-107 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:31.880 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-107 (1 keys destroyed)\n",
-   "2026-10-05 19:40:32.177 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-108 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:32.255 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-108 (1 keys destroyed)\n",
-   "2026-10-05 19:40:32.571 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-109 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:32.634 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-109 (1 keys destroyed)\n",
-   "2026-10-05 19:40:32.969 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-110 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:33.039 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-110 (1 keys destroyed)\n",
-   "2026-10-05 19:40:33.366 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-111 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:33.424 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-111 (1 keys destroyed)\n",
-   "2026-10-05 19:40:33.839 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-112 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:33.909 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-112 (1 keys destroyed)\n",
-   "2026-10-05 19:40:34.216 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-113 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:34.293 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-113 (1 keys destroyed)\n",
-   "2026-10-05 19:40:34.599 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-114 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:34.671 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-114 (1 keys destroyed)\n",
-   "2026-10-05 19:40:34.993 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-115 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:35.070 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-115 (1 keys destroyed)\n",
-   "2026-10-05 19:40:35.389 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-116 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:35.458 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-116 (1 keys destroyed)\n",
-   "2026-10-05 19:40:35.767 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-117 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:35.836 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-117 (1 keys destroyed)\n",
-   "2026-10-05 19:40:36.173 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-118 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:36.237 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-118 (1 keys destroyed)\n",
-   "2026-10-05 19:40:36.590 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-119 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:36.672 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-119 (1 keys destroyed)\n",
-   "2026-10-05 19:40:36.966 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-120 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:37.036 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-120 (1 keys destroyed)\n",
-   "2026-10-05 19:40:37.347 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-121 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:37.416 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-121 (1 keys destroyed)\n",
-   "2026-10-05 19:40:37.822 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-122 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:37.898 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-122 (1 keys destroyed)\n",
-   "2026-10-05 19:40:38.204 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-123 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:38.268 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-123 (1 keys destroyed)\n",
-   "2026-10-05 19:40:38.580 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-124 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:38.656 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-124 (1 keys destroyed)\n",
-   "2026-10-05 19:40:38.989 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-125 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:39.066 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-125 (1 keys destroyed)\n",
-   "2026-10-05 19:40:39.371 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-126 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:39.449 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-126 (1 keys destroyed)\n",
-   "2026-10-05 19:40:39.790 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-127 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:39.861 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-127 (1 keys destroyed)\n",
-   "2026-10-05 19:40:40.171 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-128 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:40.245 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-128 (1 keys destroyed)\n",
-   "2026-10-05 19:40:40.575 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-129 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:40.645 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-129 (1 keys destroyed)\n",
-   "2026-10-05 19:40:40.922 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-130 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:40.999 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-130 (1 keys destroyed)\n",
-   "2026-10-05 19:40:41.296 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-131 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:41.362 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-131 (1 keys destroyed)\n",
-   "2026-10-05 19:40:41.672 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-132 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:41.747 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-132 (1 keys destroyed)\n",
-   "2026-10-05 19:40:42.145 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-133 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:42.240 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-133 (1 keys destroyed)\n",
-   "2026-10-05 19:40:42.536 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-134 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:42.605 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-134 (1 keys destroyed)\n",
-   "2026-10-05 19:40:42.930 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-135 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:43.000 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-135 (1 keys destroyed)\n",
-   "2026-10-05 19:40:43.313 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-136 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:43.380 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-136 (1 keys destroyed)\n",
-   "2026-10-05 19:40:43.689 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-137 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:43.763 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-137 (1 keys destroyed)\n",
-   "2026-10-05 19:40:44.064 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-138 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:44.139 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-138 (1 keys destroyed)\n",
-   "2026-10-05 19:40:44.444 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-139 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:44.526 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-139 (1 keys destroyed)\n",
-   "2026-10-05 19:40:44.852 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-140 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:44.931 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-140 (1 keys destroyed)\n",
-   "2026-10-05 19:40:45.254 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-141 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:45.324 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-141 (1 keys destroyed)\n",
-   "2026-10-05 19:40:45.641 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-142 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:45.718 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-142 (1 keys destroyed)\n",
-   "2026-10-05 19:40:46.025 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-143 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:46.092 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-143 (1 keys destroyed)\n",
-   "2026-10-05 19:40:46.406 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-144 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:46.482 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-144 (1 keys destroyed)\n",
-   "2026-10-05 19:40:46.875 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-145 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:46.955 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-145 (1 keys destroyed)\n",
-   "2026-10-05 19:40:47.277 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-146 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:47.351 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-146 (1 keys destroyed)\n",
-   "2026-10-05 19:40:47.661 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-147 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:47.734 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-147 (1 keys destroyed)\n",
-   "2026-10-05 19:40:48.047 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-148 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:48.116 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-148 (1 keys destroyed)\n",
-   "2026-10-05 19:40:48.423 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-149 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:48.482 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-149 (1 keys destroyed)\n",
-   "2026-10-05 19:40:48.774 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-150 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:48.848 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-150 (1 keys destroyed)\n",
-   "2026-10-05 19:40:49.151 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-151 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:49.217 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-151 (1 keys destroyed)\n",
-   "2026-10-05 19:40:49.532 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-152 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:49.606 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-152 (1 keys destroyed)\n",
-   "2026-10-05 19:40:49.935 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-153 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:50.002 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-153 (1 keys destroyed)\n",
-   "2026-10-05 19:40:50.298 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-154 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:50.385 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-154 (1 keys destroyed)\n",
-   "2026-10-05 19:40:50.718 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-155 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:50.872 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-155 (1 keys destroyed)\n",
-   "2026-10-05 19:40:51.184 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-156 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:51.252 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-156 (1 keys destroyed)\n",
-   "2026-10-05 19:40:51.544 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-157 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:51.616 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-157 (1 keys destroyed)\n",
-   "2026-10-05 19:40:51.941 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-158 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:52.002 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-158 (1 keys destroyed)\n",
-   "2026-10-05 19:40:52.315 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-159 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:52.387 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-159 (1 keys destroyed)\n",
-   "2026-10-05 19:40:52.689 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-160 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:52.764 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-160 (1 keys destroyed)\n",
-   "2026-10-05 19:40:53.083 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-161 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:53.156 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-161 (1 keys destroyed)\n",
-   "2026-10-05 19:40:53.465 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-162 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:53.534 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-162 (1 keys destroyed)\n",
-   "2026-10-05 19:40:53.860 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-163 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:53.930 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-163 (1 keys destroyed)\n",
-   "2026-10-05 19:40:54.265 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-164 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:54.345 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-164 (1 keys destroyed)\n",
-   "2026-10-05 19:40:54.650 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-165 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:54.719 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-165 (1 keys destroyed)\n",
-   "2026-10-05 19:40:55.133 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-166 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:55.212 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-166 (1 keys destroyed)\n",
-   "2026-10-05 19:40:55.512 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-167 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:55.586 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-167 (1 keys destroyed)\n",
-   "2026-10-05 19:40:55.896 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-168 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:55.970 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-168 (1 keys destroyed)\n",
-   "2026-10-05 19:40:56.268 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-169 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:56.343 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-169 (1 keys destroyed)\n",
-   "2026-10-05 19:40:56.652 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-170 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:56.730 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-170 (1 keys destroyed)\n",
-   "2026-10-05 19:40:57.027 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-171 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:57.092 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-171 (1 keys destroyed)\n",
-   "2026-10-05 19:40:57.405 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-172 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:57.477 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-172 (1 keys destroyed)\n",
-   "2026-10-05 19:40:57.799 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-173 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:57.880 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-173 (1 keys destroyed)\n",
-   "2026-10-05 19:40:58.164 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-174 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:58.233 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-174 (1 keys destroyed)\n",
-   "2026-10-05 19:40:58.540 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-175 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:58.602 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-175 (1 keys destroyed)\n",
-   "2026-10-05 19:40:58.911 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-176 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:59.001 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-176 (1 keys destroyed)\n",
-   "2026-10-05 19:40:59.388 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-177 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:59.453 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-177 (1 keys destroyed)\n",
-   "2026-10-05 19:40:59.752 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-178 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:40:59.825 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-178 (1 keys destroyed)\n",
-   "2026-10-05 19:41:00.147 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-179 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:41:00.223 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-179 (1 keys destroyed)\n",
-   "2026-10-05 19:41:00.558 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-180 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:41:00.634 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-180 (1 keys destroyed)\n",
-   "2026-10-05 19:41:00.926 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-181 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:41:00.994 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-181 (1 keys destroyed)\n",
-   "2026-10-05 19:41:01.297 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-182 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:41:01.372 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-182 (1 keys destroyed)\n",
-   "2026-10-05 19:41:01.677 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-183 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:41:01.749 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-183 (1 keys destroyed)\n",
-   "2026-10-05 19:41:02.093 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-184 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:41:02.165 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-184 (1 keys destroyed)\n",
-   "2026-10-05 19:41:02.484 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-185 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:41:02.551 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-185 (1 keys destroyed)\n",
-   "2026-10-05 19:41:02.863 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-186 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:41:02.937 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-186 (1 keys destroyed)\n",
-   "2026-10-05 19:41:03.236 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-187 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:41:03.321 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-187 (1 keys destroyed)\n",
-   "2026-10-05 19:41:03.625 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-188 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:41:03.695 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-188 (1 keys destroyed)\n",
-   "2026-10-05 19:41:04.104 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-189 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:41:04.177 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-189 (1 keys destroyed)\n",
-   "2026-10-05 19:41:04.487 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-190 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:41:04.564 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-190 (1 keys destroyed)\n",
-   "2026-10-05 19:41:04.888 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-191 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:41:04.961 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-191 (1 keys destroyed)\n",
-   "2026-10-05 19:41:05.277 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-192 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:41:05.346 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-192 (1 keys destroyed)\n",
-   "2026-10-05 19:41:05.649 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-193 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:41:05.735 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-193 (1 keys destroyed)\n",
-   "2026-10-05 19:41:06.043 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-194 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:41:06.110 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-194 (1 keys destroyed)\n",
-   "2026-10-05 19:41:06.423 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-195 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:41:06.493 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-195 (1 keys destroyed)\n",
-   "2026-10-05 19:41:06.818 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-196 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:41:06.888 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-196 (1 keys destroyed)\n",
-   "2026-10-05 19:41:07.210 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-197 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:41:07.280 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-197 (1 keys destroyed)\n",
-   "2026-10-05 19:41:07.588 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-198 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:41:07.656 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-198 (1 keys destroyed)\n",
-   "2026-10-05 19:41:08.048 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-199 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:41:08.121 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-199 (1 keys destroyed)\n",
-   "2026-10-05 19:41:11.998 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-benign-broken (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:41:47.589 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-nc4-hold-a (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
-   "2026-10-05 19:42:00.237 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-nc4-hold-b (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n"
+   "2026-10-06 10:53:15.907 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-101 (1 keys destroyed)\n",
+   "2026-10-06 10:53:16.260 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-102 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:16.340 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-102 (1 keys destroyed)\n",
+   "2026-10-06 10:53:16.677 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-103 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:16.765 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-103 (1 keys destroyed)\n",
+   "2026-10-06 10:53:17.127 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-104 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:17.212 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-104 (1 keys destroyed)\n",
+   "2026-10-06 10:53:17.551 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-105 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:17.632 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-105 (1 keys destroyed)\n",
+   "2026-10-06 10:53:17.970 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-106 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:18.050 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-106 (1 keys destroyed)\n",
+   "2026-10-06 10:53:18.400 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-107 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:18.531 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-107 (1 keys destroyed)\n",
+   "2026-10-06 10:53:18.857 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-108 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:18.949 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-108 (1 keys destroyed)\n",
+   "2026-10-06 10:53:19.281 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-109 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:19.366 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-109 (1 keys destroyed)\n",
+   "2026-10-06 10:53:19.731 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-110 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:19.816 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-110 (1 keys destroyed)\n",
+   "2026-10-06 10:53:20.164 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-111 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:20.259 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-111 (1 keys destroyed)\n",
+   "2026-10-06 10:53:20.739 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-112 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:20.850 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-112 (1 keys destroyed)\n",
+   "2026-10-06 10:53:21.231 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-113 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:21.326 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-113 (1 keys destroyed)\n",
+   "2026-10-06 10:53:21.687 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-114 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:21.774 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-114 (1 keys destroyed)\n",
+   "2026-10-06 10:53:22.112 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-115 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:22.194 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-115 (1 keys destroyed)\n",
+   "2026-10-06 10:53:22.516 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-116 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:22.605 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-116 (1 keys destroyed)\n",
+   "2026-10-06 10:53:22.958 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-117 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:23.035 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-117 (1 keys destroyed)\n",
+   "2026-10-06 10:53:23.385 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-118 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:23.465 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-118 (1 keys destroyed)\n",
+   "2026-10-06 10:53:23.800 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-119 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:23.880 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-119 (1 keys destroyed)\n",
+   "2026-10-06 10:53:24.211 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-120 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:24.292 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-120 (1 keys destroyed)\n",
+   "2026-10-06 10:53:24.643 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-121 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:24.718 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-121 (1 keys destroyed)\n",
+   "2026-10-06 10:53:25.059 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-122 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:25.141 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-122 (1 keys destroyed)\n",
+   "2026-10-06 10:53:25.486 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-123 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:25.569 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-123 (1 keys destroyed)\n",
+   "2026-10-06 10:53:25.904 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-124 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:25.991 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-124 (1 keys destroyed)\n",
+   "2026-10-06 10:53:26.350 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-125 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:26.432 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-125 (1 keys destroyed)\n",
+   "2026-10-06 10:53:26.792 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-126 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:26.875 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-126 (1 keys destroyed)\n",
+   "2026-10-06 10:53:27.224 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-127 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:27.311 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-127 (1 keys destroyed)\n",
+   "2026-10-06 10:53:27.699 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-128 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:27.784 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-128 (1 keys destroyed)\n",
+   "2026-10-06 10:53:28.129 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-129 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:28.208 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-129 (1 keys destroyed)\n",
+   "2026-10-06 10:53:28.553 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-130 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:28.643 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-130 (1 keys destroyed)\n",
+   "2026-10-06 10:53:28.971 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-131 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:29.054 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-131 (1 keys destroyed)\n",
+   "2026-10-06 10:53:29.391 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-132 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:29.470 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-132 (1 keys destroyed)\n",
+   "2026-10-06 10:53:29.824 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-133 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:29.908 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-133 (1 keys destroyed)\n",
+   "2026-10-06 10:53:30.253 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-134 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:30.347 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-134 (1 keys destroyed)\n",
+   "2026-10-06 10:53:30.689 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-135 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:30.771 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-135 (1 keys destroyed)\n",
+   "2026-10-06 10:53:31.105 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-136 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:31.191 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-136 (1 keys destroyed)\n",
+   "2026-10-06 10:53:31.529 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-137 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:31.610 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-137 (1 keys destroyed)\n",
+   "2026-10-06 10:53:31.940 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-138 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:32.020 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-138 (1 keys destroyed)\n",
+   "2026-10-06 10:53:32.373 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-139 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:32.457 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-139 (1 keys destroyed)\n",
+   "2026-10-06 10:53:32.820 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-140 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:32.912 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-140 (1 keys destroyed)\n",
+   "2026-10-06 10:53:33.259 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-141 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:33.346 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-141 (1 keys destroyed)\n",
+   "2026-10-06 10:53:33.708 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-142 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:33.795 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-142 (1 keys destroyed)\n",
+   "2026-10-06 10:53:34.149 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-143 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:34.230 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-143 (1 keys destroyed)\n",
+   "2026-10-06 10:53:34.581 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-144 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:34.664 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-144 (1 keys destroyed)\n",
+   "2026-10-06 10:53:35.014 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-145 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:35.103 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-145 (1 keys destroyed)\n",
+   "2026-10-06 10:53:35.450 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-146 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:35.539 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-146 (1 keys destroyed)\n",
+   "2026-10-06 10:53:35.888 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-147 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:35.967 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-147 (1 keys destroyed)\n",
+   "2026-10-06 10:53:36.306 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-148 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:36.396 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-148 (1 keys destroyed)\n",
+   "2026-10-06 10:53:36.785 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-149 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:36.876 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-149 (1 keys destroyed)\n",
+   "2026-10-06 10:53:37.208 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-150 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:37.288 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-150 (1 keys destroyed)\n",
+   "2026-10-06 10:53:37.658 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-151 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:37.744 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-151 (1 keys destroyed)\n",
+   "2026-10-06 10:53:38.093 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-152 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:38.179 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-152 (1 keys destroyed)\n",
+   "2026-10-06 10:53:38.529 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-153 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:38.616 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-153 (1 keys destroyed)\n",
+   "2026-10-06 10:53:38.973 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-154 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:39.069 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-154 (1 keys destroyed)\n",
+   "2026-10-06 10:53:39.421 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-155 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:39.506 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-155 (1 keys destroyed)\n",
+   "2026-10-06 10:53:39.839 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-156 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:39.918 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-156 (1 keys destroyed)\n",
+   "2026-10-06 10:53:40.287 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-157 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:40.377 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-157 (1 keys destroyed)\n",
+   "2026-10-06 10:53:40.744 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-158 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:40.836 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-158 (1 keys destroyed)\n",
+   "2026-10-06 10:53:41.169 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-159 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:41.252 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-159 (1 keys destroyed)\n",
+   "2026-10-06 10:53:41.589 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-160 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:41.676 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-160 (1 keys destroyed)\n",
+   "2026-10-06 10:53:42.033 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-161 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:42.116 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-161 (1 keys destroyed)\n",
+   "2026-10-06 10:53:42.474 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-162 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:42.555 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-162 (1 keys destroyed)\n",
+   "2026-10-06 10:53:42.942 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-163 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:43.024 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-163 (1 keys destroyed)\n",
+   "2026-10-06 10:53:43.361 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-164 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:43.447 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-164 (1 keys destroyed)\n",
+   "2026-10-06 10:53:43.805 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-165 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:43.889 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-165 (1 keys destroyed)\n",
+   "2026-10-06 10:53:44.244 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-166 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:44.330 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-166 (1 keys destroyed)\n",
+   "2026-10-06 10:53:44.750 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-167 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:44.830 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-167 (1 keys destroyed)\n",
+   "2026-10-06 10:53:45.156 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-168 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:45.243 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-168 (1 keys destroyed)\n",
+   "2026-10-06 10:53:45.573 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-169 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:45.656 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-169 (1 keys destroyed)\n",
+   "2026-10-06 10:53:46.008 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-170 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:46.089 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-170 (1 keys destroyed)\n",
+   "2026-10-06 10:53:46.450 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-171 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:46.527 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-171 (1 keys destroyed)\n",
+   "2026-10-06 10:53:46.894 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-172 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:46.972 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-172 (1 keys destroyed)\n",
+   "2026-10-06 10:53:47.326 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-173 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:47.412 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-173 (1 keys destroyed)\n",
+   "2026-10-06 10:53:47.740 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-174 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:47.820 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-174 (1 keys destroyed)\n",
+   "2026-10-06 10:53:48.169 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-175 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:48.258 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-175 (1 keys destroyed)\n",
+   "2026-10-06 10:53:48.612 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-176 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:48.701 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-176 (1 keys destroyed)\n",
+   "2026-10-06 10:53:49.064 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-177 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:49.151 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-177 (1 keys destroyed)\n",
+   "2026-10-06 10:53:49.518 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-178 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:49.605 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-178 (1 keys destroyed)\n",
+   "2026-10-06 10:53:49.961 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-179 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:50.049 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-179 (1 keys destroyed)\n",
+   "2026-10-06 10:53:50.405 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-180 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:50.485 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-180 (1 keys destroyed)\n",
+   "2026-10-06 10:53:50.846 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-181 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:50.934 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-181 (1 keys destroyed)\n",
+   "2026-10-06 10:53:51.273 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-182 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:51.359 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-182 (1 keys destroyed)\n",
+   "2026-10-06 10:53:51.688 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-183 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:51.771 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-183 (1 keys destroyed)\n",
+   "2026-10-06 10:53:52.093 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-184 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:52.175 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-184 (1 keys destroyed)\n",
+   "2026-10-06 10:53:52.530 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-185 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:52.614 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-185 (1 keys destroyed)\n",
+   "2026-10-06 10:53:52.973 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-186 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:53.068 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-186 (1 keys destroyed)\n",
+   "2026-10-06 10:53:53.450 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-187 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:53.533 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-187 (1 keys destroyed)\n",
+   "2026-10-06 10:53:53.893 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-188 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:53.982 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-188 (1 keys destroyed)\n",
+   "2026-10-06 10:53:54.341 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-189 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:54.423 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-189 (1 keys destroyed)\n",
+   "2026-10-06 10:53:54.790 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-190 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:54.871 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-190 (1 keys destroyed)\n",
+   "2026-10-06 10:53:55.222 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-191 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:55.303 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-191 (1 keys destroyed)\n",
+   "2026-10-06 10:53:55.662 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-192 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:55.749 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-192 (1 keys destroyed)\n",
+   "2026-10-06 10:53:56.106 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-193 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:56.187 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-193 (1 keys destroyed)\n",
+   "2026-10-06 10:53:56.552 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-194 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:56.637 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-194 (1 keys destroyed)\n",
+   "2026-10-06 10:53:56.997 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-195 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:57.083 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-195 (1 keys destroyed)\n",
+   "2026-10-06 10:53:57.456 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-196 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:57.539 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-196 (1 keys destroyed)\n",
+   "2026-10-06 10:53:57.914 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-197 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:57.998 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-197 (1 keys destroyed)\n",
+   "2026-10-06 10:53:58.352 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-198 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:58.438 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-198 (1 keys destroyed)\n",
+   "2026-10-06 10:53:58.783 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-lat-199 (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:53:58.867 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r1-lat-199 (1 keys destroyed)\n",
+   "2026-10-06 10:54:03.267 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-benign-broken (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:54:44.703 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-nc4-hold-a (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+   "2026-10-06 10:55:03.495 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r1-nc4-hold-b (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n"
   ]
  },
  "latency_before_after": {
@@ -3624,9 +3624,9 @@
      "max": 2.005
     },
     "after": {
-     "p50": 0.439,
-     "p99": 0.891,
-     "max": 8.952
+     "p50": 0.533,
+     "p99": 1.107,
+     "max": 5.72
     }
    },
    "trust_change->jwt_blacklisted_ms": {
@@ -3636,9 +3636,9 @@
      "max": 2.336
     },
     "after": {
-     "p50": 0.624,
-     "p99": 1.86,
-     "max": 11.196
+     "p50": 0.877,
+     "p99": 2.057,
+     "max": 2.978
     }
    },
    "jwt_blacklisted->nft_applied_ms": {
@@ -3648,9 +3648,9 @@
      "max": 63.292
     },
     "after": {
-     "p50": 1.046,
-     "p99": 2.381,
-     "max": 4.163
+     "p50": 1.279,
+     "p99": 2.547,
+     "max": 4.84
     }
    },
    "nft_applied->nft_readback_ms": {
@@ -3660,9 +3660,9 @@
      "max": 49.143
     },
     "after": {
-     "p50": 0.908,
-     "p99": 2.12,
-     "max": 3.425
+     "p50": 1.218,
+     "p99": 1.798,
+     "max": 2.099
     }
    },
    "nft_readback->session_key_rotated_ms": {
@@ -3672,9 +3672,9 @@
      "max": 38.35
     },
     "after": {
-     "p50": 14.109,
-     "p99": 21.191,
-     "max": 37.456
+     "p50": 18.432,
+     "p99": 24.59,
+     "max": 26.029
     }
    },
    "session_key_rotated->quarantined_ms": {
@@ -3684,9 +3684,9 @@
      "max": 1.383
     },
     "after": {
-     "p50": 0.478,
-     "p99": 1.266,
-     "max": 1.636
+     "p50": 0.623,
+     "p99": 1.182,
+     "max": 1.486
     }
    },
    "total_to_quarantined_ms": {
@@ -3696,9 +3696,9 @@
      "max": 120.121
     },
     "after": {
-     "p50": 17.68,
-     "p99": 28.06,
-     "max": 51.922
+     "p50": 23.162,
+     "p99": 31.47,
+     "max": 32.242
     }
    },
    "total_to_nft_readback_confirmed_ms": {
@@ -3708,9 +3708,9 @@
      "max": 94.806
     },
     "after": {
-     "p50": 3.095,
-     "p99": 8.791,
-     "max": 15.026
+     "p50": 3.923,
+     "p99": 8.02,
+     "max": 9.498
     }
    }
   },
@@ -3722,9 +3722,9 @@
      "max": 1.201
     },
     "after": {
-     "p50": 0.456,
-     "p99": 0.887,
-     "max": 1.366
+     "p50": 0.531,
+     "p99": 1.151,
+     "max": 2.555
     }
    },
    "trust_change->jwt_blacklisted_ms": {
@@ -3734,9 +3734,9 @@
      "max": 1.851
     },
     "after": {
-     "p50": 0.684,
-     "p99": 1.676,
-     "max": 1.998
+     "p50": 0.91,
+     "p99": 2.173,
+     "max": 7.622
     }
    },
    "jwt_blacklisted->nft_applied_ms": {
@@ -3746,9 +3746,9 @@
      "max": 53.037
     },
     "after": {
-     "p50": 1.062,
-     "p99": 1.672,
-     "max": 1.788
+     "p50": 1.309,
+     "p99": 1.943,
+     "max": 3.106
     }
    },
    "nft_applied->nft_readback_ms": {
@@ -3758,9 +3758,9 @@
      "max": 67.18
     },
     "after": {
-     "p50": 0.895,
-     "p99": 1.763,
-     "max": 4.784
+     "p50": 1.202,
+     "p99": 2.103,
+     "max": 4.508
     }
    },
    "nft_readback->cert_revoked_ms": {
@@ -3770,9 +3770,9 @@
      "max": 10.798
     },
     "after": {
-     "p50": 1.293,
-     "p99": 2.101,
-     "max": 7.001
+     "p50": 1.634,
+     "p99": 2.89,
+     "max": 3.182
     }
    },
    "cert_revoked->crl_published_ms": {
@@ -3782,9 +3782,9 @@
      "max": 51.56
     },
     "after": {
-     "p50": 7.307,
-     "p99": 14.903,
-     "max": 22.656
+     "p50": 7.649,
+     "p99": 12.826,
+     "max": 14.926
     }
    },
    "crl_published->broker_reload_sent_ms": {
@@ -3794,9 +3794,9 @@
      "max": 11.768
     },
     "after": {
-     "p50": 0.598,
-     "p99": 1.284,
-     "max": 21.924
+     "p50": 0.685,
+     "p99": 1.45,
+     "max": 2.404
     }
    },
    "broker_reload_sent->keys_zeroized_ms": {
@@ -3806,9 +3806,9 @@
      "max": 5.418
     },
     "after": {
-     "p50": 1.708,
-     "p99": 3.086,
-     "max": 3.707
+     "p50": 2.041,
+     "p99": 4.098,
+     "max": 4.83
     }
    },
    "keys_zeroized->broker_refuses_old_cert_ms": {
@@ -3818,9 +3818,9 @@
      "max": 104.304
     },
     "after": {
-     "p50": 12.281,
-     "p99": 41.194,
-     "max": 101.275
+     "p50": 13.687,
+     "p99": 22.833,
+     "max": 33.515
     }
    },
    "total_to_broker_refuses_ms": {
@@ -3830,9 +3830,9 @@
      "max": 217.003
     },
     "after": {
-     "p50": 26.096,
-     "p99": 82.707,
-     "max": 117.941
+     "p50": 29.12,
+     "p99": 43.716,
+     "max": 57.74
     }
    },
    "total_to_keys_zeroized_ms": {
@@ -3842,9 +3842,9 @@
      "max": 178.306
     },
     "after": {
-     "p50": 14.18,
-     "p99": 23.376,
-     "max": 41.568
+     "p50": 16.331,
+     "p99": 24.632,
+     "max": 27.005
     }
    }
   }
@@ -3978,5 +3978,5 @@
  "failed_checks": [],
  "overall": "PASS",
  "incomplete_reasons": [],
- "finished": 1791229341.8140106
+ "finished": 1791284126.820662
 }
