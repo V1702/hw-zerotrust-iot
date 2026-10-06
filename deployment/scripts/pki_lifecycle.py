@@ -168,7 +168,8 @@ def inventory(certs_dir: Path | None = None, now=None,
                         "renewable": False, "tool": None,
                         "error": f"{type(exc).__name__}: {str(exc)[:120]}"})
         # The broker's copy: missing or different = the broker is enforcing a
-        # stale (or no) CRL. Due NOW (days_remaining 0); reissue_crl.sh re-stages.
+        # stale (or no) CRL. Drift has no clock (days_remaining None) and is
+        # always due -- see classify(); reissue_crl.sh re-stages.
         if broker_crl is not None:
             staged = Path(broker_crl)
             state = ("missing" if not staged.exists() else
@@ -176,7 +177,7 @@ def inventory(certs_dir: Path | None = None, now=None,
             if state != "match":
                 out.append({"kind": "crl_stage", "name": "broker_crl",
                             "path": str(staged), "not_after": f"copy {state}",
-                            "days_remaining": 0, "renewable": True,
+                            "days_remaining": None, "renewable": True,
                             "tool": "reissue_crl.sh", "stage_state": state})
 
     out.sort(key=lambda e: (e["days_remaining"] is None,
@@ -186,18 +187,18 @@ def inventory(certs_dir: Path | None = None, now=None,
 
 
 def _threshold_for(entry: dict, threshold: int, crl_threshold: int) -> int:
-    if entry["kind"] == "crl_stage":
-        return 1                    # drift is always due, whatever the thresholds
     return crl_threshold if entry["kind"] == "crl" else threshold
 
 
 def classify(entries: list[dict], threshold: int,
              crl_threshold: int = DEFAULT_CRL_THRESHOLD_DAYS) -> dict:
     """Split an inventory into what this tool can fix and what it cannot."""
+    # broker-CRL drift is always due, whatever the thresholds or the clock
     due = [e for e in entries
-           if e["days_remaining"] is not None
-           and e["days_remaining"] < _threshold_for(e, threshold,
-                                                    crl_threshold)]
+           if e["kind"] == "crl_stage"
+           or (e["days_remaining"] is not None
+               and e["days_remaining"] < _threshold_for(e, threshold,
+                                                        crl_threshold))]
     return {
         "renewable": [e for e in due if e["renewable"]],
         # An expired object is NOT quietly folded into "renewable": something
@@ -365,7 +366,8 @@ def main(argv: list[str] | None = None) -> int:
         for e in entries:
             days = e["days_remaining"]
             limit = _threshold_for(e, args.threshold, args.crl_threshold)
-            flag = "  " if days is None or days >= limit else "->"
+            due = e["kind"] == "crl_stage" or (days is not None and days < limit)
+            flag = "->" if due else "  "
             print(f" {flag} {e['kind']:<12} {e['name']:<14} "
                   f"{days if days is not None else '??':>5}d  "
                   f"{e['not_after'] or e.get('error', '')}")

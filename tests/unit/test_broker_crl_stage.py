@@ -78,3 +78,15 @@ def test_renewal_and_prepare_stage_the_broker_copy() -> None:
     assert 'config/mosquitto/certs' in reissue and 'cmp -s crl.pem "${BROKER_CERTS}/crl.pem"' in reissue
     prep = (REPO / "config" / "mosquitto" / "prepare_certs.sh").read_text(encoding="utf-8")
     assert 'certs/crl.pem' in prep and "exit 1" in prep
+
+
+def test_drift_has_no_clock(certs: Path, tmp_path: Path) -> None:
+    """Drift is not a date: it must not fake a days_remaining (that broke the
+    supplied-clock contract) yet stays due and is never reported as expired."""
+    import datetime
+    future = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=5000)
+    inv = pki_lifecycle.inventory(certs, now=future, broker_crl=tmp_path / "absent.pem")
+    (e,) = _stage(inv)
+    assert e["days_remaining"] is None
+    b = pki_lifecycle.classify(inv, threshold=0, crl_threshold=0)
+    assert e in b["renewable"] and e not in b["expired"]
