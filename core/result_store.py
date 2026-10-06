@@ -31,11 +31,61 @@ def write_result(phase: str, result: dict, sha: str | None = None,
     """Write *result* as a new run file and refresh the latest-copy. Returns the run file."""
     utc = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     run = RESULTS / phase / f"{sha or head_sha()}_{utc}.json"
+    if TREE_STATE is not None:
+        result.setdefault("tree", TREE_STATE)
     run.parent.mkdir(parents=True, exist_ok=True)
     with open(run, "x", encoding="utf-8") as f:      # "x": never overwrite a run
         f.write(json.dumps(result, indent=1, default=str) + "\n")
     shutil.copyfile(run, REPO / (latest_name or f"verify_{phase}_result.json"))
     return run
+
+
+#: Tracked files a verify run may find modified (R2 item 5). Their diff is not
+#: code under test, but it is still recorded: the result carries its sha256.
+DIRTY_ALLOWLIST = (".gitignore", "current_state.md")
+
+#: Set by :func:`require_committed_tree`; :func:`write_result` records it.
+TREE_STATE: dict | None = None
+
+
+def _git(*args: str, repo: Path = REPO) -> str:
+    p = subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True)
+    if p.returncode != 0:
+        raise SystemExit(f"git {' '.join(args)} failed: {p.stderr.strip()}")
+    return p.stdout
+
+
+def require_committed_tree(script: str, repo: Path = REPO,
+                           allow: tuple[str, ...] = DIRTY_ALLOWLIST) -> dict:
+    """Refuse to run if ANY tracked file is modified (staged or not), except
+    the *allow* list (R2 item 5). Prints the offending paths and exits 3.
+
+    Returns (and stores in :data:`TREE_STATE`) the tree provenance: HEAD,
+    ``git describe --always --dirty``, and for each allowlisted file that IS
+    modified the sha256 of ``git diff HEAD -- <file>``.
+    """
+    global TREE_STATE
+    name = Path(script).name
+    lines = [l for l in _git("status", "--porcelain", "--untracked-files=no",
+                             repo=repo).splitlines() if l.strip()]
+    paths = {l[3:].split(" -> ")[-1].strip('"'): l for l in lines}
+    bad = [l for p, l in paths.items() if p not in allow]
+    if bad:
+        print(f"{name}: REFUSED - tracked files modified (commit or stash first; "
+              f"allowlisted: {', '.join(allow)}):")
+        for l in bad:
+            print("   ", l)
+        raise SystemExit(3)
+    import hashlib
+    TREE_STATE = {
+        "head": _git("rev-parse", "HEAD", repo=repo).strip(),
+        "describe": _git("describe", "--always", "--dirty", repo=repo).strip(),
+        "allowlist": list(allow),
+        "allowlisted_diffs": {
+            p: hashlib.sha256(_git("diff", "HEAD", "--", p, repo=repo).encode()).hexdigest()
+            for p in sorted(paths)},
+    }
+    return TREE_STATE
 
 
 def require_clean_tree(paths: list[str], script: str, repo: Path = REPO) -> None:

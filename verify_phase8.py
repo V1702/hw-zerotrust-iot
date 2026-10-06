@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Phase 8 Self-Verification — MANDATORY"""
+from core.result_store import require_committed_tree  # R2 item 5
+require_committed_tree(__file__)
 import sys, json, time
 from datetime import datetime
 from pathlib import Path

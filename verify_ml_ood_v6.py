@@ -135,4 +135,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    from core.result_store import require_committed_tree  # R2 item 5
+    require_committed_tree(__file__)
     sys.exit(main())
