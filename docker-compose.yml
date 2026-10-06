@@ -33,9 +33,7 @@ services:
   mosquitto:
     image: eclipse-mosquitto:2.0
     ports:
-      - "1883:1883"
-      - "8883:8883"
-      - "9001:9001"
+      - "8883:8883"   # hardened default: mTLS only (no 1883, no 9001)
     volumes:
       - ./config/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf
       - ./config/mosquitto/certs:/mosquitto/certs:ro
