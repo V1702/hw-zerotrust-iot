@@ -81,12 +81,24 @@ def get_net_enforcer():
 
 @lru_cache(maxsize=1)
 def get_crl_publisher():
-    """R1: writes the CA's CRL where the broker's ``crlfile`` points."""
+    """Writes the CA's CRL, stages it where the broker's ``crlfile`` points and
+    reloads the broker (R1; R2 adds the stage).
+
+    R1 lab: ``ZT_R1_CRL_PATH`` is the file the broker reads directly, so there
+    is no separate copy unless ``ZT_BROKER_CRL`` names one. Default deployment:
+    authoritative ``ZT_PKI_CRL`` (else ``certs/crl.pem``), staged into
+    ``ZT_BROKER_CRL`` (else ``config/mosquitto/certs/crl.pem``) and reloaded by
+    ``ZT_BROKER_RELOAD`` (else ``docker compose kill -s HUP mosquitto``) --
+    the same code reissue_crl.sh runs (core.zerotrust.crl_stage)."""
     import os
+    from core.zerotrust import crl_stage
     from core.zerotrust.crl_publisher import CRLPublisher
     from core.zerotrust.mtls_config import resolve_trust_anchor
-    path = os.environ.get("ZT_R1_CRL_PATH") or resolve_trust_anchor()["crl"]
-    return CRLPublisher(get_identity_manager(), path)
+    r1 = os.environ.get("ZT_R1_CRL_PATH")
+    path = r1 or resolve_trust_anchor()["crl"] or crl_stage.DEFAULT_AUTHORITATIVE
+    copy = (os.environ.get(crl_stage.BROKER_CRL_ENV) or None) if r1 else crl_stage.broker_copy_path()
+    reload = os.environ.get(crl_stage.BROKER_RELOAD_ENV) or (None if r1 else crl_stage.reload_spec())
+    return CRLPublisher(get_identity_manager(), path, broker_copy=copy, reload=reload)
 
 
 @lru_cache(maxsize=1)

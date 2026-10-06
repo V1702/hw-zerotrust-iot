@@ -73,7 +73,17 @@ def stage(src: str | Path, dst: str | Path) -> dict:
     tmp = dst.with_name(dst.name + ".tmp")
     tmp.write_bytes(data)
     os.chmod(tmp, 0o644)                             # broker runs as uid 1883
-    os.replace(tmp, dst)
+    # Windows refuses to replace a file another process has open (sharing
+    # violation); a reader holds it for microseconds, so retry briefly, then raise.
+    for attempt in range(50):
+        try:
+            os.replace(tmp, dst)
+            break
+        except PermissionError:
+            if attempt == 49:
+                raise
+            import time
+            time.sleep(0.01)
     if dst.read_bytes() != data:
         raise CRLStageError(f"{dst} differs from {src} after staging")
     return {"src": str(src), "dst": str(dst), "sha256": sha256(data),

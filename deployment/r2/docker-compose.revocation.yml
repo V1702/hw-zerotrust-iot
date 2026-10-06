@@ -1,0 +1,56 @@
+# R2 item 2: revocation on the DEFAULT broker, driven by the PRODUCTION path.
+#
+#   driven by deployment/r2/run_revocation_e2e.py (host) -- do not run by hand
+#
+# broker  = eclipse-mosquitto:2.0 with the committed DEFAULT
+#           config/mosquitto/mosquitto.conf (crlfile /mosquitto/certs/crl.pem),
+#           NOT the R1 go-auth broker. Its /mosquitto/certs is a volume the
+#           gateway stages into, as config/mosquitto/certs is on a real host.
+# gateway = the R1 image running the real gateway (deployment.r2.revocation_e2e);
+#           shares the broker's PID namespace so ZT_BROKER_RELOAD=proc:mosquitto
+#           can SIGHUP it. The repo is mounted READ-ONLY: the committed tree runs.
+name: ztiot-r2-revocation
+
+services:
+  pki:
+    image: ztiot-r1:dev
+    volumes:
+      - ../..:/repo:ro
+      - pki:/pki
+      - bcerts:/bcerts
+    command: ["python", "-m", "deployment.r2.revocation_pki", "/pki", "/bcerts"]
+    networks: [lab]
+
+  broker:
+    image: eclipse-mosquitto:2.0
+    depends_on:
+      pki: {condition: service_completed_successfully}
+    volumes:
+      - ../../config/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - bcerts:/mosquitto/certs:ro
+    networks: [lab]
+
+  gateway:
+    image: ztiot-r1:dev
+    hostname: gateway
+    privileged: true
+    pid: "service:broker"
+    depends_on: [broker]
+    volumes:
+      - ../..:/repo:ro
+      - pki:/pki
+      - bcerts:/broker-certs
+      - ../r1/out:/out
+    environment:
+      ZT_BROKER_CRL: /broker-certs/crl.pem
+      ZT_BROKER_RELOAD: "proc:mosquitto"
+      ZT_R1_GIT_SHA: "${ZT_R1_GIT_SHA:-unknown}"
+    command: ["python", "-m", "deployment.r2.revocation_e2e"]
+    networks: [lab]
+
+volumes:
+  pki: {}
+  bcerts: {}
+
+networks:
+  lab: {}

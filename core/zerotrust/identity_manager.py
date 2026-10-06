@@ -421,13 +421,21 @@ class IdentityManager:
             "responder": self._ca_name,
         }
 
-    def generate_crl(self) -> bytes:
-        """Generate a signed CRL listing all revoked serials (PEM)."""
+    def generate_crl(self, crl_number: int | None = None) -> bytes:
+        """Generate a signed CRL listing all revoked serials (PEM).
+
+        Carries a crlNumber (R2): *crl_number* when given (the publisher passes
+        one above whatever is already on disk), else this instance's own
+        counter. Readiness compares the broker's copy by this number first."""
+        if crl_number is None:
+            crl_number = self.__dict__.get("_crl_number", 0) + 1
+        self._crl_number = max(crl_number, self.__dict__.get("_crl_number", 0))
         builder = (
             x509.CertificateRevocationListBuilder()
             .issuer_name(self._ca_cert.subject)
             .last_update(_now())
             .next_update(_now() + datetime.timedelta(days=1))
+            .add_extension(x509.CRLNumber(crl_number), critical=False)
         )
         # R1 fix round: entries are built ONCE per serial and reused (pre-built,
         # incremental): only a newly revoked serial costs a build, and its
