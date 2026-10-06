@@ -6,10 +6,12 @@
 - **PASS, TAGGED `r1` on a3871e4** (clean tree, one run, 31/31 checks). Not pushed. Awaiting user before R2.
 - **R1 APPROVED by reviewer (with close-out).** Close-out 2 (2026-10-06): explicit calibration needs the
   full registered pair (9171a5a); verify_r1 PASS 31/31 on 31f2bc0. Results append-only in `results/<phase>/`.
-- **b24cf69 FAIL EXPLAINED + FIXED (R2 pre-task 1):** real harness bug, not environmental. r1-x2 was TRUSTED and
-  NOT in the quarantine set; br0 had no pinned MAC, inherited a port MAC that changed as veths came/went, so
-  devices kept a stale ARP entry for 10.0.1.1 (fbb8384). Fix: br0 MAC pinned + fail-loud + per-netns readiness
-  probe (1a715f8). Series on 1a715f8: 5/5 cold, 5/5 warm PASS (fa7fba5; pre-fix 3/5 cold, 4/5 warm).
+- **b24cf69 FAIL: mechanism reproduced in run 522def7; original b24cf69 artifact lacks ARP data; fix confirmed
+  by mutation control (counts).** r1-x2 was TRUSTED and NOT in the quarantine set. Mechanism: unpinned br0 takes
+  a port MAC that moves as veths come/go -> stale 10.0.1.1 neighbour entry (522def7 run 5, fbb8384). Fix: br0
+  MAC pinned + fail-loud + per-netns readiness probe (1a715f8). Mutation control (results/r1/arp_mutation_*.json):
+  run 2 (5363914) fix OFF 31/50 failed (31 stale, 23 connect), fix ON 0/50. Run 1 (d783fa6) ON 1/50: TCP
+  timeout with a CORRECT neighbour entry -- not ARP, still UNEXPLAINED. Series on 1a715f8: 5/5 cold, 5/5 warm.
 - Amendment A1 (bc96101, chosen AFTER seeing run-1 data): warm-up alert no longer enters DEGRADED.
 - Benign gate on 40 FRESH HL captures (hl_cap_top, own calibration): 0 state changes. Old 131 = seen data, not gating.
 - Hold timer runs on capture time; restore-after-hold and alert-resets-hold both PASS.
