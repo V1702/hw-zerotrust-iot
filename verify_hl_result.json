@@ -615,6 +615,6 @@
     },
     "board_serial": "210292B578F2A",
     "board_serial_basis": "NOT captured at run time (program_hl.tcl did not log the JTAG target). 210292B578F2A is the only board in config/boards.yaml and the only Nexys A7-50T on this host. program_hl.tcl now prints HW_TARGET so future runs record it.",
-    "rtl_commit": "working tree at HEAD a06da3e (dirty), later committed as e3bf6b6; see ENG_NOTES.md 'HL provenance'. Not proven: no source hash was recorded at build time."
+    "rtl_commit": "working tree at HEAD a06da3e (dirty), later committed as e3bf6b6; see vlsi/ENG_NOTES.md 'HL provenance'. Not proven: no source hash was recorded at build time."
   }
 }
