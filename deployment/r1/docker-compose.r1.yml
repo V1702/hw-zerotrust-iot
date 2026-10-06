@@ -1,0 +1,49 @@
+# R1 closed-loop lab: real gateway + real hardened broker, Linux, no mocks.
+#
+#   docker compose -f deployment/r1/docker-compose.r1.yml up --abort-on-container-exit
+#
+# Driven by verify_r1.py (host). The repo is mounted READ-ONLY at /repo, so the
+# containers run exactly the committed tree; results land in deployment/r1/out.
+name: ztiot-r1
+
+services:
+  pki:
+    image: ztiot-r1:dev
+    volumes:
+      - ../..:/repo:ro
+      - pki:/pki
+    command: ["python", "-m", "deployment.r1.pki_init", "/pki"]
+    networks: [lab]
+
+  broker:
+    image: iegomez/mosquitto-go-auth:latest
+    depends_on:
+      pki: {condition: service_completed_successfully}
+    volumes:
+      - ./mosquitto.r1.conf:/etc/mosquitto/mosquitto.conf:ro
+      - pki:/pki
+    networks: [lab]
+
+  gateway:
+    image: ztiot-r1:dev
+    hostname: gateway
+    # nftables + network namespaces for the device netns
+    privileged: true
+    # same PID namespace as the broker, so the CRL publisher can SIGHUP it
+    pid: "service:broker"
+    depends_on: [broker]
+    volumes:
+      - ../..:/repo:ro
+      - pki:/pki
+      - ./out:/out
+    environment:
+      ZT_R1_MODE: "${ZT_R1_MODE:-full}"
+      ZT_R1_GIT_SHA: "${ZT_R1_GIT_SHA:-unknown}"
+    command: ["python", "-m", "deployment.r1.r1_harness"]
+    networks: [lab]
+
+volumes:
+  pki: {}
+
+networks:
+  lab: {}

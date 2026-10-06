@@ -1,84 +1,80 @@
-# Fleet calibration registry (Workstream D6).
+# Fleet calibration registry (Workstream D6; keyed by PAIR since the R1 close-out).
 #
-# Maps a board identifier -> that board's RAW front-end calibration JSON.
-# Selected at runtime with ZT_BOARD_SERIAL.
+# Maps (hardware serial, bitstream SHA-256) -> the RAW front-end calibration
+# JSON for that board RUNNING that bitstream. Selected at runtime with
+# ZT_BOARD_SERIAL *and* ZT_BITSTREAM_SHA256; for a recorded capture, the digest
+# comes from the capture's own metadata (sidecar / session.json, or
+# config/capture_identity.yaml for captures that predate digest recording).
 #
 # WHY THIS EXISTS, AND WHY IT REFUSES TO GUESS
 # --------------------------------------------
-# ZT_RAW_FRONTEND is a PER-BOARD affine calibration. Applying one board's
+# ZT_RAW_FRONTEND is a per-board affine calibration. Applying one board's
 # calibration to a different board does not degrade gracefully -- it inverts
 # the defect it corrects. Measured on this host: benign false-positive rate
 # 0.02 -> 1.00, with all 50 traces classified UNKNOWN.
 #
-# A serial that is not listed here is therefore a READINESS FAILURE. There is
-# no default entry and no nearest-match fallback, by design.
+# WHY THE KEY IS A PAIR. The ring oscillators move with PLACEMENT, not only with
+# the board: on the SAME board 210292B578F2A, hl_cap_top's benign DC sits 98 LSB
+# below v84_ila's (median 2761.0 vs 2859.0; vlsi/reports/calibration_shift_hlcap_v84.json).
+# A serial-only key let one board carry two calibrations under invented serials
+# ("210292B578F2A-hlcap"), which is a guess with a suffix. A (serial, bitstream)
+# pair with no entry here is REFUSED: no default, no nearest match, no
+# fallback to the other bitstream's calibration.
 #
 # RESOLUTION ORDER (strict)
 #   1. ZT_RAW_FRONTEND   explicit path, wins over everything -> source "explicit"
-#   2. ZT_BOARD_SERIAL   looked up in this file               -> source "registry"
+#                        (if ZT_BOARD_SERIAL + ZT_BITSTREAM_SHA256 are ALSO set,
+#                        the path must be the one registered for that pair)
+#   2. ZT_BOARD_SERIAL + ZT_BITSTREAM_SHA256, looked up here -> source "registry"
+#      (a serial with no digest is refused)
 #   3. neither set       front-end OFF                        -> source "none"
 #
 # WHAT A `calibration:` PATH MUST POINT AT
 #   The AffineFrontEnd calibration artefact produced by
 #   vlsi/sca/calibrate_frontend.py -- a JSON with TOP-LEVEL keys
 #   mu_dev, sd_dev, sd_floor, ref_mean, ref_std (drift_k optional).
-#   NOT a gate report. A gate report also carries the constants, but nested
-#   under "front_end", so it loads as KeyError: 'mu_dev'. That exact mistake
-#   shipped in D6 and went undetected for a month, because the only test asked
-#   whether the file EXISTED. It is now covered by
+#   NOT a gate report (constants nested under "front_end" load as
+#   KeyError: 'mu_dev'). Covered by
 #   tests/unit/test_board_registry.py::test_every_shipped_board_calibration_actually_loads.
 #
-# ADDING A BOARD
-#   1. Capture that board's own benign substrate traces. Do not reuse another
-#      board's captures.
+# ADDING A (BOARD, BITSTREAM) PAIR
+#   1. Capture that board's own benign traces ON THAT BITSTREAM.
 #   2. Generate its calibration JSON (see docs/BOARD_BRINGUP.md).
-#   3. Add an entry below, keyed by the board's serial, and record what
-#      evidence backs it.
+#   3. Add it under the board's serial, keyed by the bitstream's SHA-256, and
+#      record what evidence backs it.
 #
 # Paths are relative to the repository root.
 
 boards:
-
-  # The ONLY board with real-silicon evidence behind it. Every real measurement
-  # in this project (V5-RS, V6) came from this physical Nexys A7-50T
-  # (xc7a50t-1csg324, confirmed by JTAG IDCODE).
-  #
-  # THE KEY IS THE REAL HARDWARE SERIAL, read off a JTAG session that actually
-  # connected -- vlsi/sca/v5rs_bridge.py:104 records the target URL
-  #   localhost:3121/xilinx_tcf/Digilent/210292B578F2A
-  # so the vendor is Digilent and the serial is 210292B578F2A. (An earlier
-  # revision of this file claimed "no hardware serial is recorded anywhere in
-  # this repository". That was false, and it is the sentence that let the
-  # mis-pointed calibration below sit unnoticed -- see vlsi/BUGS_FIXED.md,
-  # 2026-08-06.) Nothing was invented: the same serial also appears in
-  # vlsi/sca/calibrate_frontend.py:89 and
-  # models/robustness/reports/triage_band_live_run.json:4.
   210292B578F2A:
-    calibration: vlsi/reports/frontend_calibration.json
     part: xc7a50t-1csg324
-    evidence: >-
-      REAL silicon, benign-only. Calibrated from this board's own benign
-      substrate captures (power_proxy_sensor, SIM_MODE=0, factor3 runs
-      01/02/03; runs 06/08/11 held out for evaluation), giving mu_dev 2859.0,
-      sd_dev 1.4826, gain 0.118844. NO attack traces enter the calibration.
-      Applying it took benign FP 1.0 -> 0.011 (oracle parity) on this board's
-      own held-out traces -- measured in vlsi/reports/
-      v5rs_raw_frontend_zerotrust_ai_v6.json (the RF-1..RF-8 gate report,
-      which is EVIDENCE FOR this calibration, not the calibration itself).
     model: zerotrust_ai_v6
-
-  # ALIAS for 210292B578F2A above -- the same physical board, the same
-  # calibration file, kept because D6 shipped this logical name and existing
-  # docs, probes and reports reference it. Two plain keys pointing at one
-  # entry needs no code: resolve_raw_frontend_path() does a dict .get().
-  # A capture host should prefer the hardware serial above; this exists so
-  # that a host already configured with the logical name does not break.
+    calibrations:
+      f0e5d376bc0b0e2c4f207f7f15540b728ad4d3eef99d55907311ad015556e10e:
+        bitstream: vlsi/syn/vivado/v84_ila.bit
+        calibration: vlsi/reports/frontend_calibration.json
+        evidence: >-
+          REAL silicon, benign-only. Calibrated from this board's own benign
+          substrate captures (power_proxy_sensor, SIM_MODE=0, factor3 runs
+          01/02/03; runs 06/08/11 held out for evaluation), giving mu_dev 2859.0,
+          sd_dev 1.4826, gain 0.118844. NO attack traces enter the calibration.
+          Applying it took benign FP 1.0 -> 0.011 (oracle parity) on this board's
+          own held-out traces -- measured in vlsi/reports/
+          v5rs_raw_frontend_zerotrust_ai_v6.json. Bitstream: factor3_runs were
+          captured by v84_ila_multicapture.tcl (set BIT syn/vivado/v84_ila.bit);
+          v84_ila.bit at tag vV8.4-factor3 (282c360, the commit that added the
+          runs) has this SHA-256, and the file is unchanged since 9f9e142.
+      13b281a331f6f2adc28af875292e2d04a985dffaafe64bf02020209590bad349:
+        bitstream: vlsi/hostlink/build/hl_cap_top.bit
+        calibration: vlsi/reports/frontend_calibration_hlcap.json
+        evidence: >-
+          REAL silicon, benign-only, three calibration-only captures over the host
+          link (vlsi/reports/r1_hlcap_calib run01-03, session.json records this
+          bitstream SHA-256), same calibrate() and defaults as the v84 entry:
+          mu_dev 2761.0, sd_dev 1.4826, gain 0.118844. The R1 fresh benign gate
+          uses disjoint captures taken after this entry was committed.
   nexys-a7-50t-dev:
-    calibration: vlsi/reports/frontend_calibration.json
-    part: xc7a50t-1csg324
+    alias_of: 210292B578F2A
     evidence: >-
-      ALIAS of hardware serial 210292B578F2A (same board, same calibration
-      artefact, same REAL-silicon benign-only evidence). Carries no
-      independent evidence of its own by design -- if the two entries ever
-      diverge, the hardware serial is authoritative.
-    model: zerotrust_ai_v6
+      ALIAS of hardware serial 210292B578F2A (same board, same calibrations).
+      Carries no entries of its own by design, so it cannot drift.

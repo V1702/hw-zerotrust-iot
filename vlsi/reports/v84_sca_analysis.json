@@ -116,5 +116,12 @@
       "max": 2867
     }
   },
-  "note": "Real silicon measurement \u2014 on-chip RO power_proxy_sensor SIM_MODE=0. POOLED over 6 independent capture campaigns (single N=512 campaigns are under-powered for TVLA on real silicon; pooling gives the stable large-N estimate). Phase 0 (unprotected): sensor detects PT-correlated power variation. Phase 1 (PT-masked): random PT mask decorrelates sensor from PT \u2192 leakage suppressed. Proves on-chip monitor sensitivity on real Artix-7 silicon. Full S-box masking evidence: V8.2 RTL TVLA (masked |t|=1.58). See methodology_note / per_run in hw_sim/fpga_sca_traces.json."
+  "note": "Real silicon measurement \u2014 on-chip RO power_proxy_sensor SIM_MODE=0. POOLED over 6 independent capture campaigns (single N=512 campaigns are under-powered for TVLA on real silicon; pooling gives the stable large-N estimate). Phase 0 (unprotected): sensor detects PT-correlated power variation. Phase 1 (PT-masked): random PT mask decorrelates sensor from PT \u2192 leakage suppressed. Proves on-chip monitor sensitivity on real Artix-7 silicon. Full S-box masking evidence: V8.2 RTL TVLA (masked |t|=1.58). See methodology_note / per_run in hw_sim/fpga_sca_traces.json.",
+  "provenance": {
+    "bitstream": "vlsi/syn/vivado/v84_ila.bit",
+    "bitstream_sha256": "f0e5d376bc0b0e2c4f207f7f15540b728ad4d3eef99d55907311ad015556e10e",
+    "bitstream_sha256_verified_on_disk_utc": "2026-10-06T10:56:05+00:00",
+    "basis": "config/capture_identity.yaml maps vlsi/reports/factor3_runs to this digest (v84_ila_multicapture.tcl sets BIT syn/vivado/v84_ila.bit)",
+    "board_serial": "210292B578F2A"
+  }
 }

@@ -122,6 +122,45 @@ def check_hsm() -> dict:
 #: now issues -- long enough to notice, short enough not to be background noise.
 PKI_EXPIRY_WARN_DAYS = 30
 
+#: Hours before the CRL's nextUpdate at which readiness reports it DEGRADED.
+#: CRL checking fails CLOSED (ZT_PKI_CRL), so a CRL past nextUpdate is a host
+#: that will refuse every mTLS handshake: that is FAILED, not a warning.
+CRL_DEGRADED_HOURS = 24
+
+
+def crl_freshness(path: str | None, now=None) -> dict:
+    """``state`` is OK, DEGRADED (< CRL_DEGRADED_HOURS to nextUpdate) or FAILED.
+
+    FAILED covers an expired CRL, one with no nextUpdate, and one that cannot
+    be read or parsed: each one fails every handshake the same way. ``None``
+    (ZT_PKI_CRL unset) is ``state: "UNCONFIGURED"``, which gates nothing.
+    """
+    import datetime
+    if not path:
+        return {"state": "UNCONFIGURED", "path": None}
+    out: dict = {"path": path}
+    try:
+        from cryptography import x509
+        crl = x509.load_pem_x509_crl(Path(path).read_bytes())
+    except Exception as exc:  # noqa: BLE001
+        return {**out, "state": "FAILED",
+                "detail": f"CRL unreadable: {type(exc).__name__}: {str(exc)[:120]}"}
+    nxt = crl.next_update_utc
+    if nxt is None:
+        return {**out, "state": "FAILED", "detail": "CRL has no nextUpdate"}
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    hours = (nxt - now).total_seconds() / 3600.0
+    out.update(next_update=nxt.isoformat(), hours_remaining=round(hours, 2))
+    if hours <= 0:
+        return {**out, "state": "FAILED",
+                "detail": f"CRL expired {nxt.isoformat()}: fail-closed revocation "
+                          f"checking rejects every mTLS handshake"}
+    if hours < CRL_DEGRADED_HOURS:
+        return {**out, "state": "DEGRADED",
+                "detail": f"CRL nextUpdate in {hours:.1f} h (< {CRL_DEGRADED_HOURS} h); "
+                          f"run deployment/scripts/reissue_crl.sh"}
+    return {**out, "state": "OK"}
+
 
 def check_pki() -> dict:
     """Trust-anchor and leaf-certificate readiness, shaped like ``check_hsm()``.
@@ -204,6 +243,9 @@ def check_pki() -> dict:
 
     report["is_development_root"] = ca_bundle_is_development_root(paths["ca"])
     report["certificates"] = entries
+    report["crl_freshness"] = crl = crl_freshness(paths["crl"], now)
+    if crl["state"] == "FAILED":
+        return {**report, "ok": False, "detail": crl["detail"]}
 
     expired = [e for e in entries if e["days_remaining"] < 0]
     if expired:
@@ -434,6 +476,14 @@ def degraded_capabilities(core: list[dict]) -> list[dict]:
             "detail": "docs/PKI_PRODUCTION.md — a production deployment "
                       "anchors on a CA whose key this repo has never held",
         })
+    crl = pki.get("crl_freshness") or {}
+    if crl.get("state") == "DEGRADED":
+        out.append({
+            "capability": "CRL freshness",
+            "severity": "degraded",
+            "why": crl["detail"],
+            "detail": "past nextUpdate the CRL is FAILED and readiness is false",
+        })
     if pki.get("warning"):
         # Expiring is not expired: check_pki() keeps ok: true and warns. That
         # warning is exactly a degraded capability and belongs in this list,
@@ -573,12 +623,17 @@ def start_monitoring(devices: Optional[list[str]] = None) -> dict:
     try:
         from core.ai_defense.monitoring_pipeline import MonitoringPipeline
         from gateway.api.dependencies import (
-            get_feature_extractor, get_inference_engine)
+            get_consensus_tracker, get_feature_extractor, get_inference_engine,
+            get_response_engine)
+        # R1: the consensus verdict now changes zero-trust state. Before R1 the
+        # pipeline could only page; ResponseEngine was reachable from tests.
         pipeline = MonitoringPipeline(
             inference_engine=get_inference_engine(),
             feature_extractor=get_feature_extractor(),
             alerter=get_alerter_or_none(),
             alert_channels=channels,
+            response_engine=get_response_engine(),
+            consensus=get_consensus_tracker(),
         )
         _MONITORING_PIPELINE = pipeline
         for did in ids:

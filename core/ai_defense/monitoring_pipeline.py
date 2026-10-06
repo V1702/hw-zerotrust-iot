@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import time
 from collections import defaultdict, deque
+from types import SimpleNamespace
 from typing import Callable, Optional
 
 import numpy as np
@@ -45,8 +46,18 @@ class MonitoringPipeline:
                  influx_client=None, alerter: SecurityAlerter | None = None,
                  alert_channels: list[str] | None = None,
                  window_alert=None, triage_persist=None, alert_policy=None,
-                 warmup_exclude=None):
+                 warmup_exclude=None, response_engine=None, consensus=None):
         self._engine = inference_engine
+        # R1 closed loop: a per-device consensus verdict drives
+        # ResponseEngine.handle_attack (trust state + enforcement). Both or
+        # neither: an engine without a tracker could never be called, and a
+        # tracker without an engine would compute verdicts nobody enforces.
+        if (response_engine is None) != (consensus is None):
+            raise ValueError("response_engine and consensus must be passed together")
+        self._response = response_engine
+        self._consensus = consensus
+        self._last_response: dict[str, object] = {}
+        self._warmup_edge_sent: set[str] = set()
         self._fe = feature_extractor
         self._power = power_monitor
         self._timing = timing_monitor
@@ -106,7 +117,13 @@ class MonitoringPipeline:
                      # NV-4: has the swallowed-detection page already fired?
                      # A blind spot is a standing condition, paged once.
                      "warmup_alert_tripped": False,
-                     "warmup_captures_seen": 0})
+                     "warmup_captures_seen": 0,
+                     # R1: consensus verdicts that reached ResponseEngine, the
+                     # ones whose enforcement FAILED (device left fail-closed),
+                     # and windows from a device with no trust record.
+                     "consensus_verdicts": 0,
+                     "enforcement_failures": 0,
+                     "unenrolled_windows": 0})
         self._recent_predictions: dict[str, deque] = defaultdict(
             lambda: deque(maxlen=256))
         self._stored: list[dict] = []           # in-memory fallback for InfluxDB
@@ -363,6 +380,17 @@ class MonitoringPipeline:
         if detected and not dispatch:
             st["alerts_withheld"] += 1
 
+        # R1: enforcement BEFORE paging -- the page reports a state that has
+        # already been applied, never one that is about to be.
+        # The DEGRADED hold counts CAPTURE time: a trace carries the capture
+        # timestamp of its window (`capture_ts`, seconds); a replay at any
+        # speed then ages the hold exactly as the board did. A live trace
+        # without one is stamped now, which IS its capture time.
+        if self._response is not None:
+            capture_ts = getattr(trace, "capture_ts", None)
+            self._enforce(device_id, prediction, adjudicate, st,
+                          time.time() if capture_ts is None else float(capture_ts))
+
         alert: Optional[Alert] = None
         if dispatch:
             alert = self._alerter.create_alert(device_id, prediction)
@@ -388,6 +416,58 @@ class MonitoringPipeline:
             else:
                 alert = None  # suppressed duplicate
         return alert
+
+    # ---------------------------- R1 closed loop ---------------------------- #
+    def _enforce(self, device_id: str, prediction, adjudicate: bool, st: dict,
+                 capture_ts: float | None = None) -> None:
+        """Feed the per-device consensus; on a verdict, call handle_attack.
+
+        ``EnforcementError`` is the ONLY exception handled here: it means the
+        ResponseEngine already left the device fail-closed (QUARANTINED_PENDING,
+        all access denied, SLA marked failed), and the monitoring loop must keep
+        serving the other devices. It is logged at ERROR and counted. Anything
+        else -- a missing method, a bad argument -- propagates.
+        """
+        from core.ai_defense.response_engine import EnforcementError
+
+        warm_edge = (st["warmup_alert_tripped"]
+                     and device_id not in self._warmup_edge_sent)
+        if warm_edge:
+            self._warmup_edge_sent.add(device_id)
+        verdict = self._consensus.observe(
+            device_id, adjudicated=adjudicate,
+            is_attack=bool(prediction["is_attack"]),
+            class_name=prediction["class_name"],
+            decision=prediction.get("decision", "allow"),
+            drift=bool(getattr(self._fe, "last_drift", False)),
+            warmup_alert=warm_edge)
+        t_consensus_ns = time.perf_counter_ns()
+        trust = self._response.trust_states
+        if not trust.known(device_id):
+            st["unenrolled_windows"] += 1
+            if st["unenrolled_windows"] == 1:
+                logger.warning(f"traces from {device_id}, which has no trust "
+                               f"record: consensus is NOT enforced for it")
+            return
+        if not verdict.is_alert:
+            trust.maybe_restore_degraded(device_id, at=capture_ts)
+            return
+        st["consensus_verdicts"] += 1
+        classification = SimpleNamespace(attack_type=prediction["class_name"],
+                                         risk_level=prediction["risk_level"])
+        try:
+            self._last_response[device_id] = self._response.handle_attack(
+                device_id, classification,
+                {"consensus": verdict, "t_consensus_ns": t_consensus_ns,
+                 "capture_ts": capture_ts})
+        except EnforcementError as exc:
+            st["enforcement_failures"] += 1
+            self._last_response[device_id] = exc
+            logger.error(f"consensus enforcement FAILED (fail closed): {exc}")
+
+    def last_response(self, device_id: str):
+        """The last ResponseResult (or EnforcementError) for the device."""
+        return self._last_response.get(device_id)
 
     # ---------------------------- quarantine ------------------------------- #
     def _persist_quarantine(self, device_id: str, prediction,

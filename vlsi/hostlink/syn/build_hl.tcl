@@ -4,6 +4,8 @@
 #   emi   -> build/hl_emi_top.bit  the same plus the v84 aggressor: AES-256 running
 #            continuously and the 16-RO power_proxy_sensor gated per encryption.
 #            The v84 RTL is READ from ../rtl, never modified.
+#   cap   -> build/hl_cap_top.bit  the emi build + a capture BRAM: one whole v84 campaign
+#            (2048 strobe rows) block-readable over the link (R1 fresh benign captures).
 set baud    [expr {[llength $argv] > 0 ? [lindex $argv 0] : 12000000}]
 set variant [expr {[llength $argv] > 1 ? [lindex $argv 1] : "quiet"}]
 set out build
@@ -18,6 +20,16 @@ if {$variant eq "emi"} {
         $hl rtl/hl_emi_top.sv]
     read_xdc constraints/hl_nexys_a7.xdc
     read_xdc constraints/hl_emi.xdc
+    synth_design -top $top -part xc7a50tcsg324-1 -include_dirs ../rtl -generic BAUD=$baud
+} elseif {$variant eq "cap"} {
+    set top hl_cap_top
+    set_msg_config -id {Synth 8-5435} -new_severity INFO
+    set_msg_config -id {Synth 8-5436} -new_severity INFO
+    read_verilog -sv [concat ../rtl/security_pkg.sv ../rtl/crypto/aes_pkg.sv \
+        ../rtl/crypto/aes256_core.sv ../rtl/sca_monitor/power_proxy_sensor.sv ../rtl/misc/uart_tx.sv \
+        rtl/hl_uart.sv rtl/hl_bridge.sv rtl/hl_cap_regbank.sv rtl/hl_cap_top.sv]
+    read_xdc constraints/hl_nexys_a7.xdc
+    read_xdc constraints/hl_cap.xdc
     synth_design -top $top -part xc7a50tcsg324-1 -include_dirs ../rtl -generic BAUD=$baud
 } else {
     set top hl_top

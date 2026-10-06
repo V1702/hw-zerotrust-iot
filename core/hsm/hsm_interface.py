@@ -105,6 +105,10 @@ class _KeyObject:
     material: Any                # AESGCM | RSA/EC private key | public key
     public_only: bool = False
     created_at: float = field(default_factory=time.time)
+    #: native-pkcs11 only: the token object handles (secret key, or the
+    #: private + public pair). ``material`` is None for such keys — the key
+    #: lives on the token and never in this process.
+    p11_objects: list = field(default_factory=list)
 
 
 class HSMInterface:
@@ -280,10 +284,11 @@ class HSMInterface:
 
     def disconnect(self) -> None:
         if self._bridge is not None:
-            try:
+            if self.backend == "native-pkcs11":
+                self._bridge.logout()
+                self._bridge.closeSession()
+            else:
                 self._bridge.C_Finalize()
-            except Exception:                              # noqa: BLE001
-                pass
         self._bridge = None
         self._connected = False
         self._emit("disconnect", keys_held=len(self._keys))
@@ -295,6 +300,16 @@ class HSMInterface:
         if key_type not in SUPPORTED_KEY_TYPES:
             raise HSMKeyError(f"unsupported key type: {key_type!r}")
         t0 = time.perf_counter_ns()
+        if self.backend == "native-pkcs11":
+            handle = uuid.uuid4().hex
+            objs = self._p11_generate(key_type, key_label, bytes.fromhex(handle))
+            self._keys[handle] = _KeyObject(handle, key_type, key_label, None,
+                                            p11_objects=objs)
+            self._labels[key_label] = handle
+            self._emit("generate_key", key_type=key_type, label=key_label,
+                       handle=handle, on_token=True,
+                       elapsed_ms=round((time.perf_counter_ns() - t0) / 1e6, 3))
+            return handle
         if key_type == "AES-256-GCM":
             material: Any = AESGCM(AESGCM.generate_key(bit_length=_MIN_AES_BITS))
         elif key_type == "RSA-4096":
@@ -310,10 +325,14 @@ class HSMInterface:
         return handle
 
     def destroy_key(self, key_handle: str) -> None:
-        obj = self._keys.pop(key_handle, None)
+        obj = self._keys.get(key_handle)
         if obj is None:
             raise HSMKeyError(f"unknown key handle: {key_handle}")
-        self._labels.pop(obj.label, None)
+        for o in obj.p11_objects:            # on the token first: if this
+            self._bridge.destroyObject(o)    # raises, the key is NOT gone
+        self._keys.pop(key_handle)
+        if self._labels.get(obj.label) == key_handle:
+            self._labels.pop(obj.label)
         self._emit("destroy_key", handle=key_handle, label=obj.label)
 
     def get_key_handle(self, key_label: str) -> str:
@@ -323,6 +342,10 @@ class HSMInterface:
         return handle
 
     def list_keys(self) -> list[dict]:
+        """Keys held. On native-pkcs11 this READS THE TOKEN (C_FindObjects),
+        so it reports what is really there, not what this process believes."""
+        if self.backend == "native-pkcs11":
+            return self._p11_list()
         return [
             {"handle": o.handle, "label": o.label, "type": o.key_type,
              "public_only": o.public_only, "created_at": o.created_at}
@@ -333,6 +356,7 @@ class HSMInterface:
     def sign(self, key_handle: str, data: bytes) -> bytes:
         self._require_connected()
         obj = self._get(key_handle)
+        self._require_in_process(obj)
         if obj.public_only:
             raise HSMKeyError("cannot sign with a public-only key")
         try:
@@ -356,6 +380,7 @@ class HSMInterface:
     def verify(self, key_handle: str, data: bytes, signature: bytes) -> bool:
         self._require_connected()
         obj = self._get(key_handle)
+        self._require_in_process(obj)
         pub = obj.material if obj.public_only else obj.material.public_key()
         try:
             if obj.key_type == "RSA-4096":
@@ -377,6 +402,7 @@ class HSMInterface:
     def encrypt(self, key_handle: str, plaintext: bytes) -> bytes:
         self._require_connected()
         obj = self._get(key_handle)
+        self._require_in_process(obj)
         if obj.key_type == "AES-256-GCM":
             nonce = os.urandom(self.AES_NONCE_SIZE)
             ct = obj.material.encrypt(nonce, plaintext, None)
@@ -395,6 +421,7 @@ class HSMInterface:
     def decrypt(self, key_handle: str, ciphertext: bytes) -> bytes:
         self._require_connected()
         obj = self._get(key_handle)
+        self._require_in_process(obj)
         if obj.key_type == "AES-256-GCM":
             if len(ciphertext) < self.AES_NONCE_SIZE:
                 raise HSMOperationError("ciphertext too short")
@@ -423,6 +450,7 @@ class HSMInterface:
     def export_public_key(self, key_handle: str) -> bytes:
         """Return the PEM-encoded public key for an asymmetric handle."""
         obj = self._get(key_handle)
+        self._require_in_process(obj)
         if obj.key_type not in ("RSA-4096", "EC-P256"):
             raise HSMKeyError(f"no public key for {obj.key_type}")
         pub = obj.material if obj.public_only else obj.material.public_key()
@@ -446,6 +474,51 @@ class HSMInterface:
         self._labels[label] = handle
         self._emit("import_public_key", handle=handle, label=label, key_type=key_type)
         return handle
+
+
+    # ------------------------------------------------------- native token ops
+    def _require_in_process(self, obj: _KeyObject) -> None:
+        if obj.material is None:
+            raise HSMOperationError(
+                f"{obj.key_type} key {obj.label!r} lives on the PKCS#11 token; "
+                f"only generate/destroy/list are implemented on native-pkcs11 (R1)")
+
+    def _p11_generate(self, key_type: str, label: str, key_id: bytes) -> list:
+        import PyKCS11 as P                                   # noqa: PLC0415
+        s = self._bridge
+        common = [(P.CKA_TOKEN, P.CK_TRUE), (P.CKA_LABEL, label), (P.CKA_ID, key_id)]
+        if key_type == "AES-256-GCM":
+            tmpl = common + [(P.CKA_CLASS, P.CKO_SECRET_KEY),
+                             (P.CKA_KEY_TYPE, P.CKK_AES), (P.CKA_VALUE_LEN, 32),
+                             (P.CKA_SENSITIVE, P.CK_TRUE),
+                             (P.CKA_EXTRACTABLE, P.CK_FALSE),
+                             (P.CKA_ENCRYPT, P.CK_TRUE), (P.CKA_DECRYPT, P.CK_TRUE)]
+            return [s.generateKey(tmpl, P.Mechanism(P.CKM_AES_KEY_GEN, None))]
+        if key_type == "EC-P256":
+            ec_params = bytes.fromhex("06082a8648ce3d030107")   # prime256v1 OID
+            pub = common + [(P.CKA_CLASS, P.CKO_PUBLIC_KEY),
+                            (P.CKA_EC_PARAMS, ec_params), (P.CKA_VERIFY, P.CK_TRUE)]
+            prv = common + [(P.CKA_CLASS, P.CKO_PRIVATE_KEY),
+                            (P.CKA_SENSITIVE, P.CK_TRUE),
+                            (P.CKA_EXTRACTABLE, P.CK_FALSE), (P.CKA_SIGN, P.CK_TRUE)]
+            pu, pr = s.generateKeyPair(pub, prv, P.Mechanism(P.CKM_EC_KEY_PAIR_GEN, None))
+            return [pr, pu]
+        raise HSMKeyError(f"{key_type} generation is not implemented on native-pkcs11")
+
+    def _p11_list(self) -> list[dict]:
+        import PyKCS11 as P                                   # noqa: PLC0415
+        s = self._bridge
+        out: dict[str, dict] = {}
+        for o in s.findObjects([(P.CKA_TOKEN, P.CK_TRUE)]):
+            cls, label, kid = s.getAttributeValue(o, [P.CKA_CLASS, P.CKA_LABEL, P.CKA_ID])
+            handle = bytes(kid).hex()
+            ent = out.setdefault(handle, {"handle": handle, "label": label,
+                                          "classes": [], "public_only": False})
+            ent["classes"].append(P.CKO[cls])
+            known = self._keys.get(handle)
+            ent["type"] = known.key_type if known else "unknown"
+            ent["created_at"] = known.created_at if known else None
+        return list(out.values())
 
     # --------------------------------------------------------------- randomness
     def get_random(self, num_bytes: int) -> bytes:

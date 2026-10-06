@@ -202,10 +202,7 @@ class _CertStore:
         return [{"ts": r[0], "device_id": r[1], "event": r[2], "detail": r[3]} for r in rows]
 
     def close(self) -> None:
-        try:
-            self._conn.close()
-        except Exception:  # noqa: BLE001
-            pass
+        self._conn.close()
 
 
 # --------------------------------------------------------------------------- #
@@ -432,13 +429,20 @@ class IdentityManager:
             .last_update(_now())
             .next_update(_now() + datetime.timedelta(days=1))
         )
+        # R1 fix round: entries are built ONCE per serial and reused (pre-built,
+        # incremental): only a newly revoked serial costs a build, and its
+        # revocation date stays the date it was first published instead of
+        # moving on every re-sign.
+        cache = self.__dict__.setdefault("_crl_entries", {})
         for serial in self._store.revoked_serials():
-            revoked = (
-                x509.RevokedCertificateBuilder()
-                .serial_number(serial)
-                .revocation_date(_now())
-                .build()
-            )
+            revoked = cache.get(serial)
+            if revoked is None:
+                revoked = cache[serial] = (
+                    x509.RevokedCertificateBuilder()
+                    .serial_number(serial)
+                    .revocation_date(_now())
+                    .build()
+                )
             builder = builder.add_revoked_certificate(revoked)
         crl = builder.sign(private_key=self._ca_key, algorithm=hashes.SHA256())
         return crl.public_bytes(serialization.Encoding.PEM)
@@ -487,7 +491,8 @@ class IdentityManager:
         """Legacy: verify a DER cert, return CN if valid else None."""
         try:
             cert = x509.load_der_x509_certificate(cert_der)
-        except Exception:  # noqa: BLE001
+        except ValueError as exc:      # malformed DER: an invalid cert, said so
+            logger.warning(f"verify_device_cert: unparseable DER ({exc})")
             return None
         result = self.verify_certificate(cert.public_bytes(serialization.Encoding.PEM))
         return result.device_id if result.is_valid else None

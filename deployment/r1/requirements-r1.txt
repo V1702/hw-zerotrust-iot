@@ -1,0 +1,25 @@
+cryptography==43.0.3
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+paho-mqtt==1.6.1
+tensorflow-cpu==2.21.0
+numpy==2.4.2
+scipy==1.17.1
+# scikit-learn: imported by core/sidechannel/feature_extractor.py (the live path);
+# missing from the first image build, the harness crashed at import. 1.6.1 =
+# the same pin as the repo's requirements.txt.
+scikit-learn==1.6.1
+PyWavelets==1.9.0
+h5py==3.14.0
+python-jose[cryptography]==3.3.0
+httpx==0.25.2
+pydantic==2.13.4
+pydantic-settings==2.14.1
+loguru==0.7.2
+PyYAML==6.0.3
+python-multipart==0.0.6
+websockets==12.0
+# PyKCS11 1.5.20, not 1.5.17: 1.5.17's SWIG wrapper calls PyInt_FromLong and
+# fails to compile against the SWIG 4.3 shipped in python:3.12-slim (Debian
+# trixie); 1.5.20 builds. Native PKCS#11 to SoftHSM2 (ZT_HSM_BACKEND=pkcs11).
+PyKCS11==1.5.20

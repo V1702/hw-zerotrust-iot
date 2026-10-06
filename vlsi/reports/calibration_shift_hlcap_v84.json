@@ -1,0 +1,148 @@
+{
+  "board_serial": "210292B578F2A",
+  "units": "RO edge counts (LSB), strobed samples",
+  "v84_ila": {
+    "bitstream_sha256": "f0e5d376bc0b0e2c4f207f7f15540b728ad4d3eef99d55907311ad015556e10e",
+    "calibration_mu_dev": 2859.0,
+    "calibration_set": {
+      "files": [
+        "vlsi/reports/factor3_runs/run01.csv",
+        "vlsi/reports/factor3_runs/run02.csv",
+        "vlsi/reports/factor3_runs/run03.csv"
+      ],
+      "per_run": {
+        "run01.csv": {
+          "n": 2047,
+          "median": 2860.0,
+          "mad": 1.0,
+          "mad_scaled": 1.4826,
+          "mean": 2860.0493
+        },
+        "run02.csv": {
+          "n": 2048,
+          "median": 2859.0,
+          "mad": 1.0,
+          "mad_scaled": 1.4826,
+          "mean": 2858.7764
+        },
+        "run03.csv": {
+          "n": 2048,
+          "median": 2859.0,
+          "mad": 1.0,
+          "mad_scaled": 1.4826,
+          "mean": 2858.7075
+        }
+      },
+      "pooled": {
+        "n": 6143,
+        "median": 2859.0,
+        "mad": 1.0,
+        "mad_scaled": 1.4826,
+        "mean": 2859.1776
+      },
+      "per_run_median_range": [
+        2859.0,
+        2860.0
+      ]
+    }
+  },
+  "hl_cap_top": {
+    "bitstream_sha256": "13b281a331f6f2adc28af875292e2d04a985dffaafe64bf02020209590bad349",
+    "calibration_mu_dev": 2761.0,
+    "calibration_set": {
+      "files": [
+        "vlsi/reports/r1_hlcap_calib/run01.csv",
+        "vlsi/reports/r1_hlcap_calib/run02.csv",
+        "vlsi/reports/r1_hlcap_calib/run03.csv"
+      ],
+      "per_run": {
+        "run01.csv": {
+          "n": 2048,
+          "median": 2760.0,
+          "mad": 1.0,
+          "mad_scaled": 1.4826,
+          "mean": 2760.3018
+        },
+        "run02.csv": {
+          "n": 2048,
+          "median": 2761.0,
+          "mad": 1.0,
+          "mad_scaled": 1.4826,
+          "mean": 2760.5669
+        },
+        "run03.csv": {
+          "n": 2048,
+          "median": 2761.0,
+          "mad": 1.0,
+          "mad_scaled": 1.4826,
+          "mean": 2760.769
+        }
+      },
+      "pooled": {
+        "n": 6144,
+        "median": 2761.0,
+        "mad": 1.0,
+        "mad_scaled": 1.4826,
+        "mean": 2760.5459
+      },
+      "per_run_median_range": [
+        2760.0,
+        2761.0
+      ]
+    }
+  },
+  "shift_hlcap_minus_v84_calibration_sets": {
+    "pooled_median_shift": -98.0,
+    "pairwise_per_run_median_shift": {
+      "n_pairs": 9,
+      "min": -100.0,
+      "max": -98.0,
+      "mean": -98.6667,
+      "sd": 0.7071
+    }
+  },
+  "independent_check_not_in_either_calibration": {
+    "v84_heldout": {
+      "files": [
+        "vlsi/reports/factor3_runs/run06.csv",
+        "vlsi/reports/factor3_runs/run08.csv",
+        "vlsi/reports/factor3_runs/run11.csv"
+      ],
+      "pooled": {
+        "n": 6142,
+        "median": 2860.0,
+        "mad": 1.0,
+        "mad_scaled": 1.4826,
+        "mean": 2860.1454
+      },
+      "per_run_median_range": [
+        2860.0,
+        2861.0
+      ]
+    },
+    "hlcap_r1_fresh_benign": {
+      "n_captures": 40,
+      "pooled": {
+        "n": 81920,
+        "median": 2761.0,
+        "mad": 1.0,
+        "mad_scaled": 1.4826,
+        "mean": 2760.5412
+      },
+      "per_run_median_range": [
+        2760.0,
+        2761.0
+      ]
+    },
+    "shift": {
+      "pooled_median_shift": -99.0,
+      "pairwise_per_run_median_shift": {
+        "n_pairs": 120,
+        "min": -101.0,
+        "max": -99.0,
+        "mean": -99.8083,
+        "sd": 0.6896
+      }
+    }
+  }
+}

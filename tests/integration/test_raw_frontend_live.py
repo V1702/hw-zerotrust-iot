@@ -19,6 +19,15 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+# R1 close-out 2: an explicit calibration is accepted only with the full
+# (serial, bitstream) pair it is registered for -- here the v84 pair.
+def _arm(monkeypatch, path):
+    monkeypatch.setenv("ZT_BOARD_SERIAL", "210292B578F2A")
+    monkeypatch.setenv("ZT_BITSTREAM_SHA256",
+                       "f0e5d376bc0b0e2c4f207f7f15540b728ad4d3eef99d55907311ad015556e10e")
+    monkeypatch.setenv("ZT_RAW_FRONTEND", path)
+
+
 from core.sidechannel.feature_extractor import FeatureExtractor
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -79,7 +88,7 @@ def test_off_leaves_features_bit_identical(monkeypatch):
     monkeypatch.delenv("ZT_RAW_FRONTEND", raising=False)
     sig = np.random.default_rng(7).normal(1.6, 0.18, 2000)
     a = FeatureExtractor(feature_version=2).extract(sig, "power")
-    monkeypatch.setenv("ZT_RAW_FRONTEND", str(CALIB))
+    _arm(monkeypatch, str(CALIB))
     if not CALIB.exists():
         pytest.skip("calibration artefact missing")
     b = FeatureExtractor(feature_version=2, raw_frontend=None).extract(sig, "power")
@@ -121,7 +130,7 @@ def test_raw_silicon_false_positive_storm_is_fixed(monkeypatch, real_benign):
     assert raw_fe.raw_frontend is None
     raw_unknown = rate(raw_fe, "UNKNOWN")
 
-    monkeypatch.setenv("ZT_RAW_FRONTEND", str(CALIB))
+    _arm(monkeypatch, str(CALIB))
     cal_fe = FeatureExtractor(feature_version=2)
     assert cal_fe.raw_frontend is not None
     cal_no_attack = rate(cal_fe, "NO_ATTACK")
@@ -156,7 +165,7 @@ def test_transform_is_shape_exact(real_benign):
 @pytest.mark.integration
 def test_drift_flag_is_advisory_only(monkeypatch, real_benign):
     """CALIB_DRIFT must report, never alter the transform."""
-    monkeypatch.setenv("ZT_RAW_FRONTEND", str(CALIB))
+    _arm(monkeypatch, str(CALIB))
     fe = FeatureExtractor(feature_version=2)
 
     ok = fe.extract(real_benign[0], "power")

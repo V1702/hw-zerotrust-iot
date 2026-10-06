@@ -595,5 +595,26 @@
       "source": "DERIVED from committed v84 RTL by cycle-accurate model (campaign_cadence.json, provenance 'no board run'); BOARD-VALIDATED by ILA STATUS.SAMPLE_COUNT fill-rate fit 2850.7/s, ratio 0.991, r2 0.9989 (timed_runs_validation.json G2_direct, e2a810b 2026-08-06). Method: JTAG/ILA, not UART; the v84 UART line was dead (C4/D4 swap).",
       "outcome": "label corrected. Note the A1 choice was made AFTER seeing the measured 2877.3/s; the prior artifact predates it, but the selection of which prior to use did not"
     }
-  ]
+  ],
+  "provenance_addendum": {
+    "added_utc": "2026-10-06T10:42:54+00:00",
+    "added_by": "R1 close-out 2 item B5; the original run file is results/hl/a06da3e_20261005T153910Z.json, unmodified",
+    "bitstream_hash_check": {
+      "quiet": {
+        "path": "vlsi/hostlink/build/hl_top.bit",
+        "sha256_json": "3a75d3bf796f49f309ce2e89da62a0d39f8a7751fed3b3fcd50f69a5533e1422",
+        "sha256_on_disk": "3a75d3bf796f49f309ce2e89da62a0d39f8a7751fed3b3fcd50f69a5533e1422",
+        "match": true
+      },
+      "emi": {
+        "path": "vlsi/hostlink/build/hl_emi_top.bit",
+        "sha256_json": "14313f79ff4e14d436973a718cfdb3700b5d857ddcfab108312ddc20d0853003",
+        "sha256_on_disk": "14313f79ff4e14d436973a718cfdb3700b5d857ddcfab108312ddc20d0853003",
+        "match": true
+      }
+    },
+    "board_serial": "210292B578F2A",
+    "board_serial_basis": "NOT captured at run time (program_hl.tcl did not log the JTAG target). 210292B578F2A is the only board in config/boards.yaml and the only Nexys A7-50T on this host. program_hl.tcl now prints HW_TARGET so future runs record it.",
+    "rtl_commit": "working tree at HEAD a06da3e (dirty), later committed as e3bf6b6; see vlsi/ENG_NOTES.md 'HL provenance'. Not proven: no source hash was recorded at build time."
+  }
 }

@@ -30,7 +30,9 @@ def test_response_engine_dpa_rotates_keys():
     engine = ResponseEngine(key_manager=mock_keys)
     applied = engine.respond(AttackEvent("dev_001", "dpa_attack", 0.97))
     assert Countermeasure.ROTATE_KEYS in applied
-    mock_keys.rotate.assert_called()
+    # R1: KeyManager has no `rotate`; the old assertion passed only because a
+    # MagicMock accepts any attribute. The real method is rotate_session_key.
+    mock_keys.rotate_session_key.assert_called_with("dev_001")
 
 
 def test_response_engine_fault_isolates():
@@ -40,7 +42,7 @@ def test_response_engine_fault_isolates():
     engine = ResponseEngine(micro_seg=mock_seg)
     applied = engine.respond(AttackEvent("dev_001", "fault_injection", 0.99))
     assert Countermeasure.ISOLATE_DEVICE in applied
-    mock_seg.isolate.assert_called_with("dev_001")
+    mock_seg.isolate_device.assert_called_with("dev_001", "legacy countermeasure")
 
 
 def test_response_engine_combined_and_revoke():
@@ -50,7 +52,7 @@ def test_response_engine_combined_and_revoke():
     engine = ResponseEngine(auth_engine=mock_auth)
     applied = engine.respond(AttackEvent("dev_x", "COMBINED", 0.99))
     assert Countermeasure.REVOKE_SESSION in applied
-    mock_auth.revoke.assert_called_with("dev_x")
+    mock_auth.revoke_device.assert_called_with("dev_x")
     assert engine.get_log()
 
 

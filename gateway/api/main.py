@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import json
 import os
-import sys
 import time
 import uuid
 from collections import deque
@@ -38,14 +37,11 @@ from gateway.api.routes import (
 # --------------------------------------------------------------------------- #
 # Structured JSON logging
 # --------------------------------------------------------------------------- #
-logger.remove()
-logger.add(
-    sys.stderr,
-    serialize=True,                       # one JSON object per log line
-    level="INFO",
-    backtrace=False,
-    diagnose=False,
-)
+# Adds the gateway's own JSON sink; never removes a handler someone else
+# installed (see gateway/api/_logsetup.py).
+from gateway.api._logsetup import configure_gateway_logging  # noqa: E402
+
+configure_gateway_logging()
 
 # Paths that bypass JWT auth (health/readiness, docs, and the auth endpoints
 # themselves — you cannot present a token before you have one).

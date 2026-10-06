@@ -1,0 +1,37 @@
+{
+ "analysis": "V8.4 fixed-vs-random TVLA acquisition-order check, incl. fixed group with its first 128 traces per campaign-phase removed",
+ "script": "vlsi/reports/tvla_first128_removed.py",
+ "original_run_date": "NOT ESTABLISHED. Original output file mtime 2026-10-02 11:15:53 IST (when the patent dossier appendix was written); that is the latest possible date, not a proven run date.",
+ "rerun_utc": "2026-10-06T10:56:05+00:00",
+ "rerun_matches_original": true,
+ "data": [
+  "vlsi/reports/factor3_runs/run01.csv",
+  "vlsi/reports/factor3_runs/run02.csv",
+  "vlsi/reports/factor3_runs/run03.csv",
+  "vlsi/reports/factor3_runs/run06.csv",
+  "vlsi/reports/factor3_runs/run08.csv",
+  "vlsi/reports/factor3_runs/run11.csv"
+ ],
+ "board_serial": "210292B578F2A",
+ "bitstream": "vlsi/syn/vivado/v84_ila.bit",
+ "bitstream_sha256": "f0e5d376bc0b0e2c4f207f7f15540b728ad4d3eef99d55907311ad015556e10e",
+ "note": "'first 128 removed' = f[128:] of each campaign-phase's FIXED group (after per-campaign-phase DC removal); the RANDOM group is not trimmed.",
+ "result": {
+  "phase0": {
+   "t_fixed_vs_random": -8.965,
+   "t_fixed_firsthalf_vs_fixed_secondhalf": -1.677,
+   "t_random_firsthalf_vs_random_secondhalf": -2.228,
+   "t_fixed_minus_first128_vs_random": -8.445,
+   "n_fixed": 3072,
+   "n_random": 3072
+  },
+  "phase1": {
+   "t_fixed_vs_random": -2.453,
+   "t_fixed_firsthalf_vs_fixed_secondhalf": 1.87,
+   "t_random_firsthalf_vs_random_secondhalf": -1.556,
+   "t_fixed_minus_first128_vs_random": -2.898,
+   "n_fixed": 3072,
+   "n_random": 3069
+  }
+ }
+}

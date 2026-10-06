@@ -4,6 +4,8 @@ set bit [expr {[llength $argv] ? [lindex $argv 0] : "build/hl_top.bit"}]
 open_hw_manager
 connect_hw_server
 open_hw_target
+# Record WHICH board was programmed (target name embeds the JTAG serial).
+puts "HW_TARGET [current_hw_target]"
 set dev [lindex [get_hw_devices xc7a50t*] 0]
 current_hw_device $dev
 set_property PROGRAM.FILE $bit $dev

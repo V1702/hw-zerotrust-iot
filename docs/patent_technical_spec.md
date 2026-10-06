@@ -36,7 +36,7 @@ Device trust is initialised from a **hardware PUF + challenge-response** at auth
 
 ### Claim 4 — Sub-100 ms hardware-rooted countermeasure dispatch with severity-tiered SLA
 Automated response within tiered latency budgets (CRITICAL ≤100 ms, HIGH ≤200 ms), including an **emergency HSM key-wipe** that destroys device identity + session keys on a critical verdict.
-- **Evidence:** `response_engine.py` + `sla_monitor.py`; measured response 0.3–4 ms (≪ budget). `KeyManager.wipe_device_keys` verified to remove keys from the HSM metadata store (E2E scenario 3).
+- **Evidence (measured tier):** software verifier loop, p99 < 100 ms in containers (**SW-MEASURED**, `verify_r1.py`, n=200 per chain: quarantine p99 27.6–44.8 ms, revoke p99 41.0–82.7 ms over four runs; in two of four runs the revoke **max was above 100 ms (117.9 and 112.1 ms)**). The earlier "0.3–4 ms" figure was measured inside the response engine, not end to end. `KeyManager.wipe_device_keys` removes keys from a **software** HSM metadata store (E2E scenario 3). **Hardware countermeasures are not yet built**: no hardware key zeroization, masking or shielding is driven by a verdict, and nothing here is hardware-rooted.
 
 ### Claim 5 — Edge-deployable real-time inference within an IoT latency budget
 TFLite (float16) inference with pre-allocated tensors and warm-up achieving end-to-end **attack-signal→alert in ≈5 ms**, enabling co-located gateway deployment.
@@ -93,7 +93,7 @@ The measurement is from real electrical behavior on a Nexys A7-50T (xc7a50t-1csg
 | Network zero-trust / micro-segmentation | Identity + policy at network layer; blind to physical leakage | Adds a **physical-layer trust signal**; AI verdict mutates the zero-trust state |
 | IoT IDS / anomaly detection | Network/host telemetry | Operates on **side-channel physical traces**; closes loop to HSM key lifecycle |
 | HSM/PUF identity systems | Static identity attestation | Identity **continuously re-scored** by physical-leakage AI; emergency key-wipe on critical verdict |
-| On-chip power measurement (ring-oscillator sensors) | Static power monitoring, no AI backend | Sensor feeds a pipelined feature extractor that generates an AI-ready feature vector; silicon-proven at 100 MHz on 130 nm |
+| On-chip power measurement (ring-oscillator sensors) | Static power monitoring, no AI backend | Sensor feeds a pipelined feature extractor that generates an AI-ready feature vector; **signed off** (GDSII, SKY130 130 nm, 100 MHz; not fabricated) and FPGA-measured on Artix-7. The on-chip features are not yet consumed by the deployed detector |
 | Formal verification of security properties | Per-property, ad-hoc, simulation-based | **5 invariants proven unbounded** (IC3/PDR + cone-of-influence); covers key zeroization, FSM safety, TRNG gating, key bus isolation |
 
 The combination — *PUF-seeded trust + AI side-channel scoring + policy-bound sub-100 ms response + silicon-proven sensor IP + formal security proofs* — is not taught by any single prior-art class or their pairwise combination.
@@ -137,7 +137,7 @@ Measured on the reduction-to-practice; see `benchmark_results.json`, `hw_sim/hil
 | End-to-end detection (signal→alert) | 0.005 s | < 1 s | benchmark |
 | Concurrent devices | 120 | ≥ 100 | benchmark |
 | MQTT throughput (live mTLS broker) | 18,312 msg/s | ≥ 1000 | benchmark |
-| Critical-path response (isolate/wipe) | 0.3–4 ms | ≤ 100 ms | E2E scenarios |
+| Critical-path response (quarantine/revoke, software verifier loop in containers, SW-MEASURED) | p99 27.6–82.7 ms over four runs; revoke max > 100 ms in two runs (117.9, 112.1) | p99 ≤ 100 ms | `results/r1/` |
 | HIL mutual-auth latency (3 sim devices) | 57.8 ms avg | — | hil_test_results.json |
 | HIL SPA detection latency / confidence | 4.4 ms / 1.00 | — | hil_test_results.json |
 

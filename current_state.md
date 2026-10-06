@@ -2,8 +2,26 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
+## R1 — CLOSED LOOP, 2026-10-06 -> `verify_r1.py`, `docs/trust_states.md`, `config/r1_amendments.json`
+- **PASS, TAGGED `r1` on a3871e4** (clean tree, one run, 31/31 checks). Not pushed. Awaiting user before R2.
+- **R1 APPROVED by reviewer (with close-out).** Close-out 2 (2026-10-06): explicit calibration needs the
+  full registered pair (9171a5a); verify_r1 PASS 31/31 on 31f2bc0 (one FAIL 30/31 on b24cf69 kept, unexplained:
+  bystander r1-x2 had no connectivity). Results now append-only in `results/<phase>/`.
+- Amendment A1 (bc96101, chosen AFTER seeing run-1 data): warm-up alert no longer enters DEGRADED.
+- Benign gate on 40 FRESH HL captures (hl_cap_top, own calibration): 0 state changes. Old 131 = seen data, not gating.
+- Hold timer runs on capture time; restore-after-hold and alert-resets-hold both PASS.
+- Latency n=200 (SW-MEASURED, containers), BOTH runs:
+  a3871e4: QUARANTINED p99 27.6 / max 50.0 ms; REVOKED p99 41.0 / max 49.4 ms.
+  66a4bcd: QUARANTINED p99 28.1 / max 51.9 ms; REVOKED p99 82.7 / **max 117.9 ms > 100 ms** (p99 gate passes; max does not meet 100).
+  Close-out 2 runs: b24cf69 (FAIL run) REVOKED p99 68.0 / **max 112.1 ms > 100**; 31f2bc0 REVOKED p99 43.7 / max 57.7 ms.
+- Close-out: CRL reissued (to 2026-11-04). Renewal had exited 3 since 09-25: task PATH bash = WSL launcher
+  (docker-desktop distro, no /bin/bash). Now Git bash, failures raise + page; readiness DEGRADED <24 h, FAILED expired.
+  Broker on expired CRL measured: REJECTS ALL clients. Calibration keyed by (serial, bitstream sha); hl shift -98 LSB.
+  Suite 1199/0.
+
 ## HL — FAST HOST LINK (UART -> AXI4-Lite), 2026-10-05 -> `vlsi/hostlink/README.md`, `verify_hl.py`
-- **DONE. Tag `hl`.** `verify_hl.py --hw`: overall PASS on BOTH builds (quiet + EMI = v84's aggressor,
+- **DONE. Tag `hl`.** **HL APPROVED by reviewer.** Bitstream SHAs re-checked on disk = JSON; built from the RTL
+  committed as e3bf6b6 (result says a06da3e: dirty tree) -> vlsi/ENG_NOTES.md 'HL provenance'. `verify_hl.py --hw`: overall PASS on BOTH builds (quiet + EMI = v84's aggressor,
   measured equal by compare_v84.tcl). 100k pairs 0 mismatches/0 unrecovered, exactly-once, stream 0 lost,
   latency p99 1.45 ms (timer 1 ms), ~300-340 kB/s. Without --hw it is INCOMPLETE (exit 2), by design.
 - Baud 12 000 000. Block read (4096-word blocks x20, 0 mismatches): quiet 75 095 words/s (300.4 kB/s),

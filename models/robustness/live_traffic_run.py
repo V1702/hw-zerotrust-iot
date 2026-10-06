@@ -111,6 +111,9 @@ JSONL = REPO / "models" / "robustness" / "reports" / "live_traffic_windows.jsonl
 #: registry REFUSES to guess: an unlisted serial is a readiness failure, because
 #: one board's affine calibration applied to another inverts the defect it fixes.
 BOARD_SERIAL = "210292B578F2A"
+#: The bitstream every capture in RUNS came from (v84_ila.bit). The registry is
+#: keyed by (serial, bitstream) since the R1 close-out; config/capture_identity.yaml.
+BITSTREAM_SHA256 = "f0e5d376bc0b0e2c4f207f7f15540b728ad4d3eef99d55907311ad015556e10e"
 DEVICE_ID = "nexys_a7_50t_real"
 PORT = 8933
 
@@ -167,7 +170,8 @@ OFFLINE = {
 # --------------------------------------------------------------------------- #
 # arming — must happen before ANY cached singleton is built
 # --------------------------------------------------------------------------- #
-def arm_front_end(serial: str = BOARD_SERIAL) -> dict:
+def arm_front_end(serial: str = BOARD_SERIAL,
+                  bitstream_sha256: str = BITSTREAM_SHA256) -> dict:
     """Arm the RAW front-end via the D6 registry, process-scoped, and PROVE it.
 
     THE TRAP THIS EXISTS TO AVOID, measured twice in this project. §4.8 L3's
@@ -189,6 +193,7 @@ def arm_front_end(serial: str = BOARD_SERIAL) -> dict:
         "ZT_RAW_FRONTEND must stay unset: an explicit path wins over the "
         "registry (D6 resolution order) and would remove the source under test")
     os.environ["ZT_BOARD_SERIAL"] = serial
+    os.environ["ZT_BITSTREAM_SHA256"] = bitstream_sha256
 
     from core.sidechannel import feature_extractor as fx
     from core.model_registry import describe

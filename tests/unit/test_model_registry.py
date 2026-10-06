@@ -9,6 +9,15 @@ from __future__ import annotations
 
 import pytest
 
+# R1 close-out 2: an explicit calibration is accepted only with the full
+# (serial, bitstream) pair it is registered for -- here the v84 pair.
+def _arm(monkeypatch, path):
+    monkeypatch.setenv("ZT_BOARD_SERIAL", "210292B578F2A")
+    monkeypatch.setenv("ZT_BITSTREAM_SHA256",
+                       "f0e5d376bc0b0e2c4f207f7f15540b728ad4d3eef99d55907311ad015556e10e")
+    monkeypatch.setenv("ZT_RAW_FRONTEND", path)
+
+
 from core import model_registry as mr
 from core.sidechannel.feature_extractor import FeatureExtractor
 
@@ -16,7 +25,7 @@ from core.sidechannel.feature_extractor import FeatureExtractor
 @pytest.fixture(autouse=True)
 def _clean_env(monkeypatch):
     for k in ("ZT_MODEL_VERSION", "ZT_MODEL_PATH", "ZT_FEATURE_VERSION",
-              "ZT_RAW_FRONTEND"):
+              "ZT_RAW_FRONTEND", "ZT_BOARD_SERIAL", "ZT_BITSTREAM_SHA256"):
         monkeypatch.delenv(k, raising=False)
 
 
@@ -133,7 +142,7 @@ def test_describe_reports_the_frontend_flag_off_by_default():
 
 def test_describe_reports_the_frontend_flag_when_on(monkeypatch):
     monkeypatch.setenv("ZT_MODEL_VERSION", "v6")
-    monkeypatch.setenv("ZT_RAW_FRONTEND", CALIB)
+    _arm(monkeypatch, CALIB)
     d = mr.describe()
     assert d["raw_frontend"] == CALIB
     assert d["raw_frontend_active"] is True
@@ -146,7 +155,7 @@ def test_half_applied_cutover_is_distinguishable(monkeypatch):
     operator must be able to see that state, not infer it."""
     monkeypatch.setenv("ZT_MODEL_VERSION", "v6")
     half = mr.describe()
-    monkeypatch.setenv("ZT_RAW_FRONTEND", CALIB)
+    _arm(monkeypatch, CALIB)
     full = mr.describe()
     assert half["model_version"] == full["model_version"] == "v6"
     assert half["raw_frontend_active"] is False
@@ -158,11 +167,11 @@ def test_broken_frontend_fails_readiness_instead_of_falling_back(monkeypatch):
     from gateway.startup import check_ai_model
 
     monkeypatch.setenv("ZT_MODEL_VERSION", "v6")
-    monkeypatch.setenv("ZT_RAW_FRONTEND", "vlsi/reports/does_not_exist.json")
+    _arm(monkeypatch, "vlsi/reports/does_not_exist.json")
 
     d = mr.describe()                       # describe() itself never raises
     assert d["raw_frontend_active"] is False
-    assert "FileNotFoundError" in d["raw_frontend_error"]
+    assert "UnregisteredCalibrationError" in d["raw_frontend_error"]
 
     report = check_ai_model()
     assert report["ok"] is False
