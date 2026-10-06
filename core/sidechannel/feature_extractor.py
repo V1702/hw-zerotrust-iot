@@ -242,6 +242,10 @@ def frontend_for(serial: str, bitstream_sha256: str | None,
     *calibration_path*, when given, must BE the registered transform for the
     pair -- this is what refuses v84's calibration on hl_cap_top data.
     """
+    if calibration_path is not None and not (serial and bitstream_sha256):
+        raise UnregisteredCalibrationError(
+            f"calibration {calibration_path!r} given without a full (serial, "
+            f"bitstream) pair. Refused.")
     path = lookup_calibration(serial, bitstream_sha256, registry_path)
     if calibration_path is not None and not _same_file(calibration_path, path):
         raise UnregisteredCalibrationError(
@@ -307,26 +311,34 @@ def frontend_for_capture(capture_path, calibration_path: str | None = None,
 def resolve_raw_frontend_path(registry_path: str | None = None):
     """Resolve the calibration path. Returns ``(path_or_None, source)``.
 
-    Strict order (D6, pair-keyed since the R1 close-out):
-      1. ``ZT_RAW_FRONTEND``  -> ("<path>", "explicit"); if a serial AND a
-         digest are also set, the path must be the pair's registered one
+    Strict order (D6, pair-keyed since R1 close-out 2):
+      1. ``ZT_RAW_FRONTEND``  -> ("<path>", "explicit") ONLY when a serial AND
+         a digest are also set and the path IS the pair's registered one.
+         An explicit path with no pair, a serial only, or a digest only is
+         refused: an override can never select an unregistered transform.
       2. ``ZT_BOARD_SERIAL`` + ``ZT_BITSTREAM_SHA256`` -> ("<path>", "registry")
       3. neither              -> (None, "none")
 
-    An unrecognised serial raises ``UnknownBoardError``; a serial without a
-    digest, or a pair with no transform, raises ``UnregisteredCalibrationError``.
+    An unrecognised serial raises ``UnknownBoardError``; every other refusal
+    above raises ``UnregisteredCalibrationError``.
     """
     explicit = os.environ.get("ZT_RAW_FRONTEND", "").strip()
     serial = os.environ.get(BOARD_SERIAL_ENV, "").strip()
     digest = os.environ.get(BITSTREAM_ENV, "").strip()
     if explicit:
-        if serial and digest:
-            registered = lookup_calibration(serial, digest, registry_path)
-            if not _same_file(explicit, registered):
-                raise UnregisteredCalibrationError(
-                    f"ZT_RAW_FRONTEND={explicit!r} is not the registered transform "
-                    f"for (serial {serial!r}, bitstream {digest[:16]}...); "
-                    f"registered: {registered!r}.")
+        if not (serial and digest):
+            missing = " and ".join(n for n, v in ((BOARD_SERIAL_ENV, serial),
+                                                  (BITSTREAM_ENV, digest)) if not v)
+            raise UnregisteredCalibrationError(
+                f"ZT_RAW_FRONTEND={explicit!r} given without {missing}; an explicit "
+                f"calibration is accepted only for a (serial, bitstream) pair whose "
+                f"registered transform it is. Refused.")
+        registered = lookup_calibration(serial, digest, registry_path)
+        if not _same_file(explicit, registered):
+            raise UnregisteredCalibrationError(
+                f"ZT_RAW_FRONTEND={explicit!r} is not the registered transform "
+                f"for (serial {serial!r}, bitstream {digest[:16]}...); "
+                f"registered: {registered!r}. Refused.")
         return explicit, "explicit"
 
     if not serial:
@@ -373,9 +385,11 @@ def raw_frontend_status() -> dict:
     try:
         path, source = resolve_raw_frontend_path()
     except UnknownBoardError as exc:
-        return {"raw_frontend": None, "raw_frontend_active": False,
+        explicit = os.environ.get("ZT_RAW_FRONTEND", "").strip() or None
+        return {"raw_frontend": explicit, "raw_frontend_active": False,
                 "raw_frontend_error": f"{type(exc).__name__}: {str(exc)[:200]}",
-                "raw_frontend_serial": serial, "raw_frontend_source": "registry",
+                "raw_frontend_serial": serial or None,
+                "raw_frontend_source": "explicit" if explicit else "registry",
                 "raw_frontend_bitstream": os.environ.get(BITSTREAM_ENV, "").strip() or None}
 
     status = {"raw_frontend": path or None, "raw_frontend_active": False,

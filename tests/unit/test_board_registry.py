@@ -172,9 +172,41 @@ def test_the_two_bitstreams_of_one_board_resolve_to_different_calibrations():
     assert frontend_for(SERIAL, HLCAP).mu_dev == 2761.0
 
 
-def test_an_explicit_path_beats_the_registry_when_no_pair_is_given(monkeypatch):
-    monkeypatch.setenv("ZT_RAW_FRONTEND", "C:/explicit/override.json")
-    assert resolve_raw_frontend_path() == ("C:/explicit/override.json", "explicit")
+def test_an_explicit_path_with_no_pair_is_REFUSED(monkeypatch):
+    monkeypatch.setenv("ZT_RAW_FRONTEND", os.path.join(REPO_ROOT, HLCAP_CAL))
+    with pytest.raises(UnregisteredCalibrationError, match="without"):
+        resolve_raw_frontend_path()
+    assert raw_frontend_status()["raw_frontend_active"] is False
+
+
+def test_an_explicit_path_with_a_serial_only_is_REFUSED(monkeypatch):
+    monkeypatch.setenv("ZT_RAW_FRONTEND", os.path.join(REPO_ROOT, HLCAP_CAL))
+    monkeypatch.setenv(BOARD_SERIAL_ENV, SERIAL)
+    with pytest.raises(UnregisteredCalibrationError, match=BITSTREAM_ENV):
+        resolve_raw_frontend_path()
+    assert raw_frontend_status()["raw_frontend_active"] is False
+
+
+def test_an_explicit_path_with_a_digest_only_is_REFUSED(monkeypatch):
+    monkeypatch.setenv("ZT_RAW_FRONTEND", os.path.join(REPO_ROOT, HLCAP_CAL))
+    monkeypatch.setenv(BITSTREAM_ENV, HLCAP)
+    with pytest.raises(UnregisteredCalibrationError, match=BOARD_SERIAL_ENV):
+        resolve_raw_frontend_path()
+    assert raw_frontend_status()["raw_frontend_active"] is False
+
+
+def test_an_explicit_wrong_file_for_a_valid_pair_is_REFUSED(monkeypatch):
+    monkeypatch.setenv(BOARD_SERIAL_ENV, SERIAL)
+    monkeypatch.setenv(BITSTREAM_ENV, HLCAP)
+    monkeypatch.setenv("ZT_RAW_FRONTEND", os.path.join(REPO_ROOT, V84_CAL))
+    with pytest.raises(UnregisteredCalibrationError, match="not the registered"):
+        resolve_raw_frontend_path()
+    assert raw_frontend_status()["raw_frontend_active"] is False
+
+
+def test_frontend_for_refuses_an_explicit_path_without_a_digest():
+    with pytest.raises(UnregisteredCalibrationError):
+        frontend_for(SERIAL, None, os.path.join(REPO_ROOT, HLCAP_CAL))
 
 
 def test_an_explicit_path_must_match_the_pair_when_one_is_given(monkeypatch):
