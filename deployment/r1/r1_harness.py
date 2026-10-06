@@ -292,6 +292,7 @@ class Device:
         gw.seg.assign_device(self.id, "segment_sensor")
         gw.seg.set_device_ip(self.id, self.ip)
         self._netns()
+        self.ready = self.wait_ready()
         if with_token:
             self.token = self.fetch_token()
         return self
@@ -312,6 +313,34 @@ class Device:
         (hosts / "hosts").write_text(
             f"127.0.0.1 localhost\n{socket.gethostbyname('broker')} broker\n"
             f"{GW_DEV_IP} gateway\n")
+
+    def wait_ready(self, deadline_s: float = 30.0) -> dict:
+        """Readiness probe: block until this netns reaches BOTH the broker
+        (broker:8883) and the gateway API (gateway:8443) over TCP, so a cold
+        Docker start can't surface as a check-time timeout. Raises if not
+        ready within the deadline, so the run fails loudly as a harness error."""
+        t0, attempts, last = time.perf_counter(), 0, {}
+        while time.perf_counter() - t0 < deadline_s:
+            attempts += 1
+            last = {"broker": self.probe("tcp", host="broker", port=8883, timeout=1.0),
+                    "gateway": self.probe("tcp", host=GW_DEV_IP, port=8443, timeout=1.0)}
+            if all(v.get("connected") for v in last.values()):
+                return {"ready": True, "attempts": attempts,
+                        "ms": round((time.perf_counter() - t0) * 1e3, 1)}
+            time.sleep(0.25)
+        raise RuntimeError(f"{self.id} netns {self.ns} not ready after "
+                           f"{deadline_s}s ({attempts} attempts): {last}")
+
+    def net_diag(self) -> dict:
+        """Namespace-side network state, captured when a probe fails."""
+        def run(*a):
+            p = self.in_ns(list(a), timeout=10)
+            return (p.stdout or p.stderr).strip()[-2000:]
+        return {"addr": run("ip", "-br", "addr"), "route": run("ip", "route"),
+                "neigh": run("ip", "neigh"), "link": run("ip", "-s", "link"),
+                "host_link": sh(["ip", "-d", "link", "show", f"va{self.idx}"],
+                                check=False).stdout.strip()[-1500:],
+                "retry_tcp": self.probe("tcp", host="broker", port=8883, timeout=2.0)}
 
     def remove_netns(self) -> None:
         sh(["ip", "netns", "del", self.ns], check=False)
@@ -932,6 +961,8 @@ def cross_device(gw, L, caps, prefix: str) -> dict:
     devs = [Device(gw, f"{prefix}{i}").enroll() for i in (1, 2, 3)]
     atk = attack_windows(L, gw.gain, caps[7], seed=201)
     ben = [L.windows_from_capture(caps[8]), L.windows_from_capture(caps[9])]
+    # re-probe every device netns right before the test starts
+    pre_ready = {d.id: d.wait_ready() for d in devs}
     for d in devs:
         gw.pipe.begin_capture(d.id)
     for i in range(len(atk)):
@@ -944,7 +975,7 @@ def cross_device(gw, L, caps, prefix: str) -> dict:
     out = {"attacked": {"id": devs[0].id, "state": devs[0].state,
                         "broker_tcp": devs[0].broker_tcp(), "ip": devs[0].ip,
                         "ip_in_quarantine_set": in_quarantine_set(ruleset, devs[0].ip)},
-           "nft_list_ruleset": ruleset}
+           "nft_list_ruleset": ruleset, "pre_test_readiness": pre_ready}
     ok = devs[0].state == "QUARANTINED" and not out["attacked"]["broker_tcp"]["connected"]         and out["attacked"]["ip_in_quarantine_set"] is True
     for d in devs[1:]:
         info = {"state": d.state, "broker_tcp": d.broker_tcp(),
@@ -952,6 +983,8 @@ def cross_device(gw, L, caps, prefix: str) -> dict:
                 "nft_rules": len(d.nft_rules()), "ip": d.ip,
                 "ip_in_quarantine_set": in_quarantine_set(ruleset, d.ip),
                 "trust_history": gw.trust.get(d.id).history}
+        if not (info["broker_tcp"]["connected"] and info["http_verify"] == 200):
+            info["net_diag"] = d.net_diag()
         out[d.id] = info
         ok = ok and info["state"] == "TRUSTED" and info["broker_tcp"]["connected"] \
             and info["http_verify"] == 200 and info["mqtt"].get("accepted") is True \
