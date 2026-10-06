@@ -112,22 +112,35 @@ def init_softhsm() -> dict:
 
 
 BR0_MAC = "02:5a:74:00:01:01"   # locally administered, fixed for the run
+#: R2 item 1 switch. ON (the fix): br0 is created with BR0_MAC and every port
+#: attach asserts it did not move. OFF: br0 is created unpinned -- the
+#: pre-1a715f8 behaviour -- kept ONLY for the ARP mutation control.
+FIX_BRIDGE_MAC = True
 
 
-def setup_network() -> dict:
-    sh(["sysctl", "-w", "net.ipv4.ip_forward=1"])
-    # Pin br0's MAC. Unpinned, a Linux bridge takes the lowest MAC of its ports,
-    # so attaching (or deleting) a random-MAC veth re-addresses the gateway and
-    # devices that already cached 10.0.1.1 go dark (the b24cf69 / 3b341e7
-    # readiness FAILs; captured in 522def7 run 5: neigh 16:68:e4.. vs br0 06:04:63..).
-    sh(["ip", "link", "add", "br0", "address", BR0_MAC, "type", "bridge"])
+def make_bridge(fix_bridge_mac: bool = True) -> None:
+    """Create br0 with the gateway's device-side address. Pinned when
+    *fix_bridge_mac*; unpinned, a Linux bridge takes the lowest MAC of its
+    ports, so attaching (or deleting) a random-MAC veth re-addresses the gateway
+    and devices that already cached 10.0.1.1 go dark (the b24cf69 / 3b341e7
+    readiness FAILs; captured in 522def7 run 5: neigh 16:68:e4.. vs br0 06:04:63..)."""
+    global FIX_BRIDGE_MAC
+    FIX_BRIDGE_MAC = fix_bridge_mac
+    sh(["ip", "link", "add", "br0", *(["address", BR0_MAC] if fix_bridge_mac else []),
+        "type", "bridge"])
     sh(["ip", "addr", "add", f"{GW_DEV_IP}/16", "dev", "br0"])
     sh(["ip", "link", "set", "br0", "up"])
+
+
+def setup_network(fix_bridge_mac: bool = True) -> dict:
+    sh(["sysctl", "-w", "net.ipv4.ip_forward=1"])
+    make_bridge(fix_bridge_mac)
     sh(["nft", "-f", "-"], input=(
         "table ip ztnat {\n"
         "  chain post { type nat hook postrouting priority 100; "
         "ip saddr 10.0.0.0/16 oifname \"eth0\" masquerade; }\n}\n"))
     return {"bridge": "br0", "bridge_mac": _br0_mac(), "gateway_device_side": GW_DEV_IP,
+            "fix_bridge_mac": fix_bridge_mac,
             "nat": "masquerade 10.0.0.0/16 -> eth0"}
 
 
@@ -271,6 +284,34 @@ def _br0_mac() -> str:
 BR0_MAC_LOG: list[dict] = []
 
 
+def attach_port(idx: int, ns: str, ip: str, label: str) -> dict:
+    """netns *ns* behind br0 on veth va<idx>/vb<idx>, address *ip*, default
+    route via the gateway. Logs br0's MAC around the attach; with the fix ON a
+    moved MAC raises."""
+    a, b = f"va{idx}", f"vb{idx}"
+    sh(["ip", "netns", "add", ns])
+    sh(["ip", "link", "add", a, "type", "veth", "peer", "name", b])
+    mac_before = _br0_mac()
+    sh(["ip", "link", "set", a, "master", "br0"])
+    BR0_MAC_LOG.append({"device": label, "veth": a, "before": mac_before,
+                        "after": _br0_mac(),
+                        "veth_mac": Path(f"/sys/class/net/{a}/address").read_text().strip()})
+    if FIX_BRIDGE_MAC and BR0_MAC_LOG[-1]["after"] != BR0_MAC:
+        raise RuntimeError(f"br0 MAC moved on attaching {a}: {BR0_MAC_LOG[-1]}")
+    sh(["ip", "link", "set", a, "up"])
+    sh(["ip", "link", "set", b, "netns", ns])
+    sh(["ip", "-n", ns, "addr", "add", f"{ip}/16", "dev", b])
+    sh(["ip", "-n", ns, "link", "set", b, "up"])
+    sh(["ip", "-n", ns, "link", "set", "lo", "up"])
+    sh(["ip", "-n", ns, "route", "add", "default", "via", GW_DEV_IP])
+    hosts = Path("/etc/netns") / ns
+    hosts.mkdir(parents=True, exist_ok=True)
+    (hosts / "hosts").write_text(
+        f"127.0.0.1 localhost\n{socket.gethostbyname('broker')} broker\n"
+        f"{GW_DEV_IP} gateway\n")
+    return BR0_MAC_LOG[-1]
+
+
 class Device:
     _next = 0
 
@@ -313,27 +354,7 @@ class Device:
         return self
 
     def _netns(self) -> None:
-        a, b = f"va{self.idx}", f"vb{self.idx}"
-        sh(["ip", "netns", "add", self.ns])
-        sh(["ip", "link", "add", a, "type", "veth", "peer", "name", b])
-        mac_before = _br0_mac()
-        sh(["ip", "link", "set", a, "master", "br0"])
-        BR0_MAC_LOG.append({"device": self.id, "veth": a, "before": mac_before,
-                            "after": _br0_mac(),
-                            "veth_mac": Path(f"/sys/class/net/{a}/address").read_text().strip()})
-        if BR0_MAC_LOG[-1]["after"] != BR0_MAC:
-            raise RuntimeError(f"br0 MAC moved on attaching {a}: {BR0_MAC_LOG[-1]}")
-        sh(["ip", "link", "set", a, "up"])
-        sh(["ip", "link", "set", b, "netns", self.ns])
-        sh(["ip", "-n", self.ns, "addr", "add", f"{self.ip}/16", "dev", b])
-        sh(["ip", "-n", self.ns, "link", "set", b, "up"])
-        sh(["ip", "-n", self.ns, "link", "set", "lo", "up"])
-        sh(["ip", "-n", self.ns, "route", "add", "default", "via", GW_DEV_IP])
-        hosts = Path("/etc/netns") / self.ns
-        hosts.mkdir(parents=True, exist_ok=True)
-        (hosts / "hosts").write_text(
-            f"127.0.0.1 localhost\n{socket.gethostbyname('broker')} broker\n"
-            f"{GW_DEV_IP} gateway\n")
+        attach_port(self.idx, self.ns, self.ip, self.id)
 
     def wait_ready(self, deadline_s: float = 30.0) -> dict:
         """Readiness probe: block until this netns reaches BOTH the broker
