@@ -140,20 +140,13 @@ mv crl.pem.new crl.pem
 #    config/mosquitto/certs/crl.pem. A renewal that refreshed only certs/
 #    would leave the broker on the OLD CRL until it expired and the broker
 #    started failing every handshake. Both copies are updated, then compared.
+#    Staging and the broker reload are core/zerotrust/crl_stage.py -- the SAME
+#    code the gateway's REVOKED path (CRLPublisher) runs: atomic copy,
+#    byte-identical read-back, SIGHUP via docker compose if the broker is up.
 # --------------------------------------------------------------------------- #
-BROKER_CERTS="${ROOT_DIR}/config/mosquitto/certs"
-mkdir -p "${BROKER_CERTS}"
-cp crl.pem "${BROKER_CERTS}/crl.pem.tmp"
-mv "${BROKER_CERTS}/crl.pem.tmp" "${BROKER_CERTS}/crl.pem"
-if ! cmp -s crl.pem "${BROKER_CERTS}/crl.pem"; then
-    echo "broker CRL copy differs from certs/crl.pem after staging" >&2
-    exit 1
-fi
-echo "==> broker copy staged: config/mosquitto/certs/crl.pem (byte-identical)"
-# A running broker only re-reads crlfile on SIGHUP. Not running = nothing to do.
-if command -v docker >/dev/null 2>&1         && docker compose -f "${ROOT_DIR}/docker-compose.yml" ps -q mosquitto 2>/dev/null | grep -q .; then
-    docker compose -f "${ROOT_DIR}/docker-compose.yml" kill -s HUP mosquitto >/dev/null         && echo "==> broker sent SIGHUP (reloads the CRL)"
-fi
+_native() { if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi; }
+PYTHONPATH="$(_native "${ROOT_DIR}")" "${PYTHON:-python}" -m core.zerotrust.crl_stage stage     "$(_native "${CERTS}/crl.pem")" "$(_native "${BROKER_CRL:-${ROOT_DIR}/config/mosquitto/certs/crl.pem}")"     --reload "${ZT_BROKER_RELOAD:-default}"
+echo "==> broker copy staged (byte-identical) and reload requested"
 
 NEW_LAST="$(openssl crl -in crl.pem -noout -lastupdate | cut -d= -f2)"
 NEW_NEXT="$(openssl crl -in crl.pem -noout -nextupdate | cut -d= -f2)"

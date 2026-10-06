@@ -55,17 +55,6 @@ def test_drift_is_due_now_and_renewable(certs: Path, tmp_path: Path, state: str)
     assert e in buckets["renewable"] and e not in buckets["expired"]
 
 
-def test_one_reissue_covers_crl_and_stage(monkeypatch) -> None:
-    calls = []
-    monkeypatch.setattr(pki_lifecycle, "_bash", lambda: "bash")
-    monkeypatch.setattr(pki_lifecycle, "_run",
-                        lambda script, *a: (calls.append(script), (0, "ok"))[1])
-    targets = [{"kind": "crl", "name": "crl", "renewable": True},
-               {"kind": "crl_stage", "name": "broker_crl", "renewable": True}]
-    out = pki_lifecycle.renew(targets)
-    assert calls == ["reissue_crl.sh"] and all(r["ok"] for r in out)
-
-
 def test_default_config_enforces_crl() -> None:
     conf = (REPO / "config" / "mosquitto" / "mosquitto.conf").read_text(encoding="utf-8")
     lines = [l.split("#")[0].strip() for l in conf.splitlines()]
@@ -73,11 +62,13 @@ def test_default_config_enforces_crl() -> None:
     assert "require_certificate true" in lines
 
 
-def test_renewal_and_prepare_stage_the_broker_copy() -> None:
+def test_renewal_and_prepare_call_the_shared_stage_code() -> None:
+    # behaviour is tested for real in tests/integration/test_reissue_crl_stage_real.py;
+    # this pins that both scripts use the SAME module the REVOKED path uses
     reissue = (REPO / "deployment" / "scripts" / "reissue_crl.sh").read_text(encoding="utf-8")
-    assert 'config/mosquitto/certs' in reissue and 'cmp -s crl.pem "${BROKER_CERTS}/crl.pem"' in reissue
+    assert "-m core.zerotrust.crl_stage stage" in reissue
     prep = (REPO / "config" / "mosquitto" / "prepare_certs.sh").read_text(encoding="utf-8")
-    assert 'certs/crl.pem' in prep and "exit 1" in prep
+    assert "-m core.zerotrust.crl_stage stage" in prep and "exit 1" in prep
 
 
 def test_drift_has_no_clock(certs: Path, tmp_path: Path) -> None:

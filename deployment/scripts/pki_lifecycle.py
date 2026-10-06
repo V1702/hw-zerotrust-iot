@@ -77,6 +77,14 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def _crl_stage():
+    """core.zerotrust.crl_stage: the same compare readiness uses (R2)."""
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from core.zerotrust import crl_stage
+    return crl_stage
 CERTS = ROOT / "certs"
 #: The broker's copy of the CRL (bind-mounted as /mosquitto/certs/crl.pem; the
 #: DEFAULT mosquitto.conf enforces it). It must stay byte-identical to
@@ -172,9 +180,8 @@ def inventory(certs_dir: Path | None = None, now=None,
         # always due -- see classify(); reissue_crl.sh re-stages.
         if broker_crl is not None:
             staged = Path(broker_crl)
-            state = ("missing" if not staged.exists() else
-                     "match" if staged.read_bytes() == crl.read_bytes() else "differs")
-            if state != "match":
+            state = _crl_stage().compare(crl, staged)["state"]
+            if state not in ("match", "absent"):
                 out.append({"kind": "crl_stage", "name": "broker_crl",
                             "path": str(staged), "not_after": f"copy {state}",
                             "days_remaining": None, "renewable": True,
@@ -284,8 +291,10 @@ def send_alert(payload: dict) -> str:
 def _run(script: str, *args: str) -> tuple[int, str]:
     path = ROOT / "deployment" / "scripts" / script
     # bash, not sh: both scripts are `set -euo pipefail` and use bashisms.
+    # PYTHON: reissue_crl.sh stages the broker copy with core.zerotrust.crl_stage
     proc = subprocess.run([_bash(), str(path), *args], cwd=str(ROOT),
-                          capture_output=True, text=True)
+                          capture_output=True, text=True,
+                          env={**os.environ, "PYTHON": sys.executable})
     return proc.returncode, (proc.stdout or "") + (proc.stderr or "")
 
 

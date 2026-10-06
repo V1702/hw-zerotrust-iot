@@ -12,6 +12,8 @@ cp "$ROOT/certs/gateway.key" "$HERE/certs/server.key"
 # The CRL is REQUIRED: mosquitto.conf sets crlfile, so a broker without one
 # refuses to start (fail closed). Renewals re-stage it via reissue_crl.sh.
 [ -f "$ROOT/certs/crl.pem" ] || { echo "[mosquitto] missing certs/crl.pem -- run deployment/scripts/reissue_crl.sh" >&2; exit 1; }
-cp "$ROOT/certs/crl.pem" "$HERE/certs/crl.pem.tmp"
-mv "$HERE/certs/crl.pem.tmp" "$HERE/certs/crl.pem"
+# Same staging code as reissue_crl.sh and the gateway's REVOKED path
+# (atomic copy + byte-identical read-back); no reload: the broker isn't up yet.
+_native() { if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi; }
+PYTHONPATH="$(_native "$ROOT")" "${PYTHON:-python}" -m core.zerotrust.crl_stage stage     "$(_native "$ROOT/certs/crl.pem")" "$(_native "$HERE/certs/crl.pem")"
 echo "[mosquitto] TLS material + CRL staged -> config/mosquitto/certs/"
