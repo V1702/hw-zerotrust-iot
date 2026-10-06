@@ -87,6 +87,7 @@ pip install -r requirements.txt
 # 2. Local services
 cp .env.template .env            # then fill in passwords/tokens (dev defaults provided)
 bash config/mosquitto/prepare_certs.sh   # stage broker TLS certs from certs/
+# The CRL MUST be staged first: mosquitto.conf sets crlfile, and the broker will NOT start without config/mosquitto/certs/crl.pem (fail closed, by design).
 docker compose up -d             # postgres, influxdb, mosquitto, redis
 
 # 3. (optional) apply DB schema to live PostgreSQL
@@ -140,7 +141,7 @@ invalidates every enrolled device.
 | `.env` | `DB_PASSWORD`, `INFLUX_TOKEN/PASSWORD`, `REDIS_PASSWORD`, `HSM_PIN`, `JWT_*`, `GATEWAY_HOST/PORT`, `MODEL_CONFIDENCE_THRESHOLD` |
 | `docker-compose.yml` | Service topology (postgres:15, influxdb:2.7, eclipse-mosquitto:2.0, redis:7.2) |
 | `config/policies/default_policies.yaml` | Zero-trust access policies (`verb:topic` + MQTT wildcards, trust levels, denied actions, rate limits) |
-| `config/mosquitto/mosquitto.conf` | Broker: TLS 1.3 :8883, `require_certificate`, per-device ACL |
+| `config/mosquitto/mosquitto.conf` | Broker (default profile): TLS 1.3 :8883, `require_certificate`, `crlfile /mosquitto/certs/crl.pem` (revocation enforced; no CRL = broker does not start). Per-device ACL is the R1 broker only (`deployment/r1/mosquitto.r1.conf`) |
 | `models/trained/model_metadata*.json` | Per-version model architecture, class names, feature layout, metrics. **`model_metadata.json` (no suffix) is v1's**; the deployed model's is `model_metadata_v6.json` |
 | `gateway/db/schema.sql` | 5 tables: devices, certificates, auth_events, attack_incidents, policy_violations |
 | `config/boards.yaml` | Fleet calibration registry; an unknown `ZT_BOARD_SERIAL` is a readiness failure, never a silent fallback |
