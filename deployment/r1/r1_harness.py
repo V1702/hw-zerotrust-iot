@@ -111,16 +111,23 @@ def init_softhsm() -> dict:
             "version": sh(["softhsm2-util", "--version"]).stdout.strip()}
 
 
+BR0_MAC = "02:5a:74:00:01:01"   # locally administered, fixed for the run
+
+
 def setup_network() -> dict:
     sh(["sysctl", "-w", "net.ipv4.ip_forward=1"])
-    sh(["ip", "link", "add", "br0", "type", "bridge"])
+    # Pin br0's MAC. Unpinned, a Linux bridge takes the lowest MAC of its ports,
+    # so attaching (or deleting) a random-MAC veth re-addresses the gateway and
+    # devices that already cached 10.0.1.1 go dark (the b24cf69 / 3b341e7
+    # readiness FAILs; captured in 522def7 run 5: neigh 16:68:e4.. vs br0 06:04:63..).
+    sh(["ip", "link", "add", "br0", "address", BR0_MAC, "type", "bridge"])
     sh(["ip", "addr", "add", f"{GW_DEV_IP}/16", "dev", "br0"])
     sh(["ip", "link", "set", "br0", "up"])
     sh(["nft", "-f", "-"], input=(
         "table ip ztnat {\n"
         "  chain post { type nat hook postrouting priority 100; "
         "ip saddr 10.0.0.0/16 oifname \"eth0\" masquerade; }\n}\n"))
-    return {"bridge": "br0", "gateway_device_side": GW_DEV_IP,
+    return {"bridge": "br0", "bridge_mac": _br0_mac(), "gateway_device_side": GW_DEV_IP,
             "nat": "masquerade 10.0.0.0/16 -> eth0"}
 
 
@@ -256,6 +263,14 @@ def _tcp_ok(host, port) -> bool:
 # --------------------------------------------------------------------------- #
 # devices
 # --------------------------------------------------------------------------- #
+def _br0_mac() -> str:
+    return Path("/sys/class/net/br0/address").read_text().strip()
+
+
+#: br0's MAC before/after every veth attach (diagnostic for the readiness FAILs)
+BR0_MAC_LOG: list[dict] = []
+
+
 class Device:
     _next = 0
 
@@ -292,6 +307,7 @@ class Device:
         gw.seg.assign_device(self.id, "segment_sensor")
         gw.seg.set_device_ip(self.id, self.ip)
         self._netns()
+        self.ready = self.wait_ready()
         if with_token:
             self.token = self.fetch_token()
         return self
@@ -300,7 +316,13 @@ class Device:
         a, b = f"va{self.idx}", f"vb{self.idx}"
         sh(["ip", "netns", "add", self.ns])
         sh(["ip", "link", "add", a, "type", "veth", "peer", "name", b])
+        mac_before = _br0_mac()
         sh(["ip", "link", "set", a, "master", "br0"])
+        BR0_MAC_LOG.append({"device": self.id, "veth": a, "before": mac_before,
+                            "after": _br0_mac(),
+                            "veth_mac": Path(f"/sys/class/net/{a}/address").read_text().strip()})
+        if BR0_MAC_LOG[-1]["after"] != BR0_MAC:
+            raise RuntimeError(f"br0 MAC moved on attaching {a}: {BR0_MAC_LOG[-1]}")
         sh(["ip", "link", "set", a, "up"])
         sh(["ip", "link", "set", b, "netns", self.ns])
         sh(["ip", "-n", self.ns, "addr", "add", f"{self.ip}/16", "dev", b])
@@ -312,6 +334,42 @@ class Device:
         (hosts / "hosts").write_text(
             f"127.0.0.1 localhost\n{socket.gethostbyname('broker')} broker\n"
             f"{GW_DEV_IP} gateway\n")
+
+    def wait_ready(self, deadline_s: float = 30.0) -> dict:
+        """Readiness probe: block until this netns reaches BOTH the broker
+        (broker:8883) and the gateway API (gateway:8443) over TCP, so a cold
+        Docker start can't surface as a check-time timeout. Raises if not
+        ready within the deadline, so the run fails loudly as a harness error."""
+        t0, attempts, last = time.perf_counter(), 0, {}
+        while time.perf_counter() - t0 < deadline_s:
+            attempts += 1
+            last = {"broker": self.probe("tcp", host="broker", port=8883, timeout=1.0),
+                    "gateway": self.probe("tcp", host=GW_DEV_IP, port=8443, timeout=1.0)}
+            if all(v.get("connected") for v in last.values()):
+                return {"ready": True, "attempts": attempts,
+                        "ms": round((time.perf_counter() - t0) * 1e3, 1)}
+            time.sleep(0.25)
+        diag = {"ns": self.net_diag(), "br0_mac_now": _br0_mac(),
+                "br0_mac_log": BR0_MAC_LOG,
+                "host_neigh": sh(["ip", "neigh"], check=False).stdout[-3000:],
+                "bridge_fdb": sh(["bridge", "fdb", "show", "br", "br0"],
+                                 check=False).stdout[-3000:],
+                "bridge_links": sh(["bridge", "link"], check=False).stdout[-2000:],
+                "nft": sh(["nft", "list", "ruleset"], check=False).stdout[-4000:]}
+        raise RuntimeError(f"{self.id} netns {self.ns} not ready after "
+                           f"{deadline_s}s ({attempts} attempts): {last} "
+                           f"DIAG={json.dumps(diag)}")
+
+    def net_diag(self) -> dict:
+        """Namespace-side network state, captured when a probe fails."""
+        def run(*a):
+            p = self.in_ns(list(a), timeout=10)
+            return (p.stdout or p.stderr).strip()[-2000:]
+        return {"addr": run("ip", "-br", "addr"), "route": run("ip", "route"),
+                "neigh": run("ip", "neigh"), "link": run("ip", "-s", "link"),
+                "host_link": sh(["ip", "-d", "link", "show", f"va{self.idx}"],
+                                check=False).stdout.strip()[-1500:],
+                "retry_tcp": self.probe("tcp", host="broker", port=8883, timeout=2.0)}
 
     def remove_netns(self) -> None:
         sh(["ip", "netns", "del", self.ns], check=False)
@@ -518,6 +576,7 @@ def main() -> int:
         R["harness_traceback"] = traceback.format_exc()
         print(R["harness_traceback"], flush=True)
     R["meta"]["finished"] = time.time()
+    R["br0_mac_log"] = BR0_MAC_LOG
     R["error_log_lines"] = ERROR_LOG[-200:]
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "verify_r1_raw.json").write_text(json.dumps(R, indent=1, default=str))
@@ -932,6 +991,8 @@ def cross_device(gw, L, caps, prefix: str) -> dict:
     devs = [Device(gw, f"{prefix}{i}").enroll() for i in (1, 2, 3)]
     atk = attack_windows(L, gw.gain, caps[7], seed=201)
     ben = [L.windows_from_capture(caps[8]), L.windows_from_capture(caps[9])]
+    # re-probe every device netns right before the test starts
+    pre_ready = {d.id: d.wait_ready() for d in devs}
     for d in devs:
         gw.pipe.begin_capture(d.id)
     for i in range(len(atk)):
@@ -944,7 +1005,7 @@ def cross_device(gw, L, caps, prefix: str) -> dict:
     out = {"attacked": {"id": devs[0].id, "state": devs[0].state,
                         "broker_tcp": devs[0].broker_tcp(), "ip": devs[0].ip,
                         "ip_in_quarantine_set": in_quarantine_set(ruleset, devs[0].ip)},
-           "nft_list_ruleset": ruleset}
+           "nft_list_ruleset": ruleset, "pre_test_readiness": pre_ready}
     ok = devs[0].state == "QUARANTINED" and not out["attacked"]["broker_tcp"]["connected"]         and out["attacked"]["ip_in_quarantine_set"] is True
     for d in devs[1:]:
         info = {"state": d.state, "broker_tcp": d.broker_tcp(),
@@ -952,6 +1013,8 @@ def cross_device(gw, L, caps, prefix: str) -> dict:
                 "nft_rules": len(d.nft_rules()), "ip": d.ip,
                 "ip_in_quarantine_set": in_quarantine_set(ruleset, d.ip),
                 "trust_history": gw.trust.get(d.id).history}
+        if not (info["broker_tcp"]["connected"] and info["http_verify"] == 200):
+            info["net_diag"] = d.net_diag()
         out[d.id] = info
         ok = ok and info["state"] == "TRUSTED" and info["broker_tcp"]["connected"] \
             and info["http_verify"] == 200 and info["mqtt"].get("accepted") is True \

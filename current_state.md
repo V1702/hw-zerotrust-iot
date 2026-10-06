@@ -5,8 +5,11 @@
 ## R1 — CLOSED LOOP, 2026-10-06 -> `verify_r1.py`, `docs/trust_states.md`, `config/r1_amendments.json`
 - **PASS, TAGGED `r1` on a3871e4** (clean tree, one run, 31/31 checks). Not pushed. Awaiting user before R2.
 - **R1 APPROVED by reviewer (with close-out).** Close-out 2 (2026-10-06): explicit calibration needs the
-  full registered pair (9171a5a); verify_r1 PASS 31/31 on 31f2bc0 (one FAIL 30/31 on b24cf69 kept, unexplained:
-  bystander r1-x2 had no connectivity). Results now append-only in `results/<phase>/`.
+  full registered pair (9171a5a); verify_r1 PASS 31/31 on 31f2bc0. Results append-only in `results/<phase>/`.
+- **b24cf69 FAIL EXPLAINED + FIXED (R2 pre-task 1):** real harness bug, not environmental. r1-x2 was TRUSTED and
+  NOT in the quarantine set; br0 had no pinned MAC, inherited a port MAC that changed as veths came/went, so
+  devices kept a stale ARP entry for 10.0.1.1 (fbb8384). Fix: br0 MAC pinned + fail-loud + per-netns readiness
+  probe (1a715f8). Series on 1a715f8: 5/5 cold, 5/5 warm PASS (fa7fba5; pre-fix 3/5 cold, 4/5 warm).
 - Amendment A1 (bc96101, chosen AFTER seeing run-1 data): warm-up alert no longer enters DEGRADED.
 - Benign gate on 40 FRESH HL captures (hl_cap_top, own calibration): 0 state changes. Old 131 = seen data, not gating.
 - Hold timer runs on capture time; restore-after-hold and alert-resets-hold both PASS.

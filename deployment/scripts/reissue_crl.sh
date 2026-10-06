@@ -134,6 +134,27 @@ fi
 
 mv crl.pem.new crl.pem
 
+# --------------------------------------------------------------------------- #
+# 4. Re-stage the broker's copy (R2 pre-task 3). The default mosquitto.conf
+#    enforces crlfile /mosquitto/certs/crl.pem, which is the bind-mounted
+#    config/mosquitto/certs/crl.pem. A renewal that refreshed only certs/
+#    would leave the broker on the OLD CRL until it expired and the broker
+#    started failing every handshake. Both copies are updated, then compared.
+# --------------------------------------------------------------------------- #
+BROKER_CERTS="${ROOT_DIR}/config/mosquitto/certs"
+mkdir -p "${BROKER_CERTS}"
+cp crl.pem "${BROKER_CERTS}/crl.pem.tmp"
+mv "${BROKER_CERTS}/crl.pem.tmp" "${BROKER_CERTS}/crl.pem"
+if ! cmp -s crl.pem "${BROKER_CERTS}/crl.pem"; then
+    echo "broker CRL copy differs from certs/crl.pem after staging" >&2
+    exit 1
+fi
+echo "==> broker copy staged: config/mosquitto/certs/crl.pem (byte-identical)"
+# A running broker only re-reads crlfile on SIGHUP. Not running = nothing to do.
+if command -v docker >/dev/null 2>&1         && docker compose -f "${ROOT_DIR}/docker-compose.yml" ps -q mosquitto 2>/dev/null | grep -q .; then
+    docker compose -f "${ROOT_DIR}/docker-compose.yml" kill -s HUP mosquitto >/dev/null         && echo "==> broker sent SIGHUP (reloads the CRL)"
+fi
+
 NEW_LAST="$(openssl crl -in crl.pem -noout -lastupdate | cut -d= -f2)"
 NEW_NEXT="$(openssl crl -in crl.pem -noout -nextupdate | cut -d= -f2)"
 echo "==> re-issued"

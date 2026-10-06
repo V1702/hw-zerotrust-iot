@@ -150,6 +150,17 @@ anything needs revoking. To exercise the revoked path:
 REVOKE="device_002" deployment/scripts/gen_pki.sh
 ```
 
+**The broker enforces it too (R2 pre-task 3).** The DEFAULT
+`config/mosquitto/mosquitto.conf` sets `crlfile /mosquitto/certs/crl.pem`, the
+bind-mounted `config/mosquitto/certs/crl.pem`. That copy is part of the
+lifecycle: `prepare_certs.sh` stages it (and refuses without `certs/crl.pem`),
+and every `reissue_crl.sh` run re-stages it, checks it is byte-identical, and
+sends a running broker SIGHUP. `pki_lifecycle.py` reports a missing or
+different copy as a due `crl_stage` entry, which `--renew` fixes. A broker
+with no CRL does not start: that is the fail-closed behaviour, kept on purpose.
+`tests/integration/test_default_broker_revocation.py` proves it on the real
+image: valid cert gets CONNACK 0, revoked cert is refused, no CRL = no start.
+
 ### Expiry
 
 `check_pki()` reports the resolved anchor, whether it is the dev root, subject

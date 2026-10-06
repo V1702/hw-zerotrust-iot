@@ -66,3 +66,5 @@ puts $fp " \"pin_clk\": \"[get_property PACKAGE_PIN [get_ports clk_100m]]\", \"c
 puts $fp " \"clocks\": \[[join $clk_json {, }]\]}"
 close $fp
 write_bitstream -force $out/${top}.bit
+source [file join [file dirname [file normalize [info script]]] ../../syn/zt_provenance.tcl]
+zt_write_provenance $out/${top}.bit

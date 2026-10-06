@@ -58,6 +58,8 @@ puts "\[v84_impl\] wrote $OUTDCP"
 
 # ── Bitstream ─────────────────────────────────────────────────────────
 write_bitstream -force -file $BITFILE
+source [file join [file dirname [file normalize [info script]]] ../zt_provenance.tcl]
+zt_write_provenance $BITFILE
 puts "\[v84_impl\] bitstream -> $BITFILE"
 
 # ── Save result JSON ──────────────────────────────────────────────────

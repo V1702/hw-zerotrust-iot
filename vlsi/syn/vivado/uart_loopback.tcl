@@ -12,6 +12,8 @@ opt_design
 place_design
 route_design
 write_bitstream -force -file $BIT
+source [file join [file dirname [file normalize [info script]]] ../zt_provenance.tcl]
+zt_write_provenance $BIT
 puts "\[loopback\] bitstream -> $BIT"
 
 if {$do_program} {
