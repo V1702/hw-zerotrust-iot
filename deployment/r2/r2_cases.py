@@ -160,12 +160,17 @@ def b_unregistered_config(ctx):
 
 def b_truncated(ctx):
     rd = _mk(ctx, "n13")
-    return ctx.frame(rd)[:-4], rd.device_id
+    return ctx.frame(rd)[:40], rd.device_id            # cut off mid-header
+
+
+def b_truncated_tail(ctx):
+    rd = _mk(ctx, "n13b")
+    return ctx.frame(rd)[:-4], rd.device_id            # the tail (part of the MAC) missing
 
 
 def b_oversized(ctx):
     rd = _mk(ctx, "n14")
-    return ctx.frame(rd) + b"\x00" * 300, rd.device_id
+    return ctx.frame(rd) + b"\x00" * (2 * 1024 * 1024), rd.device_id   # 2 MiB of trailing bytes
 
 
 def b_unknown_version(ctx):
@@ -197,12 +202,20 @@ SCHR_CASES = [
          ["registry_status"]),
     Case("N11", "unregistered config_digest", "config_unregistered", b_unregistered_config,
          ["step5_config"]),
-    Case("N13", "truncated frame", "length_mismatch", b_truncated,
+    Case("N13", "truncated frame (cut off mid-header)", "truncated", b_truncated,
          ["parse_length", "parse_exact_size", "parse_min_frame"],
-         note="a truncated frame cannot carry a valid MAC, so the disabled parser hands "
-              "it to a LATER check or raises; both are recorded"),
-    Case("N14", "oversized frame", "oversized", b_oversized,
-         ["parse_max_frame", "parse_length", "parse_exact_size"]),
+         note="a truncated frame cannot carry a valid MAC, so it can never be ACCEPTED; with the "
+              "parser's bounds disabled it makes the parser itself blow up (an exception on "
+              "attacker-controlled input) -- recorded as CRASH"),
+    Case("N13b", "frame truncated by 4 bytes (tail of the MAC missing)", "length_mismatch",
+         b_truncated_tail, ["parse_length", "parse_exact_size", "parse_min_frame"],
+         note="with the length checks disabled the rejection moves to the MAC check (bad_mac): "
+              "defence in depth, recorded as REJECTED_ELSEWHERE"),
+    Case("N14", "oversized frame (2 MiB of trailing bytes)", "oversized", b_oversized,
+         ["parse_max_frame", "parse_length", "parse_exact_size"],
+         note="the size bound is what stops the verifier doing a CMAC over 2 MiB of attacker "
+              "bytes: the real rejection costs microseconds, the mutant's costs the MAC "
+              "computation (elapsed_ms recorded for both) before it, too, says bad_mac"),
     Case("N15", "unknown-version frame", "unknown_version", b_unknown_version,
          ["parse_version"]),
 ]
@@ -211,7 +224,9 @@ SCHR_CASES = [
 def run_schr_case(ctx, case: Case) -> dict:
     frame, device_id = case.build(ctx)
     before = ctx.state_snapshot(device_id)
+    t0 = time.perf_counter_ns()
     real = ctx.svc.submit(frame)                       # unauthenticated channel
+    real_ms = (time.perf_counter_ns() - t0) / 1e6
     after = ctx.state_snapshot(device_id)
     # the row this very call wrote: the newest in the audit log. (A frame that
     # fails to PARSE names no device, so its row carries no device_id.)
@@ -221,20 +236,23 @@ def run_schr_case(ctx, case: Case) -> dict:
     out = {"id": case.id, "title": case.title, "tier": "SW-MEASURED",
            "expected_reason": case.expect_reason, "note": case.note,
            "real": {"accepted": bool(real.accepted), "reason": real.reason,
-                    "audit_log_reason": audit, "http": http,
+                    "audit_log_reason": audit, "http": http, "elapsed_ms": round(real_ms, 3),
                     "state_unchanged": before == after}}
     ok_real = (not real.accepted) and real.reason == case.expect_reason \
         and audit == case.expect_reason and http == {"status": 400, "body": {"accepted": False}} \
         and before == after
     mv = mutant_verifier(ctx, case)
+    t0 = time.perf_counter_ns()
     try:
         mres = classify(mv.verify(frame), case.expect_reason)
     except Exception as exc:                                       # noqa: BLE001
         # the control's whole point is to see what the disabled check lets
         # through; a crash is a recorded outcome, not a harness failure
         mres = classify(exc, case.expect_reason)
+    mutant_ms = (time.perf_counter_ns() - t0) / 1e6
     out["mutation_control"] = {
         "disabled": {"schr.py": case.schr_points, "puf_registry.py": case.registry_points},
+        "elapsed_ms": round(mutant_ms, 3),
         **mres,
         "check_is_load_bearing": not mres["same_reason"],
         "mutant_accepted": mres["accepted"]}
