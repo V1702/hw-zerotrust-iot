@@ -1,0 +1,644 @@
+{
+ "started": 1791378237.4118419,
+ "git_sha": "a4e690e0470b982a3814db32bb0797fc728c011d",
+ "mutation": "hdr",
+ "flood_seconds": 45.0,
+ "baseline_seconds": 12.0,
+ "x_cadence_s": 2.5,
+ "softhsm": {
+  "module": "/usr/lib/softhsm/libsofthsm2.so",
+  "token": "ztiot-token",
+  "version": "2.6.1"
+ },
+ "schr_cfg": {
+  "t_fresh_s": 5.0,
+  "t_stale_s": 15.0,
+  "nonce_ttl_s": 10.0,
+  "nonce_max_outstanding": 4,
+  "sweep_interval_s": 0.1
+ },
+ "nonce_rate": {
+  "max": 20,
+  "window_s": 10.0
+ },
+ "flood_started": 1791378253.8984838,
+ "x": {
+  "cycles": 27,
+  "flood_cycles": 18,
+  "challenge_ms_flood": {
+   "n": 18,
+   "p50": 7.63,
+   "p95": 13.98,
+   "p99": 13.98,
+   "max": 13.98
+  },
+  "challenge_ms_baseline": {
+   "n": 5,
+   "p50": 3.27,
+   "p95": 3.6,
+   "p99": 3.6,
+   "max": 3.6
+  },
+  "submit_ms_flood": {
+   "n": 2,
+   "p50": 49.91,
+   "p95": 49.91,
+   "p99": 49.91,
+   "max": 49.91
+  },
+  "non_200_challenges": [
+   {
+    "t": 19.5,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 6.13
+   },
+   {
+    "t": 22.01,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 7.63
+   },
+   {
+    "t": 24.51,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 8.35
+   },
+   {
+    "t": 27.01,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 7.23
+   },
+   {
+    "t": 29.51,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 6.92
+   },
+   {
+    "t": 32.01,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 7.73
+   },
+   {
+    "t": 34.51,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 12.87
+   },
+   {
+    "t": 37.01,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 5.11
+   },
+   {
+    "t": 39.51,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 5.0
+   },
+   {
+    "t": 42.01,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 5.84
+   },
+   {
+    "t": 44.51,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 7.17
+   },
+   {
+    "t": 47.01,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 8.52
+   },
+   {
+    "t": 49.51,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 5.01
+   },
+   {
+    "t": 52.01,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 9.28
+   },
+   {
+    "t": 54.51,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 8.5
+   },
+   {
+    "t": 57.01,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 12.61
+   },
+   {
+    "t": 60.52,
+    "phase": "after",
+    "held_status": 403,
+    "challenge_status": 403,
+    "challenge_ms": 3.18
+   },
+   {
+    "t": 63.03,
+    "phase": "after",
+    "held_status": 403,
+    "challenge_status": 403,
+    "challenge_ms": 2.04
+   },
+   {
+    "t": 65.53,
+    "phase": "after",
+    "held_status": 403,
+    "challenge_status": 403,
+    "challenge_ms": 1.9
+   },
+   {
+    "t": 68.02,
+    "phase": "after",
+    "held_status": 403,
+    "challenge_status": 403,
+    "challenge_ms": 2.1
+   }
+  ],
+  "rejected_records": [
+   {
+    "t": 19.5,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 6.13
+   },
+   {
+    "t": 22.01,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 7.63
+   },
+   {
+    "t": 24.51,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 8.35
+   },
+   {
+    "t": 27.01,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 7.23
+   },
+   {
+    "t": 29.51,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 6.92
+   },
+   {
+    "t": 32.01,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 7.73
+   },
+   {
+    "t": 34.51,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 12.87
+   },
+   {
+    "t": 37.01,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 5.11
+   },
+   {
+    "t": 39.51,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 5.0
+   },
+   {
+    "t": 42.01,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 5.84
+   },
+   {
+    "t": 44.51,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 7.17
+   },
+   {
+    "t": 47.01,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 8.52
+   },
+   {
+    "t": 49.51,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 5.01
+   },
+   {
+    "t": 52.01,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 9.28
+   },
+   {
+    "t": 54.51,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 8.5
+   },
+   {
+    "t": 57.01,
+    "phase": "flood",
+    "held_status": 429,
+    "challenge_status": 429,
+    "challenge_ms": 12.61
+   },
+   {
+    "t": 60.52,
+    "phase": "after",
+    "held_status": 403,
+    "challenge_status": 403,
+    "challenge_ms": 3.18
+   },
+   {
+    "t": 63.03,
+    "phase": "after",
+    "held_status": 403,
+    "challenge_status": 403,
+    "challenge_ms": 2.04
+   },
+   {
+    "t": 65.53,
+    "phase": "after",
+    "held_status": 403,
+    "challenge_status": 403,
+    "challenge_ms": 1.9
+   },
+   {
+    "t": 68.02,
+    "phase": "after",
+    "held_status": 403,
+    "challenge_status": 403,
+    "challenge_ms": 2.1
+   }
+  ],
+  "states_seen": [
+   [
+    0.0,
+    "TRUSTED"
+   ],
+   [
+    22.155,
+    "DEGRADED"
+   ],
+   [
+    32.101,
+    "QUARANTINED_PENDING"
+   ],
+   [
+    32.152,
+    "QUARANTINED"
+   ]
+  ],
+  "enforcement_calls": [
+   {
+    "t": 1791378261.5006673,
+    "device": "flood-x",
+    "target": "TrustState.DEGRADED",
+    "reason": "no valid SCHR for 5.1s (> T_fresh 5s)"
+   },
+   {
+    "t": 1791378271.476991,
+    "device": "flood-x",
+    "target": "TrustState.QUARANTINED",
+    "reason": "no valid SCHR for 15.0s (> T_stale 15s)"
+   }
+  ],
+  "y_states": [
+   [
+    0.001,
+    "TRUSTED"
+   ]
+  ],
+  "y_failures": [],
+  "held_nonce_violations": []
+ },
+ "attackers": {
+  "valid": {
+   "kind": "valid",
+   "procs": 4,
+   "seconds": 44.99,
+   "requests": 26831,
+   "rps": 596.4,
+   "counts": {
+    "/api/v1/auth/challenge|200|fix": 10,
+    "/api/v1/schr/challenge|403|fix": 343,
+    "/api/v1/auth/challenge|429|fix": 7329,
+    "/api/v1/schr/challenge|429|fix": 16775,
+    "/api/v1/auth/challenge|200|rot": 90,
+    "/api/v1/schr/challenge|403|rot": 1662,
+    "/api/v1/auth/challenge|429|rot": 622
+   }
+  },
+  "anon": {
+   "kind": "anon",
+   "procs": 4,
+   "seconds": 44.99,
+   "requests": 29164,
+   "rps": 648.2,
+   "counts": {
+    "/api/v1/auth/challenge|200|fix": 10,
+    "/api/v1/schr/challenge|403|fix": 343,
+    "/api/v1/auth/challenge|429|fix": 8028,
+    "/api/v1/schr/challenge|429|fix": 18410,
+    "/api/v1/auth/challenge|200|rot": 90,
+    "/api/v1/schr/challenge|403|rot": 1661,
+    "/api/v1/auth/challenge|429|rot": 622
+   }
+  }
+ },
+ "attacker_totals": {
+  "requests": 55995,
+  "rps_sum": 1244.6,
+  "per_class": {
+   "schr_200": 0,
+   "auth_200": 200,
+   "auth_429": 16601,
+   "schr_403": 4009,
+   "other": 35185
+  },
+  "login_nonce_budget_per_source": 120,
+  "login_nonces_by_source": {
+   "valid": 100,
+   "anon": 100
+  }
+ },
+ "checks": {
+  "x_every_challenge_200": false,
+  "x_every_record_accepted": false,
+  "x_stayed_trusted": false,
+  "no_enforcement_call_for_x": false,
+  "attacker_identity_y_stayed_valid": true,
+  "no_held_nonce_lost": true,
+  "flood_really_ran": true,
+  "no_attacker_schr_nonce_issued": true,
+  "attacker_login_nonces_bounded": true
+ },
+ "cycles": [
+  {
+   "t": 0.0,
+   "phase": "baseline",
+   "held_status": 200,
+   "challenge_status": 200,
+   "challenge_ms": 3.27,
+   "submit_status": 200,
+   "submit_ms": 34.25,
+   "accepted": true
+  },
+  {
+   "t": 2.5,
+   "phase": "baseline",
+   "challenge_status": 200,
+   "challenge_ms": 3.51,
+   "submit_status": 200,
+   "submit_ms": 30.04,
+   "accepted": true
+  },
+  {
+   "t": 5.0,
+   "phase": "baseline",
+   "challenge_status": 200,
+   "challenge_ms": 3.04,
+   "submit_status": 200,
+   "submit_ms": 43.48,
+   "accepted": true
+  },
+  {
+   "t": 7.5,
+   "phase": "baseline",
+   "challenge_status": 200,
+   "challenge_ms": 3.6,
+   "submit_status": 200,
+   "submit_ms": 43.34,
+   "accepted": true
+  },
+  {
+   "t": 10.0,
+   "phase": "baseline",
+   "held_status": 200,
+   "challenge_status": 200,
+   "challenge_ms": 2.76,
+   "submit_status": 200,
+   "submit_ms": 37.17,
+   "accepted": true
+  },
+  {
+   "t": 14.5,
+   "phase": "flood",
+   "challenge_status": 200,
+   "challenge_ms": 3.2,
+   "submit_status": 200,
+   "submit_ms": 21.52,
+   "accepted": true
+  },
+  {
+   "t": 17.0,
+   "phase": "flood",
+   "challenge_status": 200,
+   "challenge_ms": 13.98,
+   "submit_status": 200,
+   "submit_ms": 49.91,
+   "accepted": true
+  },
+  {
+   "t": 19.5,
+   "phase": "flood",
+   "held_status": 429,
+   "challenge_status": 429,
+   "challenge_ms": 6.13
+  },
+  {
+   "t": 22.01,
+   "phase": "flood",
+   "held_status": 429,
+   "challenge_status": 429,
+   "challenge_ms": 7.63
+  },
+  {
+   "t": 24.51,
+   "phase": "flood",
+   "held_status": 429,
+   "challenge_status": 429,
+   "challenge_ms": 8.35
+  },
+  {
+   "t": 27.01,
+   "phase": "flood",
+   "held_status": 429,
+   "challenge_status": 429,
+   "challenge_ms": 7.23
+  },
+  {
+   "t": 29.51,
+   "phase": "flood",
+   "held_status": 429,
+   "challenge_status": 429,
+   "challenge_ms": 6.92
+  },
+  {
+   "t": 32.01,
+   "phase": "flood",
+   "held_status": 429,
+   "challenge_status": 429,
+   "challenge_ms": 7.73
+  },
+  {
+   "t": 34.51,
+   "phase": "flood",
+   "held_status": 429,
+   "challenge_status": 429,
+   "challenge_ms": 12.87
+  },
+  {
+   "t": 37.01,
+   "phase": "flood",
+   "held_status": 429,
+   "challenge_status": 429,
+   "challenge_ms": 5.11
+  },
+  {
+   "t": 39.51,
+   "phase": "flood",
+   "held_status": 429,
+   "challenge_status": 429,
+   "challenge_ms": 5.0
+  },
+  {
+   "t": 42.01,
+   "phase": "flood",
+   "held_status": 429,
+   "challenge_status": 429,
+   "challenge_ms": 5.84
+  },
+  {
+   "t": 44.51,
+   "phase": "flood",
+   "held_status": 429,
+   "challenge_status": 429,
+   "challenge_ms": 7.17
+  },
+  {
+   "t": 47.01,
+   "phase": "flood",
+   "held_status": 429,
+   "challenge_status": 429,
+   "challenge_ms": 8.52
+  },
+  {
+   "t": 49.51,
+   "phase": "flood",
+   "held_status": 429,
+   "challenge_status": 429,
+   "challenge_ms": 5.01
+  },
+  {
+   "t": 52.01,
+   "phase": "flood",
+   "held_status": 429,
+   "challenge_status": 429,
+   "challenge_ms": 9.28
+  },
+  {
+   "t": 54.51,
+   "phase": "flood",
+   "held_status": 429,
+   "challenge_status": 429,
+   "challenge_ms": 8.5
+  },
+  {
+   "t": 57.01,
+   "phase": "flood",
+   "held_status": 429,
+   "challenge_status": 429,
+   "challenge_ms": 12.61
+  },
+  {
+   "t": 60.52,
+   "phase": "after",
+   "held_status": 403,
+   "challenge_status": 403,
+   "challenge_ms": 3.18
+  },
+  {
+   "t": 63.03,
+   "phase": "after",
+   "held_status": 403,
+   "challenge_status": 403,
+   "challenge_ms": 2.04
+  },
+  {
+   "t": 65.53,
+   "phase": "after",
+   "held_status": 403,
+   "challenge_status": 403,
+   "challenge_ms": 1.9
+  },
+  {
+   "t": 68.02,
+   "phase": "after",
+   "held_status": 403,
+   "challenge_status": 403,
+   "challenge_ms": 2.1
+  }
+ ],
+ "pass": false,
+ "finished": 1791378310.1204948
+}

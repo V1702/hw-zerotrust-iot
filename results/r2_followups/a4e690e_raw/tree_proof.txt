@@ -1,0 +1,14 @@
+--- git status --short (start)
+a4e690e0470b982a3814db32bb0797fc728c011d
+--- git status --short (after-suite)
+a4e690e0470b982a3814db32bb0797fc728c011d
+--- git status --short (after-crash)
+a4e690e0470b982a3814db32bb0797fc728c011d
+--- git status --short (after-crash-mut)
+a4e690e0470b982a3814db32bb0797fc728c011d
+--- git status --short (after-flood)
+a4e690e0470b982a3814db32bb0797fc728c011d
+--- git status --short (end)
+ M verify_r1_result.json
+?? results/r1/a4e690e_20261007T130949Z.json
+a4e690e0470b982a3814db32bb0797fc728c011d

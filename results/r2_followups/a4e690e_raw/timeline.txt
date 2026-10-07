@@ -1,0 +1,26 @@
+[2026-10-07T12:49:00Z] START sha=a4e690e0470b982a3814db32bb0797fc728c011d
+[2026-10-07T12:49:00Z] 1 suite (alone)
+suite rc=0
+[2026-10-07T12:54:12Z] 2 crash window campaign
+crash rc=0
+[2026-10-07T12:56:51Z] 3 crash window campaign, recovery DISABLED (mutation control)
+crash-mut rc=1
+[2026-10-07T12:59:50Z] 4 nonce flood mutate=none
+flood-none rc=0
+[2026-10-07T13:01:11Z] 4 nonce flood mutate=auth
+flood-auth rc=1
+[2026-10-07T13:02:31Z] 4 nonce flood mutate=rate
+flood-rate rc=1
+[2026-10-07T13:03:52Z] 4 nonce flood mutate=hdr
+flood-hdr rc=1
+[2026-10-07T13:05:15Z] 5 verify_r1 run 1
+verify_r1-1 rc=0
+[2026-10-07T13:09:49Z] 5 verify_r1 run 2
+verify_r1-2 rc=3
+[2026-10-07T13:09:49Z] 5 verify_r1 run 3
+verify_r1-3 rc=3
+[2026-10-07T13:09:50Z] DONE
+[2026-10-07T13:10:07Z] rerun verify_r1 2 (tree: 0 tracked mods)
+verify_r1-2 rerun rc=0
+[2026-10-07T13:15:02Z] rerun verify_r1 3 (tree: 0 tracked mods)
+verify_r1-3 rerun rc=0
