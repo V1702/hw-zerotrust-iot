@@ -131,6 +131,26 @@ and changes no state**. Valid records are accepted on either channel (the MAC pr
 possession of the key), which is also how a DEGRADED device with an expired token
 recovers. This reading of the mapping is the author's, not the text's.
 
+### Nonce pools (amendment A-R2-2, after the freeze)
+
+`POST /api/v1/schr/challenge` and `/api/v1/auth/challenge` are public, so *anyone* can ask
+for a nonce for *any* device. With one shared pool per (device, purpose) that was a lever:
+flooding challenges for X evicts X's pending nonce (at most 4 live), X's next record fails
+`nonce_unknown`, and on an authenticated retry that is an invalid record, i.e. QUARANTINED.
+A nonce is therefore issued into the pool of the **channel that asked**:
+
+| asked over | pool | who can reach it |
+|---|---|---|
+| a valid bearer whose `sub` is that device | `schr` | that device only |
+| anything else | `schr@<source address>` | that source only |
+
+A nonce satisfies only the pool it was issued in (the submission's channel selects the pool,
+never the frame). Issuance is rate-limited per pool, 20 per 10 s, answered `429`. The
+`X-Client-Cert-CN` request header is **not** a channel identity: the gateway does not enforce
+client certificates (`ssl.CERT_OPTIONAL`), so any client can set it. Residual: a caller that
+shares a source address with the victim, and has no bearer, can still fill that source's
+pool; it cannot touch the pool of the victim's authenticated channel.
+
 ## 7. Verification order (strict; no state change before step 3 passes)
 
 1. parse with bounds → 2. look up device and key → 3. verify MAC (constant time) →

@@ -32,6 +32,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
 from core.hsm.hsm_interface import HSMError
+from core.zerotrust.nonce_store import scoped
 from core.zerotrust.puf_registry import NotEnrolled
 
 ISSUER = "ztiot-gateway"
@@ -107,12 +108,13 @@ class AuthEngine:
         self._sessions: dict[str, Session] = {}        # device_id -> Session
         self._revoked_jti: set[str] = set()
         self._device_jtis: dict[str, set[str]] = {}    # device_id -> issued jtis
-        self._attempts: dict[str, list[float]] = {}    # device_id -> attempt timestamps
+        self._attempts: dict[tuple[str, str], list[float]] = {}   # (device_id, source) -> attempt timestamps
         self._audit: list[dict] = []
 
     # --------------------------- public API -------------------------------- #
     def authenticate_device(self, device_id: str, cert_pem: bytes,
-                            puf_nonce: bytes, puf_response: bytes) -> AuthToken | None:
+                            puf_nonce: bytes, puf_response: bytes,
+                            source: str = "") -> AuthToken | None:
         """Authenticate a device: certificate + PUF proof over a nonce THIS
         engine issued to it (``issue_challenge``).
 
@@ -123,12 +125,12 @@ class AuthEngine:
         (fail closed); or when the device is rate-limited or denied by its
         trust state. ``trust_level`` is "hardware" iff a valid fresh SCHR also
         exists, else "software"."""
-        if not self._rate_limit_check(device_id):
+        if not self._rate_limit_check(device_id, source):
             self.log_auth_event(device_id, "rate_limited", False)
             logger.error(f"Auth rate-limited: device={device_id}")
             return None
 
-        self._record_attempt(device_id)
+        self._record_attempt(device_id, source)
 
         if self._trust is not None and self._trust_denies(device_id):
             self.log_auth_event(device_id, "trust_state_denied", False)
@@ -150,7 +152,7 @@ class AuthEngine:
         # 2. PUF proof over the nonce we issued to this device
         try:
             puf_ok = self._puf.verify_puf_proof(device_id, cert_thumb, puf_nonce,
-                                                puf_response)
+                                                puf_response, scope=source)
         except HSMError as exc:
             self.log_auth_event(device_id, "hsm_unavailable", False)
             logger.error(f"Auth refused (fail closed): HSM unavailable: {exc}")
@@ -173,7 +175,7 @@ class AuthEngine:
         jti = claims["jti"] if claims else uuid.uuid4().hex
         self._sessions[device_id] = Session(device_id=device_id, jti=jti,
                                              trust_level=trust_level)
-        self._reset_attempts(device_id)
+        self._reset_attempts(device_id, source)
         self.log_auth_event(device_id, "authenticated", True)
         logger.info(f"Auth success: device={device_id} trust={trust_level}")
         return AuthToken(token=token, jti=jti, device_id=device_id,
@@ -323,12 +325,15 @@ class AuthEngine:
         self._device_jtis.setdefault(device_id, set()).add(payload["jti"])
         return jwt.encode(payload, self._priv_pem, algorithm="RS256")
 
-    def _rate_limit_check(self, device_id: str) -> bool:
-        """Return ``True`` if the device is under the attempt limit."""
+    def _rate_limit_check(self, device_id: str, source: str = "") -> bool:
+        """Return ``True`` if (device, source) is under the attempt limit. The limit
+        is per SOURCE too: counted per device alone, three bad attempts from anyone
+        would lock the real device out of logging in for five minutes."""
         now = time.time()
-        window = [t for t in self._attempts.get(device_id, [])
+        key = (device_id, source)
+        window = [t for t in self._attempts.get(key, [])
                   if now - t < RATE_LIMIT_WINDOW]
-        self._attempts[device_id] = window
+        self._attempts[key] = window
         return len(window) < RATE_LIMIT_MAX
 
     def log_auth_event(self, device_id: str, event: str, success: bool) -> None:
@@ -339,13 +344,13 @@ class AuthEngine:
         getattr(logger, level)(f"AUTH {event}: device={device_id} success={success}")
 
     # ----------------------------- helpers --------------------------------- #
-    def issue_challenge(self, device_id: str) -> bytes:
+    def issue_challenge(self, device_id: str, source: str = "") -> bytes:
         """A fresh 128-bit single-use challenge from the HSM RNG for an ENROLLED
         device. Raises :class:`NotEnrolled` for an unknown one (the HTTP route
         answers that with a decoy so enrolment is not enumerable)."""
         if self._puf is None:
             raise NotEnrolled(device_id)
-        return self._puf.challenge(device_id, "auth")
+        return self._puf.challenge(device_id, scoped("auth", source))
 
     def get_audit_log(self, limit: int = 100) -> list[dict]:
         return self._audit[-limit:]
@@ -354,11 +359,14 @@ class AuthEngine:
     def public_key_pem(self) -> bytes:
         return self._pub_pem
 
-    def _record_attempt(self, device_id: str) -> None:
-        self._attempts.setdefault(device_id, []).append(time.time())
+    def _record_attempt(self, device_id: str, source: str = "") -> None:
+        self._attempts.setdefault((device_id, source), []).append(time.time())
 
-    def _reset_attempts(self, device_id: str) -> None:
-        self._attempts[device_id] = []
+    def _reset_attempts(self, device_id: str, source: str | None = None) -> None:
+        """Clear the device's attempts: one source, or (default) every source."""
+        for key in [k for k in self._attempts if k[0] == device_id
+                    and (source is None or k[1] == source)]:
+            self._attempts[key] = []
 
     # ----------------- back-compat (ai_defense response engine) ------------ #
     def revoke(self, device_id: str) -> None:

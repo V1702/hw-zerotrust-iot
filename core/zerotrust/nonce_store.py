@@ -23,38 +23,83 @@ from core.zerotrust.key_hierarchy import NONCE_LEN
 
 PURPOSES = ("auth", "schr", "enrol")
 
+# A purpose may carry a SCOPE: ``"schr"`` is the pool a channel authenticated as the
+# device draws from; ``"schr@<source>"`` is a pool private to one unauthenticated
+# source. Pools are separate buckets, so nobody can evict a nonce from a pool they
+# cannot reach (the nonce-issuance DoS lever, R2 follow-up 2).
+SCOPE_SEP = "@"
+
+# Issuance rate limit PER BUCKET (device, purpose, scope). Not in the frozen
+# config/r2_schema.yaml: it changes no wire format and no verifier verdict.
+ISSUE_RATE_MAX = 20
+ISSUE_RATE_WINDOW_S = 10.0
+_MAX_BUCKETS = 4096
+
+
+class NonceRateLimited(Exception):
+    """Too many nonce requests for one bucket inside the window."""
+
+
+def scoped(purpose: str, source: str | None) -> str:
+    """``purpose`` for an authenticated channel (``source`` None / empty is only
+    valid there); ``purpose@source`` for an unauthenticated one."""
+    return purpose if not source else f"{purpose}{SCOPE_SEP}{source}"
+
 
 class NonceStore:
     def __init__(self, rng, ttl_s: float, max_outstanding: int = 4,
-                 clock=time.monotonic):
+                 clock=time.monotonic, rate_max: int = ISSUE_RATE_MAX,
+                 rate_window_s: float = ISSUE_RATE_WINDOW_S):
         """``rng`` is a callable ``n -> bytes`` (``HSMInterface.get_random``)."""
         self._rng = rng
         self.ttl_s = float(ttl_s)
         self.max_outstanding = int(max_outstanding)
         self._clock = clock
+        self._rate_max = int(rate_max)
+        self._rate_window_s = float(rate_window_s)
         self._lock = threading.Lock()
-        # (device_id, purpose) -> OrderedDict[nonce -> issued_at_monotonic]
+        # (device_id, purpose[@scope]) -> OrderedDict[nonce -> issued_at_monotonic]
         self._live: dict[tuple[str, str], OrderedDict[bytes, float]] = {}
+        # (device_id, purpose[@scope]) -> recent issue times, for the rate limit
+        self._issued: dict[tuple[str, str], list[float]] = {}
         # recently CONSUMED nonces, bounded: only so a rejection can say
         # "reused" rather than "unknown" in the audit log
         self._used: OrderedDict[tuple[str, str, bytes], None] = OrderedDict()
         self._used_max = 8192
 
     def issue(self, device_id: str, purpose: str) -> bytes:
-        if purpose not in PURPOSES:
+        if purpose.split(SCOPE_SEP, 1)[0] not in PURPOSES:
             raise ValueError(f"unknown nonce purpose {purpose!r}")
         nonce = self._rng(NONCE_LEN)
         if len(nonce) != NONCE_LEN:
             raise RuntimeError("RNG returned the wrong number of bytes")
         now = self._clock()
+        key = (device_id, purpose)
         with self._lock:
-            bucket = self._live.setdefault((device_id, purpose), OrderedDict())
+            recent = [t for t in self._issued.get(key, ()) if now - t <= self._rate_window_s]
+            if len(recent) >= self._rate_max:
+                self._issued[key] = recent
+                raise NonceRateLimited(f"{device_id}/{purpose}")
+            recent.append(now)
+            self._issued[key] = recent
+            if len(self._live) + len(self._issued) > 2 * _MAX_BUCKETS:
+                self._prune(now)
+            bucket = self._live.setdefault(key, OrderedDict())
             for n in [n for n, t in bucket.items() if now - t > self.ttl_s]:
                 del bucket[n]
             bucket[nonce] = now
             while len(bucket) > self.max_outstanding:
                 bucket.popitem(last=False)
         return nonce
+
+    def _prune(self, now: float) -> None:
+        """Forget buckets that hold nothing live and no recent issue (lock held)."""
+        for k in [k for k, b in self._live.items()
+                  if not any(now - t <= self.ttl_s for t in b.values())]:
+            del self._live[k]
+        for k in [k for k, ts in self._issued.items()
+                  if not ts or now - ts[-1] > self._rate_window_s]:
+            del self._issued[k]
 
     def check(self, device_id: str, purpose: str, nonce: bytes) -> str:
         """``"ok"`` | ``"unknown"`` (never issued to this device / purpose, or

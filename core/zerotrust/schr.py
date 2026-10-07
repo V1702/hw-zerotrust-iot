@@ -35,6 +35,7 @@ from loguru import logger
 
 from core.hsm.hsm_interface import HSMError
 from core.zerotrust import key_hierarchy as kh
+from core.zerotrust.nonce_store import scoped
 from core.zerotrust.puf_registry import NotEnrolled, PufRegistry
 from core.zerotrust.r2_store import R2Store, StoreUnavailable
 from core.zerotrust.trust_state import TrustState
@@ -291,14 +292,16 @@ class SchrVerifier:
         with self._locks_guard:
             return self._locks.setdefault(device_id, threading.Lock())
 
-    def issue_nonce(self, device_id: str) -> bytes:
-        """A challenge for the next record. Raises NotEnrolled for an unknown device."""
-        return self._reg.challenge(device_id, "schr")
+    def issue_nonce(self, device_id: str, source: str = "") -> bytes:
+        """A challenge for the next record. Raises NotEnrolled for an unknown device.
+        ``source`` empty = the pool of a channel authenticated as the device;
+        non-empty = the pool private to that unauthenticated source."""
+        return self._reg.challenge(device_id, scoped("schr", source))
 
     # ----------------------------------------------------------------------
-    def verify(self, frame: bytes) -> SchrResult:
+    def verify(self, frame: bytes, source: str = "") -> SchrResult:
         t0 = time.perf_counter_ns()
-        res = self._verify(frame)
+        res = self._verify(frame, source)
         res = SchrResult(res.accepted, res.reason, res.device_id, res.record,
                          res.accepted_record, time.perf_counter_ns() - t0)
         try:
@@ -309,8 +312,9 @@ class SchrVerifier:
             logger.error("SCHR audit write failed: database unavailable")
         return res
 
-    def _verify(self, frame: bytes) -> SchrResult:
+    def _verify(self, frame: bytes, source: str = "") -> SchrResult:
         cfg = self.cfg
+        purpose = scoped("schr", source)      # the nonce pool this CHANNEL may draw from
         # 1. parse with bounds -- no key, no state
         try:
             rec = parse(cfg, frame)
@@ -335,7 +339,7 @@ class SchrVerifier:
             return SchrResult(False, "bad_mac", dev, rec)
         # ---- from here the record is AUTHENTIC; the rest decides if it is VALID
         # 4. nonce: issued to THIS device (purpose schr), unused, unexpired
-        status = self._reg.nonces.check(dev, "schr", rec.nonce)
+        status = self._reg.nonces.check(dev, purpose, rec.nonce)
         if status != "ok":
             return SchrResult(False, _NONCE_REASON.get(status, "nonce_unknown"), dev, rec)
         # 5. the configuration digest must be registered for this serial
@@ -352,7 +356,7 @@ class SchrVerifier:
         #    the nonce consumption and the CAS together; the database is what
         #    guarantees exactly one of two concurrent submissions wins.
         with self._lock_for(dev):
-            status = self._reg.nonces.check(dev, "schr", rec.nonce)
+            status = self._reg.nonces.check(dev, purpose, rec.nonce)
             if status != "ok":                     # lost a race, or expired while we waited
                 return SchrResult(False, _NONCE_REASON.get(status, "nonce_unknown"), dev, rec)
             try:
@@ -364,7 +368,7 @@ class SchrVerifier:
                     return SchrResult(False, reason, dev, rec)
             except StoreUnavailable:
                 return SchrResult(False, "db_unavailable", dev, rec)
-            if not self._reg.nonces.consume(dev, "schr", rec.nonce):
+            if not self._reg.nonces.consume(dev, purpose, rec.nonce):
                 raise RuntimeError("nonce vanished between check and consume under the "
                                    "device lock")
             acc = AcceptedSchr(dev, rec.counter, rec.window_seq, rec.config_digest.hex(),
@@ -412,13 +416,14 @@ class SchrService:
         return self._ref.get(device_id)
 
     # ----------------------------------------------------------------- submit
-    def challenge(self, device_id: str) -> bytes:
-        return self.verifier.issue_nonce(device_id)
+    def challenge(self, device_id: str, source: str = "") -> bytes:
+        return self.verifier.issue_nonce(device_id, source)
 
-    def submit(self, frame: bytes, authenticated_device: str | None = None) -> SchrResult:
+    def submit(self, frame: bytes, authenticated_device: str | None = None,
+               source: str = "") -> SchrResult:
         """Verify ``frame`` and act on the outcome. ``authenticated_device`` is the
         device identity the CHANNEL proved (a valid bearer JWT's ``sub``), or None."""
-        res = self.verifier.verify(frame)
+        res = self.verifier.verify(frame, source)
         if res.accepted:
             self._on_accept(res)
         elif (authenticated_device is not None and res.device_id == authenticated_device

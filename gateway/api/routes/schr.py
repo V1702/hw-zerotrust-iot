@@ -18,10 +18,11 @@ from __future__ import annotations
 
 import secrets
 
-from fastapi import APIRouter, Header
+from fastapi import APIRouter, Header, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from core.zerotrust.nonce_store import NonceRateLimited
 from core.zerotrust.puf_registry import NotEnrolled
 from gateway.api.dependencies import get_auth_engine, get_schr_service
 
@@ -36,24 +37,53 @@ class SubmitRequest(BaseModel):
     frame: str
 
 
+def channel_scope(request: Request, authorization: str, device_id: str) -> str:
+    """The nonce pool this request may use. ``""`` = the pool of a channel proven to
+    be ``device_id`` (a valid bearer whose ``sub`` is that device); otherwise a pool
+    private to the caller's source address. Nobody can evict a nonce from a pool
+    they cannot reach, so flooding challenges for a device from elsewhere cannot make
+    it miss a record. The ``X-Client-Cert-CN`` header is NOT an identity here: the
+    gateway does not enforce client certificates (CERT_OPTIONAL, tests/security/
+    test_trust_anchor.py), so any client can set it."""
+    token = authorization[7:] if authorization.lower().startswith("bearer ") else ""
+    claims = get_auth_engine().validate_token(token) if token else None
+    if claims is not None and claims.get("sub") == device_id:
+        return ""
+    return _source(request)
+
+
+def _source(request: Request) -> str:
+    return request.client.host if request.client and request.client.host else "unknown"
+
+
 @router.post("/challenge")
-def challenge(req: ChallengeRequest):
+def challenge(req: ChallengeRequest, request: Request,
+              authorization: str = Header(default="")):
+    scope = channel_scope(request, authorization, req.device_id)
     try:
-        nonce = get_schr_service().challenge(req.device_id)
+        nonce = get_schr_service().challenge(req.device_id, scope)
     except NotEnrolled:
         nonce = secrets.token_bytes(16)             # decoy: enrolment is not enumerable
+    except NonceRateLimited:
+        return JSONResponse(status_code=429, content={"detail": "too many challenges"},
+                            headers={"Retry-After": "10"})
     return {"nonce": nonce.hex()}
 
 
 @router.post("")
-def submit(req: SubmitRequest, authorization: str = Header(default="")):
+def submit(req: SubmitRequest, request: Request, authorization: str = Header(default="")):
     try:
         frame = bytes.fromhex(req.frame)
     except ValueError:
         return JSONResponse(status_code=400, content={"accepted": False})
     token = authorization[7:] if authorization.lower().startswith("bearer ") else ""
     claims = get_auth_engine().validate_token(token) if token else None
-    res = get_schr_service().submit(frame, authenticated_device=claims["sub"] if claims else None)
+    device = claims["sub"] if claims else None
+    # the pool is chosen by the CHANNEL, never by the frame: a bearer-authenticated
+    # channel draws from the pool a bearer-authenticated challenge filled; anything
+    # else from the pool private to this source address
+    scope = "" if claims else _source(request)
+    res = get_schr_service().submit(frame, authenticated_device=device, source=scope)
     if not res.accepted:
         return JSONResponse(status_code=400, content={"accepted": False})
     return {"accepted": True}

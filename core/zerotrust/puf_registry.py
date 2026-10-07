@@ -26,7 +26,7 @@ from loguru import logger
 
 from core.hsm.hsm_interface import HSMInterface
 from core.zerotrust import key_hierarchy as kh
-from core.zerotrust.nonce_store import NonceStore
+from core.zerotrust.nonce_store import NonceStore, scoped
 from core.zerotrust.r2_store import R2Store
 
 
@@ -178,12 +178,12 @@ class PufRegistry:
         return self.nonces.consume(device_id, purpose, nonce)
 
     def verify_puf_proof(self, device_id: str, cert_thumbprint: bytes, nonce: bytes,
-                         tag: bytes) -> bool:
+                         tag: bytes, scope: str = "") -> bool:
         try:
             msg = kh.puf_proof_message(device_id, cert_thumbprint, nonce)
         except ValueError:
             return False
-        return self._verify(device_id, "auth", msg, nonce, tag)
+        return self._verify(device_id, scoped("auth", scope), msg, nonce, tag)
 
     def verify_enrolment_proof(self, device_id: str, spki_sha256: bytes, nonce: bytes,
                                tag: bytes) -> bool:

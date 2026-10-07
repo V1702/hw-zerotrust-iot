@@ -20,9 +20,11 @@ from __future__ import annotations
 
 import secrets
 
-from fastapi import APIRouter, HTTPException, Header
+from fastapi import APIRouter, HTTPException, Header, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from core.zerotrust.nonce_store import NonceRateLimited
 from core.zerotrust.puf_registry import NotEnrolled
 from gateway.api.dependencies import get_auth_engine, get_device_registry
 
@@ -52,6 +54,12 @@ class RefreshRequest(BaseModel):
     token: str
 
 
+def _source(request: Request) -> str:
+    """The unauthenticated caller's nonce pool: its source address. Never empty --
+    the empty scope belongs to bearer-authenticated channels only."""
+    return request.client.host if request.client and request.client.host else "unknown"
+
+
 def _hex(s: str) -> bytes:
     try:
         return bytes.fromhex(s)
@@ -60,22 +68,26 @@ def _hex(s: str) -> bytes:
 
 
 @router.post("/challenge")
-async def challenge(req: ChallengeRequest):
+async def challenge(req: ChallengeRequest, request: Request):
     """Issue a challenge. An unknown device gets a DECOY nonce of the same shape
     (it can never verify), so this route does not reveal who is enrolled."""
     try:
-        nonce = get_auth_engine().issue_challenge(req.device_id)
+        nonce = get_auth_engine().issue_challenge(req.device_id, _source(request))
     except NotEnrolled:
         nonce = secrets.token_bytes(16)
+    except NonceRateLimited:
+        return JSONResponse(status_code=429, content={"detail": "too many challenges"},
+                            headers={"Retry-After": "10"})
     return {"nonce": nonce.hex()}
 
 
 @router.post("/device", response_model=TokenResponse)
-async def authenticate_device(req: DeviceAuthRequest):
+async def authenticate_device(req: DeviceAuthRequest, request: Request):
     """Authenticate a device and issue a hardware-/software-trust JWT."""
     auth = get_auth_engine()
     token = auth.authenticate_device(
-        req.device_id, req.cert_pem.encode(), _hex(req.puf_nonce), _hex(req.puf_response))
+        req.device_id, req.cert_pem.encode(), _hex(req.puf_nonce), _hex(req.puf_response),
+        source=_source(request))
     if token is None:
         raise HTTPException(status_code=401, detail="authentication failed")
     get_device_registry().mark_trust(req.device_id, token.trust_level)
