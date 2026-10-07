@@ -227,7 +227,7 @@ def orchestrate() -> int:
             gw.puf.nonces._rate_max = 10 ** 9
         elif MUTATE == "hdr":                   # the OLD global-limiter key: the claimed header
             import gateway.api.main as gm
-            gm._rate_keys = lambda request, claims: [
+            gm._rate_keys = lambda request, claims, relogin=None: [
                 (gm._client_identity(request), gm.RATE_LIMIT_PER_MIN)]
         R["nonce_rate"] = {"max": gw.puf.nonces._rate_max,
                            "window_s": gw.puf.nonces._rate_window_s}
