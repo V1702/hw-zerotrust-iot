@@ -1,14 +1,15 @@
 """Append-only verify-result store (R1 close-out 2, item B4).
 
 A verify script never overwrites evidence. Each run is written to
-``results/<phase>/<sha>_<utc>.json``; ``verify_<phase>_result.json`` at the
-repo root is only a COPY of the latest run, kept for existing readers.
-An existing run file is never replaced: a name collision raises.
+``results/<phase>/<sha>_<utc>.json`` and NOWHERE ELSE (R2 FU-E: the old
+``verify_<phase>_result.json`` copy at the repo root was a tracked file every run
+modified, so a verify run dirtied the tree it was verifying). An existing run file
+is never replaced: a name collision raises. The latest run is the newest file in
+``results/<phase>/`` (:func:`latest`).
 """
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
@@ -26,9 +27,9 @@ def head_sha(short: bool = True) -> str:
         return "nogit"
 
 
-def write_result(phase: str, result: dict, sha: str | None = None,
-                 latest_name: str | None = None) -> Path:
-    """Write *result* as a new run file and refresh the latest-copy. Returns the run file."""
+def write_result(phase: str, result: dict, sha: str | None = None) -> Path:
+    """Write *result* as a new run file under ``results/<phase>/``. Returns it.
+    Writes no other file."""
     utc = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     run = RESULTS / phase / f"{sha or head_sha()}_{utc}.json"
     if TREE_STATE is not None:
@@ -36,8 +37,14 @@ def write_result(phase: str, result: dict, sha: str | None = None,
     run.parent.mkdir(parents=True, exist_ok=True)
     with open(run, "x", encoding="utf-8") as f:      # "x": never overwrite a run
         f.write(json.dumps(result, indent=1, default=str) + "\n")
-    shutil.copyfile(run, REPO / (latest_name or f"verify_{phase}_result.json"))
     return run
+
+
+def latest(phase: str) -> Path | None:
+    """The newest run file of *phase* (by its UTC stamp), or None."""
+    runs = sorted((RESULTS / phase).glob("*_*.json"),
+                  key=lambda p: p.stem.rsplit("_", 1)[-1])
+    return runs[-1] if runs else None
 
 
 #: Tracked files a verify run may find modified (R2 item 5). Their diff is not

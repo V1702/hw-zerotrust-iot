@@ -287,6 +287,11 @@ def test_the_verify_result_never_carries_a_reason_to_the_device(rig):
         ok = rd.device.schr_frame(bytes.fromhex(n), rd.config_digest, rd.windows)
         assert c.post("/api/v1/schr", json={"frame": ok.hex()}, headers=auth).json() == {"accepted": True}
         assert c.post("/api/v1/schr", json={"frame": "zz"}).json() == {"accepted": False}
+        # FU3 audit: the AUTHENTICATED channel carries no reason either (an invalid
+        # record there quarantines the device -- and still says only accepted: false)
+        bad = gw.frame(rd, counter=0)[:-1] + b"\x00"
+        r = c.post("/api/v1/schr", json={"frame": bad.hex()}, headers=auth)
+        assert r.status_code == 400 and r.json() == {"accepted": False}
 
 
 # ------------------------------------------------------------ trust effects

@@ -162,7 +162,9 @@ def test_ledger_write_is_atomic_and_idempotent(pki):
     assert led.revoke(0xDEF, "/CN=y", now) is True          # V -> R keeps the subject
     assert {e.serial for e in led.entries() if e.status == "R"} == {0xABC, 0xDEF}
     assert not list(Path(pki["ledger"]).parent.glob("*.tmp"))
-    led.revoke(0x123, "/CN=w", now)                          # the lock is free again after use
+    # the lock is free again after use (a held lock would raise "not stealing"); the
+    # lock FILE stays by design -- it is a kernel flock, not an O_EXCL marker
+    assert led.revoke(0x123, "/CN=w", now) is True
 
 
 def test_ledger_lock_is_never_stolen(pki):

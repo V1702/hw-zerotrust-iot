@@ -128,3 +128,24 @@ def test_every_verify_script_calls_the_guard() -> None:
     missing = [p.name for p in scripts
                if "require_committed_tree(__file__)" not in p.read_text(encoding="utf-8")]
     assert missing == []
+
+
+def test_write_result_writes_only_the_run_file(tmp_path: Path, monkeypatch) -> None:
+    """R2 FU-E: a verify run must not modify a tracked file. write_result used to
+    refresh verify_<phase>_result.json at the repo root on every run."""
+    monkeypatch.setattr(result_store, "RESULTS", tmp_path / "results")
+    monkeypatch.setattr(result_store, "REPO", tmp_path)
+    monkeypatch.setattr(result_store, "TREE_STATE", None)
+    run = result_store.write_result("r1", {"a": 1}, sha="abc")
+    files = sorted(p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*")
+                   if p.is_file())
+    assert files == [run.relative_to(tmp_path).as_posix()]
+    assert files[0].startswith("results/r1/abc_")
+    assert result_store.latest("r1") == run
+
+
+def test_no_verify_script_writes_a_root_result_copy() -> None:
+    """The three scripts on the result store name no root-level copy any more."""
+    for name in ("verify_r1.py", "verify_r2.py", "verify_hl.py", "verify_r2_pretasks.py"):
+        src = (REPO / name).read_text(encoding="utf-8")
+        assert "latest_name" not in src and "copied to" not in src, name

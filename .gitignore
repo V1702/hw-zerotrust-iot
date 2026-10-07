@@ -163,3 +163,9 @@ vlsi/hostlink/tight_setup_hold_pins.txt
 
 # R1 verify run output (raw JSON, compose + broker logs)
 deployment/r1/out/
+
+# R2 FU-E: verify runs write ONLY results/<phase>/<sha>_<utc>.json; these old
+# root-level copies are no longer written or tracked
+/verify_r1_result.json
+/verify_r2_result.json
+/verify_hl_result.json

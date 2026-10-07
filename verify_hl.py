@@ -364,7 +364,7 @@ def main() -> int:
            "pacing_amendments": PACING_AMENDMENTS,
            "checks": checks}
     from core.result_store import write_result  # append-only: results/hl/<sha>_<utc>.json
-    print(f"result: {write_result('hl', out)} (copied to verify_hl_result.json)")
+    print(f"result: {write_result('hl', out)}")
     print(f"\noverall_status={out['overall_status']}  hw_status={out['hw_status']}  "
           f"pin_swap={pin_swap}")
     return {"PASS": 0, "FAIL": 1}.get(overall, 2)

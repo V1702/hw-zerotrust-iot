@@ -18,7 +18,7 @@ What runs where:
                state (nft list ruleset, the SoftHSM token, the published CRL,
                HTTP status codes, MQTT CONNACKs, TLS alerts).
 
-Writes results/r1/<sha>_<utc>.json (append-only); verify_r1_result.json is a copy of the latest.
+Writes results/r1/<sha>_<utc>.json (append-only) and no other file.
 """
 from __future__ import annotations
 
@@ -34,7 +34,6 @@ import time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent
-RESULT = REPO / "verify_r1_result.json"
 COMPOSE = REPO / "deployment" / "r1" / "docker-compose.r1.yml"
 RAW = REPO / "deployment" / "r1" / "out" / "verify_r1_raw.json"
 #: The commit that froze the definitions BEFORE the first run (A0).
@@ -365,7 +364,7 @@ def main() -> int:
     result["finished"] = time.time()
     from core.result_store import write_result
     run_file = write_result("r1", result, sha=result["git"]["short"])
-    print(f"result: {run_file.relative_to(REPO)} (copied to {RESULT.name})")
+    print(f"result: {run_file.relative_to(REPO)} (the only file written)")
 
     print(f"static scan: {'PASS' if result['static_scan']['pass'] else 'FAIL'} "
           f"({len(result['static_scan']['hits'])} hits)")

@@ -22,7 +22,7 @@ own key token (SW-SYNTHETIC origin); PUF = simulated SRAM PUF + fuzzy extractor
 (SW-SYNTHETIC); SCHR payload = replayed MEASURED-HW captures; verifier logic =
 SW-MEASURED. NOT-DONE is listed in the result, not implied by a PASS.
 
-Writes results/r2/<sha>_<utc>.json (append-only); verify_r2_result.json is a copy.
+Writes results/r2/<sha>_<utc>.json (append-only) and no other file.
 """
 from __future__ import annotations
 
