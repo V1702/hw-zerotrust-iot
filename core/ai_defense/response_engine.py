@@ -408,7 +408,7 @@ class ResponseEngine:
         actions.append(f"jwt_blacklisted:{len(jtis)}")
         self._isolate_network(device_id, reason, stamps, actions)
         serial = trust.get(device_id).cert_serial
-        if not self.identity_manager.revoke_certificate(device_id, reason):
+        if not self.identity_manager.revoke_certificate(device_id, reason, sync=False):
             raise CRLPublishError(f"revoke_certificate({device_id}) revoked nothing")
         stamps["cert_revoked"] = time.perf_counter_ns()
         self.crl_publisher.publish(must_contain=serial)
@@ -420,6 +420,14 @@ class ResponseEngine:
         # device must re-enrol (Section K: REVOKED needs re-enrolment)
         wiped += self.identity_manager.puf_registry.destroy(device_id)
         stamps["keys_zeroized"] = time.perf_counter_ns()
+        # The ledger was renamed into place WITHOUT an fsync (it is visible, so the CRL
+        # above already carries the serial). The fsync starts only now, after the last
+        # latency-critical step, and is not joined: an fsync in flight blocks other
+        # metadata operations (the CRL rename) until its journal commit lands, and a
+        # stall on a virtualised disk would sit inside the 100 ms verdict -> broker-
+        # refusal budget. A failed flush is logged ERROR by the flush thread and
+        # ``IdentityManager.wait_durable()`` reports it.
+        self.identity_manager.flush_ledger_async()
         actions += ["cert_revoked", "crl_published", "broker_reloaded",
                     f"keys_zeroized:{wiped}"]
 

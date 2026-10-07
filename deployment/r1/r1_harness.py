@@ -1360,6 +1360,14 @@ def latency_runs(gw, L, caps) -> dict:
             out[f"{prev}->{s}_ms"] = pct([(r[s] - r[prev]) / 1e6 for r in rows])
             prev = s
         out[total_key] = pct([(r[last] - r["consensus"]) / 1e6 for r in rows])
+        # diagnostics: WHICH stage the slowest runs spent their time in (a p99 is
+        # a handful of runs; the aggregate per-stage p99s cannot say)
+        order = ["consensus"] + stages
+        slow = sorted(rows, key=lambda r: r[last] - r["consensus"], reverse=True)[:5]
+        out["slowest_5_runs_stage_ms"] = [
+            {"total_ms": round((r[last] - r["consensus"]) / 1e6, 1),
+             **{f"{a}->{b}": round((r[b] - r[a]) / 1e6, 1)
+                for a, b in zip(order, order[1:])}} for r in slow]
         return out
 
     q = chain(q_rows, q_stages, "total_to_quarantined_ms", "quarantined")

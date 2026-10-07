@@ -270,6 +270,21 @@ class IdentityManager:
     def puf_registry(self) -> PufRegistry:
         return self._puf
 
+    def flush_ledger_async(self) -> None:
+        """Start the ledger's fsync beside the caller (after a ``sync=False``
+        revocation). The REVOKED path calls this LAST: an fsync in flight blocks other
+        metadata operations on the same filesystem (the CRL rename, the crlnumber
+        rename) until its journal commit lands, so it must not overlap them."""
+        self._pending_flush = self._ledger.flush_async()
+
+    def wait_durable(self, timeout: float = 30.0) -> bool:
+        """Block until the last ``sync=False`` revocation has reached stable storage."""
+        t = self.__dict__.get("_pending_flush")
+        if t is None:
+            return True
+        t.join(timeout)
+        return not t.is_alive() and t.error is None
+
     def get_ca_cert_pem(self) -> bytes:
         return self._ca_cert.public_bytes(serialization.Encoding.PEM)
 
@@ -346,11 +361,14 @@ class IdentityManager:
         self._store.audit(device_id, "cert_renew_requested", "")
         return self._issue(device_id, pub_pem, validity)
 
-    def revoke_certificate(self, device_id: str, reason: str) -> bool:
+    def revoke_certificate(self, device_id: str, reason: str, sync: bool = True) -> bool:
         """Revoke the most recent certificate issued to ``device_id``.
 
         The LEDGER write is the revocation (authoritative); the cert-store flag
-        follows it."""
+        follows it. ``sync=False`` is for the latency-budgeted REVOKED path: the
+        ledger is renamed into place at once (visible to the CRL that is signed
+        next) and the caller owes a :meth:`flush_ledger_async` once the
+        latency-critical steps are done; :meth:`wait_durable` joins it."""
         entry = self._device_certs.get(device_id)
         if not entry:
             logger.warning(f"revoke: unknown device {device_id}")
@@ -358,7 +376,7 @@ class IdentityManager:
         cert = x509.load_pem_x509_certificate(entry[0].cert_pem)
         serial = entry[0].serial
         self._ledger.revoke(serial, openssl_dn(cert.subject),
-                            cert.not_valid_after_utc, reason)
+                            cert.not_valid_after_utc, reason, sync=sync)
         ok = self._store.mark_revoked(serial, reason)
         self._store.audit(device_id, "cert_revoked", f"serial={serial} reason={reason}")
         logger.warning(f"Certificate revoked: {device_id} reason={reason}")

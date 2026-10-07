@@ -56,7 +56,18 @@ and how to reproduce the run. It is NOT frozen.
    concurrent submissions of one record yield exactly one acceptance, so a second gateway
    process on the same PostgreSQL would still be correct for the counter, but the nonce store
    would not be shared.
-7. `core/hsm/puf_engine.py` remains as the Phase-2 metrics model. It is off the auth path
+7. **Ledger durability on the REVOKED path.** A revocation renames the ledger into place
+   atomically (visible to the CRL signed next) WITHOUT an fsync, and the fsync starts only
+   after the last latency-critical step of `_enter_revoked` and is not joined. Reason (measured,
+   not assumed): with the fsync in front of or beside the CRL signing, the R1 REVOKED chain's
+   p99 was 130-213 ms in 3 of 4 runs on this Docker Desktop VM -- an fsync in flight stalls the
+   CRL rename behind its journal commit -- and 55-74 ms (max 63-94) with it last. The window
+   between "the broker refuses" and "the ledger is on stable storage" is a few to tens of
+   milliseconds; a failed flush is logged ERROR and `IdentityManager.wait_durable()` returns
+   False. Every other ledger write (issuance records, the CRL number) and every non-latency-
+   budgeted revocation (`sync=True`, the default) fsyncs before returning. The CRL file itself
+   is staged with an atomic rename and is not fsynced (unchanged from R1).
+8. `core/hsm/puf_engine.py` remains as the Phase-2 metrics model. It is off the auth path
    (a test pins that), and its docstring says why it must stay there.
 
 ## Reproduce

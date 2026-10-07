@@ -190,3 +190,22 @@ def test_publishing_advances_the_openssl_crlnumber(tmp_path):
     # and the CRL's issuer is the INTERMEDIATE the gateway signs with
     crl = x509.load_pem_x509_crl((tmp_path / "crl.pem").read_bytes())
     assert crl.issuer == rig.identity._ca_cert.subject
+
+
+def test_async_flush_revocation_is_visible_at_once_and_durable_after_wait(tmp_path):
+    """The REVOKED path renames the ledger into place WITHOUT an fsync in front of the
+    CRL and flushes after the last latency-critical step: the revocation is visible
+    immediately, ``wait_durable`` joins the flush, and a failed flush is reported, not
+    swallowed."""
+    from tests.r2_support import Rig
+    rig = Rig(tmp_path)
+    rd = rig.provision("led-5")
+    assert rig.identity.revoke_certificate("led-5", "keyCompromise", sync=False)
+    assert RevocationLedger(rig.paths["ledger"]).is_revoked(rd.serial)     # visible NOW
+    rig.identity.flush_ledger_async()
+    assert rig.identity.wait_durable() is True
+    rig.provision("led-6")
+    assert rig.identity.revoke_certificate("led-6", "keyCompromise", sync=False)
+    rig.paths["ledger"].unlink()                      # the flush will find no file
+    rig.identity.flush_ledger_async()
+    assert rig.identity.wait_durable() is False       # reported as a failure

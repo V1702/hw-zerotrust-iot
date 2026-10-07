@@ -37,6 +37,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from cryptography.x509.oid import NameOID
+from loguru import logger
 
 #: The revocation reasons openssl's ``index.txt`` understands. Free-text reasons
 #: (the trust machine's "repeated quarantine (...)") live in the audit log.
@@ -52,6 +53,23 @@ _SHORT = {NameOID.COUNTRY_NAME: "C", NameOID.ORGANIZATION_NAME: "O",
 
 class LedgerError(RuntimeError):
     pass
+
+
+class FlushThread(threading.Thread):
+    """An fsync running beside the caller. ``error`` is set (not swallowed) if the
+    flush failed, so :meth:`IdentityManager.wait_durable` can say so."""
+
+    def __init__(self, fn):
+        super().__init__(name="ledger-fsync")
+        self._fn = fn
+        self.error: OSError | None = None
+
+    def run(self) -> None:
+        try:
+            self._fn()
+        except OSError as exc:
+            self.error = exc
+            logger.error(f"revocation ledger fsync FAILED: {exc}")
 
 
 @dataclass(frozen=True)
@@ -147,13 +165,36 @@ class RevocationLedger:
                 os.close(fd)
                 os.unlink(lock)
 
-    def _write(self, entries: list[LedgerEntry]) -> None:
+    def _write(self, entries: list[LedgerEntry], sync: bool = True) -> None:
         tmp = self.path.with_name(self.path.name + ".tmp")
         with open(tmp, "w", encoding="ascii", newline="\n") as fh:
             fh.write("".join(e.line() + "\n" for e in entries))
             fh.flush()
-            os.fsync(fh.fileno())
+            if sync:
+                os.fsync(fh.fileno())
         os.replace(tmp, self.path)
+
+    def flush(self) -> None:
+        """fsync the ledger (and its directory where the platform allows): the
+        durability half of a ``sync=False`` write."""
+        with open(self.path, "r+b") as fh:
+            os.fsync(fh.fileno())
+        if os.name == "posix":
+            fd = os.open(self.path.parent, os.O_RDONLY)
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+
+    def flush_async(self) -> "FlushThread":
+        """Start the fsync in a thread and return it (``join()`` to wait). Used by
+        the REVOKED path so a filesystem flush -- 5-15 ms here, with stalls far
+        longer on a virtualised disk -- does not sit inside the 100 ms verdict ->
+        broker-refusal budget. The rename is already atomic and VISIBLE (the CRL
+        signed next reads it); only the flush to stable storage runs alongside."""
+        t = FlushThread(self.flush)
+        t.start()
+        return t
 
     def record_issued(self, serial: int, subject: str, not_after: datetime.datetime) -> bool:
         """Add a ``V`` line for a certificate this CA issued. Idempotent."""
@@ -166,11 +207,13 @@ class RevocationLedger:
             return True
 
     def revoke(self, serial: int, subject: str, not_after: datetime.datetime,
-               reason: str = "unspecified", at: datetime.datetime | None = None) -> bool:
+               reason: str = "unspecified", at: datetime.datetime | None = None,
+               sync: bool = True) -> bool:
         """Mark ``serial`` revoked. Returns True iff it was not already.
 
         The ledger write is the revocation: only after this returns does the
-        rest of the system (cert-store flag, CRL) follow."""
+        rest of the system (cert-store flag, CRL) follow. ``sync=False`` skips
+        the fsync (the caller then owns :meth:`flush` / :meth:`flush_async`)."""
         when = _fmt(at or datetime.datetime.now(datetime.timezone.utc))
         rev = when + (f",{reason}" if reason in OPENSSL_REASONS else "")
         with self._locked():
@@ -183,7 +226,7 @@ class RevocationLedger:
                     break
             else:
                 entries.append(LedgerEntry("R", _fmt(not_after), rev, serial, subject))
-            self._write(entries)
+            self._write(entries, sync=sync)
             self._cache = None
             return True
 
