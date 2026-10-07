@@ -2,6 +2,22 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
+## R2 FOLLOW-UPS ROUND 2, 2026-10-07 -> `docs/r2_followups.md` "Round 2" (code 17bc218; not pushed)
+- VERDICT: every check passes at 17bc218 (suite 1397/0; power loss 40 pts 0 lost; all mutation controls fail as required; R1 x3 PASS, REVOKED p99 70-83 ms, n=200 each); CRL-HSM proof 17/17 at 13087f1 (eol fix). NOT tagged: VM-reset fallback + host intermediate.key deletion owed.
+- FU1 power loss (SW-MEASURED, LD_PRELOAD strict-POSIX layer, every process in the container): a4e690e LOST AN ACKED
+  revocation (fsync ran after the ack). Reverted to fsync-before-publish (A-R2-7): ledger -> CRL -> broker copy durable
+  before the ack. CRL re-issue is a monotone SET (only expired certs may leave). VM-reset fallback NOT run (SQLite on the path).
+- FU2: rate-limit keys only from the authenticated identity; one unauth pool per source; re-login through X's own expired
+  bearer (A-R2-6; not sender-constrained -> RFC 8705 / mTLS by R7).
+- FU4: AES-256-CMAC, key from an EMULATED SRAM PUF via HKDF. reissue_crl.sh signs through the HSM token (PKCS#11).
+- **CRL: certs/crl.pem nextUpdate 2026-11-04 19:20:33 GMT** (verified). TWO copies must match: certs/crl.pem (authoritative)
+  and config/mosquitto/certs/crl.pem (the broker's crlfile); reissue_crl.sh re-signs the first and stages the second
+  (atomic, durable, byte-identical read-back, SIGHUP). Renew before Nov 4 or every mTLS handshake fails closed.
+- **OWED (user decision): certs/intermediate.key is still on disk on this host.** No SoftHSM here; the host gateway
+  (ZT_HSM_BACKEND=sim) re-imports it at every start, so deleting it stops the gateway. Deletion proven only in the
+  SoftHSM lab. Options: SoftHSM2 for Windows + persistent token, or run the CA in the container.
+- verify_r1 / verify_r2 / verify_hl write only results/<phase>/ (root copies untracked).
+
 ## R2 FOLLOW-UPS, 2026-10-07 -> `docs/r2_followups.md`, `docs/r2_test_audit.md` (not pushed; r2 tag still on dd2650b)
 - (1) REVOKED crash consistency: ledger rename = commit point, start-up roll-forward (`ResponseEngine.recover_revocations`), OS lock replaces O_EXCL (SIGKILL campaign found the wedge). 35 real SIGKILL runs vs a real broker: 34 post-commit pass (a)(b)(c), 1 pre-commit clean, 0 lost. Power loss before the ~20 ms background fsync can still lose a revocation (documented, reviewer's call).
 - (2) Nonce issuance: per-channel pools (bearer for the device, else source address) + 20/10 s limit + per-(device,source) login limit; X-Client-Cert-CN is not an identity (CERT_OPTIONAL). Flood cannot evict/stale/quarantine (tests).

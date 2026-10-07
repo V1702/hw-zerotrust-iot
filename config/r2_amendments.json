@@ -71,6 +71,36 @@
       "reason": "R2 follow-up 2, recovery session: the LIVE flood campaign (real gateway process, real SoftHSM, two attacker containers, ~840-1070 req/s, 45 s) quarantined the victim in the first run: forged 'X-Device-ID: <victim>' spent the victim's global rate-limit bucket, so the victim's own requests were answered 429 (DEGRADED ~22 s, QUARANTINED ~32 s). The nonce-level controls held (0 attacker SCHR nonces, login nonces bounded, no held nonce evicted); the defect was one layer out. Also the stated requirement was 'a request naming device X from any other identity is refused'; A-R2-2 served it from the caller's own pool instead.",
       "prompted_by_run": "deployment/r2/nonce_flood_e2e.py first run (results/r2_followups/flood_FAIL_prefix_*.json)",
       "chosen_after_seeing_data": true
+    },
+    {
+      "id": "A-R2-6",
+      "date": "2026-10-07",
+      "files": [
+        "gateway/api/main.py",
+        "gateway/api/routes/auth.py",
+        "core/zerotrust/auth_engine.py"
+      ],
+      "A0_value": "A-R2-2/A-R2-5: 'mTLS identity = device_id' is the channel identity; an unauthenticated caller is served from a pool private to its source address; the global limiter keys an unauthenticated request on <source>|<claimed id> + a per-source aggregate",
+      "A1_value": "software embodiment: channel identity = the device-bound bearer token (mTLS identity is unavailable at the gateway: ssl.CERT_OPTIONAL, client CN only from a request header any client can set). Rate-limit keys come ONLY from that authenticated identity: sub:<device>; all unauthenticated traffic shares ONE pool per source address (unauth:<src>) that never touches a device bucket; the claimed id is part of no key. Deviation from A-R2-2: on /auth/challenge and /auth/device a GENUINE bearer of the named device, expired up to RELOGIN_GRACE_S = 24 h (AuthEngine.relogin_claims: signature, aud, iss, jti blacklist, DENY_ALL checked), selects the device's own login nonce pool, attempt counter and limiter bucket instead of its source pool.",
+      "reason": "R2 follow-ups round 2 (FU2): requirement 'rate-limit keys only from the authenticated identity'; and tests/unit/test_r2_relogin_flood.py showed at a4e690e that an attacker on X's own source address (shared NAT / same host) locks X out of logging in again after its token expires, so X goes stale. Weakness: a bearer is not sender-constrained (a copied token is the device for every limiter key and, within 24 h of exp, for the re-login pools; the PUF proof still decides login). Plan: certificate-bound tokens (RFC 8705 cnf x5t#S256) or the gateway's own mTLS identity (CERT_REQUIRED, CN from the handshake) by R7.",
+      "prompted_by_run": "tests/unit/test_r2_relogin_flood.py::test_X_relogs_in_and_never_goes_stale_through_a_login_and_nonce_flood[same_src] FAIL on a4e690e",
+      "chosen_after_seeing_data": true
+    },
+    {
+      "id": "A-R2-7",
+      "date": "2026-10-07",
+      "files": [
+        "core/ai_defense/response_engine.py",
+        "core/zerotrust/revocation_ledger.py",
+        "core/zerotrust/crl_publisher.py",
+        "core/zerotrust/crl_stage.py",
+        "core/zerotrust/identity_manager.py"
+      ],
+      "A0_value": "A-R2-4: ledger rename (no fsync) = commit point; CRL publish, broker reload, key wipe; the ack; THEN a background fsync of ledger + CRL + broker copy + crlnumber",
+      "A1_value": "fsync-before-publish: the ledger write is durable when revoke_certificate returns (temp fsync, rename, directory fsync); then the CRL is written durably; then it is staged durably to the broker copy; then broker reload, key wipe and the ack. On disk the order is always ledger -> CRL -> broker copy, all before the ack. Only the openssl crlnumber advance stays in the background (now with its directory fsync). A CRL re-issue must list every serial of the published CRL and of the broker copy (set check; only an expired certificate may leave).",
+      "reason": "R2 follow-ups round 2 (FU1): the emulated power-loss campaign (LD_PRELOAD write layer, strict POSIX model, SW-MEASURED) lost an ACKED revocation at a4e690e with reconciliation on (crash at the /pki/crl-db directory fsync, after the ack: the broker accepted the revoked certificate after restart) and left 10 un-acked half-states (PUF enrolment destroyed durably, ledger record lost). The brief's rule: any lost revocation with reconciliation on -> revert to fsync-before-publish and re-measure the REVOKED latency.",
+      "prompted_by_run": "deployment/r2/run_powerloss_e2e.py campaign at a4e690e (crash point 97 + 10 others)",
+      "chosen_after_seeing_data": true
     }
   ]
 }

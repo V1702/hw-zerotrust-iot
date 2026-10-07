@@ -77,3 +77,70 @@ gateway's own, new `stack` and `rig`. No assertion removed.
 recovery 22) are new. Each negative in the SCHR verifier has a source-level mutation control
 (`deployment/r2/mutants.py`); the follow-up tests were each run against a deliberately broken
 build and failed there (`docs/r2_followups.md`).
+
+---
+
+# FU3: the follow-ups audit (round 2 brief on a4e690e)
+
+**Before `e267846`** (the SHA the reviewer audited) -> **after `17bc218`** (final code).
+Method: every test file changed in `git diff e267846..17bc218 -- tests`; for files created
+inside the range, every commit that edited them after creation (`git log --follow`); each
+removed or changed assertion read against what replaced it. Collected:
+**1339 -> 1395** (`pytest --co`, addopts cleared), node-id diff: **0 removed, 56 added**.
+**No test file deleted; no `skip` / `skipif` / `xfail` / flaky marker added or removed**
+(`git diff e267846..17bc218 -- tests | grep` for each marker: nothing). One added id,
+`test_zerotrust_policy.py::test_the_ca_is_the_imported_intermediate`, is a re-collection
+(that module does `from tests.unit.test_zerotrust import *`).
+
+Verdict key: **STRONGER**, **EQUAL**, **WEAKER** (restored if security), **BY REQUIREMENT**
+(the old assertion encoded behaviour the brief removes; the security property is kept).
+
+### tests/unit/test_r2_schr.py
+
+| old | new | | verdict |
+|---|---|---|---|
+| `test_the_verify_result_never_carries_a_reason_to_the_device`: `/schr/challenge` with no bearer -> nonce; valid frame posted with no bearer -> `{"accepted": True}`; 3 garbage frames -> 400 `{"accepted": False}`; `"zz"` -> `{"accepted": False}` | **The CODE changed** (bcfdadd: `/schr/challenge` refuses any caller not proven to be the device, A-R2-5), **the TEST was adapted** (a4e690e): it obtains the device's bearer and sends it on the challenge and the valid frame. All 5 assertions kept verbatim; the garbage frames are still posted without a bearer. 17bc218 adds: an invalid record on the AUTHENTICATED channel -> 400 and exactly `{"accepted": False}` | = then + | STRONGER |
+| -- | `test_one_missed_t_fresh_interval_degrades_and_never_quarantines`, `test_tiering_scenario_on_the_real_service`, 2 mutation controls | + | STRONGER (new) |
+
+### tests/unit/test_r2_ca_ledger.py
+
+| old | new | | verdict |
+|---|---|---|---|
+| `test_ledger_write_is_atomic_and_idempotent`: `assert not glob("*.lock")` (no lock file left) | the lock became a kernel `flock` (f119edf; the SIGKILL campaign found the `O_EXCL` file wedged the gateway after a kill), so the FILE persists by design. Replaced by re-acquiring the lock; a4e690e made that an **unchecked call** -- **17bc218 asserts it** (`is True`; a held lock would raise) | ! -> = | EQUAL (made explicit in this audit) |
+| `test_ledger_lock_is_never_stolen`: a lock FILE with content -> `not stealing`; `assert lock.exists()` | a REALLY held OS lock -> `not stealing`; after release the write succeeds. `lock.exists()` dropped (meaningless for flock) | = | EQUAL |
+| -- | `test_a_holder_killed_inside_the_lock_does_not_wedge_the_ledger` | + | STRONGER (new) |
+
+### tests/unit/test_r2_nonce_dos.py (created 132b3c9; edited bcfdadd, 366e132)
+
+| old | new | | verdict |
+|---|---|---|---|
+| (bcfdadd) parametrized `..._from_an_unauthenticated_client_is_rate_limited` over `/schr/challenge` and `/auth/challenge`: 60 requests -> a 429 | `/auth/challenge` keeps the same assertion; for `/schr/challenge` the 429 case became `test_http__schr_challenge_for_X_is_REFUSED_to_anyone_not_proven_to_be_X`: no bearer / other device's bearer / garbage / forged CN -> **403 every time and no nonce in any pool** | + | STRONGER |
+| (366e132) `_flood_scenario`: attacker 3 x per round (45 requests, overflowed the `<src>\|<claim>` 20/min bucket) | attacker 15 x per round (225 > the per-source pool of 200): the same `flood_429 > 0` and `429 not in victim` assertions still bite | = | EQUAL |
+| (366e132) `test_http__a_refused_request_spends_nobody_elses_budget`: same host, claim `a` x20 -> 200, 21st -> 429, **claim `b` -> 200** | one pool per source: 200 x limit, then 429 for claim `a` **and claim `b`**; refusals are NOT counted (`len(bucket) == limit`); another host -> 200; a device with a bearer on the SAME host -> 200 | B1 | BY REQUIREMENT: the old "other claim -> 200" asserted the claim-keyed bucket the brief forbids; "a refusal spends nobody else's budget" is kept and checked more directly |
+
+### tests/integration/test_gateway_api.py
+
+| old | new | | verdict |
+|---|---|---|---|
+| `test_rate_limit_enforced`: 1005 x `/health` with `X-Device-ID: ratelimit-probe` ("isolated bucket") -> a 429, at most 1000 x 200 | same 1005 requests, same two assertions, same production 1000/min limit, through the device's **bearer** (`sub:<device>`) -- a claimed header no longer selects a bucket | B1 | BY REQUIREMENT, same strength |
+
+### tests/unit/test_r2_crash_recovery.py (created f119edf)
+
+| old | new | | verdict |
+|---|---|---|---|
+| docstrings of `test_power_loss_..._one_record_survives` and `test_documented_limit__...` described the background-fsync window | docstrings updated (since A-R2-7 the window is closed before the ack); **no assertion changed** | = | EQUAL |
+| -- | `test_mutation__without_the_crl_import_a_lost_ledger_record_is_lost`, `test_monotone__*` (2), `test_publish_checks_the_broker_copy_too` | + | STRONGER (new) |
+
+### Fixtures / other
+
+| file | change | verdict |
+|---|---|---|
+| `tests/integration/test_reissue_crl_stage_real.py` | fixture only: a root -> intermediate throwaway PKI (`load_ca` refuses a self-signed CA) and the `core` + `hw_sim` packages copied into the temp tree (the script now signs through the HSM). Every assertion unchanged | EQUAL |
+| `tests/pki_factory.py` | opt-in `with_intermediate=False`; default output byte-for-byte the same code path | n/a |
+| `tests/security/test_penetration.py`, `tests/unit/test_zerotrust.py` | assertions ADDED only (`cert_invalid` reason; CA is the imported intermediate) | STRONGER |
+| `tests/unit/test_broker_crl_stage.py` | `test_one_reissue_covers_crl_and_stage` RESTORED (first audit) | STRONGER |
+| `tests/unit/test_result_store_clean_tree.py` | 2 tests added (FU-E) | STRONGER |
+| `tests/unit/test_r2_relogin_flood.py` | new (FU2): 3 scenarios + 3 mutation controls | STRONGER (new) |
+
+**Result: 0 security assertions left weaker.** One unchecked call made explicit, one
+authenticated-channel case added, two assertions changed by requirement B1 (named above).
