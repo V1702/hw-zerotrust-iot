@@ -1,0 +1,57 @@
+# R2 FU1: EMULATED POWER LOSS on the REVOKED path (SW-MEASURED tier).
+# Same lab as docker-compose.crash.yml (DEFAULT mosquitto config, real gateway
+# stack) plus the plshim LD_PRELOAD write layer in /etc/ld.so.preload, so EVERY
+# process in the gateway container (python, openssl, softhsm2-util, sh) is on it.
+# The broker only READS the CRL; it is power-cycled by the host between drive
+# and verify (docker compose restart broker).
+#
+#   driven by deployment/r2/run_powerloss_e2e.py (host) -- do not run by hand
+name: ztiot-r2-powerloss
+
+services:
+  pki:
+    image: ztiot-r1:dev
+    volumes:
+      - ../..:/repo:ro
+      - pki:/pki
+      - bcerts:/bcerts
+    command: ["python", "-m", "deployment.r2.revocation_pki", "/pki", "/bcerts"]
+    networks: [lab]
+
+  broker:
+    image: eclipse-mosquitto:2.0
+    volumes:
+      - ../../config/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - bcerts:/mosquitto/certs:ro
+    networks: [lab]
+
+  gateway:
+    image: ztiot-r1:dev
+    hostname: gateway
+    privileged: true
+    pid: "service:broker"
+    volumes:
+      - ../..:/repo:ro
+      - pki:/pki
+      - bcerts:/broker-certs
+      - state:/state
+      - devs:/tmp/r1dev
+      - ../r1/out:/out
+    environment:
+      ZT_BROKER_CRL: /broker-certs/crl.pem
+      ZT_BROKER_RELOAD: "proc:mosquitto"
+      ZT_R1_GIT_SHA: "${ZT_R1_GIT_SHA:-unknown}"
+      ZT_CRASH_NO_RECOVERY: "${ZT_CRASH_NO_RECOVERY:-0}"
+      PLSHIM_ROOTS: "/pki:/broker-certs:/state"
+      PLSHIM_DIR: /plshadow
+    entrypoint: ["sh", "/repo/deployment/r2/powerloss/entry.sh"]
+    networks: [lab]
+
+volumes:
+  pki: {}
+  bcerts: {}
+  state: {}
+  devs: {}
+
+networks:
+  lab: {}
