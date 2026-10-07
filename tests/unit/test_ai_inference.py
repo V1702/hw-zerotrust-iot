@@ -40,15 +40,8 @@ def test_prediction_fields_and_dict(engine):
     assert p.risk_level in ("LOW", "MEDIUM", "HIGH", "CRITICAL")
 
 
-@pytest.mark.wallclock
-def test_single_latency_under_target(engine):
-    engine.reset_stats()
-    for _ in range(50):
-        engine.predict(np.random.randn(80).astype(np.float32))
-    stats = engine.get_throughput_stats()
-    assert stats["count"] == 50
-    assert stats["p99_latency_ms"] < 10.0      # spec target
-    assert stats["inferences_per_sec"] > 100
+# test_single_latency_under_target moved to tests/perf/test_inference_latency.py
+# (R2 item 0): a wall-clock bar is not a unit test. It runs there as 3 x 200.
 
 
 def test_predict_batch_completeness(engine):
