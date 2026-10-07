@@ -65,8 +65,14 @@ def _ledger_revoke(cert_path: str) -> str:
     fmt = "%y%m%d%H%M%SZ"
     now = datetime.datetime.now(datetime.timezone.utc)
     dn = "".join(f"/{a.rfc4514_attribute_name}={a.value}" for a in c.subject)
+    # openssl insists on an EVEN number of hex digits ("bad serial number length (39)"
+    # otherwise); a random 159-bit serial has an odd count one time in eight, which
+    # made this test fail one run in eight until the ledger line was padded as
+    # openssl pads it (core/zerotrust/revocation_ledger.py does the same)
+    serial = f"{c.serial_number:X}"
+    serial = serial.zfill(len(serial) + len(serial) % 2)
     return "\t".join(["R", c.not_valid_after_utc.strftime(fmt), now.strftime(fmt),
-                      f"{c.serial_number:X}", "unknown", dn]) + "\n"
+                      serial, "unknown", dn]) + "\n"
 
 
 def _tree(tmp: Path, port: int) -> dict:
