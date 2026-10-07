@@ -1,0 +1,42 @@
+{
+ "spec": {
+  "tag": "recovery_on_012",
+  "offset": 12,
+  "op": {
+   "n": 1244,
+   "offset": 12,
+   "op": "open",
+   "path": "/state/tokens/22b8725a-6f78-dabe-a407-b72456bbbffc/generation",
+   "phase": "before_ack"
+  }
+ },
+ "acked": false,
+ "durable_reported": false,
+ "serial": 682095706864771698415181256044854503126730049773,
+ "d_ledger_has_it_before_start": false,
+ "published_crl_has_it_before_start": false,
+ "broker_copy_has_it_before_start": false,
+ "expect_revoked": false,
+ "verify": {
+  "event": "verify",
+  "committed": false,
+  "boot_ms": 1016.5,
+  "recovery": {
+   "imported_from_crl": [],
+   "republished": false,
+   "broker_reloaded": false,
+   "revoked": []
+  },
+  "bystander_accepted": true,
+  "broker_still_accepts_cert": true,
+  "serial_not_in_crl": true,
+  "ledger_clean": true,
+  "still_enrolled": true,
+  "cert_valid": true,
+  "pass": true
+ },
+ "verify_rc": 0,
+ "d_ledger_has_it_after_start": false,
+ "e_acked_not_lost": true,
+ "pass": true
+}

@@ -1,0 +1,36 @@
+result: results\r1\17bc218_20261007T151008Z.json (the only file written)
+static scan: PASS (0 hits)
+freeze: PASS
+  [PASS] static_scan
+  [PASS] frozen_definitions_unchanged
+  [PASS] harness_completed
+  [PASS] log_sink_survives_gateway_import
+  [PASS] runtime_real_collaborators
+  [PASS] broker_hardened
+  [PASS] degraded_effects
+  [PASS] pre_quarantine_baseline
+  [PASS] quarantine_trust_level_changed
+  [PASS] quarantine_jwt_rejected
+  [PASS] quarantine_policy_deny
+  [PASS] quarantine_network_isolation
+  [PASS] quarantine_session_key_rotated
+  [PASS] quarantine_risk_has_side_channel_term
+  [PASS] quarantine_does_not_touch_crl
+  [PASS] no_automatic_restore
+  [PASS] idempotent_quarantine
+  [PASS] operator_restore
+  [PASS] revoked_by_repeated_quarantine_crl_and_keys
+  [PASS] idempotent_revoked
+  [PASS] state_machine_transitions
+  [PASS] cross_device_isolation
+  [PASS] fail_closed_nft_failure
+  [PASS] benign_no_state_change
+  [PASS] hold_restores_after_quiet_hold_capture_time
+  [PASS] hold_alert_during_hold_resets_it
+  [PASS] latency_measured_200_runs
+  [PASS] latency_critical_p99_under_100ms
+  [PASS] sla_endpoint_real_data
+  [PASS] negative_controls_fail_when_broken
+  [PASS] no_isolated_claim_without_rule
+latency QUARANTINED chain (SW-MEASURED) p50 21.619 p99 26.891 max 30.309 ms (n=200); REVOKED chain p50 60.304 p99 71.085 max 124.439 ms (n=200)
+OVERALL: PASS

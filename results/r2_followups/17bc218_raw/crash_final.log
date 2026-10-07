@@ -1,0 +1,38 @@
+{
+ "exit_code": 0,
+ "summary": {
+  "runs": 41,
+  "random_kill_runs": 37,
+  "window_draws": 37,
+  "window_kills_landed": 24,
+  "distinct_window_delays": 37,
+  "steps_hit": [
+   "enter puf.destroy",
+   "exit identity.flush_ledger_async"
+  ],
+  "named_point_runs": 4,
+  "killed": 28,
+  "completed_before_kill": 13,
+  "post_commit": 41,
+  "post_commit_pass": 41,
+  "pre_commit": 0,
+  "pre_commit_pass": 0,
+  "acked": 20,
+  "acked_but_lost": 0,
+  "revocations_lost": 0,
+  "ack_ms": {
+   "n": 20,
+   "p50": 86.62,
+   "p99": 92.85,
+   "max": 92.85
+  },
+  "durable_ms": {
+   "n": 14,
+   "p50": 96.25,
+   "p99": 103.19,
+   "max": 103.19
+  },
+  "all_pass": true
+ },
+ "error": null
+}

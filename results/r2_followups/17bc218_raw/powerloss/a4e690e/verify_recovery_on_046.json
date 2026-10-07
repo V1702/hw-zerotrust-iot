@@ -1,0 +1,42 @@
+{
+ "spec": {
+  "tag": "recovery_on_046",
+  "offset": 46,
+  "op": {
+   "n": 1278,
+   "offset": 46,
+   "op": "pwrite64",
+   "path": "/state/r2.db-journal",
+   "phase": "before_ack"
+  }
+ },
+ "acked": false,
+ "durable_reported": false,
+ "serial": 685969128643026845232377050124494105270511760508,
+ "d_ledger_has_it_before_start": false,
+ "published_crl_has_it_before_start": false,
+ "broker_copy_has_it_before_start": false,
+ "expect_revoked": false,
+ "verify": {
+  "event": "verify",
+  "committed": false,
+  "boot_ms": 1313.7,
+  "recovery": {
+   "imported_from_crl": [],
+   "republished": false,
+   "broker_reloaded": false,
+   "revoked": []
+  },
+  "bystander_accepted": true,
+  "broker_still_accepts_cert": true,
+  "serial_not_in_crl": true,
+  "ledger_clean": true,
+  "still_enrolled": false,
+  "cert_valid": false,
+  "pass": false
+ },
+ "verify_rc": 0,
+ "d_ledger_has_it_after_start": false,
+ "e_acked_not_lost": true,
+ "pass": false
+}

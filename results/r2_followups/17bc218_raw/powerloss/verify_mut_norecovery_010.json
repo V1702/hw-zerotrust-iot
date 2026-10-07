@@ -1,0 +1,69 @@
+{
+ "spec": {
+  "tag": "mut_norecovery_010",
+  "offset": 10,
+  "op": {
+   "n": 1244,
+   "offset": 10,
+   "op": "rename",
+   "path": "/pki/crl.pem",
+   "phase": "before_ack"
+  }
+ },
+ "acked": false,
+ "durable_reported": false,
+ "serial": 565104567193336930537003927613377101268568386359,
+ "d_ledger_has_it_before_start": true,
+ "published_crl_has_it_before_start": false,
+ "broker_copy_has_it_before_start": false,
+ "expect_revoked": true,
+ "verify": {
+  "event": "verify",
+  "committed": true,
+  "boot_ms": 899.8,
+  "recovery": {
+   "imported_from_crl": [],
+   "republished": false,
+   "broker_reloaded": false,
+   "revoked": []
+  },
+  "bystander_accepted": true,
+  "a_broker_refuses": false,
+  "a_probe": {
+   "host": "broker",
+   "port": 8883,
+   "client_cert": true,
+   "username": false,
+   "layer": "mqtt",
+   "accepted": true,
+   "connack_rc": 0,
+   "connack": "accepted",
+   "ms": 47.46
+  },
+  "a_in_published_crl": false,
+  "a_in_broker_copy": false,
+  "a_copy_identical": true,
+  "b_openssl": {
+   "rc": 0,
+   "stderr": "Using configuration from crl.cnf\n",
+   "serials": [
+    565104567193336930537003927613377101268568386359
+   ],
+   "crl_number": 2
+  },
+  "b_openssl_lists_it": true,
+  "b_openssl_number_above_published": true,
+  "b_gateway_publish_keeps_it": true,
+  "b_broker_still_refuses_after_reissue": true,
+  "c_trust_revoked": false,
+  "c_enrolment_gone": false,
+  "c_session_key_gone": false,
+  "c_no_challenge": false,
+  "c_auth_refused": true,
+  "pass": false
+ },
+ "verify_rc": 0,
+ "d_ledger_has_it_after_start": true,
+ "e_acked_not_lost": true,
+ "pass": false
+}

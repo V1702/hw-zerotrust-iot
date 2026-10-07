@@ -1,0 +1,49 @@
+{"offset": 1, "op": "open", "path": "/pki/crl-db/index.txt.lock", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": true}
+{"offset": 2, "op": "open", "path": "/pki/crl-db/index.txt.tmp", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": true}
+{"offset": 3, "op": "write", "path": "/pki/crl-db/index.txt.tmp", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": true}
+{"offset": 4, "op": "rename", "path": "/pki/crl-db/index.txt", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": true}
+{"offset": 5, "op": "open", "path": "/pki/crl.tmp", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": true}
+{"offset": 6, "op": "write", "path": "/pki/crl.tmp", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": true}
+{"offset": 7, "op": "rename", "path": "/pki/crl.pem", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": true}
+{"offset": 8, "op": "mkdir", "path": "/broker-certs", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": true}
+{"offset": 9, "op": "open", "path": "/broker-certs/crl.pem.tmp", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": true}
+{"offset": 10, "op": "write", "path": "/broker-certs/crl.pem.tmp", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": true}
+{"offset": 11, "op": "rename", "path": "/broker-certs/crl.pem", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": true}
+{"offset": 12, "op": "open", "path": "/state/tokens/22b8725a-6f78-dabe-a407-b72456bbbffc/generation", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": true}
+{"offset": 13, "op": "open", "path": "/state/tokens/22b8725a-6f78-dabe-a407-b72456bbbffc/generation", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": true}
+{"offset": 14, "op": "open", "path": "/state/tokens/22b8725a-6f78-dabe-a407-b72456bbbffc/generation", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": true}
+{"offset": 15, "op": "open", "path": "/state/tokens/22b8725a-6f78-dabe-a407-b72456bbbffc/generation", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": true}
+{"offset": 25, "op": "pwrite64", "path": "/state/r2.db-journal", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": true}
+{"offset": 28, "op": "fdatasync", "path": "/state", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": true}
+{"offset": 29, "op": "pwrite64", "path": "/state/r2.db-journal", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": true}
+{"offset": 30, "op": "fdatasync", "path": "/state/r2.db-journal", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": true}
+{"offset": 33, "op": "pwrite64", "path": "/state/r2.db", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": true}
+{"offset": 46, "op": "pwrite64", "path": "/state/r2.db-journal", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": false}
+{"offset": 48, "op": "fdatasync", "path": "/state", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": false}
+{"offset": 53, "op": "pwrite64", "path": "/state/r2.db", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": false}
+{"offset": 55, "op": "unlink", "path": "/state/r2.db-journal", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": false}
+{"offset": 63, "op": "pwrite64", "path": "/state/r2.db-journal", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": false}
+{"offset": 68, "op": "fdatasync", "path": "/state", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": false}
+{"offset": 83, "op": "pwrite64", "path": "/state/r2.db-journal", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": false}
+{"offset": 86, "op": "pwrite64", "path": "/state/r2.db-journal", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": false}
+{"offset": 88, "op": "fdatasync", "path": "/state", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": false}
+{"offset": 96, "op": "fsync", "path": "/pki/crl-db/index.txt", "phase": "before_ack", "crashed": true, "acked": false, "ledger_after": false, "broker_refuses": null, "expect_revoked": false, "pass": false}
+{"offset": 97, "op": "fsync", "path": "/pki/crl-db", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": false, "broker_refuses": false, "expect_revoked": true, "pass": false}
+{"offset": 98, "op": "fsync", "path": "/pki/crl.pem", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+{"offset": 99, "op": "fsync", "path": "/pki", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+{"offset": 100, "op": "fsync", "path": "/broker-certs/crl.pem", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+{"offset": 101, "op": "fsync", "path": "/broker-certs", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+{"offset": 102, "op": "open", "path": "/pki/crl-db/index.txt.lock", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+{"offset": 103, "op": "open", "path": "/pki/crl-db/crlnumber.tmp", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+{"offset": 104, "op": "write", "path": "/pki/crl-db/crlnumber.tmp", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+{"offset": 105, "op": "fsync", "path": "/pki/crl-db/crlnumber.tmp", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+{"offset": 106, "op": "rename", "path": "/pki/crl-db/crlnumber", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+{"offset": 0, "op": "none", "path": null, "phase": "after_durable", "crashed": false, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+{
+ "crash_points": 40,
+ "crashed": 40,
+ "acked": 11,
+ "acked_lost": 1,
+ "fail": 11,
+ "all_pass": false
+}

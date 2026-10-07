@@ -1,0 +1,42 @@
+{
+ "spec": {
+  "tag": "recovery_on_048",
+  "offset": 48,
+  "op": {
+   "n": 1280,
+   "offset": 48,
+   "op": "fdatasync",
+   "path": "/state",
+   "phase": "before_ack"
+  }
+ },
+ "acked": false,
+ "durable_reported": false,
+ "serial": 260438807462162015848983192538679711038028512693,
+ "d_ledger_has_it_before_start": false,
+ "published_crl_has_it_before_start": false,
+ "broker_copy_has_it_before_start": false,
+ "expect_revoked": false,
+ "verify": {
+  "event": "verify",
+  "committed": false,
+  "boot_ms": 1024.4,
+  "recovery": {
+   "imported_from_crl": [],
+   "republished": false,
+   "broker_reloaded": false,
+   "revoked": []
+  },
+  "bystander_accepted": true,
+  "broker_still_accepts_cert": true,
+  "serial_not_in_crl": true,
+  "ledger_clean": true,
+  "still_enrolled": false,
+  "cert_valid": false,
+  "pass": false
+ },
+ "verify_rc": 0,
+ "d_ledger_has_it_after_start": false,
+ "e_acked_not_lost": true,
+ "pass": false
+}

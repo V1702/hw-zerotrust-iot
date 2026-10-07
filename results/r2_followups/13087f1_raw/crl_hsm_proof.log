@@ -1,0 +1,24 @@
+{
+ "exit_code": 0,
+ "checks": {
+  "before_d1_accepted": true,
+  "before_d2_accepted": true,
+  "token_modulus_equals_file_and_cert": true,
+  "token_key_sensitive_not_extractable": true,
+  "key_file_deleted": true,
+  "reissue_rc0": true,
+  "reissue_signed_by_token": true,
+  "verifies_against_chain_openssl": true,
+  "verifies_against_intermediate": true,
+  "issuer_is_intermediate": true,
+  "lists_d2": true,
+  "number_above_old": true,
+  "copy_identical": true,
+  "broker_refuses_d2": true,
+  "broker_accepts_d1": true,
+  "mutation_empty_token_fails": true,
+  "mutation_broker_copy_unchanged": true
+ },
+ "pass": true,
+ "error": null
+}

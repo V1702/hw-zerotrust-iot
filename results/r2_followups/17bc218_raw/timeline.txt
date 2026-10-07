@@ -1,0 +1,32 @@
+[2026-10-07T14:20:35Z] START sha=17bc21801d2def8dd4712bad7b3ce86c255e0244 tracked_mods=0
+[2026-10-07T14:20:35Z] 1 full suite (alone)
+[2026-10-07T14:26:11Z] suite rc=0
+[2026-10-07T14:26:11Z] 2 shim validation
+[2026-10-07T14:26:14Z] shim rc=0
+[2026-10-07T14:26:14Z] 3a power-loss count
+[2026-10-07T14:26:31Z] count rc=0
+[2026-10-07T14:26:32Z] 3b power-loss campaign, reconciliation ON
+[2026-10-07T14:37:48Z] powerloss-on rc=0
+[2026-10-07T14:37:49Z] 3c power-loss campaign, reconciliation DISABLED (mutation control)
+[2026-10-07T14:52:35Z] powerloss-mut rc=3
+[2026-10-07T14:52:36Z] 4a SIGKILL window campaign
+[2026-10-07T14:55:57Z] crash rc=0
+[2026-10-07T14:55:57Z] 4b SIGKILL window campaign, recovery DISABLED (mutation control)
+[2026-10-07T14:59:33Z] crash-mut rc=1
+[2026-10-07T14:59:33Z] 5 nonce flood mutate=none
+[2026-10-07T15:00:54Z] flood-none rc=0
+[2026-10-07T15:00:54Z] 5 nonce flood mutate=auth
+[2026-10-07T15:02:13Z] flood-auth rc=1
+[2026-10-07T15:02:13Z] 5 nonce flood mutate=rate
+[2026-10-07T15:03:33Z] flood-rate rc=1
+[2026-10-07T15:03:33Z] 5 nonce flood mutate=hdr
+[2026-10-07T15:04:54Z] flood-hdr rc=1
+[2026-10-07T15:04:54Z] 6 CRL through SoftHSM proof
+[2026-10-07T15:05:03Z] crlhsm rc=1
+[2026-10-07T15:05:03Z] 7 verify_r1 run 1 (tree: 0 tracked mods)
+[2026-10-07T15:10:08Z] verify_r1-1 rc=0
+[2026-10-07T15:10:08Z] 7 verify_r1 run 2 (tree: 0 tracked mods)
+[2026-10-07T15:15:08Z] verify_r1-2 rc=0
+[2026-10-07T15:15:08Z] 7 verify_r1 run 3 (tree: 0 tracked mods)
+[2026-10-07T15:20:08Z] verify_r1-3 rc=0
+[2026-10-07T15:20:08Z] DONE

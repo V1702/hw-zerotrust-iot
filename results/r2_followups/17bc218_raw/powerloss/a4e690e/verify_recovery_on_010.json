@@ -1,0 +1,42 @@
+{
+ "spec": {
+  "tag": "recovery_on_010",
+  "offset": 10,
+  "op": {
+   "n": 1242,
+   "offset": 10,
+   "op": "write",
+   "path": "/broker-certs/crl.pem.tmp",
+   "phase": "before_ack"
+  }
+ },
+ "acked": false,
+ "durable_reported": false,
+ "serial": 34075597727769497580167182579791406411134675083,
+ "d_ledger_has_it_before_start": false,
+ "published_crl_has_it_before_start": false,
+ "broker_copy_has_it_before_start": false,
+ "expect_revoked": false,
+ "verify": {
+  "event": "verify",
+  "committed": false,
+  "boot_ms": 1020.8,
+  "recovery": {
+   "imported_from_crl": [],
+   "republished": false,
+   "broker_reloaded": false,
+   "revoked": []
+  },
+  "bystander_accepted": true,
+  "broker_still_accepts_cert": true,
+  "serial_not_in_crl": true,
+  "ledger_clean": true,
+  "still_enrolled": true,
+  "cert_valid": true,
+  "pass": true
+ },
+ "verify_rc": 0,
+ "d_ledger_has_it_after_start": false,
+ "e_acked_not_lost": true,
+ "pass": true
+}

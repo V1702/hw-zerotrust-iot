@@ -1,0 +1,69 @@
+{
+ "writer_rc": -9,
+ "writer_killed_by_sigkill": true,
+ "unsynced_write_lost": true,
+ "synced_write_survives": true,
+ "pass": true
+}
+{
+ "nosync_named.txt": {
+  "expect_len": 0,
+  "expect_head": "",
+  "got_len": 0,
+  "pass": true
+ },
+ "synced.txt": {
+  "expect_len": 100,
+  "expect_head": "B",
+  "got_len": 100,
+  "pass": true
+ },
+ "osync.txt": {
+  "expect_len": 100,
+  "expect_head": "C",
+  "got_len": 100,
+  "pass": true
+ },
+ "fdatasync.txt": {
+  "expect_len": 100,
+  "expect_head": "D",
+  "got_len": 100,
+  "pass": true
+ },
+ "q.txt": {
+  "expect_len": 100,
+  "expect_head": "Q",
+  "got_len": 100,
+  "pass": true
+ },
+ "late_nosync.txt": {
+  "expect": "absent",
+  "present": false,
+  "pass": true
+ },
+ "r.tmp": {
+  "expect": "absent",
+  "present": false,
+  "pass": true
+ },
+ "r.txt": {
+  "expect": "absent",
+  "present": false,
+  "pass": true
+ },
+ "q.tmp": {
+  "expect": "absent",
+  "present": false,
+  "pass": true
+ },
+ "q2.tmp": {
+  "expect": "absent",
+  "present": false,
+  "pass": true
+ },
+ "after_crash_point.txt": {
+  "expect": "absent",
+  "present": false,
+  "pass": true
+ }
+}

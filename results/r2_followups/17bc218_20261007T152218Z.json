@@ -1,0 +1,53 @@
+{
+ "code_sha": "17bc218",
+ "crlhsm_rerun_sha": "13087f1 (17bc218 + deployment/scripts/.gitattributes only)",
+ "utc": "20261007T152218Z",
+ "tier_powerloss": "SW-MEASURED (emulated power loss)",
+ "steps": {
+  "suite": "1397 passed, 0 failed",
+  "shim_validation": "PASS",
+  "powerloss_count": "PASS",
+  "powerloss_reconciliation_on": "40 points, 0 fail, 0 acked lost: PASS",
+  "powerloss_mutation_reconciliation_disabled": "35 fail, 3 acked lost: control FAILS as required",
+  "sigkill_window": "PASS",
+  "sigkill_mutation_recovery_disabled": "FAILS as required",
+  "flood_none": "PASS",
+  "flood_mut_auth": "FAILS as required",
+  "flood_mut_rate": "FAILS as required",
+  "flood_mut_hdr": "FAILS as required",
+  "crl_hsm_proof_at_17bc218": "FAIL: working-copy CRLF in reissue_crl.sh (set: pipefail\r); committed blob LF",
+  "crl_hsm_proof_at_13087f1": "17/17 PASS",
+  "verify_r1_x3": "PASS PASS PASS"
+ },
+ "revoked_total_to_broker_refuses_ms": {
+  "r1\\17bc218_20261007T151008Z.json": {
+   "n": 200,
+   "p50": 60.304,
+   "p95": 68.243,
+   "p99": 71.085,
+   "max": 124.439,
+   "mean": 61.091
+  },
+  "r1\\17bc218_20261007T151507Z.json": {
+   "n": 200,
+   "p50": 60.846,
+   "p95": 68.359,
+   "p99": 70.183,
+   "max": 71.846,
+   "mean": 61.151
+  },
+  "r1\\17bc218_20261007T152008Z.json": {
+   "n": 200,
+   "p50": 60.246,
+   "p95": 73.844,
+   "p99": 83.245,
+   "max": 89.494,
+   "mean": 61.748
+  }
+ },
+ "owed": [
+  "VM-reset power-loss fallback (SQLite on the path) NOT run",
+  "host certs/intermediate.key not deleted (host sim HSM imports it at start): user decision",
+  "flood_FAIL_prefix.json lives outside final/, not archived"
+ ]
+}

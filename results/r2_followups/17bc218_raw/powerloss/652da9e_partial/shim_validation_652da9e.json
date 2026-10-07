@@ -1,0 +1,174 @@
+{
+ "tier": "SW-MEASURED (emulated power loss)",
+ "cases": {
+  "nosync_named.txt": {
+   "expect_len": 0,
+   "expect_head": "",
+   "got_len": 0,
+   "pass": true
+  },
+  "synced.txt": {
+   "expect_len": 100,
+   "expect_head": "B",
+   "got_len": 100,
+   "pass": true
+  },
+  "osync.txt": {
+   "expect_len": 100,
+   "expect_head": "C",
+   "got_len": 100,
+   "pass": true
+  },
+  "fdatasync.txt": {
+   "expect_len": 100,
+   "expect_head": "D",
+   "got_len": 100,
+   "pass": true
+  },
+  "q.txt": {
+   "expect_len": 100,
+   "expect_head": "Q",
+   "got_len": 100,
+   "pass": true
+  },
+  "late_nosync.txt": {
+   "expect": "absent",
+   "present": false,
+   "pass": true
+  },
+  "r.tmp": {
+   "expect": "absent",
+   "present": false,
+   "pass": true
+  },
+  "r.txt": {
+   "expect": "absent",
+   "present": false,
+   "pass": true
+  },
+  "q.tmp": {
+   "expect": "absent",
+   "present": false,
+   "pass": true
+  },
+  "q2.tmp": {
+   "expect": "absent",
+   "present": false,
+   "pass": true
+  },
+  "after_crash_point.txt": {
+   "expect": "absent",
+   "present": false,
+   "pass": true
+  }
+ },
+ "init": {
+  "ops": 0,
+  "crash_at": 0,
+  "crashed": 0,
+  "mmap_write": 0,
+  "durable_events": 0
+ },
+ "baseline": {
+  "captured": 2,
+  "ops": 0,
+  "crash_at": 0,
+  "crashed": 0,
+  "mmap_write": 0,
+  "durable_events": 2
+ },
+ "before_crash_listing": [
+  "late_nosync.txt",
+  "nosync_named.txt",
+  "osync.txt",
+  "q.txt",
+  "r.txt",
+  "synced.txt"
+ ],
+ "armed": {
+  "ops": 29,
+  "crash_at": 30,
+  "crashed": 0,
+  "mmap_write": 0,
+  "durable_events": 10
+ },
+ "writer_rc": -9,
+ "writer_killed_by_sigkill": true,
+ "restore": {
+  "dropped": [
+   "/pltest/root/late_nosync.txt",
+   "/pltest/root/r.txt"
+  ],
+  "rolled_back": [
+   "/pltest/root/fdatasync.txt",
+   "/pltest/root/nosync_named.txt",
+   "/pltest/root/osync.txt",
+   "/pltest/root/q.txt",
+   "/pltest/root/synced.txt"
+  ],
+  "empty_no_durable_data": [
+   "/pltest/root/nosync_named.txt"
+  ],
+  "dirs_without_durable_listing": [],
+  "ctl_at_crash": {
+   "ops": 30,
+   "crash_at": 30,
+   "crashed": 1,
+   "mmap_write": 0,
+   "durable_events": 10
+  }
+ },
+ "after_restore_listing": [
+  "fdatasync.txt",
+  "nosync_named.txt",
+  "osync.txt",
+  "q.txt",
+  "synced.txt"
+ ],
+ "unsynced_write_lost": true,
+ "synced_write_survives": true,
+ "pass": true,
+ "oplog": [
+  "- 18 DURABLE(baseline) /pltest",
+  "- 18 DURABLE(baseline) /pltest/root",
+  "1 19 open /pltest/root/nosync_named.txt",
+  "2 19 write /pltest/root/nosync_named.txt",
+  "3 19 open /pltest/root/synced.txt",
+  "4 19 write /pltest/root/synced.txt",
+  "5 19 fsync /pltest/root/synced.txt",
+  "- 19 DURABLE(fsync) /pltest/root/synced.txt",
+  "6 19 open /pltest/root/osync.txt",
+  "- 19 OSYNC_OPEN /pltest/root/osync.txt",
+  "7 19 write /pltest/root/osync.txt",
+  "- 19 DURABLE(O_SYNC) /pltest/root/osync.txt",
+  "8 19 open /pltest/root/fdatasync.txt",
+  "9 19 write /pltest/root/fdatasync.txt",
+  "10 19 fdatasync /pltest/root/fdatasync.txt",
+  "- 19 DURABLE(fdatasync) /pltest/root/fdatasync.txt",
+  "11 19 fsync /pltest/root",
+  "- 19 DURABLE(fsync) /pltest/root",
+  "12 19 open /pltest/root/q.tmp",
+  "13 19 write /pltest/root/q.tmp",
+  "14 19 fsync /pltest/root/q.tmp",
+  "- 19 DURABLE(fsync) /pltest/root/q.tmp",
+  "15 19 rename /pltest/root/q.txt",
+  "16 19 fsync /pltest/root",
+  "- 19 DURABLE(fsync) /pltest/root",
+  "17 19 write /pltest/root/synced.txt",
+  "18 19 open /pltest/root/late_nosync.txt",
+  "19 19 write /pltest/root/late_nosync.txt",
+  "20 19 open /pltest/root/r.tmp",
+  "21 19 write /pltest/root/r.tmp",
+  "22 19 fsync /pltest/root/r.tmp",
+  "- 19 DURABLE(fsync) /pltest/root/r.tmp",
+  "23 19 rename /pltest/root/r.txt",
+  "24 19 open /pltest/root/q2.tmp",
+  "25 19 write /pltest/root/q2.tmp",
+  "26 19 fsync /pltest/root/q2.tmp",
+  "- 19 DURABLE(fsync) /pltest/root/q2.tmp",
+  "27 19 rename /pltest/root/q.txt",
+  "28 19 unlink /pltest/root/fdatasync.txt",
+  "29 19 ftruncate64 /pltest/root/osync.txt",
+  "30 19 open /pltest/root/after_crash_point.txt CRASH"
+ ]
+}

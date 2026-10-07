@@ -1,0 +1,131 @@
+{
+ "git_sha": "17bc218",
+ "started": 1791385498.5303152,
+ "softhsm": {
+  "module": "/usr/lib/softhsm/libsofthsm2.so",
+  "token": "ztiot-token",
+  "version": "2.6.1"
+ },
+ "before": {
+  "crl": {
+   "sha256": "fd06632baa7d49c948940137e22f7d644f73a53407ca2bc19896bf59271dbe07",
+   "crl_number": 1,
+   "serials": [],
+   "next_update": "2026-11-06T15:04:55+00:00",
+   "issuer_is_intermediate": true,
+   "signature_valid_cryptography": true,
+   "openssl_verify": "verify OK"
+  },
+  "d1": {
+   "host": "broker",
+   "port": 8883,
+   "client_cert": true,
+   "username": false,
+   "layer": "mqtt",
+   "accepted": true,
+   "connack_rc": 0,
+   "connack": "accepted",
+   "ms": 55.31
+  },
+  "d2": {
+   "host": "broker",
+   "port": 8883,
+   "client_cert": true,
+   "username": false,
+   "layer": "mqtt",
+   "accepted": true,
+   "connack_rc": 0,
+   "connack": "accepted",
+   "ms": 47.55
+  }
+ },
+ "token_had_key_before_import": false,
+ "token_object": {
+  "list_objects": "Private Key Object; RSA \n  label:      ztiot-intermediate-ca\n  ID:         b815a455b0c34212accfbbb5aaf6eac5\n  Usage:      sign, signRecover, unwrap\n  Access:     sensitive\n  uri:        pkcs11:model=SoftHSM%20v2;manufacturer=SoftHSM%20project;serial=86099ae70003b763;token=ztiot-token;id=%b815a455b0c34212accfbbb5aaf6eac5;object=ztiot-intermediate-ca;type=private\n",
+  "rc": 0,
+  "n_private_objects_with_label": 1,
+  "public_modulus": 746323443249299185208690839825039942132044248215056567663046039438730105541664939774313553478292658167378321979559558351443656291102714431345127375545968232778942373122892667484113065031665448376732345448998784086780103951528108490739178244434722292127563010124896289216180054557677721193724326036208808536071896230355517416605121837375867703659617115077782614362789404453306610490950034704104674904566735448620930472840582717133270735202956898390529411665007451262369867254633691838965802383638983067902593716047267236208967841487116391432619527348194998129989135423540801196365294990022126411550868430223844902147215237764254975191495178350168175773711772047177153752049686665766365590719465261173255904435903470354326242831525445892594311966666539806103104014182500412786153040437076060704232625029804533786191577521864706969615135270343651148448593468234566207712375471446081002398641770902640782844561328481643399734017009982449289477685651729663776289885869178935212312511832959215252538667446785238241689822847208653875172078115203049152328640297138035022298287731777571203352217369933812968740766233538327639360612903284559496820534731496145971473630332367238111411308876149450422420556807414826950161135873124233945683275737,
+  "CKA_SENSITIVE": true,
+  "CKA_EXTRACTABLE": false,
+  "CKA_PRIVATE": true
+ },
+ "same_key": {
+  "token_modulus_equals_file": true,
+  "file_modulus_equals_cert": true,
+  "note": "the token object is an IMPORT of intermediate.key: one key, two copies until the file is deleted"
+ },
+ "key_file_deleted": true,
+ "no_ca_key_files_left": [],
+ "reissue": {
+  "rc": 2,
+  "out": "/repo/deployment/scripts/reissue_crl.sh: line 43: set: pipefail\n: invalid option name\n"
+ },
+ "after": {
+  "crl": {
+   "sha256": "fd06632baa7d49c948940137e22f7d644f73a53407ca2bc19896bf59271dbe07",
+   "crl_number": 1,
+   "serials": [],
+   "next_update": "2026-11-06T15:04:55+00:00",
+   "issuer_is_intermediate": true,
+   "signature_valid_cryptography": true,
+   "openssl_verify": "verify OK"
+  },
+  "broker_copy": {
+   "sha256": "fd06632baa7d49c948940137e22f7d644f73a53407ca2bc19896bf59271dbe07",
+   "crl_number": 1,
+   "serials": [],
+   "next_update": "2026-11-06T15:04:55+00:00",
+   "issuer_is_intermediate": true,
+   "signature_valid_cryptography": true,
+   "openssl_verify": "verify OK"
+  },
+  "copy_identical": true,
+  "d1": {
+   "host": "broker",
+   "port": 8883,
+   "client_cert": true,
+   "username": false,
+   "layer": "mqtt",
+   "accepted": true,
+   "connack_rc": 0,
+   "connack": "accepted",
+   "ms": 48.02
+  },
+  "d2": {
+   "host": "broker",
+   "port": 8883,
+   "client_cert": true,
+   "username": false,
+   "layer": "mqtt",
+   "accepted": true,
+   "connack_rc": 0,
+   "connack": "accepted",
+   "ms": 56.07
+  }
+ },
+ "mutation_empty_token": {
+  "rc": 2,
+  "out": "/repo/deployment/scripts/reissue_crl.sh: line 43: set: pipefail\n: invalid option name\n",
+  "broker_copy_unchanged": true
+ },
+ "checks": {
+  "before_d1_accepted": true,
+  "before_d2_accepted": true,
+  "token_modulus_equals_file_and_cert": true,
+  "token_key_sensitive_not_extractable": true,
+  "key_file_deleted": true,
+  "reissue_rc0": false,
+  "reissue_signed_by_token": false,
+  "verifies_against_chain_openssl": true,
+  "verifies_against_intermediate": true,
+  "issuer_is_intermediate": true,
+  "lists_d2": false,
+  "number_above_old": false,
+  "copy_identical": true,
+  "broker_refuses_d2": false,
+  "broker_accepts_d1": true,
+  "mutation_empty_token_fails": true,
+  "mutation_broker_copy_unchanged": true
+ },
+ "pass": false
+}
