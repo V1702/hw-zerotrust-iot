@@ -405,24 +405,27 @@ class ResponseEngine:
 
     def _enter_revoked(self, device_id: str, reason: str, stamps: dict,
                        actions: list) -> None:
-        """REVOKED, in an order a process kill cannot defeat.
+        """REVOKED, in an order neither a process kill nor a power loss can defeat.
 
-        COMMIT POINT = the ledger rename (``revoke_certificate``), taken FIRST: after
-        it the revocation is on disk and :meth:`recover_revocations` rolls every
-        later step forward at the next start (the published CRL, the broker's copy,
-        the broker reload, the key zeroisation, the trust state). Before it nothing
-        durable has happened, so a kill there leaves no half-revocation (the device
-        was never acknowledged as revoked). Only the in-memory trust move precedes
-        the commit, so a failure of the commit leaves the device REVOKED, fail
-        closed. The fsync of ledger + CRL + broker copy runs LAST and is not joined
-        (an fsync in flight stalls the CRL rename inside the 100 ms budget); until
-        it lands, power loss -- not a process kill -- can undo the revocation, and
-        ``IdentityManager.wait_durable()`` says when that window has closed."""
+        COMMIT POINT = the ledger write (``revoke_certificate(sync=True)``), taken
+        FIRST and DURABLE when it returns (file fsync, rename, directory fsync):
+        after it :meth:`recover_revocations` rolls every later step forward at the
+        next start (the published CRL, the broker's copy, the broker reload, the key
+        zeroisation, the trust state). Before it nothing durable has happened, so a
+        crash there leaves no half-revocation and nothing was acknowledged. Then the
+        CRL is published durably and THEN staged durably to the broker's copy, so on
+        disk the order is always ledger -> CRL -> broker copy. Only the in-memory
+        trust move precedes the commit, so a failure of the commit leaves the device
+        REVOKED, fail closed. The return of this method is the acknowledgement, and
+        everything a revocation needs is on stable storage before it (R2 FU1: the
+        emulated power-loss campaign lost ACKED revocations with the fsync after the
+        ack). Only the openssl ``crlnumber`` advance runs in the background; recovery
+        re-derives it."""
         trust = self.trust_states
         trust.transition(device_id, TrustState.REVOKED, reason)
         stamps["trust_change"] = time.perf_counter_ns()
         serial = trust.get(device_id).cert_serial
-        if not self.identity_manager.revoke_certificate(device_id, reason, sync=False):
+        if not self.identity_manager.revoke_certificate(device_id, reason, sync=True):
             raise CRLPublishError(f"revoke_certificate({device_id}) revoked nothing")
         stamps["cert_revoked"] = time.perf_counter_ns()
         jtis = self._auth.revoke_device(device_id)
@@ -439,10 +442,26 @@ class ResponseEngine:
         wiped += self.identity_manager.puf_registry.destroy(device_id)
         stamps["keys_zeroized"] = time.perf_counter_ns()
         self.identity_manager.flush_ledger_async(
-            advance_crlnumber_to=published.get("ledger_crlnumber"),
-            also=(self.crl_publisher.flush,))
+            advance_crlnumber_to=published.get("ledger_crlnumber"), flush_ledger=False)
         actions += ["cert_revoked", "crl_published", "broker_reloaded",
                     f"keys_zeroized:{wiped}"]
+
+    def _import_from_crls(self, listed: dict, report: dict) -> None:
+        """RECONCILIATION (R2 FU1 item 2): the last published, signed CRL is itself a
+        durable record. Every serial a CRL of OUR CA lists that the ledger lacks is
+        re-entered as REVOKED (durably), before anything is re-signed from the ledger
+        -- so a re-issue can never forget it. The certificate's real expiry is not in
+        the CRL; the line gets a far expiry, so it never ages out of later lists."""
+        ledger = self.identity_manager.ledger
+        far = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=3650)
+        for label, serials in listed.items():
+            for serial, when in sorted((serials or {}).items()):
+                if not ledger.is_revoked(serial):
+                    ledger.revoke(serial, f"/CN=recovered-from-{label}-crl", far,
+                                  "unspecified", at=when, sync=True)
+                    report["imported_from_crl"].append(serial)
+                    logger.error(f"revocation recovery: serial {serial} was in the {label} "
+                                 f"CRL but not in the ledger; written back")
 
     def recover_revocations(self) -> dict:
         """Roll every committed revocation forward. Run at gateway start-up
@@ -486,15 +505,7 @@ class ResponseEngine:
                 continue
             listed[label] = {r.serial_number: r.revocation_date_utc for r in crl}
 
-        far = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=3650)
-        for label, serials in listed.items():
-            for serial, when in sorted((serials or {}).items()):
-                if not ledger.is_revoked(serial):
-                    ledger.revoke(serial, f"/CN=recovered-from-{label}-crl", far,
-                                  "unspecified", at=when, sync=True)
-                    report["imported_from_crl"].append(serial)
-                    logger.error(f"revocation recovery: serial {serial} was in the {label} "
-                                 f"CRL but not in the ledger; written back")
+        self._import_from_crls(listed, report)
 
         revoked = ledger.revoked()
         if foreign:

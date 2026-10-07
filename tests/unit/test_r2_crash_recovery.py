@@ -219,9 +219,12 @@ LOST = [(l, c, b) for l in (0, 1) for c in (0, 1) for b in (0, 1) if (l, c, b) !
     n for n, f in zip(("ledger-", "crl-", "copy"), t) if f).strip("-"))
 def test_power_loss_that_drops_unsynced_files_is_recovered_while_one_record_survives(
         lab, lost):
-    """The ledger, the CRL and the broker's copy are renamed into place without an
-    fsync (it follows, off the critical path). Power loss may drop any of them; as long
-    as ONE survives, every other is rebuilt from it and the revocation stands."""
+    """Any one surviving record rebuilds the others. Since R2 FU1 the REVOKED path
+    makes all three durable before it acknowledges (ledger -> CRL -> broker copy), so
+    after an ack none can be lost; these combinations stand for other ways a record
+    goes missing (an operator restoring an old ledger, a filesystem that does not keep
+    rename order) and pin RECONCILIATION: a surviving CRL re-enters a lost ledger
+    record (``imported_from_crl``), a surviving ledger re-publishes the lists."""
     rig, crl, copy = lab
     before = (rig.paths["ledger"].read_bytes(), crl.read_bytes(), copy.read_bytes())
     gw1 = Gateway(rig, crl, copy, first=True)
@@ -244,10 +247,12 @@ def test_power_loss_that_drops_unsynced_files_is_recovered_while_one_record_surv
 
 
 def test_documented_limit__losing_ledger_crl_and_copy_together_loses_an_unsynced_revocation(lab):
-    """The one window the reorder opens: power loss BEFORE the background fsync
-    completes can take all three records. A process kill cannot (the page cache
-    survives it). ``IdentityManager.wait_durable()`` closes the window, and the
-    measured time to close it is reported by the Docker lab."""
+    """What recovery CANNOT do: invent a revocation no durable record holds. Up to
+    R2 FU1 this was a live window (the fsync ran after the ack, and the emulated
+    power-loss campaign lost acked revocations in it); the REVOKED path now makes the
+    ledger, the CRL and the broker copy durable before the ack, so after an ack this
+    state is unreachable. The test pins the boundary: lose all three, nothing is left
+    to recover from."""
     rig, crl, copy = lab
     before = (crl.read_bytes(), copy.read_bytes())
     gw1 = Gateway(rig, crl, copy, first=True)
@@ -313,3 +318,75 @@ def test_the_ledger_commit_precedes_every_other_effect(lab, monkeypatch):
     assert [n for n, _ in seen] == ["revoke_device", "_isolate_network", "publish",
                                     "reload_broker", "wipe_device_keys", "destroy"]
     assert all(revoked for _, revoked in seen)
+
+
+# ------------------------------------------------- R2 FU1: reconciliation + monotone
+def test_mutation__without_the_crl_import_a_lost_ledger_record_is_lost(lab, monkeypatch):
+    """MUTATION CONTROL for reconciliation: switch off exactly the CRL -> ledger
+    import and the lost-ledger case above must lose the revocation."""
+    rig, crl, copy = lab
+    gw1 = Gateway(rig, crl, copy, first=True)
+    rd = _device(rig, gw1, "cr-mut")
+    ledger_before = rig.paths["ledger"].read_bytes()
+    _revoke(gw1, "cr-mut")
+    rig.paths["ledger"].write_bytes(ledger_before)           # the ledger record is gone
+    monkeypatch.setattr(ResponseEngine, "_import_from_crls", lambda self, listed, report: None)
+    gw2 = Gateway(rig, crl, copy, first=False)
+    report = gw2.engine.recover_revocations()
+    # the revocation is LOST: not in the ledger, the device is not REVOKED
+    assert rd.serial not in report["revoked"]
+    assert not RevocationLedger(rig.paths["ledger"]).is_revoked(rd.serial)
+    assert gw2.trust.state("cr-mut") is not TrustState.REVOKED
+    # (the monotone guard still refuses to publish a list without it: fail closed at
+    # the next re-issue, but the gateway itself has forgotten the revocation)
+    with pytest.raises(CRLPublishError, match="dropped revoked serials"):
+        gw2.pub.publish()
+
+
+def _crl_with(rig, serials: list[int]) -> bytes:
+    """A CRL of the rig's CA listing exactly ``serials``."""
+    import datetime
+    from cryptography.hazmat.primitives import hashes
+    ca = x509.load_pem_x509_certificate(rig.identity.get_ca_cert_pem())
+    now = datetime.datetime.now(datetime.timezone.utc)
+    b = (x509.CertificateRevocationListBuilder().issuer_name(ca.subject)
+         .last_update(now).next_update(now + datetime.timedelta(days=1)))
+    for s_ in serials:
+        b = b.add_revoked_certificate(x509.RevokedCertificateBuilder().serial_number(s_)
+                                      .revocation_date(now).build())
+    return b.sign(rig.identity._ca_key, hashes.SHA256()).public_bytes(
+        __import__("cryptography.hazmat.primitives.serialization",
+                   fromlist=["Encoding"]).Encoding.PEM)
+
+
+def test_monotone__a_reissue_that_drops_a_serial_is_refused_even_at_the_same_count(lab):
+    rig, _, _ = lab
+    old, new = _crl_with(rig, [11, 12]), _crl_with(rig, [11, 13])
+    out = crl_stage.monotone(old, new, rig.paths["ledger"])
+    assert not out["ok"] and out["dropped"] == [12]               # a COUNT check passes this
+    assert crl_stage.monotone(old, _crl_with(rig, [11, 12, 13]), rig.paths["ledger"])["ok"]
+
+
+def test_monotone__only_an_EXPIRED_certificate_may_leave_the_list(lab, tmp_path):
+    rig, _, _ = lab
+    ledger = tmp_path / "index.txt"
+    ledger.write_text("R\t200101000000Z\t260101000000Z\t0B\tunknown\t/CN=old\n"
+                      "R\t491231235959Z\t260101000000Z\t0C\tunknown\t/CN=live\n",
+                      encoding="ascii")
+    old = _crl_with(rig, [11, 12])
+    expired_gone = crl_stage.monotone(old, _crl_with(rig, [12]), ledger)
+    assert expired_gone["ok"] and expired_gone["expired_dropped"] == [11]
+    live_gone = crl_stage.monotone(old, _crl_with(rig, [11]), ledger)
+    assert not live_gone["ok"] and live_gone["dropped"] == [12]
+    assert not crl_stage.monotone(old, _crl_with(rig, [12]), None)["ok"]   # no ledger: no drop
+
+
+def test_publish_checks_the_broker_copy_too(lab):
+    """After a power loss the broker's copy can be the NEWER list. A publish that
+    would drop a serial only the copy lists is refused (reconciliation runs first at
+    start-up and imports it)."""
+    rig, crl, copy = lab
+    gw = Gateway(rig, crl, copy, first=True)
+    copy.write_bytes(_crl_with(rig, [424242]))
+    with pytest.raises(CRLPublishError, match="dropped revoked serials"):
+        gw.pub.publish()

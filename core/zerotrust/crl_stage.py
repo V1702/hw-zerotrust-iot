@@ -15,6 +15,7 @@ connect, so every step here raises on failure.
 
     python -m core.zerotrust.crl_stage stage SRC DST [--reload SPEC|default]
     python -m core.zerotrust.crl_stage compare AUTHORITATIVE BROKER_COPY
+    python -m core.zerotrust.crl_stage monotone OLD NEW [--ledger INDEX]
 
 Reload SPEC (``ZT_BROKER_RELOAD``):
   ``proc:<name>``                  SIGHUP every visible process named <name>
@@ -63,15 +64,29 @@ def crl_number(pem: bytes) -> int | None:
         return None
 
 
+def _fsync_dir(path: Path) -> None:
+    if os.name == "posix":
+        fd = os.open(path, os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+
 def stage(src: str | Path, dst: str | Path) -> dict:
-    """Atomically copy *src* to *dst* (temp file in dst's directory, then
-    ``os.replace``) and read it back: *dst* must be byte-identical to *src*."""
+    """Atomically AND durably copy *src* to *dst* (temp file in dst's directory,
+    fsync, ``os.replace``, fsync of the directory) and read it back: *dst* must be
+    byte-identical to *src*. Durable when this returns (R2 FU1: before, a power
+    loss after the stage could bring the broker's OLD list back)."""
     src, dst = Path(src), Path(dst)
     data = src.read_bytes()
     x509.load_pem_x509_crl(data)                     # never stage garbage
     dst.parent.mkdir(parents=True, exist_ok=True)
     tmp = dst.with_name(dst.name + ".tmp")
-    tmp.write_bytes(data)
+    with open(tmp, "wb") as fh:
+        fh.write(data)
+        fh.flush()
+        os.fsync(fh.fileno())
     os.chmod(tmp, 0o644)                             # broker runs as uid 1883
     # Windows refuses to replace a file another process has open (sharing
     # violation); a reader holds it for microseconds, so retry briefly, then raise.
@@ -84,10 +99,52 @@ def stage(src: str | Path, dst: str | Path) -> dict:
                 raise
             import time
             time.sleep(0.01)
+    _fsync_dir(dst.parent)
     if dst.read_bytes() != data:
         raise CRLStageError(f"{dst} differs from {src} after staging")
     return {"src": str(src), "dst": str(dst), "sha256": sha256(data),
             "crl_number": crl_number(data)}
+
+
+def monotone(old_pem: bytes | None, new_pem: bytes, ledger_path: str | Path | None = None,
+             now=None) -> dict:
+    """A re-issued CRL must list every serial the previous one listed (R2 FU1 item 2).
+
+    The ONLY exception is expiry: a serial may leave the list once the certificate
+    it revoked has expired -- the ledger's expiry column says so -- because an expired
+    certificate fails validation without the CRL (RFC 5280 3.3). Without a ledger no
+    serial may leave. Returns ``{"ok", "dropped", "expired_dropped"}``; the caller
+    refuses to install a list with ``ok`` false. Set comparison, not a count: a list
+    that drops one serial and adds another has the same count and fails open."""
+    import datetime
+    if old_pem is None:
+        return {"ok": True, "dropped": [], "expired_dropped": []}
+    old = {r.serial_number for r in x509.load_pem_x509_crl(old_pem)}
+    new = {r.serial_number for r in x509.load_pem_x509_crl(new_pem)}
+    gone = sorted(old - new)
+    expired: list[int] = []
+    if gone and ledger_path is not None and Path(ledger_path).is_file():
+        now = now or datetime.datetime.now(datetime.timezone.utc)
+        expiry: dict[int, datetime.datetime] = {}
+        for ln in Path(ledger_path).read_text(encoding="ascii").splitlines():
+            f = ln.split("\t")
+            if len(f) == 6:
+                expiry[int(f[3], 16)] = _index_time(f[1])
+        expired = [s for s in gone if s in expiry and expiry[s] < now]
+    dropped = [s for s in gone if s not in expired]
+    return {"ok": not dropped, "dropped": dropped, "expired_dropped": expired}
+
+
+def _index_time(t: str):
+    """An ``index.txt`` time: UTCTime ``YYMMDDHHMMSSZ`` (RFC 5280 4.1.2.5.1: YY >= 50
+    is 19YY, else 20YY -- NOT Python's %y pivot) or GeneralizedTime
+    ``YYYYMMDDHHMMSSZ`` (what openssl writes from 2050)."""
+    import datetime
+    if len(t) == 13:
+        yy = int(t[:2])
+        t = f"{1900 + yy if yy >= 50 else 2000 + yy}{t[2:]}"
+    return datetime.datetime.strptime(t, "%Y%m%d%H%M%SZ").replace(
+        tzinfo=datetime.timezone.utc)
 
 
 def find_pids(process_name: str) -> list[int]:
@@ -188,6 +245,10 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("compare")
     c.add_argument("authoritative")
     c.add_argument("broker_copy")
+    m = sub.add_parser("monotone")
+    m.add_argument("old")
+    m.add_argument("new")
+    m.add_argument("--ledger", default=None)
     args = ap.parse_args(argv)
     try:
         if args.cmd == "stage":
@@ -196,6 +257,12 @@ def main(argv: list[str] | None = None) -> int:
             out["reload"] = reload_broker(spec) if args.reload else None
             print(json.dumps(out))
             return 0
+        if args.cmd == "monotone":
+            old = Path(args.old)
+            out = monotone(old.read_bytes() if old.exists() else None,
+                           Path(args.new).read_bytes(), args.ledger)
+            print(json.dumps(out))
+            return 0 if out["ok"] else 1
         out = compare(args.authoritative, args.broker_copy)
         print(json.dumps(out))
         return 0 if out["ok"] else 1

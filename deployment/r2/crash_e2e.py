@@ -267,9 +267,10 @@ def _reissue_with_openssl() -> dict:
     from cryptography import x509
     crl = x509.load_pem_x509_crl(Path("/tmp/reissued.crl").read_bytes()) if out.returncode == 0 else None
     return {"rc": out.returncode, "stderr": out.stderr[-300:],
-            "serials": sorted(r.serial_number for r in crl) if crl else None,
+            # "is not None": a CRL with no entries has len 0 and is FALSY
+            "serials": sorted(r.serial_number for r in crl) if crl is not None else None,
             "crl_number": (crl.extensions.get_extension_for_class(x509.CRLNumber)
-                           .value.crl_number if crl else None)}
+                           .value.crl_number if crl is not None else None)}
 
 
 def child_verify(dev_id: str, committed: bool) -> int:

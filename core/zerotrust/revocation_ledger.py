@@ -22,7 +22,8 @@ Format (openssl ``index.txt``, one line per certificate, tab separated)::
     V  <expiry YYMMDDHHMMSSZ>                    <SERIAL-HEX>  unknown  <subject DN>
     R  <expiry YYMMDDHHMMSSZ>  <revdate>[,<reason>]  <SERIAL-HEX>  unknown  <subject DN>
 
-Writes are atomic (temp file + fsync + ``os.replace``) and serialised across
+Writes are atomic and durable (temp file + fsync + ``os.replace`` + directory
+fsync: :func:`write_durable`) and serialised across
 processes by an OS advisory lock (released by the kernel if the holder is killed); a lock that cannot be taken in 10 s
 raises -- it is never stolen.
 """
@@ -114,18 +115,41 @@ def openssl_dn(name) -> str:
                    for a in name)
 
 
+def fsync_dir(path: str | Path) -> None:
+    """fsync a DIRECTORY (posix): what makes a rename into it durable. A file's own
+    fsync does not -- after a power loss the old name can come back."""
+    if os.name == "posix":
+        fd = os.open(path, os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+
 def fsync_path(path: str | Path) -> None:
     """fsync a file and, where the platform allows, its directory (so the rename
     that put it there is durable too)."""
     p = Path(path)
     with open(p, "r+b") as fh:
         os.fsync(fh.fileno())
-    if os.name == "posix":
-        fd = os.open(p.parent, os.O_RDONLY)
-        try:
-            os.fsync(fd)
-        finally:
-            os.close(fd)
+    fsync_dir(p.parent)
+
+
+def write_durable(path: str | Path, data: bytes, mode: int | None = None) -> None:
+    """temp file in the same directory -> write -> fsync -> rename -> fsync the
+    directory. When this returns, *path* holds *data* across a power loss (R2 FU1:
+    the emulated power-loss campaign showed a rename without the directory fsync
+    comes back as the OLD file)."""
+    p = Path(path)
+    tmp = p.with_name(p.name + ".tmp")
+    with open(tmp, "wb") as fh:
+        fh.write(data)
+        fh.flush()
+        os.fsync(fh.fileno())
+    if mode is not None:
+        os.chmod(tmp, mode)
+    os.replace(tmp, p)
+    fsync_dir(p.parent)
 
 
 def device_of(entry: "LedgerEntry") -> str | None:
@@ -215,28 +239,24 @@ class RevocationLedger:
                 os.close(fd)
 
     def _write(self, entries: list[LedgerEntry], sync: bool = True) -> None:
+        """``sync=True`` (the default, and the REVOKED path since R2 FU1): durable when
+        this returns -- file fsync, rename, DIRECTORY fsync. ``sync=False`` leaves the
+        flush to the caller (:meth:`flush`)."""
+        data = "".join(e.line() + "\n" for e in entries).encode("ascii")
+        if sync:
+            write_durable(self.path, data)
+            return
         tmp = self.path.with_name(self.path.name + ".tmp")
-        with open(tmp, "w", encoding="ascii", newline="\n") as fh:
-            fh.write("".join(e.line() + "\n" for e in entries))
-            fh.flush()
-            if sync:
-                os.fsync(fh.fileno())
+        tmp.write_bytes(data)
         os.replace(tmp, self.path)
 
     def flush(self) -> None:
         """fsync the ledger (and its directory where the platform allows): the
         durability half of a ``sync=False`` write."""
-        with open(self.path, "r+b") as fh:
-            os.fsync(fh.fileno())
-        if os.name == "posix":
-            fd = os.open(self.path.parent, os.O_RDONLY)
-            try:
-                os.fsync(fd)
-            finally:
-                os.close(fd)
+        fsync_path(self.path)
 
     def flush_async(self, advance_crlnumber_to: int | None = None,
-                    also=()) -> "FlushThread":
+                    also=(), flush_ledger: bool = True) -> "FlushThread":
         """Start the fsync in a thread and return it (``join()`` to wait). Used by
         the REVOKED path so a filesystem flush -- 5-15 ms here, with stalls far
         longer on a virtualised disk -- does not sit inside the 100 ms verdict ->
@@ -246,7 +266,8 @@ class RevocationLedger:
         broker's copy) run after the ledger's: the revocation is durable only when
         ALL of them have returned."""
         def work() -> None:
-            self.flush()
+            if flush_ledger:
+                self.flush()
             for fn in also:
                 fn()
             if advance_crlnumber_to is not None:
@@ -308,9 +329,6 @@ class RevocationLedger:
                 return
             nxt = f"{published + 1:X}"
             nxt = ("0" + nxt) if len(nxt) % 2 else nxt
-            tmp = self.crlnumber_path.with_name(self.crlnumber_path.name + ".tmp")
-            with open(tmp, "w", encoding="ascii", newline="\n") as fh:
-                fh.write(nxt + "\n")
-                fh.flush()
-                os.fsync(fh.fileno())
-            os.replace(tmp, self.crlnumber_path)
+            # the directory fsync was missing (R2 FU1 count run: after an emulated
+            # power loss the crlnumber rename came back as the OLD number)
+            write_durable(self.crlnumber_path, (nxt + "\n").encode("ascii"))

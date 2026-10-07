@@ -15,7 +15,6 @@ Every step raises on failure; nothing here is best-effort.
 """
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 from cryptography import x509
@@ -23,7 +22,7 @@ from loguru import logger
 
 from core.zerotrust import crl_stage
 from core.zerotrust.crl_stage import find_pids  # noqa: F401  (re-exported)
-from core.zerotrust.revocation_ledger import fsync_path
+from core.zerotrust.revocation_ledger import fsync_path, write_durable
 
 
 class CRLPublishError(RuntimeError):
@@ -41,23 +40,31 @@ class CRLPublisher:
         self.broker_copy = Path(broker_copy) if broker_copy else None
         self.reload = reload or f"proc:{broker_process}"
 
-    def _previous(self) -> tuple[int, set[int]]:
-        """crlNumber and serials of the CRL already published. A new CRL must
-        number above it and drop none of its revocations (fail open otherwise),
-        and it must come from the same issuer."""
-        if not self.crl_path.exists():
-            return 0, set()
-        prev = x509.load_pem_x509_crl(self.crl_path.read_bytes())
+    def _previous(self) -> tuple[int, list[bytes]]:
+        """crlNumber and PEMs of the CRLs already out: the published one AND the
+        broker's copy (after a power loss either can be the newer). A new CRL must
+        number above both and drop none of their revocations (fail open otherwise,
+        :func:`crl_stage.monotone`), and the published one must be our CA's. A broker
+        copy that is not ours is not evidence and is replaced."""
         ca = x509.load_pem_x509_certificate(self._identity.get_ca_cert_pem())
-        # name AND signature: two CAs can carry the same DN (a lab rebuilt, a
-        # second hierarchy); only the CA's own key proves the list is its own
-        if prev.issuer != ca.subject or not prev.is_signature_valid(ca.public_key()):
-            raise CRLPublishError(
-                f"{self.crl_path} is issued by {prev.issuer.rfc4514_string()}, the "
-                f"gateway CA is {ca.subject.rfc4514_string()}: publishing would "
-                f"replace another CA's revocation list")
-        return (crl_stage.crl_number(self.crl_path.read_bytes()) or 0,
-                {r.serial_number for r in prev})
+        number, pems = 0, []
+        for path in (self.crl_path, self.broker_copy):
+            if path is None or not Path(path).exists():
+                continue
+            pem = Path(path).read_bytes()
+            prev = x509.load_pem_x509_crl(pem)
+            # name AND signature: two CAs can carry the same DN (a lab rebuilt, a
+            # second hierarchy); only the CA's own key proves the list is its own
+            if prev.issuer != ca.subject or not prev.is_signature_valid(ca.public_key()):
+                if Path(path) == self.crl_path:
+                    raise CRLPublishError(
+                        f"{self.crl_path} is issued by {prev.issuer.rfc4514_string()}, the "
+                        f"gateway CA is {ca.subject.rfc4514_string()}: publishing would "
+                        f"replace another CA's revocation list")
+                continue
+            number = max(number, crl_stage.crl_number(pem) or 0)
+            pems.append(pem)
+        return number, pems
 
     def publish(self, must_contain: int | None = None,
                 defer_crlnumber: bool = False) -> dict:
@@ -67,11 +74,14 @@ class CRLPublisher:
         (``out["ledger_crlnumber"]``): it is two more metadata operations on the PKI
         volume, and the latency-budgeted REVOKED path moves them off the critical path
         (``IdentityManager.flush_ledger_async(advance_crlnumber_to=...)``)."""
-        number, prev_serials = self._previous()
+        number, previous = self._previous()
         pem = self._identity.generate_crl(crl_number=number + 1)
-        tmp = self.crl_path.with_suffix(".tmp")
-        tmp.write_bytes(pem)
-        os.replace(tmp, self.crl_path)
+        for old in previous:                 # checked BEFORE anything is replaced
+            mono = crl_stage.monotone(old, pem, self._identity.ledger.path)
+            if not mono["ok"]:
+                raise CRLPublishError(f"new CRL dropped revoked serials {mono['dropped']}")
+        # durable BEFORE it is staged to the broker (R2 FU1): fsync, rename, dir fsync
+        write_durable(self.crl_path, pem)
         # Read-back: the file the broker will load must be byte-identical to
         # what was signed, and must contain the serial. Parsed once, from disk.
         on_disk = self.crl_path.read_bytes()
@@ -83,9 +93,6 @@ class CRLPublisher:
             raise CRLPublishError(
                 f"serial {must_contain} missing from the published CRL")
         serials = sorted(r.serial_number for r in crl)
-        dropped = prev_serials - set(serials)
-        if dropped:
-            raise CRLPublishError(f"new CRL dropped revoked serials {sorted(dropped)}")
         out = {"path": str(self.crl_path), "revoked_serials": serials,
                "crl_number": number + 1}
         # R2 item 0: the openssl side (reissue_crl.sh) numbers from the ledger's
@@ -106,9 +113,8 @@ class CRLPublisher:
 
     def flush(self) -> None:
         """fsync the published CRL and the broker's copy (and their directories).
-        ``publish`` renames both into place WITHOUT an fsync (a flush in flight stalls
-        the next rename, which sits inside the REVOKED latency budget); the REVOKED
-        path calls this from its background flush, after the last critical step."""
+        Since R2 FU1 ``publish`` is already durable when it returns; this stays for
+        callers that copied a CRL into place by other means."""
         fsync_path(self.crl_path)
         if self.broker_copy is not None and self.broker_copy != self.crl_path:
             fsync_path(self.broker_copy)
