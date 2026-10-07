@@ -96,20 +96,34 @@ def crl_info(path: Path) -> dict:
 
 
 def token_key(label: str) -> dict:
-    """The CA key object as the TOKEN reports it (pkcs11-tool, not our code)."""
+    """The CA key object as the TOKEN reports it: pkcs11-tool's listing, and the
+    attributes read straight off the PRIVATE object with PyKCS11 (the token holds
+    no public object; CKA_MODULUS is a public attribute of a private RSA key and
+    readable even when the key is sensitive). Not our HSMInterface code."""
     out = sh(["pkcs11-tool", "--module", H.SOFTHSM_LIB, "--token-label", label,
               "--login", "--pin", H.HSM_PIN, "--list-objects", "--type", "privkey"])
-    pub = sh(["pkcs11-tool", "--module", H.SOFTHSM_LIB, "--token-label", label,
-              "--login", "--pin", H.HSM_PIN, "--read-object", "--type", "pubkey",
-              "--label", "ztiot-intermediate-ca", "-o", "/tmp/ca_pub.der"])
-    mod = None
-    if pub.returncode == 0:
-        from cryptography.hazmat.primitives import serialization
-        k = serialization.load_der_public_key(Path("/tmp/ca_pub.der").read_bytes())
-        mod = k.public_numbers().n
+    import PyKCS11 as P
+    lib = P.PyKCS11Lib()
+    lib.load(H.SOFTHSM_LIB)
+    slot = next(s_ for s_ in lib.getSlotList(tokenPresent=True)
+                if lib.getTokenInfo(s_).label.strip() == label)
+    sess = lib.openSession(slot)
+    sess.login(H.HSM_PIN)
+    try:
+        objs = sess.findObjects([(P.CKA_CLASS, P.CKO_PRIVATE_KEY),
+                                 (P.CKA_LABEL, "ztiot-intermediate-ca")])
+        attrs = {}
+        if len(objs) == 1:
+            mod, sens, extr, priv = sess.getAttributeValue(
+                objs[0], [P.CKA_MODULUS, P.CKA_SENSITIVE, P.CKA_EXTRACTABLE, P.CKA_PRIVATE])
+            attrs = {"modulus": int.from_bytes(bytes(mod), "big"), "CKA_SENSITIVE": bool(sens),
+                     "CKA_EXTRACTABLE": bool(extr), "CKA_PRIVATE": bool(priv)}
+    finally:
+        sess.logout()
+        sess.closeSession()
     return {"list_objects": out.stdout[-2500:], "rc": out.returncode,
-            "read_pub_rc": pub.returncode, "read_pub_err": pub.stderr[-300:],
-            "public_modulus": mod}
+            "n_private_objects_with_label": len(objs),
+            "public_modulus": attrs.pop("modulus", None), **attrs}
 
 
 def run_reissue(label: str) -> subprocess.CompletedProcess:
@@ -184,6 +198,8 @@ def main() -> int:
             "token_modulus_equals_file_and_cert": all(
                 R["same_key"][k] for k in ("token_modulus_equals_file",
                                            "file_modulus_equals_cert")),
+            "token_key_sensitive_not_extractable": (tk.get("CKA_SENSITIVE") is True
+                                                    and tk.get("CKA_EXTRACTABLE") is False),
             "key_file_deleted": R["key_file_deleted"],
             "reissue_rc0": run.returncode == 0,
             "reissue_signed_by_token": "HSM token key" in R["reissue"]["out"],
