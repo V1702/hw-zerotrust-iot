@@ -721,6 +721,11 @@ def bootstrap() -> dict:
     sla = get_sla_monitor()
     response = get_response_engine()
     registry = get_device_registry()
+    # R2 follow-up 1: roll every committed revocation forward BEFORE anything is
+    # served. A kill can land between any two steps of the REVOKED path; the ledger
+    # is the commit point and this makes the rest of it true again. Raises (the
+    # gateway does not start) over a CRL it cannot trust.
+    recovery = response.recover_revocations()
 
     summary = {
         "identity_manager": identity is not None,
@@ -731,6 +736,7 @@ def bootstrap() -> dict:
         "sla_monitor": sla is not None,
         "response_engine": response is not None,
         "device_registry": registry is not None,
+        "revocation_recovery": recovery,
     }
     logger.bind(event="bootstrap", components=summary).info("components ready")
     return summary

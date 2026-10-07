@@ -162,17 +162,42 @@ def test_ledger_write_is_atomic_and_idempotent(pki):
     assert led.revoke(0xDEF, "/CN=y", now) is True          # V -> R keeps the subject
     assert {e.serial for e in led.entries() if e.status == "R"} == {0xABC, 0xDEF}
     assert not list(Path(pki["ledger"]).parent.glob("*.tmp"))
-    assert not list(Path(pki["ledger"]).parent.glob("*.lock"))
+    led.revoke(0x123, "/CN=w", now)                          # the lock is free again after use
 
 
 def test_ledger_lock_is_never_stolen(pki):
+    """A lock that is REALLY held is waited for and then refused -- never stolen."""
+    from core.zerotrust import revocation_ledger as rl
+    import os
     led = _ledger(pki)
     led.LOCK_TIMEOUT_S = 0.2
     lock = Path(str(pki["ledger"]) + ".lock")
-    lock.write_text("someone else")
-    with pytest.raises(LedgerError, match="not stealing"):
-        led.revoke(1, "/CN=z", datetime.datetime.now(datetime.timezone.utc))
-    assert lock.exists()
+    fd = os.open(lock, os.O_CREAT | os.O_RDWR)
+    rl._os_lock(fd)
+    try:
+        with pytest.raises(LedgerError, match="not stealing"):
+            led.revoke(1, "/CN=z", datetime.datetime.now(datetime.timezone.utc))
+    finally:
+        rl._os_unlock(fd)
+        os.close(fd)
+    assert led.revoke(1, "/CN=z", datetime.datetime.now(datetime.timezone.utc))
+
+
+def test_a_holder_killed_inside_the_lock_does_not_wedge_the_ledger(pki):
+    """Found by the SIGKILL campaign: an O_EXCL lock file survived its killed holder and
+    the gateway then refused to start. The OS lock dies with the process."""
+    import subprocess
+    import sys
+    code = ("import os,signal,sys;from core.zerotrust.revocation_ledger import RevocationLedger as L;"
+            "l=L(sys.argv[1]);c=l._locked();c.__enter__();print('held',flush=True);"
+            "os.kill(os.getpid(),signal.SIGKILL if os.name=='posix' else 9)")
+    p =subprocess.run([sys.executable, "-c", code, str(pki["ledger"])],
+                       capture_output=True, text=True, cwd=Path(__file__).resolve().parents[2])
+    assert "held" in p.stdout and p.returncode != 0
+    assert Path(str(pki["ledger"]) + ".lock").exists()          # the stale FILE is left behind
+    led = _ledger(pki)
+    led.LOCK_TIMEOUT_S = 2.0
+    assert led.revoke(7, "/CN=k", datetime.datetime.now(datetime.timezone.utc))
 
 
 def test_publishing_advances_the_openssl_crlnumber(tmp_path):

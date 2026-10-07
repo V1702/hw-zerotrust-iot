@@ -38,19 +38,24 @@ marks the SLA record failed and raises ``EnforcementError``.
 """
 from __future__ import annotations
 
+import datetime
 import os
 import secrets
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from enum import Enum
 
+from cryptography import x509
 from loguru import logger
 
 from core.ai_defense.attack_classifier import AttackType
 from core.ai_defense.countermeasures import Countermeasures
 from core.hsm.hsm_interface import HSMError
+from core.zerotrust import crl_stage
 from core.zerotrust.crl_publisher import CRLPublishError
 from core.zerotrust.net_enforcer import NetworkEnforcementError
+from core.zerotrust.revocation_ledger import device_of
 from core.zerotrust.trust_state import TrustState
 
 #: Failures an enforcement step is ALLOWED to report as a failed enforcement.
@@ -400,17 +405,30 @@ class ResponseEngine:
 
     def _enter_revoked(self, device_id: str, reason: str, stamps: dict,
                        actions: list) -> None:
+        """REVOKED, in an order a process kill cannot defeat.
+
+        COMMIT POINT = the ledger rename (``revoke_certificate``), taken FIRST: after
+        it the revocation is on disk and :meth:`recover_revocations` rolls every
+        later step forward at the next start (the published CRL, the broker's copy,
+        the broker reload, the key zeroisation, the trust state). Before it nothing
+        durable has happened, so a kill there leaves no half-revocation (the device
+        was never acknowledged as revoked). Only the in-memory trust move precedes
+        the commit, so a failure of the commit leaves the device REVOKED, fail
+        closed. The fsync of ledger + CRL + broker copy runs LAST and is not joined
+        (an fsync in flight stalls the CRL rename inside the 100 ms budget); until
+        it lands, power loss -- not a process kill -- can undo the revocation, and
+        ``IdentityManager.wait_durable()`` says when that window has closed."""
         trust = self.trust_states
         trust.transition(device_id, TrustState.REVOKED, reason)
         stamps["trust_change"] = time.perf_counter_ns()
-        jtis = self._auth.revoke_device(device_id)
-        stamps["jwt_blacklisted"] = time.perf_counter_ns()
-        actions.append(f"jwt_blacklisted:{len(jtis)}")
-        self._isolate_network(device_id, reason, stamps, actions)
         serial = trust.get(device_id).cert_serial
         if not self.identity_manager.revoke_certificate(device_id, reason, sync=False):
             raise CRLPublishError(f"revoke_certificate({device_id}) revoked nothing")
         stamps["cert_revoked"] = time.perf_counter_ns()
+        jtis = self._auth.revoke_device(device_id)
+        stamps["jwt_blacklisted"] = time.perf_counter_ns()
+        actions.append(f"jwt_blacklisted:{len(jtis)}")
+        self._isolate_network(device_id, reason, stamps, actions)
         published = self.crl_publisher.publish(must_contain=serial, defer_crlnumber=True)
         stamps["crl_published"] = time.perf_counter_ns()
         self.crl_publisher.reload_broker()
@@ -420,17 +438,110 @@ class ResponseEngine:
         # device must re-enrol (Section K: REVOKED needs re-enrolment)
         wiped += self.identity_manager.puf_registry.destroy(device_id)
         stamps["keys_zeroized"] = time.perf_counter_ns()
-        # The ledger was renamed into place WITHOUT an fsync (it is visible, so the CRL
-        # above already carries the serial). The fsync starts only now, after the last
-        # latency-critical step, and is not joined: an fsync in flight blocks other
-        # metadata operations (the CRL rename) until its journal commit lands, and a
-        # stall on a virtualised disk would sit inside the 100 ms verdict -> broker-
-        # refusal budget. A failed flush is logged ERROR by the flush thread and
-        # ``IdentityManager.wait_durable()`` reports it.
         self.identity_manager.flush_ledger_async(
-            advance_crlnumber_to=published.get("ledger_crlnumber"))
+            advance_crlnumber_to=published.get("ledger_crlnumber"),
+            also=(self.crl_publisher.flush,))
         actions += ["cert_revoked", "crl_published", "broker_reloaded",
                     f"keys_zeroized:{wiped}"]
+
+    def recover_revocations(self) -> dict:
+        """Roll every committed revocation forward. Run at gateway start-up
+        (``gateway.startup.bootstrap``), BEFORE the gateway serves anything.
+
+        The ledger (``index.txt``) is the authority; the published CRL, the broker's
+        copy, the broker's loaded list, the PUF keys, the session keys and the trust
+        state are all derived from it, and a kill can land between any two of them.
+        So, idempotently:
+
+        1. a revocation that a signed list carries but the ledger lost (power loss
+           took the unsynced ledger rename, a list survived) is written back into the
+           ledger -- a CRL of OUR CA is evidence, and a revocation is never undone;
+        2. if the published CRL or the broker's copy lacks a ledger revocation, the
+           CRL is re-signed from the ledger and re-staged;
+        3. the broker is told to reload (a SIGHUP that was never sent is the gap);
+        4. each revoked device: PUF/SCHR/session keys destroyed, tokens blacklisted,
+           trust state REVOKED (a fresh process has no trust record at all).
+
+        A CRL on disk that is not signed by our CA raises (fail closed): the
+        gateway does not start over a list it cannot trust. Returns a report."""
+        self._require_r1()
+        ident, pub, trust = self.identity_manager, self.crl_publisher, self.trust_states
+        ledger = ident.ledger
+        ca = x509.load_pem_x509_certificate(ident.get_ca_cert_pem())
+        report: dict = {"imported_from_crl": [], "republished": False,
+                        "broker_reloaded": False, "devices": []}
+
+        listed: dict[str, dict[int, datetime.datetime] | None] = {}
+        for label, path in (("published", pub.crl_path), ("broker_copy", pub.broker_copy)):
+            if path is None or not Path(path).exists():
+                listed[label] = None
+                continue
+            crl = x509.load_pem_x509_crl(Path(path).read_bytes())
+            if crl.issuer != ca.subject or not crl.is_signature_valid(ca.public_key()):
+                raise CRLPublishError(
+                    f"{path} is not a CRL signed by the gateway CA ({crl.issuer.rfc4514_string()}); "
+                    f"refusing to start over a revocation list that cannot be trusted")
+            listed[label] = {r.serial_number: r.revocation_date_utc for r in crl}
+
+        far = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=3650)
+        for label, serials in listed.items():
+            for serial, when in sorted((serials or {}).items()):
+                if not ledger.is_revoked(serial):
+                    ledger.revoke(serial, f"/CN=recovered-from-{label}-crl", far,
+                                  "unspecified", at=when, sync=True)
+                    report["imported_from_crl"].append(serial)
+                    logger.error(f"revocation recovery: serial {serial} was in the {label} "
+                                 f"CRL but not in the ledger; written back")
+
+        revoked = ledger.revoked()
+        if revoked:
+            have = {k: set(v or ()) for k, v in listed.items()}
+            lacking = {s for s in revoked if s not in have["published"]
+                       or (pub.broker_copy is not None and s not in have["broker_copy"])}
+            if lacking:
+                out = pub.publish(must_contain=max(lacking), defer_crlnumber=True)
+                report["republished"] = True
+                missing = set(revoked) - set(out["revoked_serials"])
+                if missing:
+                    raise CRLPublishError(f"re-published CRL still lacks {sorted(missing)}")
+                ledger.advance_crlnumber(out["crl_number"])
+            pub.reload_broker()
+            report["broker_reloaded"] = True
+
+        for serial, entry in sorted(revoked.items()):
+            dev = device_of(entry)
+            if dev is None:
+                continue
+            wiped = self._keys.wipe_device_keys(dev)
+            # the key METADATA store is per process: a restarted gateway no longer
+            # lists the keys a dead one created, so the token is asked by label too
+            hsm = self._keys.hsm
+            for label in (self._keys.session_label(dev), f"device-identity-{dev}"):
+                handle = hsm.find_key(label)
+                if handle is not None:
+                    hsm.destroy_key(handle)
+                    wiped += 1
+            wiped += ident.puf_registry.destroy(dev)
+            self._auth.revoke_device(dev)
+            if not trust.known(dev):
+                trust.enroll(dev, serial)
+            if trust.state(dev) is not TrustState.REVOKED:
+                trust.transition(dev, TrustState.REVOKED, "recovered from the revocation ledger")
+            report["devices"].append({"device_id": dev, "serial": serial, "keys_wiped": wiped})
+        # the openssl side numbers its next CRL from the ledger's crlnumber, which the
+        # REVOKED path advances LAST: a kill before that leaves it at or below the CRL
+        # already published, and a scheduled re-issue would number backwards
+        for path in (pub.crl_path, pub.broker_copy):
+            if path is not None and Path(path).exists():
+                number = crl_stage.crl_number(Path(path).read_bytes())
+                if number:
+                    ledger.advance_crlnumber(number)
+        ledger.flush()
+        pub.flush()
+        report["revoked"] = sorted(revoked)
+        if report["imported_from_crl"] or report["republished"]:
+            logger.warning(f"revocation recovery repaired state: {report}")
+        return report
 
     def _consensus_result(self, device_id, atype, verdict, actions, stamps,
                           success: bool, error: str | None) -> ResponseResult:

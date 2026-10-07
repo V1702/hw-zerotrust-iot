@@ -23,6 +23,7 @@ from loguru import logger
 
 from core.zerotrust import crl_stage
 from core.zerotrust.crl_stage import find_pids  # noqa: F401  (re-exported)
+from core.zerotrust.revocation_ledger import fsync_path
 
 
 class CRLPublishError(RuntimeError):
@@ -102,6 +103,15 @@ class CRLPublisher:
         logger.warning(f"CRL published: {self.crl_path} ({len(serials)} revoked)"
                        + (f", staged to {self.broker_copy}" if "staged" in out else ""))
         return out
+
+    def flush(self) -> None:
+        """fsync the published CRL and the broker's copy (and their directories).
+        ``publish`` renames both into place WITHOUT an fsync (a flush in flight stalls
+        the next rename, which sits inside the REVOKED latency budget); the REVOKED
+        path calls this from its background flush, after the last critical step."""
+        fsync_path(self.crl_path)
+        if self.broker_copy is not None and self.broker_copy != self.crl_path:
+            fsync_path(self.broker_copy)
 
     def _broker_pids(self) -> list[int]:
         """Cached PIDs, re-validated against /proc/<pid>/comm on every call

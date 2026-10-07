@@ -23,7 +23,7 @@ Format (openssl ``index.txt``, one line per certificate, tab separated)::
     R  <expiry YYMMDDHHMMSSZ>  <revdate>[,<reason>]  <SERIAL-HEX>  unknown  <subject DN>
 
 Writes are atomic (temp file + fsync + ``os.replace``) and serialised across
-processes by an ``O_EXCL`` lock file; a lock that cannot be taken in 10 s
+processes by an OS advisory lock (released by the kernel if the holder is killed); a lock that cannot be taken in 10 s
 raises -- it is never stolen.
 """
 from __future__ import annotations
@@ -53,6 +53,26 @@ _SHORT = {NameOID.COUNTRY_NAME: "C", NameOID.ORGANIZATION_NAME: "O",
 
 class LedgerError(RuntimeError):
     pass
+
+
+if os.name == "posix":
+    import fcntl
+
+    def _os_lock(fd: int) -> None:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    def _os_unlock(fd: int) -> None:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+else:
+    import msvcrt
+
+    def _os_lock(fd: int) -> None:
+        os.lseek(fd, 0, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+
+    def _os_unlock(fd: int) -> None:
+        os.lseek(fd, 0, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
 
 
 class FlushThread(threading.Thread):
@@ -92,6 +112,28 @@ def openssl_dn(name) -> str:
     """``/C=US/O=ZTIOT/CN=x`` -- the subject form ``index.txt`` carries."""
     return "".join(f"/{_SHORT.get(a.oid, a.oid.dotted_string)}={a.value}"
                    for a in name)
+
+
+def fsync_path(path: str | Path) -> None:
+    """fsync a file and, where the platform allows, its directory (so the rename
+    that put it there is durable too)."""
+    p = Path(path)
+    with open(p, "r+b") as fh:
+        os.fsync(fh.fileno())
+    if os.name == "posix":
+        fd = os.open(p.parent, os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+
+def device_of(entry: "LedgerEntry") -> str | None:
+    """The device id (the subject CN) a ledger line was issued to, or None."""
+    for part in entry.subject.split("/"):
+        if part.startswith("CN="):
+            return part[3:] or None
+    return None
 
 
 def _fmt(ts: datetime.datetime) -> str:
@@ -146,24 +188,31 @@ class RevocationLedger:
     # ------------------------------------------------------------- writing
     @contextlib.contextmanager
     def _locked(self):
+        """An OS advisory lock on ``<ledger>.lock``: the KERNEL drops it when the
+        holder dies. (The first version created the file with O_EXCL and unlinked it
+        afterwards; a SIGKILL inside the critical section left the file behind and the
+        gateway then refused to start forever -- found by the crash campaign.) A lock
+        that is really held for LOCK_TIMEOUT_S still raises; it is never stolen."""
         lock = self.path.with_name(self.path.name + ".lock")
         deadline = time.monotonic() + self.LOCK_TIMEOUT_S
         with self._tlock:
-            while True:
-                try:
-                    fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-                    break
-                except FileExistsError:
-                    if time.monotonic() > deadline:
-                        raise LedgerError(f"ledger lock {lock} held for "
-                                          f"{self.LOCK_TIMEOUT_S:g}s; not stealing it")
-                    time.sleep(0.01)
+            fd = os.open(lock, os.O_CREAT | os.O_RDWR)
             try:
-                os.write(fd, str(os.getpid()).encode())
-                yield
+                while True:
+                    try:
+                        _os_lock(fd)
+                        break
+                    except OSError:
+                        if time.monotonic() > deadline:
+                            raise LedgerError(f"ledger lock {lock} held for "
+                                              f"{self.LOCK_TIMEOUT_S:g}s; not stealing it")
+                        time.sleep(0.01)
+                try:
+                    yield
+                finally:
+                    _os_unlock(fd)
             finally:
                 os.close(fd)
-                os.unlink(lock)
 
     def _write(self, entries: list[LedgerEntry], sync: bool = True) -> None:
         tmp = self.path.with_name(self.path.name + ".tmp")
@@ -186,14 +235,20 @@ class RevocationLedger:
             finally:
                 os.close(fd)
 
-    def flush_async(self, advance_crlnumber_to: int | None = None) -> "FlushThread":
+    def flush_async(self, advance_crlnumber_to: int | None = None,
+                    also=()) -> "FlushThread":
         """Start the fsync in a thread and return it (``join()`` to wait). Used by
         the REVOKED path so a filesystem flush -- 5-15 ms here, with stalls far
         longer on a virtualised disk -- does not sit inside the 100 ms verdict ->
         broker-refusal budget. The rename is already atomic and VISIBLE (the CRL
-        signed next reads it); only the flush to stable storage runs alongside."""
+        signed next reads it); only the flush to stable storage runs alongside.
+        ``also`` are further ``callable()`` flushes (the published CRL and the
+        broker's copy) run after the ledger's: the revocation is durable only when
+        ALL of them have returned."""
         def work() -> None:
             self.flush()
+            for fn in also:
+                fn()
             if advance_crlnumber_to is not None:
                 self.advance_crlnumber(advance_crlnumber_to)
 
@@ -254,5 +309,8 @@ class RevocationLedger:
             nxt = f"{published + 1:X}"
             nxt = ("0" + nxt) if len(nxt) % 2 else nxt
             tmp = self.crlnumber_path.with_name(self.crlnumber_path.name + ".tmp")
-            tmp.write_text(nxt + "\n", encoding="ascii")
+            with open(tmp, "w", encoding="ascii", newline="\n") as fh:
+                fh.write(nxt + "\n")
+                fh.flush()
+                os.fsync(fh.fileno())
             os.replace(tmp, self.crlnumber_path)

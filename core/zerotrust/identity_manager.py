@@ -270,13 +270,14 @@ class IdentityManager:
     def puf_registry(self) -> PufRegistry:
         return self._puf
 
-    def flush_ledger_async(self, advance_crlnumber_to: int | None = None) -> None:
+    def flush_ledger_async(self, advance_crlnumber_to: int | None = None,
+                           also=()) -> None:
         """Start the ledger's fsync beside the caller (after a ``sync=False``
         revocation). The REVOKED path calls this LAST: an fsync in flight blocks other
         metadata operations on the same filesystem (the CRL rename, the crlnumber
         rename) until its journal commit lands, so it must not overlap them.
         ``advance_crlnumber_to`` runs after the fsync, in the same thread."""
-        self._pending_flush = self._ledger.flush_async(advance_crlnumber_to)
+        self._pending_flush = self._ledger.flush_async(advance_crlnumber_to, also)
 
     def wait_durable(self, timeout: float = 30.0) -> bool:
         """Block until the last ``sync=False`` revocation has reached stable storage."""
