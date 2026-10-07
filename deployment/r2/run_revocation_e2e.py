@@ -2,7 +2,7 @@
 
     python -m deployment.r2.run_revocation_e2e
 
-Used by verify_r2.py and tests/integration/test_revocation_e2e_default_broker.py.
+Used by verify_r2_pretasks.py and tests/integration/test_revocation_e2e_default_broker.py.
 Returns the raw in-container result plus the broker's log.
 """
 from __future__ import annotations

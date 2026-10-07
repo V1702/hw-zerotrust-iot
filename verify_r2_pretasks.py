@@ -1,7 +1,7 @@
 """R2 verification (first commits, before the schema freeze).
 
-    python verify_r2.py            # Docker: revocation e2e + ARP mutation control
-    python verify_r2.py --no-arp   # skip the ~10 min mutation control
+    python verify_r2_pretasks.py            # Docker: revocation e2e + ARP mutation control
+    python verify_r2_pretasks.py --no-arp   # skip the ~10 min mutation control
 
 Checks, each recorded in results/r2/<sha>_<utc>.json (append-only):
 
