@@ -155,5 +155,11 @@ vlsi/reports/p5_live_runs/
 models/trained/_v6_auxgate_emi.h5
 models/trained/_v6_auxhead_emi.npz
 
+# Patent invention-disclosure dossier (CONFIDENTIAL). Never commit or push.
+patent_extraction/
+
 # Vivado report_timing scratch from hostlink builds
 vlsi/hostlink/tight_setup_hold_pins.txt
+
+# R1 verify run output (raw JSON, compose + broker logs)
+deployment/r1/out/

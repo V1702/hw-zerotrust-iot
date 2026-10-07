@@ -1728,5 +1728,8 @@ BEFORE §4 CAN START: T0 above, and ONE USER INPUT — windows per board per day
 - [Phase V10-HF]: branch=phase-v10-hf-pipeline, tag=vV10-hf (pipelined sca_monitor_hf: clean SKY130 GDSII @50 MHz -- DRC=0, LVS clean, setup +1.66 ns SS; equivalence bit-identical vs base, test_sca_equiv.py)
 - [Phase V10-HF2-100]: branch=phase-v10-hf-pipeline, tag=vV10-hf2-100 (sca_monitor_hf2 SIGNS OFF @100 MHz via broad datapath multicycle, SDC-only on frozen+equiv-proven RTL: all corners MET -- SS setup +0.74 ns, hold +0.106 FF; DRC=0, XOR=0, route DRC=0, LVS match-unique; die 0.293 mm^2; signoff asic/reports/openlane_signoff_hf2_100mhz_mcp.json)
 - [Phase V10-TT]: branch=phase-v10-hf-pipeline, tag=vV10-TT (Tiny Tapeout submission package: tt_um_ztiot_sca_monitor.v self-contained Verilog, 7-bit/16-sample/4-WHT-bin demo; lint clean + sim 11/11 PASS; asic/tinytapeout/SUBMISSION_STEPS.md)
+
+Current progress:
+- Patent extraction dossier generated (read-only).
 - [Phase HL]: branch=phase-hl-hostlink, tag=hl (UART->AXI4-Lite bridge @12 Mbaud, wire v3; verify_hl --hw overall PASS on quiet AND EMI builds 2026-10-05)
 - [Phase R2]: branch=phase-r2, tag=r2 on dd2650b (real PUF binding + SCHR attestation; verify_r2 PASS 2026-10-07: 3 container runs x 42/42, 7/7 spec negatives + 20/20 with mutation control, 0/1000 false accepts, SCHR verify p99 ~5 ms, stale->QUARANTINED <0.2 s; R1 re-run 3/3)
