@@ -70,11 +70,10 @@ class NonceStore:
     def issue(self, device_id: str, purpose: str) -> bytes:
         if purpose.split(SCOPE_SEP, 1)[0] not in PURPOSES:
             raise ValueError(f"unknown nonce purpose {purpose!r}")
-        nonce = self._rng(NONCE_LEN)
-        if len(nonce) != NONCE_LEN:
-            raise RuntimeError("RNG returned the wrong number of bytes")
         now = self._clock()
         key = (device_id, purpose)
+        # the rate limit comes BEFORE the HSM RNG call: a refused request must cost
+        # the HSM nothing, or a flood still queues behind (and slows) honest requests
         with self._lock:
             recent = [t for t in self._issued.get(key, ()) if now - t <= self._rate_window_s]
             if len(recent) >= self._rate_max:
@@ -84,6 +83,10 @@ class NonceStore:
             self._issued[key] = recent
             if len(self._live) + len(self._issued) > 2 * _MAX_BUCKETS:
                 self._prune(now)
+        nonce = self._rng(NONCE_LEN)
+        if len(nonce) != NONCE_LEN:
+            raise RuntimeError("RNG returned the wrong number of bytes")
+        with self._lock:
             bucket = self._live.setdefault(key, OrderedDict())
             for n in [n for n, t in bucket.items() if now - t > self.ttl_s]:
                 del bucket[n]

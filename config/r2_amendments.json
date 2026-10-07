@@ -56,6 +56,21 @@
       "reason": "R2 follow-up 1: a kill between the CRL publish and the ledger fsync, or before the ledger write, must not lose or half-apply a revocation. Same total work on the path; the 100 ms R1 gate is re-measured (docs/r2_followups.md).",
       "prompted_by_run": "none -- reviewer finding on e267846",
       "chosen_after_seeing_data": false
+    },
+    {
+      "id": "A-R2-5",
+      "date": "2026-10-07",
+      "files": [
+        "docs/schr.md",
+        "core/zerotrust/nonce_store.py",
+        "gateway/api/routes/schr.py",
+        "gateway/api/main.py"
+      ],
+      "A0_value": "A-R2-2: /schr/challenge served a caller that is not the device from a pool private to its source address; issuance rate limit checked after the HSM RNG call; global limiter (1000/min) keyed on the caller-supplied X-Client-Cert-CN / X-Device-ID header",
+      "A1_value": "/schr/challenge is REFUSED (403) unless the bearer is valid for that device; rate limit checked BEFORE the RNG call; global limiter keyed on sub:<device> for a valid bearer, else <source>|<claimed id> + a per-source aggregate 10x, table pruned",
+      "reason": "R2 follow-up 2, recovery session: the LIVE flood campaign (real gateway process, real SoftHSM, two attacker containers, ~840-1070 req/s, 45 s) quarantined the victim in the first run: forged 'X-Device-ID: <victim>' spent the victim's global rate-limit bucket, so the victim's own requests were answered 429 (DEGRADED ~22 s, QUARANTINED ~32 s). The nonce-level controls held (0 attacker SCHR nonces, login nonces bounded, no held nonce evicted); the defect was one layer out. Also the stated requirement was 'a request naming device X from any other identity is refused'; A-R2-2 served it from the caller's own pool instead.",
+      "prompted_by_run": "deployment/r2/nonce_flood_e2e.py first run (results/r2_followups/flood_FAIL_prefix_*.json)",
+      "chosen_after_seeing_data": true
     }
   ]
 }

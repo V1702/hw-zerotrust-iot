@@ -48,6 +48,16 @@ AUTH_CRL = H.PKI / "crl.pem"
 N_RANDOM = int(os.environ.get("ZT_CRASH_RANDOM_RUNS", "24"))
 SEED = int(os.environ.get("ZT_CRASH_SEED", "20261007"))
 KILL_WINDOW_MS = float(os.environ.get("ZT_CRASH_WINDOW_MS", "140"))
+#: "window" = N kills drawn uniformly in [CRL published, +PUB_WINDOW_MS] (the reviewer's
+#: window: after the CRL is out, before the background fsync has finished) + controls;
+#: "legacy" = the first campaign (uniform over the whole path + named step boundaries).
+MODE = os.environ.get("ZT_CRASH_MODE", "window")
+PUB_WINDOW_MS = float(os.environ.get("ZT_CRASH_PUB_WINDOW_MS", "60"))
+MAX_DRAWS = 3 * N_RANDOM
+#: MUTATION CONTROL: the restarted gateway skips ResponseEngine.recover_revocations.
+NO_RECOVERY = os.environ.get("ZT_CRASH_NO_RECOVERY") == "1"
+OUT_NAME = os.environ.get("ZT_CRASH_OUT", "crash_e2e_raw.json")
+STEP_LOG = Path(os.environ.get("ZT_CRASH_STEP_LOG", "/state/steps.log"))
 
 #: named step boundaries: (where, owner, step). ``stage`` is crl_stage.stage (inside publish).
 POINTS = [("before", "identity", "revoke_certificate"), ("after", "identity", "revoke_certificate"),
@@ -143,8 +153,44 @@ def child_setup() -> int:
     return 0
 
 
+def _mark(line: str) -> None:
+    """Append one line to the step log with a single write (survives the SIGKILL)."""
+    fd = os.open(STEP_LOG, os.O_WRONLY | os.O_APPEND | os.O_CREAT)
+    try:
+        os.write(fd, f"{time.time_ns()} {line}\n".encode())
+    finally:
+        os.close(fd)
+
+
 def _kill_self() -> None:
+    _mark("KILL")
     os.kill(os.getpid(), signal.SIGKILL)
+
+
+_PUBLISHED = threading.Event()
+
+
+def _track_steps(gw: "Lite") -> None:
+    """Wrap every REVOKED-path step so the step log shows where a kill landed."""
+    led = gw.identity.ledger
+    for owner, name, step in (
+            (gw.identity, "identity", "revoke_certificate"), (gw.auth, "auth", "revoke_device"),
+            (gw.resp, "engine", "_isolate_network"), (gw.pub, "pub", "publish"),
+            (gw.pub, "pub", "reload_broker"), (gw.keys, "keys", "wipe_device_keys"),
+            (gw.identity.puf_registry, "puf", "destroy"),
+            (gw.identity, "identity", "flush_ledger_async"), (gw.pub, "pub", "flush"),
+            (led, "ledger", "flush"), (led, "ledger", "advance_crlnumber")):
+        orig = getattr(owner, step)
+
+        def wrapped(*a, _o=orig, _l=f"{name}.{step}", **k):
+            _mark(f"enter {_l}")
+            out = _o(*a, **k)
+            _mark(f"exit {_l}")
+            if _l == "pub.publish":
+                _PUBLISHED.set()                      # the CRL is out (renamed into place)
+            return out
+
+        setattr(owner, step, wrapped)
 
 
 def _arm_point(gw: Lite, where: str, owner: str, step: str) -> None:
@@ -173,6 +219,7 @@ def child_drive(dev_id: str, spec: dict) -> int:
     serial = enrol(gw, dev_id, f"10.7.{1 + idx // 250}.{2 + idx % 250}")
     base = _probe(dev_id)
     say(event="enrolled", serial=serial, baseline_accepted=_accepted(base))
+    _track_steps(gw)
     if spec["kind"] == "point":
         _arm_point(gw, spec["where"], spec["owner"], spec["step"])
     verdict = Verdict(dev_id, True, True, 10, 100, 0, 0.0, TrustState.REVOKED, ["crash-test"])
@@ -182,12 +229,22 @@ def child_drive(dev_id: str, spec: dict) -> int:
         t = threading.Timer(spec["delay_ms"] / 1000.0, _kill_self)
         t.daemon = True
         t.start()
+    if spec["kind"] == "window":
+        def _after_publish():
+            _PUBLISHED.wait(30)
+            time.sleep(spec["delay_ms"] / 1000.0)
+            _kill_self()
+        threading.Thread(target=_after_publish, daemon=True).start()
     t0 = time.perf_counter_ns()
+    _mark("START")
     res = gw.resp._handle_consensus(dev_id, clf, verdict, t0)
     t1 = time.perf_counter_ns()
     say(event="ack", state=res.trust_state, ack_ms=(t1 - t0) / 1e6, success=res.success)
     ok = gw.identity.wait_durable(30.0)
     say(event="durable", ok=ok, durable_ms=(time.perf_counter_ns() - t0) / 1e6)
+    if spec["kind"] == "after_durable":
+        time.sleep(0.005)
+        _kill_self()                                   # control: the fsync has landed
     return 0
 
 
@@ -219,6 +276,11 @@ def child_verify(dev_id: str, committed: bool) -> int:
     from cryptography import x509
     from cryptography.hazmat.primitives.serialization import Encoding
     t_boot = time.perf_counter()
+    if NO_RECOVERY:                                     # MUTATION CONTROL: recovery disabled
+        from core.ai_defense.response_engine import ResponseEngine
+        ResponseEngine.recover_revocations = lambda self: {
+            "imported_from_crl": [], "republished": False, "broker_reloaded": False,
+            "devices": [], "revoked": [], "DISABLED_BY_MUTATION": True}
     gw = Lite()                                         # production start-up incl. recovery
     boot_ms = (time.perf_counter() - t_boot) * 1e3
     rec = gw.bootstrap["revocation_recovery"]
@@ -305,15 +367,34 @@ def committed_state(serial: int | None) -> dict:
             "broker_copy": serial in _serials_in(BROKER_COPY) if serial else None}
 
 
+def _step_trail() -> list[str]:
+    try:
+        return STEP_LOG.read_text().splitlines()
+    except OSError:
+        return []
+
+
 def one_run(i: int, spec: dict) -> dict:
     dev_id = f"crash-{i}"
+    STEP_LOG.unlink(missing_ok=True)
     rc, ev, err = run_child("drive", dev_id, json.dumps(spec))
+    trail = _step_trail()
+    kill_at = next((int(l.split()[0]) for l in trail if l.endswith(" KILL")), None)
+    pub_at = next((int(l.split()[0]) for l in trail if l.endswith("exit pub.publish")), None)
+    inflight = None
+    if kill_at is not None:
+        before = [l.split(" ", 1) for l in trail
+                  if int(l.split()[0]) < kill_at and (" enter " in l or " exit " in l)]
+        inflight = before[-1][1] if before else None
     by = {e["event"]: e for e in ev}
     row: dict = {"run": i, "spec": spec, "child_rc": rc, "killed": rc == -9,
                  "enrolled": "enrolled" in by, "acked": "ack" in by,
                  "ack_ms": by.get("ack", {}).get("ack_ms"),
                  "durable_ms": by.get("durable", {}).get("durable_ms"),
-                 "stderr": err}
+                 "stderr": err,
+                 "kill_after_publish_ms": (round((kill_at - pub_at) / 1e6, 3)
+                                           if kill_at and pub_at else None),
+                 "kill_landed_after": inflight, "step_trail": trail}
     if "enrolled" not in by:
         row.update(error="child died before enrolment completed", **{"pass": False})
         return row
@@ -334,6 +415,7 @@ def one_run(i: int, spec: dict) -> dict:
 
 def supervisor() -> int:
     R: dict = {"started": time.time(), "git_sha": os.environ.get("ZT_R1_GIT_SHA"),
+               "mode": MODE, "no_recovery_mutation": NO_RECOVERY, "pub_window_ms": PUB_WINDOW_MS,
                "seed": SEED, "kill_window_ms": KILL_WINDOW_MS, "runs": []}
     try:
         Path("/state").mkdir(exist_ok=True)
@@ -343,19 +425,54 @@ def supervisor() -> int:
         if not ev or not _accepted(ev[0]["probe"]):
             raise RuntimeError(f"bystander not accepted by the broker: {ev} {err}")
         rng = random.Random(SEED)
-        specs = [{"kind": "timer", "delay_ms": round(rng.uniform(0.0, KILL_WINDOW_MS), 2)}
-                 for _ in range(N_RANDOM)]
-        specs += [{"kind": "point", "where": w, "owner": o, "step": s} for w, o, s in POINTS]
-        for i, spec in enumerate(specs):
-            row = one_run(i, spec)
+        controls = [{"kind": "point", "where": "before", "owner": "crl_stage", "step": "stage"},
+                    {"kind": "point", "where": "after", "owner": "pub", "step": "publish"},
+                    {"kind": "point", "where": "after", "owner": "identity",
+                     "step": "flush_ledger_async"},
+                    {"kind": "after_durable"}]
+
+        def do(spec: dict) -> dict:
+            row = one_run(len(R["runs"]), spec)
             R["runs"].append(row)
-            print(f"run {i:2d} {spec} -> killed={row.get('killed')} acked={row.get('acked')} "
+            print(f"run {row['run']:2d} {spec} -> killed={row.get('killed')} "
+                  f"acked={row.get('acked')} landed_after={row.get('kill_landed_after')} "
                   f"{row.get('category')} pass={row['pass']}", flush=True)
+            return row
+
+        if MODE == "window":
+            seen: set[float] = set()
+            landed = 0
+            # DISTINCT random kill points, drawn until N_RANDOM kills really landed
+            # between "CRL published" and "background fsync finished" (a delay longer
+            # than the path lets the process finish first: that is not a kill point)
+            while landed < N_RANDOM and len(seen) < MAX_DRAWS:
+                d = round(rng.uniform(0.0, PUB_WINDOW_MS), 2)
+                if d in seen:
+                    continue
+                seen.add(d)
+                row = do({"kind": "window", "delay_ms": d})
+                row["in_window_kill"] = bool(row.get("killed") and row.get("durable_ms") is None
+                                             and row.get("kill_after_publish_ms") is not None)
+                landed += row["in_window_kill"]
+            for spec in controls:
+                do(spec)
+        else:
+            specs = [{"kind": "timer", "delay_ms": round(rng.uniform(0.0, KILL_WINDOW_MS), 2)}
+                     for _ in range(N_RANDOM)]
+            specs += [{"kind": "point", "where": w, "owner": o, "step": s} for w, o, s in POINTS]
+            for spec in specs:
+                do(spec)
         post = [r for r in R["runs"] if r.get("category") == "post_commit"]
         pre = [r for r in R["runs"] if r.get("category") == "pre_commit"]
-        timers = [r for r in R["runs"] if r["spec"]["kind"] == "timer"]
+        timers = [r for r in R["runs"] if r["spec"]["kind"] in ("timer", "window")]
         R["summary"] = {
             "runs": len(R["runs"]), "random_kill_runs": len(timers),
+            "window_draws": sum(1 for r in R["runs"] if r["spec"]["kind"] == "window"),
+            "window_kills_landed": sum(1 for r in R["runs"] if r.get("in_window_kill")),
+            "distinct_window_delays": len({r["spec"]["delay_ms"] for r in R["runs"]
+                                           if r["spec"]["kind"] == "window"}),
+            "steps_hit": sorted({r["kill_landed_after"] for r in R["runs"]
+                                 if r.get("in_window_kill") and r.get("kill_landed_after")}),
             "named_point_runs": len(R["runs"]) - len(timers),
             "killed": sum(1 for r in R["runs"] if r.get("killed")),
             "completed_before_kill": sum(1 for r in R["runs"] if not r.get("killed")),
@@ -375,7 +492,7 @@ def supervisor() -> int:
         print(R["harness_traceback"], flush=True)
     R["finished"] = time.time()
     H.OUT.mkdir(parents=True, exist_ok=True)
-    (H.OUT / "crash_e2e_raw.json").write_text(json.dumps(R, indent=1, default=str))
+    (H.OUT / OUT_NAME).write_text(json.dumps(R, indent=1, default=str))
     print(json.dumps({"summary": R.get("summary"), "error": R.get("harness_error")}, indent=1),
           flush=True)
     return 0 if "harness_error" not in R and R["summary"]["all_pass"] else 3

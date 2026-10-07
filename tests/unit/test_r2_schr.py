@@ -438,3 +438,48 @@ def test_one_missed_t_fresh_interval_degrades_and_never_quarantines(rig):
         assert rig.service.sweep() == []
     assert [a[0] for a in rig.actions] == ["degrade"]
     assert rig.trust.state("t-one-miss") is not TrustState.QUARANTINED
+
+
+# ---------------------------------------------------------------------------
+# R2 follow-up 4, mutation control: break the tiering and the tests above must fail
+# ---------------------------------------------------------------------------
+def _tier_scenario(rig, service, dev: str):
+    """One late interval, then continued silence to T_stale, on the production sweep
+    cadence. Returns (actions after the first miss, final trust state, all actions)."""
+    rd = rig.provision(dev)
+    assert service.submit(rig.frame(rd)).accepted
+    step = rig.cfg.sweep_interval_s
+    t = 0.0
+    while t < rig.cfg.t_fresh_s + 1.0:                 # ONE missed T_fresh
+        rig.clock.advance(step)
+        t += step
+        service.sweep()
+    after_first_miss = [a[0] for a in rig.actions]
+    while t < rig.cfg.t_stale_s + 1.5:                 # ... and no record ever again
+        rig.clock.advance(step)
+        t += step
+        service.sweep()
+    return after_first_miss, rig.trust.state(dev), [a[0] for a in rig.actions]
+
+
+def test_tiering_scenario_on_the_real_service(rig):
+    """The two properties the mutants below break, stated once on the real code."""
+    first, final, allacts = _tier_scenario(rig, rig.service, "t-tier-real")
+    assert first == ["degrade"]                                # one miss: DEGRADED only
+    assert final is TrustState.QUARANTINED and allacts == ["degrade", "quarantine"]
+
+
+@pytest.mark.parametrize("point", ["sweep_fresh_quarantines", "sweep_stale_only_degrades"])
+def test_tiering_mutation_control__the_scenario_FAILS_when_the_tiering_is_broken(rig, point):
+    from deployment.r2 import mutants as MU
+    mut = MU.load_mutant(MU.SCHR, [point], f"tier_{point}")
+    ms = mut.SchrService(rig.cfg, rig.verifier, rig.trust, rig._degrade, rig._quarantine,
+                         clock=rig.clock)
+    first, final, allacts = _tier_scenario(rig, ms, f"t-tier-{point[:12]}")
+    real_ok = (first == ["degrade"] and final is TrustState.QUARANTINED
+               and allacts == ["degrade", "quarantine"])
+    assert not real_ok, "the broken tiering passed the tiering scenario: the test cannot fail"
+    if point == "sweep_fresh_quarantines":
+        assert first == ["quarantine"]                         # quarantined on ONE miss
+    else:
+        assert final is TrustState.DEGRADED and "quarantine" not in allacts

@@ -15,7 +15,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 COMPOSE = REPO / "deployment" / "r2" / "docker-compose.crash.yml"
-RAW = REPO / "deployment" / "r1" / "out" / "crash_e2e_raw.json"
+RAW = REPO / "deployment" / "r1" / "out" / os.environ.get("ZT_CRASH_OUT", "crash_e2e_raw.json")
 
 
 def run(sha: str = "unknown", timeout_s: int = 1800) -> dict:

@@ -48,6 +48,10 @@ services:
       ZT_R1_GIT_SHA: "${ZT_R1_GIT_SHA:-unknown}"
       ZT_CRASH_RANDOM_RUNS: "${ZT_CRASH_RANDOM_RUNS:-24}"
       ZT_CRASH_SEED: "${ZT_CRASH_SEED:-20261007}"
+      ZT_CRASH_MODE: "${ZT_CRASH_MODE:-window}"
+      ZT_CRASH_NO_RECOVERY: "${ZT_CRASH_NO_RECOVERY:-0}"
+      ZT_CRASH_OUT: "${ZT_CRASH_OUT:-crash_e2e_raw.json}"
+      ZT_CRASH_PUB_WINDOW_MS: "${ZT_CRASH_PUB_WINDOW_MS:-70}"
     command: ["python", "-m", "deployment.r2.crash_e2e"]
     networks: [lab]
 

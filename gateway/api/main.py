@@ -75,8 +75,11 @@ if TRIAGE_UI_ENABLED:
     PUBLIC_PREFIXES = PUBLIC_PREFIXES + ("/ui",)
 
 RATE_LIMIT_PER_MIN = 1000
+#: all of one source address's unauthenticated traffic, whatever identity it claims
+HOST_RATE_LIMIT_PER_MIN = 10 * RATE_LIMIT_PER_MIN
 _RATE_WINDOW_S = 60.0
-# identity -> deque[timestamps]
+_RATE_PRUNE_ABOVE = 20_000
+# bucket key -> deque[timestamps]
 _rate_buckets: dict[str, deque] = {}
 
 
@@ -97,13 +100,54 @@ app.add_middleware(
 
 
 def _client_identity(request: Request) -> str:
-    """Best identity available for rate limiting: device CN (mTLS) > device
-    header > client host."""
+    """Best identity available for LOGGING: device CN (mTLS) > device header > client
+    host. Every one of the first two is a request header any client can set -- it is
+    a claim, never a rate-limit key by itself (see :func:`_rate_keys`)."""
     return (
         request.headers.get("X-Client-Cert-CN")
         or request.headers.get("X-Device-ID")
         or (request.client.host if request.client else "anonymous")
     )
+
+
+def _rate_keys(request: Request, claims: dict | None) -> list[tuple[str, int]]:
+    """The buckets a request is counted against, as ``(key, limit per minute)``.
+
+    The key MUST be something the caller cannot choose to be someone else:
+
+    * a valid bearer -> ``sub:<device>``: reachable only by a holder of that device's
+      token, so a flood of forged ``X-Device-ID: <victim>`` cannot spend the victim's
+      budget (the R2 nonce-flood campaign quarantined a device this way);
+    * otherwise ``<source address>|<claimed id>`` (the claim is only used to keep
+      callers behind one address apart), PLUS one bucket for the whole source address,
+      so rotating the claimed id buys nothing and cannot grow the table without bound.
+    """
+    if claims and claims.get("sub"):
+        return [(f"sub:{claims['sub']}", RATE_LIMIT_PER_MIN)]
+    host = request.client.host if request.client and request.client.host else "anonymous"
+    claimed = (request.headers.get("X-Client-Cert-CN")
+               or request.headers.get("X-Device-ID") or "")
+    return [(f"host:{host}", HOST_RATE_LIMIT_PER_MIN), (f"{host}|{claimed}", RATE_LIMIT_PER_MIN)]
+
+
+def _rate_check_and_count(keys: list[tuple[str, int]], now: float) -> bool:
+    """True = allowed (and counted in EVERY bucket); False = some bucket is full (and
+    nothing is counted: a refused request must not spend anyone's budget)."""
+    if len(_rate_buckets) > _RATE_PRUNE_ABOVE:
+        for k in [k for k, b in _rate_buckets.items()
+                  if not b or now - b[-1] > _RATE_WINDOW_S]:
+            del _rate_buckets[k]
+    for key, limit in keys:
+        bucket = _rate_buckets.get(key)
+        if bucket is None:
+            continue
+        while bucket and now - bucket[0] > _RATE_WINDOW_S:
+            bucket.popleft()
+        if len(bucket) >= limit:
+            return False
+    for key, _ in keys:
+        _rate_buckets.setdefault(key, deque()).append(now)
+    return True
 
 
 def _is_public(path: str) -> bool:
@@ -122,28 +166,24 @@ async def gateway_middleware(request: Request, call_next):
     request.state.client_cert_cn = request.headers.get("X-Client-Cert-CN")
     path = request.url.path
 
-    # --- rate limiting: 1000 req/min per identity --------------------------- #
-    now = time.time()
-    bucket = _rate_buckets.setdefault(identity, deque())
-    while bucket and now - bucket[0] > _RATE_WINDOW_S:
-        bucket.popleft()
-    if len(bucket) >= RATE_LIMIT_PER_MIN:
+    # --- rate limiting: 1000 req/min per authenticated device, or per (source, --- #
+    # --- claimed id) with a per-source aggregate (see _rate_keys) ----------------- #
+    authz = request.headers.get("Authorization", "")
+    token = authz[7:] if authz.lower().startswith("bearer ") else ""
+    claims = None
+    if token:
+        from gateway.api.dependencies import get_auth_engine
+        claims = get_auth_engine().validate_token(token)
+    if not _rate_check_and_count(_rate_keys(request, claims), time.time()):
         logger.bind(request_id=request_id, identity=identity).warning("rate_limited")
         return JSONResponse(
             status_code=429,
             content={"detail": "rate limit exceeded", "limit": RATE_LIMIT_PER_MIN},
             headers={"X-Request-ID": request_id, "Retry-After": "60"},
         )
-    bucket.append(now)
 
     # --- JWT auth on protected routes --------------------------------------- #
     if not _is_public(path):
-        authz = request.headers.get("Authorization", "")
-        token = authz[7:] if authz.lower().startswith("bearer ") else ""
-        claims = None
-        if token:
-            from gateway.api.dependencies import get_auth_engine
-            claims = get_auth_engine().validate_token(token)
         if not claims:
             return JSONResponse(
                 status_code=401,

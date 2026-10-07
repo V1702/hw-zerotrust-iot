@@ -61,6 +61,13 @@ POINTS: dict[str, tuple[str, str, str]] = {
         SCHR, "        if not hmac.compare_digest(feature_digest(cfg, rec.stats_raw), rec.feature_digest):",
         "        if False:"),
     "step7_counter": (SCHR, "                if not won:", "                if False:"),
+    # ---- schr.py, staleness tiering (R2 follow-up 4)
+    "sweep_fresh_quarantines": (          # ONE missed T_fresh quarantines instead of degrading
+        SCHR, '                self._degrade(dev, f"no valid SCHR for {age:.1f}s (> T_fresh "',
+        '                self._quarantine(dev, f"no valid SCHR for {age:.1f}s (> T_fresh "'),
+    "sweep_stale_only_degrades": (        # silence past T_stale never quarantines
+        SCHR, '                self._quarantine(dev, f"no valid SCHR for {age:.1f}s (> T_stale "',
+        '                self._degrade(dev, f"no valid SCHR for {age:.1f}s (> T_stale "'),
     # ---- puf_registry.py
     "registry_status": (
         REGISTRY, '        if row is not None and row["status"] == "active":',

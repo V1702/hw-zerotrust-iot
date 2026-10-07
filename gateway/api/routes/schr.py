@@ -37,19 +37,23 @@ class SubmitRequest(BaseModel):
     frame: str
 
 
-def channel_scope(request: Request, authorization: str, device_id: str) -> str:
-    """The nonce pool this request may use. ``""`` = the pool of a channel proven to
-    be ``device_id`` (a valid bearer whose ``sub`` is that device); otherwise a pool
-    private to the caller's source address. Nobody can evict a nonce from a pool
-    they cannot reach, so flooding challenges for a device from elsewhere cannot make
-    it miss a record. The ``X-Client-Cert-CN`` header is NOT an identity here: the
-    gateway does not enforce client certificates (CERT_OPTIONAL, tests/security/
-    test_trust_anchor.py), so any client can set it."""
+def channel_scope(request: Request, authorization: str, device_id: str) -> str | None:
+    """The nonce pool this request may use, or ``None`` = REFUSED.
+
+    ``""`` is the pool of a channel PROVEN to be ``device_id`` (a valid bearer whose
+    ``sub`` is that device). Anything else gets no SCHR nonce at all: a request
+    naming device X from any other identity (another device's bearer, no bearer, a
+    forged ``X-Client-Cert-CN``) is refused, so there is no pool an outsider can
+    fill and nothing of X's an outsider can evict. The ``X-Client-Cert-CN`` header
+    is NOT an identity here: the gateway does not enforce client certificates
+    (CERT_OPTIONAL, tests/security/test_trust_anchor.py), so any client can set it.
+    (``/auth/challenge`` cannot require this -- it is the step that obtains the
+    bearer -- and keeps per-source pools plus the per-bucket rate limit.)"""
     token = authorization[7:] if authorization.lower().startswith("bearer ") else ""
     claims = get_auth_engine().validate_token(token) if token else None
     if claims is not None and claims.get("sub") == device_id:
         return ""
-    return _source(request)
+    return None
 
 
 def _source(request: Request) -> str:
@@ -60,6 +64,8 @@ def _source(request: Request) -> str:
 def challenge(req: ChallengeRequest, request: Request,
               authorization: str = Header(default="")):
     scope = channel_scope(request, authorization, req.device_id)
+    if scope is None:
+        return JSONResponse(status_code=403, content={"detail": "not authenticated as this device"})
     try:
         nonce = get_schr_service().challenge(req.device_id, scope)
     except NotEnrolled:

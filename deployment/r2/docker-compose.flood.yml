@@ -1,0 +1,76 @@
+# R2 follow-up 2: the nonce-flood lab. Same image / PKI / broker as the crash lab; the
+# gateway container runs the REAL gateway app under uvicorn plus device X; two ATTACKER
+# containers (their own IPs on the lab network) flood nonce requests naming X.
+#
+#   driven by deployment/r2/run_nonce_flood.py (host) -- do not run by hand
+name: ztiot-r2-flood
+
+x-attacker: &attacker
+  image: ztiot-r1:dev
+  volumes:
+    - ../..:/repo:ro
+    - shared:/shared
+    - ../r1/out:/out
+  environment:
+    ZT_FLOOD_PROCS: "${ZT_FLOOD_PROCS:-4}"
+    ZT_FLOOD_TARGET: gateway
+  networks: [lab]
+
+services:
+  pki:
+    image: ztiot-r1:dev
+    volumes:
+      - ../..:/repo:ro
+      - pki:/pki
+      - bcerts:/bcerts
+    command: ["python", "-m", "deployment.r2.revocation_pki", "/pki", "/bcerts"]
+    networks: [lab]
+
+  broker:
+    image: eclipse-mosquitto:2.0
+    depends_on:
+      pki: {condition: service_completed_successfully}
+    volumes:
+      - ../../config/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - bcerts:/mosquitto/certs:ro
+    networks: [lab]
+
+  gateway:
+    image: ztiot-r1:dev
+    hostname: gateway
+    privileged: true
+    pid: "service:broker"
+    depends_on: [broker]
+    volumes:
+      - ../..:/repo:ro
+      - pki:/pki
+      - bcerts:/broker-certs
+      - shared:/shared
+      - ../r1/out:/out
+    environment:
+      ZT_BROKER_CRL: /broker-certs/crl.pem
+      ZT_BROKER_RELOAD: "proc:mosquitto"
+      ZT_R1_GIT_SHA: "${ZT_R1_GIT_SHA:-unknown}"
+      ZT_FLOOD_SECONDS: "${ZT_FLOOD_SECONDS:-45}"
+      ZT_FLOOD_MUTATE: "${ZT_FLOOD_MUTATE:-none}"
+      ZT_FLOOD_OUT: "${ZT_FLOOD_OUT:-nonce_flood_raw.json}"
+    command: ["python", "-m", "deployment.r2.nonce_flood_e2e"]
+    networks: [lab]
+
+  attacker_valid:
+    <<: *attacker
+    depends_on: [gateway]
+    command: ["python", "-m", "deployment.r2.nonce_flood_e2e", "attacker", "valid"]
+
+  attacker_anon:
+    <<: *attacker
+    depends_on: [gateway]
+    command: ["python", "-m", "deployment.r2.nonce_flood_e2e", "attacker", "anon"]
+
+volumes:
+  pki: {}
+  bcerts: {}
+  shared: {}
+
+networks:
+  lab: {}

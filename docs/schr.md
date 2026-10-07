@@ -151,6 +151,27 @@ client certificates (`ssl.CERT_OPTIONAL`), so any client can set it. Residual: a
 shares a source address with the victim, and has no bearer, can still fill that source's
 pool; it cannot touch the pool of the victim's authenticated channel.
 
+#### Superseded in part by A-R2-5 (the live flood campaign)
+
+`/api/v1/schr/challenge` **refuses** (`403`) every caller whose bearer is not valid *for that
+device*: another device's token, no token, a garbage token, a forged `X-Client-Cert-CN`. No
+`schr@<source>` pool is ever filled from that route; the table above remains the rule for
+`/api/v1/auth/challenge`, which is the step that *obtains* the bearer and so cannot require it.
+Three further changes, each found by the live campaign (`deployment/r2/nonce_flood_e2e.py`):
+
+* the issuance rate limit runs **before** the HSM RNG call (a refused request costs the HSM nothing);
+* the gateway's global limiter (1000/min) is keyed on `sub:<device>` for a valid bearer and
+  otherwise on `<source>|<claimed id>` plus a per-source aggregate (10x); it was keyed on the
+  `X-Device-ID` / `X-Client-Cert-CN` header alone, so a flood of forged `X-Device-ID: <victim>`
+  from other hosts spent the victim's budget and quarantined it (measured: DEGRADED at ~22 s,
+  QUARANTINED at ~32 s of a 45 s flood);
+* the limiter table is pruned (it grew without bound under a rotating claimed id).
+
+Residuals, measured or by construction: a caller behind the **victim's own source address** who
+forges the victim's id can still spend the *unauthenticated* budget of that (source, id) pair
+(the victim's authenticated budget is unreachable); a device whose bearer no longer validates
+cannot ask for an SCHR nonce and must log in again first (login needs no SCHR).
+
 ## 7. Verification order (strict; no state change before step 3 passes)
 
 1. parse with bounds → 2. look up device and key → 3. verify MAC (constant time) →
