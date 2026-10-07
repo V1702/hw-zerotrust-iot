@@ -209,3 +209,24 @@ def test_async_flush_revocation_is_visible_at_once_and_durable_after_wait(tmp_pa
     rig.paths["ledger"].unlink()                      # the flush will find no file
     rig.identity.flush_ledger_async()
     assert rig.identity.wait_durable() is False       # reported as a failure
+
+
+def test_deferred_crlnumber_is_advanced_by_the_flush_not_by_publish(tmp_path):
+    """The REVOKED path leaves the openssl crlnumber to the flush thread: publish() does not
+    touch it (two metadata operations off the critical path), the flush advances it, and it
+    still ends ABOVE the published CRL's number."""
+    from core.zerotrust.crl_publisher import CRLPublisher
+    from tests.r2_support import Rig
+    rig = Rig(tmp_path)
+    led = RevocationLedger(rig.paths["ledger"])
+    shutil.copy(rig.paths["crl"], tmp_path / "crl.pem")
+    rig.provision("led-7")
+    rig.identity.revoke_certificate("led-7", "unit", sync=False)
+    before = led.crlnumber()
+    out = CRLPublisher(rig.identity, tmp_path / "crl.pem", reload="none").publish(
+        defer_crlnumber=True)
+    assert out["ledger_crlnumber"] == out["crl_number"] == 2
+    assert led.crlnumber() == before                       # publish() left it alone
+    rig.identity.flush_ledger_async(advance_crlnumber_to=out["ledger_crlnumber"])
+    assert rig.identity.wait_durable() is True
+    assert led.crlnumber() == out["crl_number"] + 1 > before

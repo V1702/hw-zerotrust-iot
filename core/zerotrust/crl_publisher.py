@@ -58,8 +58,14 @@ class CRLPublisher:
         return (crl_stage.crl_number(self.crl_path.read_bytes()) or 0,
                 {r.serial_number for r in prev})
 
-    def publish(self, must_contain: int | None = None) -> dict:
-        """Re-sign, write, verify, stage. Returns the published serial list."""
+    def publish(self, must_contain: int | None = None,
+                defer_crlnumber: bool = False) -> dict:
+        """Re-sign, write, verify, stage. Returns the published serial list.
+
+        ``defer_crlnumber=True`` leaves the ledger's ``crlnumber`` file for the caller
+        (``out["ledger_crlnumber"]``): it is two more metadata operations on the PKI
+        volume, and the latency-budgeted REVOKED path moves them off the critical path
+        (``IdentityManager.flush_ledger_async(advance_crlnumber_to=...)``)."""
         number, prev_serials = self._previous()
         pem = self._identity.generate_crl(crl_number=number + 1)
         tmp = self.crl_path.with_suffix(".tmp")
@@ -84,7 +90,10 @@ class CRLPublisher:
         # R2 item 0: the openssl side (reissue_crl.sh) numbers from the ledger's
         # crlnumber file; keep it ABOVE what was just published so a scheduled
         # re-issue can never number backwards.
-        self._identity.ledger.advance_crlnumber(number + 1)
+        if defer_crlnumber:
+            out["ledger_crlnumber"] = number + 1
+        else:
+            self._identity.ledger.advance_crlnumber(number + 1)
         if self.broker_copy is not None and self.broker_copy != self.crl_path:
             try:
                 out["staged"] = crl_stage.stage(self.crl_path, self.broker_copy)

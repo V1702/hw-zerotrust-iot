@@ -411,7 +411,7 @@ class ResponseEngine:
         if not self.identity_manager.revoke_certificate(device_id, reason, sync=False):
             raise CRLPublishError(f"revoke_certificate({device_id}) revoked nothing")
         stamps["cert_revoked"] = time.perf_counter_ns()
-        self.crl_publisher.publish(must_contain=serial)
+        published = self.crl_publisher.publish(must_contain=serial, defer_crlnumber=True)
         stamps["crl_published"] = time.perf_counter_ns()
         self.crl_publisher.reload_broker()
         stamps["broker_reload_sent"] = time.perf_counter_ns()
@@ -427,7 +427,8 @@ class ResponseEngine:
         # stall on a virtualised disk would sit inside the 100 ms verdict -> broker-
         # refusal budget. A failed flush is logged ERROR by the flush thread and
         # ``IdentityManager.wait_durable()`` reports it.
-        self.identity_manager.flush_ledger_async()
+        self.identity_manager.flush_ledger_async(
+            advance_crlnumber_to=published.get("ledger_crlnumber"))
         actions += ["cert_revoked", "crl_published", "broker_reloaded",
                     f"keys_zeroized:{wiped}"]
 

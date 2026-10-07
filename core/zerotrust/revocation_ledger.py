@@ -186,13 +186,18 @@ class RevocationLedger:
             finally:
                 os.close(fd)
 
-    def flush_async(self) -> "FlushThread":
+    def flush_async(self, advance_crlnumber_to: int | None = None) -> "FlushThread":
         """Start the fsync in a thread and return it (``join()`` to wait). Used by
         the REVOKED path so a filesystem flush -- 5-15 ms here, with stalls far
         longer on a virtualised disk -- does not sit inside the 100 ms verdict ->
         broker-refusal budget. The rename is already atomic and VISIBLE (the CRL
         signed next reads it); only the flush to stable storage runs alongside."""
-        t = FlushThread(self.flush)
+        def work() -> None:
+            self.flush()
+            if advance_crlnumber_to is not None:
+                self.advance_crlnumber(advance_crlnumber_to)
+
+        t = FlushThread(work)
         t.start()
         return t
 
