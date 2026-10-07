@@ -52,7 +52,7 @@ POINTS: dict[str, tuple[str, str, str]] = {
         SCHR, '            if status != "ok":                     # lost a race, or expired while we waited',
         "            if False:"),
     "step4_consume": (
-        SCHR, '            if not self._reg.nonces.consume(dev, "schr", rec.nonce):',
+        SCHR, '            if not self._reg.nonces.consume(dev, purpose, rec.nonce):',
         "            if False:"),
     "step5_config": (
         SCHR, "            if not self._store.config_registered(dev, rec.config_digest.hex()):",
