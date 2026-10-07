@@ -472,15 +472,18 @@ class ResponseEngine:
                         "broker_reloaded": False, "devices": []}
 
         listed: dict[str, dict[int, datetime.datetime] | None] = {}
+        foreign: list[str] = []
         for label, path in (("published", pub.crl_path), ("broker_copy", pub.broker_copy)):
             if path is None or not Path(path).exists():
                 listed[label] = None
                 continue
             crl = x509.load_pem_x509_crl(Path(path).read_bytes())
             if crl.issuer != ca.subject or not crl.is_signature_valid(ca.public_key()):
-                raise CRLPublishError(
-                    f"{path} is not a CRL signed by the gateway CA ({crl.issuer.rfc4514_string()}); "
-                    f"refusing to start over a revocation list that cannot be trusted")
+                # another CA's list: no evidence about OUR revocations. Harmless while
+                # the ledger holds none; with revocations to enforce it is fatal below.
+                foreign.append(str(path))
+                listed[label] = None
+                continue
             listed[label] = {r.serial_number: r.revocation_date_utc for r in crl}
 
         far = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=3650)
@@ -494,6 +497,15 @@ class ResponseEngine:
                                  f"CRL but not in the ledger; written back")
 
         revoked = ledger.revoked()
+        if foreign:
+            report["foreign_crl"] = foreign
+            if revoked:
+                raise CRLPublishError(
+                    f"{foreign} is not a CRL signed by the gateway CA but the ledger holds "
+                    f"{len(revoked)} revocation(s) to enforce: refusing to start over a "
+                    f"revocation list that cannot be trusted")
+            logger.warning(f"revocation recovery: {foreign} is another CA's CRL; the ledger "
+                           f"holds no revocations, so nothing to enforce yet")
         if revoked:
             have = {k: set(v or ()) for k, v in listed.items()}
             lacking = {s for s in revoked if s not in have["published"]

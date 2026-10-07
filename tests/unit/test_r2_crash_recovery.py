@@ -280,6 +280,11 @@ def test_a_crl_not_signed_by_our_ca_stops_the_gateway_starting(lab, tmp_path):
     other = build_hierarchy(tmp_path / "other")
     crl.write_bytes(Path(other["crl"]).read_bytes())
     gw = Gateway(rig, crl, copy, first=False)
+    # nothing revoked: another CA's list is only reported
+    assert gw.engine.recover_revocations()["foreign_crl"] == [str(crl)]
+    # something revoked: it cannot be enforced over that list -> refuse to start
+    rd = _device(rig, gw, "cr-foreign")
+    rig.identity.revoke_certificate("cr-foreign", "unit")
     with pytest.raises(CRLPublishError, match="cannot be trusted"):
         gw.engine.recover_revocations()
 
