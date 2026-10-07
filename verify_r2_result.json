@@ -1,0 +1,5925 @@
+{
+ "phase": "R2 real PUF binding + SCHR attestation",
+ "started": 1791367993.0982747,
+ "git": {
+  "sha": "dd2650b5c85cd1ecf7c48c94ec80f57422707033",
+  "short": "dd2650b",
+  "branch": "phase-r2"
+ },
+ "tree": {
+  "head": "dd2650b5c85cd1ecf7c48c94ec80f57422707033",
+  "describe": "v6-amcpa-complete-231-gdd2650b-dirty",
+  "allowlist": [
+   ".gitignore",
+   "current_state.md"
+  ],
+  "allowlisted_diffs": {
+   ".gitignore": "658d2c8e77ad4d7a18e218cd7611ee69b1452b6d07f3e854d29c891e298d6847",
+   "current_state.md": "2bd5379a48307f3d5a27443fb3a69491b95236022790e92e836b32d582559883"
+  }
+ },
+ "honesty_labels": {
+  "device": "EMULATOR process with its own key token (SW-SYNTHETIC origin)",
+  "puf": "simulated SRAM PUF + code-offset fuzzy extractor (SW-SYNTHETIC)",
+  "schr_payload": "replayed MEASURED-HW captures (Nexys A7 ILA)",
+  "verifier_logic": "SW-MEASURED"
+ },
+ "not_done": {
+  "on_chip_schr_generation_and_signing": "NOT-DONE (R3)",
+  "on_die_detection_state_and_controller_state": "NOT-DONE (R3)",
+  "tamper_and_failed_unlock_sources": "NOT-DONE (R10)",
+  "device_acknowledgement": "NOT-DONE (R3)",
+  "schr_key_bound_to_encrypted_configuration": "NOT-DONE (R10)",
+  "ecdsa_p256_alternative": "documented, not built"
+ },
+ "static_scan": {
+  "pass": true,
+  "files_scanned": 80,
+  "hits": [],
+  "rules": [
+   "no MagicMock/Mock/patch import",
+   "no bare except",
+   "no `except Exception` whose body is only pass/continue/return None",
+   "no hasattr()-guarded call to rotate/revoke/isolate/provision",
+   "no hasattr/getattr probe for a rotate/revoke/isolate/provision name",
+   "no Mock/MagicMock/patch/monkeypatch identifier in core/ or gateway/",
+   "no hasattr() and no getattr(x, name, <lambda fallback>) in core/zerotrust, core/hsm, gateway/api",
+   "no 'stub' string anywhere in the auth-path files",
+   "no silent except (R1 rule: bare except, or `except Exception` whose body is only pass/continue/return None)"
+  ],
+  "auth_path_files": [
+   "core/zerotrust/auth_engine.py",
+   "core/zerotrust/identity_manager.py",
+   "core/zerotrust/puf_registry.py",
+   "core/zerotrust/schr.py",
+   "core/zerotrust/key_hierarchy.py",
+   "core/zerotrust/nonce_store.py",
+   "core/zerotrust/r2_store.py",
+   "core/zerotrust/ca_signer.py",
+   "core/zerotrust/revocation_ledger.py",
+   "core/zerotrust/trust_state.py",
+   "core/hsm/hsm_interface.py",
+   "core/hsm/key_manager.py",
+   "gateway/api/routes/auth.py",
+   "gateway/api/routes/schr.py",
+   "gateway/api/routes/devices.py",
+   "gateway/api/dependencies.py"
+  ]
+ },
+ "freeze": {
+  "freeze_commit": "4afae23",
+  "files": {
+   "schema_yaml": {
+    "path": "config/r2_schema.yaml",
+    "sha256_now": "dd9aa65cfe4e8d2e0d5eb2301a1f2d5012b8ca82138d0c8d1f300125deace727",
+    "sha256_at_freeze": "2b78028ce74ff3c1ecb488f77065a3c14e27c3f11c5bf9a59bbac8e588e78c14",
+    "unchanged_since_freeze": false,
+    "changed_and_recorded_as_amendment": true
+   },
+   "spec_md": {
+    "path": "docs/schr.md",
+    "sha256_now": "3bba21eb1225e14fb018e0fafb0ee3afa71409864bf40c1ec0f06c53462978f8",
+    "sha256_at_freeze": "ddc1a301840d3e9b161e1a4365553b09eaee9eb10aa18a99811687b1ef6bf50f",
+    "unchanged_since_freeze": false,
+    "changed_and_recorded_as_amendment": true
+   },
+   "trust_states_md": {
+    "path": "docs/trust_states.md",
+    "sha256_now": "577d10a04b2b87ef723c368ada69e581e43fc18b9bb850b1c086ca28dae70950",
+    "sha256_at_freeze": "577d10a04b2b87ef723c368ada69e581e43fc18b9bb850b1c086ca28dae70950",
+    "unchanged_since_freeze": true,
+    "changed_and_recorded_as_amendment": false
+   }
+  },
+  "amendments": [
+   {
+    "id": "A-R2-1",
+    "date": "2026-10-07",
+    "files": [
+     "config/r2_schema.yaml",
+     "docs/schr.md",
+     "core/zerotrust/key_hierarchy.py"
+    ],
+    "A0_value": "puf.certificate_extension.oid = 2.25.152410362975084736892305714266120486211 (UUID arc, frozen at 4afae23)",
+    "A1_value": "puf.certificate_extension.oid = 1.3.6.1.3.9100.2.1 (IANA experimental arc)",
+    "reason": "the 128-bit UUID arc is rejected by cryptography 43.0.3 (the version pinned in the R1/R2 container image): ObjectIdentifier() raises 'error parsing asn1 value'. Found when the gateway container first imported identity_manager. Nothing about the extension's semantics changed (private, non-critical, DER OCTET STRING of the 32-byte commitment).",
+    "prompted_by_run": "none -- found before any verify_r2 run (deployment.r2.run_revocation_e2e, the R2 item-2 lab, on the rebuilt image)",
+    "chosen_after_seeing_data": false
+   }
+  ],
+  "amendments_all_found_before_any_run": true,
+  "frozen_at": "4afae23 2026-10-07T12:41:47+05:30",
+  "pass": true
+ },
+ "checks": {
+  "static_scan": {
+   "pass": true
+  },
+  "freeze": {
+   "pass": true
+  },
+  "old_attack_accepted_at_pre_r2_commit": {
+   "pass": true,
+   "tier": "SW-MEASURED"
+  },
+  "counter_and_keys_survive_a_gateway_restart": {
+   "pass": true,
+   "tier": "SW-MEASURED",
+   "evidence": {
+    "phase": "restart_b",
+    "started": 1791368481.9673266,
+    "token": {
+     "reused": true
+    },
+    "still_enrolled": true,
+    "last_counter_after_restart": 5,
+    "nonce_outstanding_after_restart": 0,
+    "replay_of_pre_restart_frame": [
+     false,
+     "nonce_unknown"
+    ],
+    "pending_pre_restart_nonce": [
+     false,
+     "nonce_unknown"
+    ],
+    "equal_counter_fresh_nonce": [
+     false,
+     "counter_replay"
+    ],
+    "rollback_fresh_nonce": [
+     false,
+     "counter_rollback"
+    ],
+    "next_counter": [
+     true,
+     "accepted"
+    ],
+    "last_counter_final": 6,
+    "backend": "postgresql",
+    "pass": true,
+    "finished": 1791368482.9136565
+   }
+  },
+  "runs_independent_all_pass": {
+   "pass": true,
+   "tier": "SW-MEASURED",
+   "runs": 3,
+   "failures": []
+  },
+  "headline_7_of_7_1_of_1_0_false_accepts": {
+   "pass": true,
+   "tier": "SW-MEASURED"
+  },
+  "r1_rerun_3x_same_sha_all_pass": {
+   "pass": true
+  }
+ },
+ "docker": {
+  "available": true,
+  "detail": "ok"
+ },
+ "platform": {
+  "when": "start",
+  "utc": "2026-10-07T10:13:17Z",
+  "host_os": "Windows-11-10.0.26300-SP0",
+  "host_os_release": "{\"Caption\":\"Microsoft Windows 11 Home\",\"Version\":\"10.0.26300\",\"BuildNumber\":\"26300\"}",
+  "cpu": "{\"Name\":\"Intel(R) Core(TM) i5-8300H CPU @ 2.30GHz\",\"NumberOfCores\":4,\"NumberOfLogicalProcessors\":8,\"MaxClockSpeed\":2304}",
+  "host_ram_gb": "15.9",
+  "docker_version": "client 29.8.1 / server 29.8.1",
+  "docker_engine": "Docker Desktop (containerized) | kernel 6.18.40.1-microsoft-standard-WSL2 | 8 CPU | 8267362304 B",
+  "wsl_version": "WSL version: 3.0.1.0\r\nKernel version: 6.18.40.1-1\r\nWSLg version: 1.0.79\r\nMSRDC version: 1.2.7214\r\nDirect3D version: 1.611.1-81528511\r\nDXCore version: 10.0.26100.1-240331-1435.ge-release\r\nWindows version: 10.0.26300.9550",
+  "other_containers_running": "",
+  "host_processes_over_5pct_cpu": "antigravity ide 12%\r\nmsmpeng 10%\r\nclaude 9%\r\nsystem 5%\r\nantigravity ide 5%\r\nsvchost 5%"
+ },
+ "old_attack_at_d49529b": {
+  "tree": "pre-R2",
+  "engine": {
+   "accepted": true,
+   "trust_level": "hardware"
+  },
+  "http": {
+   "status": 200,
+   "trust_level": "hardware",
+   "accepted": true
+  },
+  "commit": "d49529b",
+  "accepted_at_old_commit": true,
+  "pass": true
+ },
+ "runs": [
+  {
+   "run": 1,
+   "exit_code": 0,
+   "elapsed_s": 155.2,
+   "raw": {
+    "meta": {
+     "started": 1791368011.6609097,
+     "run_id": "1",
+     "phase": "main",
+     "git_sha": "dd2650b",
+     "python": "3.12.15 (main, Oct  6 2026, 02:02:22) [GCC 14.2.0]",
+     "softhsm": {
+      "reused": false,
+      "module": "/usr/lib/softhsm/libsofthsm2.so",
+      "token": "ztiot-token",
+      "version": "2.6.1"
+     },
+     "front_end": {
+      "describe_raw_frontend_active": true,
+      "model_version": "v6",
+      "model_path": "models/trained/zerotrust_ai_v6.tflite",
+      "feature_version": 2,
+      "gain": 0.11884443925232054,
+      "mu_dev": 2859.0,
+      "sd_eff": 1.4826,
+      "scope": "PROCESS-SCOPED os.environ only; no setx; rollback = process exit"
+     },
+     "r2_backend": "postgresql",
+     "hsm_backend": "native-pkcs11",
+     "mock_objects_in_engine": [],
+     "error_log_lines": [
+      "2026-10-07 10:14:04.967 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r2r1-r1path (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+      "2026-10-07 10:14:14.622 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r2r1-r2path (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+      "2026-10-07 10:14:43.190 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r2r1-revoked (1 keys destroyed)\n",
+      "2026-10-07 10:14:57.781 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r2r1-stale (1 keys destroyed)\n",
+      "2026-10-07 10:15:56.811 | ERROR    | core.zerotrust.schr:_verify:332 - SCHR verify: HSM unavailable (HSMConnectionError: HSM not connected; call connect() first)\n",
+      "2026-10-07 10:15:56.814 | ERROR    | core.zerotrust.auth_engine:authenticate_device:156 - Auth refused (fail closed): HSM unavailable: HSM not connected; call connect() first\n",
+      "2026-10-07 10:15:56.817 | ERROR    | core.zerotrust.schr:_verify:332 - SCHR verify: HSM unavailable (HSMConnectionError: HSM not connected; call connect() first)\n"
+     ],
+     "finished": 1791368156.9259205
+    },
+    "honesty_labels": {
+     "device": "EMULATOR process with its own key token (SW-SYNTHETIC origin)",
+     "puf": "simulated SRAM PUF + code-offset fuzzy extractor (SW-SYNTHETIC)",
+     "schr_payload": "replayed MEASURED-HW captures",
+     "verifier_logic": "SW-MEASURED"
+    },
+    "checks": {
+     "ca_one_hierarchy_signing_through_hsm": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "leaf_issuer": "CN=Lab Hierarchy Intermediate,O=ZTIOT-LAB,C=US",
+       "intermediate": "CN=Lab Hierarchy Intermediate,O=ZTIOT-LAB,C=US",
+       "root": "CN=Lab Hierarchy Root,O=ZTIOT-LAB,C=US",
+       "ca_key_type_in_process": "HsmRsaPrivateKey",
+       "token_private_key_objects": 1,
+       "token_access_flags": [
+        "sensitive"
+       ],
+       "extraction_attempt": {
+        "label": "ztiot-intermediate-ca",
+        "attribute": "CKA_PRIVATE_EXPONENT",
+        "objects": 1,
+        "extracted": false,
+        "result": "empty value"
+       }
+      }
+     },
+     "ca_refuses_to_start_without_one": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "returncode": 1,
+       "stderr_tail": "trust/ca_signer.py\", line 116, in _read\n    raise CAConfigError(f\"{what} not found at {path}; the gateway does not \"\ncore.zerotrust.ca_signer.CAConfigError: intermediate CA certificate not found at /nonexistent/intermediate.crt; the gateway does not create a CA -- provision certs/ (gen_pki.sh) first"
+      }
+     },
+     "revocation_single_ledger": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "serial": "415405198527985257155813352377010294182302046110",
+       "in_ledger_index_txt": true,
+       "in_gateway_store": true,
+       "in_published_crl": true,
+       "in_openssl_gencrl_from_same_ledger": true,
+       "published_crl_number": 2,
+       "openssl_crl_number": 3,
+       "openssl_rc": 0
+      }
+     },
+     "puf_keys_in_hsm_token_not_in_database": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "token_objects": [
+        {
+         "label": "ztiot-session:r2r1-puf",
+         "access": "sensitive"
+        },
+        {
+         "label": "ztiot-puf-auth:r2r1-puf",
+         "access": "sensitive"
+        },
+        {
+         "label": "ztiot-schr:r2r1-puf",
+         "access": "sensitive"
+        }
+       ],
+       "extraction_attempts": [
+        {
+         "label": "ztiot-session:r2r1-puf",
+         "attribute": "CKA_VALUE",
+         "objects": 1,
+         "extracted": false,
+         "result": "empty value"
+        },
+        {
+         "label": "ztiot-puf-auth:r2r1-puf",
+         "attribute": "CKA_VALUE",
+         "objects": 1,
+         "extracted": false,
+         "result": "empty value"
+        },
+        {
+         "label": "ztiot-schr:r2r1-puf",
+         "attribute": "CKA_VALUE",
+         "objects": 1,
+         "extracted": false,
+         "result": "empty value"
+        }
+       ],
+       "database_columns": [
+        "device_id",
+        "commitment",
+        "key_labels",
+        "status",
+        "enrolled_at"
+       ],
+       "commitment": "a0216fea77e912d5..."
+      }
+     },
+     "cert_extension_present_kept_on_renewal_issuance_needs_proof": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "commitment_in_cert": "a0216fea77e912d5df4c9828f2de471ab6abbddfe4b4990ec2ee97656a27a3e1",
+       "after_renewal": "a0216fea77e912d5df4c9828f2de471ab6abbddfe4b4990ec2ee97656a27a3e1",
+       "raw_fingerprint_in_cert": false,
+       "bad_proof_http": 403,
+       "no_bearer_http": 401
+      }
+     },
+     "pre_r2_nonce_only_forgery_rejected_at_head": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "payload_shape": "pre-R2 /auth/device body (no nonce; puf_response = 32 x 0x01)",
+       "http_status": 422,
+       "nonce_only_forgery_http_status": 401,
+       "accepted": false
+      }
+     },
+     "hardware_trust_requires_valid_fresh_schr_and_valid_puf_proof": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "puf_ok_no_schr": "software",
+       "puf_ok_fresh_schr": "hardware",
+       "puf_bad_fresh_schr": "rejected"
+      }
+     },
+     "jwt_carries_schr_counter_and_config_digest": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "schr_counter": 1,
+       "config_digest": "6cb2b4b26dbb3d30..."
+      }
+     },
+     "negative_N01": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "replay of an accepted record",
+       "real": {
+        "accepted": false,
+        "reason": "nonce_reused",
+        "audit_log_reason": "nonce_reused",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.579,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step4_nonce",
+          "step4_nonce_in_lock",
+          "step4_consume",
+          "step7_counter"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 2.343,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N02": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "forged MAC",
+       "real": {
+        "accepted": false,
+        "reason": "bad_mac",
+        "audit_log_reason": "bad_mac",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.708,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step3_mac"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 3.964,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N03": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "payload modified, tag kept",
+       "real": {
+        "accepted": false,
+        "reason": "bad_mac",
+        "audit_log_reason": "bad_mac",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.653,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step3_mac"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 4.785,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N04": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "recompute mismatch (valid MAC, digest does not match the data)",
+       "real": {
+        "accepted": false,
+        "reason": "feature_digest_mismatch",
+        "audit_log_reason": "feature_digest_mismatch",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 1.312,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step6_digest"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 5.288,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N05": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "stale nonce (older than the TTL)",
+       "real": {
+        "accepted": false,
+        "reason": "nonce_expired",
+        "audit_log_reason": "nonce_expired",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.715,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step4_nonce",
+          "step4_nonce_in_lock",
+          "step4_consume"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 4.065,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N06": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "reused nonce",
+       "real": {
+        "accepted": false,
+        "reason": "nonce_reused",
+        "audit_log_reason": "nonce_reused",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.509,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step4_nonce",
+          "step4_nonce_in_lock",
+          "step4_consume"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 4.124,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N07": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "counter rollback",
+       "real": {
+        "accepted": false,
+        "reason": "counter_rollback",
+        "audit_log_reason": "counter_rollback",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 1.67,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step7_counter"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 1.513,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N08": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "unknown device",
+       "real": {
+        "accepted": false,
+        "reason": "unknown_device",
+        "audit_log_reason": "unknown_device",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.727,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step2_enrolled",
+          "step5_config",
+          "step7_counter"
+         ],
+         "puf_registry.py": [
+          "registry_default_key"
+         ]
+        },
+        "elapsed_ms": 1.821,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N09": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "another device's key",
+       "real": {
+        "accepted": false,
+        "reason": "bad_mac",
+        "audit_log_reason": "bad_mac",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.637,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step3_mac"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 4.177,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N10": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "revoked device",
+       "real": {
+        "accepted": false,
+        "reason": "unknown_device",
+        "audit_log_reason": "unknown_device",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.823,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [],
+         "puf_registry.py": [
+          "registry_status"
+         ]
+        },
+        "elapsed_ms": 4.696,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N11": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "unregistered config_digest",
+       "real": {
+        "accepted": false,
+        "reason": "config_unregistered",
+        "audit_log_reason": "config_unregistered",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 1.175,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step5_config"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 3.372,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N13": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "truncated frame (cut off mid-header)",
+       "real": {
+        "accepted": false,
+        "reason": "truncated",
+        "audit_log_reason": "truncated",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.427,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "parse_length",
+          "parse_exact_size",
+          "parse_min_frame"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 0.037,
+        "outcome": "CRASH:error",
+        "accepted": false,
+        "same_reason": false,
+        "detail": "unpack_from requires a buffer of at least 78 bytes for unpacking 10 bytes at offset 68 (actual buffer size is 40)",
+        "check_is_load_bearing": true,
+        "mutant_accepted": false
+       }
+      }
+     },
+     "negative_N13b": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "frame truncated by 4 bytes (tail of the MAC missing)",
+       "real": {
+        "accepted": false,
+        "reason": "length_mismatch",
+        "audit_log_reason": "length_mismatch",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.391,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "parse_length",
+          "parse_exact_size",
+          "parse_min_frame"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 1.203,
+        "outcome": "REJECTED_ELSEWHERE:bad_mac",
+        "accepted": false,
+        "same_reason": false,
+        "reason": "bad_mac",
+        "check_is_load_bearing": true,
+        "mutant_accepted": false
+       }
+      }
+     },
+     "negative_N14": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "oversized frame (2 MiB of trailing bytes)",
+       "real": {
+        "accepted": false,
+        "reason": "oversized",
+        "audit_log_reason": "oversized",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.478,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "parse_max_frame",
+          "parse_length",
+          "parse_exact_size"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 59.029,
+        "outcome": "REJECTED_ELSEWHERE:bad_mac",
+        "accepted": false,
+        "same_reason": false,
+        "reason": "bad_mac",
+        "check_is_load_bearing": true,
+        "mutant_accepted": false
+       }
+      }
+     },
+     "negative_N15": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "unknown-version frame",
+       "real": {
+        "accepted": false,
+        "reason": "unknown_version",
+        "audit_log_reason": "unknown_version",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.473,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "parse_version"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 3.582,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N12": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "missing SCHR: a valid PUF proof alone is not hardware trust",
+       "real": {
+        "trust_level": "software",
+        "token": true,
+        "auth_audit_event": "authenticated"
+       },
+       "mutation_control": {
+        "disabled": {
+         "puf_registry.py": [],
+         "auth_engine.py": [
+          "auth_hardware_without_schr"
+         ]
+        },
+        "outcome": "ACCEPTED_AS_HARDWARE",
+        "trust_level": "hardware",
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N16": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "wrong PUF response",
+       "real": {
+        "trust_level": null,
+        "token": false,
+        "auth_audit_event": "puf_proof_failed"
+       },
+       "mutation_control": {
+        "disabled": {
+         "puf_registry.py": [
+          "registry_tag_compare"
+         ],
+         "auth_engine.py": []
+        },
+        "outcome": "ACCEPTED",
+        "trust_level": "hardware",
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N17": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "empty PUF response",
+       "real": {
+        "trust_level": null,
+        "token": false,
+        "auth_audit_event": "puf_proof_failed"
+       },
+       "mutation_control": {
+        "disabled": {
+         "puf_registry.py": [
+          "registry_tag_guard",
+          "registry_tag_compare"
+         ],
+         "auth_engine.py": []
+        },
+        "outcome": "ACCEPTED",
+        "trust_level": "hardware",
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N18": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "nonce-only forgery (the pre-R2 attack: a function of the nonce alone)",
+       "real": {
+        "trust_level": null,
+        "token": false,
+        "auth_audit_event": "puf_proof_failed"
+       },
+       "mutation_control": {
+        "disabled": {
+         "puf_registry.py": [
+          "registry_tag_compare"
+         ],
+         "auth_engine.py": []
+        },
+        "outcome": "ACCEPTED",
+        "trust_level": "hardware",
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N12b": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "missing SCHR on the wire (empty body)",
+       "real": {
+        "accepted": false,
+        "reason": "truncated"
+       },
+       "mutation_control": {
+        "note": "covered by N12 (hardware without an SCHR) and N13 (parser bounds)",
+        "check_is_load_bearing": true
+       }
+      }
+     },
+     "negatives_all_rejected_and_every_control_demonstrated": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "negatives": 20,
+       "rejected_with_control_demonstrated": 20,
+       "mutants_that_accepted": 16,
+       "production_sources_unchanged": true
+      }
+     },
+     "fuzz_1000_mutations_0_accepted": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "n_mutations": 1000,
+       "accepted": 0,
+       "clopper_pearson_95_upper_bound": 0.002991249545095295,
+       "positive_controls": {
+        "n": 19,
+        "accepted": 19
+       },
+       "by_kind": {
+        "bitflip": 500,
+        "config_digest": 34,
+        "counter_equal": 42,
+        "version": 44,
+        "window_seq_huge": 39,
+        "counter_low": 48,
+        "n_vec": 49,
+        "nonce": 35,
+        "foreign_id": 34,
+        "length": 48,
+        "enum_oob": 45,
+        "feature_digest": 40,
+        "stats": 42
+       },
+       "rejection_reasons": {
+        "bad_mac": 500,
+        "config_unregistered": 34,
+        "counter_replay": 42,
+        "bad_enum": 52,
+        "unknown_version": 45,
+        "window_seq_out_of_range": 39,
+        "counter_rollback": 48,
+        "bad_stats_shape": 52,
+        "nonce_unknown": 35,
+        "bad_id_charset": 7,
+        "length_mismatch": 54,
+        "feature_digest_mismatch": 82,
+        "unknown_device": 9,
+        "counter_out_of_range": 1
+       },
+       "state_unchanged_after_every_rejection": true
+      }
+     },
+     "valid_replayed_records_1000_all_accepted": {
+      "pass": true,
+      "tier": "MEASURED-HW",
+      "evidence": {
+       "records": 1000,
+       "accepted": 1000,
+       "rejected": [],
+       "verify_ms": {
+        "n": 1000,
+        "p50": 3.663,
+        "p95": 4.521,
+        "p99": 5.928,
+        "max": 13.72,
+        "mean": 3.803
+       },
+       "payload_origin": "sensor statistics of replayed Nexys A7 ILA captures"
+      }
+     },
+     "verdicts_identical_to_the_r1_path_on_the_same_captures": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "windows": 1219,
+       "identical_prediction_stream": true,
+       "final_state_path_a": "QUARANTINED",
+       "final_state_path_b": "QUARANTINED"
+      }
+     },
+     "concurrent_submissions_exactly_one_accepted": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "record_rounds": 100,
+       "rounds_not_exactly_one": 0,
+       "postgres_cas_rounds": 50,
+       "cas_rounds_not_exactly_one": 0,
+       "backend": "postgresql"
+      }
+     },
+     "stale_schr_auto_downgrades_to_degraded_within_t": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "t_fresh_s": 5.0,
+       "degraded_lag_after_t_fresh_s": 0.08988165855407715,
+       "credential_lifetime_s": 120,
+       "sensitive_action_allowed": false,
+       "plain_action_allowed": true
+      }
+     },
+     "stale_schr_quarantines_jwt_revoked_nft_element_readback": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "quarantined_lag_after_t_stale_s": 0.06754732131958008,
+       "t_stale_s": 15.0,
+       "jwt_valid_after": false,
+       "nft_quarantine_set_contains_ip": true,
+       "ip": "10.1.0.32"
+      }
+     },
+     "restore_needs_operator_and_a_fresh_valid_schr": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "refused_without_fresh_record": "operator restore requires a fresh valid record (SCHR)",
+       "refusal_changed_nothing": true,
+       "fresh_record_valid_then": true,
+       "state_after": "TRUSTED",
+       "relogin_trust": "hardware"
+      }
+     },
+     "invalid_record_quarantines_only_on_an_authenticated_channel": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "unauthenticated_state": "TRUSTED",
+       "authenticated_state": "QUARANTINED",
+       "request_to_quarantined_ms": 30.3,
+       "http_body_generic": {
+        "accepted": false
+       }
+      }
+     },
+     "token_refresh_refused_unless_a_newer_valid_schr_exists": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "without_newer_schr": 401,
+       "with_newer_schr": 200
+      }
+     },
+     "revoked_zeroises_verifier_keys_and_revokes_certificate": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "state": "REVOKED",
+       "token_objects_left": []
+      }
+     },
+     "latency_schr_verify_p99_under_gate": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "n": 200,
+       "p50": 3.536,
+       "p95": 4.384,
+       "p99": 5.018,
+       "max": 7.382,
+       "mean": 3.647,
+       "gate_p99_ms": 20.0,
+       "backend": "postgresql",
+       "hsm": "native-pkcs11"
+      }
+     },
+     "latency_stale_to_quarantined_within_t_stale_plus_1s": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "n": 200,
+       "p50": 0.106,
+       "p95": 0.151,
+       "p99": 0.159,
+       "max": 0.183,
+       "mean": 0.105,
+       "not_quarantined": [],
+       "min_lag_s": 0.05,
+       "gate_max_s": 1.0,
+       "t_stale_s": 15.0,
+       "definition": "wall time the device reached QUARANTINED minus (its last accepted SCHR + T_stale); every device, not a percentile"
+      }
+     },
+     "hsm_unavailable_fails_closed": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "while_down": {
+        "schr_accepted": false,
+        "schr_reason": "hsm_unavailable",
+        "login_token": false,
+        "http": 400,
+        "last_counter_in_db": 1
+       },
+       "after_reconnect_accepted": true
+      }
+     }
+    },
+    "latency": {
+     "schr_verify_ms": {
+      "n": 200,
+      "p50": 3.536,
+      "p95": 4.384,
+      "p99": 5.018,
+      "max": 7.382,
+      "mean": 3.647,
+      "gate_p99_ms": 20.0,
+      "backend": "postgresql",
+      "hsm": "native-pkcs11"
+     },
+     "schr_verify_http_ms_info_only": {
+      "n": 60,
+      "p50": 9.16,
+      "p95": 11.29,
+      "p99": 12.866,
+      "max": 12.89,
+      "mean": 9.525
+     },
+     "stale_to_quarantined_lag_s": {
+      "n": 200,
+      "p50": 0.106,
+      "p95": 0.151,
+      "p99": 0.159,
+      "max": 0.183,
+      "mean": 0.105,
+      "not_quarantined": [],
+      "min_lag_s": 0.05,
+      "gate_max_s": 1.0,
+      "t_stale_s": 15.0,
+      "definition": "wall time the device reached QUARANTINED minus (its last accepted SCHR + T_stale); every device, not a percentile"
+     }
+    },
+    "not_done": {
+     "on_chip_schr_generation_and_signing": "NOT-DONE (R3)",
+     "on_die_detection_state_and_controller_state": "NOT-DONE (R3)",
+     "tamper_and_failed_unlock_sources": "NOT-DONE (R10): fields exist and are verified; no real producer",
+     "device_acknowledgement": "NOT-DONE (R3)",
+     "schr_key_bound_to_encrypted_configuration": "NOT-DONE (R10)",
+     "ecdsa_p256_alternative": "documented, not built"
+    },
+    "old_attack_at_head": {
+     "payload_shape": "pre-R2 /auth/device body (no nonce; puf_response = 32 x 0x01)",
+     "http_status": 422,
+     "nonce_only_forgery_http_status": 401,
+     "accepted": false
+    },
+    "negatives": [
+     {
+      "id": "N01",
+      "title": "replay of an accepted record",
+      "tier": "SW-MEASURED",
+      "expected_reason": "nonce_reused",
+      "note": "the nonce AND the counter each catch a replay; both disabled",
+      "real": {
+       "accepted": false,
+       "reason": "nonce_reused",
+       "audit_log_reason": "nonce_reused",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.579,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step4_nonce",
+         "step4_nonce_in_lock",
+         "step4_consume",
+         "step7_counter"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 2.343,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N02",
+      "title": "forged MAC",
+      "tier": "SW-MEASURED",
+      "expected_reason": "bad_mac",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "bad_mac",
+       "audit_log_reason": "bad_mac",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.708,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step3_mac"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 3.964,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N03",
+      "title": "payload modified, tag kept",
+      "tier": "SW-MEASURED",
+      "expected_reason": "bad_mac",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "bad_mac",
+       "audit_log_reason": "bad_mac",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.653,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step3_mac"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 4.785,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N04",
+      "title": "recompute mismatch (valid MAC, digest does not match the data)",
+      "tier": "SW-MEASURED",
+      "expected_reason": "feature_digest_mismatch",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "feature_digest_mismatch",
+       "audit_log_reason": "feature_digest_mismatch",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 1.312,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step6_digest"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 5.288,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N05",
+      "title": "stale nonce (older than the TTL)",
+      "tier": "SW-MEASURED",
+      "expected_reason": "nonce_expired",
+      "note": "checked twice (before and inside the per-device lock) and consumed once; all three disabled",
+      "real": {
+       "accepted": false,
+       "reason": "nonce_expired",
+       "audit_log_reason": "nonce_expired",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.715,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step4_nonce",
+         "step4_nonce_in_lock",
+         "step4_consume"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 4.065,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N06",
+      "title": "reused nonce",
+      "tier": "SW-MEASURED",
+      "expected_reason": "nonce_reused",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "nonce_reused",
+       "audit_log_reason": "nonce_reused",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.509,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step4_nonce",
+         "step4_nonce_in_lock",
+         "step4_consume"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 4.124,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N07",
+      "title": "counter rollback",
+      "tier": "SW-MEASURED",
+      "expected_reason": "counter_rollback",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "counter_rollback",
+       "audit_log_reason": "counter_rollback",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 1.67,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step7_counter"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 1.513,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N08",
+      "title": "unknown device",
+      "tier": "SW-MEASURED",
+      "expected_reason": "unknown_device",
+      "note": "no key exists for it; the verifier is made to fall back to a default key, and the enrolment, configuration and counter layers are disabled too",
+      "real": {
+       "accepted": false,
+       "reason": "unknown_device",
+       "audit_log_reason": "unknown_device",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.727,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step2_enrolled",
+         "step5_config",
+         "step7_counter"
+        ],
+        "puf_registry.py": [
+         "registry_default_key"
+        ]
+       },
+       "elapsed_ms": 1.821,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N09",
+      "title": "another device's key",
+      "tier": "SW-MEASURED",
+      "expected_reason": "bad_mac",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "bad_mac",
+       "audit_log_reason": "bad_mac",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.637,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step3_mac"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 4.177,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N10",
+      "title": "revoked device",
+      "tier": "SW-MEASURED",
+      "expected_reason": "unknown_device",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "unknown_device",
+       "audit_log_reason": "unknown_device",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.823,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [],
+        "puf_registry.py": [
+         "registry_status"
+        ]
+       },
+       "elapsed_ms": 4.696,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N11",
+      "title": "unregistered config_digest",
+      "tier": "SW-MEASURED",
+      "expected_reason": "config_unregistered",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "config_unregistered",
+       "audit_log_reason": "config_unregistered",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 1.175,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step5_config"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 3.372,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N13",
+      "title": "truncated frame (cut off mid-header)",
+      "tier": "SW-MEASURED",
+      "expected_reason": "truncated",
+      "note": "a truncated frame cannot carry a valid MAC, so it can never be ACCEPTED; with the parser's bounds disabled it makes the parser itself blow up (an exception on attacker-controlled input) -- recorded as CRASH",
+      "real": {
+       "accepted": false,
+       "reason": "truncated",
+       "audit_log_reason": "truncated",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.427,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "parse_length",
+         "parse_exact_size",
+         "parse_min_frame"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 0.037,
+       "outcome": "CRASH:error",
+       "accepted": false,
+       "same_reason": false,
+       "detail": "unpack_from requires a buffer of at least 78 bytes for unpacking 10 bytes at offset 68 (actual buffer size is 40)",
+       "check_is_load_bearing": true,
+       "mutant_accepted": false
+      },
+      "pass": true
+     },
+     {
+      "id": "N13b",
+      "title": "frame truncated by 4 bytes (tail of the MAC missing)",
+      "tier": "SW-MEASURED",
+      "expected_reason": "length_mismatch",
+      "note": "with the length checks disabled the rejection moves to the MAC check (bad_mac): defence in depth, recorded as REJECTED_ELSEWHERE",
+      "real": {
+       "accepted": false,
+       "reason": "length_mismatch",
+       "audit_log_reason": "length_mismatch",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.391,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "parse_length",
+         "parse_exact_size",
+         "parse_min_frame"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 1.203,
+       "outcome": "REJECTED_ELSEWHERE:bad_mac",
+       "accepted": false,
+       "same_reason": false,
+       "reason": "bad_mac",
+       "check_is_load_bearing": true,
+       "mutant_accepted": false
+      },
+      "pass": true
+     },
+     {
+      "id": "N14",
+      "title": "oversized frame (2 MiB of trailing bytes)",
+      "tier": "SW-MEASURED",
+      "expected_reason": "oversized",
+      "note": "the size bound is what stops the verifier doing a CMAC over 2 MiB of attacker bytes: the real rejection costs microseconds, the mutant's costs the MAC computation (elapsed_ms recorded for both) before it, too, says bad_mac",
+      "real": {
+       "accepted": false,
+       "reason": "oversized",
+       "audit_log_reason": "oversized",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.478,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "parse_max_frame",
+         "parse_length",
+         "parse_exact_size"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 59.029,
+       "outcome": "REJECTED_ELSEWHERE:bad_mac",
+       "accepted": false,
+       "same_reason": false,
+       "reason": "bad_mac",
+       "check_is_load_bearing": true,
+       "mutant_accepted": false
+      },
+      "pass": true
+     },
+     {
+      "id": "N15",
+      "title": "unknown-version frame",
+      "tier": "SW-MEASURED",
+      "expected_reason": "unknown_version",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "unknown_version",
+       "audit_log_reason": "unknown_version",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.473,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "parse_version"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 3.582,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N12",
+      "title": "missing SCHR: a valid PUF proof alone is not hardware trust",
+      "tier": "SW-MEASURED",
+      "expected": "software",
+      "real": {
+       "trust_level": "software",
+       "token": true,
+       "auth_audit_event": "authenticated"
+      },
+      "mutation_control": {
+       "disabled": {
+        "puf_registry.py": [],
+        "auth_engine.py": [
+         "auth_hardware_without_schr"
+        ]
+       },
+       "outcome": "ACCEPTED_AS_HARDWARE",
+       "trust_level": "hardware",
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N16",
+      "title": "wrong PUF response",
+      "tier": "SW-MEASURED",
+      "expected": "rejected",
+      "real": {
+       "trust_level": null,
+       "token": false,
+       "auth_audit_event": "puf_proof_failed"
+      },
+      "mutation_control": {
+       "disabled": {
+        "puf_registry.py": [
+         "registry_tag_compare"
+        ],
+        "auth_engine.py": []
+       },
+       "outcome": "ACCEPTED",
+       "trust_level": "hardware",
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N17",
+      "title": "empty PUF response",
+      "tier": "SW-MEASURED",
+      "expected": "rejected",
+      "real": {
+       "trust_level": null,
+       "token": false,
+       "auth_audit_event": "puf_proof_failed"
+      },
+      "mutation_control": {
+       "disabled": {
+        "puf_registry.py": [
+         "registry_tag_guard",
+         "registry_tag_compare"
+        ],
+        "auth_engine.py": []
+       },
+       "outcome": "ACCEPTED",
+       "trust_level": "hardware",
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N18",
+      "title": "nonce-only forgery (the pre-R2 attack: a function of the nonce alone)",
+      "tier": "SW-MEASURED",
+      "expected": "rejected",
+      "real": {
+       "trust_level": null,
+       "token": false,
+       "auth_audit_event": "puf_proof_failed"
+      },
+      "mutation_control": {
+       "disabled": {
+        "puf_registry.py": [
+         "registry_tag_compare"
+        ],
+        "auth_engine.py": []
+       },
+       "outcome": "ACCEPTED",
+       "trust_level": "hardware",
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N12b",
+      "title": "missing SCHR on the wire (empty body)",
+      "tier": "SW-MEASURED",
+      "pass": true,
+      "real": {
+       "accepted": false,
+       "reason": "truncated"
+      },
+      "mutation_control": {
+       "note": "covered by N12 (hardware without an SCHR) and N13 (parser bounds)",
+       "check_is_load_bearing": true
+      }
+     }
+    ],
+    "mutation_sources": {
+     "sha256_before": {
+      "core/zerotrust/schr.py": "859d201c6287b5c4751aa8010749c85173e9847e36ac26e5a2d52059cf8f5e95",
+      "core/zerotrust/puf_registry.py": "f095c95162fa495a5ca541441b1d34ce3a5dc8f7ccaaf0509c8c9f7d779a35e0",
+      "core/zerotrust/auth_engine.py": "e92a5a7e22cd34f506699f49580f440de57642798316a1e8fded290a97781b42"
+     },
+     "sha256_after": {
+      "core/zerotrust/schr.py": "859d201c6287b5c4751aa8010749c85173e9847e36ac26e5a2d52059cf8f5e95",
+      "core/zerotrust/puf_registry.py": "f095c95162fa495a5ca541441b1d34ce3a5dc8f7ccaaf0509c8c9f7d779a35e0",
+      "core/zerotrust/auth_engine.py": "e92a5a7e22cd34f506699f49580f440de57642798316a1e8fded290a97781b42"
+     },
+     "unchanged": true,
+     "method": "in-memory source copies compiled into throwaway modules; the repository files are never written"
+    },
+    "fuzz": {
+     "n_mutations": 1000,
+     "accepted": 0,
+     "accepted_detail": [],
+     "by_kind": {
+      "bitflip": 500,
+      "config_digest": 34,
+      "counter_equal": 42,
+      "version": 44,
+      "window_seq_huge": 39,
+      "counter_low": 48,
+      "n_vec": 49,
+      "nonce": 35,
+      "foreign_id": 34,
+      "length": 48,
+      "enum_oob": 45,
+      "feature_digest": 40,
+      "stats": 42
+     },
+     "rejection_reasons": {
+      "bad_mac": 500,
+      "config_unregistered": 34,
+      "counter_replay": 42,
+      "bad_enum": 52,
+      "unknown_version": 45,
+      "window_seq_out_of_range": 39,
+      "counter_rollback": 48,
+      "bad_stats_shape": 52,
+      "nonce_unknown": 35,
+      "bad_id_charset": 7,
+      "length_mismatch": 54,
+      "feature_digest_mismatch": 82,
+      "unknown_device": 9,
+      "counter_out_of_range": 1
+     },
+     "positive_controls": {
+      "n": 19,
+      "accepted": 19
+     },
+     "state_unchanged_after_every_rejection": true,
+     "seed": 12648430,
+     "upper_bound_95": 0.002991249545095295
+    },
+    "valid_replay": {
+     "captures": [
+      "factor3_runs/run02.csv",
+      "factor3_runs/run03.csv",
+      "factor3_runs/run06.csv",
+      "factor3_runs/run43.csv",
+      "factor3_runs/run44.csv",
+      "factor3_runs/run45.csv",
+      "live_traffic_runs/run01.csv",
+      "live_traffic_runs/run02.csv",
+      "live_traffic_runs/run03.csv",
+      "live_traffic_runs/run05.csv",
+      "live_traffic_runs/run06.csv",
+      "live_traffic_runs/run08.csv",
+      "live_traffic_runs/run10.csv",
+      "live_traffic_runs/run15.csv",
+      "live_traffic_runs/run16.csv",
+      "live_traffic_runs/run17.csv",
+      "live_traffic_runs/run20.csv",
+      "live_traffic_runs/run24.csv",
+      "live_traffic_runs/run27.csv",
+      "live_traffic_runs/run30.csv",
+      "live_traffic_runs/run34.csv",
+      "live_traffic_runs/run36.csv",
+      "live_traffic_runs/run37.csv",
+      "live_traffic_runs/run38.csv",
+      "live_traffic_runs/run40.csv",
+      "live_traffic_runs/run42.csv",
+      "live_traffic_runs/run49.csv",
+      "live_traffic_runs/run71.csv",
+      "live_traffic_runs/run72.csv",
+      "live_traffic_runs/run77.csv",
+      "live_traffic_runs/run78.csv",
+      "p2_fp_runs/run01.csv",
+      "p2_fp_runs/run02.csv",
+      "p2_fp_runs/run03.csv",
+      "p2_fp_runs/run04.csv",
+      "p2_fp_runs/run07.csv",
+      "p2_fp_runs/run08.csv",
+      "p2_fp_runs/run113.csv",
+      "p2_fp_runs/run114.csv"
+     ],
+     "windows_path_a": 1209,
+     "windows_path_b": 1219,
+     "records": 1000,
+     "accepted": 1000,
+     "rejected": [],
+     "verify_ms": {
+      "n": 1000,
+      "p50": 3.663,
+      "p95": 4.521,
+      "p99": 5.928,
+      "max": 13.72,
+      "mean": 3.803
+     }
+    }
+   },
+   "error": null
+  },
+  {
+   "run": 2,
+   "exit_code": 0,
+   "elapsed_s": 155.6,
+   "raw": {
+    "meta": {
+     "started": 1791368167.118603,
+     "run_id": "2",
+     "phase": "main",
+     "git_sha": "dd2650b",
+     "python": "3.12.15 (main, Oct  6 2026, 02:02:22) [GCC 14.2.0]",
+     "softhsm": {
+      "reused": false,
+      "module": "/usr/lib/softhsm/libsofthsm2.so",
+      "token": "ztiot-token",
+      "version": "2.6.1"
+     },
+     "front_end": {
+      "describe_raw_frontend_active": true,
+      "model_version": "v6",
+      "model_path": "models/trained/zerotrust_ai_v6.tflite",
+      "feature_version": 2,
+      "gain": 0.11884443925232054,
+      "mu_dev": 2859.0,
+      "sd_eff": 1.4826,
+      "scope": "PROCESS-SCOPED os.environ only; no setx; rollback = process exit"
+     },
+     "r2_backend": "postgresql",
+     "hsm_backend": "native-pkcs11",
+     "mock_objects_in_engine": [],
+     "error_log_lines": [
+      "2026-10-07 10:16:40.135 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r2r2-r1path (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+      "2026-10-07 10:16:49.899 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r2r2-r2path (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+      "2026-10-07 10:17:18.552 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r2r2-revoked (1 keys destroyed)\n",
+      "2026-10-07 10:17:33.063 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r2r2-stale (1 keys destroyed)\n",
+      "2026-10-07 10:18:32.623 | ERROR    | core.zerotrust.schr:_verify:332 - SCHR verify: HSM unavailable (HSMConnectionError: HSM not connected; call connect() first)\n",
+      "2026-10-07 10:18:32.625 | ERROR    | core.zerotrust.auth_engine:authenticate_device:156 - Auth refused (fail closed): HSM unavailable: HSM not connected; call connect() first\n",
+      "2026-10-07 10:18:32.628 | ERROR    | core.zerotrust.schr:_verify:332 - SCHR verify: HSM unavailable (HSMConnectionError: HSM not connected; call connect() first)\n"
+     ],
+     "finished": 1791368312.7158387
+    },
+    "honesty_labels": {
+     "device": "EMULATOR process with its own key token (SW-SYNTHETIC origin)",
+     "puf": "simulated SRAM PUF + code-offset fuzzy extractor (SW-SYNTHETIC)",
+     "schr_payload": "replayed MEASURED-HW captures",
+     "verifier_logic": "SW-MEASURED"
+    },
+    "checks": {
+     "ca_one_hierarchy_signing_through_hsm": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "leaf_issuer": "CN=Lab Hierarchy Intermediate,O=ZTIOT-LAB,C=US",
+       "intermediate": "CN=Lab Hierarchy Intermediate,O=ZTIOT-LAB,C=US",
+       "root": "CN=Lab Hierarchy Root,O=ZTIOT-LAB,C=US",
+       "ca_key_type_in_process": "HsmRsaPrivateKey",
+       "token_private_key_objects": 1,
+       "token_access_flags": [
+        "sensitive"
+       ],
+       "extraction_attempt": {
+        "label": "ztiot-intermediate-ca",
+        "attribute": "CKA_PRIVATE_EXPONENT",
+        "objects": 1,
+        "extracted": false,
+        "result": "empty value"
+       }
+      }
+     },
+     "ca_refuses_to_start_without_one": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "returncode": 1,
+       "stderr_tail": "trust/ca_signer.py\", line 116, in _read\n    raise CAConfigError(f\"{what} not found at {path}; the gateway does not \"\ncore.zerotrust.ca_signer.CAConfigError: intermediate CA certificate not found at /nonexistent/intermediate.crt; the gateway does not create a CA -- provision certs/ (gen_pki.sh) first"
+      }
+     },
+     "revocation_single_ledger": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "serial": "688871657549873676319992021410490526014259458249",
+       "in_ledger_index_txt": true,
+       "in_gateway_store": true,
+       "in_published_crl": true,
+       "in_openssl_gencrl_from_same_ledger": true,
+       "published_crl_number": 2,
+       "openssl_crl_number": 3,
+       "openssl_rc": 0
+      }
+     },
+     "puf_keys_in_hsm_token_not_in_database": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "token_objects": [
+        {
+         "label": "ztiot-session:r2r2-puf",
+         "access": "sensitive"
+        },
+        {
+         "label": "ztiot-puf-auth:r2r2-puf",
+         "access": "sensitive"
+        },
+        {
+         "label": "ztiot-schr:r2r2-puf",
+         "access": "sensitive"
+        }
+       ],
+       "extraction_attempts": [
+        {
+         "label": "ztiot-session:r2r2-puf",
+         "attribute": "CKA_VALUE",
+         "objects": 1,
+         "extracted": false,
+         "result": "empty value"
+        },
+        {
+         "label": "ztiot-puf-auth:r2r2-puf",
+         "attribute": "CKA_VALUE",
+         "objects": 1,
+         "extracted": false,
+         "result": "empty value"
+        },
+        {
+         "label": "ztiot-schr:r2r2-puf",
+         "attribute": "CKA_VALUE",
+         "objects": 1,
+         "extracted": false,
+         "result": "empty value"
+        }
+       ],
+       "database_columns": [
+        "device_id",
+        "commitment",
+        "key_labels",
+        "status",
+        "enrolled_at"
+       ],
+       "commitment": "cf1b909833ecd3a1..."
+      }
+     },
+     "cert_extension_present_kept_on_renewal_issuance_needs_proof": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "commitment_in_cert": "cf1b909833ecd3a109de2d02cecfca824a2edfe00a94f42006f939cb1628b234",
+       "after_renewal": "cf1b909833ecd3a109de2d02cecfca824a2edfe00a94f42006f939cb1628b234",
+       "raw_fingerprint_in_cert": false,
+       "bad_proof_http": 403,
+       "no_bearer_http": 401
+      }
+     },
+     "pre_r2_nonce_only_forgery_rejected_at_head": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "payload_shape": "pre-R2 /auth/device body (no nonce; puf_response = 32 x 0x01)",
+       "http_status": 422,
+       "nonce_only_forgery_http_status": 401,
+       "accepted": false
+      }
+     },
+     "hardware_trust_requires_valid_fresh_schr_and_valid_puf_proof": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "puf_ok_no_schr": "software",
+       "puf_ok_fresh_schr": "hardware",
+       "puf_bad_fresh_schr": "rejected"
+      }
+     },
+     "jwt_carries_schr_counter_and_config_digest": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "schr_counter": 1,
+       "config_digest": "aaf28ff91ad95511..."
+      }
+     },
+     "negative_N01": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "replay of an accepted record",
+       "real": {
+        "accepted": false,
+        "reason": "nonce_reused",
+        "audit_log_reason": "nonce_reused",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.593,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step4_nonce",
+          "step4_nonce_in_lock",
+          "step4_consume",
+          "step7_counter"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 1.617,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N02": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "forged MAC",
+       "real": {
+        "accepted": false,
+        "reason": "bad_mac",
+        "audit_log_reason": "bad_mac",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.65,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step3_mac"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 3.749,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N03": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "payload modified, tag kept",
+       "real": {
+        "accepted": false,
+        "reason": "bad_mac",
+        "audit_log_reason": "bad_mac",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.851,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step3_mac"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 4.734,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N04": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "recompute mismatch (valid MAC, digest does not match the data)",
+       "real": {
+        "accepted": false,
+        "reason": "feature_digest_mismatch",
+        "audit_log_reason": "feature_digest_mismatch",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 1.459,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step6_digest"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 3.599,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N05": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "stale nonce (older than the TTL)",
+       "real": {
+        "accepted": false,
+        "reason": "nonce_expired",
+        "audit_log_reason": "nonce_expired",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.696,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step4_nonce",
+          "step4_nonce_in_lock",
+          "step4_consume"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 4.502,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N06": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "reused nonce",
+       "real": {
+        "accepted": false,
+        "reason": "nonce_reused",
+        "audit_log_reason": "nonce_reused",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.55,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step4_nonce",
+          "step4_nonce_in_lock",
+          "step4_consume"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 3.97,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N07": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "counter rollback",
+       "real": {
+        "accepted": false,
+        "reason": "counter_rollback",
+        "audit_log_reason": "counter_rollback",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 1.83,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step7_counter"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 2.226,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N08": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "unknown device",
+       "real": {
+        "accepted": false,
+        "reason": "unknown_device",
+        "audit_log_reason": "unknown_device",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.7,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step2_enrolled",
+          "step5_config",
+          "step7_counter"
+         ],
+         "puf_registry.py": [
+          "registry_default_key"
+         ]
+        },
+        "elapsed_ms": 1.902,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N09": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "another device's key",
+       "real": {
+        "accepted": false,
+        "reason": "bad_mac",
+        "audit_log_reason": "bad_mac",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.718,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step3_mac"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 3.56,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N10": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "revoked device",
+       "real": {
+        "accepted": false,
+        "reason": "unknown_device",
+        "audit_log_reason": "unknown_device",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.814,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [],
+         "puf_registry.py": [
+          "registry_status"
+         ]
+        },
+        "elapsed_ms": 4.128,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N11": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "unregistered config_digest",
+       "real": {
+        "accepted": false,
+        "reason": "config_unregistered",
+        "audit_log_reason": "config_unregistered",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 1.103,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step5_config"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 4.05,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N13": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "truncated frame (cut off mid-header)",
+       "real": {
+        "accepted": false,
+        "reason": "truncated",
+        "audit_log_reason": "truncated",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.516,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "parse_length",
+          "parse_exact_size",
+          "parse_min_frame"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 0.032,
+        "outcome": "CRASH:error",
+        "accepted": false,
+        "same_reason": false,
+        "detail": "unpack_from requires a buffer of at least 78 bytes for unpacking 10 bytes at offset 68 (actual buffer size is 40)",
+        "check_is_load_bearing": true,
+        "mutant_accepted": false
+       }
+      }
+     },
+     "negative_N13b": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "frame truncated by 4 bytes (tail of the MAC missing)",
+       "real": {
+        "accepted": false,
+        "reason": "length_mismatch",
+        "audit_log_reason": "length_mismatch",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.518,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "parse_length",
+          "parse_exact_size",
+          "parse_min_frame"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 0.736,
+        "outcome": "REJECTED_ELSEWHERE:bad_mac",
+        "accepted": false,
+        "same_reason": false,
+        "reason": "bad_mac",
+        "check_is_load_bearing": true,
+        "mutant_accepted": false
+       }
+      }
+     },
+     "negative_N14": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "oversized frame (2 MiB of trailing bytes)",
+       "real": {
+        "accepted": false,
+        "reason": "oversized",
+        "audit_log_reason": "oversized",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.475,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "parse_max_frame",
+          "parse_length",
+          "parse_exact_size"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 73.071,
+        "outcome": "REJECTED_ELSEWHERE:bad_mac",
+        "accepted": false,
+        "same_reason": false,
+        "reason": "bad_mac",
+        "check_is_load_bearing": true,
+        "mutant_accepted": false
+       }
+      }
+     },
+     "negative_N15": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "unknown-version frame",
+       "real": {
+        "accepted": false,
+        "reason": "unknown_version",
+        "audit_log_reason": "unknown_version",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.481,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "parse_version"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 3.701,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N12": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "missing SCHR: a valid PUF proof alone is not hardware trust",
+       "real": {
+        "trust_level": "software",
+        "token": true,
+        "auth_audit_event": "authenticated"
+       },
+       "mutation_control": {
+        "disabled": {
+         "puf_registry.py": [],
+         "auth_engine.py": [
+          "auth_hardware_without_schr"
+         ]
+        },
+        "outcome": "ACCEPTED_AS_HARDWARE",
+        "trust_level": "hardware",
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N16": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "wrong PUF response",
+       "real": {
+        "trust_level": null,
+        "token": false,
+        "auth_audit_event": "puf_proof_failed"
+       },
+       "mutation_control": {
+        "disabled": {
+         "puf_registry.py": [
+          "registry_tag_compare"
+         ],
+         "auth_engine.py": []
+        },
+        "outcome": "ACCEPTED",
+        "trust_level": "hardware",
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N17": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "empty PUF response",
+       "real": {
+        "trust_level": null,
+        "token": false,
+        "auth_audit_event": "puf_proof_failed"
+       },
+       "mutation_control": {
+        "disabled": {
+         "puf_registry.py": [
+          "registry_tag_guard",
+          "registry_tag_compare"
+         ],
+         "auth_engine.py": []
+        },
+        "outcome": "ACCEPTED",
+        "trust_level": "hardware",
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N18": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "nonce-only forgery (the pre-R2 attack: a function of the nonce alone)",
+       "real": {
+        "trust_level": null,
+        "token": false,
+        "auth_audit_event": "puf_proof_failed"
+       },
+       "mutation_control": {
+        "disabled": {
+         "puf_registry.py": [
+          "registry_tag_compare"
+         ],
+         "auth_engine.py": []
+        },
+        "outcome": "ACCEPTED",
+        "trust_level": "hardware",
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N12b": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "missing SCHR on the wire (empty body)",
+       "real": {
+        "accepted": false,
+        "reason": "truncated"
+       },
+       "mutation_control": {
+        "note": "covered by N12 (hardware without an SCHR) and N13 (parser bounds)",
+        "check_is_load_bearing": true
+       }
+      }
+     },
+     "negatives_all_rejected_and_every_control_demonstrated": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "negatives": 20,
+       "rejected_with_control_demonstrated": 20,
+       "mutants_that_accepted": 16,
+       "production_sources_unchanged": true
+      }
+     },
+     "fuzz_1000_mutations_0_accepted": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "n_mutations": 1000,
+       "accepted": 0,
+       "clopper_pearson_95_upper_bound": 0.002991249545095295,
+       "positive_controls": {
+        "n": 19,
+        "accepted": 19
+       },
+       "by_kind": {
+        "bitflip": 500,
+        "config_digest": 34,
+        "counter_equal": 42,
+        "version": 44,
+        "window_seq_huge": 39,
+        "counter_low": 48,
+        "n_vec": 49,
+        "nonce": 35,
+        "foreign_id": 34,
+        "length": 48,
+        "enum_oob": 45,
+        "feature_digest": 40,
+        "stats": 42
+       },
+       "rejection_reasons": {
+        "bad_mac": 500,
+        "config_unregistered": 34,
+        "counter_replay": 42,
+        "bad_enum": 52,
+        "unknown_version": 45,
+        "window_seq_out_of_range": 39,
+        "counter_rollback": 48,
+        "bad_stats_shape": 52,
+        "nonce_unknown": 35,
+        "bad_id_charset": 7,
+        "length_mismatch": 54,
+        "feature_digest_mismatch": 82,
+        "unknown_device": 9,
+        "counter_out_of_range": 1
+       },
+       "state_unchanged_after_every_rejection": true
+      }
+     },
+     "valid_replayed_records_1000_all_accepted": {
+      "pass": true,
+      "tier": "MEASURED-HW",
+      "evidence": {
+       "records": 1000,
+       "accepted": 1000,
+       "rejected": [],
+       "verify_ms": {
+        "n": 1000,
+        "p50": 3.74,
+        "p95": 4.664,
+        "p99": 5.57,
+        "max": 31.967,
+        "mean": 3.906
+       },
+       "payload_origin": "sensor statistics of replayed Nexys A7 ILA captures"
+      }
+     },
+     "verdicts_identical_to_the_r1_path_on_the_same_captures": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "windows": 1219,
+       "identical_prediction_stream": true,
+       "final_state_path_a": "QUARANTINED",
+       "final_state_path_b": "QUARANTINED"
+      }
+     },
+     "concurrent_submissions_exactly_one_accepted": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "record_rounds": 100,
+       "rounds_not_exactly_one": 0,
+       "postgres_cas_rounds": 50,
+       "cas_rounds_not_exactly_one": 0,
+       "backend": "postgresql"
+      }
+     },
+     "stale_schr_auto_downgrades_to_degraded_within_t": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "t_fresh_s": 5.0,
+       "degraded_lag_after_t_fresh_s": 0.03603053092956543,
+       "credential_lifetime_s": 120,
+       "sensitive_action_allowed": false,
+       "plain_action_allowed": true
+      }
+     },
+     "stale_schr_quarantines_jwt_revoked_nft_element_readback": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "quarantined_lag_after_t_stale_s": 0.0197298526763916,
+       "t_stale_s": 15.0,
+       "jwt_valid_after": false,
+       "nft_quarantine_set_contains_ip": true,
+       "ip": "10.1.0.32"
+      }
+     },
+     "restore_needs_operator_and_a_fresh_valid_schr": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "refused_without_fresh_record": "operator restore requires a fresh valid record (SCHR)",
+       "refusal_changed_nothing": true,
+       "fresh_record_valid_then": true,
+       "state_after": "TRUSTED",
+       "relogin_trust": "hardware"
+      }
+     },
+     "invalid_record_quarantines_only_on_an_authenticated_channel": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "unauthenticated_state": "TRUSTED",
+       "authenticated_state": "QUARANTINED",
+       "request_to_quarantined_ms": 21.3,
+       "http_body_generic": {
+        "accepted": false
+       }
+      }
+     },
+     "token_refresh_refused_unless_a_newer_valid_schr_exists": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "without_newer_schr": 401,
+       "with_newer_schr": 200
+      }
+     },
+     "revoked_zeroises_verifier_keys_and_revokes_certificate": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "state": "REVOKED",
+       "token_objects_left": []
+      }
+     },
+     "latency_schr_verify_p99_under_gate": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "n": 200,
+       "p50": 3.611,
+       "p95": 4.561,
+       "p99": 5.087,
+       "max": 5.551,
+       "mean": 3.72,
+       "gate_p99_ms": 20.0,
+       "backend": "postgresql",
+       "hsm": "native-pkcs11"
+      }
+     },
+     "latency_stale_to_quarantined_within_t_stale_plus_1s": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "n": 200,
+       "p50": 0.11,
+       "p95": 0.151,
+       "p99": 0.158,
+       "max": 0.189,
+       "mean": 0.108,
+       "not_quarantined": [],
+       "min_lag_s": 0.052,
+       "gate_max_s": 1.0,
+       "t_stale_s": 15.0,
+       "definition": "wall time the device reached QUARANTINED minus (its last accepted SCHR + T_stale); every device, not a percentile"
+      }
+     },
+     "hsm_unavailable_fails_closed": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "while_down": {
+        "schr_accepted": false,
+        "schr_reason": "hsm_unavailable",
+        "login_token": false,
+        "http": 400,
+        "last_counter_in_db": 1
+       },
+       "after_reconnect_accepted": true
+      }
+     }
+    },
+    "latency": {
+     "schr_verify_ms": {
+      "n": 200,
+      "p50": 3.611,
+      "p95": 4.561,
+      "p99": 5.087,
+      "max": 5.551,
+      "mean": 3.72,
+      "gate_p99_ms": 20.0,
+      "backend": "postgresql",
+      "hsm": "native-pkcs11"
+     },
+     "schr_verify_http_ms_info_only": {
+      "n": 60,
+      "p50": 9.134,
+      "p95": 10.256,
+      "p99": 11.018,
+      "max": 11.198,
+      "mean": 9.252
+     },
+     "stale_to_quarantined_lag_s": {
+      "n": 200,
+      "p50": 0.11,
+      "p95": 0.151,
+      "p99": 0.158,
+      "max": 0.189,
+      "mean": 0.108,
+      "not_quarantined": [],
+      "min_lag_s": 0.052,
+      "gate_max_s": 1.0,
+      "t_stale_s": 15.0,
+      "definition": "wall time the device reached QUARANTINED minus (its last accepted SCHR + T_stale); every device, not a percentile"
+     }
+    },
+    "not_done": {
+     "on_chip_schr_generation_and_signing": "NOT-DONE (R3)",
+     "on_die_detection_state_and_controller_state": "NOT-DONE (R3)",
+     "tamper_and_failed_unlock_sources": "NOT-DONE (R10): fields exist and are verified; no real producer",
+     "device_acknowledgement": "NOT-DONE (R3)",
+     "schr_key_bound_to_encrypted_configuration": "NOT-DONE (R10)",
+     "ecdsa_p256_alternative": "documented, not built"
+    },
+    "old_attack_at_head": {
+     "payload_shape": "pre-R2 /auth/device body (no nonce; puf_response = 32 x 0x01)",
+     "http_status": 422,
+     "nonce_only_forgery_http_status": 401,
+     "accepted": false
+    },
+    "negatives": [
+     {
+      "id": "N01",
+      "title": "replay of an accepted record",
+      "tier": "SW-MEASURED",
+      "expected_reason": "nonce_reused",
+      "note": "the nonce AND the counter each catch a replay; both disabled",
+      "real": {
+       "accepted": false,
+       "reason": "nonce_reused",
+       "audit_log_reason": "nonce_reused",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.593,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step4_nonce",
+         "step4_nonce_in_lock",
+         "step4_consume",
+         "step7_counter"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 1.617,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N02",
+      "title": "forged MAC",
+      "tier": "SW-MEASURED",
+      "expected_reason": "bad_mac",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "bad_mac",
+       "audit_log_reason": "bad_mac",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.65,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step3_mac"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 3.749,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N03",
+      "title": "payload modified, tag kept",
+      "tier": "SW-MEASURED",
+      "expected_reason": "bad_mac",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "bad_mac",
+       "audit_log_reason": "bad_mac",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.851,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step3_mac"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 4.734,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N04",
+      "title": "recompute mismatch (valid MAC, digest does not match the data)",
+      "tier": "SW-MEASURED",
+      "expected_reason": "feature_digest_mismatch",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "feature_digest_mismatch",
+       "audit_log_reason": "feature_digest_mismatch",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 1.459,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step6_digest"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 3.599,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N05",
+      "title": "stale nonce (older than the TTL)",
+      "tier": "SW-MEASURED",
+      "expected_reason": "nonce_expired",
+      "note": "checked twice (before and inside the per-device lock) and consumed once; all three disabled",
+      "real": {
+       "accepted": false,
+       "reason": "nonce_expired",
+       "audit_log_reason": "nonce_expired",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.696,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step4_nonce",
+         "step4_nonce_in_lock",
+         "step4_consume"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 4.502,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N06",
+      "title": "reused nonce",
+      "tier": "SW-MEASURED",
+      "expected_reason": "nonce_reused",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "nonce_reused",
+       "audit_log_reason": "nonce_reused",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.55,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step4_nonce",
+         "step4_nonce_in_lock",
+         "step4_consume"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 3.97,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N07",
+      "title": "counter rollback",
+      "tier": "SW-MEASURED",
+      "expected_reason": "counter_rollback",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "counter_rollback",
+       "audit_log_reason": "counter_rollback",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 1.83,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step7_counter"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 2.226,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N08",
+      "title": "unknown device",
+      "tier": "SW-MEASURED",
+      "expected_reason": "unknown_device",
+      "note": "no key exists for it; the verifier is made to fall back to a default key, and the enrolment, configuration and counter layers are disabled too",
+      "real": {
+       "accepted": false,
+       "reason": "unknown_device",
+       "audit_log_reason": "unknown_device",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.7,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step2_enrolled",
+         "step5_config",
+         "step7_counter"
+        ],
+        "puf_registry.py": [
+         "registry_default_key"
+        ]
+       },
+       "elapsed_ms": 1.902,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N09",
+      "title": "another device's key",
+      "tier": "SW-MEASURED",
+      "expected_reason": "bad_mac",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "bad_mac",
+       "audit_log_reason": "bad_mac",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.718,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step3_mac"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 3.56,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N10",
+      "title": "revoked device",
+      "tier": "SW-MEASURED",
+      "expected_reason": "unknown_device",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "unknown_device",
+       "audit_log_reason": "unknown_device",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.814,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [],
+        "puf_registry.py": [
+         "registry_status"
+        ]
+       },
+       "elapsed_ms": 4.128,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N11",
+      "title": "unregistered config_digest",
+      "tier": "SW-MEASURED",
+      "expected_reason": "config_unregistered",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "config_unregistered",
+       "audit_log_reason": "config_unregistered",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 1.103,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step5_config"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 4.05,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N13",
+      "title": "truncated frame (cut off mid-header)",
+      "tier": "SW-MEASURED",
+      "expected_reason": "truncated",
+      "note": "a truncated frame cannot carry a valid MAC, so it can never be ACCEPTED; with the parser's bounds disabled it makes the parser itself blow up (an exception on attacker-controlled input) -- recorded as CRASH",
+      "real": {
+       "accepted": false,
+       "reason": "truncated",
+       "audit_log_reason": "truncated",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.516,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "parse_length",
+         "parse_exact_size",
+         "parse_min_frame"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 0.032,
+       "outcome": "CRASH:error",
+       "accepted": false,
+       "same_reason": false,
+       "detail": "unpack_from requires a buffer of at least 78 bytes for unpacking 10 bytes at offset 68 (actual buffer size is 40)",
+       "check_is_load_bearing": true,
+       "mutant_accepted": false
+      },
+      "pass": true
+     },
+     {
+      "id": "N13b",
+      "title": "frame truncated by 4 bytes (tail of the MAC missing)",
+      "tier": "SW-MEASURED",
+      "expected_reason": "length_mismatch",
+      "note": "with the length checks disabled the rejection moves to the MAC check (bad_mac): defence in depth, recorded as REJECTED_ELSEWHERE",
+      "real": {
+       "accepted": false,
+       "reason": "length_mismatch",
+       "audit_log_reason": "length_mismatch",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.518,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "parse_length",
+         "parse_exact_size",
+         "parse_min_frame"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 0.736,
+       "outcome": "REJECTED_ELSEWHERE:bad_mac",
+       "accepted": false,
+       "same_reason": false,
+       "reason": "bad_mac",
+       "check_is_load_bearing": true,
+       "mutant_accepted": false
+      },
+      "pass": true
+     },
+     {
+      "id": "N14",
+      "title": "oversized frame (2 MiB of trailing bytes)",
+      "tier": "SW-MEASURED",
+      "expected_reason": "oversized",
+      "note": "the size bound is what stops the verifier doing a CMAC over 2 MiB of attacker bytes: the real rejection costs microseconds, the mutant's costs the MAC computation (elapsed_ms recorded for both) before it, too, says bad_mac",
+      "real": {
+       "accepted": false,
+       "reason": "oversized",
+       "audit_log_reason": "oversized",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.475,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "parse_max_frame",
+         "parse_length",
+         "parse_exact_size"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 73.071,
+       "outcome": "REJECTED_ELSEWHERE:bad_mac",
+       "accepted": false,
+       "same_reason": false,
+       "reason": "bad_mac",
+       "check_is_load_bearing": true,
+       "mutant_accepted": false
+      },
+      "pass": true
+     },
+     {
+      "id": "N15",
+      "title": "unknown-version frame",
+      "tier": "SW-MEASURED",
+      "expected_reason": "unknown_version",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "unknown_version",
+       "audit_log_reason": "unknown_version",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.481,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "parse_version"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 3.701,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N12",
+      "title": "missing SCHR: a valid PUF proof alone is not hardware trust",
+      "tier": "SW-MEASURED",
+      "expected": "software",
+      "real": {
+       "trust_level": "software",
+       "token": true,
+       "auth_audit_event": "authenticated"
+      },
+      "mutation_control": {
+       "disabled": {
+        "puf_registry.py": [],
+        "auth_engine.py": [
+         "auth_hardware_without_schr"
+        ]
+       },
+       "outcome": "ACCEPTED_AS_HARDWARE",
+       "trust_level": "hardware",
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N16",
+      "title": "wrong PUF response",
+      "tier": "SW-MEASURED",
+      "expected": "rejected",
+      "real": {
+       "trust_level": null,
+       "token": false,
+       "auth_audit_event": "puf_proof_failed"
+      },
+      "mutation_control": {
+       "disabled": {
+        "puf_registry.py": [
+         "registry_tag_compare"
+        ],
+        "auth_engine.py": []
+       },
+       "outcome": "ACCEPTED",
+       "trust_level": "hardware",
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N17",
+      "title": "empty PUF response",
+      "tier": "SW-MEASURED",
+      "expected": "rejected",
+      "real": {
+       "trust_level": null,
+       "token": false,
+       "auth_audit_event": "puf_proof_failed"
+      },
+      "mutation_control": {
+       "disabled": {
+        "puf_registry.py": [
+         "registry_tag_guard",
+         "registry_tag_compare"
+        ],
+        "auth_engine.py": []
+       },
+       "outcome": "ACCEPTED",
+       "trust_level": "hardware",
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N18",
+      "title": "nonce-only forgery (the pre-R2 attack: a function of the nonce alone)",
+      "tier": "SW-MEASURED",
+      "expected": "rejected",
+      "real": {
+       "trust_level": null,
+       "token": false,
+       "auth_audit_event": "puf_proof_failed"
+      },
+      "mutation_control": {
+       "disabled": {
+        "puf_registry.py": [
+         "registry_tag_compare"
+        ],
+        "auth_engine.py": []
+       },
+       "outcome": "ACCEPTED",
+       "trust_level": "hardware",
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N12b",
+      "title": "missing SCHR on the wire (empty body)",
+      "tier": "SW-MEASURED",
+      "pass": true,
+      "real": {
+       "accepted": false,
+       "reason": "truncated"
+      },
+      "mutation_control": {
+       "note": "covered by N12 (hardware without an SCHR) and N13 (parser bounds)",
+       "check_is_load_bearing": true
+      }
+     }
+    ],
+    "mutation_sources": {
+     "sha256_before": {
+      "core/zerotrust/schr.py": "859d201c6287b5c4751aa8010749c85173e9847e36ac26e5a2d52059cf8f5e95",
+      "core/zerotrust/puf_registry.py": "f095c95162fa495a5ca541441b1d34ce3a5dc8f7ccaaf0509c8c9f7d779a35e0",
+      "core/zerotrust/auth_engine.py": "e92a5a7e22cd34f506699f49580f440de57642798316a1e8fded290a97781b42"
+     },
+     "sha256_after": {
+      "core/zerotrust/schr.py": "859d201c6287b5c4751aa8010749c85173e9847e36ac26e5a2d52059cf8f5e95",
+      "core/zerotrust/puf_registry.py": "f095c95162fa495a5ca541441b1d34ce3a5dc8f7ccaaf0509c8c9f7d779a35e0",
+      "core/zerotrust/auth_engine.py": "e92a5a7e22cd34f506699f49580f440de57642798316a1e8fded290a97781b42"
+     },
+     "unchanged": true,
+     "method": "in-memory source copies compiled into throwaway modules; the repository files are never written"
+    },
+    "fuzz": {
+     "n_mutations": 1000,
+     "accepted": 0,
+     "accepted_detail": [],
+     "by_kind": {
+      "bitflip": 500,
+      "config_digest": 34,
+      "counter_equal": 42,
+      "version": 44,
+      "window_seq_huge": 39,
+      "counter_low": 48,
+      "n_vec": 49,
+      "nonce": 35,
+      "foreign_id": 34,
+      "length": 48,
+      "enum_oob": 45,
+      "feature_digest": 40,
+      "stats": 42
+     },
+     "rejection_reasons": {
+      "bad_mac": 500,
+      "config_unregistered": 34,
+      "counter_replay": 42,
+      "bad_enum": 52,
+      "unknown_version": 45,
+      "window_seq_out_of_range": 39,
+      "counter_rollback": 48,
+      "bad_stats_shape": 52,
+      "nonce_unknown": 35,
+      "bad_id_charset": 7,
+      "length_mismatch": 54,
+      "feature_digest_mismatch": 82,
+      "unknown_device": 9,
+      "counter_out_of_range": 1
+     },
+     "positive_controls": {
+      "n": 19,
+      "accepted": 19
+     },
+     "state_unchanged_after_every_rejection": true,
+     "seed": 12648430,
+     "upper_bound_95": 0.002991249545095295
+    },
+    "valid_replay": {
+     "captures": [
+      "factor3_runs/run02.csv",
+      "factor3_runs/run03.csv",
+      "factor3_runs/run06.csv",
+      "factor3_runs/run43.csv",
+      "factor3_runs/run44.csv",
+      "factor3_runs/run45.csv",
+      "live_traffic_runs/run01.csv",
+      "live_traffic_runs/run02.csv",
+      "live_traffic_runs/run03.csv",
+      "live_traffic_runs/run05.csv",
+      "live_traffic_runs/run06.csv",
+      "live_traffic_runs/run08.csv",
+      "live_traffic_runs/run10.csv",
+      "live_traffic_runs/run15.csv",
+      "live_traffic_runs/run16.csv",
+      "live_traffic_runs/run17.csv",
+      "live_traffic_runs/run20.csv",
+      "live_traffic_runs/run24.csv",
+      "live_traffic_runs/run27.csv",
+      "live_traffic_runs/run30.csv",
+      "live_traffic_runs/run34.csv",
+      "live_traffic_runs/run36.csv",
+      "live_traffic_runs/run37.csv",
+      "live_traffic_runs/run38.csv",
+      "live_traffic_runs/run40.csv",
+      "live_traffic_runs/run42.csv",
+      "live_traffic_runs/run49.csv",
+      "live_traffic_runs/run71.csv",
+      "live_traffic_runs/run72.csv",
+      "live_traffic_runs/run77.csv",
+      "live_traffic_runs/run78.csv",
+      "p2_fp_runs/run01.csv",
+      "p2_fp_runs/run02.csv",
+      "p2_fp_runs/run03.csv",
+      "p2_fp_runs/run04.csv",
+      "p2_fp_runs/run07.csv",
+      "p2_fp_runs/run08.csv",
+      "p2_fp_runs/run113.csv",
+      "p2_fp_runs/run114.csv"
+     ],
+     "windows_path_a": 1209,
+     "windows_path_b": 1219,
+     "records": 1000,
+     "accepted": 1000,
+     "rejected": [],
+     "verify_ms": {
+      "n": 1000,
+      "p50": 3.74,
+      "p95": 4.664,
+      "p99": 5.57,
+      "max": 31.967,
+      "mean": 3.906
+     }
+    }
+   },
+   "error": null
+  },
+  {
+   "run": 3,
+   "exit_code": 0,
+   "elapsed_s": 155.5,
+   "raw": {
+    "meta": {
+     "started": 1791368322.3182874,
+     "run_id": "3",
+     "phase": "main",
+     "git_sha": "dd2650b",
+     "python": "3.12.15 (main, Oct  6 2026, 02:02:22) [GCC 14.2.0]",
+     "softhsm": {
+      "reused": false,
+      "module": "/usr/lib/softhsm/libsofthsm2.so",
+      "token": "ztiot-token",
+      "version": "2.6.1"
+     },
+     "front_end": {
+      "describe_raw_frontend_active": true,
+      "model_version": "v6",
+      "model_path": "models/trained/zerotrust_ai_v6.tflite",
+      "feature_version": 2,
+      "gain": 0.11884443925232054,
+      "mu_dev": 2859.0,
+      "sd_eff": 1.4826,
+      "scope": "PROCESS-SCOPED os.environ only; no setx; rollback = process exit"
+     },
+     "r2_backend": "postgresql",
+     "hsm_backend": "native-pkcs11",
+     "mock_objects_in_engine": [],
+     "error_log_lines": [
+      "2026-10-07 10:19:15.506 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r2r3-r1path (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+      "2026-10-07 10:19:25.578 | ERROR    | core.ai_defense.monitoring_pipeline:process_trace:373 - WARM-UP BLIND SPOT: 3 detection(s) have been withheld unadjudicated on device=r2r3-r2path (ZT_WARMUP_EXCLUDE=2); paging once. The blind fraction is 2/windows-per-capture -- a shortened capture cadence widens it.\n",
+      "2026-10-07 10:19:55.013 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r2r3-revoked (1 keys destroyed)\n",
+      "2026-10-07 10:20:09.663 | CRITICAL | core.hsm.key_manager:wipe_device_keys:231 - Emergency key wipe: r2r3-stale (1 keys destroyed)\n",
+      "2026-10-07 10:21:08.299 | ERROR    | core.zerotrust.schr:_verify:332 - SCHR verify: HSM unavailable (HSMConnectionError: HSM not connected; call connect() first)\n",
+      "2026-10-07 10:21:08.302 | ERROR    | core.zerotrust.auth_engine:authenticate_device:156 - Auth refused (fail closed): HSM unavailable: HSM not connected; call connect() first\n",
+      "2026-10-07 10:21:08.306 | ERROR    | core.zerotrust.schr:_verify:332 - SCHR verify: HSM unavailable (HSMConnectionError: HSM not connected; call connect() first)\n"
+     ],
+     "finished": 1791368468.4010055
+    },
+    "honesty_labels": {
+     "device": "EMULATOR process with its own key token (SW-SYNTHETIC origin)",
+     "puf": "simulated SRAM PUF + code-offset fuzzy extractor (SW-SYNTHETIC)",
+     "schr_payload": "replayed MEASURED-HW captures",
+     "verifier_logic": "SW-MEASURED"
+    },
+    "checks": {
+     "ca_one_hierarchy_signing_through_hsm": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "leaf_issuer": "CN=Lab Hierarchy Intermediate,O=ZTIOT-LAB,C=US",
+       "intermediate": "CN=Lab Hierarchy Intermediate,O=ZTIOT-LAB,C=US",
+       "root": "CN=Lab Hierarchy Root,O=ZTIOT-LAB,C=US",
+       "ca_key_type_in_process": "HsmRsaPrivateKey",
+       "token_private_key_objects": 1,
+       "token_access_flags": [
+        "sensitive"
+       ],
+       "extraction_attempt": {
+        "label": "ztiot-intermediate-ca",
+        "attribute": "CKA_PRIVATE_EXPONENT",
+        "objects": 1,
+        "extracted": false,
+        "result": "empty value"
+       }
+      }
+     },
+     "ca_refuses_to_start_without_one": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "returncode": 1,
+       "stderr_tail": "trust/ca_signer.py\", line 116, in _read\n    raise CAConfigError(f\"{what} not found at {path}; the gateway does not \"\ncore.zerotrust.ca_signer.CAConfigError: intermediate CA certificate not found at /nonexistent/intermediate.crt; the gateway does not create a CA -- provision certs/ (gen_pki.sh) first"
+      }
+     },
+     "revocation_single_ledger": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "serial": "570366490599733049395047961035183586900760188777",
+       "in_ledger_index_txt": true,
+       "in_gateway_store": true,
+       "in_published_crl": true,
+       "in_openssl_gencrl_from_same_ledger": true,
+       "published_crl_number": 2,
+       "openssl_crl_number": 3,
+       "openssl_rc": 0
+      }
+     },
+     "puf_keys_in_hsm_token_not_in_database": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "token_objects": [
+        {
+         "label": "ztiot-puf-auth:r2r3-puf",
+         "access": "sensitive"
+        },
+        {
+         "label": "ztiot-session:r2r3-puf",
+         "access": "sensitive"
+        },
+        {
+         "label": "ztiot-schr:r2r3-puf",
+         "access": "sensitive"
+        }
+       ],
+       "extraction_attempts": [
+        {
+         "label": "ztiot-puf-auth:r2r3-puf",
+         "attribute": "CKA_VALUE",
+         "objects": 1,
+         "extracted": false,
+         "result": "empty value"
+        },
+        {
+         "label": "ztiot-session:r2r3-puf",
+         "attribute": "CKA_VALUE",
+         "objects": 1,
+         "extracted": false,
+         "result": "empty value"
+        },
+        {
+         "label": "ztiot-schr:r2r3-puf",
+         "attribute": "CKA_VALUE",
+         "objects": 1,
+         "extracted": false,
+         "result": "empty value"
+        }
+       ],
+       "database_columns": [
+        "device_id",
+        "commitment",
+        "key_labels",
+        "status",
+        "enrolled_at"
+       ],
+       "commitment": "8628cd4c07edc9fb..."
+      }
+     },
+     "cert_extension_present_kept_on_renewal_issuance_needs_proof": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "commitment_in_cert": "8628cd4c07edc9fb43751f2a1f92abfc39e4df964c0fad1c75203f271b320e9e",
+       "after_renewal": "8628cd4c07edc9fb43751f2a1f92abfc39e4df964c0fad1c75203f271b320e9e",
+       "raw_fingerprint_in_cert": false,
+       "bad_proof_http": 403,
+       "no_bearer_http": 401
+      }
+     },
+     "pre_r2_nonce_only_forgery_rejected_at_head": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "payload_shape": "pre-R2 /auth/device body (no nonce; puf_response = 32 x 0x01)",
+       "http_status": 422,
+       "nonce_only_forgery_http_status": 401,
+       "accepted": false
+      }
+     },
+     "hardware_trust_requires_valid_fresh_schr_and_valid_puf_proof": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "puf_ok_no_schr": "software",
+       "puf_ok_fresh_schr": "hardware",
+       "puf_bad_fresh_schr": "rejected"
+      }
+     },
+     "jwt_carries_schr_counter_and_config_digest": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "schr_counter": 1,
+       "config_digest": "5ee0d1933ed3396f..."
+      }
+     },
+     "negative_N01": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "replay of an accepted record",
+       "real": {
+        "accepted": false,
+        "reason": "nonce_reused",
+        "audit_log_reason": "nonce_reused",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.673,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step4_nonce",
+          "step4_nonce_in_lock",
+          "step4_consume",
+          "step7_counter"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 1.83,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N02": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "forged MAC",
+       "real": {
+        "accepted": false,
+        "reason": "bad_mac",
+        "audit_log_reason": "bad_mac",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.638,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step3_mac"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 3.787,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N03": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "payload modified, tag kept",
+       "real": {
+        "accepted": false,
+        "reason": "bad_mac",
+        "audit_log_reason": "bad_mac",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.65,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step3_mac"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 4.142,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N04": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "recompute mismatch (valid MAC, digest does not match the data)",
+       "real": {
+        "accepted": false,
+        "reason": "feature_digest_mismatch",
+        "audit_log_reason": "feature_digest_mismatch",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 1.2,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step6_digest"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 3.718,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N05": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "stale nonce (older than the TTL)",
+       "real": {
+        "accepted": false,
+        "reason": "nonce_expired",
+        "audit_log_reason": "nonce_expired",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.629,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step4_nonce",
+          "step4_nonce_in_lock",
+          "step4_consume"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 5.459,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N06": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "reused nonce",
+       "real": {
+        "accepted": false,
+        "reason": "nonce_reused",
+        "audit_log_reason": "nonce_reused",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.671,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step4_nonce",
+          "step4_nonce_in_lock",
+          "step4_consume"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 4.075,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N07": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "counter rollback",
+       "real": {
+        "accepted": false,
+        "reason": "counter_rollback",
+        "audit_log_reason": "counter_rollback",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 1.666,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step7_counter"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 1.411,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N08": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "unknown device",
+       "real": {
+        "accepted": false,
+        "reason": "unknown_device",
+        "audit_log_reason": "unknown_device",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.867,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step2_enrolled",
+          "step5_config",
+          "step7_counter"
+         ],
+         "puf_registry.py": [
+          "registry_default_key"
+         ]
+        },
+        "elapsed_ms": 1.931,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N09": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "another device's key",
+       "real": {
+        "accepted": false,
+        "reason": "bad_mac",
+        "audit_log_reason": "bad_mac",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.632,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step3_mac"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 4.276,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N10": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "revoked device",
+       "real": {
+        "accepted": false,
+        "reason": "unknown_device",
+        "audit_log_reason": "unknown_device",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.701,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [],
+         "puf_registry.py": [
+          "registry_status"
+         ]
+        },
+        "elapsed_ms": 3.968,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N11": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "unregistered config_digest",
+       "real": {
+        "accepted": false,
+        "reason": "config_unregistered",
+        "audit_log_reason": "config_unregistered",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.914,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "step5_config"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 4.083,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N13": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "truncated frame (cut off mid-header)",
+       "real": {
+        "accepted": false,
+        "reason": "truncated",
+        "audit_log_reason": "truncated",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.426,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "parse_length",
+          "parse_exact_size",
+          "parse_min_frame"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 0.038,
+        "outcome": "CRASH:error",
+        "accepted": false,
+        "same_reason": false,
+        "detail": "unpack_from requires a buffer of at least 78 bytes for unpacking 10 bytes at offset 68 (actual buffer size is 40)",
+        "check_is_load_bearing": true,
+        "mutant_accepted": false
+       }
+      }
+     },
+     "negative_N13b": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "frame truncated by 4 bytes (tail of the MAC missing)",
+       "real": {
+        "accepted": false,
+        "reason": "length_mismatch",
+        "audit_log_reason": "length_mismatch",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.415,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "parse_length",
+          "parse_exact_size",
+          "parse_min_frame"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 1.241,
+        "outcome": "REJECTED_ELSEWHERE:bad_mac",
+        "accepted": false,
+        "same_reason": false,
+        "reason": "bad_mac",
+        "check_is_load_bearing": true,
+        "mutant_accepted": false
+       }
+      }
+     },
+     "negative_N14": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "oversized frame (2 MiB of trailing bytes)",
+       "real": {
+        "accepted": false,
+        "reason": "oversized",
+        "audit_log_reason": "oversized",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.469,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "parse_max_frame",
+          "parse_length",
+          "parse_exact_size"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 80.403,
+        "outcome": "REJECTED_ELSEWHERE:bad_mac",
+        "accepted": false,
+        "same_reason": false,
+        "reason": "bad_mac",
+        "check_is_load_bearing": true,
+        "mutant_accepted": false
+       }
+      }
+     },
+     "negative_N15": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "unknown-version frame",
+       "real": {
+        "accepted": false,
+        "reason": "unknown_version",
+        "audit_log_reason": "unknown_version",
+        "http": {
+         "status": 400,
+         "body": {
+          "accepted": false
+         }
+        },
+        "elapsed_ms": 0.435,
+        "state_unchanged": true
+       },
+       "mutation_control": {
+        "disabled": {
+         "schr.py": [
+          "parse_version"
+         ],
+         "puf_registry.py": []
+        },
+        "elapsed_ms": 3.867,
+        "outcome": "ACCEPTED",
+        "accepted": true,
+        "same_reason": false,
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N12": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "missing SCHR: a valid PUF proof alone is not hardware trust",
+       "real": {
+        "trust_level": "software",
+        "token": true,
+        "auth_audit_event": "authenticated"
+       },
+       "mutation_control": {
+        "disabled": {
+         "puf_registry.py": [],
+         "auth_engine.py": [
+          "auth_hardware_without_schr"
+         ]
+        },
+        "outcome": "ACCEPTED_AS_HARDWARE",
+        "trust_level": "hardware",
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N16": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "wrong PUF response",
+       "real": {
+        "trust_level": null,
+        "token": false,
+        "auth_audit_event": "puf_proof_failed"
+       },
+       "mutation_control": {
+        "disabled": {
+         "puf_registry.py": [
+          "registry_tag_compare"
+         ],
+         "auth_engine.py": []
+        },
+        "outcome": "ACCEPTED",
+        "trust_level": "hardware",
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N17": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "empty PUF response",
+       "real": {
+        "trust_level": null,
+        "token": false,
+        "auth_audit_event": "puf_proof_failed"
+       },
+       "mutation_control": {
+        "disabled": {
+         "puf_registry.py": [
+          "registry_tag_guard",
+          "registry_tag_compare"
+         ],
+         "auth_engine.py": []
+        },
+        "outcome": "ACCEPTED",
+        "trust_level": "hardware",
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N18": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "nonce-only forgery (the pre-R2 attack: a function of the nonce alone)",
+       "real": {
+        "trust_level": null,
+        "token": false,
+        "auth_audit_event": "puf_proof_failed"
+       },
+       "mutation_control": {
+        "disabled": {
+         "puf_registry.py": [
+          "registry_tag_compare"
+         ],
+         "auth_engine.py": []
+        },
+        "outcome": "ACCEPTED",
+        "trust_level": "hardware",
+        "check_is_load_bearing": true,
+        "mutant_accepted": true
+       }
+      }
+     },
+     "negative_N12b": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "title": "missing SCHR on the wire (empty body)",
+       "real": {
+        "accepted": false,
+        "reason": "truncated"
+       },
+       "mutation_control": {
+        "note": "covered by N12 (hardware without an SCHR) and N13 (parser bounds)",
+        "check_is_load_bearing": true
+       }
+      }
+     },
+     "negatives_all_rejected_and_every_control_demonstrated": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "negatives": 20,
+       "rejected_with_control_demonstrated": 20,
+       "mutants_that_accepted": 16,
+       "production_sources_unchanged": true
+      }
+     },
+     "fuzz_1000_mutations_0_accepted": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "n_mutations": 1000,
+       "accepted": 0,
+       "clopper_pearson_95_upper_bound": 0.002991249545095295,
+       "positive_controls": {
+        "n": 19,
+        "accepted": 19
+       },
+       "by_kind": {
+        "bitflip": 500,
+        "config_digest": 34,
+        "counter_equal": 42,
+        "version": 44,
+        "window_seq_huge": 39,
+        "counter_low": 48,
+        "n_vec": 49,
+        "nonce": 35,
+        "foreign_id": 34,
+        "length": 48,
+        "enum_oob": 45,
+        "feature_digest": 40,
+        "stats": 42
+       },
+       "rejection_reasons": {
+        "bad_mac": 500,
+        "config_unregistered": 34,
+        "counter_replay": 42,
+        "bad_enum": 52,
+        "unknown_version": 45,
+        "window_seq_out_of_range": 39,
+        "counter_rollback": 48,
+        "bad_stats_shape": 52,
+        "nonce_unknown": 35,
+        "bad_id_charset": 7,
+        "length_mismatch": 54,
+        "feature_digest_mismatch": 82,
+        "unknown_device": 9,
+        "counter_out_of_range": 1
+       },
+       "state_unchanged_after_every_rejection": true
+      }
+     },
+     "valid_replayed_records_1000_all_accepted": {
+      "pass": true,
+      "tier": "MEASURED-HW",
+      "evidence": {
+       "records": 1000,
+       "accepted": 1000,
+       "rejected": [],
+       "verify_ms": {
+        "n": 1000,
+        "p50": 3.765,
+        "p95": 4.781,
+        "p99": 6.32,
+        "max": 13.689,
+        "mean": 3.931
+       },
+       "payload_origin": "sensor statistics of replayed Nexys A7 ILA captures"
+      }
+     },
+     "verdicts_identical_to_the_r1_path_on_the_same_captures": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "windows": 1219,
+       "identical_prediction_stream": true,
+       "final_state_path_a": "QUARANTINED",
+       "final_state_path_b": "QUARANTINED"
+      }
+     },
+     "concurrent_submissions_exactly_one_accepted": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "record_rounds": 100,
+       "rounds_not_exactly_one": 0,
+       "postgres_cas_rounds": 50,
+       "cas_rounds_not_exactly_one": 0,
+       "backend": "postgresql"
+      }
+     },
+     "stale_schr_auto_downgrades_to_degraded_within_t": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "t_fresh_s": 5.0,
+       "degraded_lag_after_t_fresh_s": 0.011905670166015625,
+       "credential_lifetime_s": 120,
+       "sensitive_action_allowed": false,
+       "plain_action_allowed": true
+      }
+     },
+     "stale_schr_quarantines_jwt_revoked_nft_element_readback": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "quarantined_lag_after_t_stale_s": 0.08792591094970703,
+       "t_stale_s": 15.0,
+       "jwt_valid_after": false,
+       "nft_quarantine_set_contains_ip": true,
+       "ip": "10.1.0.32"
+      }
+     },
+     "restore_needs_operator_and_a_fresh_valid_schr": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "refused_without_fresh_record": "operator restore requires a fresh valid record (SCHR)",
+       "refusal_changed_nothing": true,
+       "fresh_record_valid_then": true,
+       "state_after": "TRUSTED",
+       "relogin_trust": "hardware"
+      }
+     },
+     "invalid_record_quarantines_only_on_an_authenticated_channel": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "unauthenticated_state": "TRUSTED",
+       "authenticated_state": "QUARANTINED",
+       "request_to_quarantined_ms": 23.7,
+       "http_body_generic": {
+        "accepted": false
+       }
+      }
+     },
+     "token_refresh_refused_unless_a_newer_valid_schr_exists": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "without_newer_schr": 401,
+       "with_newer_schr": 200
+      }
+     },
+     "revoked_zeroises_verifier_keys_and_revokes_certificate": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "state": "REVOKED",
+       "token_objects_left": []
+      }
+     },
+     "latency_schr_verify_p99_under_gate": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "n": 200,
+       "p50": 3.497,
+       "p95": 4.27,
+       "p99": 4.833,
+       "max": 7.093,
+       "mean": 3.593,
+       "gate_p99_ms": 20.0,
+       "backend": "postgresql",
+       "hsm": "native-pkcs11"
+      }
+     },
+     "latency_stale_to_quarantined_within_t_stale_plus_1s": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "n": 200,
+       "p50": 0.104,
+       "p95": 0.149,
+       "p99": 0.157,
+       "max": 0.164,
+       "mean": 0.104,
+       "not_quarantined": [],
+       "min_lag_s": 0.052,
+       "gate_max_s": 1.0,
+       "t_stale_s": 15.0,
+       "definition": "wall time the device reached QUARANTINED minus (its last accepted SCHR + T_stale); every device, not a percentile"
+      }
+     },
+     "hsm_unavailable_fails_closed": {
+      "pass": true,
+      "tier": "SW-MEASURED",
+      "evidence": {
+       "while_down": {
+        "schr_accepted": false,
+        "schr_reason": "hsm_unavailable",
+        "login_token": false,
+        "http": 400,
+        "last_counter_in_db": 1
+       },
+       "after_reconnect_accepted": true
+      }
+     }
+    },
+    "latency": {
+     "schr_verify_ms": {
+      "n": 200,
+      "p50": 3.497,
+      "p95": 4.27,
+      "p99": 4.833,
+      "max": 7.093,
+      "mean": 3.593,
+      "gate_p99_ms": 20.0,
+      "backend": "postgresql",
+      "hsm": "native-pkcs11"
+     },
+     "schr_verify_http_ms_info_only": {
+      "n": 60,
+      "p50": 9.143,
+      "p95": 10.7,
+      "p99": 11.666,
+      "max": 12.075,
+      "mean": 9.377
+     },
+     "stale_to_quarantined_lag_s": {
+      "n": 200,
+      "p50": 0.104,
+      "p95": 0.149,
+      "p99": 0.157,
+      "max": 0.164,
+      "mean": 0.104,
+      "not_quarantined": [],
+      "min_lag_s": 0.052,
+      "gate_max_s": 1.0,
+      "t_stale_s": 15.0,
+      "definition": "wall time the device reached QUARANTINED minus (its last accepted SCHR + T_stale); every device, not a percentile"
+     }
+    },
+    "not_done": {
+     "on_chip_schr_generation_and_signing": "NOT-DONE (R3)",
+     "on_die_detection_state_and_controller_state": "NOT-DONE (R3)",
+     "tamper_and_failed_unlock_sources": "NOT-DONE (R10): fields exist and are verified; no real producer",
+     "device_acknowledgement": "NOT-DONE (R3)",
+     "schr_key_bound_to_encrypted_configuration": "NOT-DONE (R10)",
+     "ecdsa_p256_alternative": "documented, not built"
+    },
+    "old_attack_at_head": {
+     "payload_shape": "pre-R2 /auth/device body (no nonce; puf_response = 32 x 0x01)",
+     "http_status": 422,
+     "nonce_only_forgery_http_status": 401,
+     "accepted": false
+    },
+    "negatives": [
+     {
+      "id": "N01",
+      "title": "replay of an accepted record",
+      "tier": "SW-MEASURED",
+      "expected_reason": "nonce_reused",
+      "note": "the nonce AND the counter each catch a replay; both disabled",
+      "real": {
+       "accepted": false,
+       "reason": "nonce_reused",
+       "audit_log_reason": "nonce_reused",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.673,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step4_nonce",
+         "step4_nonce_in_lock",
+         "step4_consume",
+         "step7_counter"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 1.83,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N02",
+      "title": "forged MAC",
+      "tier": "SW-MEASURED",
+      "expected_reason": "bad_mac",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "bad_mac",
+       "audit_log_reason": "bad_mac",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.638,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step3_mac"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 3.787,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N03",
+      "title": "payload modified, tag kept",
+      "tier": "SW-MEASURED",
+      "expected_reason": "bad_mac",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "bad_mac",
+       "audit_log_reason": "bad_mac",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.65,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step3_mac"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 4.142,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N04",
+      "title": "recompute mismatch (valid MAC, digest does not match the data)",
+      "tier": "SW-MEASURED",
+      "expected_reason": "feature_digest_mismatch",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "feature_digest_mismatch",
+       "audit_log_reason": "feature_digest_mismatch",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 1.2,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step6_digest"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 3.718,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N05",
+      "title": "stale nonce (older than the TTL)",
+      "tier": "SW-MEASURED",
+      "expected_reason": "nonce_expired",
+      "note": "checked twice (before and inside the per-device lock) and consumed once; all three disabled",
+      "real": {
+       "accepted": false,
+       "reason": "nonce_expired",
+       "audit_log_reason": "nonce_expired",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.629,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step4_nonce",
+         "step4_nonce_in_lock",
+         "step4_consume"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 5.459,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N06",
+      "title": "reused nonce",
+      "tier": "SW-MEASURED",
+      "expected_reason": "nonce_reused",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "nonce_reused",
+       "audit_log_reason": "nonce_reused",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.671,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step4_nonce",
+         "step4_nonce_in_lock",
+         "step4_consume"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 4.075,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N07",
+      "title": "counter rollback",
+      "tier": "SW-MEASURED",
+      "expected_reason": "counter_rollback",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "counter_rollback",
+       "audit_log_reason": "counter_rollback",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 1.666,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step7_counter"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 1.411,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N08",
+      "title": "unknown device",
+      "tier": "SW-MEASURED",
+      "expected_reason": "unknown_device",
+      "note": "no key exists for it; the verifier is made to fall back to a default key, and the enrolment, configuration and counter layers are disabled too",
+      "real": {
+       "accepted": false,
+       "reason": "unknown_device",
+       "audit_log_reason": "unknown_device",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.867,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step2_enrolled",
+         "step5_config",
+         "step7_counter"
+        ],
+        "puf_registry.py": [
+         "registry_default_key"
+        ]
+       },
+       "elapsed_ms": 1.931,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N09",
+      "title": "another device's key",
+      "tier": "SW-MEASURED",
+      "expected_reason": "bad_mac",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "bad_mac",
+       "audit_log_reason": "bad_mac",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.632,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step3_mac"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 4.276,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N10",
+      "title": "revoked device",
+      "tier": "SW-MEASURED",
+      "expected_reason": "unknown_device",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "unknown_device",
+       "audit_log_reason": "unknown_device",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.701,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [],
+        "puf_registry.py": [
+         "registry_status"
+        ]
+       },
+       "elapsed_ms": 3.968,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N11",
+      "title": "unregistered config_digest",
+      "tier": "SW-MEASURED",
+      "expected_reason": "config_unregistered",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "config_unregistered",
+       "audit_log_reason": "config_unregistered",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.914,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "step5_config"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 4.083,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N13",
+      "title": "truncated frame (cut off mid-header)",
+      "tier": "SW-MEASURED",
+      "expected_reason": "truncated",
+      "note": "a truncated frame cannot carry a valid MAC, so it can never be ACCEPTED; with the parser's bounds disabled it makes the parser itself blow up (an exception on attacker-controlled input) -- recorded as CRASH",
+      "real": {
+       "accepted": false,
+       "reason": "truncated",
+       "audit_log_reason": "truncated",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.426,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "parse_length",
+         "parse_exact_size",
+         "parse_min_frame"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 0.038,
+       "outcome": "CRASH:error",
+       "accepted": false,
+       "same_reason": false,
+       "detail": "unpack_from requires a buffer of at least 78 bytes for unpacking 10 bytes at offset 68 (actual buffer size is 40)",
+       "check_is_load_bearing": true,
+       "mutant_accepted": false
+      },
+      "pass": true
+     },
+     {
+      "id": "N13b",
+      "title": "frame truncated by 4 bytes (tail of the MAC missing)",
+      "tier": "SW-MEASURED",
+      "expected_reason": "length_mismatch",
+      "note": "with the length checks disabled the rejection moves to the MAC check (bad_mac): defence in depth, recorded as REJECTED_ELSEWHERE",
+      "real": {
+       "accepted": false,
+       "reason": "length_mismatch",
+       "audit_log_reason": "length_mismatch",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.415,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "parse_length",
+         "parse_exact_size",
+         "parse_min_frame"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 1.241,
+       "outcome": "REJECTED_ELSEWHERE:bad_mac",
+       "accepted": false,
+       "same_reason": false,
+       "reason": "bad_mac",
+       "check_is_load_bearing": true,
+       "mutant_accepted": false
+      },
+      "pass": true
+     },
+     {
+      "id": "N14",
+      "title": "oversized frame (2 MiB of trailing bytes)",
+      "tier": "SW-MEASURED",
+      "expected_reason": "oversized",
+      "note": "the size bound is what stops the verifier doing a CMAC over 2 MiB of attacker bytes: the real rejection costs microseconds, the mutant's costs the MAC computation (elapsed_ms recorded for both) before it, too, says bad_mac",
+      "real": {
+       "accepted": false,
+       "reason": "oversized",
+       "audit_log_reason": "oversized",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.469,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "parse_max_frame",
+         "parse_length",
+         "parse_exact_size"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 80.403,
+       "outcome": "REJECTED_ELSEWHERE:bad_mac",
+       "accepted": false,
+       "same_reason": false,
+       "reason": "bad_mac",
+       "check_is_load_bearing": true,
+       "mutant_accepted": false
+      },
+      "pass": true
+     },
+     {
+      "id": "N15",
+      "title": "unknown-version frame",
+      "tier": "SW-MEASURED",
+      "expected_reason": "unknown_version",
+      "note": "",
+      "real": {
+       "accepted": false,
+       "reason": "unknown_version",
+       "audit_log_reason": "unknown_version",
+       "http": {
+        "status": 400,
+        "body": {
+         "accepted": false
+        }
+       },
+       "elapsed_ms": 0.435,
+       "state_unchanged": true
+      },
+      "mutation_control": {
+       "disabled": {
+        "schr.py": [
+         "parse_version"
+        ],
+        "puf_registry.py": []
+       },
+       "elapsed_ms": 3.867,
+       "outcome": "ACCEPTED",
+       "accepted": true,
+       "same_reason": false,
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N12",
+      "title": "missing SCHR: a valid PUF proof alone is not hardware trust",
+      "tier": "SW-MEASURED",
+      "expected": "software",
+      "real": {
+       "trust_level": "software",
+       "token": true,
+       "auth_audit_event": "authenticated"
+      },
+      "mutation_control": {
+       "disabled": {
+        "puf_registry.py": [],
+        "auth_engine.py": [
+         "auth_hardware_without_schr"
+        ]
+       },
+       "outcome": "ACCEPTED_AS_HARDWARE",
+       "trust_level": "hardware",
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N16",
+      "title": "wrong PUF response",
+      "tier": "SW-MEASURED",
+      "expected": "rejected",
+      "real": {
+       "trust_level": null,
+       "token": false,
+       "auth_audit_event": "puf_proof_failed"
+      },
+      "mutation_control": {
+       "disabled": {
+        "puf_registry.py": [
+         "registry_tag_compare"
+        ],
+        "auth_engine.py": []
+       },
+       "outcome": "ACCEPTED",
+       "trust_level": "hardware",
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N17",
+      "title": "empty PUF response",
+      "tier": "SW-MEASURED",
+      "expected": "rejected",
+      "real": {
+       "trust_level": null,
+       "token": false,
+       "auth_audit_event": "puf_proof_failed"
+      },
+      "mutation_control": {
+       "disabled": {
+        "puf_registry.py": [
+         "registry_tag_guard",
+         "registry_tag_compare"
+        ],
+        "auth_engine.py": []
+       },
+       "outcome": "ACCEPTED",
+       "trust_level": "hardware",
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N18",
+      "title": "nonce-only forgery (the pre-R2 attack: a function of the nonce alone)",
+      "tier": "SW-MEASURED",
+      "expected": "rejected",
+      "real": {
+       "trust_level": null,
+       "token": false,
+       "auth_audit_event": "puf_proof_failed"
+      },
+      "mutation_control": {
+       "disabled": {
+        "puf_registry.py": [
+         "registry_tag_compare"
+        ],
+        "auth_engine.py": []
+       },
+       "outcome": "ACCEPTED",
+       "trust_level": "hardware",
+       "check_is_load_bearing": true,
+       "mutant_accepted": true
+      },
+      "pass": true
+     },
+     {
+      "id": "N12b",
+      "title": "missing SCHR on the wire (empty body)",
+      "tier": "SW-MEASURED",
+      "pass": true,
+      "real": {
+       "accepted": false,
+       "reason": "truncated"
+      },
+      "mutation_control": {
+       "note": "covered by N12 (hardware without an SCHR) and N13 (parser bounds)",
+       "check_is_load_bearing": true
+      }
+     }
+    ],
+    "mutation_sources": {
+     "sha256_before": {
+      "core/zerotrust/schr.py": "859d201c6287b5c4751aa8010749c85173e9847e36ac26e5a2d52059cf8f5e95",
+      "core/zerotrust/puf_registry.py": "f095c95162fa495a5ca541441b1d34ce3a5dc8f7ccaaf0509c8c9f7d779a35e0",
+      "core/zerotrust/auth_engine.py": "e92a5a7e22cd34f506699f49580f440de57642798316a1e8fded290a97781b42"
+     },
+     "sha256_after": {
+      "core/zerotrust/schr.py": "859d201c6287b5c4751aa8010749c85173e9847e36ac26e5a2d52059cf8f5e95",
+      "core/zerotrust/puf_registry.py": "f095c95162fa495a5ca541441b1d34ce3a5dc8f7ccaaf0509c8c9f7d779a35e0",
+      "core/zerotrust/auth_engine.py": "e92a5a7e22cd34f506699f49580f440de57642798316a1e8fded290a97781b42"
+     },
+     "unchanged": true,
+     "method": "in-memory source copies compiled into throwaway modules; the repository files are never written"
+    },
+    "fuzz": {
+     "n_mutations": 1000,
+     "accepted": 0,
+     "accepted_detail": [],
+     "by_kind": {
+      "bitflip": 500,
+      "config_digest": 34,
+      "counter_equal": 42,
+      "version": 44,
+      "window_seq_huge": 39,
+      "counter_low": 48,
+      "n_vec": 49,
+      "nonce": 35,
+      "foreign_id": 34,
+      "length": 48,
+      "enum_oob": 45,
+      "feature_digest": 40,
+      "stats": 42
+     },
+     "rejection_reasons": {
+      "bad_mac": 500,
+      "config_unregistered": 34,
+      "counter_replay": 42,
+      "bad_enum": 52,
+      "unknown_version": 45,
+      "window_seq_out_of_range": 39,
+      "counter_rollback": 48,
+      "bad_stats_shape": 52,
+      "nonce_unknown": 35,
+      "bad_id_charset": 7,
+      "length_mismatch": 54,
+      "feature_digest_mismatch": 82,
+      "unknown_device": 9,
+      "counter_out_of_range": 1
+     },
+     "positive_controls": {
+      "n": 19,
+      "accepted": 19
+     },
+     "state_unchanged_after_every_rejection": true,
+     "seed": 12648430,
+     "upper_bound_95": 0.002991249545095295
+    },
+    "valid_replay": {
+     "captures": [
+      "factor3_runs/run02.csv",
+      "factor3_runs/run03.csv",
+      "factor3_runs/run06.csv",
+      "factor3_runs/run43.csv",
+      "factor3_runs/run44.csv",
+      "factor3_runs/run45.csv",
+      "live_traffic_runs/run01.csv",
+      "live_traffic_runs/run02.csv",
+      "live_traffic_runs/run03.csv",
+      "live_traffic_runs/run05.csv",
+      "live_traffic_runs/run06.csv",
+      "live_traffic_runs/run08.csv",
+      "live_traffic_runs/run10.csv",
+      "live_traffic_runs/run15.csv",
+      "live_traffic_runs/run16.csv",
+      "live_traffic_runs/run17.csv",
+      "live_traffic_runs/run20.csv",
+      "live_traffic_runs/run24.csv",
+      "live_traffic_runs/run27.csv",
+      "live_traffic_runs/run30.csv",
+      "live_traffic_runs/run34.csv",
+      "live_traffic_runs/run36.csv",
+      "live_traffic_runs/run37.csv",
+      "live_traffic_runs/run38.csv",
+      "live_traffic_runs/run40.csv",
+      "live_traffic_runs/run42.csv",
+      "live_traffic_runs/run49.csv",
+      "live_traffic_runs/run71.csv",
+      "live_traffic_runs/run72.csv",
+      "live_traffic_runs/run77.csv",
+      "live_traffic_runs/run78.csv",
+      "p2_fp_runs/run01.csv",
+      "p2_fp_runs/run02.csv",
+      "p2_fp_runs/run03.csv",
+      "p2_fp_runs/run04.csv",
+      "p2_fp_runs/run07.csv",
+      "p2_fp_runs/run08.csv",
+      "p2_fp_runs/run113.csv",
+      "p2_fp_runs/run114.csv"
+     ],
+     "windows_path_a": 1209,
+     "windows_path_b": 1219,
+     "records": 1000,
+     "accepted": 1000,
+     "rejected": [],
+     "verify_ms": {
+      "n": 1000,
+      "p50": 3.765,
+      "p95": 4.781,
+      "p99": 6.32,
+      "max": 13.689,
+      "mean": 3.931
+     }
+    }
+   },
+   "error": null
+  }
+ ],
+ "restart": {
+  "restart_a": {
+   "exit_code": 0,
+   "tail": "{\"phase\": \"restart_a\", \"started\": 1791368478.3915355, \"token\": {\"reused\": false, \"module\": \"/usr/lib/softhsm/libsofthsm2.so\", \"token\": \"ztiot-token\", \"version\": \"2.6.1\"}, \"records_accepted\": [true, true, true, true, true], \"last_counter_in_db\": 5, \"backend\": \"postgresql\", \"finished\": 1791368479.9404833}\n Volume ztiot-r2-restart_tokens Creating \n Volume ztiot-r2-restart_tokens Creating \n Volume ztiot-r2-restart_tokens Created \n Volume ztiot-r2-restart_tokens Created \n Container ztiot-r2-restart-gateway-run-4a56822fb29a Creating \n Container ztiot-r2-restart-gateway-run-4a56822fb29a Created \n2026-10-07 10:21:19.903 | WARNING  | core.zerotrust.trust_state:_log:354 - TRUST rst-1: None -> TRUSTED (enrolled)\n",
+   "result": {
+    "phase": "restart_a",
+    "started": 1791368478.3915355,
+    "token": {
+     "reused": false,
+     "module": "/usr/lib/softhsm/libsofthsm2.so",
+     "token": "ztiot-token",
+     "version": "2.6.1"
+    },
+    "records_accepted": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "last_counter_in_db": 5,
+    "backend": "postgresql",
+    "finished": 1791368479.9404833
+   }
+  },
+  "restart_b": {
+   "exit_code": 0,
+   "tail": "{\"phase\": \"restart_b\", \"started\": 1791368481.9673266, \"token\": {\"reused\": true}, \"still_enrolled\": true, \"last_counter_after_restart\": 5, \"nonce_outstanding_after_restart\": 0, \"replay_of_pre_restart_frame\": [false, \"nonce_unknown\"], \"pending_pre_restart_nonce\": [false, \"nonce_unknown\"], \"equal_counter_fresh_nonce\": [false, \"counter_replay\"], \"rollback_fresh_nonce\": [false, \"counter_rollback\"], \"next_counter\": [true, \"accepted\"], \"last_counter_final\": 6, \"backend\": \"postgresql\", \"pass\": true, \"finished\": 1791368482.9136565}\n Container ztiot-r2-restart-gateway-run-80142b9d1687 Creating \n Container ztiot-r2-restart-gateway-run-80142b9d1687 Created \n",
+   "result": {
+    "phase": "restart_b",
+    "started": 1791368481.9673266,
+    "token": {
+     "reused": true
+    },
+    "still_enrolled": true,
+    "last_counter_after_restart": 5,
+    "nonce_outstanding_after_restart": 0,
+    "replay_of_pre_restart_frame": [
+     false,
+     "nonce_unknown"
+    ],
+    "pending_pre_restart_nonce": [
+     false,
+     "nonce_unknown"
+    ],
+    "equal_counter_fresh_nonce": [
+     false,
+     "counter_replay"
+    ],
+    "rollback_fresh_nonce": [
+     false,
+     "counter_rollback"
+    ],
+    "next_counter": [
+     true,
+     "accepted"
+    ],
+    "last_counter_final": 6,
+    "backend": "postgresql",
+    "pass": true,
+    "finished": 1791368482.9136565
+   }
+  }
+ },
+ "headline": {
+  "spec_negatives_rejected": "7/7",
+  "spec_detail": {
+   "replay": true,
+   "forged signature": true,
+   "stale nonce": true,
+   "rolled-back counter": true,
+   "unknown device": true,
+   "missing SCHR": true,
+   "wrong config_digest": true
+  },
+  "all_negatives_rejected_with_mutation_control": "20/20",
+  "valid_fresh_record_accepted": "1/1 (and 1000/1000 replayed from captures)",
+  "false_accepts_over_1000_mutations": "0/1000",
+  "false_accept_95pct_upper_bound": 0.002991249545095295
+ },
+ "latency_table": [
+  {
+   "run": 1,
+   "schr_verify_ms": {
+    "n": 200,
+    "p50": 3.536,
+    "p95": 4.384,
+    "p99": 5.018,
+    "max": 7.382
+   },
+   "stale_to_quarantined_lag_s": {
+    "n": 200,
+    "p50": 0.106,
+    "p95": 0.151,
+    "p99": 0.159,
+    "max": 0.183,
+    "min_lag_s": 0.05
+   }
+  },
+  {
+   "run": 2,
+   "schr_verify_ms": {
+    "n": 200,
+    "p50": 3.611,
+    "p95": 4.561,
+    "p99": 5.087,
+    "max": 5.551
+   },
+   "stale_to_quarantined_lag_s": {
+    "n": 200,
+    "p50": 0.11,
+    "p95": 0.151,
+    "p99": 0.158,
+    "max": 0.189,
+    "min_lag_s": 0.052
+   }
+  },
+  {
+   "run": 3,
+   "schr_verify_ms": {
+    "n": 200,
+    "p50": 3.497,
+    "p95": 4.27,
+    "p99": 4.833,
+    "max": 7.093
+   },
+   "stale_to_quarantined_lag_s": {
+    "n": 200,
+    "p50": 0.104,
+    "p95": 0.149,
+    "p99": 0.157,
+    "max": 0.164,
+    "min_lag_s": 0.052
+   }
+  }
+ ],
+ "r1_rerun": {
+  "sha": "dd2650b5c85cd1ecf7c48c94ec80f57422707033",
+  "runs_on_this_sha": [
+   {
+    "file": "dd2650b_20261007T100331Z.json",
+    "overall": "PASS",
+    "failed_checks": []
+   },
+   {
+    "file": "dd2650b_20261007T100817Z.json",
+    "overall": "PASS",
+    "failed_checks": []
+   },
+   {
+    "file": "dd2650b_20261007T101306Z.json",
+    "overall": "PASS",
+    "failed_checks": []
+   }
+  ],
+  "passes": 3,
+  "required": 3,
+  "pass": true
+ },
+ "platform_end": {
+  "when": "end",
+  "utc": "2026-10-07T10:21:27Z",
+  "host_os": "Windows-11-10.0.26300-SP0",
+  "host_os_release": "{\"Caption\":\"Microsoft Windows 11 Home\",\"Version\":\"10.0.26300\",\"BuildNumber\":\"26300\"}",
+  "cpu": "{\"Name\":\"Intel(R) Core(TM) i5-8300H CPU @ 2.30GHz\",\"NumberOfCores\":4,\"NumberOfLogicalProcessors\":8,\"MaxClockSpeed\":2304}",
+  "host_ram_gb": "15.9",
+  "docker_version": "client 29.8.1 / server 29.8.1",
+  "docker_engine": "Docker Desktop (containerized) | kernel 6.18.40.1-microsoft-standard-WSL2 | 8 CPU | 8267362304 B",
+  "wsl_version": "WSL version: 3.0.1.0\r\nKernel version: 6.18.40.1-1\r\nWSLg version: 1.0.79\r\nMSRDC version: 1.2.7214\r\nDirect3D version: 1.611.1-81528511\r\nDXCore version: 10.0.26100.1-240331-1435.ge-release\r\nWindows version: 10.0.26300.9550",
+  "other_containers_running": "",
+  "host_processes_over_5pct_cpu": "system 12%\r\nantigravity ide 11%\r\nclaude 5%\r\nmsmpeng 5%"
+ },
+ "failed_checks": [],
+ "incomplete_reasons": [],
+ "overall": "PASS",
+ "finished": 1791368490.8612971
+}

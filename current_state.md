@@ -2,6 +2,29 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
+## R2 — REAL PUF BINDING + SIDE-CHANNEL HEALTH RECORD (SCHR), 2026-10-07 -> `verify_r2.py`, `docs/schr.md`, `config/r2_schema.yaml`, `docs/r2_implementation_notes.md`
+- **PASS, TAGGED `r2` on dd2650b** (clean tree; 3 independent container runs x 42/42 + restart phase + pre-R2 attack + R1 re-run x3). Not pushed. Stopped for review.
+  7/7 spec negatives rejected (20/20 incl. the addendum list, each with a source-level MUTATION CONTROL), 1/1 valid accepted
+  (+1000/1000 replayed from MEASURED-HW captures, verdicts identical to the R1 path), 0/1000 false accepts (95% upper bound 0.30%).
+  SCHR verify p99 4.8 / 5.1 / 5.0 ms (gate 20; n=200 x3, real PostgreSQL + SoftHSM, incl. the audit write); stale -> QUARANTINED max lag 0.16-0.19 s (gate T_stale+1 s).
+  R1 re-run on the same sha: 3/3 PASS (REVOKED p99 58.5-87.5 ms, max up to 122 ms; the p99 gate is 100 -- thin margin, see notes).
+- Freeze: docs/schr.md + config/r2_schema.yaml + docs/trust_states.md (R2 additions) at 4afae23 BEFORE the first run. One amendment, found before
+  any verify_r2 run: A-R2-1 (extension OID off the 128-bit UUID arc: cryptography 43.0.3 in the container cannot parse it) -> config/r2_amendments.json.
+- Pre-tasks: wall-clock latency test -> tests/perf (3x200); verify_r2.py -> verify_r2_pretasks.py; ONE CA hierarchy (gateway binds certs/intermediate to
+  its HSM interface, never creates a CA, refuses to start without one); ONE revocation ledger (openssl index.txt is the authority; gateway store derives;
+  crlnumber advanced on publish). The CA pre-task and the PUF binding share IdentityManager => ONE commit (d8ccabc), not two. Suite 1339/0 (13f3c65).
+- Honesty labels: device = EMULATOR process with its own key token (SW-SYNTHETIC); PUF = simulated SRAM PUF + code-offset fuzzy extractor (SW-SYNTHETIC);
+  SCHR payload = replayed MEASURED-HW captures; verifier logic = SW-MEASURED. NOT-DONE: on-chip SCHR generation/signing (R3); on-die detection/controller
+  state (R3); tamper + failed-unlock producers (R10); device acknowledgement (R3); SCHR key bound to encrypted configuration (R10); ECDSA alternative.
+- **DECISION FOR THE REVIEWER:** "invalid record -> QUARANTINED immediately" is applied only on a channel AUTHENTICATED as that device (valid bearer for the
+  same device_id). A frame names its device in clear, so applying it to an unauthenticated sender lets anyone quarantine any device with one forged or
+  replayed frame. Unauthenticated invalid records: rejected + audited, no state change (docs/schr.md "Channel authentication").
+- Known limits (docs/r2_implementation_notes.md): nonce flooding can evict a device's pending nonce (max 4 live); SCHR audit commits async (counter CAS is
+  fully durable); REVOKED-path ledger fsync runs AFTER the broker-refusal-critical steps, not before (an in-flight fsync stalled the CRL rename: R1 REVOKED
+  p99 130-213 ms in 3 of 4 runs with it in front); legacy core/hsm/puf_engine.py is a measurement model only, off the auth path (pinned by a test).
+- Also fixed on the way: restore_device() released the nft rule and renewed the cert BEFORE checking fresh_record_valid (a refused restore half-restored);
+  mtls_config getattr-with-lambda fallback + silent swallow; test_reissue_crl_stage_real failed 1 run in 8 (39-digit index.txt serial).
+
 ## R1 — CLOSED LOOP, 2026-10-06 -> `verify_r1.py`, `docs/trust_states.md`, `config/r1_amendments.json`
 - **PASS, TAGGED `r1` on a3871e4** (clean tree, one run, 31/31 checks). Not pushed. Awaiting user before R2.
 - **R1 APPROVED by reviewer (with close-out).** Close-out 2 (2026-10-06): explicit calibration needs the
@@ -1699,3 +1722,4 @@ BEFORE §4 CAN START: T0 above, and ONE USER INPUT — windows per board per day
 - [Phase V10-HF2-100]: branch=phase-v10-hf-pipeline, tag=vV10-hf2-100 (sca_monitor_hf2 SIGNS OFF @100 MHz via broad datapath multicycle, SDC-only on frozen+equiv-proven RTL: all corners MET -- SS setup +0.74 ns, hold +0.106 FF; DRC=0, XOR=0, route DRC=0, LVS match-unique; die 0.293 mm^2; signoff asic/reports/openlane_signoff_hf2_100mhz_mcp.json)
 - [Phase V10-TT]: branch=phase-v10-hf-pipeline, tag=vV10-TT (Tiny Tapeout submission package: tt_um_ztiot_sca_monitor.v self-contained Verilog, 7-bit/16-sample/4-WHT-bin demo; lint clean + sim 11/11 PASS; asic/tinytapeout/SUBMISSION_STEPS.md)
 - [Phase HL]: branch=phase-hl-hostlink, tag=hl (UART->AXI4-Lite bridge @12 Mbaud, wire v3; verify_hl --hw overall PASS on quiet AND EMI builds 2026-10-05)
+- [Phase R2]: branch=phase-r2, tag=r2 on dd2650b (real PUF binding + SCHR attestation; verify_r2 PASS 2026-10-07: 3 container runs x 42/42, 7/7 spec negatives + 20/20 with mutation control, 0/1000 false accepts, SCHR verify p99 ~5 ms, stale->QUARANTINED <0.2 s; R1 re-run 3/3)
