@@ -1,0 +1,5 @@
+# evidence committed from R2 FU onward: bytes exactly as written, never
+# EOL-converted (hashed, append-only). Older files keep their original
+# normalisation; a blanket rule would make every one of them read as modified.
+r1/a4e690e_*.json -text
+r2_followups/** -text
