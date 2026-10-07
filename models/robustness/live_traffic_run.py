@@ -352,15 +352,9 @@ def serve_on_a_thread():
 
 def mint_token() -> tuple[str, float]:
     """A real token through the real auth route. Returns (token, expires_in)."""
-    import httpx
-    from gateway.api.dependencies import get_identity_manager
+    from tests.r2_support import mint_over_http
 
-    cert_pem, _ = get_identity_manager().issue_device_cert(DEVICE_ID)
-    r = httpx.post(f"http://127.0.0.1:{PORT}/api/v1/auth/device", json={
-        "device_id": DEVICE_ID, "cert_pem": cert_pem.decode(),
-        "puf_response": "01" * 32}, timeout=30)
-    r.raise_for_status()
-    body = r.json()
+    body = mint_over_http(PORT, DEVICE_ID)
     return body["access_token"], float(body["expires_in"])
 
 
@@ -371,7 +365,9 @@ def refresh_token(token: str) -> tuple[str, float]:
     instead of refreshing ahead of it.
     """
     import httpx
+    from tests.r2_support import report_schr
 
+    report_schr(DEVICE_ID)          # R2: a refresh needs an SCHR newer than the token
     r = httpx.post(f"http://127.0.0.1:{PORT}/api/v1/auth/refresh", json={
         "token": token}, timeout=30)
     r.raise_for_status()

@@ -46,9 +46,9 @@ def _features(gen, count, seed):
 # Shared fixtures
 # =========================================================================== #
 @pytest.fixture(scope="module")
-def auth(identity_manager):
-    from core.zerotrust.auth_engine import AuthEngine
-    return AuthEngine(identity_manager=identity_manager)
+def auth(stack):
+    """The gateway's own engine, with its real PUF registry and SCHR service."""
+    return stack.auth
 
 
 @pytest.fixture(scope="module")
@@ -67,15 +67,13 @@ def gateway_client():
         yield c
 
 
-def _device_token(client, device_id, puf="01"):
-    # IMPORTANT: the gateway validates the cert against ITS OWN identity manager,
-    # so the device cert must be issued by the gateway singleton (not a separate
-    # IdentityManager instance / CA).
-    from gateway.api.dependencies import get_identity_manager
-    cert_pem, _ = get_identity_manager().issue_device_cert(device_id)
-    r = client.post("/api/v1/auth/device", json={
-        "device_id": device_id, "cert_pem": cert_pem.decode(),
-        "puf_response": puf * 32})
+def _device_token(client, device_id, puf=None):
+    # IMPORTANT: the gateway validates the cert against ITS OWN identity manager
+    # and PUF registry, so the device must be provisioned on the gateway
+    # singletons (the ``stack`` helpers), then log in over the real HTTP flow.
+    from tests.r2_support import gateway_stack, http_login
+    stack = gateway_stack()
+    r = http_login(client, stack, stack.provision(device_id))
     assert r.status_code == 200, r.text
     return r.json()["access_token"]
 
@@ -84,14 +82,11 @@ def _device_token(client, device_id, puf="01"):
 # GROUP 1 — Authentication bypass attempts  (all must be DENIED)
 # =========================================================================== #
 @pytest.mark.security
-def test_replay_expired_token_denied(auth, identity_manager):
+def test_replay_expired_token_denied(auth, stack):
     """Replay attack: a JWT past its expiry must not validate."""
     from jose import jwt
     device_id = "atk_replay"
-    cert_pem, _ = identity_manager.issue_device_cert(device_id)
-    challenge = auth.issue_challenge(device_id)
-    token = auth.authenticate_device(
-        device_id, cert_pem, sha256(challenge).digest(), b"\x01" * 32)
+    token = stack.logged_in_hardware(stack.provision(device_id))
     assert token is not None and auth.validate_token(token.token) is not None
 
     # mint an *expired* token signed with the gateway's real key, then replay it
@@ -105,13 +100,10 @@ def test_replay_expired_token_denied(auth, identity_manager):
 
 
 @pytest.mark.security
-def test_token_forgery_denied(auth, identity_manager):
+def test_token_forgery_denied(auth, stack):
     """Token forgery: tampering the JWT signature must be detected."""
     device_id = "atk_forge"
-    cert_pem, _ = identity_manager.issue_device_cert(device_id)
-    challenge = auth.issue_challenge(device_id)
-    token = auth.authenticate_device(
-        device_id, cert_pem, sha256(challenge).digest(), b"\x01" * 32).token
+    token = stack.logged_in_hardware(stack.provision(device_id)).token
 
     header, payload, sig = token.split(".")
     forged = ".".join([header, payload, sig[:-3] + "AAA"])   # mangle signature
@@ -132,25 +124,24 @@ def test_token_forgery_denied(auth, identity_manager):
 
 
 @pytest.mark.security
-def test_brute_force_lockout(identity_manager):
+def test_brute_force_lockout(stack):
     """Brute force: more than MAX_ATTEMPTS auth attempts → locked out."""
     from core.zerotrust.auth_engine import AuthEngine
-    a = AuthEngine(identity_manager=identity_manager)
+    a = stack.auth
     device_id = "atk_brute"
-    cert_pem, _ = identity_manager.issue_device_cert(device_id)
+    rd = stack.provision(device_id)
     for _ in range(AuthEngine.MAX_ATTEMPTS + 1):
-        a.issue_challenge(device_id)
-        a.authenticate_device(device_id, cert_pem, b"wrong-response", b"\xff" * 32)
+        nonce = a.issue_challenge(device_id)
+        a.authenticate_device(device_id, rd.cert_pem, nonce, b"\xff" * 16)
     # even a *correct* attempt is now refused (rate-limited / locked)
-    a.issue_challenge(device_id)
+    nonce = a.issue_challenge(device_id)
     assert a.authenticate_device(
-        device_id, cert_pem, b"correct", b"\x01" * 32) is None     # LOCKED
+        device_id, rd.cert_pem, nonce, rd.device.puf_proof(rd.cert_pem, nonce)) is None  # LOCKED
 
 
 @pytest.mark.security
-def test_certificate_spoofing_denied(identity_manager):
+def test_certificate_spoofing_denied(identity_manager, stack):
     """Certificate spoofing: a self-signed (rogue-CA) cert must be rejected."""
-    from core.zerotrust.auth_engine import AuthEngine
     from cryptography import x509
     from cryptography.x509.oid import NameOID
     from cryptography.hazmat.primitives import hashes, serialization
@@ -166,31 +157,31 @@ def test_certificate_spoofing_denied(identity_manager):
     spoofed = cert.public_bytes(serialization.Encoding.PEM)
 
     assert identity_manager.verify_certificate(spoofed).is_valid is False
-    a = AuthEngine(identity_manager=identity_manager)
-    a.issue_challenge("rogue_device")
-    token = a.authenticate_device(
-        "rogue_device", spoofed, sha256(b"x").digest(), b"\x01" * 32)
+    a = stack.auth
+    token = a.authenticate_device("rogue_device", spoofed, b"\x00" * 16, b"\x01" * 16)
     assert token is None                                          # DENIED
 
 
 @pytest.mark.security
-def test_puf_challenge_spoofing_denied(auth):
-    """PUF / challenge spoofing: a wrong challenge response must be rejected."""
+def test_puf_challenge_spoofing_denied(auth, stack):
+    """PUF / challenge spoofing: a wrong PUF response must be rejected, and so
+    must the pre-R2 forgery SHA-256(nonce) (anyone holding the nonce can make it)."""
     device_id = "atk_puf"
-    auth.issue_challenge(device_id)                  # real expected response set
-    token = auth.authenticate_device(
-        device_id, b"cert", challenge_response=b"WRONG-RESPONSE",
-        puf_response=b"\x01" * 32)
-    assert token is None                                          # DENIED
+    rd = stack.provision(device_id)
+    nonce = auth.issue_challenge(device_id)
+    assert auth.authenticate_device(
+        device_id, rd.cert_pem, nonce, b"WRONG-RESPONSE!!") is None          # DENIED
+    assert auth.authenticate_device(
+        device_id, rd.cert_pem, nonce, sha256(nonce).digest()[:16]) is None  # DENIED
 
 
 # =========================================================================== #
 # GROUP 2 — Authorization bypass  (all must be BLOCKED)
 # =========================================================================== #
 @pytest.mark.security
-def test_privilege_escalation_to_admin_denied(gateway_client, identity_manager):
+def test_privilege_escalation_to_admin_denied(gateway_client):
     """Escalation: a device token (any trust) on the admin API → 403."""
-    token = _device_token(gateway_client, "atk_escal", puf="0a")
+    token = _device_token(gateway_client, "atk_escal")
     r = gateway_client.get("/api/v1/admin/audit",
                            headers={"Authorization": f"Bearer {token}",
                                     "X-Device-ID": "atk_escal"})
@@ -198,9 +189,9 @@ def test_privilege_escalation_to_admin_denied(gateway_client, identity_manager):
 
 
 @pytest.mark.security
-def test_admin_all_methods_denied(gateway_client, identity_manager):
+def test_admin_all_methods_denied(gateway_client):
     """Policy bypass: every HTTP method on the restricted admin route → 403."""
-    token = _device_token(gateway_client, "atk_methods", puf="0b")
+    token = _device_token(gateway_client, "atk_methods")
     headers = {"Authorization": f"Bearer {token}", "X-Device-ID": "atk_methods"}
     for method in ("GET", "POST", "PUT", "DELETE"):
         r = gateway_client.request(method, "/api/v1/admin/audit", headers=headers)
@@ -321,13 +312,10 @@ def test_database_disconnect_falls_back():
 
 
 @pytest.mark.security
-def test_broker_restart_token_survives(auth, identity_manager):
+def test_broker_restart_token_survives(auth, stack):
     """MQTT broker restart: a device's token stays valid for reconnection."""
     device_id = "dev_reconnect"
-    cert_pem, _ = identity_manager.issue_device_cert(device_id)
-    challenge = auth.issue_challenge(device_id)
-    token = auth.authenticate_device(
-        device_id, cert_pem, sha256(challenge).digest(), b"\x01" * 32)
+    token = stack.logged_in_hardware(stack.provision(device_id))
     assert auth.validate_token(token.token) is not None
 
     # simulate a broker bounce — token validity is broker-independent, so the
@@ -346,12 +334,9 @@ def test_wrong_hsm_pin_rejected(hsm):
 
 
 @pytest.mark.security
-def test_revoked_token_replay_rejected(auth, identity_manager):
+def test_revoked_token_replay_rejected(auth, stack):
     device_id = "atk_revoke"
-    cert_pem, _ = identity_manager.issue_device_cert(device_id)
-    challenge = auth.issue_challenge(device_id)
-    token = auth.authenticate_device(
-        device_id, cert_pem, sha256(challenge).digest(), b"\x01" * 32)
+    token = stack.logged_in_hardware(stack.provision(device_id))
     assert auth.revoke_token(token.token) is True
     assert auth.validate_token(token.token) is None      # revoked → replay denied
 

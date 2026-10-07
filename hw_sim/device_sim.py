@@ -114,11 +114,16 @@ def run_mtls_auth() -> dict:
                     and resp == b"AUTH_OK"
                     and handshake_version == "TLSv1.3")
 
-    # gateway issues a real RS256 JWT for the authenticated device
-    ae = AuthEngine()
-    token = ae.authenticate_device(
-        DEVICE_ID, cert_pem=(CERTS / "device_001.crt").read_bytes(),
-        challenge_response=b"hsm-signed-nonce", puf_response=b"atecc608a-serial")
+    # gateway issues a real RS256 JWT for the authenticated device. R2: the JWT
+    # leg is the REAL flow (certificate against an enrolment proof, a valid fresh
+    # SCHR, a PUF proof over a verifier nonce) on an EMULATED PUF device and a
+    # throwaway lab hierarchy -- the mTLS handshake above keeps using the
+    # development PKI; the two are different devices (SW-SYNTHETIC JWT leg).
+    import tempfile
+    from tests.r2_support import Rig
+    rig = Rig(tempfile.mkdtemp(prefix="devsim-"))
+    ae = rig.auth
+    token = rig.logged_in_hardware(rig.provision(DEVICE_ID))
     claims = ae.validate_token(token.token) if token else None
     jwt_ok = bool(claims and claims.get("sub") == DEVICE_ID)
 

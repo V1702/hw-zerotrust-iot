@@ -195,23 +195,18 @@ def _alert_payload(result) -> dict:
 # Scenario 1 — Normal device lifecycle
 # --------------------------------------------------------------------------- #
 @pytest.mark.integration
-def test_scenario_1_normal_device_lifecycle(identity_manager):
-    from core.zerotrust.auth_engine import AuthEngine
-
-    auth = AuthEngine(identity_manager=identity_manager)
+def test_scenario_1_normal_device_lifecycle(stack):
+    auth = stack.auth
     device_id = "dev_e2e_lifecycle"
 
-    # 1. enroll → certificate
-    cert_pem, key_pem = identity_manager.issue_device_cert(device_id)
+    # 1. enroll (PUF) → certificate against an enrolment proof
+    rd = stack.provision(device_id)
+    cert_pem = rd.cert_pem
     assert cert_pem.startswith(b"-----BEGIN CERTIFICATE")
-    assert key_pem.startswith(b"-----BEGIN")
+    assert rd.device.private_key_pem().startswith(b"-----BEGIN")
 
-    # 2. authenticate → JWT
-    challenge = auth.issue_challenge(device_id)
-    token = auth.authenticate_device(
-        device_id, cert_pem,
-        challenge_response=hashlib.sha256(challenge).digest(),
-        puf_response=b"\x01" * 32)
+    # 2. report a valid SCHR, then authenticate (cert + PUF proof) → JWT
+    token = stack.logged_in_hardware(rd)
     assert token is not None and token.trust_level == "hardware"
     claims = auth.validate_token(token.token)
     assert claims is not None and claims["sub"] == device_id
@@ -222,7 +217,8 @@ def test_scenario_1_normal_device_lifecycle(identity_manager):
     assert result["influx_verified"] is True, result
     assert result["transport"] in ("mqtt_mtls+influxdb", "in_process_fallback")
 
-    # 5. refresh token (new token, still valid, same subject)
+    # 5. refresh token (needs an SCHR newer than the token; same subject)
+    assert stack.submit(rd).accepted
     refreshed = auth.refresh_token(token.token)
     assert refreshed is not None and refreshed.token != token.token
     assert auth.validate_token(refreshed.token)["sub"] == device_id
@@ -453,22 +449,16 @@ def test_scenario_6_unknown_attack_alerts_operator_non_destructively(classifier)
 # Scenario 5 — Zero-trust policy enforcement
 # --------------------------------------------------------------------------- #
 @pytest.mark.integration
-def test_scenario_5_zero_trust_policy_enforcement(identity_manager):
-    from core.zerotrust.auth_engine import AuthEngine
+def test_scenario_5_zero_trust_policy_enforcement(stack):
     from core.zerotrust.policy_engine import PolicyEngine
 
     policy = PolicyEngine()
-    auth = AuthEngine(policy_engine=policy, identity_manager=identity_manager)
     device_id = "sensor_e2e_pol"          # matched to the sensor policy (POL-001)
-    cert_pem, _ = identity_manager.issue_device_cert(device_id)
+    rd = stack.provision(device_id)
 
     # device authenticates for real (proves the auth path), then we evaluate the
     # admin action at two trust contexts against the real policy engine.
-    challenge = auth.issue_challenge(device_id)
-    token = auth.authenticate_device(
-        device_id, cert_pem,
-        challenge_response=hashlib.sha256(challenge).digest(),
-        puf_response=b"\x02" * 32)
+    token = stack.logged_in_hardware(rd)
     assert token is not None
 
     admin_action = "subscribe:admin/control"

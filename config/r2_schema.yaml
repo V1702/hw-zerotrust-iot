@@ -59,7 +59,7 @@ puf:
   proof: "AES-256-CMAC(puf_auth, 'ZTIOT-PUF-AUTH-v1' || len(id) id || SHA-256(cert DER) || nonce)"
   enrolment_proof: "AES-256-CMAC(puf_auth, 'ZTIOT-ENROL-v1' || len(id) id || SHA-256(SPKI DER) || nonce)"
   certificate_extension:
-    oid: "2.25.152410362975084736892305714266120486211"   # private, UUID arc
+    oid: "1.3.6.1.3.9100.2.1"   # private, IANA experimental arc 1.3.6.1.3 (amendment A-R2-1)
     value: "DER OCTET STRING (32 bytes) = SHA-256(puf_fingerprint || device_id)"
     critical: false
 

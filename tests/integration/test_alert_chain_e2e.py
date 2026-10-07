@@ -25,6 +25,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from tests.r2_support import device_token
 from gateway.api.dependencies import get_alerter, get_identity_manager
 from gateway.api.main import app
 from tools.alert_receiver import AlertReceiver
@@ -32,15 +33,8 @@ from tools.alert_receiver import AlertReceiver
 
 @pytest.fixture
 def bearer():
-    identity = get_identity_manager()
     device_id = "dev_p3_alert_chain"
-    cert_pem, _ = identity.issue_device_cert(device_id)
-    with TestClient(app) as c:
-        r = c.post("/api/v1/auth/device", json={
-            "device_id": device_id, "cert_pem": cert_pem.decode(),
-            "puf_response": "01" * 32})
-        assert r.status_code == 200, r.text
-        token = r.json()["access_token"]
+    token = device_token(device_id)
     # Carried, not re-minted: a second manager inside one process is still a
     # second root (LIVE_GAPS_CLOSURE_RESULT.md G1).
     return {"Authorization": f"Bearer {token}", "X-Device-ID": device_id}

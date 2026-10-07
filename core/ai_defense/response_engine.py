@@ -306,6 +306,69 @@ class ResponseEngine:
         return self._consensus_result(device_id, atype, verdict, actions, stamps,
                                       success=True, error=None)
 
+    def enforce_schr(self, device_id: str, target: TrustState, reason: str) -> ResponseResult:
+        """R2: drive the trust machine from the SCHR layer, not from a detection.
+
+        ``target`` is DEGRADED (a missed ``T_fresh``) or QUARANTINED (stale past
+        ``T_stale``, or an invalid record on an authenticated channel). The
+        effects are R1's, unchanged: DEGRADED is a state change whose
+        credential-lifetime and sensitive-action consequences are read from it;
+        QUARANTINED runs ``_enter_quarantined`` (QUARANTINED_PENDING first, JWT
+        blacklist, nft set element + readback, session key rotation). The same
+        repeated-quarantine rule applies as for a consensus verdict.
+        """
+        self._require_r1()
+        if target not in (TrustState.DEGRADED, TrustState.QUARANTINED):
+            raise ValueError(f"SCHR enforcement is DEGRADED or QUARANTINED, not {target}")
+        stamps = {"schr_verdict": time.perf_counter_ns()}
+        trust = self.trust_states
+        frm = trust.get(device_id).state          # raises UnknownDevice
+        actions: list[str] = []
+        error = None
+        success = True
+        try:
+            if frm in (TrustState.REVOKED, TrustState.QUARANTINED,
+                       TrustState.QUARANTINED_PENDING) and target is TrustState.DEGRADED:
+                actions.append(f"noop:{frm.value}")
+            elif target is TrustState.QUARANTINED:
+                if frm is TrustState.REVOKED:
+                    actions.append("noop:REVOKED")
+                elif frm is TrustState.QUARANTINED:
+                    actions.append("noop:QUARANTINED")
+                elif (frm in (TrustState.TRUSTED, TrustState.DEGRADED)
+                      and trust.get(device_id).quarantine_count + 1
+                      >= trust.config.repeated_quarantine_limit):
+                    self._enter_revoked(device_id, f"repeated quarantine ({reason})",
+                                        stamps, actions)
+                else:
+                    self._enter_quarantined(device_id, reason, stamps, actions)
+            else:
+                changed = trust.transition(device_id, TrustState.DEGRADED, reason)
+                stamps["trust_change"] = time.perf_counter_ns()
+                actions.append("degraded" if changed else "degraded_hold_reset")
+        except ENFORCEMENT_FAILURES as exc:
+            success, error = False, f"{type(exc).__name__}: {exc}"
+            logger.error(f"SCHR ENFORCEMENT FAILED for {device_id}: {error}; device is "
+                         f"{trust.state(device_id).value} (fail closed)")
+        state = trust.state(device_id)
+        total_ms = (time.perf_counter_ns() - stamps["schr_verdict"]) / 1e6
+        sev = trust.config.sla_severity.get(state.value, "MEDIUM")
+        if success and not all(a.startswith("noop:") for a in actions) or not success:
+            self.sla_monitor.record_response(
+                f"{device_id}:{target.value}:{stamps['schr_verdict']}", total_ms, sev,
+                success=success)
+        self._history.append(ResponseRecord(device_id, "SCHR", sev, actions, total_ms,
+                                            success))
+        result = ResponseResult(device_id, "SCHR", sev, actions, total_ms, success,
+                                trust_state=state.value,
+                                verdict={"source": "schr", "reason": reason,
+                                         "target": target.value},
+                                stamps=dict(stamps), error=error)
+        if not success:
+            raise EnforcementError(device_id, list(stamps)[-1],
+                                   RuntimeError(error), result)
+        return result
+
     def _isolate_network(self, device_id: str, reason: str, stamps: dict,
                          actions: list) -> None:
         ip = self._seg.get_device_ip(device_id)
@@ -353,6 +416,9 @@ class ResponseEngine:
         self.crl_publisher.reload_broker()
         stamps["broker_reload_sent"] = time.perf_counter_ns()
         wiped = self._keys.wipe_device_keys(device_id)
+        # R2: the verifier-side PUF/SCHR/session keys in the token go too -- the
+        # device must re-enrol (Section K: REVOKED needs re-enrolment)
+        wiped += self.identity_manager.puf_registry.destroy(device_id)
         stamps["keys_zeroized"] = time.perf_counter_ns()
         actions += ["cert_revoked", "crl_published", "broker_reloaded",
                     f"keys_zeroized:{wiped}"]
@@ -395,6 +461,11 @@ class ResponseEngine:
                                     f"{trust.state(device_id).value}")
         if not operator:
             raise IllegalTransition("operator restore requires an operator id")
+        if not fresh_record_valid:
+            # BEFORE any effect: a refused restore must leave the quarantine
+            # (nft rule, certificate, session key) exactly as it was
+            raise IllegalTransition(
+                "operator restore requires a fresh valid record (SCHR)")
         released = self.net_enforcer.release(device_id)
         self._seg.restore_device(device_id)
         cert = self.identity_manager.renew_certificate(device_id)

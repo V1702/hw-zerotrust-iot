@@ -112,23 +112,20 @@ class TokenCarrier:
 
     def __init__(self, port: int, device_id: str):
         import httpx
-        from gateway.api.dependencies import get_identity_manager
+        from tests.r2_support import mint_over_http, report_schr
 
         self._httpx = httpx
+        self._report_schr = report_schr
         self.port = port
         self.device_id = device_id
         self.mints = 0
         self.refreshes = 0
         self.refresh_failures = 0
 
-        # The ONE mint, through the gateway's own cached manager.
-        cert_pem, _ = get_identity_manager().issue_device_cert(device_id)
+        # The ONE mint (R2: enrolled emulated device, valid SCHR, PUF proof over a
+        # verifier nonce), through the gateway's own singletons.
         self.mints += 1
-        r = httpx.post(f"http://127.0.0.1:{port}/api/v1/auth/device", json={
-            "device_id": device_id, "cert_pem": cert_pem.decode(),
-            "puf_response": "01" * 32}, timeout=30)
-        r.raise_for_status()
-        body = r.json()
+        body = mint_over_http(port, device_id)
         self._token = body["access_token"]
         self._ttl = float(body["expires_in"])
         self._issued = time.time()
@@ -141,6 +138,7 @@ class TokenCarrier:
     def headers(self) -> dict:
         """Fresh headers. Refreshes the token when it is 2/3 of the way to ``exp``."""
         if self.age_s > self._ttl * self.REFRESH_AT:
+            self._report_schr(self.device_id)       # R2: refresh needs a NEWER SCHR
             r = self._httpx.post(
                 f"http://127.0.0.1:{self.port}/api/v1/auth/refresh",
                 json={"token": self._token}, timeout=30)

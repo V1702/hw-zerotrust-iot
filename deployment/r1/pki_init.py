@@ -1,17 +1,21 @@
-"""R1 lab PKI: one CA for the broker, the gateway and every device.
+"""R1/R2 lab PKI: ONE two-level hierarchy for the broker, the gateway and every device.
 
     python -m deployment.r1.pki_init /pki
 
-Writes ca.{key,crt}, broker.{key,crt} (SAN DNS:broker), gateway.{key,crt}
-(SAN DNS:gateway, IP:10.0.1.1 = the gateway's address on the device side) and
-crl.pem (signed, empty). The CA is created by ``IdentityManager`` at its
-production default size (RSA-4096), so CRL-signing latency is not flattered.
-This is a LAB CA generated per run, never a production anchor.
+Writes (same layout as ``certs/``): root.crt, intermediate.{crt,key},
+ca-chain.crt (= ca.crt, the bundle every client and the broker trust),
+broker.{key,crt} (SAN DNS:broker), gateway.{key,crt} (SAN DNS:gateway,
+IP:10.0.1.1 = the gateway's address on the device side), crl.pem (signed by the
+INTERMEDIATE, empty) and crl-db/ (the revocation ledger). The gateway binds the
+intermediate to its HSM; it never creates a CA. The intermediate is RSA-4096
+(the production size), so CRL-signing latency is not flattered. This is a LAB
+hierarchy generated per run, never a production anchor.
 """
 from __future__ import annotations
 
 import datetime
 import ipaddress
+import shutil
 import sys
 from pathlib import Path
 
@@ -20,7 +24,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
-from core.zerotrust.identity_manager import IdentityManager
+from deployment.lab_pki import build_hierarchy
 
 GATEWAY_DEVICE_SIDE_IP = "10.0.1.1"
 
@@ -51,21 +55,22 @@ def _write(path: Path, data: bytes, mode: int = 0o644) -> None:
 def main(out: str) -> None:
     d = Path(out)
     d.mkdir(parents=True, exist_ok=True)
-    idm = IdentityManager()
-    ca = idm.create_root_ca("ZTIoT-R1-LAB-CA")             # RSA-4096 default
-    _write(d / "ca.key", ca.key_pem, 0o600)
-    _write(d / "ca.crt", ca.cert_pem)
-    ca_key = serialization.load_pem_private_key(ca.key_pem, None)
-    ca_cert = x509.load_pem_x509_certificate(ca.cert_pem)
+    paths = build_hierarchy(d, key_bits=4096)
+    for p in paths.values():                     # the broker runs as uid 1883
+        if p.is_file():
+            p.chmod(0o644)
+    inter_key = serialization.load_pem_private_key(paths["intermediate_key"].read_bytes(), None)
+    inter = x509.load_pem_x509_certificate(paths["intermediate"].read_bytes())
     for name, dns, ips in (("broker", ["broker"], []),
                            ("gateway", ["gateway"], [GATEWAY_DEVICE_SIDE_IP])):
-        key, cert = _server_cert(ca_key, ca_cert, name, dns, ips)
+        key, cert = _server_cert(inter_key, inter, name, dns, ips)
         _write(d / f"{name}.key", key.private_bytes(
             serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
             serialization.NoEncryption()), 0o644)   # lab: broker runs as uid 1883
         _write(d / f"{name}.crt", cert.public_bytes(serialization.Encoding.PEM))
-    _write(d / "crl.pem", idm.generate_crl())
-    print(f"R1 lab PKI written to {d}")
+    shutil.copy(paths["chain"], d / "ca.crt")      # clients + broker trust the chain
+    (d / "crl-db").chmod(0o755)
+    print(f"R1/R2 lab PKI (root -> intermediate) written to {d}")
 
 
 if __name__ == "__main__":

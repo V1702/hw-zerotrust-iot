@@ -13,8 +13,10 @@ All operations are logged via loguru as structured JSON records.
 """
 from __future__ import annotations
 
+import functools
 import json
 import os
+import threading
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -27,6 +29,11 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.exceptions import InvalidSignature
 
 SUPPORTED_KEY_TYPES = {"AES-256-GCM", "RSA-4096", "EC-P256"}
+
+#: Key types that exist only by IMPORT (R2): the CA's signing key and the
+#: per-device HKDF-derived authenticator keys. Never produced by generate_key.
+KEY_RSA_SIGNER = "RSA-PKCS1-SHA256"     # imported RSA private key, sign-only
+KEY_AES_CMAC = "AES-256-CMAC"           # imported 32-byte AES key, CMAC-only
 
 # Minimum acceptable parameters per algorithm family (zero-trust hardening).
 _MIN_AES_BITS = 256
@@ -111,6 +118,20 @@ class _KeyObject:
     p11_objects: list = field(default_factory=list)
 
 
+def _synchronised(fn):
+    """Serialise a method on the instance's re-entrant lock.
+
+    One PKCS#11 session is one stateful conversation with the token; two threads
+    interleaving calls on it (the SCHR verifier computing a CMAC while the
+    staleness monitor rotates a session key) corrupt it. R2 serves both from one
+    process, so every operation that touches the session takes this lock."""
+    @functools.wraps(fn)
+    def wrapper(self, *args, **kwargs):
+        with self._lock:
+            return fn(self, *args, **kwargs)
+    return wrapper
+
+
 class HSMInterface:
     """PKCS#11 HSM abstraction with a software fallback for Windows.
 
@@ -139,6 +160,7 @@ class HSMInterface:
         self._bridge = None
         self._keys: dict[str, _KeyObject] = {}
         self._labels: dict[str, str] = {}        # label -> handle
+        self._lock = threading.RLock()
         self._log = logger.bind(component="HSMInterface", token=token_label)
 
     # ------------------------------------------------------------------ utils
@@ -167,6 +189,7 @@ class HSMInterface:
         return obj
 
     # -------------------------------------------------------------- lifecycle
+    @_synchronised
     def connect(self) -> bool:
         """Open a session and log in, with retry (max 3, 1s backoff)."""
         last_err: Exception | None = None
@@ -282,6 +305,7 @@ class HSMInterface:
         self._bridge = session
         self.backend = "native-pkcs11"
 
+    @_synchronised
     def disconnect(self) -> None:
         if self._bridge is not None:
             if self.backend == "native-pkcs11":
@@ -289,11 +313,17 @@ class HSMInterface:
                 self._bridge.closeSession()
             else:
                 self._bridge.C_Finalize()
+        if self.backend == "native-pkcs11":
+            # object handles belong to the session just closed; they are found
+            # again BY LABEL from the token on the next connect
+            self._keys.clear()
+            self._labels.clear()
         self._bridge = None
         self._connected = False
         self._emit("disconnect", keys_held=len(self._keys))
 
     # ----------------------------------------------------------------- keys
+    @_synchronised
     def generate_key(self, key_type: str, key_label: str) -> str:
         """Generate a key of ``key_type`` and return an opaque handle."""
         self._require_connected()
@@ -324,6 +354,7 @@ class HSMInterface:
                    handle=handle, elapsed_ms=round((time.perf_counter_ns() - t0) / 1e6, 3))
         return handle
 
+    @_synchronised
     def destroy_key(self, key_handle: str) -> None:
         obj = self._keys.get(key_handle)
         if obj is None:
@@ -341,6 +372,7 @@ class HSMInterface:
             raise HSMKeyError(f"no key with label {key_label!r}")
         return handle
 
+    @_synchronised
     def list_keys(self) -> list[dict]:
         """Keys held. On native-pkcs11 this READS THE TOKEN (C_FindObjects),
         so it reports what is really there, not what this process believes."""
@@ -353,6 +385,7 @@ class HSMInterface:
         ]
 
     # ------------------------------------------------------------- sign/verify
+    @_synchronised
     def sign(self, key_handle: str, data: bytes) -> bytes:
         self._require_connected()
         obj = self._get(key_handle)
@@ -377,6 +410,7 @@ class HSMInterface:
         self._emit("sign", handle=key_handle, key_type=obj.key_type, bytes=len(data))
         return sig
 
+    @_synchronised
     def verify(self, key_handle: str, data: bytes, signature: bytes) -> bool:
         self._require_connected()
         obj = self._get(key_handle)
@@ -399,6 +433,7 @@ class HSMInterface:
         return True
 
     # ----------------------------------------------------------- encrypt/decrypt
+    @_synchronised
     def encrypt(self, key_handle: str, plaintext: bytes) -> bytes:
         self._require_connected()
         obj = self._get(key_handle)
@@ -418,6 +453,7 @@ class HSMInterface:
             return ct
         raise HSMOperationError(f"encrypt unsupported for {obj.key_type}")
 
+    @_synchronised
     def decrypt(self, key_handle: str, ciphertext: bytes) -> bytes:
         self._require_connected()
         obj = self._get(key_handle)
@@ -447,6 +483,7 @@ class HSMInterface:
         raise HSMOperationError(f"decrypt unsupported for {obj.key_type}")
 
     # --------------------------------------------------------------- public keys
+    @_synchronised
     def export_public_key(self, key_handle: str) -> bytes:
         """Return the PEM-encoded public key for an asymmetric handle."""
         obj = self._get(key_handle)
@@ -460,6 +497,7 @@ class HSMInterface:
         self._emit("export_public_key", handle=key_handle, key_type=obj.key_type)
         return pem
 
+    @_synchronised
     def import_public_key(self, pem: bytes, label: str) -> str:
         """Import a PEM public key as a public-only handle."""
         pub = serialization.load_pem_public_key(pem)
@@ -475,6 +513,162 @@ class HSMInterface:
         self._emit("import_public_key", handle=handle, label=label, key_type=key_type)
         return handle
 
+
+    # ------------------------------------------------- R2: imported keys, CMAC
+    @_synchronised
+    def find_key(self, label: str) -> str | None:
+        """Handle of the key labelled ``label``, or None. On native-pkcs11 this
+        READS THE TOKEN, so a key imported by an earlier process is found --
+        the token, not this process, is the source of truth."""
+        self._require_connected()
+        handle = self._labels.get(label)
+        if handle is not None:
+            return handle
+        if self.backend != "native-pkcs11":
+            return None
+        import PyKCS11 as P                                   # noqa: PLC0415
+        try:
+            found = self._bridge.findObjects([(P.CKA_TOKEN, P.CK_TRUE),
+                                              (P.CKA_LABEL, label)])
+        except P.PyKCS11Error as exc:
+            raise HSMOperationError(f"token search failed: {exc}") from exc
+        for o in found:
+            cls, ktype, kid = self._bridge.getAttributeValue(
+                o, [P.CKA_CLASS, P.CKA_KEY_TYPE, P.CKA_ID])
+            if cls == P.CKO_PRIVATE_KEY and ktype == P.CKK_RSA:
+                kt = KEY_RSA_SIGNER
+            elif cls == P.CKO_SECRET_KEY and ktype == P.CKK_AES:
+                (can_sign,) = self._bridge.getAttributeValue(o, [P.CKA_SIGN])
+                kt = KEY_AES_CMAC if can_sign else "AES-256-GCM"
+            else:
+                continue
+            handle = bytes(kid).hex()
+            self._keys[handle] = _KeyObject(handle, kt, label, None, p11_objects=[o])
+            self._labels[label] = handle
+            return handle
+        return None
+
+    @_synchronised
+    def import_rsa_signing_key(self, pem: bytes, label: str) -> str:
+        """Import an RSA private key as a SIGN-ONLY object (the CA key).
+
+        On native-pkcs11 the key is created on the token as sensitive and
+        non-extractable; afterwards this process signs THROUGH the token and
+        holds no copy. Idempotent by label: an existing key is returned, never
+        silently replaced."""
+        self._require_connected()
+        existing = self.find_key(label)
+        if existing is not None:
+            return existing
+        try:
+            key = serialization.load_pem_private_key(pem, None)
+        except ValueError as exc:
+            raise HSMKeyError(f"not a loadable unencrypted PEM private key: {exc}") from exc
+        if not isinstance(key, rsa.RSAPrivateKey):
+            raise HSMKeyError("import_rsa_signing_key needs an RSA private key")
+        handle = uuid.uuid4().hex
+        if self.backend == "native-pkcs11":
+            import PyKCS11 as P                               # noqa: PLC0415
+
+            def b(x: int) -> bytes:
+                return x.to_bytes((x.bit_length() + 7) // 8, "big")
+            n = key.private_numbers()
+            tmpl = [(P.CKA_CLASS, P.CKO_PRIVATE_KEY), (P.CKA_KEY_TYPE, P.CKK_RSA),
+                    (P.CKA_TOKEN, P.CK_TRUE), (P.CKA_LABEL, label),
+                    (P.CKA_ID, bytes.fromhex(handle)), (P.CKA_PRIVATE, P.CK_TRUE),
+                    (P.CKA_SENSITIVE, P.CK_TRUE), (P.CKA_EXTRACTABLE, P.CK_FALSE),
+                    (P.CKA_SIGN, P.CK_TRUE), (P.CKA_DECRYPT, P.CK_FALSE),
+                    (P.CKA_MODULUS, b(n.public_numbers.n)),
+                    (P.CKA_PUBLIC_EXPONENT, b(n.public_numbers.e)),
+                    (P.CKA_PRIVATE_EXPONENT, b(n.d)), (P.CKA_PRIME_1, b(n.p)),
+                    (P.CKA_PRIME_2, b(n.q)), (P.CKA_EXPONENT_1, b(n.dmp1)),
+                    (P.CKA_EXPONENT_2, b(n.dmq1)), (P.CKA_COEFFICIENT, b(n.iqmp))]
+            obj = self._bridge.createObject(tmpl)
+            self._keys[handle] = _KeyObject(handle, KEY_RSA_SIGNER, label, None,
+                                            p11_objects=[obj])
+        else:
+            self._keys[handle] = _KeyObject(handle, KEY_RSA_SIGNER, label, key)
+        self._labels[label] = handle
+        self._emit("import_rsa_signing_key", handle=handle, label=label,
+                   on_token=self.backend == "native-pkcs11")
+        return handle
+
+    @_synchronised
+    def sign_pkcs1_sha256(self, key_handle: str, data: bytes) -> bytes:
+        """RSASSA-PKCS1-v1_5 / SHA-256 over ``data`` (what an X.509 / CRL
+        ``sha256WithRSAEncryption`` signature is). Hashing happens inside the
+        token on native-pkcs11 (CKM_SHA256_RSA_PKCS)."""
+        self._require_connected()
+        obj = self._get(key_handle)
+        if obj.key_type != KEY_RSA_SIGNER:
+            raise HSMOperationError(f"{obj.key_type} key cannot PKCS#1 sign")
+        try:
+            if obj.material is None:
+                import PyKCS11 as P                           # noqa: PLC0415
+                sig = bytes(self._bridge.sign(
+                    obj.p11_objects[0], data,
+                    P.Mechanism(P.CKM_SHA256_RSA_PKCS, None)))
+            else:
+                sig = obj.material.sign(data, padding.PKCS1v15(), hashes.SHA256())
+        except Exception as exc:                           # noqa: BLE001
+            raise HSMOperationError(f"PKCS#1 sign failed: {exc}") from exc
+        self._emit("sign_pkcs1_sha256", handle=key_handle, bytes=len(data))
+        return sig
+
+    @_synchronised
+    def import_secret_key(self, raw: bytes, label: str) -> str:
+        """Import a 32-byte AES key as a CMAC-only, non-extractable object (the
+        per-device HKDF-derived authenticators). Idempotent by label: an
+        existing key under the label is returned, never overwritten --
+        re-enrolment must destroy the old one first."""
+        self._require_connected()
+        if len(raw) != 32:
+            raise HSMKeyError("CMAC keys are 32 bytes (AES-256)")
+        existing = self.find_key(label)
+        if existing is not None:
+            return existing
+        handle = uuid.uuid4().hex
+        if self.backend == "native-pkcs11":
+            import PyKCS11 as P                               # noqa: PLC0415
+            tmpl = [(P.CKA_CLASS, P.CKO_SECRET_KEY), (P.CKA_KEY_TYPE, P.CKK_AES),
+                    (P.CKA_TOKEN, P.CK_TRUE), (P.CKA_LABEL, label),
+                    (P.CKA_ID, bytes.fromhex(handle)), (P.CKA_VALUE, raw),
+                    (P.CKA_SENSITIVE, P.CK_TRUE), (P.CKA_EXTRACTABLE, P.CK_FALSE),
+                    (P.CKA_SIGN, P.CK_TRUE), (P.CKA_VERIFY, P.CK_TRUE),
+                    (P.CKA_ENCRYPT, P.CK_FALSE), (P.CKA_DECRYPT, P.CK_FALSE)]
+            obj = self._bridge.createObject(tmpl)
+            self._keys[handle] = _KeyObject(handle, KEY_AES_CMAC, label, None,
+                                            p11_objects=[obj])
+        else:
+            self._keys[handle] = _KeyObject(handle, KEY_AES_CMAC, label, bytes(raw))
+        self._labels[label] = handle
+        self._emit("import_secret_key", handle=handle, label=label,
+                   on_token=self.backend == "native-pkcs11")
+        return handle
+
+    @_synchronised
+    def cmac(self, key_handle: str, data: bytes) -> bytes:
+        """AES-256-CMAC tag (16 bytes). Compute only: the CALLER compares, in
+        constant time (``hmac.compare_digest``). The key never leaves the token
+        on native-pkcs11 (CKM_AES_CMAC)."""
+        self._require_connected()
+        obj = self._get(key_handle)
+        if obj.key_type != KEY_AES_CMAC:
+            raise HSMOperationError(f"{obj.key_type} key cannot CMAC")
+        try:
+            if obj.material is None:
+                import PyKCS11 as P                           # noqa: PLC0415
+                tag = bytes(self._bridge.sign(
+                    obj.p11_objects[0], data, P.Mechanism(P.CKM_AES_CMAC, None)))
+            else:
+                from cryptography.hazmat.primitives.cmac import CMAC
+                from cryptography.hazmat.primitives.ciphers import algorithms
+                c = CMAC(algorithms.AES(obj.material))
+                c.update(data)
+                tag = c.finalize()
+        except Exception as exc:                           # noqa: BLE001
+            raise HSMOperationError(f"CMAC failed: {exc}") from exc
+        return tag
 
     # ------------------------------------------------------- native token ops
     def _require_in_process(self, obj: _KeyObject) -> None:
@@ -521,11 +715,16 @@ class HSMInterface:
         return list(out.values())
 
     # --------------------------------------------------------------- randomness
+    @_synchronised
     def get_random(self, num_bytes: int) -> bytes:
         self._require_connected()
         if num_bytes <= 0:
             raise HSMOperationError("num_bytes must be positive")
         self._emit("get_random", num_bytes=num_bytes)
+        if self.backend == "native-pkcs11":
+            # R2: the token's own RNG (C_GenerateRandom), not the host's. The
+            # PUF/SCHR nonces are drawn from here.
+            return bytes(self._bridge.generateRandom(num_bytes))
         return os.urandom(num_bytes)
 
     # ------------------------------------------------------------------ traces

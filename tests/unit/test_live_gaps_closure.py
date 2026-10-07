@@ -63,6 +63,8 @@ def test_token_carrier_mints_exactly_once_and_refreshes_before_exp():
             return _FakeResp()
 
     carrier._httpx = _FakeHttpx
+    reported = []
+    carrier._report_schr = reported.append           # R2: an SCHR is reported before a refresh
     carrier.port = 1
     carrier.device_id = "d"
     carrier.mints = 1
@@ -85,21 +87,24 @@ def test_token_carrier_mints_exactly_once_and_refreshes_before_exp():
     assert calls and calls[0].endswith("/api/v1/auth/refresh")
     assert carrier.mints == 1, "the carrier must never mint a second certificate"
     assert hdrs["Authorization"] == "Bearer t2"
+    assert reported == ["d"], "a refresh needs an SCHR newer than the token (R2)"
 
 
-def test_a_second_identity_manager_issues_a_cert_the_gateway_rejects():
+def test_a_second_identity_manager_issues_a_cert_the_gateway_rejects(tmp_path):
     """The G1 defect itself, pinned so it cannot come back quietly.
 
-    A fresh ``IdentityManager`` is a fresh root. Its device cert does not verify
-    against the manager the gateway holds — which is exactly the 401 the live
-    run recorded, and the reason "in-process" was necessary but not sufficient.
+    A second hierarchy is a second root. Its device cert does not verify against
+    the manager the gateway holds — which is exactly the 401 the live run
+    recorded, and the reason "in-process" was necessary but not sufficient.
+    (R2: a manager can no longer be built without a CA, so "second manager" now
+    means "second hierarchy".)
     """
-    from core.zerotrust.identity_manager import IdentityManager
+    from tests.r2_support import Rig
 
-    a, b = IdentityManager(), IdentityManager()
-    cert_from_b, _ = b.issue_device_cert("dev_probe")
-    assert a.verify_certificate(cert_from_b).is_valid is False
-    assert b.verify_certificate(cert_from_b).is_valid is True
+    a, b = Rig(tmp_path / "a"), Rig(tmp_path / "b")
+    cert_from_b = b.provision("dev_probe").cert_pem
+    assert a.identity.verify_certificate(cert_from_b).is_valid is False
+    assert b.identity.verify_certificate(cert_from_b).is_valid is True
 
 
 @pytest.mark.skipif(

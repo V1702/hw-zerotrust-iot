@@ -58,10 +58,13 @@ def bench_startup() -> float:
 # 2. Device enrollment  (CA-signed cert issuance)
 # --------------------------------------------------------------------------- #
 def bench_enrollment(identity, n: int = 10) -> float:
+    """PUF enrolment + certificate issuance against an enrolment proof (R2)."""
+    from tests.r2_support import gateway_stack
+    stack = gateway_stack()
     times = []
     for i in range(n):
         t0 = time.perf_counter()
-        identity.issue_device_cert(f"bench_enroll_{i}")
+        stack.provision(f"bench_enroll_{i}")
         times.append(time.perf_counter() - t0)
     return round(float(np.median(times)), 4)
 
@@ -70,21 +73,19 @@ def bench_enrollment(identity, n: int = 10) -> float:
 # 3. Authentication latency
 # --------------------------------------------------------------------------- #
 def bench_auth(identity, n: int = 20) -> float:
-    from core.zerotrust.auth_engine import AuthEngine
-    auth = AuthEngine(identity_manager=identity)
-    # warm one device, then time repeated authentications
+    from tests.r2_support import gateway_stack
+    stack = gateway_stack()
+    auth = stack.auth
     samples = []
     for i in range(n):
-        dev = f"bench_auth_{i}"
-        cert_pem, _ = identity.issue_device_cert(dev)
-        challenge = auth.issue_challenge(dev)
-        t0 = time.perf_counter()
-        token = auth.authenticate_device(
-            dev, cert_pem,
-            challenge_response=sha256(challenge).digest(),
-            puf_response=b"\x01" * 32)
+        rd = stack.provision(f"bench_auth_{i}")
+        assert stack.submit(rd).accepted                 # a valid fresh SCHR
+        nonce = auth.issue_challenge(rd.device_id)
+        proof = rd.device.puf_proof(rd.cert_pem, nonce)
+        t0 = time.perf_counter()                         # cert + PUF proof + JWT
+        token = auth.authenticate_device(rd.device_id, rd.cert_pem, nonce, proof)
         samples.append((time.perf_counter() - t0) * 1000)
-        assert token is not None
+        assert token is not None and token.trust_level == "hardware"
     return round(float(np.median(samples)), 3)
 
 
@@ -120,18 +121,16 @@ def bench_e2e_detection(engine) -> float:
 # 5. Max concurrent devices  (concurrent enroll + authenticate)
 # --------------------------------------------------------------------------- #
 def bench_concurrent(identity, target: int = 120) -> int:
-    from core.zerotrust.auth_engine import AuthEngine
-    auth = AuthEngine(identity_manager=identity)
+    from tests.r2_support import gateway_stack
+    stack = gateway_stack()
+    auth = stack.auth
 
     def _session(i: int) -> bool:
-        dev = f"bench_conc_{i}"
         try:
-            cert_pem, _ = identity.issue_device_cert(dev)
-            challenge = auth.issue_challenge(dev)
+            rd = stack.provision(f"bench_conc_{i}")
+            nonce = auth.issue_challenge(rd.device_id)
             token = auth.authenticate_device(
-                dev, cert_pem,
-                challenge_response=sha256(challenge).digest(),
-                puf_response=b"\x01" * 32)
+                rd.device_id, rd.cert_pem, nonce, rd.device.puf_proof(rd.cert_pem, nonce))
             return token is not None
         except Exception:  # noqa: BLE001
             return False

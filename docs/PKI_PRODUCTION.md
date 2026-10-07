@@ -361,3 +361,45 @@ a fail-closed gateway on a laptop, not a defect in the automation.
 * **`gen_pki.sh` was not run.** It regenerates the ROOT and is deliberately
   unreachable from `pki_lifecycle.py`, pinned by a test. Only `reissue_crl.sh`
   and `reissue_leaf.sh` are safe.
+
+---
+
+## R2 — ONE hierarchy, signed through the HSM, ONE revocation ledger
+
+**What changed (R2 item 0).** Before R2 the gateway could build its own CA:
+`IdentityManager()` with no arguments minted a throwaway root, while `certs/` held
+a different, real hierarchy. A certificate the gateway issued chained to nothing the
+broker trusted, and a CRL it signed had an issuer the broker's `crlfile` did not
+match. That path is gone:
+
+* **One hierarchy.** The gateway binds the project's **intermediate**
+  (`ZT_CA_CERT_PATH`, default `certs/intermediate.crt`) to its HSM interface and signs
+  device certificates and the CRL with it. The key is imported into the token ONCE
+  (`ZT_CA_KEY_PATH`, read only for that import; on a native PKCS#11 token it becomes
+  sensitive and non-extractable) and every signature is made *through*
+  `HSMInterface.sign_pkcs1_sha256`; the process never holds the key. The chain bundle is
+  `ZT_CA_CHAIN_PATH` (default `certs/ca-chain.crt`). The gateway **creates no CA**:
+  a missing/unusable certificate, a certificate that is not a CA, one not issued by the
+  chain's root, an expired one, or a key that is not the certificate's raises
+  `CAConfigError` and the gateway does not start.
+* **One ledger.** The authority for revocation is the openssl CA database,
+  `certs/crl-db/index.txt` (`ZT_CA_LEDGER_PATH`) — the file `reissue_crl.sh` already
+  signs the scheduled CRL from. A revocation by the gateway writes an `R` line there
+  (atomic replace + `O_EXCL` lock), THEN marks the gateway's cert-store row (a derived
+  cache, re-imported from the ledger at start-up), THEN the CRL is signed from the
+  ledger. After each publish `crl-db/crlnumber` is advanced above the published CRL
+  number, so a later `reissue_crl.sh` can never number backwards. A revocation is
+  therefore in all of: the ledger, the gateway store, the published CRL, and an
+  `openssl ca -gencrl` run (tested in `tests/unit/test_r2_ca_ledger.py` and the Docker
+  harness).
+* **Device certificates** are issued into the namespace the intermediate is
+  name-constrained to (`<device-id>.ztiot.local`; the CN stays the bare device id) and
+  carry the PUF commitment extension (`docs/schr.md` §4). Issuance needs an enrolment
+  proof.
+
+**Lab / test hierarchies** are built by `deployment/lab_pki.py` (build-time tooling,
+never imported by `core/` or `gateway/`), in the same layout as `certs/`.
+
+**Still true:** the development root and intermediate are the in-repo dev PKI;
+`ZT_PKI_STRICT` refuses them; a production anchor needs an external CA (this section
+does not change that).

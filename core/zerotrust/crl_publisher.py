@@ -48,7 +48,9 @@ class CRLPublisher:
             return 0, set()
         prev = x509.load_pem_x509_crl(self.crl_path.read_bytes())
         ca = x509.load_pem_x509_certificate(self._identity.get_ca_cert_pem())
-        if prev.issuer != ca.subject:
+        # name AND signature: two CAs can carry the same DN (a lab rebuilt, a
+        # second hierarchy); only the CA's own key proves the list is its own
+        if prev.issuer != ca.subject or not prev.is_signature_valid(ca.public_key()):
             raise CRLPublishError(
                 f"{self.crl_path} is issued by {prev.issuer.rfc4514_string()}, the "
                 f"gateway CA is {ca.subject.rfc4514_string()}: publishing would "
@@ -79,6 +81,10 @@ class CRLPublisher:
             raise CRLPublishError(f"new CRL dropped revoked serials {sorted(dropped)}")
         out = {"path": str(self.crl_path), "revoked_serials": serials,
                "crl_number": number + 1}
+        # R2 item 0: the openssl side (reissue_crl.sh) numbers from the ledger's
+        # crlnumber file; keep it ABOVE what was just published so a scheduled
+        # re-issue can never number backwards.
+        self._identity.ledger.advance_crlnumber(number + 1)
         if self.broker_copy is not None and self.broker_copy != self.crl_path:
             try:
                 out["staged"] = crl_stage.stage(self.crl_path, self.broker_copy)

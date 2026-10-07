@@ -1,7 +1,32 @@
 """Pytest fixtures shared across all test suites."""
+import atexit
+import os
+import shutil
+import tempfile
+from pathlib import Path
+
 import pytest
 import numpy as np
 from unittest.mock import MagicMock
+
+# --------------------------------------------------------------------------- #
+# R2 item 0: the gateway creates no CA. Every suite that reaches the gateway
+# singletons (``gateway.api.dependencies``) therefore needs a hierarchy to bind.
+# One ephemeral two-level lab PKI per test session, in the repo's own layout
+# (deployment/lab_pki.py), is pointed at BEFORE any singleton is built. Skipped
+# when the environment already names a CA (the Docker harnesses do).
+# --------------------------------------------------------------------------- #
+if "ZT_CA_CERT_PATH" not in os.environ:
+    from deployment.lab_pki import build_hierarchy
+    _LAB = Path(tempfile.mkdtemp(prefix="ztiot-test-pki-"))
+    atexit.register(shutil.rmtree, _LAB, ignore_errors=True)
+    _paths = build_hierarchy(_LAB)
+    os.environ.update({
+        "ZT_CA_CERT_PATH": str(_paths["intermediate"]),
+        "ZT_CA_KEY_PATH": str(_paths["intermediate_key"]),
+        "ZT_CA_CHAIN_PATH": str(_paths["chain"]),
+        "ZT_CA_LEDGER_PATH": str(_paths["ledger"]),
+    })
 
 
 @pytest.fixture(scope="session")
@@ -48,8 +73,23 @@ def policy_engine():
 
 @pytest.fixture(scope="session")
 def identity_manager():
-    from core.zerotrust.identity_manager import IdentityManager
-    return IdentityManager()
+    """The gateway's own IdentityManager (the one the routes use)."""
+    from gateway.api.dependencies import get_identity_manager
+    return get_identity_manager()
+
+
+@pytest.fixture(scope="session")
+def stack():
+    """Real R2 helpers bound to the gateway singletons (tests/r2_support.py)."""
+    from tests.r2_support import gateway_stack
+    return gateway_stack()
+
+
+@pytest.fixture
+def rig(tmp_path):
+    """A self-contained R2 stack on its own lab PKI with a manual clock."""
+    from tests.r2_support import Rig
+    return Rig(tmp_path)
 
 
 @pytest.fixture

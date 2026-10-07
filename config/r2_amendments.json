@@ -1,0 +1,15 @@
+{
+  "freeze_commit": "4afae23",
+  "amendments": [
+    {
+      "id": "A-R2-1",
+      "date": "2026-10-07",
+      "files": ["config/r2_schema.yaml", "docs/schr.md", "core/zerotrust/key_hierarchy.py"],
+      "A0_value": "puf.certificate_extension.oid = 2.25.152410362975084736892305714266120486211 (UUID arc, frozen at 4afae23)",
+      "A1_value": "puf.certificate_extension.oid = 1.3.6.1.3.9100.2.1 (IANA experimental arc)",
+      "reason": "the 128-bit UUID arc is rejected by cryptography 43.0.3 (the version pinned in the R1/R2 container image): ObjectIdentifier() raises 'error parsing asn1 value'. Found when the gateway container first imported identity_manager. Nothing about the extension's semantics changed (private, non-critical, DER OCTET STRING of the 32-byte commitment).",
+      "prompted_by_run": "none -- found before any verify_r2 run (deployment.r2.run_revocation_e2e, the R2 item-2 lab, on the rebuilt image)",
+      "chosen_after_seeing_data": false
+    }
+  ]
+}

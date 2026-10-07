@@ -82,7 +82,7 @@ that the pipeline's RAW front-end and extractor consume, summarised:
 * **Response** = `CMAC(K_puf_auth, "ZTIOT-PUF-AUTH-v1" ‖ len(id) id ‖ SHA-256(cert DER) ‖ nonce)`.
   Unknown device, wrong tag, empty tag, a nonce issued to another device or for
   another purpose, a reused or expired nonce → rejected.
-* **Certificate extension** (private OID `2.25.152410362975084736892305714266120486211`,
+* **Certificate extension** (private OID `1.3.6.1.3.9100.2.1`,
   non-critical) = DER OCTET STRING of `SHA-256(puf_fingerprint ‖ device_id)`. The raw
   fingerprint is never in the certificate and is not stored. **Issuance is refused
   without an enrolment proof** (a CMAC over the SHA-256 of the exact public key being

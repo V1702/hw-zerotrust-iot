@@ -4,39 +4,33 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import ec
 
 from core.zerotrust import crl_stage
 from core.zerotrust.crl_publisher import CRLPublisher, CRLPublishError
-from core.zerotrust.identity_manager import IdentityManager
+from tests.r2_support import Rig
 
 
 @pytest.fixture(scope="module")
-def idm_pair():
-    a = IdentityManager()
-    ca = a.create_root_ca("R2-UNIT-CA", key_size=2048)
-    return a, ca
+def idm_pair(tmp_path_factory):
+    rig = Rig(tmp_path_factory.mktemp("crl_pub_rig"))
+    return rig.identity, rig
 
 
-def _revoke(idm: IdentityManager, device: str) -> int:
-    key = ec.generate_private_key(ec.SECP256R1())
-    pub = key.public_key().public_bytes(serialization.Encoding.PEM,
-                                        serialization.PublicFormat.SubjectPublicKeyInfo)
-    cert = idm.issue_device_certificate(device, pub, validity_days=1)
-    assert idm.revoke_certificate(device, "unit")
-    return cert.serial
+def _revoke(rig: Rig, device: str) -> int:
+    rd = rig.provision(device)
+    assert rig.identity.revoke_certificate(device, "unit")
+    return rd.serial
 
 
 def test_publish_stages_byte_identical_copy_with_rising_crl_number(idm_pair, tmp_path) -> None:
-    idm, _ = idm_pair
+    idm, rig = idm_pair
     auth, copy = tmp_path / "crl.pem", tmp_path / "broker" / "crl.pem"
     pub = CRLPublisher(idm, auth, broker_copy=copy, reload="none")
-    s1 = _revoke(idm, "u1")
+    s1 = _revoke(rig, "u1")
     o1 = pub.publish(must_contain=s1)
     assert copy.read_bytes() == auth.read_bytes()
     assert o1["staged"]["sha256"] == crl_stage.sha256(auth.read_bytes())
-    s2 = _revoke(idm, "u2")
+    s2 = _revoke(rig, "u2")
     o2 = pub.publish(must_contain=s2)
     assert o2["crl_number"] == o1["crl_number"] + 1
     assert crl_stage.compare(auth, copy)["state"] == "match"
@@ -45,10 +39,9 @@ def test_publish_stages_byte_identical_copy_with_rising_crl_number(idm_pair, tmp
 
 def test_refuses_to_overwrite_another_issuers_crl(idm_pair, tmp_path) -> None:
     idm, _ = idm_pair
-    other = IdentityManager()
-    other.create_root_ca("SOMEONE-ELSE", key_size=2048)
+    other = Rig(tmp_path / "someone-else")
     auth = tmp_path / "crl.pem"
-    auth.write_bytes(other.generate_crl())
+    auth.write_bytes(other.identity.generate_crl())
     before = auth.read_bytes()
     with pytest.raises(CRLPublishError, match="issued by"):
         CRLPublisher(idm, auth, reload="none").publish()
@@ -56,13 +49,16 @@ def test_refuses_to_overwrite_another_issuers_crl(idm_pair, tmp_path) -> None:
 
 
 def test_refuses_a_crl_that_drops_a_revocation(tmp_path) -> None:
-    idm = IdentityManager()
-    idm.create_root_ca("R2-DROP", key_size=2048)
+    rig = Rig(tmp_path / "drop")
+    idm = rig.identity
     auth = tmp_path / "crl.pem"
     pub = CRLPublisher(idm, auth, reload="none")
-    s = _revoke(idm, "d1")
+    s = _revoke(rig, "d1")
     pub.publish(must_contain=s)
-    idm._store.revoked_serials = lambda: []          # a ledger that forgot it
+    # a ledger that forgot the revocation (R2 item 0: the ledger IS the authority)
+    rig.paths["ledger"].write_text("".join(
+        ln + "\n" for ln in rig.paths["ledger"].read_text().splitlines()
+        if not ln.startswith("R")), encoding="ascii")
     with pytest.raises(CRLPublishError, match="dropped"):
         pub.publish()
 

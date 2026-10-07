@@ -34,12 +34,19 @@ results["checks"]["zerotrust_files"] = {
 
 # CHECK 2: Certificate operations
 try:
-    from core.zerotrust.identity_manager import IdentityManager
-    idm = IdentityManager()
-    ca = idm.create_root_ca("ztiot-test-ca")
+    # R2: the CA is the project hierarchy (never created by the gateway) and
+    # issuance needs a PUF enrolment proof: measured on a lab hierarchy + an
+    # emulated device (the proof is computed before the clock starts).
+    import tempfile
+    from tests.r2_support import Rig
+    rig = Rig(tempfile.mkdtemp(prefix="vp3-"))
+    idm = rig.identity
+    rd = rig.provision("test_device_verify_001", issue_cert=False)
+    nonce = rig.registry.challenge("test_device_verify_001", "enrol")
+    proof = rd.device.enrolment_proof(nonce)
     t0 = time.perf_counter_ns()
     cert = idm.issue_device_certificate("test_device_verify_001",
-                                         ca.public_key_pem, 365)
+                                         rd.device.public_key_pem(), proof, 365)
     cert_ms = (time.perf_counter_ns() - t0) / 1e6
     verified = idm.verify_certificate(cert.to_pem())
     results["metrics"]["cert_issuance_ms"] = round(cert_ms, 2)

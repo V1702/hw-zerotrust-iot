@@ -320,7 +320,7 @@ class MTLSConfig:
 
         device_id = self.get_device_id_from_cert(ssl_socket)
         if device_id and device_id in self._pins:
-            der = getattr(ssl_socket, "getpeercert", lambda binary_form=False: None)(True)
+            der = ssl_socket.getpeercert(True)
             if der is None or not self._pin_matches(device_id, der):
                 logger.error(f"mTLS: certificate pin mismatch for {device_id}")
                 return False
@@ -330,7 +330,8 @@ class MTLSConfig:
         """Extract the device id (certificate CN) from a TLS socket."""
         try:
             cert = ssl_socket.getpeercert()
-        except Exception:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(f"getpeercert failed while resolving the device id: {exc}")
             return ""
         return self._cn_from_peercert(cert)
 

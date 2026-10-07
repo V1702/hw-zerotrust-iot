@@ -11,6 +11,7 @@ scored (0.0-1.0 risk) and written to an audit trail.
 """
 from __future__ import annotations
 
+import dataclasses
 import re
 import time
 from dataclasses import dataclass, field
@@ -127,8 +128,9 @@ class PolicyEngine:
         policy = self._policies.get(policy_id)
         if not policy:
             return False
+        known = {f.name for f in dataclasses.fields(policy)}
         for key, value in updates.items():
-            if hasattr(policy, key):
+            if key in known:
                 setattr(policy, key, value)
         logger.info(f"Policy updated: {policy_id} fields={list(updates)}")
         return True

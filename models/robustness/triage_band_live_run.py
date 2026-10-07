@@ -96,15 +96,10 @@ def serve_on_a_thread() -> tuple[object, threading.Thread]:
 
 def bearer() -> dict:
     """A real token, minted through the real auth route."""
-    import httpx
-    from gateway.api.dependencies import get_identity_manager
+    from tests.r2_support import mint_over_http
 
-    cert_pem, _ = get_identity_manager().issue_device_cert(DEVICE_ID)
-    r = httpx.post(f"http://127.0.0.1:{PORT}/api/v1/auth/device", json={
-        "device_id": DEVICE_ID, "cert_pem": cert_pem.decode(),
-        "puf_response": "01" * 32}, timeout=30)
-    r.raise_for_status()
-    return {"Authorization": f"Bearer {r.json()['access_token']}",
+    body = mint_over_http(PORT, DEVICE_ID)
+    return {"Authorization": f"Bearer {body['access_token']}",
             "X-Device-ID": DEVICE_ID}
 
 

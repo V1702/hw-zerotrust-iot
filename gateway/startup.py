@@ -385,6 +385,76 @@ def webhook_channel_selected() -> bool:
     return "webhook" in {c.strip().lower() for c in raw.split(",") if c.strip()}
 
 
+def check_schr() -> dict:
+    """R2: the CA binding, the SCHR verifier and its durable store.
+
+    ``ok`` is False when the gateway has no usable CA (``CAConfigError``: it does
+    not create one), the HSM cannot sign with it, or the SCHR store cannot be
+    reached. ``r2_backend`` says whether the counter lives in PostgreSQL (the
+    production backend) or SQLite (a dev box), and ``monitor_running`` whether
+    the staleness sweeper thread is up."""
+    from cryptography import x509
+    from core.zerotrust.ca_signer import CAConfigError
+    from core.zerotrust.r2_store import StoreUnavailable
+    try:
+        from gateway.api.dependencies import (
+            get_identity_manager, get_r2_store, get_schr_config)
+        idm = get_identity_manager()
+        cfg = get_schr_config()
+        store = get_r2_store()
+        return {"name": "schr", "ok": True,
+                "ca_subject": x509.load_pem_x509_certificate(
+                    idm.get_ca_cert_pem()).subject.rfc4514_string(),
+                "ca_signing": "hsm",
+                "r2_backend": store.backend,
+                "enrolled_devices": len(store.enrolled_devices()),
+                "t_fresh_s": cfg.t_fresh_s, "t_stale_s": cfg.t_stale_s,
+                "monitor_running": _SCHR_MONITOR is not None and _SCHR_MONITOR.is_alive()}
+    except (CAConfigError, StoreUnavailable, OSError) as exc:
+        return {"name": "schr", "ok": False, "error_type": type(exc).__name__,
+                "detail": str(exc)[:200]}
+
+
+#: the staleness sweeper thread (R2); None until ``start_schr_monitor()`` runs
+_SCHR_MONITOR = None
+_SCHR_STOP = None
+
+
+def start_schr_monitor():
+    """Start (idempotently) the daemon thread that runs ``SchrService.sweep()``
+    every ``sweep_interval_s`` of the verifier's monotonic clock. Returns the
+    thread. An exception inside a sweep is logged with its traceback and the
+    loop continues: one device's failed enforcement must not stop the others'
+    staleness checks."""
+    import threading
+    global _SCHR_MONITOR, _SCHR_STOP
+    if _SCHR_MONITOR is not None and _SCHR_MONITOR.is_alive():
+        return _SCHR_MONITOR
+    from gateway.api.dependencies import get_schr_config, get_schr_service
+    svc, interval = get_schr_service(), get_schr_config().sweep_interval_s
+    _SCHR_STOP = threading.Event()
+
+    def _loop(stop=_SCHR_STOP):
+        while not stop.wait(interval):
+            try:
+                svc.sweep()
+            except Exception:                                  # noqa: BLE001
+                logger.exception("SCHR sweep failed; continuing")
+
+    _SCHR_MONITOR = threading.Thread(target=_loop, name="schr-monitor", daemon=True)
+    _SCHR_MONITOR.start()
+    return _SCHR_MONITOR
+
+
+def stop_schr_monitor() -> None:
+    global _SCHR_MONITOR
+    if _SCHR_STOP is not None:
+        _SCHR_STOP.set()
+    if _SCHR_MONITOR is not None:
+        _SCHR_MONITOR.join(timeout=5)
+    _SCHR_MONITOR = None
+
+
 def degraded_capabilities(core: list[dict]) -> list[dict]:
     """Capabilities that are PRESENT but not fully operational (P4.6 / F7).
 
@@ -431,7 +501,8 @@ def degraded_capabilities(core: list[dict]) -> list[dict]:
     for name, capability in (("hsm", "root of trust"),
                              ("ai_model", "AI detection"),
                              ("pki", "PKI trust anchor"),
-                             ("broker_crl", "broker revocation list")):
+                             ("broker_crl", "broker revocation list"),
+                             ("schr", "device attestation (SCHR)")):
         entry = by_name.get(name, {})
         if entry.get("ok") is False:
             out.append({
@@ -529,6 +600,25 @@ def degraded_capabilities(core: list[dict]) -> list[dict]:
                   "about the OFF case — see docs/BOARD_BRINGUP.md."),
         })
 
+    schr = by_name.get("schr", {})
+    if schr.get("ok") and schr.get("r2_backend") == "sqlite":
+        out.append({
+            "capability": "device attestation (SCHR)",
+            "severity": "degraded",
+            "why": "the SCHR counter and PUF enrolments are in SQLite, not "
+                   "PostgreSQL: they do not survive the host and are not shared",
+            "detail": "set ZT_R2_DSN to a PostgreSQL DSN (docs/schr.md section 7)",
+        })
+    if schr.get("ok") and not schr.get("monitor_running"):
+        out.append({
+            "capability": "device attestation (SCHR)",
+            "severity": "degraded",
+            "why": "the staleness monitor is not running: a device that stops "
+                   "reporting is never DEGRADED or QUARANTINED",
+            "detail": "gateway.startup.start_schr_monitor() is started by "
+                      "`python -m gateway --serve`",
+        })
+
     pki = by_name.get("pki", {})
     if pki.get("is_development_root"):
         out.append({
@@ -575,7 +665,8 @@ def readiness_report() -> dict:
     that an ABSENT PKI stays ``ok: true``, so a host without ``certs/`` is
     unaffected by the change.
     """
-    core = [check_hsm(), check_ai_model(), check_pki(), check_broker_crl()]
+    core = [check_hsm(), check_ai_model(), check_pki(), check_broker_crl(),
+            check_schr()]
     services = [check_database(), check_mqtt(), check_influxdb(), check_redis()]
     require_services = os.environ.get("REQUIRE_SERVICES", "0") == "1"
     ready = all(c["ok"] for c in core) and (

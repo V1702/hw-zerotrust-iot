@@ -23,3 +23,5 @@ websockets==12.0
 # fails to compile against the SWIG 4.3 shipped in python:3.12-slim (Debian
 # trixie); 1.5.20 builds. Native PKCS#11 to SoftHSM2 (ZT_HSM_BACKEND=pkcs11).
 PyKCS11==1.5.20
+# R2: the SCHR verifier's durable counter lives in PostgreSQL (core/zerotrust/r2_store.py)
+psycopg2-binary==2.9.12

@@ -45,8 +45,11 @@ def test_unset_leaves_the_public_surface_untouched(monkeypatch, restore_main):
     main = _fresh_app(monkeypatch, enabled=False)
     assert main.TRIAGE_UI_ENABLED is False
     assert not any(p.startswith("/ui") for p in main.PUBLIC_PREFIXES)
+    # R2 adds exactly one public prefix, /api/v1/schr: a DEGRADED device with an
+    # expired token must still be able to report (the record's CMAC is the proof).
     assert main.PUBLIC_PREFIXES == (
-        "/health", "/ready", "/docs", "/redoc", "/openapi.json", "/api/v1/auth")
+        "/health", "/ready", "/docs", "/redoc", "/openapi.json", "/api/v1/auth",
+        "/api/v1/schr")
 
 
 def test_unset_means_the_shell_is_not_served(monkeypatch, restore_main):
@@ -138,12 +141,8 @@ def test_the_endpoints_it_calls_answer_against_a_seeded_db(
                          all_probs={"NO_ATTACK": 0.44, "DPA": 0.45}),
               device_id="dev_ui", features=[0.1] * 88, window_id="w-1")
 
-    identity = get_identity_manager()
-    cert_pem, _ = identity.issue_device_cert("dev_ui_t5")
-    r = ui_client.post("/api/v1/auth/device", json={
-        "device_id": "dev_ui_t5", "cert_pem": cert_pem.decode(),
-        "puf_response": "01" * 32})
-    hdr = {"Authorization": f"Bearer {r.json()['access_token']}",
+    from tests.r2_support import device_token
+    hdr = {"Authorization": f"Bearer {device_token('dev_ui_t5')}",
            "X-Device-ID": "dev_ui_t5"}
 
     for path_ in ("/api/v1/dashboard/system_health",

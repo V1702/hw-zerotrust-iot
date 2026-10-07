@@ -125,12 +125,19 @@ def hil_authenticate(device: str) -> dict:
                     and holder.get("client_cert_valid") is True
                     and resp == b"AUTH_OK" and version == "TLSv1.3")
 
-    # gateway issues a real RS256 JWT for the authenticated device
-    ae = AuthEngine()
+    # gateway issues a real RS256 JWT for the authenticated device. R2: the REAL
+    # flow on an EMULATED PUF device over a throwaway lab hierarchy (SW-SYNTHETIC
+    # JWT leg); the mTLS handshake above keeps using the development PKI.
+    import tempfile
+    from tests.r2_support import Rig
+    rig = Rig(tempfile.mkdtemp(prefix="hil-"))
+    ae = rig.auth
+    rd = rig.provision(device)
+    assert rig.submit(rd).accepted
+    nonce = ae.issue_challenge(device)
+    proof = rd.device.puf_proof(rd.cert_pem, nonce)
     t1 = time.perf_counter()
-    token = ae.authenticate_device(
-        device, cert_pem=(CERTS / f"{device}.crt").read_bytes(),
-        challenge_response=b"hsm-signed-nonce", puf_response=b"atecc608a-serial")
+    token = ae.authenticate_device(device, rd.cert_pem, nonce, proof)
     jwt_ms = (time.perf_counter() - t1) * 1000
     claims = ae.validate_token(token.token) if token else None
     jwt_ok = bool(claims and claims.get("sub") == device)

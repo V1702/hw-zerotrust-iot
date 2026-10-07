@@ -32,7 +32,7 @@ from fastapi.responses import JSONResponse
 from loguru import logger
 
 from gateway.api.routes import (
-    admin, auth, dashboard, devices, metrics, monitoring, policies)
+    admin, auth, dashboard, devices, metrics, monitoring, policies, schr)
 
 # --------------------------------------------------------------------------- #
 # Structured JSON logging
@@ -48,6 +48,10 @@ configure_gateway_logging()
 PUBLIC_PREFIXES = (
     "/health", "/ready", "/docs", "/redoc", "/openapi.json",
     "/api/v1/auth",
+    # R2: SCHR submission. Public so a DEGRADED device with an expired token can
+    # still report in -- the record's CMAC is the proof; a bearer for the same
+    # device additionally marks the channel authenticated (routes/schr.py).
+    "/api/v1/schr",
 )
 
 # --------------------------------------------------------------------------- #
@@ -175,6 +179,7 @@ async def gateway_middleware(request: Request, call_next):
 # Routers
 # --------------------------------------------------------------------------- #
 app.include_router(auth.router, prefix="/api/v1/auth", tags=["auth"])
+app.include_router(schr.router, prefix="/api/v1/schr", tags=["schr"])
 app.include_router(devices.router, prefix="/api/v1/devices", tags=["devices"])
 app.include_router(monitoring.router, prefix="/api/v1/monitoring", tags=["monitoring"])
 app.include_router(policies.router, prefix="/api/v1/policies", tags=["policies"])

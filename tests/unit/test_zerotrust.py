@@ -25,40 +25,59 @@ CERTS = Path(__file__).resolve().parents[2] / "certs"
 
 
 # --------------------------------------------------------------------------- #
-# Fixtures
+# Fixtures (R2: a real stack -- lab PKI, HSM-backed CA, PUF enrolment, SCHR)
 # --------------------------------------------------------------------------- #
 @pytest.fixture(scope="module")
-def idm() -> IdentityManager:
-    return IdentityManager()
+def mrig(tmp_path_factory):
+    from tests.r2_support import Rig
+    return Rig(tmp_path_factory.mktemp("zt_unit_rig"))
 
 
-def _ec_public_pem() -> bytes:
-    key = ec.generate_private_key(ec.SECP256R1())
-    return key.public_key().public_bytes(
-        serialization.Encoding.PEM,
-        serialization.PublicFormat.SubjectPublicKeyInfo)
+@pytest.fixture(scope="module")
+def idm(mrig) -> IdentityManager:
+    return mrig.identity
+
+
+def _issue(mrig, device_id: str, days: int = 365):
+    """Enrol a fresh emulated device and certify it through the real proof path."""
+    rd = mrig.provision(device_id, issue_cert=False)
+    nonce = mrig.registry.challenge(device_id, "enrol")
+    cert = mrig.identity.issue_device_certificate(
+        device_id, rd.device.public_key_pem(), rd.device.enrolment_proof(nonce), days)
+    rd.cert_pem, rd.serial = cert.cert_pem, cert.serial
+    return rd, cert
 
 
 # --------------------------------------------------------------------------- #
 # Task 3.1 — IdentityManager: certificate issuance + verification
 # --------------------------------------------------------------------------- #
-def test_create_root_ca(idm):
-    ca = idm.create_root_ca("ztiot-unit-ca")
-    assert ca.ca_name == "ztiot-unit-ca"
-    assert b"CERTIFICATE" in ca.cert_pem
-    assert b"PUBLIC KEY" in ca.public_key_pem
-    assert ca.serial > 0
+def test_identity_manager_does_not_create_a_ca():
+    """R2 item 0: no signer / ledger / registry -> it refuses to exist."""
+    with pytest.raises(TypeError):
+        IdentityManager(None, None, None)
+    assert not hasattr(IdentityManager, "create_root_ca")
 
 
-def test_issue_and_verify_certificate(idm):
-    cert = idm.issue_device_certificate("dev_issue_001", _ec_public_pem(), 365)
+def test_issue_and_verify_certificate(mrig):
+    rd, cert = _issue(mrig, "dev_issue_001")
     assert b"CERTIFICATE" in cert.to_pem()
     assert len(cert.thumbprint) == 64
-    result = idm.verify_certificate(cert.to_pem())
+    result = mrig.identity.verify_certificate(cert.to_pem())
     assert result.is_valid
     assert result.device_id == "dev_issue_001"
     assert bool(result) is True
     assert "dev_issue_001" in str(result)
+
+
+def test_issued_certificate_chains_to_the_one_hierarchy(mrig):
+    """Signed by the INTERMEDIATE (through the HSM), which the root signed."""
+    rd, cert = _issue(mrig, "dev_hier_001")
+    leaf = x509.load_pem_x509_certificate(cert.to_pem())
+    inter = x509.load_pem_x509_certificate(mrig.identity.get_ca_cert_pem())
+    root = x509.load_pem_x509_certificate(mrig.paths["root"].read_bytes())
+    leaf.verify_directly_issued_by(inter)
+    inter.verify_directly_issued_by(root)
+    assert leaf.issuer == inter.subject and inter.issuer == root.subject
 
 
 def test_verify_rejects_garbage(idm):
@@ -67,41 +86,42 @@ def test_verify_rejects_garbage(idm):
     assert "parse_error" in result.reason
 
 
-def test_verify_rejects_foreign_cert(idm):
-    """A cert signed by a different CA must fail signature verification."""
-    other = IdentityManager()
-    foreign = other.issue_device_certificate("foreign", _ec_public_pem(), 365)
-    result = idm.verify_certificate(foreign.to_pem())
+def test_verify_rejects_foreign_cert(mrig, tmp_path):
+    """A cert signed by a different hierarchy must fail signature verification."""
+    from tests.r2_support import Rig
+    other = Rig(tmp_path)
+    foreign, fcert = _issue(other, "foreign")
+    result = mrig.identity.verify_certificate(fcert.to_pem())
     assert not result.is_valid
     assert "bad_signature" in result.reason
 
 
-def test_revocation_flow(idm):
-    cert = idm.issue_device_certificate("dev_revoke", _ec_public_pem(), 365)
-    assert idm.check_revocation_status(cert.to_pem()) is False
-    assert idm.verify_certificate(cert.to_pem()).is_valid
-    assert idm.revoke_certificate("dev_revoke", "keyCompromise") is True
-    assert idm.check_revocation_status(cert.to_pem()) is True
-    assert idm.verify_certificate(cert.to_pem()).reason == "revoked"
+def test_revocation_flow(mrig):
+    rd, cert = _issue(mrig, "dev_revoke")
+    assert mrig.identity.check_revocation_status(cert.to_pem()) is False
+    assert mrig.identity.verify_certificate(cert.to_pem()).is_valid
+    assert mrig.identity.revoke_certificate("dev_revoke", "keyCompromise") is True
+    assert mrig.identity.check_revocation_status(cert.to_pem()) is True
+    assert mrig.identity.verify_certificate(cert.to_pem()).reason == "revoked"
     # revoking an unknown device returns False
-    assert idm.revoke_certificate("nope", "x") is False
+    assert mrig.identity.revoke_certificate("nope", "x") is False
 
 
-def test_certificate_chain(idm):
-    idm.issue_device_certificate("dev_chain", _ec_public_pem(), 365)
-    chain = idm.get_certificate_chain("dev_chain")
+def test_certificate_chain(mrig):
+    _issue(mrig, "dev_chain")
+    chain = mrig.identity.get_certificate_chain("dev_chain")
     assert len(chain) == 2
     assert chain[0].device_id == "dev_chain"
     assert chain[-1].is_ca is True
 
 
-def test_renew_certificate(idm):
-    first = idm.issue_device_certificate("dev_renew", _ec_public_pem(), 30)
-    renewed = idm.renew_certificate("dev_renew")
+def test_renew_certificate(mrig):
+    rd, first = _issue(mrig, "dev_renew", 30)
+    renewed = mrig.identity.renew_certificate("dev_renew")
     assert renewed.device_id == "dev_renew"
     assert renewed.serial != first.serial
     with pytest.raises(KeyError):
-        idm.renew_certificate("unknown_device")
+        mrig.identity.renew_certificate("unknown_device")
 
 
 def test_create_device_csr(idm):
@@ -109,24 +129,32 @@ def test_create_device_csr(idm):
     assert b"CERTIFICATE REQUEST" in csr.csr_pem
     assert b"PRIVATE KEY" in csr.key_pem
     assert len(csr.puf_fingerprint) == 64
+    # R2: the CSR carries the COMMITMENT, never a hash of the bare fingerprint
+    import hashlib
+    assert csr.puf_fingerprint == hashlib.sha256(b"puf-raw-fingerprint" + b"dev_csr").hexdigest()
     # CSR self-signature must validate
     parsed = x509.load_pem_x509_csr(csr.csr_pem)
     assert parsed.is_signature_valid
 
 
-def test_ocsp_and_crl(idm):
-    cert = idm.issue_device_certificate("dev_ocsp", _ec_public_pem(), 365)
-    assert idm.ocsp_response(cert.to_pem())["certStatus"] == "good"
-    idm.revoke_certificate("dev_ocsp", "superseded")
-    assert idm.ocsp_response(cert.to_pem())["certStatus"] == "revoked"
-    crl_pem = idm.generate_crl()
+def test_ocsp_and_crl(mrig):
+    rd, cert = _issue(mrig, "dev_ocsp")
+    assert mrig.identity.ocsp_response(cert.to_pem())["certStatus"] == "good"
+    mrig.identity.revoke_certificate("dev_ocsp", "superseded")
+    assert mrig.identity.ocsp_response(cert.to_pem())["certStatus"] == "revoked"
+    crl_pem = mrig.identity.generate_crl()
     crl = x509.load_pem_x509_crl(crl_pem)
     assert crl.get_revoked_certificate_by_serial_number(cert.serial) is not None
+    # signed by the intermediate, through the HSM
+    inter = x509.load_pem_x509_certificate(mrig.identity.get_ca_cert_pem())
+    assert crl.is_signature_valid(inter.public_key())
+    assert crl.issuer == inter.subject
 
 
-def test_certificate_pinning(idm):
-    cert = idm.issue_device_certificate("dev_pin", _ec_public_pem(), 365)
-    other = idm.issue_device_certificate("dev_pin2", _ec_public_pem(), 365)
+def test_certificate_pinning(mrig):
+    _, cert = _issue(mrig, "dev_pin")
+    _, other = _issue(mrig, "dev_pin2")
+    idm = mrig.identity
     thumb = idm.pin_certificate("dev_pin", cert.to_pem())
     assert len(thumb) == 64
     assert idm.verify_pin("dev_pin", cert.to_pem()) is True
@@ -136,30 +164,19 @@ def test_certificate_pinning(idm):
     assert idm.verify_pin("dev_pin", b"garbage") is False
 
 
-def test_audit_trail(idm):
-    idm.issue_device_certificate("dev_audit", _ec_public_pem(), 365)
-    log = idm.get_audit_log()
+def test_audit_trail(mrig):
+    _issue(mrig, "dev_audit")
+    log = mrig.identity.get_audit_log()
     assert any(e["event"] == "cert_issued" and e["device_id"] == "dev_audit"
                for e in log)
 
 
-def test_identity_manager_from_existing_ca():
-    src = IdentityManager()
-    ca_cert = src.get_ca_cert_pem()
-    ca_key = src._ca_key.private_bytes(
-        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
-        serialization.NoEncryption())
-    loaded = IdentityManager(ca_key_pem=ca_key, ca_cert_pem=ca_cert)
-    assert loaded.get_ca_cert_pem() == ca_cert
-
-
-def test_legacy_issue_and_verify(idm):
-    cert_pem, key_pem = idm.issue_device_cert("dev_legacy")
-    assert b"CERTIFICATE" in cert_pem and b"PRIVATE KEY" in key_pem
-    cert = x509.load_pem_x509_certificate(cert_pem)
-    der = cert.public_bytes(serialization.Encoding.DER)
-    assert idm.verify_device_cert(der) == "dev_legacy"
-    assert idm.verify_device_cert(b"garbage") is None
+def test_verify_device_cert_der(mrig):
+    rd, cert = _issue(mrig, "dev_der")
+    der = x509.load_pem_x509_certificate(cert.to_pem()).public_bytes(
+        serialization.Encoding.DER)
+    assert mrig.identity.verify_device_cert(der) == "dev_der"
+    assert mrig.identity.verify_device_cert(b"garbage") is None
 
 
 # --------------------------------------------------------------------------- #
@@ -167,6 +184,7 @@ def test_legacy_issue_and_verify(idm):
 # --------------------------------------------------------------------------- #
 @pytest.fixture()
 def auth() -> AuthEngine:
+    """A bare engine: enough for token mechanics (no verifier wired)."""
     return AuthEngine()
 
 
@@ -200,43 +218,49 @@ def test_token_bad_signature_rejected(auth):
     assert auth.validate_token(token) is None
 
 
-def test_authenticate_device_hardware(auth):
-    tok = auth.authenticate_device(
-        "dev_auth", b"-----BEGIN CERTIFICATE-----\nx\n",
-        challenge_response=b"resp", puf_response=b"puf-bytes")
+def test_authenticate_device_hardware(mrig):
+    rd = mrig.provision("dev_auth")
+    assert mrig.submit(rd).accepted                       # a valid fresh SCHR ...
+    tok = mrig.login(rd)                                  # ... plus a valid PUF proof
     assert tok is not None
     assert tok.trust_level == "hardware"
     assert tok.expires_in == TOKEN_TTL_SECONDS
-    sess = auth.get_device_session("dev_auth")
+    sess = mrig.auth.get_device_session("dev_auth")
     assert sess is not None and sess.trust_level == "hardware"
-    assert auth.enforce_continuous_verification("dev_auth") is True
+    assert mrig.auth.enforce_continuous_verification("dev_auth") is True
+    claims = mrig.auth.validate_token(tok.token)
+    assert claims["schr_counter"] >= 1 and len(claims["config_digest"]) == 64
 
 
-def test_authenticate_rejects_invalid_cert():
-    idm = IdentityManager()
-    auth = AuthEngine(identity_manager=idm)
-    # Cert that the identity manager will reject (not issued by its CA).
-    tok = auth.authenticate_device(
-        "dev_badcert", b"-----BEGIN CERTIFICATE-----\nbad\n",
-        challenge_response=b"resp", puf_response=b"puf")
+def test_authenticate_without_a_fresh_schr_is_software_only(mrig):
+    rd = mrig.provision("dev_auth_sw")
+    tok = mrig.login(rd)
+    assert tok is not None and tok.trust_level == "software"
+
+
+def test_authenticate_rejects_invalid_cert(mrig):
+    nonce = mrig.auth.issue_challenge("dev_auth")
+    tok = mrig.auth.authenticate_device(
+        "dev_auth", b"-----BEGIN CERTIFICATE-----\nbad\n", nonce, b"\x00" * 16)
     assert tok is None
 
 
-def test_authenticate_challenge_response(auth):
-    nonce = auth.issue_challenge("dev_chal")
-    # Wrong response fails.
-    assert auth.authenticate_device(
-        "dev_chal", b"cert", challenge_response=b"wrong",
-        puf_response=b"puf") is None
-    # Correct response (SHA-256 of nonce) succeeds.
+def test_authenticate_puf_challenge_response(mrig):
+    """Wrong / empty / nonce-only responses fail; the real proof succeeds, once."""
     import hashlib
-    auth.issue_challenge("dev_chal2")
-    auth._challenges["dev_chal2"] = hashlib.sha256(nonce).digest()
-    tok = auth.authenticate_device(
-        "dev_chal2", b"cert",
-        challenge_response=hashlib.sha256(nonce).digest(),
-        puf_response=b"puf")
-    assert tok is not None
+    rd = mrig.provision("dev_chal")
+    nonce = mrig.auth.issue_challenge("dev_chal")
+    assert mrig.auth.authenticate_device(
+        "dev_chal", rd.cert_pem, nonce, b"wrong" * 3 + b"!") is None
+    assert mrig.auth.authenticate_device("dev_chal", rd.cert_pem, nonce, b"") is None
+    # the pre-R2 forgery: SHA-256(nonce) -- anyone holding the nonce can compute it
+    assert mrig.auth.authenticate_device(
+        "dev_chal", rd.cert_pem, nonce, hashlib.sha256(nonce).digest()[:16]) is None
+    good = rd.device.puf_proof(rd.cert_pem, nonce)
+    mrig.auth._reset_attempts("dev_chal")       # 3 failures in 5 min would lock it out
+    assert mrig.auth.authenticate_device("dev_chal", rd.cert_pem, nonce, good) is not None
+    # replay of the very same proof: the nonce is spent
+    assert mrig.auth.authenticate_device("dev_chal", rd.cert_pem, nonce, good) is None
 
 
 def test_rate_limiting(auth):
@@ -246,27 +270,31 @@ def test_rate_limiting(auth):
         auth._record_attempt("dev_rl")
     assert auth._rate_limit_check("dev_rl") is False
     # authenticate_device should now refuse this device.
-    assert auth.authenticate_device(
-        "dev_rl", b"cert", b"resp", b"puf") is None
+    assert auth.authenticate_device("dev_rl", b"cert", b"\x00" * 16, b"\x00" * 16) is None
 
 
-def test_refresh_and_revoke_token(auth):
-    tok = auth.authenticate_device("dev_rt", b"cert", b"resp", b"puf")
-    refreshed = auth.refresh_token(tok.token)
+def test_refresh_and_revoke_token(mrig):
+    rd = mrig.provision("dev_rt")
+    tok = mrig.logged_in_hardware(rd)
+    # a refresh needs an SCHR NEWER than the token
+    assert mrig.auth.refresh_token(tok.token) is None
+    assert mrig.submit(rd).accepted
+    refreshed = mrig.auth.refresh_token(tok.token)
     assert refreshed is not None and refreshed.device_id == "dev_rt"
-    assert auth.refresh_token("garbage.token.value") is None
+    assert mrig.auth.refresh_token("garbage.token.value") is None
     # Revoke and ensure the revoked token no longer validates.
-    assert auth.revoke_token(refreshed.token) is True
-    assert auth.validate_token(refreshed.token) is None
-    assert auth.revoke_token("garbage") is False
+    assert mrig.auth.revoke_token(refreshed.token) is True
+    assert mrig.auth.validate_token(refreshed.token) is None
+    assert mrig.auth.revoke_token("garbage") is False
 
 
-def test_continuous_verification_failure(auth):
-    assert auth.enforce_continuous_verification("no_session") is False
-    auth.authenticate_device("dev_cv", b"cert", b"resp", b"puf")
+def test_continuous_verification_failure(mrig):
+    assert mrig.auth.enforce_continuous_verification("no_session") is False
+    rd = mrig.provision("dev_cv")
+    mrig.logged_in_hardware(rd)
     # Force the session stale -> re-verification required.
-    auth._sessions["dev_cv"].last_verified = time.time() - 10_000
-    assert auth.enforce_continuous_verification("dev_cv") is False
+    mrig.auth._sessions["dev_cv"].last_verified = time.time() - 10_000
+    assert mrig.auth.enforce_continuous_verification("dev_cv") is False
 
 
 def test_auth_event_logging(auth):
@@ -277,16 +305,18 @@ def test_auth_event_logging(auth):
     assert log[-1]["success"] is True
 
 
-def test_legacy_revoke(auth):
-    auth.authenticate_device("dev_legacy_rev", b"cert", b"resp", b"puf")
-    auth.revoke("dev_legacy_rev")
-    assert auth.get_device_session("dev_legacy_rev") is None
+def test_revoke_device_drops_the_session(mrig):
+    rd = mrig.provision("dev_legacy_rev")
+    mrig.logged_in_hardware(rd)
+    mrig.auth.revoke_device("dev_legacy_rev")
+    assert mrig.auth.get_device_session("dev_legacy_rev") is None
 
 
-def test_expired_session_dropped(auth):
-    auth.authenticate_device("dev_sess", b"cert", b"resp", b"puf")
-    auth._sessions["dev_sess"].expires_at = time.time() - 1
-    assert auth.get_device_session("dev_sess") is None
+def test_expired_session_dropped(mrig):
+    rd = mrig.provision("dev_sess")
+    mrig.logged_in_hardware(rd)
+    mrig.auth._sessions["dev_sess"].expires_at = time.time() - 1
+    assert mrig.auth.get_device_session("dev_sess") is None
 
 
 # --------------------------------------------------------------------------- #

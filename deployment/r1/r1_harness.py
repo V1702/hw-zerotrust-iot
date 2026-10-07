@@ -64,7 +64,12 @@ R1_ENV = {
     "ZT_ALERT_CHANNELS": "websocket",
     "ZT_HSM_BACKEND": "pkcs11", "ZT_HSM_PKCS11_LIB": SOFTHSM_LIB,
     "HSM_TOKEN_LABEL": HSM_LABEL, "HSM_PIN": HSM_PIN,
-    "ZT_CA_KEY_PATH": str(PKI / "ca.key"), "ZT_CA_CERT_PATH": str(PKI / "ca.crt"),
+    # R2 item 0: the gateway binds the project INTERMEDIATE to its HSM and uses the
+    # single revocation ledger; it creates no CA of its own.
+    "ZT_CA_KEY_PATH": str(PKI / "intermediate.key"),
+    "ZT_CA_CERT_PATH": str(PKI / "intermediate.crt"),
+    "ZT_CA_CHAIN_PATH": str(PKI / "ca-chain.crt"),
+    "ZT_CA_LEDGER_PATH": str(PKI / "crl-db" / "index.txt"),
     "ZT_R1_CRL_PATH": str(PKI / "crl.pem"),
 }
 for _k in ("ZT_TRIAGE_PERSIST", "ZT_ALERT_WEBHOOK_URL", "ZT_PKI_CRL",
@@ -201,6 +206,9 @@ class Gateway:
         self.auth = deps.get_auth_engine()
         self.policy = deps.get_policy_engine()
         self.identity = deps.get_identity_manager()
+        self.puf = deps.get_puf_registry()
+        self.schr = deps.get_schr_service()
+        self.r2store = deps.get_r2_store()
         self.keys = deps.get_key_manager()
         self.seg = deps.get_micro_seg()
         self.sla = deps.get_sla_monitor()
@@ -328,17 +336,22 @@ class Device:
     # -- enrolment: identity (cert), session key on SoftHSM, trust record,
     #    segment + address, network namespace, then a JWT over real HTTPS.
     def enroll(self, with_token: bool = True) -> "Device":
-        from cryptography.hazmat.primitives import serialization
-        from cryptography.hazmat.primitives.asymmetric import ec
+        """R2: the device is an EMULATOR (SW-SYNTHETIC origin) with its own key
+        token; enrolment, the certificate (against an enrolment proof) and the
+        first SCHR all go through the production verifier."""
+        from hw_sim.emulated_device import EmulatedDevice, config_digest
         gw = self.gw
         self.dir.mkdir(parents=True, exist_ok=True)
-        key = ec.generate_private_key(ec.SECP256R1())
-        (self.dir / "key.pem").write_bytes(key.private_bytes(
-            serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
-            serialization.NoEncryption()))
-        pub = key.public_key().public_bytes(
-            serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
-        cert = gw.identity.issue_device_certificate(self.id, pub, validity_days=30)
+        birth = EmulatedDevice.manufacture(self.id)
+        self.emu = birth.device
+        gw.puf.enrol(birth.bundle)
+        self.config_digest = config_digest(self.id, "00" * 32, {"r1": True})
+        gw.r2store.register_config(self.id, self.config_digest.hex())
+        gw.schr.track(self.id)
+        (self.dir / "key.pem").write_bytes(self.emu.private_key_pem())
+        proof = self.emu.enrolment_proof(gw.puf.challenge(self.id, "enrol"))
+        cert = gw.identity.issue_device_certificate(
+            self.id, self.emu.public_key_pem(), proof, validity_days=30)
         self.serial = cert.serial
         (self.dir / "cert.pem").write_bytes(cert.cert_pem)
         gw.keys.provision_session_key(self.id)
@@ -407,16 +420,39 @@ class Device:
         return json.loads(p.stdout.strip().splitlines()[-1])
 
     # -- device-side actions over the real network
-    def fetch_token(self) -> str:
-        body = self.dir / "auth.json"
-        body.write_text(json.dumps({"device_id": self.id,
-                                    "cert_pem": (self.dir / "cert.pem").read_text()}))
+    def report_schr(self) -> None:
+        """The device reports a valid SCHR (nonce -> signed record -> verifier)."""
+        from tests.r2_support import sample_windows
+        nonce = self.gw.schr.challenge(self.id)
+        res = self.gw.schr.submit(self.emu.schr_frame(
+            nonce, self.config_digest, sample_windows(self.idx)))
+        if not res.accepted:
+            raise RuntimeError(f"{self.id} SCHR rejected: {res.reason}")
+
+    def _post(self, path: str, payload: dict) -> dict:
+        body = self.dir / "post.json"
+        body.write_text(json.dumps(payload))
         p = self.in_ns(["curl", "-sS", "--max-time", "10", "--cacert", str(PKI / "ca.crt"),
                         "-H", "Content-Type: application/json", "-d", f"@{body}",
-                        f"https://{GW_DEV_IP}:8443/api/v1/auth/device"])
+                        f"https://{GW_DEV_IP}:8443{path}"])
         if p.returncode != 0:
-            raise RuntimeError(f"{self.id} token fetch failed: {p.stderr}")
-        return json.loads(p.stdout)["access_token"]
+            raise RuntimeError(f"{self.id} POST {path} failed: {p.stderr}")
+        return json.loads(p.stdout)
+
+    def fetch_token(self) -> str:
+        """Report an SCHR, then authenticate over the real network: challenge ->
+        PUF proof (computed by the emulated device) -> /auth/device."""
+        self.report_schr()
+        cert_pem = (self.dir / "cert.pem").read_bytes()
+        nonce = bytes.fromhex(self._post("/api/v1/auth/challenge",
+                                         {"device_id": self.id})["nonce"])
+        out = self._post("/api/v1/auth/device", {
+            "device_id": self.id, "cert_pem": cert_pem.decode(),
+            "puf_nonce": nonce.hex(),
+            "puf_response": self.emu.puf_proof(cert_pem, nonce).hex()})
+        if "access_token" not in out:
+            raise RuntimeError(f"{self.id} authentication refused: {out}")
+        return out["access_token"]
 
     def http(self, path: str, token: str | None = None) -> int:
         tok = token if token is not None else self.token

@@ -54,8 +54,17 @@ COMMITTED_PATHS = ["core", "gateway", "config", "deployment", "docs", "tests",
                    "vlsi/reports/frontend_calibration_hlcap.json"]
 
 
+#: R2 appended its own section to docs/trust_states.md AFTER this marker. The R1
+#: freeze covers everything BEFORE it; the R2 section has its own freeze
+#: (verify_r2.py, commit 4afae23) and is not part of the R1 definition.
+R2_SECTION_MARKER = "\n---\n\n## R2 additions"
+
+
 def sha256_text(text: str) -> str:
-    return hashlib.sha256(text.replace("\r\n", "\n").encode()).hexdigest()
+    text = text.replace("\r\n", "\n")
+    if R2_SECTION_MARKER in text:
+        text = text.split(R2_SECTION_MARKER)[0]
+    return hashlib.sha256(text.encode()).hexdigest()
 
 
 def git(*args: str) -> str:

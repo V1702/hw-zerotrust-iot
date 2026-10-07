@@ -2,9 +2,15 @@
 
 Implements zero-trust device authentication:
 
-  * X.509 + PUF + challenge-response based device authentication
+  * X.509 + PUF proof (R2: AES-CMAC under the device's PUF-derived key, over a
+    verifier-issued single-use nonce -- nothing is accepted by default, and the
+    response is not a function of the nonce alone) based
+    device authentication
   * RS256-signed JWT issuance (15-minute expiry, device fingerprint in claims)
   * token validation / refresh / revocation
+  * trust_level "hardware" only with a valid PUF proof AND a valid fresh SCHR
+    (R2); the JWT carries schr_counter + config_digest, and a refresh needs an
+    SCHR newer than the token
   * continuous verification (sessions must re-attest periodically)
   * rate limiting (max 3 attempts / 5 min) and full auth-event audit logging
 
@@ -14,8 +20,6 @@ dependency) provides the JOSE/JWT primitives.
 """
 from __future__ import annotations
 
-import hashlib
-import secrets
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -26,6 +30,9 @@ from loguru import logger
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
+
+from core.hsm.hsm_interface import HSMError
+from core.zerotrust.puf_registry import NotEnrolled
 
 ISSUER = "ztiot-gateway"
 AUDIENCE = "ztiot-devices"
@@ -68,16 +75,20 @@ class AuthEngine:
 
     MAX_ATTEMPTS = RATE_LIMIT_MAX
 
-    def __init__(self, hsm=None, puf_engine=None, policy_engine=None,
+    def __init__(self, puf_registry=None, policy_engine=None,
                  identity_manager=None, signing_key_pem: bytes | None = None,
-                 trust_states=None):
-        self._hsm = hsm
+                 trust_states=None, schr_service=None):
         #: R1: the per-device TrustStateMachine. When set, a device it knows
         #: gets a credential lifetime from its trust state (capped at
         #: validation, so it also shortens tokens issued earlier) and no token
         #: at all in QUARANTINED / QUARANTINED_PENDING / REVOKED.
         self._trust = trust_states
-        self._puf = puf_engine
+        #: R2: the verifier's PUF enrolment + proof checker, and the SCHR
+        #: service. Without a registry NO device can authenticate (there is
+        #: nothing to verify a proof against); without an SCHR service no token
+        #: can be "hardware" and none can be refreshed.
+        self._puf = puf_registry
+        self._schr = schr_service
         self._policy = policy_engine
         self._identity = identity_manager
 
@@ -97,14 +108,21 @@ class AuthEngine:
         self._revoked_jti: set[str] = set()
         self._device_jtis: dict[str, set[str]] = {}    # device_id -> issued jtis
         self._attempts: dict[str, list[float]] = {}    # device_id -> attempt timestamps
-        self._challenges: dict[str, bytes] = {}        # device_id -> expected response
         self._audit: list[dict] = []
 
     # --------------------------- public API -------------------------------- #
     def authenticate_device(self, device_id: str, cert_pem: bytes,
-                            challenge_response: bytes,
-                            puf_response: bytes) -> AuthToken | None:
-        """Authenticate a device from its cert + challenge + PUF response."""
+                            puf_nonce: bytes, puf_response: bytes) -> AuthToken | None:
+        """Authenticate a device: certificate + PUF proof over a nonce THIS
+        engine issued to it (``issue_challenge``).
+
+        Returns None -- and says why only in the audit log -- when the
+        certificate is invalid, was issued to another device, or carries a PUF
+        commitment other than the enrolled one; when the PUF proof is wrong,
+        empty, replayed, or for an unknown device; when the HSM is unavailable
+        (fail closed); or when the device is rate-limited or denied by its
+        trust state. ``trust_level`` is "hardware" iff a valid fresh SCHR also
+        exists, else "software"."""
         if not self._rate_limit_check(device_id):
             self.log_auth_event(device_id, "rate_limited", False)
             logger.error(f"Auth rate-limited: device={device_id}")
@@ -118,33 +136,38 @@ class AuthEngine:
                          f"{self._trust.state(device_id).value}")
             return None
 
-        # 1. certificate validity (if an identity manager is wired in)
-        cert_ok = True
-        cert_thumb = self._thumbprint(cert_pem)
-        if self._identity is not None:
-            result = self._identity.verify_certificate(cert_pem)
-            cert_ok = bool(result.is_valid)
-        if not cert_ok:
+        # 1. certificate: CA chain, validity, revocation, PUF binding, and it
+        #    must be THIS device's certificate
+        if self._identity is None or self._puf is None:
+            self.log_auth_event(device_id, "no_verifier_configured", False)
+            return None
+        result = self._identity.verify_certificate(cert_pem)
+        if not result.is_valid or result.device_id != device_id:
             self.log_auth_event(device_id, "cert_invalid", False)
             return None
+        cert_thumb = bytes.fromhex(result.thumbprint)
 
-        # 2. challenge-response
-        if not self._verify_challenge_response(device_id, challenge_response):
-            self.log_auth_event(device_id, "challenge_failed", False)
+        # 2. PUF proof over the nonce we issued to this device
+        try:
+            puf_ok = self._puf.verify_puf_proof(device_id, cert_thumb, puf_nonce,
+                                                puf_response)
+        except HSMError as exc:
+            self.log_auth_event(device_id, "hsm_unavailable", False)
+            logger.error(f"Auth refused (fail closed): HSM unavailable: {exc}")
+            return None
+        if not puf_ok:
+            self.log_auth_event(device_id, "puf_proof_failed", False)
             return None
 
-        # 3. PUF response -> decides hardware vs software trust
-        puf_ok = self._verify_puf(device_id, puf_response)
-        trust_level = "hardware" if puf_ok else ("software" if cert_ok else "unknown")
-        if trust_level == "unknown":
-            self.log_auth_event(device_id, "untrusted", False)
-            return None
-
-        fingerprint = hashlib.sha256(puf_response).hexdigest() if puf_response else ""
+        # 3. hardware trust needs a valid FRESH SCHR as well
+        schr = self._schr.fresh(device_id) if self._schr is not None else None
+        trust_level = "hardware" if schr is not None else "software"
         token = self._generate_jwt(device_id, {
             "trust_level": trust_level,
-            "device_fingerprint": fingerprint,
-            "cert_thumbprint": cert_thumb,
+            "device_fingerprint": self._puf.commitment(device_id).hex(),
+            "cert_thumbprint": result.thumbprint,
+            "schr_counter": schr.counter if schr else -1,
+            "config_digest": schr.config_digest if schr else "",
         })
         claims = self.validate_token(token)
         jti = claims["jti"] if claims else uuid.uuid4().hex
@@ -201,26 +224,36 @@ class AuthEngine:
         return set(self._device_jtis.get(device_id, set()))
 
     def refresh_token(self, token: str) -> AuthToken | None:
-        """Issue a new token from a currently valid one."""
+        """Issue a new token from a currently valid one -- ONLY if a valid fresh
+        SCHR NEWER than the token exists (R2). A device that has stopped
+        reporting cannot keep a credential alive by refreshing it."""
         claims = self.validate_token(token)
         if not claims:
             return None
         device_id = claims["sub"]
+        if self._schr is None or not self._schr.newer_than(
+                device_id, int(claims.get("schr_counter", -1))):
+            self.log_auth_event(device_id, "refresh_refused_no_newer_schr", False)
+            return None
+        schr = self._schr.fresh(device_id)
         new_token = self._generate_jwt(device_id, {
-            "trust_level": claims.get("trust_level", "software"),
+            "trust_level": "hardware",
             "device_fingerprint": claims.get("device_fingerprint", ""),
             "cert_thumbprint": claims.get("cert_thumbprint", ""),
+            "schr_counter": schr.counter,
+            "config_digest": schr.config_digest,
         })
         new_claims = self.validate_token(new_token)
         jti = new_claims["jti"] if new_claims else uuid.uuid4().hex
         sess = self._sessions.get(device_id)
         if sess:
             sess.jti = jti
+            sess.trust_level = "hardware"
             sess.last_verified = time.time()
             sess.expires_at = time.time() + TOKEN_TTL_SECONDS
         self.log_auth_event(device_id, "token_refreshed", True)
         return AuthToken(token=new_token, jti=jti, device_id=device_id,
-                         trust_level=claims.get("trust_level", "software"))
+                         trust_level="hardware")
 
     def revoke_token(self, token: str) -> bool:
         """Revoke a token by blacklisting its jti."""
@@ -290,28 +323,6 @@ class AuthEngine:
         self._device_jtis.setdefault(device_id, set()).add(payload["jti"])
         return jwt.encode(payload, self._priv_pem, algorithm="RS256")
 
-    def _verify_challenge_response(self, device_id: str, response: bytes) -> bool:
-        """Verify a device's challenge response.
-
-        If a challenge was issued via :meth:`issue_challenge`, the response must
-        match the expected value (constant-time compare).  Otherwise any
-        non-empty response is accepted (dev stub).
-        """
-        expected = self._challenges.pop(device_id, None)
-        if expected is not None:
-            return secrets.compare_digest(expected, response)
-        return bool(response)
-
-    def _verify_puf(self, device_id: str, puf_response: bytes) -> bool:
-        if not puf_response:
-            return False
-        if self._puf is not None and hasattr(self._puf, "verify"):
-            try:
-                return bool(self._puf.verify(device_id, puf_response))
-            except Exception:  # noqa: BLE001
-                return False
-        return True
-
     def _rate_limit_check(self, device_id: str) -> bool:
         """Return ``True`` if the device is under the attempt limit."""
         now = time.time()
@@ -329,10 +340,12 @@ class AuthEngine:
 
     # ----------------------------- helpers --------------------------------- #
     def issue_challenge(self, device_id: str) -> bytes:
-        """Issue a fresh challenge; the expected response is its SHA-256."""
-        nonce = secrets.token_bytes(32)
-        self._challenges[device_id] = hashlib.sha256(nonce).digest()
-        return nonce
+        """A fresh 128-bit single-use challenge from the HSM RNG for an ENROLLED
+        device. Raises :class:`NotEnrolled` for an unknown one (the HTTP route
+        answers that with a decoy so enrolment is not enumerable)."""
+        if self._puf is None:
+            raise NotEnrolled(device_id)
+        return self._puf.challenge(device_id, "auth")
 
     def get_audit_log(self, limit: int = 100) -> list[dict]:
         return self._audit[-limit:]
@@ -346,10 +359,6 @@ class AuthEngine:
 
     def _reset_attempts(self, device_id: str) -> None:
         self._attempts[device_id] = []
-
-    @staticmethod
-    def _thumbprint(cert_pem: bytes) -> str:
-        return hashlib.sha256(cert_pem or b"").hexdigest()
 
     # ----------------- back-compat (ai_defense response engine) ------------ #
     def revoke(self, device_id: str) -> None:

@@ -121,7 +121,8 @@ def run_serve(args, out=sys.stdout) -> int:
 
     from gateway.api.main import app          # the one app; never build another
     from gateway.startup import (
-        bootstrap, readiness_report, start_monitoring, uvicorn_tls_kwargs)
+        bootstrap, readiness_report, start_monitoring, start_schr_monitor,
+        uvicorn_tls_kwargs)
 
     settings = load_settings_or_die(out)
     if settings is None:
@@ -131,6 +132,7 @@ def run_serve(args, out=sys.stdout) -> int:
         f"configuration loaded (ENVIRONMENT={settings.ENVIRONMENT})")
 
     bootstrap()
+    start_schr_monitor()        # R2: a device that stops reporting must be noticed
     report = readiness_report()
     if not report.get("ready"):
         failing = failing_checks(report)

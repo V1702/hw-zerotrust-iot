@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from gateway.api.main import app
+from tests.r2_support import device_token
 from gateway.api.dependencies import get_identity_manager
 
 
@@ -22,15 +23,8 @@ def client():
 @pytest.fixture(scope="module")
 def bearer():
     """Authenticate a CA-certified device and return an Authorization header."""
-    identity = get_identity_manager()
     device_id = "dev_gw_boot"
-    cert_pem, _ = identity.issue_device_cert(device_id)
-    with TestClient(app) as c:
-        r = c.post("/api/v1/auth/device", json={
-            "device_id": device_id, "cert_pem": cert_pem.decode(),
-            "puf_response": "01" * 32})
-        assert r.status_code == 200, r.text
-        token = r.json()["access_token"]
+    token = device_token(device_id)
     return {"Authorization": f"Bearer {token}", "X-Device-ID": device_id}
 
 
@@ -54,13 +48,11 @@ def test_ready(client):
 # --------------------------------------------------------------------------- #
 # Auth lifecycle
 # --------------------------------------------------------------------------- #
-def test_device_auth_and_verify(client):
-    identity = get_identity_manager()
+def test_device_auth_and_verify(client, stack):
+    from tests.r2_support import http_login
     device_id = "dev_gw_auth"
-    cert_pem, _ = identity.issue_device_cert(device_id)
-    r = client.post("/api/v1/auth/device", json={
-        "device_id": device_id, "cert_pem": cert_pem.decode(),
-        "puf_response": "02" * 32})
+    rd = stack.provision(device_id)
+    r = http_login(client, stack, rd)
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["trust_level"] == "hardware"
@@ -70,10 +62,31 @@ def test_device_auth_and_verify(client):
                    headers={"Authorization": f"Bearer {token}"})
     assert v.status_code == 200
     assert v.json()["device_id"] == device_id
+    assert v.json()["schr_counter"] >= 1 and len(v.json()["config_digest"]) == 64
 
+    # a refresh needs an SCHR NEWER than the token (R2)
+    assert client.post("/api/v1/auth/refresh", json={"token": token}).status_code == 401
+    assert stack.submit(rd).accepted
     rr = client.post("/api/v1/auth/refresh", json={"token": token})
     assert rr.status_code == 200
     assert rr.json()["access_token"] != token
+
+
+def test_device_auth_without_a_puf_proof_is_refused(client, stack):
+    rd = stack.provision("dev_gw_noproof")
+    for puf in ("", "01" * 16, "ab" * 32):
+        r = client.post("/api/v1/auth/device", json={
+            "device_id": rd.device_id, "cert_pem": rd.cert_pem.decode(),
+            "puf_nonce": "00" * 16, "puf_response": puf})
+        assert r.status_code == 401, r.text
+
+
+def test_challenge_does_not_reveal_who_is_enrolled(client, stack):
+    rd = stack.provision("dev_gw_enum")
+    real = client.post("/api/v1/auth/challenge", json={"device_id": rd.device_id})
+    decoy = client.post("/api/v1/auth/challenge", json={"device_id": "nobody-enrolled"})
+    assert real.status_code == decoy.status_code == 200
+    assert len(real.json()["nonce"]) == len(decoy.json()["nonce"]) == 32
 
 
 def test_protected_route_requires_token(client):
@@ -91,15 +104,20 @@ def test_invalid_token_rejected(client):
 # --------------------------------------------------------------------------- #
 # Device management lifecycle
 # --------------------------------------------------------------------------- #
-def test_device_lifecycle(client, bearer):
+def test_device_lifecycle(client, bearer, stack):
+    from tests.r2_support import admin_token, http_enrol
     device_id = "dev_gw_lifecycle"
-    e = client.post("/api/v1/devices/enroll",
-                    headers=bearer,
-                    json={"device_id": device_id, "device_class": "esp32_v2",
-                          "firmware_hash": "ab" * 32})
-    assert e.status_code == 200, e.text
-    assert e.json()["status"] == "enrolled"
-    assert "cert_pem" in e.json()
+    admin = {"Authorization": f"Bearer {admin_token(stack.auth)}"}
+    # enrolment is ADMIN-only: a device token is refused
+    denied = client.post("/api/v1/devices/enroll", headers=bearer,
+                         json={"device_id": device_id, "puf_fingerprint": "00" * 32,
+                               "keys": {}})
+    assert denied.status_code == 403
+    rd, body = http_enrol(client, admin, device_id, device_class="esp32_v2",
+                          firmware_hash="ab" * 32)
+    assert body["status"] == "certificate_issued" and "cert_pem" in body
+    assert "private_key_pem" not in body                  # the device keeps its key
+    assert len(body["puf_commitment"]) == 64
 
     lst = client.get("/api/v1/devices", headers=bearer)
     assert lst.status_code == 200

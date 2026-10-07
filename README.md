@@ -205,7 +205,7 @@ curl -k -X POST https://localhost:8443/api/v1/auth/device \
 | `docker compose` services down at test time | Stack not started | `docker compose up -d`; wait for `postgres` healthcheck |
 | `401` on protected route | Missing/invalid/expired bearer | Re-authenticate via `/api/v1/auth/device` |
 | `403` on `/api/v1/admin/*` | Device token (no admin scope) | Expected — admin surface is segregated from device tokens |
-| Gateway cert validation fails | Cert issued by a different IdentityManager/CA | Enroll via the gateway's identity manager (`get_identity_manager()`) |
+| Gateway cert validation fails | Cert issued by a different hierarchy, or without a PUF enrolment proof | Enrol the device (`/api/v1/devices/enroll`, admin) and obtain its certificate through the gateway; the gateway never creates a CA (`docs/PKI_PRODUCTION.md`, R2) |
 | `TypingOnly`/SQLAlchemy import error | Known Py3.13 Windows-Store bug | Use `gateway/db/migrate.py` (psycopg2 + SQLite fallback) |
 | TensorFlow import fails | TF installed at `C:\ztf` | Ensure the `.pth` is present or `sys.path.insert(0, r"C:\ztf")` |
 | MQTT TLS handshake `unexpected eof` | Client presented no cert | Broker requires a client cert; supply device cert/key |

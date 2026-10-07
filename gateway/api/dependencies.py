@@ -22,17 +22,91 @@ from fastapi import Request
 # --------------------------------------------------------------------------- #
 @lru_cache(maxsize=1)
 def get_identity_manager():
-    """The device CA. ``ZT_CA_KEY_PATH`` + ``ZT_CA_CERT_PATH`` load a CA from
-    disk (the R1 container: the same CA the broker trusts and whose CRL it
-    reads); unset auto-generates one, as before."""
+    """The device CA, on the ONE project hierarchy (R2 item 0).
+
+    The gateway never creates a CA. It binds the project's INTERMEDIATE
+    (``ZT_CA_CERT_PATH``, default ``certs/intermediate.crt``) to the HSM -- the
+    key is imported into the token once and every signature is made through the
+    HSM interface -- and uses the single revocation ledger
+    (``ZT_CA_LEDGER_PATH``, default ``certs/crl-db/index.txt``). Anything
+    missing raises ``CAConfigError`` and the gateway does not start."""
     import os
-    from pathlib import Path
+    from core.zerotrust.ca_signer import CA_LEDGER_ENV, DEFAULT_LEDGER, load_ca
     from core.zerotrust.identity_manager import IdentityManager
-    key, cert = os.environ.get("ZT_CA_KEY_PATH"), os.environ.get("ZT_CA_CERT_PATH")
-    if key and cert:
-        return IdentityManager(ca_key_pem=Path(key).read_bytes(),
-                               ca_cert_pem=Path(cert).read_bytes())
-    return IdentityManager()
+    from core.zerotrust.revocation_ledger import RevocationLedger
+    signer = load_ca(get_key_manager().hsm)
+    ledger = RevocationLedger(os.environ.get(CA_LEDGER_ENV) or DEFAULT_LEDGER)
+    return IdentityManager(signer, ledger, get_puf_registry())
+
+
+@lru_cache(maxsize=1)
+def get_schr_config():
+    from core.zerotrust.schr import load_config
+    return load_config()
+
+
+@lru_cache(maxsize=1)
+def get_r2_store():
+    """Durable PUF-enrolment / SCHR state. ``ZT_R2_DSN`` selects PostgreSQL (the
+    production backend; an unreachable DSN RAISES, there is no silent fallback);
+    unset is SQLite (``ZT_R2_SQLITE`` or in-memory) -- fine for a dev box and the
+    unit suite, and reported as such by ``backend``."""
+    import os
+    from core.zerotrust.r2_store import R2Store
+    return R2Store(os.environ.get("ZT_R2_DSN") or None,
+                   os.environ.get("ZT_R2_SQLITE", ":memory:"))
+
+
+@lru_cache(maxsize=1)
+def get_nonce_store():
+    from core.zerotrust.nonce_store import NonceStore
+    cfg = get_schr_config()
+    return NonceStore(get_key_manager().hsm.get_random, cfg.nonce_ttl_s,
+                      cfg.nonce_max_outstanding)
+
+
+@lru_cache(maxsize=1)
+def get_puf_registry():
+    from core.zerotrust.puf_registry import PufRegistry
+    return PufRegistry(get_key_manager().hsm, get_r2_store(), get_nonce_store())
+
+
+@lru_cache(maxsize=1)
+def get_schr_verifier():
+    from core.zerotrust.schr import SchrVerifier
+    return SchrVerifier(get_schr_config(), get_puf_registry(), get_r2_store())
+
+
+@lru_cache(maxsize=1)
+def get_schr_service():
+    """SCHR verifier + staleness monitor. The enforcement callables resolve the
+    ResponseEngine LAZILY (it needs the auth engine, which needs this)."""
+    from core.zerotrust.schr import SchrService
+    from core.zerotrust.trust_state import TrustState
+
+    from loguru import logger
+    from core.ai_defense.response_engine import EnforcementError
+
+    def _enforce(device_id, target, reason):
+        # an enforcement failure leaves the device QUARANTINED_PENDING (all
+        # access denied, fail closed); it is logged, never swallowed silently,
+        # and must not take the sweeper thread or an HTTP request down with it
+        try:
+            get_response_engine().enforce_schr(device_id, target, reason)
+        except EnforcementError as exc:
+            logger.error(f"SCHR enforcement left {device_id} fail-closed: {exc}")
+
+    def degrade(device_id, reason):
+        _enforce(device_id, TrustState.DEGRADED, reason)
+
+    def quarantine(device_id, reason):
+        _enforce(device_id, TrustState.QUARANTINED, reason)
+
+    svc = SchrService(get_schr_config(), get_schr_verifier(), get_trust_states(),
+                      degrade, quarantine)
+    for device_id in get_r2_store().enrolled_devices():
+        svc.track(device_id)
+    return svc
 
 
 @lru_cache(maxsize=1)
@@ -117,9 +191,11 @@ def get_auth_engine():
     """
     from core.zerotrust.auth_engine import AuthEngine
     return AuthEngine(
+        puf_registry=get_puf_registry(),
         policy_engine=get_policy_engine(),
         identity_manager=get_identity_manager(),
         trust_states=get_trust_states(),
+        schr_service=get_schr_service(),
     )
 
 
