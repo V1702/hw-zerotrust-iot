@@ -163,7 +163,7 @@ def old_attack() -> dict:
             return {"pass": False, "error": p.stderr.strip()[:300]}
         root = Path(td) / "tree"
         with tarfile.open(tar) as tf:
-            tf.extractall(root)
+            tf.extractall(root, filter="data")
         probe = REPO / "deployment" / "r2" / "old_attack_probe.py"
         r = subprocess.run([sys.executable, str(probe)], cwd=root, capture_output=True,
                            text=True, timeout=300)
@@ -299,7 +299,14 @@ def main() -> int:
             "pass": all(spec.values()) and replay.get("accepted") == replay.get("records")
                     and fz.get("accepted") == 0 and fz.get("n_mutations", 0) >= 1000,
             "tier": "SW-MEASURED"}
-        result["r1_rerun"] = r1_rerun(sha)
+        result["latency_table"] = [{
+            "run": r["run"],
+            "schr_verify_ms": {k: ((r.get("raw") or {}).get("latency", {}).get("schr_verify_ms") or {}).get(k)
+                               for k in ("n", "p50", "p95", "p99", "max")},
+            "stale_to_quarantined_lag_s": {
+                k: ((r.get("raw") or {}).get("latency", {}).get("stale_to_quarantined_lag_s") or {}).get(k)
+                for k in ("n", "p50", "p95", "p99", "max", "min_lag_s")}} for r in runs]
+        result["r1_rerun"] = r1_rerun(full_sha)
         result["checks"]["r1_rerun_3x_same_sha_all_pass"] = {"pass": result["r1_rerun"]["pass"]}
         result["platform_end"] = R1.platform_info("end")
     failed = sorted(k for k, v in result["checks"].items() if not v["pass"])
