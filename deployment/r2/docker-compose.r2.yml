@@ -1,0 +1,67 @@
+# R2 SCHR + PUF verification lab: the real gateway (AI pipeline, ResponseEngine,
+# SoftHSM token, nftables) on a real PostgreSQL. No mocks.
+#
+#   driven by verify_r2.py (host) -- do not run by hand
+#
+# The repo is mounted READ-ONLY at /repo, so the containers run exactly the
+# committed tree. SoftHSM's token directory and PostgreSQL's data directory are
+# VOLUMES: that is what lets the restart phases (restart_a / restart_b) stop the
+# gateway process, start a new one, and find the counter and the verifier keys
+# where they were left.
+name: ztiot-r2
+
+services:
+  pki:
+    image: ztiot-r1:dev
+    volumes:
+      - ../..:/repo:ro
+      - pki:/pki
+    command: ["python", "-m", "deployment.r1.pki_init", "/pki"]
+    networks: [lab]
+
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: ztiot
+      POSTGRES_PASSWORD: r2lab-not-a-secret
+      POSTGRES_DB: ztiot_r2
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ztiot -d ztiot_r2"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+    networks: [lab]
+
+  gateway:
+    image: ztiot-r1:dev
+    hostname: gateway
+    privileged: true          # nftables (the R1 quarantine set), as in R1
+    depends_on:
+      pki: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    volumes:
+      - ../..:/repo:ro
+      - pki:/pki
+      - tokens:/var/lib/softhsm/tokens
+      - ../r1/out:/out
+    environment:
+      ZT_R2_PHASE: "${ZT_R2_PHASE:-main}"
+      ZT_R2_DSN: "postgresql://ztiot:r2lab-not-a-secret@postgres:5432/ztiot_r2"
+      ZT_R1_GIT_SHA: "${ZT_R1_GIT_SHA:-unknown}"
+      ZT_R2_RUN_ID: "${ZT_R2_RUN_ID:-0}"
+      # no broker in this lab: a REVOKED verdict publishes the CRL but has no
+      # process to SIGHUP (the broker reload is proven in R2 item 2's own lab)
+      ZT_BROKER_RELOAD: "none"
+      ZT_R2_LATENCY_RUNS: "${ZT_R2_LATENCY_RUNS:-1}"
+    command: ["python", "-m", "deployment.r2.r2_harness"]
+    networks: [lab]
+
+volumes:
+  pki: {}
+  pgdata: {}
+  tokens: {}
+
+networks:
+  lab: {}
