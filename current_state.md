@@ -2,6 +2,13 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
+## R2 FOLLOW-UPS, 2026-10-07 -> `docs/r2_followups.md`, `docs/r2_test_audit.md` (not pushed; r2 tag still on dd2650b)
+- (1) REVOKED crash consistency: ledger rename = commit point, start-up roll-forward (`ResponseEngine.recover_revocations`), OS lock replaces O_EXCL (SIGKILL campaign found the wedge). 35 real SIGKILL runs vs a real broker: 34 post-commit pass (a)(b)(c), 1 pre-commit clean, 0 lost. Power loss before the ~20 ms background fsync can still lose a revocation (documented, reviewer's call).
+- (2) Nonce issuance: per-channel pools (bearer for the device, else source address) + 20/10 s limit + per-(device,source) login limit; X-Client-Cert-CN is not an identity (CERT_OPTIONAL). Flood cannot evict/stale/quarantine (tests).
+- (3) Test audit: 1 restored, 3 added, 0 weaker. (4) Authenticator: AES-256-CMAC under HKDF-SHA256 keys (`ztiot/puf-auth`, `ztiot/schr`, `ztiot/session`); one missed T_fresh -> DEGRADED test added.
+- PKI: certificates and CRLs are signed through the SoftHSM token with the RSA-4096 intermediate (`HsmRsaPrivateKey`; no CA key in the gateway process).
+- Evidence: suite 1376/0 alone; verify_r1 3/3 PASS d731f91 (REVOKED p99 48-57 ms).
+
 ## R2 — REAL PUF BINDING + SIDE-CHANNEL HEALTH RECORD (SCHR), 2026-10-07 -> `verify_r2.py`, `docs/schr.md`, `config/r2_schema.yaml`, `docs/r2_implementation_notes.md`
 - **PASS, TAGGED `r2` on dd2650b** (clean tree; 3 independent container runs x 42/42 + restart phase + pre-R2 attack + R1 re-run x3). Not pushed. Stopped for review.
   7/7 spec negatives rejected (20/20 incl. the addendum list, each with a source-level MUTATION CONTROL), 1/1 valid accepted
