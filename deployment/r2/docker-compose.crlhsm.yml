@@ -1,0 +1,56 @@
+# R2 FU4: reissue_crl.sh signs through SoftHSM with NO CA key on disk; the DEFAULT
+# broker enforces the result (deployment/r2/crl_hsm_proof.py). Same lab as
+# docker-compose.crash.yml; only the gateway command differs.
+#
+#   python -m deployment.r2.run_crl_hsm_proof   (host)
+name: ztiot-r2-crlhsm
+
+services:
+  pki:
+    image: ztiot-r1:dev
+    volumes:
+      - ../..:/repo:ro
+      - pki:/pki
+      - bcerts:/bcerts
+    command: ["python", "-m", "deployment.r2.revocation_pki", "/pki", "/bcerts"]
+    networks: [lab]
+
+  broker:
+    image: eclipse-mosquitto:2.0
+    depends_on:
+      pki: {condition: service_completed_successfully}
+    volumes:
+      - ../../config/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - bcerts:/mosquitto/certs:ro
+    networks: [lab]
+
+  gateway:
+    image: ztiot-r1:dev
+    hostname: gateway
+    privileged: true
+    pid: "service:broker"
+    depends_on: [broker]
+    volumes:
+      - ../..:/repo:ro
+      - pki:/pki
+      - bcerts:/broker-certs
+      - ../r1/out:/out
+    environment:
+      ZT_BROKER_CRL: /broker-certs/crl.pem
+      ZT_BROKER_RELOAD: "proc:mosquitto"
+      ZT_R1_GIT_SHA: "${ZT_R1_GIT_SHA:-unknown}"
+      ZT_CRASH_RANDOM_RUNS: "${ZT_CRASH_RANDOM_RUNS:-24}"
+      ZT_CRASH_SEED: "${ZT_CRASH_SEED:-20261007}"
+      ZT_CRASH_MODE: "${ZT_CRASH_MODE:-window}"
+      ZT_CRASH_NO_RECOVERY: "${ZT_CRASH_NO_RECOVERY:-0}"
+      ZT_CRASH_OUT: "${ZT_CRASH_OUT:-crash_e2e_raw.json}"
+      ZT_CRASH_PUB_WINDOW_MS: "${ZT_CRASH_PUB_WINDOW_MS:-70}"
+    command: ["python", "-m", "deployment.r2.crl_hsm_proof"]
+    networks: [lab]
+
+volumes:
+  pki: {}
+  bcerts: {}
+
+networks:
+  lab: {}

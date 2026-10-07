@@ -69,7 +69,8 @@ def _name(cn: str) -> x509.Name:
     ])
 
 
-def build_test_pki(dest: Path, revoked: tuple[str, ...] = ()) -> dict:
+def build_test_pki(dest: Path, revoked: tuple[str, ...] = (),
+                   with_intermediate: bool = False) -> dict:
     """Mint a self-contained non-dev PKI into *dest*.
 
     Returns a dict of string paths::
@@ -83,6 +84,12 @@ def build_test_pki(dest: Path, revoked: tuple[str, ...] = ()) -> dict:
     empty tuple still emits a **valid, empty** CRL — which matters, because
     "revocation is enforced" and "this leaf is revoked" are two different
     claims and a test must be able to separate them.
+
+    ``with_intermediate=True`` (R2 FU4): a two-level hierarchy, root ->
+    intermediate, the shape ``ca_signer.load_ca`` requires (it refuses to sign
+    with a self-signed CA). The leaves and the CRL are then issued by the
+    INTERMEDIATE, and the dict gains ``intermediate``, ``intermediate_key`` and
+    ``chain`` (root + intermediate). The default output is unchanged.
     """
     dest = Path(dest)
     dest.mkdir(parents=True, exist_ok=True)
@@ -121,6 +128,40 @@ def build_test_pki(dest: Path, revoked: tuple[str, ...] = ()) -> dict:
     _write_cert(ca_path, ca_cert)
     _write_key(dest / "test-ca.key", ca_key)
 
+    signer_key, signer_cert, signer_ski = ca_key, ca_cert, ca_ski
+    extra: dict = {}
+    if with_intermediate:
+        signer_key = _key()
+        signer_ski = x509.SubjectKeyIdentifier.from_public_key(signer_key.public_key())
+        signer_cert = (
+            x509.CertificateBuilder()
+            .subject_name(_name(TEST_ROOT_CN + " Intermediate"))
+            .issuer_name(ca_cert.subject)
+            .public_key(signer_key.public_key())
+            .serial_number(x509.random_serial_number())
+            .not_valid_before(not_before)
+            .not_valid_after(now + datetime.timedelta(days=2))
+            .add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
+            .add_extension(x509.KeyUsage(
+                digital_signature=True, content_commitment=False,
+                key_encipherment=False, data_encipherment=False,
+                key_agreement=False, key_cert_sign=True, crl_sign=True,
+                encipher_only=False, decipher_only=False), critical=True)
+            .add_extension(signer_ski, critical=False)
+            .add_extension(
+                x509.AuthorityKeyIdentifier.from_issuer_subject_key_identifier(ca_ski),
+                critical=False)
+            .sign(ca_key, hashes.SHA256())
+        )
+        _write_cert(dest / "test-intermediate.crt", signer_cert)
+        _write_key(dest / "test-intermediate.key", signer_key)
+        (dest / "test-chain.crt").write_bytes(
+            ca_cert.public_bytes(serialization.Encoding.PEM)
+            + signer_cert.public_bytes(serialization.Encoding.PEM))
+        extra = {"intermediate": str(dest / "test-intermediate.crt"),
+                 "intermediate_key": str(dest / "test-intermediate.key"),
+                 "chain": str(dest / "test-chain.crt")}
+
     # ------------------------------ leaves --------------------------------- #
     serials: dict[str, int] = {}
 
@@ -131,7 +172,7 @@ def build_test_pki(dest: Path, revoked: tuple[str, ...] = ()) -> dict:
         leaf = (
             x509.CertificateBuilder()
             .subject_name(_name(cn))
-            .issuer_name(ca_cert.subject)
+            .issuer_name(signer_cert.subject)
             .public_key(leaf_key.public_key())
             .serial_number(serial)
             .not_valid_before(not_before)
@@ -149,9 +190,9 @@ def build_test_pki(dest: Path, revoked: tuple[str, ...] = ()) -> dict:
                 x509.SubjectKeyIdentifier.from_public_key(leaf_key.public_key()),
                 critical=False)
             .add_extension(
-                x509.AuthorityKeyIdentifier.from_issuer_subject_key_identifier(ca_ski),
+                x509.AuthorityKeyIdentifier.from_issuer_subject_key_identifier(signer_ski),
                 critical=False)
-            .sign(ca_key, hashes.SHA256())
+            .sign(signer_key, hashes.SHA256())
         )
         _write_cert(dest / f"{name}.crt", leaf)
         _write_key(dest / f"{name}.key", leaf_key)
@@ -169,12 +210,12 @@ def build_test_pki(dest: Path, revoked: tuple[str, ...] = ()) -> dict:
     # ------------------------------- CRL ----------------------------------- #
     crl_builder = (
         x509.CertificateRevocationListBuilder()
-        .issuer_name(ca_cert.subject)
+        .issuer_name(signer_cert.subject)
         .last_update(not_before)
         .next_update(now + datetime.timedelta(days=1))
         # OpenSSL matches a CRL to its issuer by AKI as well as by name.
         .add_extension(
-            x509.AuthorityKeyIdentifier.from_issuer_subject_key_identifier(ca_ski),
+            x509.AuthorityKeyIdentifier.from_issuer_subject_key_identifier(signer_ski),
             critical=False)
     )
     for name in revoked:
@@ -185,7 +226,7 @@ def build_test_pki(dest: Path, revoked: tuple[str, ...] = ()) -> dict:
             .serial_number(serials[name])
             .revocation_date(not_before)
             .build())
-    crl = crl_builder.sign(ca_key, hashes.SHA256())
+    crl = crl_builder.sign(signer_key, hashes.SHA256())
     crl_path = dest / "test-ca.crl.pem"
     crl_path.write_bytes(crl.public_bytes(serialization.Encoding.PEM))
 
@@ -199,4 +240,5 @@ def build_test_pki(dest: Path, revoked: tuple[str, ...] = ()) -> dict:
         "device_002_key": str(dest / "device_002.key"),
         "crl": str(crl_path),
         "revoked": list(revoked),
+        **extra,
     }

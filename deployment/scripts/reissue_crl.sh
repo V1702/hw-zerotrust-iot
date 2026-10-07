@@ -28,10 +28,18 @@
 #     not. The revocation count is asserted to be non-decreasing below.
 #   * the root CA (2036) and the intermediate (2031) -- NOT touched.
 #
-# Only crl.cnf is rebuilt, because gen_pki.sh deletes it on the way out.
+# R2 FU4: SIGNED THROUGH THE HSM. The CRL is no longer made by
+# `openssl ca -gencrl` with certs/intermediate.key: core/zerotrust/reissue_crl.py
+# builds it from the SAME ledger (crl-db/index.txt + crlnumber) and the
+# intermediate's key signs it INSIDE the token (PKCS#11 C_Sign; SoftHSM with
+# ZT_HSM_BACKEND=pkcs11 ZT_HSM_PKCS11_LIB=... HSM_TOKEN_LABEL=... HSM_PIN=...).
+# intermediate.key is read only if the token does not hold the key yet (the
+# one-time import); once imported, the file can -- and should -- be deleted.
+# openssl still VERIFIES the result against ca-chain.crt below.
 #
 # NOTE: certs/ is gitignored and has never been committed. Everything this
-# script writes is local to the host it runs on.
+# script writes is local to the host it runs on. ZT_CERTS_DIR overrides it
+# (the Docker lab runs this script against its own /pki).
 set -euo pipefail
 
 export MSYS_NO_PATHCONV=1
@@ -39,8 +47,10 @@ export MSYS2_ARG_CONV_EXCL="*"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/../.." && pwd)"
-CERTS="${ROOT_DIR}/certs"
+CERTS="${ZT_CERTS_DIR:-${ROOT_DIR}/certs}"
 cd "${CERTS}"
+_native() { if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi; }
+PY() { PYTHONPATH="$(_native "${ROOT_DIR}")" "${PYTHON:-python}" "$@"; }
 
 # The 30-day default is gen_pki.sh's, kept so a refresh does not silently
 # change the validity window as a side effect. Raising it is a POLICY change
@@ -48,7 +58,7 @@ cd "${CERTS}"
 # see the closing note about the recurrence.
 DAYS_CRL="${DAYS_CRL:-30}"
 
-for f in intermediate.crt intermediate.key ca-chain.crt; do
+for f in intermediate.crt ca-chain.crt; do
     [ -f "${f}" ] || { echo "missing ${CERTS}/${f} -- run gen_pki.sh first" >&2; exit 1; }
 done
 [ -f crl-db/index.txt ] || { echo "missing crl-db/index.txt (the revocation ledger)" >&2; exit 1; }
@@ -73,29 +83,10 @@ else
 fi
 
 # --------------------------------------------------------------------------- #
-# 2. Rebuild ONLY crl.cnf. index.txt / crlnumber are the ledger and survive.
-#
-#    index.txt.attr is created by `openssl ca` if absent, defaulting to
-#    unique_subject = yes. It is written explicitly rather than inherited: the
-#    dev PKI issues several leaves under the same OU, and silently depending on
-#    an openssl default for whether that is allowed is how a refresh starts
-#    failing on a machine with a different openssl build.
+# 2. index.txt / crlnumber are the ledger and survive. (index.txt.attr is kept
+#    for `openssl ca` users of the same directory: unique_subject = no.)
 # --------------------------------------------------------------------------- #
 [ -f crl-db/index.txt.attr ] || printf 'unique_subject = no\n' > crl-db/index.txt.attr
-
-cat > crl.cnf <<EOF
-[ ca ]
-default_ca = CA_default
-
-[ CA_default ]
-dir             = .
-database        = ./crl-db/index.txt
-crlnumber       = ./crl-db/crlnumber
-certificate     = ./intermediate.crt
-private_key     = ./intermediate.key
-default_md      = sha256
-default_crl_days= ${DAYS_CRL}
-EOF
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 if [ -f crl.pem ]; then
@@ -103,8 +94,9 @@ if [ -f crl.pem ]; then
     echo "    backup      crl.pem.${STAMP}.bak"
 fi
 
-openssl ca -config crl.cnf -gencrl -out crl.pem.new -batch
-rm -f crl.cnf
+# signed INSIDE the HSM token (no private key file is needed or read once the
+# token holds the key); numbered from crl-db/crlnumber, which it advances
+PY -m core.zerotrust.reissue_crl "$(_native "${CERTS}")" "$(_native "${CERTS}/crl.pem.new")" --days "${DAYS_CRL}"
 
 # --------------------------------------------------------------------------- #
 # 3. VERIFY BEFORE INSTALLING. Three checks, and the first two are not the
@@ -125,14 +117,19 @@ fi
 openssl crl -in crl.pem.new -CAfile ca-chain.crt -noout -verify
 
 NEW_REVOKED="$(openssl crl -in crl.pem.new -noout -text | grep -c 'Serial Number:' || true)"
-if [ "${NEW_REVOKED}" -lt "${OLD_REVOKED}" ]; then
-    echo "refusing to install: revocation count DROPPED ${OLD_REVOKED} -> ${NEW_REVOKED}." >&2
+# MONOTONE (R2 FU1): every serial of the current list must still be listed --
+# a SET check, not a count (drop one + add one keeps the count and fails open).
+# The only exception is a certificate the ledger shows has EXPIRED.
+if [ -f crl.pem ] && ! PY -m core.zerotrust.crl_stage monotone "$(_native "${CERTS}/crl.pem")" "$(_native "${CERTS}/crl.pem.new")" --ledger "$(_native "${CERTS}/crl-db/index.txt")"; then
+    echo "refusing to install: the new CRL drops a revoked serial (above)." >&2
     echo "A CRL that forgets a revocation fails OPEN and nobody notices." >&2
     rm -f crl.pem.new
     exit 1
 fi
 
-mv crl.pem.new crl.pem
+# install DURABLY (fsync + rename + directory fsync, byte-identical read-back)
+PY -m core.zerotrust.crl_stage stage "$(_native "${CERTS}/crl.pem.new")" "$(_native "${CERTS}/crl.pem")"
+rm -f crl.pem.new
 
 # --------------------------------------------------------------------------- #
 # 4. Re-stage the broker's copy (R2 pre-task 3). The default mosquitto.conf
@@ -144,8 +141,7 @@ mv crl.pem.new crl.pem
 #    code the gateway's REVOKED path (CRLPublisher) runs: atomic copy,
 #    byte-identical read-back, SIGHUP via docker compose if the broker is up.
 # --------------------------------------------------------------------------- #
-_native() { if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi; }
-PYTHONPATH="$(_native "${ROOT_DIR}")" "${PYTHON:-python}" -m core.zerotrust.crl_stage stage     "$(_native "${CERTS}/crl.pem")" "$(_native "${BROKER_CRL:-${ROOT_DIR}/config/mosquitto/certs/crl.pem}")"     --reload "${ZT_BROKER_RELOAD:-default}"
+PY -m core.zerotrust.crl_stage stage "$(_native "${CERTS}/crl.pem")" "$(_native "${BROKER_CRL:-${ROOT_DIR}/config/mosquitto/certs/crl.pem}")" --reload "${ZT_BROKER_RELOAD:-default}"
 echo "==> broker copy staged (byte-identical) and reload requested"
 
 NEW_LAST="$(openssl crl -in crl.pem -noout -lastupdate | cut -d= -f2)"

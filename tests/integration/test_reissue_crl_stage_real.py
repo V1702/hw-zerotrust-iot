@@ -2,8 +2,10 @@
 
 Replaces the mocked ``_run`` test. The committed ``reissue_crl.sh`` is copied
 into a throwaway repo layout (it derives every path from its own location) with
-``core/zerotrust/crl_stage.py`` -- the code it calls -- and a throwaway CA in
-``certs/`` (``openssl ca -gencrl`` really runs). A real ``eclipse-mosquitto:2.0``
+the ``core`` package -- the code it calls -- and a throwaway root -> intermediate
+in ``certs/`` (since R2 FU4 the CRL is signed THROUGH THE HSM by
+``core/zerotrust/reissue_crl.py``; here the emulated backend, in the Docker lab
+SoftHSM). A real ``eclipse-mosquitto:2.0``
 broker on the DEFAULT ``mosquitto.conf`` bind-mounts the temp
 ``config/mosquitto/certs``. Asserted:
 
@@ -80,21 +82,23 @@ def _tree(tmp: Path, port: int) -> dict:
     (root / "deployment" / "scripts").mkdir(parents=True)
     shutil.copy(REPO / "deployment" / "scripts" / "reissue_crl.sh",
                 root / "deployment" / "scripts" / "reissue_crl.sh")
-    (root / "core" / "zerotrust").mkdir(parents=True)
-    for rel in ("core/__init__.py", "core/zerotrust/__init__.py",
-                "core/zerotrust/crl_stage.py"):
-        shutil.copy(REPO / rel, root / rel)
-    pki = build_test_pki(tmp / "pki")
+    # R2 FU4: the script now signs through the HSM (core/zerotrust/reissue_crl.py
+    # -> ca_signer -> hsm_interface), so it needs the real core package
+    for pkg in ("core", "hw_sim"):              # hw_sim/hsm_sim = the emulated token
+        shutil.copytree(REPO / pkg, root / pkg,
+                        ignore=shutil.ignore_patterns("__pycache__"))
+    # a two-level throwaway hierarchy: load_ca refuses a self-signed "intermediate"
+    pki = build_test_pki(tmp / "pki", with_intermediate=True)
     certs = root / "certs"
     (certs / "crl-db").mkdir(parents=True)
-    ca = Path(pki["ca"])
-    # the throwaway CA plays the intermediate; the chain is just that CA
-    shutil.copy(ca, certs / "intermediate.crt")
-    shutil.copy(ca.parent / "test-ca.key", certs / "intermediate.key")
+    ca = Path(pki["chain"])                     # what clients and the broker trust
+    shutil.copy(pki["intermediate"], certs / "intermediate.crt")
+    shutil.copy(pki["intermediate_key"], certs / "intermediate.key")
     shutil.copy(ca, certs / "ca-chain.crt")
     shutil.copy(pki["crl"], certs / "crl.pem")
     (certs / "crl-db" / "index.txt").write_text(_ledger_revoke(pki["device_002_cert"]))
     (certs / "crl-db" / "crlnumber").write_text("1000\n")
+    pki["ca"] = str(ca)                         # _connect trusts the chain
     bcerts = root / "config" / "mosquitto" / "certs"
     bcerts.mkdir(parents=True)
     shutil.copy(ca, bcerts / "ca.crt")
