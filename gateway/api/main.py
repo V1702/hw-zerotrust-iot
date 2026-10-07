@@ -110,24 +110,31 @@ def _client_identity(request: Request) -> str:
     )
 
 
-def _rate_keys(request: Request, claims: dict | None) -> list[tuple[str, int]]:
+#: the re-login routes: a GENUINE expired bearer still keys these on its device
+RELOGIN_PATHS = ("/api/v1/auth/challenge", "/api/v1/auth/device")
+
+
+def _rate_keys(request: Request, claims: dict | None,
+               relogin: dict | None = None) -> list[tuple[str, int]]:
     """The buckets a request is counted against, as ``(key, limit per minute)``.
 
-    The key MUST be something the caller cannot choose to be someone else:
+    Keys come ONLY from an authenticated identity, never from a header or body field
+    the caller chooses (A-R2-6):
 
-    * a valid bearer -> ``sub:<device>``: reachable only by a holder of that device's
-      token, so a flood of forged ``X-Device-ID: <victim>`` cannot spend the victim's
-      budget (the R2 nonce-flood campaign quarantined a device this way);
-    * otherwise ``<source address>|<claimed id>`` (the claim is only used to keep
-      callers behind one address apart), PLUS one bucket for the whole source address,
-      so rotating the claimed id buys nothing and cannot grow the table without bound.
+    * a valid bearer -> ``sub:<device>``;
+    * on the re-login routes, a genuine bearer expired within the grace
+      (``AuthEngine.relogin_claims``) -> ``sub:<device>`` too: the device's own
+      bucket, so its way back in is not shared with anyone on its source address;
+    * everything else -> ``unauth:<source address>``, ONE pool per source that never
+      touches a device bucket. A claimed ``X-Device-ID`` / ``X-Client-Cert-CN`` is
+      logged, not counted.
     """
     if claims and claims.get("sub"):
         return [(f"sub:{claims['sub']}", RATE_LIMIT_PER_MIN)]
+    if relogin and relogin.get("sub"):
+        return [(f"sub:{relogin['sub']}", RATE_LIMIT_PER_MIN)]
     host = request.client.host if request.client and request.client.host else "anonymous"
-    claimed = (request.headers.get("X-Client-Cert-CN")
-               or request.headers.get("X-Device-ID") or "")
-    return [(f"host:{host}", HOST_RATE_LIMIT_PER_MIN), (f"{host}|{claimed}", RATE_LIMIT_PER_MIN)]
+    return [(f"unauth:{host}", HOST_RATE_LIMIT_PER_MIN)]
 
 
 def _rate_check_and_count(keys: list[tuple[str, int]], now: float) -> bool:
@@ -166,15 +173,17 @@ async def gateway_middleware(request: Request, call_next):
     request.state.client_cert_cn = request.headers.get("X-Client-Cert-CN")
     path = request.url.path
 
-    # --- rate limiting: 1000 req/min per authenticated device, or per (source, --- #
-    # --- claimed id) with a per-source aggregate (see _rate_keys) ----------------- #
+    # --- rate limiting: per authenticated device, else one pool per source ----- #
+    # --- address (see _rate_keys) ---------------------------------------------- #
     authz = request.headers.get("Authorization", "")
     token = authz[7:] if authz.lower().startswith("bearer ") else ""
-    claims = None
+    claims = relogin = None
     if token:
         from gateway.api.dependencies import get_auth_engine
         claims = get_auth_engine().validate_token(token)
-    if not _rate_check_and_count(_rate_keys(request, claims), time.time()):
+        if claims is None and path in RELOGIN_PATHS:
+            relogin = get_auth_engine().relogin_claims(token)
+    if not _rate_check_and_count(_rate_keys(request, claims, relogin), time.time()):
         logger.bind(request_id=request_id, identity=identity).warning("rate_limited")
         return JSONResponse(
             status_code=429,

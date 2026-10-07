@@ -226,7 +226,7 @@ def _from_host(host: str):
     return TestClient(asgi)
 
 
-def _header_only_keys(request, claims):
+def _header_only_keys(request, claims, relogin=None):
     """The OLD key: whatever identity header the caller sent, else its host."""
     from gateway.api import main as gw
     return [(gw._client_identity(request), gw.RATE_LIMIT_PER_MIN)]
@@ -242,7 +242,8 @@ def _flood_scenario(victim: str, *, n: int = 15):
     flood_429, victim_codes = 0, []
     with _from_host("203.0.113.9") as attacker, _from_host("198.51.100.20") as device:
         for _ in range(n):                    # the victim stays inside its own 20/min ...
-            for _ in range(3):                # ... the attacker sends 3x that, from another host
+            for _ in range(15):               # ... the attacker sends 15x that, from another
+                                              # host: 225 > its source pool's 200 (A-R2-6)
                 flood_429 += attacker.get("/health", headers=forged).status_code == 429
             victim_codes.append(device.get("/api/v1/devices", headers=mine).status_code)
     return flood_429, victim_codes
@@ -284,8 +285,19 @@ def test_http__rotating_the_claimed_id_buys_nothing_and_cannot_grow_the_table(sm
 
 
 def test_http__a_refused_request_spends_nobody_elses_budget(small_limits):
-    with _from_host("203.0.113.88") as c:
-        for _ in range(small_limits.RATE_LIMIT_PER_MIN):
+    """A-R2-6: an unauthenticated source has ONE pool, whatever identity it claims
+    (the claimed id no longer opens a second one -- it was a key the caller chose).
+    Once it is full, the source is refused, the refusals are not counted, and nobody
+    else -- another source, or a device with a bearer on the SAME source -- loses
+    anything."""
+    from tests.r2_support import device_token
+    bearer = {"Authorization": f"Bearer {device_token('dos-rl-refused')}"}
+    gw = small_limits
+    with _from_host("203.0.113.88") as c, _from_host("203.0.113.89") as other:
+        for _ in range(gw.HOST_RATE_LIMIT_PER_MIN):
             assert c.get("/health", headers={"X-Device-ID": "a"}).status_code == 200
         assert c.get("/health", headers={"X-Device-ID": "a"}).status_code == 429
-        assert c.get("/health", headers={"X-Device-ID": "b"}).status_code == 200   # same host, other claim
+        assert c.get("/health", headers={"X-Device-ID": "b"}).status_code == 429  # no 2nd pool
+        assert len(gw._rate_buckets["unauth:203.0.113.88"]) == gw.HOST_RATE_LIMIT_PER_MIN
+        assert other.get("/health", headers={"X-Device-ID": "a"}).status_code == 200
+        assert c.get("/api/v1/devices", headers=bearer).status_code == 200      # same host

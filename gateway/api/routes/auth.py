@@ -60,6 +60,22 @@ def _source(request: Request) -> str:
     return request.client.host if request.client and request.client.host else "unknown"
 
 
+def _login_scope(request: Request, authorization: str, device_id: str) -> str:
+    """The login nonce pool + attempt counter this request may use (A-R2-6).
+
+    ``""`` (the device's OWN login pool) iff the caller presents a genuine bearer of
+    ``device_id`` -- valid, or expired within ``RELOGIN_GRACE_S``
+    (``AuthEngine.relogin_claims``). Everyone else -- no bearer, another device's,
+    a forged one -- gets the pool of its source address. So a device whose token
+    expired logs back in through a pool nobody else can reach, not even a client
+    behind its own source address."""
+    token = authorization[7:] if authorization.lower().startswith("bearer ") else ""
+    claims = get_auth_engine().relogin_claims(token) if token else None
+    if claims is not None and claims.get("sub") == device_id:
+        return ""
+    return _source(request)
+
+
 def _hex(s: str) -> bytes:
     try:
         return bytes.fromhex(s)
@@ -68,11 +84,13 @@ def _hex(s: str) -> bytes:
 
 
 @router.post("/challenge")
-async def challenge(req: ChallengeRequest, request: Request):
+async def challenge(req: ChallengeRequest, request: Request,
+                    authorization: str = Header(default="")):
     """Issue a challenge. An unknown device gets a DECOY nonce of the same shape
     (it can never verify), so this route does not reveal who is enrolled."""
     try:
-        nonce = get_auth_engine().issue_challenge(req.device_id, _source(request))
+        nonce = get_auth_engine().issue_challenge(
+            req.device_id, _login_scope(request, authorization, req.device_id))
     except NotEnrolled:
         nonce = secrets.token_bytes(16)
     except NonceRateLimited:
@@ -82,12 +100,13 @@ async def challenge(req: ChallengeRequest, request: Request):
 
 
 @router.post("/device", response_model=TokenResponse)
-async def authenticate_device(req: DeviceAuthRequest, request: Request):
+async def authenticate_device(req: DeviceAuthRequest, request: Request,
+                              authorization: str = Header(default="")):
     """Authenticate a device and issue a hardware-/software-trust JWT."""
     auth = get_auth_engine()
     token = auth.authenticate_device(
         req.device_id, req.cert_pem.encode(), _hex(req.puf_nonce), _hex(req.puf_response),
-        source=_source(request))
+        source=_login_scope(request, authorization, req.device_id))
     if token is None:
         raise HTTPException(status_code=401, detail="authentication failed")
     get_device_registry().mark_trust(req.device_id, token.trust_level)

@@ -40,6 +40,9 @@ AUDIENCE = "ztiot-devices"
 TOKEN_TTL_SECONDS = 900           # 15 minutes
 RATE_LIMIT_MAX = 3                # attempts ...
 RATE_LIMIT_WINDOW = 300           # ... per 5 minutes
+#: how long after its exp a GENUINE bearer still identifies its device for the
+#: re-login path only (``relogin_claims``): /auth/challenge and /auth/device
+RELOGIN_GRACE_S = 24 * 3600
 CONTINUOUS_REVERIFY_SECONDS = 300  # re-attest every 5 minutes
 
 
@@ -201,6 +204,32 @@ class AuthEngine:
             if time.time() - float(claims.get("iat", 0)) > self._trust.credential_lifetime_s(sub):
                 logger.debug(f"Token rejected: older than the {sub} trust-state lifetime")
                 return None
+        return claims
+
+    def relogin_claims(self, token: str):
+        """Claims of a GENUINE bearer -- valid or expired up to ``RELOGIN_GRACE_S`` --
+        for the RE-LOGIN path only (A-R2-6). It proves the caller is the device the
+        token was issued to (or holds that device's token), so the device's own login
+        nonce pool and attempt counter are reachable through it and through nothing
+        else: an attacker on the device's source address cannot spend them. It is
+        never a bearer: :meth:`validate_token` still refuses an expired token for
+        every other route. ``None`` if the signature, audience or issuer is wrong, the
+        jti is blacklisted, the token is too old, or the device's trust state denies
+        all (a REVOKED device has no way back through this)."""
+        if not token:
+            return None
+        try:
+            claims = jwt.decode(token, self._pub_pem, algorithms=["RS256"],
+                                audience=AUDIENCE, issuer=ISSUER,
+                                options={"verify_exp": False})
+        except JWTError:
+            return None
+        if claims.get("jti") in self._revoked_jti or not claims.get("sub"):
+            return None
+        if time.time() - float(claims.get("exp", 0)) > RELOGIN_GRACE_S:
+            return None
+        if self._trust is not None and self._trust_denies(claims["sub"]):
+            return None
         return claims
 
     def _trust_denies(self, device_id: str) -> bool:
