@@ -275,16 +275,17 @@ def test_the_verify_result_never_carries_a_reason_to_the_device(rig):
     failure into the same 400 {"accepted": false}."""
     from fastapi.testclient import TestClient
     from gateway.api.main import app
-    from tests.r2_support import gateway_stack
+    from tests.r2_support import device_token, gateway_stack
     gw = gateway_stack()
-    rd = gw.provision("v-16")
+    auth = {"Authorization": f"Bearer {device_token('v-16')}"}   # the challenge needs the device's bearer
+    rd = gw.devices["v-16"]
     with TestClient(app) as c:
         for frame in (b"", b"\x00" * 100, gw.frame(rd, counter=0)[:-1] + b"\x00"):
             r = c.post("/api/v1/schr", json={"frame": frame.hex()})
             assert r.status_code == 400 and r.json() == {"accepted": False}
-        n = c.post("/api/v1/schr/challenge", json={"device_id": "v-16"}).json()["nonce"]
+        n = c.post("/api/v1/schr/challenge", json={"device_id": "v-16"}, headers=auth).json()["nonce"]
         ok = rd.device.schr_frame(bytes.fromhex(n), rd.config_digest, rd.windows)
-        assert c.post("/api/v1/schr", json={"frame": ok.hex()}).json() == {"accepted": True}
+        assert c.post("/api/v1/schr", json={"frame": ok.hex()}, headers=auth).json() == {"accepted": True}
         assert c.post("/api/v1/schr", json={"frame": "zz"}).json() == {"accepted": False}
 
 
