@@ -185,7 +185,11 @@ def test_websocket_live_stream(client, bearer):
 # Rate limiting (1000 req/min per identity)
 # --------------------------------------------------------------------------- #
 def test_rate_limit_enforced(client):
-    headers = {"X-Device-ID": "ratelimit-probe"}      # isolated bucket
+    # A-R2-6: the per-identity bucket is keyed on the AUTHENTICATED identity
+    # (sub:<device>); a claimed X-Device-ID no longer selects a bucket. Same
+    # production limit, same assertions, now through the device's own bearer.
+    from tests.r2_support import device_token
+    headers = {"Authorization": f"Bearer {device_token('ratelimit-probe')}"}
     statuses = [client.get("/health", headers=headers).status_code
                 for _ in range(1005)]
     assert 429 in statuses
