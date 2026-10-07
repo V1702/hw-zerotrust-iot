@@ -234,6 +234,42 @@ def test_hsm_unavailable_fails_closed(rig):
     assert rig.store.last_counter("v-15") == -1
 
 
+def test_database_unavailable_fails_closed(rig, monkeypatch):
+    """A store that cannot be reached accepts NOTHING (test double in tests/ only)."""
+    from core.zerotrust.r2_store import StoreUnavailable
+    rd = rig.provision("v-db")
+    frame = _frame(rig, rd)
+
+    def down(*a, **k):
+        raise StoreUnavailable("PostgreSQL: connection refused")
+    monkeypatch.setattr(rig.store, "config_registered", down)
+    res = rig.service.submit(frame)
+    assert not res.accepted and res.reason == "db_unavailable"
+    monkeypatch.undo()
+    monkeypatch.setattr(rig.store, "cas_counter", down)
+    res = rig.service.submit(_frame(rig, rd))
+    assert not res.accepted and res.reason == "db_unavailable"
+    assert rig.verifier.latest("v-db") is None
+
+
+def test_the_auth_path_does_not_import_the_legacy_puf_measurement_model():
+    """core/hsm/puf_engine.py derives its seed from the device id: it must stay off
+    the authentication path."""
+    import ast
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[2]
+    for rel in ("core/zerotrust", "gateway"):
+        for f in (root / rel).rglob("*.py"):
+            tree = ast.parse(f.read_text(encoding="utf-8"))
+            for n in ast.walk(tree):
+                mods = []
+                if isinstance(n, ast.Import):
+                    mods = [a.name for a in n.names]
+                elif isinstance(n, ast.ImportFrom):
+                    mods = [n.module or ""] + [f"{n.module}.{a.name}" for a in n.names]
+                assert not any("puf_engine" in m or m.endswith("PUFEngine") for m in mods), f
+
+
 def test_the_verify_result_never_carries_a_reason_to_the_device(rig):
     """The verifier returns a reason for the AUDIT LOG; the route turns every
     failure into the same 400 {"accepted": false}."""

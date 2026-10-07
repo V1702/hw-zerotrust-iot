@@ -1,5 +1,14 @@
 """Physical Unclonable Function (PUF) engine — SRAM-startup simulation.
 
+**MEASUREMENT MODEL ONLY. NOT the authentication path (R2).** This engine exists to
+reproduce the Phase-2 quality metrics (uniqueness / reliability / uniformity). Its
+default silicon seed is DERIVED FROM THE DEVICE ID (``SHA-256("ZTIOT-PUF::" + id)``),
+so anyone who knows an id can compute every response -- fine for a metrics model,
+fatal for authentication. Device authentication and attestation use
+``hw_sim/sram_puf.py`` (a random per-chip seed that never leaves the chip) and
+``core/zerotrust/puf_registry.py`` (AES-CMAC proofs under HKDF keys held in the HSM
+token). Nothing in ``core/zerotrust`` or ``gateway`` imports this module.
+
 Models an SRAM PUF used for device fingerprinting and challenge-response
 authentication. Each device has a unique, deterministic "golden" response per
 challenge (derived from a device-unique seed). Physical reads add Gaussian
