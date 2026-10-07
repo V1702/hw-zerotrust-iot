@@ -1,0 +1,160 @@
+# Side-Channel Health Record (SCHR) and PUF binding — R2 specification (frozen)
+
+**Status: FROZEN before the first `verify_r2.py` run.** Numbers live in
+`config/r2_schema.yaml`; this document is the prose. A later change is an
+*amendment*: recorded in `config/r2_amendments.json` with what, why and the run
+that prompted it. `verify_r2.py` hashes the YAML and the doc against the freeze
+commit and records the run as FAIL if either moved without a recorded amendment.
+
+## 1. Honesty labels (carried in every check of the result JSON)
+
+| Part | Tier |
+|---|---|
+| Device = an **emulator process** with its own key token | SW-SYNTHETIC origin |
+| PUF = **simulated** SRAM PUF + code-offset fuzzy extractor (`hw_sim/sram_puf.py`) | SW-SYNTHETIC |
+| SCHR payload = **replayed MEASURED-HW captures** (Nexys A7 ILA, real silicon) | MEASURED-HW input |
+| Verifier logic: parsing, MAC, nonce, digest, counter, trust effects, HSM, PostgreSQL | SW-MEASURED |
+
+**NOT-DONE in R2** (listed in the result JSON, not implied by a PASS):
+
+- on-chip SCHR generation and signing — R3
+- on-die `detection_state` / `controller_state` producers — R3
+- tamper and failed-unlock sources — R10 (the fields exist and are verified; no real producer)
+- device acknowledgement of a state change — R3
+- SCHR key bound to the device's encrypted configuration — R10
+
+## 2. Wire format (version 1)
+
+All integers **big-endian**. A frame is exactly:
+
+| # | Field | Size | Notes |
+|---|---|---|---|
+| 1 | `length` | u16 | total frame bytes **including this field and the MAC**; must equal the bytes received |
+| 2 | `version` | u8 | `1`; anything else is rejected |
+| 3 | `id_len` | u8 | 1..32 |
+| 4 | `device_id` | `id_len` | ASCII `[A-Za-z0-9._-]` |
+| 5 | `monotonic_counter` | u64 | ≤ 2^63−1 (the durable column is a signed BIGINT) |
+| 6 | `verifier_nonce` | 16 B | issued by the verifier to this device, single use |
+| 7 | `config_digest` | 32 B | SHA-256 of the device's configuration; must be registered for the serial |
+| 8 | `window_seq` | u64 | sequence number of the newest window in `sensor_stats` |
+| 9 | `n_vec` | u8 | = M = **4** |
+| 10 | `n_stat` | u8 | = K = **8** |
+| 11 | `sensor_stats` | M·K·4 | float32, finite, oldest window first |
+| 12 | `feature_digest` | 32 B | `SHA-256("ZTIOT-FDIG-v1" ‖ sensor_stats bytes)`; **the verifier recomputes it** |
+| 13 | `detection_state` | u8 | 0 CLEAR, 1 ONE_RUNG, 2 BOTH_RUNGS |
+| 14 | `severity` | u8 | 0 LOW … 3 CRITICAL |
+| 15 | `controller_state` | u8 | 0 NONE, 1 NORMAL, 2 MITIGATING, 3 LOCKED |
+| 16 | `tamper_status` | u8 | 0 OK, 1 TAMPER |
+| 17 | `failed_unlock_count` | u16 | |
+| 18 | `mac` | 16 B | `AES-256-CMAC(K_schr, "ZTIOT-SCHR-v1" ‖ frame[0 : length−16])` |
+
+Maximum frame: **512 bytes** (a maximal record is 284). A frame over the maximum,
+under the minimum, truncated, with trailing bytes, an unknown version, a
+non-ASCII or out-of-charset id, an unknown enum value, a non-finite statistic, or
+a counter above 2^63−1 is rejected at step 1, before any key is touched.
+
+`calibration_id` is **removed**: the verifier selects the calibration by
+`(device serial, config_digest)`, and the digest must be registered for that
+serial. `sensor_stats` are the per-window statistics of the raw capture window
+that the pipeline's RAW front-end and extractor consume, summarised:
+`mean, std, min, max, median, mean|x−mean|, mean(x²), mean|Δx|`.
+
+## 3. Authenticator and keys
+
+* **AES-256-CMAC** with a per-device key. The device's PUF reconstructs one 32-byte
+  root secret (never stored on the device); `HKDF-SHA256(salt="ZTIOT-R2-KDF-v1",
+  info = label ‖ "/" ‖ device_id)` derives three **independent** keys:
+  `ztiot/puf-auth`, `ztiot/schr`, `ztiot/session`.
+* The verifier's copy of each key is **in the HSM token** (imported CMAC-only and
+  non-extractable on the native backend). The database stores only the key
+  *label* and the public commitment.
+* ECDSA-P256 is the documented alternative (verifier would then hold only a public
+  key). **Not built.**
+* Domain separation: SCHR `ZTIOT-SCHR-v1`, PUF proof `ZTIOT-PUF-AUTH-v1`,
+  enrolment proof `ZTIOT-ENROL-v1`, feature digest `ZTIOT-FDIG-v1`.
+
+## 4. PUF binding
+
+* **Challenge** = 128 bits from the HSM RNG (`C_GenerateRandom` on the native
+  backend), single use, TTL on the verifier's monotonic clock, issued per
+  (device, purpose ∈ {auth, schr, enrol}). `challenge = SHA-256(nonce)` and every
+  stub are **deleted**, with no fallback.
+* **Response** = `CMAC(K_puf_auth, "ZTIOT-PUF-AUTH-v1" ‖ len(id) id ‖ SHA-256(cert DER) ‖ nonce)`.
+  Unknown device, wrong tag, empty tag, a nonce issued to another device or for
+  another purpose, a reused or expired nonce → rejected.
+* **Certificate extension** (private OID `2.25.152410362975084736892305714266120486211`,
+  non-critical) = DER OCTET STRING of `SHA-256(puf_fingerprint ‖ device_id)`. The raw
+  fingerprint is never in the certificate and is not stored. **Issuance is refused
+  without an enrolment proof** (a CMAC over the SHA-256 of the exact public key being
+  certified and a fresh `enrol` nonce); **renewal keeps the extension**. A presented
+  certificate whose commitment is missing or differs from the enrolment is invalid.
+* Old attack to be shown dead: replay the pre-R2 nonce-only forgery
+  (`response = SHA-256(nonce)`), accepted at `d49529b`, rejected now; both runs recorded.
+
+## 5. Timing (seconds; the verifier's monotonic clock)
+
+| | |
+|---|---|
+| `T_fresh` (SCHR interval) | **5** |
+| `T_stale` | **15** |
+| nonce TTL | **10** |
+| enrolment grace | **30** |
+| staleness sweep tick | 0.1 |
+
+First deadline of a device = max(enrolment, gateway start) + grace; thereafter
+the last accepted SCHR. A device-supplied timestamp is never read.
+
+## 6. Trust mapping (also in `docs/trust_states.md`, R2 additions)
+
+| Condition | Effect |
+|---|---|
+| no valid SCHR for > `T_fresh` | → **DEGRADED** (shorter credential lifetime, sensitive actions denied) |
+| no valid SCHR for > `T_stale` | → **QUARANTINED** (JWT revoked, nft set element, readback) |
+| invalid record (bad MAC, rollback, replay, unknown digest, recompute mismatch) **on an authenticated channel** | → **QUARANTINED immediately** |
+| valid record with `tamper_status ≠ 0` | → QUARANTINED (Section K "tamper event"; no real producer until R10) |
+| `trust_level = hardware` | requires **a valid fresh SCHR AND a valid PUF proof**; `trust_level` is separate from trust *state* |
+
+`QUARANTINED` → `TRUSTED` stays an **operator action plus a fresh valid SCHR**
+(`fresh_record_valid` is computed from the verifier, not asserted by the caller).
+R1 chains are unchanged.
+
+### Channel authentication (a decision the reviewer should confirm)
+
+A frame names its device in cleartext, so an *unauthenticated* sender can name any
+device. Applying "invalid record → QUARANTINED immediately" to such a frame would let
+anyone who can reach the endpoint quarantine any device with one forged frame — and a
+replayed capture of a *valid* frame is an invalid record (replay) too. R2 therefore
+applies the immediate-QUARANTINED rule only when the submission arrives on a channel
+**authenticated as that device** (a valid bearer JWT whose `sub` equals the frame's
+`device_id`). On an unauthenticated channel an invalid record is **rejected, audited,
+and changes no state**. Valid records are accepted on either channel (the MAC proves
+possession of the key), which is also how a DEGRADED device with an expired token
+recovers. This reading of the mapping is the author's, not the text's.
+
+## 7. Verification order (strict; no state change before step 3 passes)
+
+1. parse with bounds → 2. look up device and key → 3. verify MAC (constant time) →
+4. nonce issued to **this** device, unused, unexpired → 5. `config_digest` registered
+for the serial → 6. recompute `feature_digest` → 7. counter strictly greater than the
+last accepted (**durable, atomic compare-and-set in PostgreSQL**) → accept.
+
+The nonce is marked used **only on accept**. Reason codes go to the **audit log
+only**; a device-facing failure is one generic error. A rejected record leaves the
+counter, the nonce set and the trust state unchanged.
+
+Fail closed: HSM unreachable → reject, no hardware trust. Database unreachable →
+reject.
+
+## 8. Targets
+
+* SCHR verify **p99 < 20 ms** (verifier call, in the container with PostgreSQL and the
+  SoftHSM token).
+* A device whose SCHR stops is **QUARANTINED within `T_stale` + 1 s**.
+* p50/p95/p99/max over ≥ 3 independent runs of ≥ 200 each; the gate must pass in
+  **every** run. `verify_r1.py` and its latency are re-run under the same rule (the
+  auth path changed).
+* Negatives: 7 spec cases + the addendum list, each rejected and each shown
+  **failing once with its verification step disabled** (mutation control, then
+  reverted); 1000 randomised single-field / bit-flip mutations of valid records:
+  0 accepted (95 % upper bound reported); 1000 valid records from replayed captures:
+  all accepted, verdicts identical to the R1 path on the same captures.

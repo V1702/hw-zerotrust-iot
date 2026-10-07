@@ -80,3 +80,30 @@ TRUSTED.
 
 There is no automatic exit from QUARANTINED: a benign run after QUARANTINED
 leaves the device QUARANTINED.
+
+---
+
+## R2 additions (frozen before the first `verify_r2` run; spec: `docs/schr.md`)
+
+The R1 scope note that listed "invalid/stale record and configuration mismatch"
+as R2 entry conditions is now discharged. Producers in R2: the SCHR verifier
+(`core/zerotrust/schr.py`). Numbers: `config/r2_schema.yaml`.
+
+| Condition (R2) | Resulting state | Notes |
+|---|---|---|
+| no valid SCHR for longer than `T_fresh` (5 s) | DEGRADED | shorter credential lifetime, sensitive actions denied (R1 effects, unchanged) |
+| no valid SCHR for longer than `T_stale` (15 s) | QUARANTINED | JWT revoked, nft set element applied and read back (R1 chain, unchanged) |
+| invalid record: bad MAC, rollback, replay, unknown config digest, recompute mismatch | QUARANTINED immediately | **only on a channel authenticated as that device** (see `docs/schr.md` "Channel authentication"); otherwise rejected + audited, no state change |
+| valid record, `tamper_status` != 0 | QUARANTINED | Section K "tamper event"; no real producer until R10 |
+
+* `trust_level` (`hardware` / `software`) is **separate from** the trust state:
+  `hardware` requires a valid fresh SCHR **and** a valid PUF proof.
+* DEGRADED caused by a missed interval returns to TRUSTED by the same R1 rule: a
+  hold time (`degraded_hold_s`) with no further miss or alert.
+* QUARANTINED -> TRUSTED stays an operator action; `fresh_record_valid` is now
+  computed from the verifier (an SCHR accepted after the quarantine began, still
+  within `T_fresh`), not asserted by the caller.
+* The JWT carries `schr_counter` and `config_digest`. Token refresh is refused
+  unless a valid SCHR **newer than the token** exists.
+* NOT-DONE in R2: tamper and failed-unlock producers (R10), on-die
+  `detection_state`/`controller_state` (R3), device acknowledgement (R3).

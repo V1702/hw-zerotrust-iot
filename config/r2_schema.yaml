@@ -1,0 +1,100 @@
+# R2 -- Side-Channel Health Record (SCHR) schema, authenticator, timing, targets.
+# FROZEN BEFORE THE FIRST verify_r2 RUN (see docs/schr.md).
+#
+# Changing ANY value after the first verify_r2.py run is an amendment: it must
+# be recorded in config/r2_amendments.json (what, why, the run that prompted it)
+# and verify_r2 records the run as FAIL until it is. verify_r2 hashes this file
+# and compares it with the blob at the freeze commit.
+#
+# Authority: docs/schr.md (wire format, verification order, honesty labels) and
+# docs/trust_states.md ("R2 additions").
+
+version: 1
+
+wire:
+  domain: "ZTIOT-SCHR-v1"          # bound into every MAC (not carried in the frame)
+  version: 1                       # the u8 in the frame; any other value is rejected
+  byte_order: big-endian
+  max_frame_bytes: 512             # larger is rejected BEFORE any parsing
+  min_frame_bytes: 64
+  device_id: {min_len: 1, max_len: 32, charset: "A-Za-z0-9._-"}
+  counter_max: 9223372036854775807 # 2^63-1: the durable column is a signed BIGINT
+  nonce_bytes: 16
+  config_digest_bytes: 32
+  mac_bytes: 16
+
+# sensor_stats: per-window statistics of the RAW capture window (128 samples in
+# the v84 campaign), the quantities the pipeline's RAW front-end and feature
+# extractor consume, summarised. float32, big-endian, finite only.
+sensor_stats:
+  m_vectors: 4                     # M: the last M windows travel in every record
+  k_stats: 8
+  names: [mean, std, min, max, median, mean_abs_dev, energy, mean_abs_diff]
+  feature_digest: "SHA-256(DOMAIN_FDIG || the M*K float32 big-endian bytes, oldest window first)"
+  domain_fdig: "ZTIOT-FDIG-v1"
+
+enums:
+  detection_state: {CLEAR: 0, ONE_RUNG: 1, BOTH_RUNGS: 2}
+  severity: {LOW: 0, MEDIUM: 1, HIGH: 2, CRITICAL: 3}
+  controller_state: {NONE: 0, NORMAL: 1, MITIGATING: 2, LOCKED: 3}   # producer: R3
+  tamper_status: {OK: 0, TAMPER: 1}                                  # producer: R10
+
+# calibration_id is REMOVED (R2 addendum B): the verifier selects the
+# calibration by (device serial, config_digest); the digest must be registered
+# for that serial.
+
+authenticator:
+  mac: AES-256-CMAC
+  key_derivation: HKDF-SHA256
+  kdf_salt: "ZTIOT-R2-KDF-v1"
+  labels: {puf_auth: "ztiot/puf-auth", schr: "ztiot/schr", session: "ztiot/session"}
+  info: "label || '/' || device_id"
+  verifier_key_store: HSM token (CMAC-only, non-extractable on the native backend)
+  alternative_documented_not_built: ECDSA-P256
+
+puf:
+  challenge_bits: 128
+  challenge_source: HSM RNG (C_GenerateRandom on the native backend)
+  single_use: true
+  proof: "AES-256-CMAC(puf_auth, 'ZTIOT-PUF-AUTH-v1' || len(id) id || SHA-256(cert DER) || nonce)"
+  enrolment_proof: "AES-256-CMAC(puf_auth, 'ZTIOT-ENROL-v1' || len(id) id || SHA-256(SPKI DER) || nonce)"
+  certificate_extension:
+    oid: "2.25.152410362975084736892305714266120486211"   # private, UUID arc
+    value: "DER OCTET STRING (32 bytes) = SHA-256(puf_fingerprint || device_id)"
+    critical: false
+
+# All times in seconds. Elapsed time is the VERIFIER'S monotonic clock; a
+# device-supplied time is never read.
+timing:
+  t_fresh_s: 5.0                   # SCHR interval: missing it by this much -> DEGRADED
+  t_stale_s: 15.0                  # no valid SCHR for this long -> QUARANTINED
+  nonce_ttl_s: 10.0
+  nonce_max_outstanding_per_device: 4
+  enrolment_grace_s: 30.0          # first deadline = enrolment (or gateway start) + this
+  sweep_interval_s: 0.1            # the staleness monitor's tick
+
+trust_mapping:
+  missed_t_fresh: DEGRADED
+  no_valid_record_for_t_stale: QUARANTINED
+  invalid_record_on_authenticated_channel: QUARANTINED   # bad MAC, rollback, replay,
+                                                         # unknown digest, recompute mismatch
+  invalid_record_on_unauthenticated_channel: REJECT_ONLY # see docs/schr.md "Channel authentication"
+  hardware_trust_requires: [valid_fresh_schr, valid_puf_proof]
+
+verification_order:   # strict; NO state changes before step 3 passes
+  1: parse_with_bounds
+  2: lookup_device_and_key
+  3: verify_mac_constant_time
+  4: nonce_issued_to_this_device_unused_unexpired
+  5: config_digest_registered_for_serial
+  6: recompute_feature_digest
+  7: counter_strictly_greater_durable_compare_and_set
+
+targets:
+  schr_verify_p99_ms: 20.0
+  stale_to_quarantined_slack_s: 1.0     # QUARANTINED within t_stale_s + this
+  runs: 3
+  n_per_run: 200
+  fuzz_mutations: 1000
+  valid_replays: 1000
+  false_accepts_allowed: 0
