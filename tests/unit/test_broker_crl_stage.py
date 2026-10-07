@@ -55,6 +55,21 @@ def test_drift_is_due_now_and_renewable(certs: Path, tmp_path: Path, state: str)
     assert e in buckets["renewable"] and e not in buckets["expired"]
 
 
+def test_one_reissue_covers_crl_and_stage(monkeypatch) -> None:
+    """RESTORED (R2 audit): ``renew`` must run reissue_crl.sh ONCE for the CRL and the
+    broker-copy targets together -- the script stages as part of re-issuing, so a second
+    call would only re-sign a second CRL. The real script is exercised end to end in
+    tests/integration/test_reissue_crl_stage_real.py; this pins the de-duplication."""
+    calls = []
+    monkeypatch.setattr(pki_lifecycle, "_bash", lambda: "bash")
+    monkeypatch.setattr(pki_lifecycle, "_run",
+                        lambda script, *a: (calls.append(script), (0, "ok"))[1])
+    targets = [{"kind": "crl", "name": "crl", "renewable": True},
+               {"kind": "crl_stage", "name": "broker_crl", "renewable": True}]
+    out = pki_lifecycle.renew(targets)
+    assert calls == ["reissue_crl.sh"] and all(r["ok"] for r in out)
+
+
 def test_default_config_enforces_crl() -> None:
     conf = (REPO / "config" / "mosquitto" / "mosquitto.conf").read_text(encoding="utf-8")
     lines = [l.split("#")[0].strip() for l in conf.splitlines()]

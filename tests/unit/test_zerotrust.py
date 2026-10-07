@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 from cryptography import x509
+from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from jose import jwt
@@ -56,6 +57,20 @@ def test_identity_manager_does_not_create_a_ca():
     with pytest.raises(TypeError):
         IdentityManager(None, None, None)
     assert not hasattr(IdentityManager, "create_root_ca")
+    # RESTORED/ADAPTED (R2 audit) from test_create_root_ca / test_legacy_issue_and_verify:
+    # the CA is IMPORTED, not created, and no method hands a device a private key
+    assert not hasattr(IdentityManager, "issue_device_cert")
+
+
+def test_the_ca_is_the_imported_intermediate(mrig):
+    """Adapted from test_identity_manager_from_existing_ca / test_create_root_ca: the
+    manager's CA certificate IS the intermediate on disk -- PEM, CA flag, positive serial."""
+    pem = mrig.identity.get_ca_cert_pem()
+    cert = x509.load_pem_x509_certificate(pem)
+    on_disk = x509.load_pem_x509_certificate(mrig.paths["intermediate"].read_bytes())
+    assert cert.fingerprint(hashes.SHA256()) == on_disk.fingerprint(hashes.SHA256())
+    assert b"CERTIFICATE" in pem and cert.serial_number > 0
+    assert cert.extensions.get_extension_for_class(x509.BasicConstraints).value.ca is True
 
 
 def test_issue_and_verify_certificate(mrig):
@@ -243,6 +258,7 @@ def test_authenticate_rejects_invalid_cert(mrig):
     tok = mrig.auth.authenticate_device(
         "dev_auth", b"-----BEGIN CERTIFICATE-----\nbad\n", nonce, b"\x00" * 16)
     assert tok is None
+    assert mrig.auth.get_audit_log(1)[-1]["event"] == "cert_invalid"   # R2 audit: the REASON
 
 
 def test_authenticate_puf_challenge_response(mrig):

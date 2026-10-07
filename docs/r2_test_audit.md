@@ -1,0 +1,79 @@
+# R2 rewritten-tests audit (follow-up 3)
+
+Scope: every test file that existed before R2 and was changed by it
+(`git diff d49529b..HEAD -- tests`, 14 files; no test file was deleted). Method: the
+`-U0` diff of each file, every removed or changed assertion read against what replaced it.
+Rule applied: a security assertion removed without an equal-or-stronger replacement is
+restored. Result: **1 assertion restored, 3 strengthened, 0 left weaker.**
+
+Tiers: **=** same assertion, new inputs · **+** stronger · **R** removed because the code
+it tested was removed on purpose (replacement named) · **!** reviewer attention.
+
+## tests/unit/test_zerotrust.py
+
+| Removed / changed | Replaced by | |
+|---|---|---|
+| `test_create_root_ca` (ca_name, PEM, public key PEM, serial > 0) | `test_identity_manager_does_not_create_a_ca` (refuses to exist without signer/ledger/registry; no `create_root_ca`) and, **added in this audit**, `test_the_ca_is_the_imported_intermediate` (PEM, serial > 0, CA flag, fingerprint == the intermediate on disk) | R, + |
+| `test_identity_manager_from_existing_ca` (constructor from key + cert PEM returns that cert) | `test_the_ca_is_the_imported_intermediate`; `test_r2_ca_ledger.py::test_the_key_is_imported_once_and_found_again`, `::test_ca_signs_through_the_hsm_and_holds_no_key_in_process`, and 5 refusal tests (no cert / chain / key, root as CA, foreign root, mismatched key, mismatched token key) | R, + |
+| `test_legacy_issue_and_verify` (`issue_device_cert` returned the device's PRIVATE KEY; `verify_device_cert` DER round-trip + garbage → None) | `test_verify_device_cert_der` keeps the DER round-trip and the garbage case; **added:** `not hasattr(IdentityManager, "issue_device_cert")` and, over HTTP, `"private_key_pem" not in body` (test_gateway_api) | R, + |
+| `test_authenticate_challenge_response`: wrong response fails, **SHA-256(nonce) succeeds** | `test_authenticate_puf_challenge_response`: wrong / empty / **SHA-256(nonce) must FAIL**, the real CMAC proof succeeds ONCE, its replay fails | + (inverted) |
+| `test_authenticate_rejects_invalid_cert` (token is None) | same, plus **added:** the audit event is `cert_invalid` (the refusal is the certificate check, not an incidental one) | = → + |
+| `test_authenticate_device_hardware` | all asserts kept; added `schr_counter >= 1`, `len(config_digest) == 64`; new sibling `test_authenticate_without_a_fresh_schr_is_software_only` | + |
+| `test_rate_limiting` | arguments only (the stub bytes) | = |
+| `test_refresh_and_revoke_token` | all asserts kept; added: refresh is refused until an SCHR newer than the token exists | + |
+| `test_legacy_revoke` (`auth.revoke(device)`, session gone) | `test_revoke_device_drops_the_session` (`revoke_device`, the R1 method that blacklists EVERY jti; same session-gone assert) | R, = |
+| `test_create_device_csr` | added: the CSR's fingerprint field is the commitment form SHA-256(fingerprint ‖ device_id), never the bare fingerprint | + |
+| `test_ocsp_and_crl` | kept; added: CRL signature valid under the intermediate, issuer == intermediate | + |
+| `test_verify_rejects_foreign_cert`, `test_revocation_flow`, `test_certificate_chain`, `test_renew_certificate`, `test_certificate_pinning`, `test_audit_trail`, `test_continuous_verification_failure`, `test_expired_session_dropped` | provisioning changed (real enrolment + proof), assertions untouched | = |
+
+## tests/security/test_penetration.py
+
+| Removed / changed | Replaced by | |
+|---|---|---|
+| `_device_token(client, id, puf="01")` and every user (`test_privilege_escalation_to_admin_denied`, `test_admin_all_methods_denied`): the token came from `puf_response = "01" * 32` | the real HTTP login (SCHR reported, nonce, CMAC proof). The asserts that follow are untouched | = |
+| `test_replay_expired_token_denied`, `test_token_forgery_denied`, `test_broker_restart_token_survives`, `test_revoked_token_replay_rejected`: token from `authenticate_device(cert, sha256(challenge), b"\x01"*32)` | token from `logged_in_hardware` (valid SCHR + valid proof). Asserts untouched | = |
+| `test_brute_force_lockout`: wrong responses, then the "correct" response is still `None` (locked) | wrong CMAC tags, then a **genuinely valid** proof is still `None` (locked): the lockout is now shown to beat a correct credential | + |
+| `test_certificate_spoofing_denied`: rogue-CA cert, `authenticate_device(...)` is `None` (a challenge had been issued, the response was wrong: several checks could each refuse) | same, plus **added in this audit:** the audit event is `cert_invalid`, so it is the certificate check that refuses | = → + |
+| `test_puf_challenge_spoofing_denied`: wrong response → `None` | wrong response → `None` **and** SHA-256(nonce) → `None` | + |
+
+## tests/integration/test_gateway_api.py
+
+| Removed / changed | Replaced by | |
+|---|---|---|
+| `bearer` fixture and `test_device_auth_and_verify`: login with `puf_response = "02" * 32` | real login; added `schr_counter`/`config_digest` in the verified claims; refresh refused until a newer SCHR | + |
+| `test_device_lifecycle`: **any** device token could enrol and received `cert_pem` (and a key); asserted `status == "enrolled"` | enrolment is ADMIN-only: a device token gets **403** (new assertion); `status == "certificate_issued"`; `cert_pem` present, `private_key_pem` absent, 64-hex commitment | R, + |
+| new | `test_device_auth_without_a_puf_proof_is_refused` (empty / short / wrong), `test_challenge_does_not_reveal_who_is_enrolled` | + |
+
+## tests/integration (other)
+
+| File | Change | |
+|---|---|---|
+| `test_e2e.py` scenario 1 | `key_pem.startswith(b"-----BEGIN")` (the gateway returned the key) → the device's own `private_key_pem()` (the gateway no longer holds it); login via `logged_in_hardware`; refresh needs a newer SCHR | R, = |
+| `test_e2e.py` scenario 5 | the `AuthEngine(policy_engine=...)` wrapper is gone; the login is real; the policy assertions (deny at low and hardware trust, allow a sensor publish, two denials in the audit) are untouched | = |
+| `benchmark.py` | `assert token is not None` → also `token.trust_level == "hardware"` | + |
+| `test_alert_chain_e2e`, `test_dashboard_system_health`, `test_triage_endpoints`, `test_metrics_endpoint`, `test_triage_ui` (seeded-DB test) | token minted by `device_token()` (real flow, which asserts the 200) instead of `puf_response = "01" * 32` | = |
+| `test_triage_ui::test_unset_leaves_the_public_surface_untouched` — pinned `PUBLIC_PREFIXES` | the exact-match tuple now ends with `"/api/v1/schr"` | **!** |
+
+**!** `/api/v1/schr` is a new public prefix: a DEGRADED device with an expired token must still be
+able to report. The pin is still an exact match, so any further widening fails the test. What the
+public routes can do to a device is bounded by `tests/unit/test_r2_nonce_dos.py` (follow-up 2).
+
+## tests/unit (other)
+
+| File | Change | |
+|---|---|---|
+| `test_ai_inference.py` | `test_single_latency_under_target` (count == 50, p99 < 10 ms, > 100 inferences/s) moved to `tests/perf/test_inference_latency.py`: the same two bars, 3 independent runs of 200, **every** run must pass (pre-task, as instructed) | R, + |
+| `test_broker_crl_stage.py` | `test_one_reissue_covers_crl_and_stage` was removed with the mocked-script tests. **Restored in this audit** (renew runs `reissue_crl.sh` once for the CRL and broker-copy targets). `test_renewal_and_prepare_stage_the_broker_copy` pinned two shell fragments (`config/mosquitto/certs`, `cmp -s`); the scripts now call `core.zerotrust.crl_stage`, so it pins that, and `tests/integration/test_reissue_crl_stage_real.py` runs the real script and asserts the copy is byte-identical, replaced (not rewritten in place), no `.tmp` left, SIGHUP sent iff configured, the broker not restarted | **restored**, + |
+| `test_live_gaps_closure.py` | "a second `IdentityManager` issues a cert the gateway rejects" → "a second hierarchy": same two asserts (invalid at A, valid at B); token carrier must report an SCHR before it refreshes (new assert) | = , + |
+
+## tests/conftest.py
+
+Fixtures only: a session lab PKI (the gateway creates no CA), `identity_manager` is now the
+gateway's own, new `stack` and `rig`. No assertion removed.
+
+## Not changed by R2, but pinned by it
+
+`tests/unit/test_r2_*` (CA + ledger 17, PUF 27, SCHR 43, HSM + mutants, nonce DoS 10, crash
+recovery 22) are new. Each negative in the SCHR verifier has a source-level mutation control
+(`deployment/r2/mutants.py`); the follow-up tests were each run against a deliberately broken
+build and failed there (`docs/r2_followups.md`).

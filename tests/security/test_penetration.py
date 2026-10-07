@@ -160,6 +160,11 @@ def test_certificate_spoofing_denied(identity_manager, stack):
     a = stack.auth
     token = a.authenticate_device("rogue_device", spoofed, b"\x00" * 16, b"\x01" * 16)
     assert token is None                                          # DENIED
+    # ... and DENIED FOR THE RIGHT REASON (R2 audit): the pre-R2 test issued a
+    # challenge and sent a wrong response, so any of several checks could have
+    # refused it. Now the certificate check itself is what refuses (it runs before
+    # any PUF check).
+    assert a.get_audit_log(1)[-1]["event"] == "cert_invalid"
 
 
 @pytest.mark.security

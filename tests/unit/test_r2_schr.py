@@ -411,3 +411,30 @@ def test_window_stats_are_the_eight_documented_statistics():
     assert s.shape == (8,) and s.dtype == np.float32
     assert s[0] == pytest.approx(63.5) and s[2] == 0 and s[3] == 127
     assert s[7] == pytest.approx(1.0)
+
+
+def test_one_missed_t_fresh_interval_degrades_and_never_quarantines(rig):
+    """R2 follow-up 4. ONE missed interval -- the record is due at T_fresh and arrives
+    after it -- is DEGRADED, exactly once, with no quarantine enforcement at any point,
+    on the production sweep cadence (0.1 s). The device then reports, and the clock is
+    reset: a further full T_stale of silence-free operation never quarantines it."""
+    rd = rig.provision("t-one-miss")
+    assert rig.submit(rd).accepted
+    step = rig.cfg.sweep_interval_s
+    swept = []
+    t = 0.0
+    while t < rig.cfg.t_fresh_s + 1.0:                 # the record is ~1 s late
+        rig.clock.advance(step)
+        t += step
+        swept += rig.service.sweep()
+    assert swept == [("t-one-miss", "degraded")]
+    assert rig.trust.state("t-one-miss") is TrustState.DEGRADED
+    assert [a[0] for a in rig.actions] == ["degrade"]          # no quarantine, ever
+    assert rig.trust.state("t-one-miss") is not TrustState.QUARANTINED
+    # the late record lands: the clock resets, the device is not quarantined afterwards
+    assert rig.submit(rd).accepted
+    for _ in range(int((rig.cfg.t_fresh_s - 0.5) / step)):
+        rig.clock.advance(step)
+        assert rig.service.sweep() == []
+    assert [a[0] for a in rig.actions] == ["degrade"]
+    assert rig.trust.state("t-one-miss") is not TrustState.QUARANTINED
