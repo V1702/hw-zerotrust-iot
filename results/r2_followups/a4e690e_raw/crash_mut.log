@@ -1,0 +1,41 @@
+{
+ "exit_code": 3,
+ "summary": {
+  "runs": 34,
+  "random_kill_runs": 30,
+  "window_draws": 30,
+  "window_kills_landed": 20,
+  "distinct_window_delays": 30,
+  "steps_hit": [
+   "enter keys.wipe_device_keys",
+   "enter ledger.advance_crlnumber",
+   "enter pub.flush",
+   "enter puf.destroy",
+   "exit identity.flush_ledger_async"
+  ],
+  "named_point_runs": 4,
+  "killed": 24,
+  "completed_before_kill": 10,
+  "post_commit": 34,
+  "post_commit_pass": 0,
+  "pre_commit": 0,
+  "pre_commit_pass": 0,
+  "acked": 19,
+  "acked_but_lost": 0,
+  "revocations_lost": 34,
+  "ack_ms": {
+   "n": 19,
+   "p50": 53.07,
+   "p99": 59.38,
+   "max": 59.38
+  },
+  "durable_ms": {
+   "n": 11,
+   "p50": 67.1,
+   "p99": 72.39,
+   "max": 72.39
+  },
+  "all_pass": false
+ },
+ "error": null
+}
