@@ -1,0 +1,28 @@
+# R2 Step 5 (2026-10-13): line endings, repo-wide. core.autocrlf=true on this host
+# checked shell scripts out as CRLF and broke them inside Linux containers twice
+# ('set: pipefail\r', 'set: Illegal option -'). Text that runs in Linux is LF in
+# the index AND in every checkout, whatever core.autocrlf says.
+*.sh        text eol=lf
+*.py        text eol=lf
+Makefile    text eol=lf
+*.mk        text eol=lf
+*.conf      text eol=lf
+
+# binaries: never converted, never diffed as text
+*.png       binary
+*.jpg       binary
+*.pdf       binary
+*.npz       binary
+*.npy       binary
+*.h5        binary
+*.keras     binary
+*.tflite    binary
+*.bit       binary
+*.bin       binary
+*.gds       binary
+*.db        binary
+*.p12       binary
+*.pfx       binary
+
+# results/ keeps its own -text rules (results/.gitattributes): evidence bytes are
+# hashed and must never be EOL-converted.
