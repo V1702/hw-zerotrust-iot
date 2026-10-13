@@ -8,6 +8,8 @@
 - 3a: the power-loss shim ignored fdatasync on a DIRECTORY, which is how SQLite (imports fdatasync, never fsync) syncs its
   journal's directory -> SQLite was not modelled. Fixed (8c6509f); revoke-path SQLite now synchronous=EXTRA (FULL never
   dir-syncs the journal unlink = the commit point in DELETE mode). journal_mode=delete, mmap_size=0, no -shm, dynamic libsqlite3.
+- 3b: QEMU/TCG VM power loss (SIGKILL qemu, virtio-blk writeback): validate PASS; 22/22 crash points pass, 0 acked
+  lost; no-recovery mutation 18/22 fail, 4 acked lost. SW-MEASURED (emulated). Interim at 221c043; final = Step 7.
 - **CA key: offline encrypted backup held by owner.**
 - **Step 4 (2026-10-13): certs/intermediate.key DELETED from this host.** The key exists only in the SoftHSM token on the
   named Docker volume `ztiot-ca-token` (CKA_TOKEN/SENSITIVE true, EXTRACTABLE false; extraction -> CKR_ATTRIBUTE_SENSITIVE,

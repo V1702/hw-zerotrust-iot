@@ -423,7 +423,7 @@ cannot reach. **Fix** (plshim.c, 8c6509f): directory fdatasync captures the entr
 dir-synced, hot journal, the commit ROLLS BACK). Fix ON: 14/14 pass; legacy: `g.txt`, `extra.db`, `full.db` FAIL (the
 EXTRA database vanished entirely). Revoke-path SQLite (R2Store, CertStore, KeyManager metadata) now `PRAGMA synchronous=EXTRA`;
 `tests/unit/test_sqlite_synchronous_extra.py` 3/3, all 3 fail with the PRAGMA removed.
-Campaign at 8c6509f, seed 20261013, 40 crash points (5 on /state SQLite ops: pwrite64 journal, fdatasync /state, open):
+Campaign at 8c6509f, seed 20261013, 40 crash points (17 on /state SQLite ops: pwrite64 journal, fdatasync /state, open; corrected 2026-10-13 from "5"):
 reconciliation ON 41/41 pass, 0 acked lost; reconciliation OFF: see Step 7 evidence (interim run in a clean worktree).
 Two interim mutation runs are INVALID and kept only as logs: one ran against my uncommitted Step-4 edits (bind-mounted
 working tree), one in a worktree checked out with CRLF `entry.sh` (`set: Illegal option -`; the Step 5 defect).
@@ -483,3 +483,16 @@ reissue_leaf.sh (scratch hierarchy) fails closed: rc 4 without ca.env, rc 2 `CAC
 match` with it, no cert written; deploy.sh / rollback.sh rc 1 (empty KUBECONFIG, no cluster contacted on purpose);
 vlsi/formal/run_formal.sh rc 2 `sv2v: command not found` (tool not installed); reissue_crl.sh runs in Step 6;
 `results/r2_followups/17bc218_raw/final_batch.sh` NOT run (archived evidence script; Step 7 is its successor).
+
+## 3b. Power loss in a VM (SW-MEASURED: emulated power loss, QEMU TCG, no KVM)
+`deployment/r2/vm/`: guest = ztiot-r1:dev + Debian kernel, ext4 6G golden disk (git archive of a clean HEAD) in the
+Docker volume `ztiot-vm-scratch`; each crash point boots a fresh qcow2 overlay, `virtio-blk cache=writeback` (never
+unsafe). The guest runs the real ResponseEngine REVOKED path and blocks before every durable op (file create, fsync,
+fdatasync, replace/rename/unlink, mutating SQLite statement, ack, durable) on ttyS1; at the target the host SIGKILLs
+qemu (the power cut) and reboots `verify` on the same disk. Durability only: no latency/rate number comes from the VM.
+Interim run, golden 221c043, seed 20261013 (`results/r2_followups/221c043_20261013T161710Z_s3b_interim/`):
+- method validation: unsynced write LOST, fsync+dir-fsync write SURVIVES -> PASS.
+- 22 boundaries (all chosen, n=24 cap), recovery ON: 22/22 pass, 4 after the ack, 0 acked lost; every verify also shows
+  the bystander ACCEPTED by the same broker.
+- mutation ZT_CRASH_NO_RECOVERY=1: 18/22 fail, 4/4 acked LOST (only crashes before the CRL is staged pass) -> the check
+  can fail. Final evidence = the Step 7 batch.
