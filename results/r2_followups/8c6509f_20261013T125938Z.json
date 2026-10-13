@@ -1,0 +1,41 @@
+{
+ "phase": "r2_followups",
+ "step": "3a (interim; final evidence is Step 7)",
+ "git_sha": "8c6509f",
+ "utc": "20261013T125938Z",
+ "tier": "SW-MEASURED (emulated power loss, LD_PRELOAD strict-POSIX layer)",
+ "seed": 20261013,
+ "shim_validation_fix_on": {
+  "pass": true
+ },
+ "shim_validation_legacy_dir_fdatasync": {
+  "pass": false,
+  "failed_cases": [
+   "extra.db",
+   "full.db",
+   "g.txt"
+  ]
+ },
+ "campaign_reconciliation_on": {
+  "crash_points": 40,
+  "crashed": 40,
+  "acked": 3,
+  "acked_lost": 0,
+  "fail": 0,
+  "all_pass": true
+ },
+ "campaign_reconciliation_off_mutation": {
+  "crash_points": 40,
+  "crashed": 40,
+  "acked": 3,
+  "acked_lost": 3,
+  "fail": 35,
+  "all_pass": false
+ },
+ "sqlite_crash_points": 17,
+ "invalid_runs_kept_as_logs": [
+  "mut_INVALID_dirty_tree.log (ran against uncommitted Step-4 edits)",
+  "mut_INVALID_crlf_worktree.* (CRLF entry.sh in worktree; Step 5 defect)"
+ ],
+ "pass": true
+}

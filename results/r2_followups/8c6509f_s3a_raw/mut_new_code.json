@@ -1,0 +1,1 @@
+{"started": false, "error": "CAConfigError: the HSM token holds no key labelled 'ztiot-intermediate-ca': nothing to sign with. Start-up never imports a key file and never creates a CA; provision the token", "certs_dir_unchanged": true, "code_file": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\core\\zerotrust\\ca_signer.py"}

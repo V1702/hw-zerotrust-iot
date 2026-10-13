@@ -1,0 +1,282 @@
+{
+ "tier": "SW-MEASURED (emulated power loss)",
+ "cases": {
+  "extra.db": {
+   "expect_rows": 1,
+   "got_rows": 1,
+   "journal_after_restore": false,
+   "pass": true
+  },
+  "full.db": {
+   "expect_rows": 0,
+   "got_rows": 0,
+   "journal_after_restore": true,
+   "pass": true
+  },
+  "nosync_named.txt": {
+   "expect_len": 0,
+   "expect_head": "",
+   "got_len": 0,
+   "pass": true
+  },
+  "synced.txt": {
+   "expect_len": 100,
+   "expect_head": "B",
+   "got_len": 100,
+   "pass": true
+  },
+  "osync.txt": {
+   "expect_len": 100,
+   "expect_head": "C",
+   "got_len": 100,
+   "pass": true
+  },
+  "fdatasync.txt": {
+   "expect_len": 100,
+   "expect_head": "D",
+   "got_len": 100,
+   "pass": true
+  },
+  "q.txt": {
+   "expect_len": 100,
+   "expect_head": "Q",
+   "got_len": 100,
+   "pass": true
+  },
+  "g.txt": {
+   "expect_len": 100,
+   "expect_head": "G",
+   "got_len": 100,
+   "pass": true
+  },
+  "late_nosync.txt": {
+   "expect": "absent",
+   "present": false,
+   "pass": true
+  },
+  "r.tmp": {
+   "expect": "absent",
+   "present": false,
+   "pass": true
+  },
+  "r.txt": {
+   "expect": "absent",
+   "present": false,
+   "pass": true
+  },
+  "q.tmp": {
+   "expect": "absent",
+   "present": false,
+   "pass": true
+  },
+  "q2.tmp": {
+   "expect": "absent",
+   "present": false,
+   "pass": true
+  },
+  "after_crash_point.txt": {
+   "expect": "absent",
+   "present": false,
+   "pass": true
+  }
+ },
+ "init": {
+  "ops": 0,
+  "crash_at": 0,
+  "crashed": 0,
+  "mmap_write": 0,
+  "durable_events": 0
+ },
+ "baseline": {
+  "captured": 2,
+  "ops": 0,
+  "crash_at": 0,
+  "crashed": 0,
+  "mmap_write": 0,
+  "durable_events": 2
+ },
+ "before_crash_listing": [
+  "extra.db",
+  "full.db",
+  "g.txt",
+  "late_nosync.txt",
+  "nosync_named.txt",
+  "osync.txt",
+  "q.txt",
+  "r.txt",
+  "synced.txt"
+ ],
+ "armed": {
+  "ops": 90,
+  "crash_at": 91,
+  "crashed": 0,
+  "mmap_write": 0,
+  "durable_events": 31
+ },
+ "writer_rc": -9,
+ "writer_killed_by_sigkill": true,
+ "restore": {
+  "dropped": [
+   "/pltest/root/late_nosync.txt",
+   "/pltest/root/r.txt"
+  ],
+  "rolled_back": [
+   "/pltest/root/fdatasync.txt",
+   "/pltest/root/full.db-journal",
+   "/pltest/root/nosync_named.txt",
+   "/pltest/root/osync.txt",
+   "/pltest/root/q.txt",
+   "/pltest/root/synced.txt"
+  ],
+  "empty_no_durable_data": [
+   "/pltest/root/nosync_named.txt"
+  ],
+  "dirs_without_durable_listing": [],
+  "ctl_at_crash": {
+   "ops": 91,
+   "crash_at": 91,
+   "crashed": 1,
+   "mmap_write": 0,
+   "durable_events": 31
+  }
+ },
+ "after_restore_listing": [
+  "extra.db",
+  "fdatasync.txt",
+  "full.db",
+  "full.db-journal",
+  "g.txt",
+  "nosync_named.txt",
+  "osync.txt",
+  "q.txt",
+  "synced.txt"
+ ],
+ "unsynced_write_lost": true,
+ "synced_write_survives": true,
+ "pass": true,
+ "oplog": [
+  "- 18 DURABLE(baseline) /pltest",
+  "- 18 DURABLE(baseline) /pltest/root",
+  "1 19 open /pltest/root/nosync_named.txt",
+  "2 19 write /pltest/root/nosync_named.txt",
+  "3 19 open /pltest/root/synced.txt",
+  "4 19 write /pltest/root/synced.txt",
+  "5 19 fsync /pltest/root/synced.txt",
+  "- 19 DURABLE(fsync) /pltest/root/synced.txt",
+  "6 19 open /pltest/root/osync.txt",
+  "- 19 OSYNC_OPEN /pltest/root/osync.txt",
+  "7 19 write /pltest/root/osync.txt",
+  "- 19 DURABLE(O_SYNC) /pltest/root/osync.txt",
+  "8 19 open /pltest/root/fdatasync.txt",
+  "9 19 write /pltest/root/fdatasync.txt",
+  "10 19 fdatasync /pltest/root/fdatasync.txt",
+  "- 19 DURABLE(fdatasync) /pltest/root/fdatasync.txt",
+  "11 19 fsync /pltest/root",
+  "- 19 DURABLE(fsync) /pltest/root",
+  "12 19 open /pltest/root/q.tmp",
+  "13 19 write /pltest/root/q.tmp",
+  "14 19 fsync /pltest/root/q.tmp",
+  "- 19 DURABLE(fsync) /pltest/root/q.tmp",
+  "15 19 rename /pltest/root/q.txt",
+  "16 19 fsync /pltest/root",
+  "- 19 DURABLE(fsync) /pltest/root",
+  "17 19 open /pltest/root/g.txt",
+  "18 19 write /pltest/root/g.txt",
+  "19 19 fsync /pltest/root/g.txt",
+  "- 19 DURABLE(fsync) /pltest/root/g.txt",
+  "20 19 fdatasync /pltest/root",
+  "- 19 DURABLE(fdatasync) /pltest/root",
+  "21 19 open /pltest/root/extra.db",
+  "22 19 open /pltest/root/extra.db-journal",
+  "23 19 pwrite64 /pltest/root/extra.db-journal",
+  "24 19 fdatasync /pltest/root/extra.db-journal",
+  "- 19 DURABLE(fdatasync) /pltest/root/extra.db-journal",
+  "25 19 fdatasync /pltest/root",
+  "- 19 DURABLE(fdatasync) /pltest/root",
+  "26 19 pwrite64 /pltest/root/extra.db-journal",
+  "27 19 fdatasync /pltest/root/extra.db-journal",
+  "- 19 DURABLE(fdatasync) /pltest/root/extra.db-journal",
+  "28 19 pwrite64 /pltest/root/extra.db",
+  "29 19 pwrite64 /pltest/root/extra.db",
+  "30 19 fdatasync /pltest/root/extra.db",
+  "- 19 DURABLE(fdatasync) /pltest/root/extra.db",
+  "31 19 unlink /pltest/root/extra.db-journal",
+  "32 19 fdatasync /pltest/root",
+  "- 19 DURABLE(fdatasync) /pltest/root",
+  "33 19 open /pltest/root/extra.db-journal",
+  "34 19 pwrite64 /pltest/root/extra.db-journal",
+  "35 19 pwrite64 /pltest/root/extra.db-journal",
+  "36 19 pwrite64 /pltest/root/extra.db-journal",
+  "37 19 pwrite64 /pltest/root/extra.db-journal",
+  "38 19 pwrite64 /pltest/root/extra.db-journal",
+  "39 19 pwrite64 /pltest/root/extra.db-journal",
+  "40 19 pwrite64 /pltest/root/extra.db-journal",
+  "41 19 fdatasync /pltest/root/extra.db-journal",
+  "- 19 DURABLE(fdatasync) /pltest/root/extra.db-journal",
+  "42 19 fdatasync /pltest/root",
+  "- 19 DURABLE(fdatasync) /pltest/root",
+  "43 19 pwrite64 /pltest/root/extra.db-journal",
+  "44 19 fdatasync /pltest/root/extra.db-journal",
+  "- 19 DURABLE(fdatasync) /pltest/root/extra.db-journal",
+  "45 19 pwrite64 /pltest/root/extra.db",
+  "46 19 pwrite64 /pltest/root/extra.db",
+  "47 19 fdatasync /pltest/root/extra.db",
+  "- 19 DURABLE(fdatasync) /pltest/root/extra.db",
+  "48 19 unlink /pltest/root/extra.db-journal",
+  "49 19 fdatasync /pltest/root",
+  "- 19 DURABLE(fdatasync) /pltest/root",
+  "50 19 open /pltest/root/full.db",
+  "51 19 open /pltest/root/full.db-journal",
+  "52 19 pwrite64 /pltest/root/full.db-journal",
+  "53 19 fdatasync /pltest/root/full.db-journal",
+  "- 19 DURABLE(fdatasync) /pltest/root/full.db-journal",
+  "54 19 fdatasync /pltest/root",
+  "- 19 DURABLE(fdatasync) /pltest/root",
+  "55 19 pwrite64 /pltest/root/full.db-journal",
+  "56 19 fdatasync /pltest/root/full.db-journal",
+  "- 19 DURABLE(fdatasync) /pltest/root/full.db-journal",
+  "57 19 pwrite64 /pltest/root/full.db",
+  "58 19 pwrite64 /pltest/root/full.db",
+  "59 19 fdatasync /pltest/root/full.db",
+  "- 19 DURABLE(fdatasync) /pltest/root/full.db",
+  "60 19 unlink /pltest/root/full.db-journal",
+  "61 19 fdatasync /pltest/root",
+  "- 19 DURABLE(fdatasync) /pltest/root",
+  "62 19 open /pltest/root/full.db-journal",
+  "63 19 pwrite64 /pltest/root/full.db-journal",
+  "64 19 pwrite64 /pltest/root/full.db-journal",
+  "65 19 pwrite64 /pltest/root/full.db-journal",
+  "66 19 pwrite64 /pltest/root/full.db-journal",
+  "67 19 pwrite64 /pltest/root/full.db-journal",
+  "68 19 pwrite64 /pltest/root/full.db-journal",
+  "69 19 pwrite64 /pltest/root/full.db-journal",
+  "70 19 fdatasync /pltest/root/full.db-journal",
+  "- 19 DURABLE(fdatasync) /pltest/root/full.db-journal",
+  "71 19 fdatasync /pltest/root",
+  "- 19 DURABLE(fdatasync) /pltest/root",
+  "72 19 pwrite64 /pltest/root/full.db-journal",
+  "73 19 fdatasync /pltest/root/full.db-journal",
+  "- 19 DURABLE(fdatasync) /pltest/root/full.db-journal",
+  "74 19 pwrite64 /pltest/root/full.db",
+  "75 19 pwrite64 /pltest/root/full.db",
+  "76 19 fdatasync /pltest/root/full.db",
+  "- 19 DURABLE(fdatasync) /pltest/root/full.db",
+  "77 19 unlink /pltest/root/full.db-journal",
+  "78 19 write /pltest/root/synced.txt",
+  "79 19 open /pltest/root/late_nosync.txt",
+  "80 19 write /pltest/root/late_nosync.txt",
+  "81 19 open /pltest/root/r.tmp",
+  "82 19 write /pltest/root/r.tmp",
+  "83 19 fsync /pltest/root/r.tmp",
+  "- 19 DURABLE(fsync) /pltest/root/r.tmp",
+  "84 19 rename /pltest/root/r.txt",
+  "85 19 open /pltest/root/q2.tmp",
+  "86 19 write /pltest/root/q2.tmp",
+  "87 19 fsync /pltest/root/q2.tmp",
+  "- 19 DURABLE(fsync) /pltest/root/q2.tmp",
+  "88 19 rename /pltest/root/q.txt",
+  "89 19 unlink /pltest/root/fdatasync.txt",
+  "90 19 ftruncate64 /pltest/root/osync.txt",
+  "91 19 open /pltest/root/after_crash_point.txt CRASH"
+ ]
+}

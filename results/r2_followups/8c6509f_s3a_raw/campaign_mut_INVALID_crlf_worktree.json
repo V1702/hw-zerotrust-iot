@@ -1,0 +1,1573 @@
+{
+ "tier": "SW-MEASURED (emulated power loss)",
+ "seed": 20261013,
+ "label": "s3a",
+ "no_recovery_mutation": true,
+ "git_sha": "8c6509f",
+ "n_path_ops_in_count_run": 111,
+ "runs": [
+  {
+   "spec": {
+    "tag": "s3a_001",
+    "offset": 1,
+    "op": {
+     "n": 1247,
+     "offset": 1,
+     "op": "open",
+     "path": "/pki/crl-db/index.txt.lock",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Container ztiot-r2-powerloss-gateway-run-c32c8ae781b5 Creating \n Container ztiot-r2-powerloss-gateway-run-c32c8ae781b5 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-a7169dc20809 Creating \n Container ztiot-r2-powerloss-gateway-run-a7169dc20809 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 10.2,
+   "summary": {
+    "offset": 1,
+    "op": "open",
+    "path": "/pki/crl-db/index.txt.lock",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_002",
+    "offset": 2,
+    "op": {
+     "n": 1248,
+     "offset": 2,
+     "op": "open",
+     "path": "/pki/crl-db/index.txt.tmp",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Container ztiot-r2-powerloss-gateway-run-a0593e706ddf Creating \n Container ztiot-r2-powerloss-gateway-run-a0593e706ddf Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-712be361f50e Creating \n Container ztiot-r2-powerloss-gateway-run-712be361f50e Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 11.3,
+   "summary": {
+    "offset": 2,
+    "op": "open",
+    "path": "/pki/crl-db/index.txt.tmp",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_003",
+    "offset": 3,
+    "op": {
+     "n": 1249,
+     "offset": 3,
+     "op": "write",
+     "path": "/pki/crl-db/index.txt.tmp",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Container ztiot-r2-powerloss-gateway-run-51694f9aba52 Creating \n Container ztiot-r2-powerloss-gateway-run-51694f9aba52 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-24d1d45472c0 Creating \n Container ztiot-r2-powerloss-gateway-run-24d1d45472c0 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 10.8,
+   "summary": {
+    "offset": 3,
+    "op": "write",
+    "path": "/pki/crl-db/index.txt.tmp",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_004",
+    "offset": 4,
+    "op": {
+     "n": 1250,
+     "offset": 4,
+     "op": "fsync",
+     "path": "/pki/crl-db/index.txt.tmp",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Container ztiot-r2-powerloss-gateway-run-49739aca0214 Creating \n Container ztiot-r2-powerloss-gateway-run-49739aca0214 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-d35e8f568b9e Creating \n Container ztiot-r2-powerloss-gateway-run-d35e8f568b9e Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 10.6,
+   "summary": {
+    "offset": 4,
+    "op": "fsync",
+    "path": "/pki/crl-db/index.txt.tmp",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_005",
+    "offset": 5,
+    "op": {
+     "n": 1251,
+     "offset": 5,
+     "op": "rename",
+     "path": "/pki/crl-db/index.txt",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Container ztiot-r2-powerloss-gateway-run-4cbf8f0367f6 Creating \n Container ztiot-r2-powerloss-gateway-run-4cbf8f0367f6 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-6748e3b06475 Creating \n Container ztiot-r2-powerloss-gateway-run-6748e3b06475 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 10.1,
+   "summary": {
+    "offset": 5,
+    "op": "rename",
+    "path": "/pki/crl-db/index.txt",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_006",
+    "offset": 6,
+    "op": {
+     "n": 1252,
+     "offset": 6,
+     "op": "fsync",
+     "path": "/pki/crl-db",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Container ztiot-r2-powerloss-gateway-run-2404fd45f7a8 Creating \n Container ztiot-r2-powerloss-gateway-run-2404fd45f7a8 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-7c8f472becd2 Creating \n Container ztiot-r2-powerloss-gateway-run-7c8f472becd2 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 10.7,
+   "summary": {
+    "offset": 6,
+    "op": "fsync",
+    "path": "/pki/crl-db",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_007",
+    "offset": 7,
+    "op": {
+     "n": 1253,
+     "offset": 7,
+     "op": "open",
+     "path": "/pki/crl.pem.tmp",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Container ztiot-r2-powerloss-gateway-run-09befc2794a5 Creating \n Container ztiot-r2-powerloss-gateway-run-09befc2794a5 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-c5ce76643265 Creating \n Container ztiot-r2-powerloss-gateway-run-c5ce76643265 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 10.7,
+   "summary": {
+    "offset": 7,
+    "op": "open",
+    "path": "/pki/crl.pem.tmp",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_008",
+    "offset": 8,
+    "op": {
+     "n": 1254,
+     "offset": 8,
+     "op": "write",
+     "path": "/pki/crl.pem.tmp",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Container ztiot-r2-powerloss-gateway-run-163ffea74dd3 Creating \n Container ztiot-r2-powerloss-gateway-run-163ffea74dd3 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-1033945fc009 Creating \n Container ztiot-r2-powerloss-gateway-run-1033945fc009 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 10.4,
+   "summary": {
+    "offset": 8,
+    "op": "write",
+    "path": "/pki/crl.pem.tmp",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_009",
+    "offset": 9,
+    "op": {
+     "n": 1255,
+     "offset": 9,
+     "op": "fsync",
+     "path": "/pki/crl.pem.tmp",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Container ztiot-r2-powerloss-gateway-run-aebfe24ff58a Creating \n Container ztiot-r2-powerloss-gateway-run-aebfe24ff58a Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-e59f4c0ed13e Creating \n Container ztiot-r2-powerloss-gateway-run-e59f4c0ed13e Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 10.5,
+   "summary": {
+    "offset": 9,
+    "op": "fsync",
+    "path": "/pki/crl.pem.tmp",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_010",
+    "offset": 10,
+    "op": {
+     "n": 1256,
+     "offset": 10,
+     "op": "rename",
+     "path": "/pki/crl.pem",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Container ztiot-r2-powerloss-gateway-run-d3b69941b9c4 Creating \n Container ztiot-r2-powerloss-gateway-run-d3b69941b9c4 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-c45deb121822 Creating \n Container ztiot-r2-powerloss-gateway-run-c45deb121822 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 10.3,
+   "summary": {
+    "offset": 10,
+    "op": "rename",
+    "path": "/pki/crl.pem",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_011",
+    "offset": 11,
+    "op": {
+     "n": 1257,
+     "offset": 11,
+     "op": "fsync",
+     "path": "/pki",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Container ztiot-r2-powerloss-gateway-run-6d549886217d Creating \n Container ztiot-r2-powerloss-gateway-run-6d549886217d Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-8a4069226e8c Creating \n Container ztiot-r2-powerloss-gateway-run-8a4069226e8c Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 10.0,
+   "summary": {
+    "offset": 11,
+    "op": "fsync",
+    "path": "/pki",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_012",
+    "offset": 12,
+    "op": {
+     "n": 1258,
+     "offset": 12,
+     "op": "mkdir",
+     "path": "/broker-certs",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Container ztiot-r2-powerloss-gateway-run-69b5a1a5dda8 Creating \n Container ztiot-r2-powerloss-gateway-run-69b5a1a5dda8 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-8d773e7637ec Creating \n Container ztiot-r2-powerloss-gateway-run-8d773e7637ec Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 10.8,
+   "summary": {
+    "offset": 12,
+    "op": "mkdir",
+    "path": "/broker-certs",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_013",
+    "offset": 13,
+    "op": {
+     "n": 1259,
+     "offset": 13,
+     "op": "open",
+     "path": "/broker-certs/crl.pem.tmp",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Container ztiot-r2-powerloss-gateway-run-04497c6fc759 Creating \n Container ztiot-r2-powerloss-gateway-run-04497c6fc759 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-316f684a089e Creating \n Container ztiot-r2-powerloss-gateway-run-316f684a089e Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 11.1,
+   "summary": {
+    "offset": 13,
+    "op": "open",
+    "path": "/broker-certs/crl.pem.tmp",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_014",
+    "offset": 14,
+    "op": {
+     "n": 1260,
+     "offset": 14,
+     "op": "write",
+     "path": "/broker-certs/crl.pem.tmp",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Container ztiot-r2-powerloss-gateway-run-70519fc8f30f Creating \n Container ztiot-r2-powerloss-gateway-run-70519fc8f30f Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-5a9ba05590d0 Creating \n Container ztiot-r2-powerloss-gateway-run-5a9ba05590d0 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 10.2,
+   "summary": {
+    "offset": 14,
+    "op": "write",
+    "path": "/broker-certs/crl.pem.tmp",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_015",
+    "offset": 15,
+    "op": {
+     "n": 1261,
+     "offset": 15,
+     "op": "fsync",
+     "path": "/broker-certs/crl.pem.tmp",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Container ztiot-r2-powerloss-gateway-run-f3c5d0032d5f Creating \n Container ztiot-r2-powerloss-gateway-run-f3c5d0032d5f Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-0d139e761147 Creating \n Container ztiot-r2-powerloss-gateway-run-0d139e761147 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 10.6,
+   "summary": {
+    "offset": 15,
+    "op": "fsync",
+    "path": "/broker-certs/crl.pem.tmp",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_016",
+    "offset": 16,
+    "op": {
+     "n": 1262,
+     "offset": 16,
+     "op": "rename",
+     "path": "/broker-certs/crl.pem",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Container ztiot-r2-powerloss-gateway-run-dfe16a0de69a Creating \n Container ztiot-r2-powerloss-gateway-run-dfe16a0de69a Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-7dd0b56a734e Creating \n Container ztiot-r2-powerloss-gateway-run-7dd0b56a734e Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 11.3,
+   "summary": {
+    "offset": 16,
+    "op": "rename",
+    "path": "/broker-certs/crl.pem",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_017",
+    "offset": 17,
+    "op": {
+     "n": 1263,
+     "offset": 17,
+     "op": "fsync",
+     "path": "/broker-certs",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Container ztiot-r2-powerloss-gateway-run-02188efff5b0 Creating \n Container ztiot-r2-powerloss-gateway-run-02188efff5b0 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-7082f577f9af Creating \n Container ztiot-r2-powerloss-gateway-run-7082f577f9af Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 10.1,
+   "summary": {
+    "offset": 17,
+    "op": "fsync",
+    "path": "/broker-certs",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_018",
+    "offset": 18,
+    "op": {
+     "n": 1264,
+     "offset": 18,
+     "op": "open",
+     "path": "/state/tokens/cb8c7b8c-b59a-d8bf-500f-c398df7797ad/generation",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Container ztiot-r2-powerloss-gateway-run-de5bfe8ab0da Creating \n Container ztiot-r2-powerloss-gateway-run-de5bfe8ab0da Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-41dbaed89a97 Creating \n Container ztiot-r2-powerloss-gateway-run-41dbaed89a97 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 11.1,
+   "summary": {
+    "offset": 18,
+    "op": "open",
+    "path": "/state/tokens/cb8c7b8c-b59a-d8bf-500f-c398df7797ad/generation",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_019",
+    "offset": 19,
+    "op": {
+     "n": 1265,
+     "offset": 19,
+     "op": "open",
+     "path": "/state/tokens/cb8c7b8c-b59a-d8bf-500f-c398df7797ad/generation",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Container ztiot-r2-powerloss-gateway-run-429c5c0399ee Creating \n Container ztiot-r2-powerloss-gateway-run-429c5c0399ee Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-493cdad0208d Creating \n Container ztiot-r2-powerloss-gateway-run-493cdad0208d Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 10.7,
+   "summary": {
+    "offset": 19,
+    "op": "open",
+    "path": "/state/tokens/cb8c7b8c-b59a-d8bf-500f-c398df7797ad/generation",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_020",
+    "offset": 20,
+    "op": {
+     "n": 1266,
+     "offset": 20,
+     "op": "open",
+     "path": "/state/tokens/cb8c7b8c-b59a-d8bf-500f-c398df7797ad/generation",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Container ztiot-r2-powerloss-gateway-run-040a05e7f2c5 Creating \n Container ztiot-r2-powerloss-gateway-run-040a05e7f2c5 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-6a1de5cd3f3f Creating \n Container ztiot-r2-powerloss-gateway-run-6a1de5cd3f3f Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 10.1,
+   "summary": {
+    "offset": 20,
+    "op": "open",
+    "path": "/state/tokens/cb8c7b8c-b59a-d8bf-500f-c398df7797ad/generation",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_021",
+    "offset": 21,
+    "op": {
+     "n": 1267,
+     "offset": 21,
+     "op": "open",
+     "path": "/state/tokens/cb8c7b8c-b59a-d8bf-500f-c398df7797ad/generation",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Container ztiot-r2-powerloss-gateway-run-44bf81f992f7 Creating \n Container ztiot-r2-powerloss-gateway-run-44bf81f992f7 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-a0c68c04bb6d Creating \n Container ztiot-r2-powerloss-gateway-run-a0c68c04bb6d Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 10.9,
+   "summary": {
+    "offset": 21,
+    "op": "open",
+    "path": "/state/tokens/cb8c7b8c-b59a-d8bf-500f-c398df7797ad/generation",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_034",
+    "offset": 34,
+    "op": {
+     "n": 1280,
+     "offset": 34,
+     "op": "fdatasync",
+     "path": "/state",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Container ztiot-r2-powerloss-gateway-run-241c6741182e Creating \n Container ztiot-r2-powerloss-gateway-run-241c6741182e Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-2588fdb22bab Creating \n Container ztiot-r2-powerloss-gateway-run-2588fdb22bab Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 10.9,
+   "summary": {
+    "offset": 34,
+    "op": "fdatasync",
+    "path": "/state",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_042",
+    "offset": 42,
+    "op": {
+     "n": 1288,
+     "offset": 42,
+     "op": "fdatasync",
+     "path": "/state",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Container ztiot-r2-powerloss-gateway-run-1b6844379242 Creating \n Container ztiot-r2-powerloss-gateway-run-1b6844379242 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-497b916edb8d Creating \n Container ztiot-r2-powerloss-gateway-run-497b916edb8d Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 11.5,
+   "summary": {
+    "offset": 42,
+    "op": "fdatasync",
+    "path": "/state",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_048",
+    "offset": 48,
+    "op": {
+     "n": 1294,
+     "offset": 48,
+     "op": "pwrite64",
+     "path": "/state/r2.db-journal",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Container ztiot-r2-powerloss-gateway-run-8f55e9e10344 Creating \n Container ztiot-r2-powerloss-gateway-run-8f55e9e10344 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-a14663fe3384 Creating \n Container ztiot-r2-powerloss-gateway-run-a14663fe3384 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 11.0,
+   "summary": {
+    "offset": 48,
+    "op": "pwrite64",
+    "path": "/state/r2.db-journal",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_055",
+    "offset": 55,
+    "op": {
+     "n": 1301,
+     "offset": 55,
+     "op": "fdatasync",
+     "path": "/state",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Container ztiot-r2-powerloss-gateway-run-71eb65a7a952 Creating \n Container ztiot-r2-powerloss-gateway-run-71eb65a7a952 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-5995a2f86742 Creating \n Container ztiot-r2-powerloss-gateway-run-5995a2f86742 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 12.3,
+   "summary": {
+    "offset": 55,
+    "op": "fdatasync",
+    "path": "/state",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_063",
+    "offset": 63,
+    "op": {
+     "n": 1309,
+     "offset": 63,
+     "op": "fdatasync",
+     "path": "/state",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Container ztiot-r2-powerloss-gateway-run-736274bc37dc Creating \n Container ztiot-r2-powerloss-gateway-run-736274bc37dc Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-33647a8d9934 Creating \n Container ztiot-r2-powerloss-gateway-run-33647a8d9934 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 14.3,
+   "summary": {
+    "offset": 63,
+    "op": "fdatasync",
+    "path": "/state",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_067",
+    "offset": 67,
+    "op": {
+     "n": 1313,
+     "offset": 67,
+     "op": "pwrite64",
+     "path": "/state/r2.db-journal",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Container ztiot-r2-powerloss-gateway-run-bb31d8802845 Creating \n Container ztiot-r2-powerloss-gateway-run-bb31d8802845 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-0412acd05a57 Creating \n Container ztiot-r2-powerloss-gateway-run-0412acd05a57 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 10.8,
+   "summary": {
+    "offset": 67,
+    "op": "pwrite64",
+    "path": "/state/r2.db-journal",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_076",
+    "offset": 76,
+    "op": {
+     "n": 1322,
+     "offset": 76,
+     "op": "fdatasync",
+     "path": "/state",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Container ztiot-r2-powerloss-gateway-run-e4e0079a8b1e Creating \n Container ztiot-r2-powerloss-gateway-run-e4e0079a8b1e Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-6723baf9543c Creating \n Container ztiot-r2-powerloss-gateway-run-6723baf9543c Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 10.7,
+   "summary": {
+    "offset": 76,
+    "op": "fdatasync",
+    "path": "/state",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_084",
+    "offset": 84,
+    "op": {
+     "n": 1330,
+     "offset": 84,
+     "op": "fdatasync",
+     "path": "/state",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Container ztiot-r2-powerloss-gateway-run-94054f8b27bc Creating \n Container ztiot-r2-powerloss-gateway-run-94054f8b27bc Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-ae82c921eb4f Creating \n Container ztiot-r2-powerloss-gateway-run-ae82c921eb4f Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 10.0,
+   "summary": {
+    "offset": 84,
+    "op": "fdatasync",
+    "path": "/state",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_086",
+    "offset": 86,
+    "op": {
+     "n": 1332,
+     "offset": 86,
+     "op": "pwrite64",
+     "path": "/state/r2.db-journal",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Container ztiot-r2-powerloss-gateway-run-f8e3f2493ade Creating \n Container ztiot-r2-powerloss-gateway-run-f8e3f2493ade Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-ec1cfd32c068 Creating \n Container ztiot-r2-powerloss-gateway-run-ec1cfd32c068 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 12.6,
+   "summary": {
+    "offset": 86,
+    "op": "pwrite64",
+    "path": "/state/r2.db-journal",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_088",
+    "offset": 88,
+    "op": {
+     "n": 1334,
+     "offset": 88,
+     "op": "pwrite64",
+     "path": "/state/r2.db-journal",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Container ztiot-r2-powerloss-gateway-run-f6b7b682a2d3 Creating \n Container ztiot-r2-powerloss-gateway-run-f6b7b682a2d3 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-c2b3ea4c74bb Creating \n Container ztiot-r2-powerloss-gateway-run-c2b3ea4c74bb Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 11.1,
+   "summary": {
+    "offset": 88,
+    "op": "pwrite64",
+    "path": "/state/r2.db-journal",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_097",
+    "offset": 97,
+    "op": {
+     "n": 1343,
+     "offset": 97,
+     "op": "fdatasync",
+     "path": "/state",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Container ztiot-r2-powerloss-gateway-run-c17b23fc6b57 Creating \n Container ztiot-r2-powerloss-gateway-run-c17b23fc6b57 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-e887403bfc00 Creating \n Container ztiot-r2-powerloss-gateway-run-e887403bfc00 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 10.0,
+   "summary": {
+    "offset": 97,
+    "op": "fdatasync",
+    "path": "/state",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_102",
+    "offset": 102,
+    "op": {
+     "n": 1348,
+     "offset": 102,
+     "op": "pwrite64",
+     "path": "/state/r2.db",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Container ztiot-r2-powerloss-gateway-run-a6d8d8389cd8 Creating \n Container ztiot-r2-powerloss-gateway-run-a6d8d8389cd8 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-0021283a19c9 Creating \n Container ztiot-r2-powerloss-gateway-run-0021283a19c9 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 10.0,
+   "summary": {
+    "offset": 102,
+    "op": "pwrite64",
+    "path": "/state/r2.db",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_105",
+    "offset": 105,
+    "op": {
+     "n": 1351,
+     "offset": 105,
+     "op": "fdatasync",
+     "path": "/state",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Container ztiot-r2-powerloss-gateway-run-2da9dbfda697 Creating \n Container ztiot-r2-powerloss-gateway-run-2da9dbfda697 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-86ae09968c28 Creating \n Container ztiot-r2-powerloss-gateway-run-86ae09968c28 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 10.1,
+   "summary": {
+    "offset": 105,
+    "op": "fdatasync",
+    "path": "/state",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_106",
+    "offset": 106,
+    "op": {
+     "n": 1352,
+     "offset": 106,
+     "op": "open",
+     "path": "/pki/crl-db/index.txt.lock",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Container ztiot-r2-powerloss-gateway-run-dfa53fd9c665 Creating \n Container ztiot-r2-powerloss-gateway-run-dfa53fd9c665 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-a5d41e9db593 Creating \n Container ztiot-r2-powerloss-gateway-run-a5d41e9db593 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 9.8,
+   "summary": {
+    "offset": 106,
+    "op": "open",
+    "path": "/pki/crl-db/index.txt.lock",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_107",
+    "offset": 107,
+    "op": {
+     "n": 1353,
+     "offset": 107,
+     "op": "open",
+     "path": "/pki/crl-db/crlnumber.tmp",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Container ztiot-r2-powerloss-gateway-run-42efaf2882c9 Creating \n Container ztiot-r2-powerloss-gateway-run-42efaf2882c9 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-e52b4bcc1124 Creating \n Container ztiot-r2-powerloss-gateway-run-e52b4bcc1124 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 11.7,
+   "summary": {
+    "offset": 107,
+    "op": "open",
+    "path": "/pki/crl-db/crlnumber.tmp",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_108",
+    "offset": 108,
+    "op": {
+     "n": 1354,
+     "offset": 108,
+     "op": "write",
+     "path": "/pki/crl-db/crlnumber.tmp",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Container ztiot-r2-powerloss-gateway-run-2bafad6e09a9 Creating \n Container ztiot-r2-powerloss-gateway-run-2bafad6e09a9 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-d37eb06a0251 Creating \n Container ztiot-r2-powerloss-gateway-run-d37eb06a0251 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 10.8,
+   "summary": {
+    "offset": 108,
+    "op": "write",
+    "path": "/pki/crl-db/crlnumber.tmp",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_109",
+    "offset": 109,
+    "op": {
+     "n": 1355,
+     "offset": 109,
+     "op": "fsync",
+     "path": "/pki/crl-db/crlnumber.tmp",
+     "phase": "before_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Container ztiot-r2-powerloss-gateway-run-c38ae663ed27 Creating \n Container ztiot-r2-powerloss-gateway-run-c38ae663ed27 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-e3056b88965c Creating \n Container ztiot-r2-powerloss-gateway-run-e3056b88965c Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 11.0,
+   "summary": {
+    "offset": 109,
+    "op": "fsync",
+    "path": "/pki/crl-db/crlnumber.tmp",
+    "phase": "before_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_110",
+    "offset": 110,
+    "op": {
+     "n": 1356,
+     "offset": 110,
+     "op": "rename",
+     "path": "/pki/crl-db/crlnumber",
+     "phase": "after_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Container ztiot-r2-powerloss-gateway-run-60339f0757d1 Creating \n Container ztiot-r2-powerloss-gateway-run-60339f0757d1 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-ef04f6c22803 Creating \n Container ztiot-r2-powerloss-gateway-run-ef04f6c22803 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 11.6,
+   "summary": {
+    "offset": 110,
+    "op": "rename",
+    "path": "/pki/crl-db/crlnumber",
+    "phase": "after_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_111",
+    "offset": 111,
+    "op": {
+     "n": 1357,
+     "offset": 111,
+     "op": "fsync",
+     "path": "/pki/crl-db",
+     "phase": "after_ack"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Container ztiot-r2-powerloss-gateway-run-52ffb4a32ac1 Creating \n Container ztiot-r2-powerloss-gateway-run-52ffb4a32ac1 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-5f1bef4dc9d0 Creating \n Container ztiot-r2-powerloss-gateway-run-5f1bef4dc9d0 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 9.7,
+   "summary": {
+    "offset": 111,
+    "op": "fsync",
+    "path": "/pki/crl-db",
+    "phase": "after_ack",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  },
+  {
+   "spec": {
+    "tag": "s3a_control_after_durable",
+    "offset": 0,
+    "op": {
+     "phase": "after_durable",
+     "op": "none"
+    }
+   },
+   "drive_rc": 2,
+   "restart_rc": 0,
+   "verify_rc": 2,
+   "broker_log_tail": "broker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/config/mosquitto.conf: Read-only file system\nbroker-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs/server.key: Read-only file system\nbroker-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\nbroker-1  | chown: /mosquitto/certs: Read-only file system\n",
+   "drive": {
+    "missing": true,
+    "tail": " Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_state Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_devs Creating \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_state Created \n Volume ztiot-r2-powerloss_devs Created \n Volume ztiot-r2-powerloss_devs Created \n Container ztiot-r2-powerloss-gateway-run-b1fcd729b0bf Creating \n Container ztiot-r2-powerloss-gateway-run-b1fcd729b0bf Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "verify": {
+    "missing": true,
+    "tail": " Container ztiot-r2-powerloss-gateway-run-df3b80ccc525 Creating \n Container ztiot-r2-powerloss-gateway-run-df3b80ccc525 Created \n/repo/deployment/r2/powerloss/entry.sh: 4: set: Illegal option -\n\n"
+   },
+   "elapsed_s": 9.8,
+   "summary": {
+    "offset": 0,
+    "op": "none",
+    "path": null,
+    "phase": "after_durable",
+    "crashed": null,
+    "acked": null,
+    "ledger_after": null,
+    "broker_refuses": null,
+    "expect_revoked": null,
+    "pass": null
+   }
+  }
+ ],
+ "summary": {
+  "crash_points": 40,
+  "crashed": 0,
+  "acked": 0,
+  "acked_lost": 0,
+  "fail": 41,
+  "all_pass": false
+ }
+}
