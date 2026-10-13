@@ -38,10 +38,10 @@ mkdir -p "$OUT/powerloss" && cp -r deployment/r1/out/powerloss/. "$OUT/powerloss
 say "4 VM power loss (QEMU TCG): build at this SHA, validate, ON, reconciliation OFF"
 bash deployment/r2/vm/build_vm.sh > "$OUT/vm_build.log" 2>&1; say "vm-build rc=$?"
 mkdir -p "$OUT/vm"
-VM="docker run --rm -v ztiot-vm-scratch:/vm -v $WREPO:/repo:ro -v $WOUT/vm:/out ztiot-vm-qemu:dev python /repo/deployment/r2/vm/run_vm_powerloss.py"
-$VM validate > "$OUT/vm_validate.log" 2>&1; say "vm-validate rc=$?"
-$VM campaign --seed 20261013 --n 24 > "$OUT/vm_on.log" 2>&1; say "vm-on rc=$?"
-$VM campaign --no-recovery --seed 20261013 --n 24 > "$OUT/vm_mut.log" 2>&1; say "vm-mut rc=$?"
+VM() { docker run --rm -v ztiot-vm-scratch:/vm -v "$WREPO:/repo:ro" -v "$WOUT/vm:/out" ztiot-vm-qemu:dev python /repo/deployment/r2/vm/run_vm_powerloss.py "$@"; }
+VM validate > "$OUT/vm_validate.log" 2>&1; say "vm-validate rc=$?"
+VM campaign --seed 20261013 --n 24 > "$OUT/vm_on.log" 2>&1; say "vm-on rc=$?"
+VM campaign --no-recovery --seed 20261013 --n 24 > "$OUT/vm_mut.log" 2>&1; say "vm-mut rc=$?"
 
 say "5 SIGKILL crash window + recovery-disabled mutation"
 ZT_CRASH_OUT=crash_window_final.json python -m deployment.r2.run_crash_e2e > "$OUT/crash_final.log" 2>&1; say "crash rc=$?"
