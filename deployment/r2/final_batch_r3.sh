@@ -15,7 +15,7 @@ say() { echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*" | tee -a "$T"; }
 WOUT="$(cygpath -w "$OUT" 2>/dev/null || echo "$OUT")"
 WREPO="$(pwd -W 2>/dev/null || pwd)"
 say "START sha=$(git rev-parse HEAD) tracked_mods=$(git status --porcelain --untracked-files=no | wc -l)"
-git status --porcelain > "$OUT/tree_at_start.txt"
+git status --porcelain --untracked-files=no > "$OUT/tree_at_start.txt"
 
 say "1 full suite (alone)"
 python -m pytest -q -p no:cacheprovider > "$OUT/suite.txt" 2>&1; say "suite rc=$?"
@@ -68,5 +68,7 @@ for i in 1 2 3; do
   say "9 verify_r1 run $i (REVOKED latency n>=200)"
   python verify_r1.py > "$OUT/verify_r1_$i.log" 2>&1; say "verify_r1-$i rc=$?"
 done
-git status --porcelain > "$OUT/tree_at_end.txt"
+git status --porcelain --untracked-files=no > "$OUT/tree_at_end.txt"
+say "10 judge + store (append-only, SHA256SUMS)"
+python -m deployment.r2.final_batch_r3_summary "$WOUT" > "$OUT/summary.log" 2>&1; say "summary rc=$?"
 say "DONE"
