@@ -374,9 +374,10 @@ match. That path is gone:
 
 * **One hierarchy.** The gateway binds the project's **intermediate**
   (`ZT_CA_CERT_PATH`, default `certs/intermediate.crt`) to its HSM interface and signs
-  device certificates and the CRL with it. The key is imported into the token ONCE
-  (`ZT_CA_KEY_PATH`, read only for that import; on a native PKCS#11 token it becomes
-  sensitive and non-extractable) and every signature is made *through*
+  device certificates and the CRL with it. The key is imported into the token ONCE by
+  the explicit provisioning step (`deployment/ca/ca.sh import-once`; R2 Step 4 removed
+  `ZT_CA_KEY_PATH` -- start-up never reads a key file) and is sensitive and
+  non-extractable there; every signature is made *through*
   `HSMInterface.sign_pkcs1_sha256`; the process never holds the key. The chain bundle is
   `ZT_CA_CHAIN_PATH` (default `certs/ca-chain.crt`). The gateway **creates no CA**:
   a missing/unusable certificate, a certificate that is not a CA, one not issued by the

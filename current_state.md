@@ -2,6 +2,32 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
+## R2 FOLLOW-UPS ROUND 3, 2026-10-13 -> `docs/r2_followups.md` "Round 3" (branch phase-r2; not pushed; NOT tagged yet)
+- S: stash@{0} (phase-r2: patent .gitignore + note) and stash@{1} (V8.4 sensor WIP, 13.27x-but-FAIL) archived to
+  archive/stash-0-20261013 / archive/stash-1-20261013 and dropped. C: FU3's 1395 was collected at e919f3f; 17bc218 = 1397.
+- 3a: the power-loss shim ignored fdatasync on a DIRECTORY, which is how SQLite (imports fdatasync, never fsync) syncs its
+  journal's directory -> SQLite was not modelled. Fixed (8c6509f); revoke-path SQLite now synchronous=EXTRA (FULL never
+  dir-syncs the journal unlink = the commit point in DELETE mode). journal_mode=delete, mmap_size=0, no -shm, dynamic libsqlite3.
+- **CA key: offline encrypted backup held by owner.**
+- **Step 4 (2026-10-13): certs/intermediate.key DELETED from this host.** The key exists only in the SoftHSM token on the
+  named Docker volume `ztiot-ca-token` (CKA_TOKEN/SENSITIVE true, EXTRACTABLE false; extraction -> CKR_ATTRIBUTE_SENSITIVE,
+  CKR_KEY_UNEXTRACTABLE). Every CA operation runs in the CA container via `deployment/ca/ca.sh` (PKCS#11): gateway CA
+  start-up (`ca.sh start`), issue (`sign-csr`, used by reissue_leaf.sh), revoke, CRL sign (`reissue-crl`, used by the
+  scheduled task). Start-up never reads a key file (`load_ca` has no key path); no token key / wrong PIN / missing volume ->
+  FAILS CLOSED, never a new CA. User PIN: deployment/ca/ca.env (gitignored). SO PIN: held by owner only, stored nowhere.
+- **OPERATIONAL: the host gateway's CA-dependent start-up now runs in Docker. Docker Desktop must be running to issue,
+  revoke or renew the CRL.** The renewal task (daily 09:00, CRL threshold 10 d) logs `!!! RENEWAL FAILED` and retries
+  (3 tries/15 min); a failed run stages nothing. The Windows `sim` backend can no longer sign as the CA.
+- **SoftHSM is a SOFTWARE token: "key in HSM" evidence is SW-MEASURED, never hardware.**
+- **CORRECTION:** earlier "CA via HSM / signed through the SoftHSM token" claims (incl. the R2 FOLLOW-UPS "PKI:" line) were
+  true ONLY in the Docker labs. On this host the `sim` backend loaded certs/intermediate.key at every start until 2026-10-13.
+- **Host broker re-staged 2026-10-13** (config/mosquitto/prepare_certs.sh): it had trusted the RETIRED 2026-06-19 hierarchy
+  and refused every device the current CA issued. Retired June hierarchy now exists only as config/mosquitto/certs/
+  {ca.crt,server.crt,server.key}.20261013.bak (gitignored; deletion = user decision). Retroactive audit: no committed R1/R2
+  broker result ran against the host broker; all had a same-run accept-good on their own lab broker -> none reclassified.
+- **CRL: both copies nextUpdate 2026-11-12 12:51:51 GMT** (sha256 7bbaec0a..., re-signed via PKCS#11 by the Step 4 proof).
+- OPEN: CA token object has CKA_UNWRAP=true (import template omits it; sign-only would be false). Not changed (import once).
+
 ## R2 FOLLOW-UPS ROUND 2, 2026-10-07 -> `docs/r2_followups.md` "Round 2" (code 17bc218; not pushed)
 - VERDICT: every check passes at 17bc218 (suite 1397/0; power loss 40 pts 0 lost; all mutation controls fail as required; R1 x3 PASS, REVOKED p99 70-83 ms, n=200 each); CRL-HSM proof 17/17 at 13087f1 (eol fix). NOT tagged: VM-reset fallback + host intermediate.key deletion owed.
 - FU1 power loss (SW-MEASURED, LD_PRELOAD strict-POSIX layer, every process in the container): a4e690e LOST AN ACKED
@@ -13,16 +39,14 @@
 - **CRL: certs/crl.pem nextUpdate 2026-11-04 19:20:33 GMT** (verified). TWO copies must match: certs/crl.pem (authoritative)
   and config/mosquitto/certs/crl.pem (the broker's crlfile); reissue_crl.sh re-signs the first and stages the second
   (atomic, durable, byte-identical read-back, SIGHUP). Renew before Nov 4 or every mTLS handshake fails closed.
-- **OWED (user decision): certs/intermediate.key is still on disk on this host.** No SoftHSM here; the host gateway
-  (ZT_HSM_BACKEND=sim) re-imports it at every start, so deleting it stops the gateway. Deletion proven only in the
-  SoftHSM lab. Options: SoftHSM2 for Windows + persistent token, or run the CA in the container.
+- (SUPERSEDED 2026-10-13, see Round 3: certs/intermediate.key deleted; CA in the ztiot-ca-token container.)
 - verify_r1 / verify_r2 / verify_hl write only results/<phase>/ (root copies untracked).
 
 ## R2 FOLLOW-UPS, 2026-10-07 -> `docs/r2_followups.md`, `docs/r2_test_audit.md` (not pushed; r2 tag still on dd2650b)
 - (1) REVOKED crash consistency: ledger rename = commit point, start-up roll-forward (`ResponseEngine.recover_revocations`), OS lock replaces O_EXCL (SIGKILL campaign found the wedge). 35 real SIGKILL runs vs a real broker: 34 post-commit pass (a)(b)(c), 1 pre-commit clean, 0 lost. Power loss before the ~20 ms background fsync can still lose a revocation (documented, reviewer's call).
 - (2) Nonce issuance: per-channel pools (bearer for the device, else source address) + 20/10 s limit + per-(device,source) login limit; X-Client-Cert-CN is not an identity (CERT_OPTIONAL). Flood cannot evict/stale/quarantine (tests).
 - (3) Test audit: 1 restored, 3 added, 0 weaker. (4) Authenticator: AES-256-CMAC under HKDF-SHA256 keys (`ztiot/puf-auth`, `ztiot/schr`, `ztiot/session`); one missed T_fresh -> DEGRADED test added.
-- PKI: certificates and CRLs are signed through the SoftHSM token with the RSA-4096 intermediate (`HsmRsaPrivateKey`; no CA key in the gateway process).
+- PKI: certificates and CRLs are signed through the SoftHSM token with the RSA-4096 intermediate (`HsmRsaPrivateKey`; no CA key in the gateway process). **[2026-10-13: Docker labs only; the host loaded the key file until Round 3 Step 4.]**
 - Evidence: suite 1376/0 alone; verify_r1 3/3 PASS d731f91 (REVOKED p99 48-57 ms).
 
 ## R2 — REAL PUF BINDING + SIDE-CHANNEL HEALTH RECORD (SCHR), 2026-10-07 -> `verify_r2.py`, `docs/schr.md`, `config/r2_schema.yaml`, `docs/r2_implementation_notes.md`

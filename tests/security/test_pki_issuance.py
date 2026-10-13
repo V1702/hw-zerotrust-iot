@@ -114,40 +114,65 @@ def test_the_name_constraint_actually_rejects_a_foreign_name(tmp_path):
     """POSITIVE CONTROL. The tests above show valid certificates still verify;
     on their own that is equally consistent with the constraint doing nothing.
 
-    This mints a leaf for evil.example.com **with the real intermediate key** —
-    i.e. it simulates a leaked issuing CA — and asserts the chain rejects it.
+    This simulates a LEAKED issuing CA and asserts the chain rejects a leaf for
+    evil.example.com. Since R2 Step 4 the real intermediate key exists only in
+    the ztiot-ca-token (not extractable), so the "leaked" intermediate is a
+    throwaway key wearing EVERY extension of the real certs/intermediate.crt
+    (nameConstraints included, byte-for-byte) under a throwaway root: the
+    property under test -- that openssl enforces exactly the constraint the
+    shipped intermediate carries -- is unchanged, and nothing is issued by, or
+    recorded in, the live CA.
     """
-    key = tmp_path / "evil.key"
-    csr = tmp_path / "evil.csr"
-    ext = tmp_path / "evil.ext"
-    crt = tmp_path / "evil.crt"
+    import datetime
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from cryptography.x509.oid import NameOID
+
+    real = _load("intermediate.crt")
+    assert any(e.oid == ExtensionOID.NAME_CONSTRAINTS for e in real.extensions)
+    now = datetime.datetime.now(datetime.timezone.utc)
+    k = lambda: rsa.generate_private_key(public_exponent=65537, key_size=2048)  # noqa: E731
+    rk, ik, lk = k(), k(), k()
+    rn = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "throwaway root")])
+    root = (x509.CertificateBuilder().subject_name(rn).issuer_name(rn)
+            .public_key(rk.public_key()).serial_number(1)
+            .not_valid_before(now - datetime.timedelta(days=1))
+            .not_valid_after(now + datetime.timedelta(days=2))
+            .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
+            .add_extension(x509.KeyUsage(False, False, False, False, False, True, True,
+                                         False, False), critical=True)
+            .sign(rk, hashes.SHA256()))
+    ib = (x509.CertificateBuilder().subject_name(real.subject).issuer_name(rn)
+          .public_key(ik.public_key()).serial_number(2)
+          .not_valid_before(now - datetime.timedelta(days=1))
+          .not_valid_after(now + datetime.timedelta(days=2)))
+    for e in real.extensions:                       # the REAL intermediate's extensions
+        if e.oid in (ExtensionOID.SUBJECT_KEY_IDENTIFIER,
+                     ExtensionOID.AUTHORITY_KEY_IDENTIFIER):
+            continue                                # key-bound; not the constraint
+        ib = ib.add_extension(e.value, critical=e.critical)
+    inter = ib.sign(rk, hashes.SHA256())
+    evil = (x509.CertificateBuilder()
+            .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME,
+                                                        "evil.example.com")]))
+            .issuer_name(inter.subject).public_key(lk.public_key()).serial_number(3)
+            .not_valid_before(now - datetime.timedelta(days=1))
+            .not_valid_after(now + datetime.timedelta(days=1))
+            .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+            .add_extension(x509.ExtendedKeyUsage([x509.oid.ExtendedKeyUsageOID.SERVER_AUTH]),
+                           critical=False)
+            .add_extension(x509.SubjectAlternativeName([x509.DNSName("evil.example.com")]),
+                           critical=False)
+            .sign(ik, hashes.SHA256()))
+    pem = lambda c: c.public_bytes(serialization.Encoding.PEM)  # noqa: E731
+    chain, crt = tmp_path / "chain.crt", tmp_path / "evil.crt"
+    chain.write_bytes(pem(inter) + pem(root))
+    crt.write_bytes(pem(evil))
     env = {**os.environ, "MSYS_NO_PATHCONV": "1", "MSYS2_ARG_CONV_EXCL": "*"}
-
-    def run(args):
-        return subprocess.run(args, capture_output=True, text=True, env=env)
-
-    if run(["openssl", "version"]).returncode != 0:
+    if subprocess.run(["openssl", "version"], capture_output=True, env=env).returncode != 0:
         pytest.skip("openssl not available on PATH")
-
-    assert run(["openssl", "genrsa", "-out", str(key), "2048"]).returncode == 0
-    assert run(["openssl", "req", "-new", "-key", str(key), "-subj",
-                "/C=US/O=ZTIOT/CN=evil.example.com", "-out", str(csr)]).returncode == 0
-    ext.write_text("basicConstraints=CA:FALSE\nextendedKeyUsage=serverAuth\n"
-                   "subjectAltName=DNS:evil.example.com\n", encoding="utf-8")
-    # -CAserial into tmp_path, NOT bare -CAcreateserial: the latter writes
-    # intermediate.srl next to the CA, i.e. it mutates the shipped certs/
-    # directory as a side effect of running the suite. certs/ is untracked, so
-    # that debris is invisible in a diff and accumulates silently.
-    signed = run(["openssl", "x509", "-req", "-in", str(csr),
-                  "-CA", os.path.join(CERTS, "intermediate.crt"),
-                  "-CAkey", os.path.join(CERTS, "intermediate.key"),
-                  "-CAserial", str(tmp_path / "evil.srl"), "-CAcreateserial",
-                  "-sha256", "-days", "90",
-                  "-extfile", str(ext), "-out", str(crt)])
-    assert signed.returncode == 0, signed.stderr
-
-    verified = run(["openssl", "verify", "-CAfile",
-                    os.path.join(CERTS, "ca-chain.crt"), str(crt)])
+    verified = subprocess.run(["openssl", "verify", "-CAfile", str(chain), str(crt)],
+                              capture_output=True, text=True, env=env)
     assert verified.returncode != 0, (
         "a leaked intermediate minted a certificate for evil.example.com and "
         "the chain ACCEPTED it -- nameConstraints is not being enforced")
@@ -176,9 +201,25 @@ def test_the_generator_emits_a_valid_crl():
     assert crl.next_update_utc > crl.last_update_utc
 
 
-def test_the_shipped_crl_revokes_nothing():
-    """The dev PKI must ship clean; the revoked-leaf path is exercised against
-    an ephemeral PKI in test_crl_revocation.py, never against certs/."""
+def test_the_shipped_crl_revokes_no_shipped_leaf():
+    """The shipped leaves (gateway, device_00x) must not be revoked.
+
+    CHANGED 2026-10-13 (R2 Step 4), was ``len(crl) == 0``: the Step 4 proof
+    (deployment/ca/ca_proof.py) must show the HOST broker refusing a revoked
+    certificate, which needs a real revocation in the live ledger. Each run
+    revokes one throwaway 2-day leaf named ``ca-proof-revoked-<utc>``. So the
+    assertion is now: no shipped leaf is on the CRL, and EVERY revoked serial is
+    such a throwaway, identified through the ledger (crl-db/index.txt)."""
     with open(os.path.join(CERTS, "crl.pem"), "rb") as fh:
         crl = x509.load_pem_x509_crl(fh.read())
-    assert len(list(crl)) == 0
+    revoked = {r.serial_number for r in crl}
+    for leaf in ("gateway", "device_001", "device_002", "device_003"):
+        assert _load(f"{leaf}.crt").serial_number not in revoked, leaf
+    subjects = {}
+    with open(os.path.join(CERTS, "crl-db", "index.txt"), encoding="utf-8") as fh:
+        for line in fh:
+            f = line.rstrip("\n").split("\t")
+            if len(f) >= 6:
+                subjects[int(f[3], 16)] = f[5]
+    assert all("/CN=ca-proof-revoked-" in subjects.get(s, "") for s in revoked), \
+        {f"{s:X}": subjects.get(s) for s in revoked}

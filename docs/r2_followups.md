@@ -393,3 +393,77 @@ Compared with a4e690e (fsync after the ack: p50 34-37 ms), the durable ordering 
 B4 flood at 17bc218 (mutation none): 43,346 attacker requests in 45 s (963.7 req/s). X saw 0 non-200 challenges, 0 rejected records and 0 enforcement calls, and stayed TRUSTED throughout. Its challenge p50/p99 under the flood was 55.6/71.9 ms (4.3 ms at baseline). Login nonces: valid 20 + anon 100, within the budget of 120.
 
 Tag `r2-followups`: **NOT applied**. The VM-reset fallback the brief requires (because SQLite is on the path) has not been run.
+
+---
+
+# Round 3 (2026-10-13): Steps S, C, 3a, 4, 5, 6, 3b, 7
+
+## S. Stashes (archived, then dropped; not applied)
+| stash | branch | content | archived to |
+|---|---|---|---|
+| stash@{0} a4b3971 | phase-r2 | `.gitignore` +6 (patent_extraction/, deployment/r1/out/), `current_state.md` +3 ("Patent extraction dossier generated") | `archive/stash-0-20261013` |
+| stash@{1} c7977dd | phase-v8.4-real-silicon-sca | V8.4 sensor WIP: interleaved TVLA class LFSR + 5-core lockstep AES array in `v84_fpga_top.sv`, rebuilt `v84_ila.bit`, new ILA capture; result unprotected \|t\|=0.652 (no longer leaks) -> "13.27x-but-FAIL" | `archive/stash-1-20261013` |
+
+## C. 1395 vs 1397
+`python -m pytest --co -q -p no:cacheprovider` (and with `-o addopts=""`) in a clean worktree: e267846 **1339**,
+17bc218 **1397** (+58, 0 removed, 0 duplicate ids). The audit's 1395 was collected at e919f3f; 25fdc34 then added
+`test_result_store_clean_tree.py::{test_write_result_writes_only_the_run_file,test_no_verify_script_writes_a_root_result_copy}`
+(both already reviewed in the audit's table). The suite run (`final_batch.sh:18`, `python -m pytest -q -p no:cacheprovider`)
+at 17bc218: 1397 passed. Correction recorded in `docs/r2_test_audit.md`.
+
+## 3a. SQLite in the power-loss shim
+Measured in `ztiot-r1:dev` (Python 3.12.15, SQLite 3.46.1): `journal_mode=delete`, `synchronous=2` (FULL, compile default),
+`mmap_size=0` (DEFAULT_MMAP_SIZE=0), no WAL so no `-shm`; `_sqlite3...so` -> `libsqlite3.so.0` (dynamic, via libc PLT);
+libsqlite3 imports `close dlclose dlopen fdatasync ftruncate64 mmap64 mremap open64 pwrite64 trunc unlink write` --
+no `fsync`, no `syscall`. **The gap:** the shim treated `fdatasync` on a DIRECTORY as a no-op, and SQLite syncs its
+journal's directory ONLY with `fdatasync`. So no SQLite journal entry was ever durable in the model -- a state a real ext4
+cannot reach. **Fix** (plshim.c, 8c6509f): directory fdatasync captures the entries (Linux commits them as for fsync);
+`PLSHIM_LEGACY_DIR_FDATASYNC=1` restores the old behaviour as the mutation. New validation cases: `g.txt` (dir fdatasync),
+`extra.db` (synchronous=EXTRA commit survives), `full.db` (FULL: the journal unlink -- the commit point -- is never
+dir-synced, hot journal, the commit ROLLS BACK). Fix ON: 14/14 pass; legacy: `g.txt`, `extra.db`, `full.db` FAIL (the
+EXTRA database vanished entirely). Revoke-path SQLite (R2Store, CertStore, KeyManager metadata) now `PRAGMA synchronous=EXTRA`;
+`tests/unit/test_sqlite_synchronous_extra.py` 3/3, all 3 fail with the PRAGMA removed.
+Campaign at 8c6509f, seed 20261013, 40 crash points (5 on /state SQLite ops: pwrite64 journal, fdatasync /state, open):
+reconciliation ON 41/41 pass, 0 acked lost; reconciliation OFF: see Step 7 evidence (interim run in a clean worktree).
+Two interim mutation runs are INVALID and kept only as logs: one ran against my uncommitted Step-4 edits (bind-mounted
+working tree), one in a worktree checked out with CRLF `entry.sh` (`set: Illegal option -`; the Step 5 defect).
+
+## 4. CA key off the host disk (SW-MEASURED: SoftHSM is a software token)
+Token: SoftHSM2 in the named, labelled, external Docker volume `ztiot-ca-token`
+(`ztiot.purpose=intermediate-ca-softhsm-token`, `ztiot.do-not-prune=true`), label `ztiot-ca`. Imported ONCE
+(`ca.sh import-once`; a second import is refused). Read back: CKA_TOKEN true, CKA_SENSITIVE true, CKA_EXTRACTABLE false,
+CKA_PRIVATE true, CKA_SIGN true; CKA_ALWAYS_SENSITIVE / CKA_NEVER_EXTRACTABLE false (imported, not generated on the token);
+pkcs11-tool: `Access: sensitive`, `Usage: sign, signRecover, unwrap` (CKA_UNWRAP not cleared by the import template -- open).
+Extraction: raw `C_GetAttributeValue(CKA_PRIVATE_EXPONENT)` -> `CKR_ATTRIBUTE_SENSITIVE`; `C_WrapKey` -> `CKR_KEY_UNEXTRACTABLE`
+(pkcs11-tool refuses private-key reads on its own, so it is recorded, not counted).
+Proof `deployment/ca/ca_proof.py`, run before (key present) and after (key moved out, then destroyed) at 8789362: 14/14
+checks + 6/6 mutations both times. Broker checks run against THE HOST default broker (docker-compose.yml `mosquitto`, 8883):
+before the reissue the revoked leaf and the good leaf are both accepted (control); after it, good accepted (CONNACK 0),
+revoked refused with the broker-sent TLS alert `certificate_revoked`, broker log `certificate verify failed` (mosquitto does
+not log the X.509 reason); June-CA scratch broker refuses the good leaf with `unknown ca` (mutation). Fail-closed mutations:
+sim backend + `ZT_CA_KEY_PATH` -> CAConfigError "holds no key"; wrong PIN -> CKR_PIN_INCORRECT; missing volume -> ca.sh
+exit 4 and compose refuses on its own; empty token -> start and reissue-crl fail; every mutation leaves certs/ unchanged and
+creates no key/CA. Check-disabled control: at 003275f the same sim + key-path start-up SUCCEEDS by reading the key file.
+Deletion: key moved out of certs/, full proof passed with no key file (incl. `ca.sh start` = gateway CA start-up), then the
+held copy was overwritten 3x and unlinked (best effort on SSD). Remaining `intermediate.key` strings: comments/history, lab
+and test throwaway PKIs, the mutation itself, and `gen_pki.sh` (bootstrap of a NEW hierarchy; never automated). No
+production code or config path reads it.
+Test changes: `test_the_shipped_crl_revokes_nothing` -> `..._revokes_no_shipped_leaf` (each proof revokes one 2-day
+`ca-proof-revoked-*` leaf in the live ledger); the leaked-intermediate nameConstraints test now uses a throwaway key wearing
+the real intermediate's extensions (the real key cannot leak from here); reissue_leaf.sh asserted to sign via `ca.sh`.
+
+### Host broker re-staged; retroactive audit
+The host broker trusted the 2026-06-19 hierarchy; certs/ is 2026-08-08. Re-staged with `prepare_certs.sh` after backing up
+the 3 files (gitignored, untracked). Retired June hierarchy, complete inventory of the repo tree:
+`config/mosquitto/certs/ca.crt.20261013.bak` (June root + intermediate), `server.crt.20261013.bak` (leaf),
+`server.key.20261013.bak` (that leaf's PRIVATE KEY). Nothing else in the tree belongs to it.
+
+| result family (committed) | broker | CA it trusted | accept-good in the same run | verdict |
+|---|---|---|---|---|
+| results/r1/* (47) + a4e690e_raw/verify_r1_result_run{1,2,3} + 522def7 diag | R1 lab broker (mosquitto-go-auth, `deployment/r1/mosquitto.r1.conf`) | per-run lab PKI (`deployment/r1/pki_init.py`), same as the gateway's CA | yes: `broker_hardened.valid_mtls_and_jwt_8883` + `pre_quarantine_baseline.mqtt` accepted; refusal alert `CERTIFICATE_REVOKED` | can fail; kept |
+| crash window (a4e690e, 17bc218, r2/followups/crash_6ef8619) | R2 lab broker, eclipse-mosquitto:2.0 DEFAULT mosquitto.conf | per-run lab PKI (`deployment/r2/revocation_pki.py`) | yes: `bystander_accepted` true in every run | can fail; kept |
+| power loss (a4e690e, 652da9e_partial, 17bc218) | same R2 lab broker | same | yes: `bystander_accepted` true in every verify | can fail; kept |
+| crl_hsm_proof (13087f1 17/17; 17bc218 FAILED, eol) | R2 lab broker DEFAULT conf | per-run lab PKI | yes: d1 accepted | can fail; kept |
+| nonce flood, verify_r2 | no broker claim | -- | -- | n/a |
+None ran against the host (June-trusting) broker; nothing is reclassified "could-not-fail". Step 7 adds the CA-mismatch
+mutation for each broker family.

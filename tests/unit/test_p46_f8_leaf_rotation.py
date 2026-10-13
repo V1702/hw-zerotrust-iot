@@ -154,8 +154,10 @@ def test_the_rotation_tool_is_not_gen_pki():
     """
     assert REISSUE.exists()
     src = REISSUE.read_text(encoding="utf-8")
-    # It signs from the existing intermediate and never generates a CA key.
-    assert "-CA intermediate.crt -CAkey intermediate.key" in src
+    # It signs with the existing intermediate -- inside the ztiot-ca-token since
+    # R2 Step 4, never from a key file -- and never generates a CA key.
+    assert '"${ROOT_DIR}/deployment/ca/ca.sh" sign-csr' in src
+    assert "-CAkey" not in src
     assert "-x509" not in src, "an -x509 self-sign would mint a new CA"
     assert "genrsa -out ca.key" not in src
 

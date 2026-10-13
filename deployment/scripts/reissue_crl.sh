@@ -33,9 +33,10 @@
 # builds it from the SAME ledger (crl-db/index.txt + crlnumber) and the
 # intermediate's key signs it INSIDE the token (PKCS#11 C_Sign; SoftHSM with
 # ZT_HSM_BACKEND=pkcs11 ZT_HSM_PKCS11_LIB=... HSM_TOKEN_LABEL=... HSM_PIN=...).
-# intermediate.key is read only if the token does not hold the key yet (the
-# one-time import); once imported, the file can -- and should -- be deleted.
-# openssl still VERIFIES the result against ca-chain.crt below.
+# R2 Step 4 (2026-10-13): NO key file is read, ever; the key exists only in the
+# ztiot-ca-token volume, and on this host the script runs INSIDE the CA container
+# (deployment/ca/ca.sh reissue-crl). openssl still VERIFIES the result against
+# ca-chain.crt below, and nothing is backed up or installed unless it verifies.
 #
 # NOTE: certs/ is gitignored and has never been committed. Everything this
 # script writes is local to the host it runs on. ZT_CERTS_DIR overrides it

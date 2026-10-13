@@ -23,9 +23,10 @@ and how to reproduce the run. It is NOT frozen.
 * `ZT_R2_DSN` — PostgreSQL DSN for the R2 state. **Unset = SQLite, in memory**: the counter
   and the enrolments do not survive the process, readiness lists it as DEGRADED. An
   unreachable DSN raises; there is no fallback to SQLite.
-* `ZT_CA_CERT_PATH` / `ZT_CA_KEY_PATH` / `ZT_CA_CHAIN_PATH` / `ZT_CA_LEDGER_PATH` — the
-  intermediate, its key (read only to import it into the token), the chain bundle, the
-  openssl `index.txt`. Defaults point at `certs/`.
+* `ZT_CA_CERT_PATH` / `ZT_CA_CHAIN_PATH` / `ZT_CA_LEDGER_PATH` — the intermediate, the
+  chain bundle, the openssl `index.txt`. Defaults point at `certs/`. (`ZT_CA_KEY_PATH` was
+  removed in R2 Step 4: the key is imported once with `deployment/ca/ca.sh import-once`
+  and start-up never reads a key file.)
 * `ZT_HSM_BACKEND=pkcs11` selects the real token (SoftHSM in the lab); `sim` is the
   software bridge. On `pkcs11` the CA key and every per-device key are sensitive and
   non-extractable objects, signatures and CMACs are made inside the token, and the nonce
