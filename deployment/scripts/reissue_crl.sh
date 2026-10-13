@@ -89,10 +89,8 @@ fi
 [ -f crl-db/index.txt.attr ] || printf 'unique_subject = no\n' > crl-db/index.txt.attr
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-if [ -f crl.pem ]; then
-    cp crl.pem "crl.pem.${STAMP}.bak"
-    echo "    backup      crl.pem.${STAMP}.bak"
-fi
+# (the backup of the current crl.pem is taken just before the install below, so
+#  a run that fails to sign -- no token key, Docker down -- leaves certs/ untouched)
 
 # signed INSIDE the HSM token (no private key file is needed or read once the
 # token holds the key); numbered from crl-db/crlnumber, which it advances
@@ -127,6 +125,10 @@ if [ -f crl.pem ] && ! PY -m core.zerotrust.crl_stage monotone "$(_native "${CER
     exit 1
 fi
 
+if [ -f crl.pem ]; then
+    cp crl.pem "crl.pem.${STAMP}.bak"
+    echo "    backup      crl.pem.${STAMP}.bak"
+fi
 # install DURABLY (fsync + rename + directory fsync, byte-identical read-back)
 PY -m core.zerotrust.crl_stage stage "$(_native "${CERTS}/crl.pem.new")" "$(_native "${CERTS}/crl.pem")"
 rm -f crl.pem.new

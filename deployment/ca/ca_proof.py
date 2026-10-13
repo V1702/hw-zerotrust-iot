@@ -148,12 +148,40 @@ def _free_port() -> int:
         return s.getsockname()[1]
 
 
-def broker_up() -> tuple[str, int]:
+HOST_COMPOSE = REPO / "docker-compose.yml"
+
+
+def _dc(*a: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["docker", "compose", "-f", str(HOST_COMPOSE), *a],
+                          capture_output=True, text=True, timeout=180, cwd=str(REPO))
+
+
+def host_broker_up() -> dict:
+    """THE host default broker: docker-compose.yml `mosquitto`, 127.0.0.1:8883,
+    mosquitto.conf + config/mosquitto/certs (what ca.sh reissue-crl SIGHUPs)."""
+    was = bool(_dc("ps", "-q", "mosquitto").stdout.strip())
+    _dc("up", "-d", "mosquitto")
+    for _ in range(60):
+        try:
+            socket.create_connection(("127.0.0.1", 8883), timeout=1).close()
+            break
+        except OSError:
+            time.sleep(0.5)
+    time.sleep(0.5)
+    cid = _dc("ps", "-q", "mosquitto").stdout.strip()
+    return {"was_running": was, "container": cid, "port": 8883}
+
+
+def host_broker_log(since: str) -> str:
+    return _dc("logs", "--no-color", "--since", since, "mosquitto").stdout[-4000:]
+
+
+def scratch_broker(certs_dir: Path) -> tuple[str, int]:
     port = _free_port()
     name = f"zt-ca-proof-{uuid.uuid4().hex[:8]}"
     subprocess.run(["docker", "run", "-d", "--name", name, "-p", f"127.0.0.1:{port}:8883",
                     "-v", f"{CONF}:/mosquitto/config/mosquitto.conf:ro",
-                    "-v", f"{BCERTS}:/mosquitto/certs:ro", BROKER_IMAGE],
+                    "-v", f"{certs_dir}:/mosquitto/certs:ro", BROKER_IMAGE],
                    check=True, capture_output=True, timeout=120)
     for _ in range(60):
         try:
@@ -169,6 +197,10 @@ def broker_down(name: str) -> str:
     logs = subprocess.run(["docker", "logs", name], capture_output=True, text=True).stdout
     subprocess.run(["docker", "rm", "-f", name], capture_output=True)
     return logs[-3000:]
+
+
+def _now() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def connect(work: Path, name: str, port: int) -> dict:
@@ -234,13 +266,15 @@ def main(argv: list[str] | None = None) -> int:
     C["leaves_issued_in_token"] = R["issue_good"]["rc"] == 0 and R["issue_revoked"]["rc"] == 0
     bad_serial = (R["issue_revoked"].get("result") or {}).get("serial")
 
-    name, port = broker_up()          # control: BEFORE the reissue the revoked leaf is in no CRL
-    R["broker_before"] = {"good": connect(work, good, port), "revoked": connect(work, bad, port)}
-    R["broker_before"]["log"] = broker_down(name)
+    hb = host_broker_up()
+    R["host_broker"] = hb
+    t0 = _now()                       # control: BEFORE the reissue the revoked leaf is in no CRL
+    R["broker_before"] = {"good": connect(work, good, 8883), "revoked": connect(work, bad, 8883)}
+    R["broker_before"]["log"] = host_broker_log(t0)
 
     r = ca("revoke", "--cert", f"/work/{bad}.crt", env={"ZT_CA_WORK_DIR": str(work)})
     r["result"] = _json_tail(r["out"]); R["revoke"] = r
-    r = ca("reissue-crl"); R["reissue_crl"] = r
+    r = ca("reissue-crl"); R["reissue_crl"] = r       # stages both copies, SIGHUPs the host broker
     C["reissue_crl_rc0_openssl_verified"] = r["rc"] == 0 and "verify OK" in r["out"]
     gw, br = crl_info(CERTS / "crl.pem"), crl_info(BCERTS / "crl.pem")
     R["crl"] = {"gateway_copy": gw, "broker_copy": br}
@@ -249,13 +283,46 @@ def main(argv: list[str] | None = None) -> int:
     C["crl_lists_revoked_serial"] = bad_serial is not None and bad_serial in gw["serials"]
     C["crl_copies_identical"] = (gw["sha256"] == br["sha256"]
                                  and gw["next_update"] == br["next_update"])
-
-    name, port = broker_up()
-    R["broker_after"] = {"good": connect(work, good, port), "revoked": connect(work, bad, port)}
-    R["broker_after"]["log"] = broker_down(name)
+    time.sleep(1.0)
+    t1 = _now()
+    same = _dc("ps", "-q", "mosquitto").stdout.strip() == hb["container"]
+    R["broker_after"] = {"good": connect(work, good, 8883), "revoked": connect(work, bad, 8883),
+                         "same_broker_container_no_restart": same}
+    R["broker_after"]["log"] = log = host_broker_log(t1)
+    # mosquitto logs only "certificate verify failed" (0A000086); the X.509 REASON
+    # is the TLS alert the broker SENDS: certificate_revoked (44) for a CRL hit,
+    # unknown_ca (48) for a foreign hierarchy (see m_june_ca_accept_good).
+    reason = [l for l in log.splitlines() if "certificate verify failed" in l
+              or "revoked" in l.lower() or "unknown ca" in l.lower()]
+    R["broker_after"]["reason_lines"] = reason
     C["control_revoked_accepted_before_crl"] = R["broker_before"]["revoked"]["accepted"] is True
-    C["broker_refuses_revoked"] = R["broker_after"]["revoked"]["accepted"] is False
+    C["control_good_accepted_before_crl"] = R["broker_before"]["good"]["accepted"] is True
     C["broker_accepts_good"] = R["broker_after"]["good"]["accepted"] is True
+    C["broker_refuses_revoked"] = R["broker_after"]["revoked"]["accepted"] is False
+    C["broker_refusal_reason_is_crl"] = (
+        "CERTIFICATE_REVOKED" in str(R["broker_after"]["revoked"].get("error", ""))
+        and any("certificate verify failed" in l for l in reason)
+        and not any("unknown ca" in l.lower() for l in reason))
+    if not hb["was_running"]:
+        _dc("stop", "mosquitto")
+        R["host_broker"]["stopped_again"] = True
+
+    # mutation for the accept-good check: the JUNE ca.crt staged in a SCRATCH copy
+    june = BCERTS / "ca.crt.20261013.bak"
+    if june.exists():
+        scr = out / "june_ca_scratch"
+        shutil.rmtree(scr, ignore_errors=True)
+        scr.mkdir()
+        for f in ("server.crt", "server.key", "crl.pem"):
+            shutil.copy(BCERTS / f, scr / f)
+        shutil.copy(june, scr / "ca.crt")
+        name, port = scratch_broker(scr)
+        g = connect(work, good, port)
+        M["m_june_ca_accept_good"] = {"good": g, "log": broker_down(name)[-1500:],
+                                      "check_detects_it": g["accepted"] is False}
+        shutil.rmtree(scr, ignore_errors=True)
+    else:
+        M["m_june_ca_accept_good"] = {"skipped": "no June ca.crt backup", "check_detects_it": False}
 
     r = ca("extract"); r["result"] = _json_tail("".join(r["out"].split("\n")) if False else "")
     try:
