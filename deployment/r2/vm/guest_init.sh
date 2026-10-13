@@ -13,7 +13,7 @@ for m in nf_tables nft_ct nft_chain_nat; do modprobe "$m" 2>/dev/null; done
 ip link set lo up
 stty -F /dev/ttyS1 raw -echo 115200
 arg() { sed -n "s/.*zt\.$1=\([^ ]*\).*/\1/p" /proc/cmdline; }
-export PYTHONPATH=/repo PYTHONUNBUFFERED=1 HOME=/root
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin PYTHONPATH=/repo PYTHONUNBUFFERED=1 HOME=/root
 export ZT_BROKER_CRL=/broker-certs/crl.pem ZT_BROKER_RELOAD=proc:mosquitto
 export ZT_CRASH_NO_RECOVERY="$(arg norecov)" ZT_R1_GIT_SHA="$(cat /repo/.zt_sha 2>/dev/null)"
 cd /repo
