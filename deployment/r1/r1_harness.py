@@ -23,6 +23,7 @@ freeze checks and the gate.
 from __future__ import annotations
 
 import hashlib
+import datetime
 import json
 import os
 import shutil
@@ -1369,6 +1370,8 @@ def latency_runs(gw, L, caps) -> dict:
             st["broker_refuses_old_cert"] = refused["t_refused_ns"]
             st["_probe_attempts"] = refused["attempts"]
             st["_serial_in_crl"] = d.serial in crl_serials()
+            st["_run"] = i
+            st["_utc"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
             r_rows.append(st)
         d.remove_netns()
         if i % 25 == 0:
@@ -1404,6 +1407,15 @@ def latency_runs(gw, L, caps) -> dict:
     r["broker_probe_attempts"] = pct([x["_probe_attempts"] for x in r_rows])
     r["all_serials_in_crl"] = all(x["_serial_in_crl"] for x in r_rows)
     r["sla_CRITICAL_100ms_pass_p99"] = r["total_to_broker_refuses_ms"]["p99"] < 100.0
+    # R2 Step 7: EVERY event over 100 ms, with its wall-clock timestamp (UTC, taken
+    # when the broker refusal was observed), not only the slowest five
+    order = ["consensus"] + r_stages + ["broker_refuses_old_cert"]
+    r["events_over_100ms"] = [
+        {"run": x["_run"], "utc": x["_utc"],
+         "total_ms": round((x["broker_refuses_old_cert"] - x["consensus"]) / 1e6, 3),
+         **{f"{a}->{b}": round((x[b] - x[a]) / 1e6, 1) for a, b in zip(order, order[1:])}}
+        for x in r_rows if (x["broker_refuses_old_cert"] - x["consensus"]) / 1e6 > 100.0]
+    r["gate_p99_le_100ms"] = r["total_to_broker_refuses_ms"]["p99"] <= 100.0
     return {"tier": "SW-MEASURED", "clock": "time.perf_counter_ns, one process "
             "(the gateway); the broker-refusal stage is observed by an in-process "
             "TLS probe from the gateway namespace",

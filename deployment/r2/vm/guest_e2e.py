@@ -60,7 +60,8 @@ def step(label: str) -> None:
 
 def instrument(gw) -> None:
     """A step marker BEFORE every durability-relevant op of the REVOKED path:
-    fsync / fdatasync / rename / replace / unlink of files under the lab state,
+    file creation (open for write), fsync / fdatasync / rename / replace / unlink
+    of files under the lab state,
     and every mutating SQLite statement (R2Store, the PUF registry's store)."""
     roots = ("/pki", "/broker-certs", "/state", "/tmp/r1dev")
 
@@ -83,6 +84,16 @@ def instrument(gw) -> None:
         setattr(os, name, w)
     for n in ("fsync", "fdatasync", "replace", "rename", "unlink"):
         wrap(n)
+    import builtins
+    real_open = builtins.open
+
+    def o_(file, mode="r", *a, **k):            # file CREATION (temp files of write_durable/stage)
+        if isinstance(file, (str, bytes, os.PathLike)) and any(c in mode for c in "wxa"):
+            p = os.fsdecode(file)
+            if p.startswith(roots):
+                step(f"create:{p}")
+        return real_open(file, mode, *a, **k)
+    builtins.open = o_
 
     class Cur:
         def __init__(self, c):
