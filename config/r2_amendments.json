@@ -70,7 +70,8 @@
       "A1_value": "/schr/challenge is REFUSED (403) unless the bearer is valid for that device; rate limit checked BEFORE the RNG call; global limiter keyed on sub:<device> for a valid bearer, else <source>|<claimed id> + a per-source aggregate 10x, table pruned",
       "reason": "R2 follow-up 2, recovery session: the LIVE flood campaign (real gateway process, real SoftHSM, two attacker containers, ~840-1070 req/s, 45 s) quarantined the victim in the first run: forged 'X-Device-ID: <victim>' spent the victim's global rate-limit bucket, so the victim's own requests were answered 429 (DEGRADED ~22 s, QUARANTINED ~32 s). The nonce-level controls held (0 attacker SCHR nonces, login nonces bounded, no held nonce evicted); the defect was one layer out. Also the stated requirement was 'a request naming device X from any other identity is refused'; A-R2-2 served it from the caller's own pool instead.",
       "prompted_by_run": "deployment/r2/nonce_flood_e2e.py first run (results/r2_followups/flood_FAIL_prefix_*.json)",
-      "chosen_after_seeing_data": true
+      "chosen_after_seeing_data": true,
+      "evidence_status": "2026-10-13: the cited run file results/r2_followups/flood_FAIL_prefix_*.json is LOST. results/r2_followups/flood_FAIL_prefix_import/ does not exist, no such file is in any commit (git log --all -- '*flood_FAIL*': empty) or under the repo or the user's home. The claim that the first live flood quarantined the victim rests ONLY on the forged-header mutation control ('hdr' in nonce_flood_e2e.py: FAIL at a4e690e, DEGRADED 22.2 s / QUARANTINED 32.2 s, results/r2_followups/a4e690e_raw/; and at 17bc218, results/r2_followups/17bc218_raw/)."
     },
     {
       "id": "A-R2-6",
