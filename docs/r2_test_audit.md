@@ -87,6 +87,14 @@ Method: every test file changed in `git diff e267846..17bc218 -- tests`; for fil
 inside the range, every commit that edited them after creation (`git log --follow`); each
 removed or changed assertion read against what replaced it. Collected:
 **1339 -> 1395** (`pytest --co`, addopts cleared), node-id diff: **0 removed, 56 added**.
+**Step C correction (2026-10-13):** the 1395 / 56 above was collected at `e919f3f`, one commit
+before `25fdc34` added the two `test_result_store_clean_tree.py` tests (both reviewed below).
+Re-collected at `17bc218` in a clean worktree, both `python -m pytest --co -q -p no:cacheprovider`
+and the same with `-o addopts=""`: **1397**; `e267846`: **1339**; node-id diff **0 removed, 58 added**;
+0 duplicate ids. This matches the 1397 passed in `results/r2_followups/17bc218_raw/suite.txt`
+(`python -m pytest -q -p no:cacheprovider`, `final_batch.sh:18`). Per-commit counts:
+f119edf 1362, 132b3c9 1372, 14c2d75 1376, bcfdadd 1385, 4ff4200 1389, 366e132..e919f3f 1395,
+25fdc34..17bc218 1397.
 **No test file deleted; no `skip` / `skipif` / `xfail` / flaky marker added or removed**
 (`git diff e267846..17bc218 -- tests | grep` for each marker: nothing). One added id,
 `test_zerotrust_policy.py::test_the_ca_is_the_imported_intermediate`, is a re-collection
