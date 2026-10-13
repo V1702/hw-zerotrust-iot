@@ -1,0 +1,84 @@
+{
+  "generated": "2026-10-13T13:02:24.415329+00:00",
+  "threshold_days": 30,
+  "crl_threshold_days": 10,
+  "inventory": [
+    {
+      "kind": "crl",
+      "name": "crl",
+      "path": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\crl.pem",
+      "not_after": "2026-11-12T13:02:12+00:00",
+      "days_remaining": 29,
+      "renewable": true,
+      "tool": "reissue_crl.sh"
+    },
+    {
+      "kind": "leaf",
+      "name": "device_001",
+      "path": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\device_001.crt",
+      "not_after": "2026-12-03T05:15:51+00:00",
+      "days_remaining": 50,
+      "renewable": true,
+      "tool": "reissue_leaf.sh device_001"
+    },
+    {
+      "kind": "leaf",
+      "name": "device_002",
+      "path": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\device_002.crt",
+      "not_after": "2026-12-03T05:15:54+00:00",
+      "days_remaining": 50,
+      "renewable": true,
+      "tool": "reissue_leaf.sh device_002"
+    },
+    {
+      "kind": "leaf",
+      "name": "device_003",
+      "path": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\device_003.crt",
+      "not_after": "2026-12-03T05:15:56+00:00",
+      "days_remaining": 50,
+      "renewable": true,
+      "tool": "reissue_leaf.sh device_003"
+    },
+    {
+      "kind": "leaf",
+      "name": "gateway",
+      "path": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\gateway.crt",
+      "not_after": "2026-12-03T06:24:45+00:00",
+      "days_remaining": 50,
+      "renewable": true,
+      "tool": "reissue_leaf.sh gateway"
+    },
+    {
+      "kind": "ca",
+      "name": "ca-chain",
+      "path": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\ca-chain.crt",
+      "not_after": "2031-08-07T06:01:21+00:00",
+      "days_remaining": 1758,
+      "renewable": false,
+      "tool": null
+    },
+    {
+      "kind": "ca",
+      "name": "intermediate",
+      "path": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\intermediate.crt",
+      "not_after": "2031-08-07T06:01:21+00:00",
+      "days_remaining": 1758,
+      "renewable": false,
+      "tool": null
+    },
+    {
+      "kind": "ca",
+      "name": "ca",
+      "path": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\certs\\ca.crt",
+      "not_after": "2036-08-05T06:01:20+00:00",
+      "days_remaining": 3583,
+      "renewable": false,
+      "tool": null
+    }
+  ],
+  "renewable": [],
+  "expired": [],
+  "manual": [],
+  "unparseable": [],
+  "renewals": []
+}

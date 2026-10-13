@@ -25,7 +25,14 @@
   and refused every device the current CA issued. Retired June hierarchy now exists only as config/mosquitto/certs/
   {ca.crt,server.crt,server.key}.20261013.bak (gitignored; deletion = user decision). Retroactive audit: no committed R1/R2
   broker result ran against the host broker; all had a same-run accept-good on their own lab broker -> none reclassified.
-- **CRL: both copies nextUpdate 2026-11-12 12:51:51 GMT** (sha256 7bbaec0a..., re-signed via PKCS#11 by the Step 4 proof).
+- **CRL (Step 6, 2026-10-13 13:02 UTC): both copies nextUpdate 2026-11-12 13:02:12 GMT, sha256 b81ae670...cbcf, #4105,**
+  signed via PKCS#11 in the CA container, openssl verify OK vs certs/ca-chain.crt. (The 2026-11-04 CRL was already replaced
+  by the Step 4 proof's PKCS#11 reissue.) RENEWAL: task ZTIOT-PKI-Renewal, daily 09:00 -> run_pki_renewal.ps1 ->
+  pki_lifecycle.py --renew -> `deployment/ca/ca.sh reissue-crl` once the CRL is <= 10 days from nextUpdate (next due
+  ~2026-11-02); 3 tries 15 min apart, `!!! RENEWAL FAILED` in logs/pki_lifecycle.log; nothing staged unless verified.
+  Manual: start Docker Desktop, `bash deployment/ca/ca.sh reissue-crl`, then compare both copies (nextUpdate, sha256).
+  CAVEATS: the task is "Interactive only" (runs only while the user is logged on) and its Last Result is 0xC000013A
+  (terminated); Docker Desktop must be running.
 - OPEN: CA token object has CKA_UNWRAP=true (import template omits it; sign-only would be false). Not changed (import once).
 
 ## R2 FOLLOW-UPS ROUND 2, 2026-10-07 -> `docs/r2_followups.md` "Round 2" (code 17bc218; not pushed)
