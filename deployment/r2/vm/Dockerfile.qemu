@@ -1,0 +1,5 @@
+# R2 Step 3b: the VM HOST side: QEMU in software emulation (TCG, no KVM) + the harness.
+FROM python:3.12-slim-bookworm
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        qemu-system-x86 qemu-utils e2fsprogs \
+    && rm -rf /var/lib/apt/lists/*
