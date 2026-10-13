@@ -25,7 +25,7 @@ import numpy as np
 from core.hsm.hsm_interface import HSMInterface
 from core.zerotrust import schr
 from core.zerotrust.auth_engine import AuthEngine
-from core.zerotrust.ca_signer import load_ca
+from core.zerotrust.ca_signer import import_ca_key_once, load_ca
 from core.zerotrust.identity_manager import IdentityManager
 from core.zerotrust.nonce_store import NonceStore
 from core.zerotrust.puf_registry import PufRegistry
@@ -143,8 +143,9 @@ class Rig(Stack):
         nonces = NonceStore(hsm.get_random, cfg.nonce_ttl_s, cfg.nonce_max_outstanding,
                             clock=clock)
         registry = PufRegistry(hsm, store, nonces)
-        signer = load_ca(hsm, paths["intermediate"], paths["intermediate_key"],
-                         paths["chain"])
+        import_ca_key_once(hsm, paths["intermediate_key"].read_bytes(),
+                           paths["intermediate"], paths["chain"])   # provisioning, once
+        signer = load_ca(hsm, paths["intermediate"], paths["chain"])
         identity = IdentityManager(signer, RevocationLedger(paths["ledger"]), registry)
         trust = TrustStateMachine()
         verifier = schr.SchrVerifier(cfg, registry, store, clock=clock)

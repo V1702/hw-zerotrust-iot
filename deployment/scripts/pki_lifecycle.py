@@ -288,8 +288,18 @@ def send_alert(payload: dict) -> str:
     return msg
 
 
+#: R2 Step 4: the CRL is signed in the CA container through PKCS#11 (the key is
+#: only in the ztiot-ca-token volume), never by a script on this host. Docker
+#: not running -> ca.sh exits 4 -> the renewal FAILS (exit 3) and nothing is staged.
+_IN_CA_CONTAINER = {"reissue_crl.sh": ("deployment/ca/ca.sh", "reissue-crl")}
+
+
 def _run(script: str, *args: str) -> tuple[int, str]:
-    path = ROOT / "deployment" / "scripts" / script
+    if script in _IN_CA_CONTAINER:
+        rel, sub = _IN_CA_CONTAINER[script]
+        path, args = ROOT / rel, (sub, *args)
+    else:
+        path = ROOT / "deployment" / "scripts" / script
     # bash, not sh: both scripts are `set -euo pipefail` and use bashisms.
     # PYTHON: reissue_crl.sh stages the broker copy with core.zerotrust.crl_stage
     proc = subprocess.run([_bash(), str(path), *args], cwd=str(ROOT),

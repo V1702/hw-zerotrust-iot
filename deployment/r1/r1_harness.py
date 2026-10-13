@@ -65,8 +65,8 @@ R1_ENV = {
     "ZT_HSM_BACKEND": "pkcs11", "ZT_HSM_PKCS11_LIB": SOFTHSM_LIB,
     "HSM_TOKEN_LABEL": HSM_LABEL, "HSM_PIN": HSM_PIN,
     # R2 item 0: the gateway binds the project INTERMEDIATE to its HSM and uses the
-    # single revocation ledger; it creates no CA of its own.
-    "ZT_CA_KEY_PATH": str(PKI / "intermediate.key"),
+    # single revocation ledger; it creates no CA of its own. R2 Step 4: start-up
+    # reads no key file -- init_softhsm() provisions the lab token once.
     "ZT_CA_CERT_PATH": str(PKI / "intermediate.crt"),
     "ZT_CA_CHAIN_PATH": str(PKI / "ca-chain.crt"),
     "ZT_CA_LEDGER_PATH": str(PKI / "crl-db" / "index.txt"),
@@ -109,11 +109,32 @@ def sh(cmd: list[str], check: bool = True, input: str | None = None,
     return p
 
 
-def init_softhsm() -> dict:
+def init_softhsm(provision_ca: bool = True) -> dict:
     sh(["softhsm2-util", "--init-token", "--free", "--label", HSM_LABEL,
         "--pin", HSM_PIN, "--so-pin", "5678"])
-    return {"module": SOFTHSM_LIB, "token": HSM_LABEL,
-            "version": sh(["softhsm2-util", "--version"]).stdout.strip()}
+    out = {"module": SOFTHSM_LIB, "token": HSM_LABEL,
+           "version": sh(["softhsm2-util", "--version"]).stdout.strip()}
+    if provision_ca:
+        out["ca_import"] = provision_lab_ca()
+    return out
+
+
+def provision_lab_ca() -> str:
+    """The lab's one-time CA import (what deployment/ca/ca.sh import-once does
+    for the real token): the THROWAWAY lab intermediate goes into the token,
+    then gateway start-up finds it there. Start-up itself never reads a key."""
+    from core.hsm.hsm_interface import HSMInterface
+    from core.zerotrust.ca_signer import CA_HSM_LABEL, import_ca_key_once
+    hsm = HSMInterface(pkcs11_lib_path=SOFTHSM_LIB, token_label=HSM_LABEL, pin=HSM_PIN)
+    hsm.connect()
+    try:
+        if hsm.find_key(CA_HSM_LABEL) is not None:
+            return "already-held"
+        import_ca_key_once(hsm, (PKI / "intermediate.key").read_bytes(),
+                           PKI / "intermediate.crt", PKI / "ca-chain.crt")
+        return "imported"
+    finally:
+        hsm.disconnect()
 
 
 BR0_MAC = "02:5a:74:00:01:01"   # locally administered, fixed for the run

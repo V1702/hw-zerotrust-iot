@@ -23,10 +23,25 @@ if "ZT_CA_CERT_PATH" not in os.environ:
     _paths = build_hierarchy(_LAB)
     os.environ.update({
         "ZT_CA_CERT_PATH": str(_paths["intermediate"]),
-        "ZT_CA_KEY_PATH": str(_paths["intermediate_key"]),
         "ZT_CA_CHAIN_PATH": str(_paths["chain"]),
         "ZT_CA_LEDGER_PATH": str(_paths["ledger"]),
     })
+    # R2 Step 4: start-up never imports a key file. The suite provisions its
+    # in-process sim token ONCE, the way deployment/ca/ca.sh import-once does
+    # for the real token, by wrapping the KeyManager singleton.
+    import functools
+    import gateway.api.dependencies as _deps
+    _orig_km = _deps.get_key_manager
+
+    @functools.lru_cache(maxsize=1)
+    def _provisioned_key_manager():
+        from core.zerotrust.ca_signer import CA_HSM_LABEL, import_ca_key_once
+        km = _orig_km()
+        if km.hsm.find_key(CA_HSM_LABEL) is None:
+            import_ca_key_once(km.hsm, _paths["intermediate_key"].read_bytes())
+        return km
+
+    _deps.get_key_manager = _provisioned_key_manager
 
 
 @pytest.fixture(scope="session")

@@ -16,7 +16,7 @@
 # Rotating a leaf is a routine, 90-day-cadence operation. Rebuilding a root is
 # not. They must not be the same command, and before this script they were.
 #
-# The intermediate's key is on disk, so the leaf is re-issued from it directly.
+# R2 Step 4: the intermediate's key is in the ztiot-ca-token; the leaf is signed there.
 # Root CA (2036) and intermediate (2031) are NOT touched.
 #
 # WHAT IS PRESERVED, AND WHY EACH MATTERS
@@ -56,7 +56,7 @@ cd "${CERTS}"
 DAYS_LEAF="${DAYS_LEAF:-90}"
 SUBJ_BASE="/C=US/O=ZTIOT/OU=ZeroTrust-IoT"
 
-for f in "${NAME}.crt" intermediate.crt intermediate.key ca-chain.crt; do
+for f in "${NAME}.crt" intermediate.crt ca-chain.crt; do
     [ -f "${f}" ] || { echo "missing ${CERTS}/${f} -- run gen_pki.sh first" >&2; exit 1; }
 done
 
@@ -111,11 +111,12 @@ openssl req -new -key "${NAME}.key.new" -subj "${SUBJ_BASE}/CN=${CN}" \
     [ -n "${CRL_URI}" ] && printf "crlDistributionPoints=URI:%s\n" "${CRL_URI}"
 } > "${NAME}.ext.new"
 
-openssl x509 -req -in "${NAME}.csr.new" \
-    -CA intermediate.crt -CAkey intermediate.key -CAcreateserial \
-    -sha256 -days "${DAYS_LEAF}" \
-    -extfile "${NAME}.ext.new" \
-    -out "${NAME}.crt.new" 2>/dev/null
+# R2 Step 4: signed INSIDE the ztiot-ca-token (PKCS#11), in the CA container.
+# No CA key file exists on this host. ${NAME}.ext.new above stays the record of
+# the extensions asked for; ca_cli.py sign-csr applies the same set.
+"${ROOT_DIR}/deployment/ca/ca.sh" sign-csr --csr "/certs/${NAME}.csr.new" \
+    --out "/certs/${NAME}.crt.new" --eku "${EKU}" --san "${SAN}" \
+    --crl-uri "${CRL_URI}" --days "${DAYS_LEAF}"
 
 # --------------------------------------------------------------------------- #
 # 3. VERIFY BEFORE INSTALLING. A leaf that does not chain is worse than an

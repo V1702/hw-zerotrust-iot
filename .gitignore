@@ -169,3 +169,6 @@ deployment/r1/out/
 /verify_r1_result.json
 /verify_r2_result.json
 /verify_hl_result.json
+
+# R2 Step 4: the CA token user PIN (never commit)
+deployment/ca/ca.env

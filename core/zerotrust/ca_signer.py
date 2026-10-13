@@ -13,14 +13,19 @@ Now there is one hierarchy and the gateway holds no CA of its own:
 
 The intermediate is what signs device certificates and the CRL. Its private key
 is imported ONCE into the HSM token (sensitive, non-extractable on the native
-backend) and every signature is made through ``HSMInterface.sign_pkcs1_sha256``.
+backend) by an explicit provisioning step (:func:`import_ca_key_once`, run by
+``deployment/ca/ca.sh import-once``), and every signature is made through
+``HSMInterface.sign_pkcs1_sha256``.
 ``HsmRsaPrivateKey`` is the adapter that lets ``cryptography``'s certificate and
 CRL builders call that signature without ever holding the key.
 
-There is no fallback. A missing certificate, a missing key (when the token does
-not already hold it), a certificate that is not a CA, one that does not chain to
-the root, or one that is expired, raises :class:`CAConfigError`; the gateway
-refuses to start.
+There is no fallback. Start-up (:func:`load_ca`) NEVER reads a key file (R2
+Step 4): until 2026-10-13 it imported ``certs/intermediate.key`` whenever the
+token lacked the key, so on the host's ``sim`` backend every start re-read the
+key from disk. A token without the key, a missing certificate, a certificate
+that is not a CA, one that does not chain to the root, or one that is expired,
+raises :class:`CAConfigError`; the gateway refuses to start. It never creates a
+CA.
 """
 from __future__ import annotations
 
@@ -39,13 +44,11 @@ from core.hsm.hsm_interface import HSMInterface, HSMKeyError
 REPO = Path(__file__).resolve().parents[2]
 
 CA_CERT_ENV = "ZT_CA_CERT_PATH"       # the INTERMEDIATE certificate
-CA_KEY_ENV = "ZT_CA_KEY_PATH"         # the intermediate key, read ONLY to import it
 CA_CHAIN_ENV = "ZT_CA_CHAIN_PATH"     # root (+ intermediate) bundle
 CA_LEDGER_ENV = "ZT_CA_LEDGER_PATH"   # the openssl index.txt (the revocation ledger)
 CA_HSM_LABEL = "ztiot-intermediate-ca"
 
 DEFAULT_CERT = REPO / "certs" / "intermediate.crt"
-DEFAULT_KEY = REPO / "certs" / "intermediate.key"
 DEFAULT_CHAIN = REPO / "certs" / "ca-chain.crt"
 DEFAULT_LEDGER = REPO / "certs" / "crl-db" / "index.txt"
 
@@ -118,12 +121,8 @@ def _read(path: Path, what: str) -> bytes:
     return path.read_bytes()
 
 
-def load_ca(hsm: HSMInterface, cert_path: str | Path | None = None,
-            key_path: str | Path | None = None,
-            chain_path: str | Path | None = None) -> CASigner:
-    """Bind the intermediate CA to the HSM. Raises :class:`CAConfigError`."""
+def _load_ca_cert(cert_path, chain_path):
     cert_p = Path(cert_path or os.environ.get(CA_CERT_ENV) or DEFAULT_CERT)
-    key_p = Path(key_path or os.environ.get(CA_KEY_ENV) or DEFAULT_KEY)
     chain_p = Path(chain_path or os.environ.get(CA_CHAIN_ENV) or DEFAULT_CHAIN)
 
     cert = x509.load_pem_x509_certificate(_read(cert_p, "intermediate CA certificate"))
@@ -155,16 +154,20 @@ def load_ca(hsm: HSMInterface, cert_path: str | Path | None = None,
     if not isinstance(cert.public_key(), rsa.RSAPublicKey):
         raise CAConfigError(f"{cert_p} is not an RSA CA")
 
-    handle = hsm.find_key(CA_HSM_LABEL)
-    if handle is None:
-        if not key_p.is_file():
-            raise CAConfigError(
-                f"the HSM token holds no key labelled {CA_HSM_LABEL!r} and "
-                f"{key_p} is absent: nothing to sign with")
-        priv = serialization.load_pem_private_key(key_p.read_bytes(), None)
-        if (priv.public_key().public_numbers() != cert.public_key().public_numbers()):
-            raise CAConfigError(f"{key_p} is not the private key of {cert_p}")
-        handle = hsm.import_rsa_signing_key(key_p.read_bytes(), CA_HSM_LABEL)
+    return cert, cert_p, chain_pem, root
+
+
+def load_ca(hsm: HSMInterface, cert_path: str | Path | None = None,
+            chain_path: str | Path | None = None) -> CASigner:
+    """Bind the intermediate CA to the key the HSM token ALREADY holds.
+
+    Reads no key file, ever. Raises :class:`CAConfigError`."""
+    cert, cert_p, chain_pem, root = _load_ca_cert(cert_path, chain_path)
+    if hsm.find_key(CA_HSM_LABEL) is None:
+        raise CAConfigError(
+            f"the HSM token holds no key labelled {CA_HSM_LABEL!r}: nothing to "
+            f"sign with. Start-up never imports a key file and never creates a "
+            f"CA; provision the token once (deployment/ca/ca.sh import-once)")
     key = HsmRsaPrivateKey(hsm, CA_HSM_LABEL, cert.public_key())
     # The token may already hold a key under this label from an earlier run:
     # prove it is THIS certificate's key before anything is signed with it.
@@ -176,3 +179,22 @@ def load_ca(hsm: HSMInterface, cert_path: str | Path | None = None,
         raise CAConfigError(f"the HSM key {CA_HSM_LABEL!r} does not match "
                             f"{cert_p}: refusing to sign with it") from exc
     return CASigner(key, cert, chain_pem, root)
+
+
+def import_ca_key_once(hsm: HSMInterface, key_pem: bytes,
+                       cert_path: str | Path | None = None,
+                       chain_path: str | Path | None = None) -> str:
+    """The ONE-TIME provisioning step: put the intermediate's key in the token.
+
+    Never called at start-up. Refuses if the token already holds a key under
+    the CA label (no silent replacement) or if the key is not the
+    certificate's. On native PKCS#11 the object is CKA_TOKEN, CKA_SENSITIVE,
+    not CKA_EXTRACTABLE (``HSMInterface.import_rsa_signing_key``)."""
+    cert, cert_p, _, _ = _load_ca_cert(cert_path, chain_path)
+    if hsm.find_key(CA_HSM_LABEL) is not None:
+        raise CAConfigError(f"the token already holds {CA_HSM_LABEL!r}; "
+                            f"refusing to import a second copy")
+    priv = serialization.load_pem_private_key(key_pem, None)
+    if priv.public_key().public_numbers() != cert.public_key().public_numbers():
+        raise CAConfigError(f"the key is not the private key of {cert_p}")
+    return hsm.import_rsa_signing_key(key_pem, CA_HSM_LABEL)

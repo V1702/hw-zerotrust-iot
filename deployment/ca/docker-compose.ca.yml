@@ -1,0 +1,41 @@
+# R2 Step 4: THE CA. The intermediate CA key lives ONLY in the SoftHSM token on
+# the named volume ztiot-ca-token (CKA_TOKEN, CKA_SENSITIVE, not CKA_EXTRACTABLE).
+# Every CA operation -- gateway CA start-up, issue, revoke, CRL sign, the scheduled
+# CRL renewal -- runs in this container through PKCS#11. Nothing loads a key file.
+#
+#   driven by deployment/ca/ca.sh (host) -- see that file for the subcommands
+#
+# FAIL CLOSED: the volume is `external` (compose refuses to start without it and
+# never creates it), ca.env (HSM_PIN, gitignored) is required, and a wrong PIN
+# fails the PKCS#11 login. SoftHSM is a SOFTWARE token: evidence from here is
+# SW-MEASURED, never hardware.
+name: ztiot-ca
+
+services:
+  ca:
+    image: ztiot-r1:dev
+    entrypoint: ["sh", "/repo/deployment/ca/ca_entry.sh"]
+    volumes:
+      - ../..:/repo:ro
+      - ztiot-ca-token:/var/lib/softhsm/tokens
+      - ../../certs:/certs
+      - ../../config/mosquitto/certs:/broker-certs
+    env_file: [ca.env]
+    environment:
+      PYTHONPATH: /repo
+      ZT_HSM_BACKEND: pkcs11
+      ZT_HSM_PKCS11_LIB: /usr/lib/softhsm/libsofthsm2.so
+      HSM_TOKEN_LABEL: ztiot-ca
+      ZT_CERTS_DIR: /certs
+      ZT_CA_CERT_PATH: /certs/intermediate.crt
+      ZT_CA_CHAIN_PATH: /certs/ca-chain.crt
+      ZT_CA_LEDGER_PATH: /certs/crl-db/index.txt
+      ZT_PKI_CRL: /certs/crl.pem
+      ZT_BROKER_CRL: /broker-certs/crl.pem
+      # the broker is SIGHUPed by ca.sh on the host after the container exits
+      ZT_BROKER_RELOAD: none
+
+volumes:
+  ztiot-ca-token:
+    external: true
+    name: ${ZT_CA_TOKEN_VOLUME:-ztiot-ca-token}

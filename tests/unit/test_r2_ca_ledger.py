@@ -11,7 +11,8 @@ from cryptography import x509
 from cryptography.hazmat.primitives import serialization
 
 from core.hsm.hsm_interface import HSMInterface
-from core.zerotrust.ca_signer import CA_HSM_LABEL, CAConfigError, HsmRsaPrivateKey, load_ca
+from core.zerotrust.ca_signer import (CA_HSM_LABEL, CAConfigError, HsmRsaPrivateKey,
+                                      import_ca_key_once, load_ca)
 from core.zerotrust.revocation_ledger import LedgerError, RevocationLedger
 from deployment.lab_pki import build_hierarchy
 
@@ -28,9 +29,16 @@ def pki(tmp_path):
     return build_hierarchy(tmp_path / "pki")
 
 
-def _load(hsm, pki, **over):
-    kw = dict(cert_path=pki["intermediate"], key_path=pki["intermediate_key"],
-              chain_path=pki["chain"])
+def _provision(hsm, pki, key=None):
+    """The one-time import (deployment/ca/ca.sh import-once); never start-up."""
+    return import_ca_key_once(hsm, (key or pki["intermediate_key"]).read_bytes(),
+                              pki["intermediate"], pki["chain"])
+
+
+def _load(hsm, pki, provision=True, **over):
+    if provision and hsm.find_key(CA_HSM_LABEL) is None:
+        _provision(hsm, pki)
+    kw = dict(cert_path=pki["intermediate"], chain_path=pki["chain"])
     kw.update(over)
     return load_ca(hsm, **kw)
 
@@ -55,18 +63,34 @@ def test_ca_signs_through_the_hsm_and_holds_no_key_in_process(hsm, pki):
 
 def test_the_key_is_imported_once_and_found_again(hsm, pki):
     a = _load(hsm, pki)
-    b = _load(hsm, pki, key_path=pki["intermediate_key"].with_name("absent.key"))
-    # second load needs no key FILE: the token already holds it
+    b = _load(hsm, pki)
     assert b.cert.serial_number == a.cert.serial_number
+    with pytest.raises(CAConfigError, match="already holds"):
+        _provision(hsm, pki)                       # no silent second copy
 
 
-@pytest.mark.parametrize("what", ["cert", "chain", "key"])
+@pytest.mark.parametrize("what", ["cert", "chain", "token"])
 def test_refuses_to_start_without_a_ca(hsm, pki, what):
     over = {"cert": dict(cert_path=pki["intermediate"].with_name("none.crt")),
             "chain": dict(chain_path=pki["chain"].with_name("none.crt")),
-            "key": dict(key_path=pki["intermediate_key"].with_name("none.key"))}[what]
+            "token": dict(provision=False)}[what]
     with pytest.raises(CAConfigError):
         _load(hsm, pki, **over)
+
+
+def test_start_up_never_reads_a_key_file(hsm, pki, monkeypatch):
+    """R2 Step 4: a token without the key FAILS CLOSED even when a valid key
+    file sits at the old env path; nothing is imported, no CA is created."""
+    monkeypatch.setenv("ZT_CA_KEY_PATH", str(pki["intermediate_key"]))
+    before = sorted(p.name for p in pki["intermediate"].parent.rglob("*"))
+    with pytest.raises(CAConfigError, match="holds no key"):
+        load_ca(hsm, pki["intermediate"], pki["chain"])
+    assert hsm.find_key(CA_HSM_LABEL) is None
+    assert sorted(p.name for p in pki["intermediate"].parent.rglob("*")) == before
+    import inspect
+    from core.zerotrust import ca_signer
+    assert "key_path" not in inspect.signature(load_ca).parameters
+    assert "read_bytes" not in inspect.getsource(ca_signer.load_ca)
 
 
 def test_refuses_a_root_as_the_signing_ca(hsm, pki):
@@ -84,7 +108,8 @@ def test_refuses_an_intermediate_not_issued_by_the_chains_root(hsm, pki, tmp_pat
 def test_refuses_a_key_that_is_not_the_certificates(hsm, pki, tmp_path):
     other = build_hierarchy(tmp_path / "other")
     with pytest.raises(CAConfigError, match="not the private key"):
-        _load(hsm, pki, key_path=other["intermediate_key"])
+        _provision(hsm, pki, key=other["intermediate_key"])
+    assert hsm.find_key(CA_HSM_LABEL) is None
 
 
 def test_refuses_a_token_key_that_does_not_match(hsm, pki, tmp_path):

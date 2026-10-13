@@ -5,7 +5,7 @@ NO CA private key on disk, and the DEFAULT broker enforces the result.
 
 1. lab PKI (root -> intermediate, intermediate.key on disk) staged for the broker;
    two client certificates issued by the intermediate (d1, d2).
-2. SoftHSM token initialised; ``ca_signer.load_ca`` imports the intermediate key
+2. SoftHSM token initialised; ``ca_signer.import_ca_key_once`` imports the intermediate key
    into it (label ``ztiot-intermediate-ca``). SAME KEY? the token object's public
    modulus is compared with intermediate.key and intermediate.crt, and its
    CKA_SENSITIVE / CKA_EXTRACTABLE attributes are read back.
@@ -140,9 +140,9 @@ def main() -> int:
         from cryptography import x509
         from cryptography.hazmat.primitives import serialization
         from core.hsm.hsm_interface import HSMInterface
-        from core.zerotrust.ca_signer import CA_HSM_LABEL, load_ca
+        from core.zerotrust.ca_signer import CA_HSM_LABEL, import_ca_key_once, load_ca
         from core.zerotrust.revocation_ledger import RevocationLedger, openssl_dn
-        R["softhsm"] = H.init_softhsm()
+        R["softhsm"] = H.init_softhsm(provision_ca=False)   # step 2 imports, explicitly
         d1, d2 = client_cert("crlhsm-d1"), client_cert("crlhsm-d2")
         led = RevocationLedger(PKI / "crl-db" / "index.txt")
         for c in (d1, d2):
@@ -156,7 +156,9 @@ def main() -> int:
                            pin=H.HSM_PIN)
         hsm.connect()
         R["token_had_key_before_import"] = hsm.find_key(CA_HSM_LABEL) is not None
-        load_ca(hsm, PKI / "intermediate.crt", PKI / "intermediate.key", PKI / "ca-chain.crt")
+        import_ca_key_once(hsm, (PKI / "intermediate.key").read_bytes(),
+                           PKI / "intermediate.crt", PKI / "ca-chain.crt")
+        load_ca(hsm, PKI / "intermediate.crt", PKI / "ca-chain.crt")
         hsm.disconnect()
         file_mod = serialization.load_pem_private_key(
             (PKI / "intermediate.key").read_bytes(), None).public_key().public_numbers().n

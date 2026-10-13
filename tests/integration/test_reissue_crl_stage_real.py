@@ -93,7 +93,20 @@ def _tree(tmp: Path, port: int) -> dict:
     (certs / "crl-db").mkdir(parents=True)
     ca = Path(pki["chain"])                     # what clients and the broker trust
     shutil.copy(pki["intermediate"], certs / "intermediate.crt")
-    shutil.copy(pki["intermediate_key"], certs / "intermediate.key")
+    # R2 Step 4: reissue_crl never reads a key file and the emulated token is
+    # in-process, so THIS throwaway tree provisions it at interpreter start (test
+    # scaffolding in the temp copy only; production signs in the ztiot-ca-token).
+    (root / "sitecustomize.py").write_text("".join(line + "\n" for line in [
+        "from core.hsm import hsm_interface as _m",
+        "_connect = _m.HSMInterface.connect",
+        "def connect(self, *a, **k):",
+        "    r = _connect(self, *a, **k)",
+        "    from core.zerotrust.ca_signer import CA_HSM_LABEL, import_ca_key_once",
+        "    if self.find_key(CA_HSM_LABEL) is None:",
+        f"        import_ca_key_once(self, open({str(pki['intermediate_key'])!r}, 'rb').read(),",
+        f"            {str(certs / 'intermediate.crt')!r}, {str(certs / 'ca-chain.crt')!r})",
+        "    return r",
+        "_m.HSMInterface.connect = connect"]))
     shutil.copy(ca, certs / "ca-chain.crt")
     shutil.copy(pki["crl"], certs / "crl.pem")
     (certs / "crl-db" / "index.txt").write_text(_ledger_revoke(pki["device_002_cert"]))

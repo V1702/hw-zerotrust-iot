@@ -7,8 +7,8 @@ by the intermediate's key INSIDE the token (PKCS#11 ``C_Sign`` through
 ``HSMInterface.sign_pkcs1_sha256``; ``ZT_HSM_BACKEND=pkcs11`` +
 ``ZT_HSM_PKCS11_LIB`` select SoftHSM), so no CA private key has to exist on disk.
 ``ca_signer.load_ca`` binds the token's key to ``intermediate.crt`` with a
-signature self-test; it reads ``intermediate.key`` ONLY if the token does not hold
-the key yet (first import), and refuses to sign if neither exists.
+signature self-test and refuses to sign if the token does not hold the key. No
+key file is read (R2 Step 4).
 
 Contents are the ledger's: every ``R`` line of ``crl-db/index.txt``, with its
 recorded revocation date and reason, numbered from ``crl-db/crlnumber`` (hex, the
@@ -55,8 +55,7 @@ def _hsm():
 def reissue(certs: Path, out: Path, days: int = 30, hsm=None) -> dict:
     from core.zerotrust.ca_signer import load_ca
     hsm = hsm or _hsm()
-    signer = load_ca(hsm, certs / "intermediate.crt", certs / "intermediate.key",
-                     certs / "ca-chain.crt")
+    signer = load_ca(hsm, certs / "intermediate.crt", certs / "ca-chain.crt")
     ledger = RevocationLedger(certs / "crl-db" / "index.txt",
                               certs / "crl-db" / "crlnumber")
     number = ledger.crlnumber()
@@ -82,8 +81,7 @@ def reissue(certs: Path, out: Path, days: int = 30, hsm=None) -> dict:
     return {"out": str(out), "crl_number": number, "revoked": len(revoked),
             "next_update": crl.next_update_utc.isoformat(),
             "signed_by": "HSM token key " + repr(signer.key._label),
-            "hsm_backend": getattr(hsm, "backend", None),
-            "key_file_present": (certs / "intermediate.key").exists()}
+            "hsm_backend": getattr(hsm, "backend", None)}
 
 
 def main(argv: list[str] | None = None) -> int:
