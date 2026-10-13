@@ -73,6 +73,7 @@ class _MetadataStore:
         if self._conn is None:
             import sqlite3
             self._conn = sqlite3.connect(sqlite_path, check_same_thread=False)
+            self._conn.execute("PRAGMA synchronous=EXTRA")  # see core/zerotrust/r2_store.py
             self.backend = "sqlite"
             self._ph = "?"
         self._lock = threading.Lock()

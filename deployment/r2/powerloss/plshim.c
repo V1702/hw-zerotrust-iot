@@ -6,7 +6,8 @@
  *
  * MODEL. A file's CONTENTS are durable as of its last completed fsync /
  * fdatasync (or each write on an O_SYNC / O_DSYNC descriptor). A directory's
- * ENTRIES (names -> inodes) are durable as of the last fsync of that directory.
+ * ENTRIES (names -> inodes) are durable as of the last fsync (or fdatasync:
+ * Linux commits a directory's entries for both) of that directory.
  * Everything else -- write, pwrite, writev, rename, unlink, ftruncate, a create,
  * sync_file_range (data only, no metadata, no guarantee) -- is VOLATILE until one
  * of those lands. At the crash the restore tool (plctl.py) rebuilds every
@@ -315,11 +316,19 @@ int fdatasync(int fd) {
     REAL(int, fdatasync, int);
     FD_OP("fdatasync", fd);
     int r = real_fdatasync(fd);
-    /* data + the size needed to read it back: enough for a regular file's
-       CONTENT; it never makes a directory entry durable (a dir fd gets none) */
+    /* data + the size needed to read it back: a regular file's CONTENT.
+       On a DIRECTORY fd, Linux (ext4/xfs/btrfs) commits the entries exactly as
+       fsync does, and SQLite (HAVE_FDATASYNC build: it imports fdatasync, never
+       fsync) syncs its journal's directory ONLY this way. Step 3a: treating it as
+       a no-op modelled states a real disk cannot reach. PLSHIM_LEGACY_DIR_FDATASYNC=1
+       restores the old no-op (mutation control for validate_shim.py). */
     if (_mon && r == 0) {
         struct stat st;
-        if (fstat(fd, &st) == 0 && S_ISREG(st.st_mode)) { inside = 1; capture_fd(fd, "fdatasync"); inside = 0; }
+        static int legacy = -1;
+        if (legacy < 0) { const char *e = getenv("PLSHIM_LEGACY_DIR_FDATASYNC"); legacy = e && *e == '1'; }
+        if (fstat(fd, &st) == 0 && (S_ISREG(st.st_mode) || (S_ISDIR(st.st_mode) && !legacy))) {
+            inside = 1; capture_fd(fd, "fdatasync"); inside = 0;
+        }
     }
     return r;
 }

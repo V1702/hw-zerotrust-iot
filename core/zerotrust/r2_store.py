@@ -83,6 +83,9 @@ class R2Store:
         else:
             self._sqlite = sqlite3.connect(sqlite_path, check_same_thread=False,
                                            isolation_level=None)
+            # Rollback journal: FULL never dir-syncs the journal UNLINK (the commit
+            # point), so a commit can roll back after a power cut. EXTRA does.
+            self._sqlite.execute("PRAGMA synchronous=EXTRA")
             self.backend, self._ph = "sqlite", "?"
             self._pool = self._audit_pool = self._pg = None
         serial = ("SERIAL PRIMARY KEY" if self.backend == "postgresql"

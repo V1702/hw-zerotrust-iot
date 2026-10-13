@@ -48,6 +48,23 @@ with open(f"{R}/fdatasync.txt", "wb") as fh:
 dsync()
 # h. tmp + fsync + rename + DIR fsync (the correct pattern)         -> "Q"*100
 put("q.tmp", b"Q" * 100, True); os.replace(f"{R}/q.tmp", f"{R}/q.txt"); dsync()
+# g. created after (h), fsynced, then the DIRECTORY is fdatasync'ed -> "G"*100
+#    (Step 3a: SQLite syncs directories only with fdatasync)
+put("g.txt", b"G" * 100, True)
+fd = os.open(R, os.O_RDONLY); os.fdatasync(fd); os.close(fd)
+# s1. SQLite, rollback journal, synchronous=EXTRA: commit, crash later -> row KEPT
+import sqlite3
+def sq(name, sync):
+    c = sqlite3.connect(f"{R}/{name}", isolation_level=None)
+    c.execute("PRAGMA synchronous=EXTRA")       # table creation made durable
+    c.execute("CREATE TABLE t(v TEXT)")
+    c.execute(f"PRAGMA synchronous={sync}")
+    c.execute("INSERT INTO t VALUES ('revoked')")
+    c.close()
+sq("extra.db", "EXTRA")
+# s2. the same with synchronous=FULL: the journal UNLINK (the commit point in
+#     DELETE mode) is never dir-synced -> hot journal -> the commit ROLLS BACK
+sq("full.db", "FULL")
 # b2. overwrite synced.txt in place AFTER its fsync, no new fsync   -> still "B"*100
 with open(f"{R}/synced.txt", "r+b") as fh:
     fh.write(b"X" * 100)
@@ -93,7 +110,16 @@ def main() -> int:
         "osync.txt": b"C" * 100,            # O_SYNC write SURVIVES; later ftruncate LOST
         "fdatasync.txt": b"D" * 100,        # fdatasync SURVIVES; later unlink LOST
         "q.txt": b"Q" * 100,                # rename + dir fsync SURVIVES; rename-over LOST
+        "g.txt": b"G" * 100,                # dir FDATASYNC makes the name durable (3a)
     }
+    import sqlite3
+    for db, rows in (("extra.db", 1), ("full.db", 0)):
+        c = sqlite3.connect(ROOT / db)
+        n = c.execute("SELECT count(*) FROM t").fetchone()[0] if db in got else None
+        c.close()
+        out["cases"][db] = {"expect_rows": rows, "got_rows": n,
+                            "journal_after_restore": db + "-journal" in got,
+                            "pass": n == rows}
     absent = ["late_nosync.txt", "r.tmp", "r.txt", "q.tmp", "q2.tmp", "after_crash_point.txt"]
     for n, data in expect.items():
         out["cases"][n] = {"expect_len": len(data), "expect_head": data[:1].decode() or "",
