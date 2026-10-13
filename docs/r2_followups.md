@@ -467,3 +467,19 @@ the 3 files (gitignored, untracked). Retired June hierarchy, complete inventory 
 | nonce flood, verify_r2 | no broker claim | -- | -- | n/a |
 None ran against the host (June-trusting) broker; nothing is reclassified "could-not-fail". Step 7 adds the CA-mismatch
 mutation for each broker family.
+
+## 5. Line endings, repo-wide
+Root `.gitattributes`: `*.sh *.py Makefile *.mk *.conf text eol=lf`; png/npz/h5/keras/tflite/bit/bin/gds/db/p12/pfx/jpg/pdf
+`binary`; `results/` keeps its own `-text` rules. Removed `deployment/scripts/.gitattributes` and
+`deployment/r2/powerloss/.gitattributes` -- the latter's pattern (`deployment/r2/powerloss/*.sh`, relative to its own
+directory) NEVER matched, which is why a fresh worktree checked `entry.sh` out as CRLF (`set: Illegal option -`).
+`git add --renormalize .`: no content change (the index was already LF for all 414 covered files); the diff is the three
+attribute files only. 140 CRLF working-tree files re-checked-out as LF; a fresh worktree with `core.autocrlf=true`: 0/414 CRLF.
+Every `.sh` run once (`$TEMP/s5/run_all.log`): prepare_certs.sh rc 0 (live, idempotent); ca.sh selftest rc 0; ca_entry.sh no
+args rc 2 (usage); install_shim.sh rc 0 (container); powerloss/entry.sh ran in Linux sh, rc 1 = its Python target needs a
+spec argument; tools/check_toolchain.sh rc 0; gen_pki.sh rc 0 (scratch worktree only); firmware/build_host.sh compiled, then
+rc 1 on a PRE-EXISTING Windows path bug (an MSYS path inside `python -c`) -> fixed with `stat`, rerun rc 0;
+reissue_leaf.sh (scratch hierarchy) fails closed: rc 4 without ca.env, rc 2 `CAConfigError: the HSM key ... does not
+match` with it, no cert written; deploy.sh / rollback.sh rc 1 (empty KUBECONFIG, no cluster contacted on purpose);
+vlsi/formal/run_formal.sh rc 2 `sv2v: command not found` (tool not installed); reissue_crl.sh runs in Step 6;
+`results/r2_followups/17bc218_raw/final_batch.sh` NOT run (archived evidence script; Step 7 is its successor).

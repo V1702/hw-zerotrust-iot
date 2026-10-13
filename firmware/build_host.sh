@@ -28,5 +28,6 @@ gcc -O2 -std=c11 -Wall -Wextra \
     "$BOOT/secure_boot.c" \
     -o "$OUT/device_agent.bin"
 
-SIZE_MB=$(python -c "import os;print(round(os.path.getsize(r'$OUT/device_agent.bin')/1e6,3))")
+# stat, not a Windows python: an MSYS path inside a `python -c` string is not converted
+SIZE_MB=$(stat -c %s "$OUT/device_agent.bin" | awk '{printf "%.3f", $1/1e6}')
 echo "[build] OK -> firmware/build/device_agent.bin (${SIZE_MB} MB)"
