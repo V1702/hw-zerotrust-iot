@@ -34,7 +34,7 @@ def get_identity_manager():
     from core.zerotrust.ca_signer import CA_LEDGER_ENV, DEFAULT_LEDGER, load_ca
     from core.zerotrust.identity_manager import IdentityManager
     from core.zerotrust.revocation_ledger import RevocationLedger
-    signer = load_ca(get_key_manager().hsm)
+    signer = load_ca(get_ca_hsm())
     ledger = RevocationLedger(os.environ.get(CA_LEDGER_ENV) or DEFAULT_LEDGER)
     return IdentityManager(signer, ledger, get_puf_registry())
 
@@ -129,20 +129,52 @@ def get_policy_engine():
     return PolicyEngine(trust_states=get_trust_states())
 
 
+#: R2 follow-ups Round 4 (E): DEVICE keys (session keys, imported PUF secrets) live on
+#: their OWN token when this names one, so the CA token holds only the CA key.
+SESSION_TOKEN_ENV, SESSION_PIN_ENV = "ZT_SESSION_HSM_TOKEN_LABEL", "ZT_SESSION_HSM_PIN"
+
+
 @lru_cache(maxsize=1)
 def get_key_manager():
     """KeyManager on the HSM resolved by ``ZT_HSM_BACKEND`` (sim | pkcs11).
 
     pkcs11 binds the real token (SoftHSM2 in the R1 container) and raises if it
-    cannot -- it never degrades to the software bridge (Workstream D3)."""
+    cannot -- it never degrades to the software bridge (Workstream D3).
+    The token is ``ZT_SESSION_HSM_TOKEN_LABEL`` / ``ZT_SESSION_HSM_PIN`` when set (the
+    production CA container: device keys never land on the CA token), else
+    ``HSM_TOKEN_LABEL`` / ``HSM_PIN`` (the labs' single token)."""
     import os
     from core.hsm.hsm_interface import HSMInterface
     from core.hsm.key_manager import KeyManager
+    label = os.environ.get(SESSION_TOKEN_ENV)
+    if label:
+        pin = os.environ.get(SESSION_PIN_ENV)
+        if not pin:
+            raise RuntimeError(f"{SESSION_TOKEN_ENV} is set but {SESSION_PIN_ENV} is not: "
+                               f"refusing to fall back to the CA token")
+    else:
+        label = os.environ.get("HSM_TOKEN_LABEL", "ztiot-token")
+        pin = os.environ.get("HSM_PIN", "123456")
+    hsm = HSMInterface(pkcs11_lib_path=os.environ.get("ZT_HSM_PKCS11_LIB", ""),
+                       token_label=label, pin=pin)
+    hsm.connect()
+    return KeyManager(hsm)
+
+
+@lru_cache(maxsize=1)
+def get_ca_hsm():
+    """The HSM the CA signs with: ``HSM_TOKEN_LABEL`` / ``HSM_PIN``. With a separate
+    device token configured it is its OWN session on the CA token, used for CA
+    signing only; otherwise it IS the key manager's (one token, the labs)."""
+    import os
+    if not os.environ.get(SESSION_TOKEN_ENV):
+        return get_key_manager().hsm
+    from core.hsm.hsm_interface import HSMInterface
     hsm = HSMInterface(pkcs11_lib_path=os.environ.get("ZT_HSM_PKCS11_LIB", ""),
                        token_label=os.environ.get("HSM_TOKEN_LABEL", "ztiot-token"),
                        pin=os.environ.get("HSM_PIN", "123456"))
     hsm.connect()
-    return KeyManager(hsm)
+    return hsm
 
 
 @lru_cache(maxsize=1)

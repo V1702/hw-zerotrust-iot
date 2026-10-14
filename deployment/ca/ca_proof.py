@@ -20,6 +20,12 @@ Mutations (each must FAIL CLOSED, create no CA, change nothing in certs/):
   m_no_volume   token volume missing (ca.sh pre-check, and compose itself without it)
   m_empty_token a fresh token without the CA key
   m_extractable control for `extract`: an extractable key on a scratch token IS read out
+  m_no_session_volume    device-token volume missing -> ca.sh pre-check + compose refuse
+  m_session_on_ca_token  device-token label unset (legacy single token) on a SCRATCH CA
+                volume: the session key lands on the "CA" token -> session-proof FAILS
+Round 4 (E) checks: the CA key reads back CKA_UNWRAP=false, CKA_DECRYPT=false, CKA_SIGN=true,
+sensitive + not extractable; session-proof: the CA token's object list is EXACTLY the CA key
+while a session key is provisioned on the device token.
 """
 from __future__ import annotations
 
@@ -64,8 +70,7 @@ def ca(*args: str, env: dict | None = None, timeout: int = 600) -> dict:
     out = "\n".join(l for l in (p.stdout + p.stderr).splitlines()
                     if not l.lstrip().startswith(("Container ", "Network ")))
     stdout = p.stdout
-    pin = _pin()
-    if pin:
+    for pin in _pins():                  # the CA token's AND the device token's user PIN
         out = out.replace(pin, "<pin>")
         stdout = stdout.replace(pin, "<pin>")
     # stdout is kept on its own: "out" is stdout + stderr cut to its last 6000
@@ -81,6 +86,14 @@ def _pin() -> str:
         if line.startswith("HSM_PIN="):
             return line.split("=", 1)[1].strip()
     return ""
+
+
+def _pins() -> list[str]:
+    env = HERE / "ca.env" if "HERE" in globals() else REPO / "deployment" / "ca" / "ca.env"
+    if not env.exists():
+        return []
+    return [l.split("=", 1)[1].strip() for l in env.read_text().splitlines()
+            if l.startswith(("HSM_PIN=", "ZT_SESSION_HSM_PIN=")) and l.split("=", 1)[1].strip()]
 
 
 def _json_tail(out: str) -> dict | None:
@@ -361,6 +374,27 @@ def main(argv: list[str] | None = None) -> int:
     R["extract"] = r
     C["extraction_refused"] = r["rc"] == 0 and (r["result"] or {}).get("all_refused") is True
 
+    r = ca("key-attrs")
+    try:
+        r["result"] = json.loads(r["stdout"][r["stdout"].index(chr(123) + chr(10)):])
+    except ValueError:
+        r["result"] = None
+    R["key_attrs"] = r
+    ka = ((r["result"] or {}).get("before")) or {}
+    C["ca_key_unwrap_false_decrypt_false"] = (ka.get("CKA_UNWRAP") is False
+                                              and ka.get("CKA_DECRYPT") is False
+                                              and ka.get("CKA_SIGN") is True
+                                              and ka.get("CKA_SENSITIVE") is True
+                                              and ka.get("CKA_EXTRACTABLE") is False)
+    r = ca("session-proof")
+    try:
+        r["result"] = json.loads(r["stdout"][r["stdout"].index(chr(123) + chr(10)):])
+    except ValueError:
+        r["result"] = None
+    R["session_proof"] = r
+    C["ca_token_holds_only_the_ca_key_device_keys_elsewhere"] = (
+        r["rc"] == 0 and (r["result"] or {}).get("pass") is True)
+
     # ------------------------------------------------------------- mutations
     snap1 = certs_snapshot()
     r = ca("start", env={"ZT_CA_RUN_ENV": "ZT_HSM_BACKEND=sim ZT_CA_KEY_PATH=/certs/intermediate.key"})
@@ -380,6 +414,13 @@ def main(argv: list[str] | None = None) -> int:
                         "certs": ca_files_unchanged(snap1, certs_snapshot()),
                         "fails_closed": r1["rc"] == 4 and r2["rc"] != 0 and not vol_created}
     M["m_no_volume"]["fails_closed"] &= M["m_no_volume"]["certs"]["ok"]
+    smiss = f"ztiot-session-token-missing-{uuid.uuid4().hex[:6]}"
+    s1 = ca("start", env={"ZT_SESSION_TOKEN_VOLUME": smiss})
+    s2 = ca("start", env={"ZT_SESSION_TOKEN_VOLUME": smiss, "ZT_CA_SKIP_PRECHECK": "1"})
+    s_created = subprocess.run(["docker", "volume", "inspect", smiss],
+                               capture_output=True).returncode == 0
+    M["m_no_session_volume"] = {"precheck": s1, "compose_only": s2, "volume_created": s_created,
+                                "fails_closed": s1["rc"] == 4 and s2["rc"] != 0 and not s_created}
     v = scratch_volume("empty")
     try:
         env = {"ZT_CA_TOKEN_VOLUME": v}
@@ -398,6 +439,14 @@ def main(argv: list[str] | None = None) -> int:
             exr = json.loads(ex["out"][ex["out"].index("{"):])
         except ValueError:
             exr = None
+        sp = ca("session-proof", env={**env, "ZT_CA_RUN_ENV": "ZT_SESSION_HSM_TOKEN_LABEL="})
+        try:
+            spr = json.loads(sp["stdout"][sp["stdout"].index(chr(123) + chr(10)):])
+        except ValueError:
+            spr = None
+        M["m_session_on_ca_token"] = {"run": {**sp, "result": spr},
+                                      "check_detects_it": sp["rc"] != 0 and spr is not None
+                                      and spr["checks"]["session_key_not_on_ca_token"] is False}
         M["m_extractable"] = {"make": mk, "extract": {**ex, "result": exr},
                               "check_detects_it": mk["rc"] == 0 and ex["rc"] != 0
                               and exr is not None and exr.get("all_refused") is False}

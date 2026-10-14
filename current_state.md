@@ -86,7 +86,22 @@
   none/auth, verify_r1 x3 never produced data. Stored: results/r2_followups/39679d8_20261013T185934Z.json (pass=false).
 - METHOD CHANGE (3b VM): guest QEMU `-smp 2` -> `-smp 1` after the 39679d8 verify-boot kernel panics (int3 in sched_clock under TCG). vm-validate reruns in the batch. Harness still counts a verify-boot panic as acked_lost (not changed).
 - check_hsm (pkcs11) probes the live cached session and fails closed if it is not on pkcs11; suite 1404/0 alone before commit.
-- OPEN: CA token object has CKA_UNWRAP=true (import template omits it; sign-only would be false). Not changed (import once).
+- **CA TOKEN HARDENED (Round 4, E, 2026-10-14).** `ca.sh harden-key` = C_SetAttributeValue(CKA_UNWRAP=false,
+  CKA_DECRYPT=false) IN PLACE (no re-import; SoftHSM accepted it, CKA_MODIFIABLE true). Read back from a fresh container:
+  TOKEN/PRIVATE/SENSITIVE/SIGN/SIGN_RECOVER/MODIFIABLE true; EXTRACTABLE/DECRYPT/UNWRAP/DERIVE/LOCAL/ALWAYS_SENSITIVE/
+  NEVER_EXTRACTABLE false (only UNWRAP changed: DECRYPT was already false). `ca.sh key-attrs` reads them back.
+  **DEVICE KEYS MOVED OFF THE CA TOKEN:** new external volume `ztiot-session-token` (labels ztiot.purpose=
+  device-session-softhsm-token, ztiot.do-not-prune=true), token `ztiot-session`, own user PIN `ZT_SESSION_HSM_PIN` in
+  the gitignored ca.env, its SO PIN random and stored nowhere. In the CA container the KeyManager (session keys, imported
+  PUF secrets) binds `ZT_SESSION_HSM_TOKEN_LABEL`; the CA signer binds the CA token (gateway.api.dependencies.get_ca_hsm);
+  labs without the variable keep their single token. Fail closed: a missing device-token volume -> ca.sh exit 4 + compose
+  refuses (m_no_session_volume); label set without PIN -> refuses (never falls back to the CA token). `ca.sh session-proof`:
+  the CA token's object list is EXACTLY one private key `ztiot-intermediate-ca` before/with/after a provisioned session
+  key, which lands on ztiot-session; mutation (label unset, scratch CA volume) -> the key lands on the "CA" token, FAILS.
+  **FORMAL:** sv2v v0.0.13 was ALREADY in the formal image `ztiot-vlsi:v9` (with sby, yosys 0.33, z3); "sv2v missing"
+  came from running run_formal.sh on the Windows host. Run in the image on `git archive HEAD`: P1-P5 PROVEN (abc pdr +
+  P2 cone-of-influence), reachability cover TIMEOUT (supplementary, as before). Mutation (ALARM zeroize removed): P1
+  refuted (abc pdr FAIL; trace replay needs yices, absent from the image, so no counterexample file). Tier FORMAL.
 
 ## R2 FOLLOW-UPS ROUND 2, 2026-10-07 -> `docs/r2_followups.md` "Round 2" (code 17bc218; not pushed)
 - VERDICT: every check passes at 17bc218 (suite 1397/0; power loss 40 pts 0 lost; all mutation controls fail as required; R1 x3 PASS, REVOKED p99 70-83 ms, n=200 each); CRL-HSM proof 17/17 at 13087f1 (eol fix). NOT tagged: VM-reset fallback + host intermediate.key deletion owed.

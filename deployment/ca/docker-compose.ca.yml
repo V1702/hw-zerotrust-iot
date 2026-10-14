@@ -18,6 +18,9 @@ services:
     volumes:
       - ../..:/repo:ro
       - ztiot-ca-token:/var/lib/softhsm/tokens
+      # Round 4 (E): DEVICE keys (session keys, PUF secrets) on their OWN token, so the
+      # CA token holds only the CA key. Own volume, own user PIN (ZT_SESSION_HSM_PIN).
+      - ztiot-session-token:/var/lib/softhsm/tokens/zt-session
       - ../../certs:/certs
       - ../../config/mosquitto/certs:/broker-certs
     env_file: [ca.env]
@@ -26,6 +29,7 @@ services:
       ZT_HSM_BACKEND: pkcs11
       ZT_HSM_PKCS11_LIB: /usr/lib/softhsm/libsofthsm2.so
       HSM_TOKEN_LABEL: ztiot-ca
+      ZT_SESSION_HSM_TOKEN_LABEL: ztiot-session
       ZT_CERTS_DIR: /certs
       ZT_CA_CERT_PATH: /certs/intermediate.crt
       ZT_CA_CHAIN_PATH: /certs/ca-chain.crt
@@ -41,3 +45,6 @@ volumes:
   ztiot-ca-token:
     external: true
     name: ${ZT_CA_TOKEN_VOLUME:-ztiot-ca-token}
+  ztiot-session-token:
+    external: true
+    name: ${ZT_SESSION_TOKEN_VOLUME:-ztiot-session-token}

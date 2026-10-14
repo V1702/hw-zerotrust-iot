@@ -133,6 +133,21 @@ def main(out: Path) -> int:
         and r["events_over_100ms"] is not None and r["accept_good_same_run"]
         and r["refusal_alert_revoked"] and r["app_accept_good_and_revoked_before_connack"]
         for r in runs)}
+    fo, fmu = J(out / "formal_results.json"), J(out / "formal_mutation_results.json")
+    G["formal_P1_P5"] = {"tier": "FORMAL", "properties": fo and fo.get("properties"),
+                         "reachability_covers": fo and fo.get("reachability_covers"),
+                         "mutation_alarm_zeroize_removed": fmu and fmu.get("properties"),
+                         "pass": bool(fo and fo.get("all_proven") is True and fmu
+                                      and fmu["properties"].get("P1") == "FAIL"
+                                      and fmu.get("all_proven") is False)}
+    cpc = (cp or {}).get("checks") or {}
+    G["ca_token_hardening"] = {
+        "unwrap_false_decrypt_false": cpc.get("ca_key_unwrap_false_decrypt_false"),
+        "ca_token_only_ca_key": cpc.get("ca_token_holds_only_the_ca_key_device_keys_elsewhere"),
+        "key_attrs": ((cp or {}).get("key_attrs") or {}).get("result"),
+        "ca_token_objects": (((cp or {}).get("session_proof") or {}).get("result") or {}).get("ca_objects_after"),
+        "pass": cpc.get("ca_key_unwrap_false_decrypt_false") is True
+        and cpc.get("ca_token_holds_only_the_ca_key_device_keys_elsewhere") is True}
     ev = J(out / "evidence_validation_rc.log") or {}
     G["evidence_validator"] = {"validator_rc": ev.get("validator_rc"),
                                "stale_json_mutation_rc": ev.get("mutation_rc"),
@@ -148,7 +163,7 @@ def main(out: Path) -> int:
     pins = []
     env = REPO / "deployment" / "ca" / "ca.env"
     if env.exists():
-        pins += [l.split("=", 1)[1].strip() for l in env.read_text().splitlines() if l.startswith("HSM_PIN=")]
+        pins += [l.split("=", 1)[1].strip() for l in env.read_text().splitlines() if l.startswith(("HSM_PIN=", "ZT_SESSION_HSM_PIN="))]
     raw = REPO / "results" / "r2_followups" / f"{sha}_{utc}_raw"
     dst = REPO / "results" / "r2_followups" / f"{sha}_{utc}.json"
     assert not raw.exists() and not dst.exists()

@@ -121,6 +121,31 @@ if todo 8b; then begin
   rm -rf "$OUT/broker_ca_mismatch_work"
 end_ 8b; fi
 
+if todo 8c; then begin
+  say "8c formal properties P1-P5 in ztiot-vlsi:v9 (sv2v + sby + yosys) on git archive HEAD, + ALARM-zeroize mutation"
+  rm -rf "$OUT/formal_work" "$OUT/formal_results.json" "$OUT/formal_mutation_results.json"
+  mkdir -p "$OUT/formal_work/head" "$OUT/formal_work/mut"
+  git archive HEAD vlsi/rtl vlsi/formal | tar -x -C "$OUT/formal_work/head"
+  git archive HEAD vlsi/rtl vlsi/formal | tar -x -C "$OUT/formal_work/mut"
+  F=$OUT/formal_work/mut/vlsi/rtl/control/secure_fsm.sv
+  python - "$F" <<'PY'
+import sys, re
+p = sys.argv[1]; s = open(p).read()
+i = s.index("CTRL_ALARM: begin")
+j = s.index("device_key            <= '0;", i)
+s = s[:j] + "device_key            <= device_key;  // MUTATION: ALARM zeroize removed" + s[j + len("device_key            <= '0;"):]
+open(p, "w").write(s)
+PY
+  WF="$(cygpath -w "$OUT/formal_work" 2>/dev/null || echo "$OUT/formal_work")"
+  fh() { docker run --rm -v "$WF\head:/work" -w /work/vlsi ztiot-vlsi:v9 bash formal/run_formal.sh > "$OUT/formal.log" 2>&1; }
+  fm() { docker run --rm -v "$WF\mut:/work" -w /work/vlsi ztiot-vlsi:v9 bash formal/run_formal.sh > "$OUT/formal_mutation.log" 2>&1; }
+  run formal fh
+  run formal-mut fm
+  cp "$OUT/formal_work/head/vlsi/reports/formal_results.json" "$OUT/formal_results.json"
+  cp "$OUT/formal_work/mut/vlsi/reports/formal_results.json" "$OUT/formal_mutation_results.json"
+  rm -rf "$OUT/formal_work"
+end_ 8c; fi
+
 for i in 1 2 3; do
   todo 9_verify_r1_$i || continue
   begin

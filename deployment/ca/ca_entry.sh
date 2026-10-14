@@ -25,11 +25,17 @@ case "$cmd" in
   list-objects)
     exec pkcs11-tool --module "$ZT_HSM_PKCS11_LIB" --token-label "$HSM_TOKEN_LABEL" \
       --login --pin "$HSM_PIN" --list-objects ;;
+  key-attrs)        # read back every CA-key attribute + the token's object list
+    exec python /repo/deployment/ca/key_attrs.py read ;;
+  harden-key)       # C_SetAttributeValue(UNWRAP=false, DECRYPT=false) in place; never re-imports
+    exec python /repo/deployment/ca/key_attrs.py harden ;;
+  session-proof)    # device keys on their own token; CA token = exactly the CA key
+    exec python /repo/deployment/ca/session_token_proof.py ;;
   extract)          # MUST fail three ways: the key is sensitive and not extractable
     exec python /repo/deployment/ca/extract_attempt.py ;;
   mut-extractable)  # mutation control ONLY (refuses on a token holding the CA key)
     exec python /repo/deployment/ca/mut_extractable.py ;;
   *)
-    echo "usage: ca.sh {init-token|import-once|selftest|start|gateway|sign-csr|revoke|reissue-crl|list-objects|extract} ..." >&2
+    echo "usage: ca.sh {init-token|import-once|selftest|start|gateway|sign-csr|revoke|reissue-crl|list-objects|key-attrs|harden-key|session-proof|extract} ..." >&2
     exit 2 ;;
 esac

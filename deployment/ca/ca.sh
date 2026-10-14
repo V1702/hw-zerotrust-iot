@@ -26,6 +26,9 @@ _native() { if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else pr
 docker info >/dev/null 2>&1 || { echo "ca.sh: FAIL CLOSED -- Docker is not running" >&2; exit 4; }
 [ -n "${ZT_CA_SKIP_PRECHECK:-}" ] || docker volume inspect "${VOLUME}" >/dev/null 2>&1 || {
     echo "ca.sh: FAIL CLOSED -- volume ${VOLUME} is missing; it is never auto-created" >&2; exit 4; }
+SESSION_VOLUME="${ZT_SESSION_TOKEN_VOLUME:-ztiot-session-token}"
+[ -n "${ZT_CA_SKIP_PRECHECK:-}" ] || docker volume inspect "${SESSION_VOLUME}" >/dev/null 2>&1 || {
+    echo "ca.sh: FAIL CLOSED -- device-key token volume ${SESSION_VOLUME} is missing; it is never auto-created" >&2; exit 4; }
 [ -f "${HERE}/ca.env" ] || { echo "ca.sh: FAIL CLOSED -- ${HERE}/ca.env (HSM_PIN) missing" >&2; exit 4; }
 
 extra=()
@@ -39,7 +42,7 @@ for kv in ${ZT_CA_RUN_ENV:-}; do extra+=(-e "${kv}"); done
 for n in ${ZT_CA_PASS_ENV:-}; do extra+=(-e "${n}"); done
 [ -n "${ZT_CA_PUBLISH:-}" ] && extra+=(-p "${ZT_CA_PUBLISH}")
 [ -n "${ZT_CA_RUN_NAME:-}" ] && extra+=(--name "${ZT_CA_RUN_NAME}")
-export ZT_CA_TOKEN_VOLUME="${VOLUME}"
+export ZT_CA_TOKEN_VOLUME="${VOLUME}" ZT_SESSION_TOKEN_VOLUME="${SESSION_VOLUME}"
 set +e
 docker compose -f "$(_native "${HERE}/docker-compose.ca.yml")" run --rm -T "${extra[@]}" ca "$@"
 rc=$?
