@@ -232,6 +232,15 @@ def connect(work: Path, name: str, port: int) -> dict:
         return {"accepted": False, "layer": "socket", "error": f"{type(exc).__name__}: {exc}"}
 
 
+def app_roundtrip(work: Path, name: str, port: int) -> dict:
+    """APPLICATION LAYER: CONNACK 0 + SUBSCRIBE/PUBLISH of a nonce received back."""
+    from deployment.r1.probes import mqtt_roundtrip
+    return mqtt_roundtrip("127.0.0.1", port, str(CERTS / "ca-chain.crt"),
+                          str(work / f"{name}.chain.crt"), str(work / f"{name}.key"),
+                          client_id=name, topic=f"ztiot/ca-proof/{name}",
+                          server_hostname="gateway.ztiot.local")
+
+
 def scratch_volume(tag: str) -> str:
     v = f"ztiot-ca-proof-{tag}-{uuid.uuid4().hex[:6]}"
     subprocess.run(["docker", "volume", "create", "--label", "ztiot.purpose=ca-proof-scratch",
@@ -274,7 +283,8 @@ def main(argv: list[str] | None = None) -> int:
     hb = host_broker_up()
     R["host_broker"] = hb
     t0 = _now()                       # control: BEFORE the reissue the revoked leaf is in no CRL
-    R["broker_before"] = {"good": connect(work, good, 8883), "revoked": connect(work, bad, 8883)}
+    R["broker_before"] = {"good": connect(work, good, 8883), "revoked": connect(work, bad, 8883),
+                          "app_revoked": app_roundtrip(work, bad, 8883)}
     R["broker_before"]["log"] = host_broker_log(t0)
 
     r = ca("revoke", "--cert", f"/work/{bad}.crt", env={"ZT_CA_WORK_DIR": str(work)})
@@ -293,6 +303,8 @@ def main(argv: list[str] | None = None) -> int:
     same = _dc("ps", "-q", "mosquitto").stdout.strip() == hb["container"]
     R["broker_after"] = {"good": connect(work, good, 8883), "revoked": connect(work, bad, 8883),
                          "same_broker_container_no_restart": same}
+    R["broker_after"]["app_good"] = app_roundtrip(work, good, 8883)
+    R["broker_after"]["app_revoked"] = app_roundtrip(work, bad, 8883)
     R["broker_after"]["log"] = log = host_broker_log(t1)
     # mosquitto logs only "certificate verify failed" (0A000086); the X.509 REASON
     # is the TLS alert the broker SENDS: certificate_revoked (44) for a CRL hit,
@@ -304,6 +316,15 @@ def main(argv: list[str] | None = None) -> int:
     C["control_good_accepted_before_crl"] = R["broker_before"]["good"]["accepted"] is True
     C["broker_accepts_good"] = R["broker_after"]["good"]["accepted"] is True
     C["broker_refuses_revoked"] = R["broker_after"]["revoked"]["accepted"] is False
+    # application layer, same broker, same run: the good device completes CONNACK 0 +
+    # a publish/subscribe round trip; the revoked one never sees a CONNACK
+    # the "refused before CONNACK" check CAN fail: before the CRL lists it, the same
+    # leaf completes the whole application round trip on the same broker
+    C["control_revoked_app_roundtrip_before_crl"] = R["broker_before"]["app_revoked"].get("roundtrip") is True
+    C["app_accept_good_roundtrip"] = R["broker_after"]["app_good"].get("roundtrip") is True
+    C["app_revoked_refused_before_connack"] = (
+        R["broker_after"]["app_revoked"].get("connack_seen") is False
+        and R["broker_after"]["app_revoked"].get("roundtrip") is False)
     C["broker_refusal_reason_is_crl"] = (
         "CERTIFICATE_REVOKED" in str(R["broker_after"]["revoked"].get("error", ""))
         and any("certificate verify failed" in l for l in reason)
@@ -323,8 +344,11 @@ def main(argv: list[str] | None = None) -> int:
         shutil.copy(june, scr / "ca.crt")
         name, port = scratch_broker(scr)
         g = connect(work, good, port)
-        M["m_june_ca_accept_good"] = {"good": g, "log": broker_down(name)[-1500:],
-                                      "check_detects_it": g["accepted"] is False}
+        ga = app_roundtrip(work, good, port)
+        M["m_june_ca_accept_good"] = {"good": g, "good_app": ga, "log": broker_down(name)[-1500:],
+                                      "check_detects_it": g["accepted"] is False
+                                      and ga.get("roundtrip") is False
+                                      and ga.get("connack_seen") is False}
         shutil.rmtree(scr, ignore_errors=True)
     else:
         M["m_june_ca_accept_good"] = {"skipped": "no June ca.crt backup", "check_detects_it": False}

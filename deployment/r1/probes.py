@@ -100,6 +100,226 @@ def mqtt_connect(host: str, port: int, ca: str, cert: str | None, key: str | Non
     return out
 
 
+def _rem_len(n: int) -> bytes:
+    out = b""
+    while True:
+        b, n = n % 128, n // 128
+        out += bytes([b | (0x80 if n else 0)])
+        if not n:
+            return out
+
+
+def _read_packet(tls) -> tuple[int, bytes]:
+    """One MQTT packet: (type nibble, body). Raises ConnectionError on EOF."""
+    def rd(k: int) -> bytes:
+        b = b""
+        while len(b) < k:
+            c = tls.recv(k - len(b))
+            if not c:
+                raise ConnectionError("closed by broker")
+            b += c
+        return b
+    h = rd(1)[0]
+    mult, n = 1, 0
+    while True:
+        d = rd(1)[0]
+        n += (d & 0x7F) * mult
+        if not d & 0x80:
+            break
+        mult *= 128
+    return h >> 4, rd(n) if n else b""
+
+
+def mqtt_roundtrip(host: str, port: int, ca: str, cert: str | None, key: str | None,
+                   client_id: str, topic: str, username: str | None = None,
+                   password: str | None = None, server_hostname: str = "broker",
+                   timeout: float = 6.0) -> dict:
+    """APPLICATION-LAYER accept-good: TLS 1.3 + client cert -> CONNECT -> CONNACK 0 ->
+    SUBSCRIBE <topic> QoS 0 -> SUBACK granted -> PUBLISH <topic> <nonce> -> the SAME
+    nonce delivered back to this client. Raw MQTT 3.1.1, no client library.
+    ``reached``: tcp | tls | connack | suback | roundtrip (the furthest layer passed);
+    ``connack_seen`` False means the client was refused BEFORE CONNACK."""
+    import os as _os
+    out: dict = {"host": host, "port": port, "topic": topic, "reached": None,
+                 "connack_seen": False, "roundtrip": False}
+    t0 = time.perf_counter()
+    ctx = ssl.create_default_context(ssl.Purpose.SERVER_AUTH, cafile=ca)
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_3
+    if cert:
+        ctx.load_cert_chain(cert, key)
+    try:
+        raw = socket.create_connection((host, port), timeout=timeout)
+    except OSError as exc:
+        out.update(error=f"{type(exc).__name__}: {exc}")
+        return out
+    out["reached"] = "tcp"
+    nonce = _os.urandom(8).hex().encode()
+    try:
+        with ctx.wrap_socket(raw, server_hostname=server_hostname) as tls:
+            tls.settimeout(timeout)
+            tls.sendall(_mqtt_connect_packet(client_id, username, password))
+            t, body = _read_packet(tls)
+            out["reached"] = "tls"
+            if t != 2:
+                out["error"] = f"expected CONNACK, got packet type {t}"
+                return out
+            out["connack_seen"], out["connack_rc"] = True, body[1]
+            out["connack"] = CONNACK_RC.get(body[1], str(body[1]))
+            if body[1] != 0:
+                return out
+            out["reached"] = "connack"
+            tb = topic.encode()
+            sub = (1).to_bytes(2, "big") + len(tb).to_bytes(2, "big") + tb + b"\x00"
+            tls.sendall(bytes([0x82]) + _rem_len(len(sub)) + sub)
+            t, body = _read_packet(tls)
+            if t != 9 or len(body) < 3 or body[2] >= 0x80:
+                out["error"] = f"SUBACK refused: type {t} body {body.hex()}"
+                return out
+            out["reached"], out["suback"] = "suback", body[2]
+            pub = len(tb).to_bytes(2, "big") + tb + nonce
+            tls.sendall(bytes([0x30]) + _rem_len(len(pub)) + pub)
+            deadline = time.time() + timeout
+            while time.time() < deadline:
+                t, body = _read_packet(tls)
+                if t == 3:
+                    tl = int.from_bytes(body[:2], "big")
+                    if body[2:2 + tl] == tb and body[2 + tl:] == nonce:
+                        out["reached"], out["roundtrip"] = "roundtrip", True
+                        break
+            tls.sendall(b"\xe0\x00")                   # DISCONNECT
+    except ssl.SSLError as exc:
+        out["error"] = f"SSLError: {exc.reason or exc}"
+    except (OSError, ConnectionError) as exc:
+        out["error"] = f"{type(exc).__name__}: {exc}"
+    out["accepted_app"] = out["roundtrip"]
+    out["ms"] = round((time.perf_counter() - t0) * 1e3, 2)
+    return out
+
+
+def _open_session(host, port, ca, cert, key, client_id, username, password,
+                  server_hostname, timeout):
+    """-> (tls socket after CONNACK 0, out dict) or (None, out dict)."""
+    out: dict = {"reached": None, "connack_seen": False}
+    ctx = ssl.create_default_context(ssl.Purpose.SERVER_AUTH, cafile=ca)
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_3
+    if cert:
+        ctx.load_cert_chain(cert, key)
+    try:
+        raw = socket.create_connection((host, port), timeout=timeout)
+    except OSError as exc:
+        out["error"] = f"{type(exc).__name__}: {exc}"
+        return None, out
+    out["reached"] = "tcp"
+    try:
+        tls = ctx.wrap_socket(raw, server_hostname=server_hostname)
+        tls.settimeout(timeout)
+        tls.sendall(_mqtt_connect_packet(client_id, username, password))
+        t, body = _read_packet(tls)
+    except ssl.SSLError as exc:
+        out["error"] = f"SSLError: {exc.reason or exc}"
+        return None, out
+    except (OSError, ConnectionError) as exc:
+        out["error"] = f"{type(exc).__name__}: {exc}"
+        return None, out
+    out["reached"] = "tls"
+    if t != 2:
+        out["error"] = f"expected CONNACK, got packet type {t}"
+        return None, out
+    out["connack_seen"], out["connack_rc"] = True, body[1]
+    if body[1] != 0:
+        out["error"] = f"CONNACK rc {body[1]}"
+        tls.close()
+        return None, out
+    out["reached"] = "connack"
+    return tls, out
+
+
+def _subscribe(tls, topic: str) -> int | None:
+    tb = topic.encode()
+    sub = (1).to_bytes(2, "big") + len(tb).to_bytes(2, "big") + tb + b"\x00"
+    tls.sendall(bytes([0x82]) + _rem_len(len(sub)) + sub)
+    t, body = _read_packet(tls)
+    return body[2] if t == 9 and len(body) >= 3 else None
+
+
+def _publish(tls, topic: str, payload: bytes) -> None:
+    tb = topic.encode()
+    pub = len(tb).to_bytes(2, "big") + tb + payload
+    tls.sendall(bytes([0x30]) + _rem_len(len(pub)) + pub)
+
+
+def mqtt_listen_start(host, port, ca, cert, key, client_id, username, password, topic,
+                      server_hostname="broker", timeout=8.0) -> dict:
+    """Start an independent SUBSCRIBER in a thread; returns a handle whose ['wait'](nonce)
+    reports whether exactly that payload arrived on <topic>."""
+    tls, out = _open_session(host, port, ca, cert, key, client_id, username, password,
+                             server_hostname, timeout)
+    got: list = []
+    if tls is not None:
+        rc = _subscribe(tls, topic)
+        out["suback"] = rc
+        if rc is None or rc >= 0x80:
+            out["error"] = f"listener SUBACK refused ({rc})"
+            tls.close()
+            tls = None
+
+    def loop():
+        try:
+            while True:
+                t, body = _read_packet(tls)
+                if t == 3:
+                    tl = int.from_bytes(body[:2], "big")
+                    got.append((body[2:2 + tl].decode(errors="replace"), body[2 + tl:]))
+        except Exception:                                    # noqa: BLE001 -- closed
+            pass
+    if tls is not None:
+        threading.Thread(target=loop, daemon=True).start()
+
+    def wait(nonce: bytes, wait_s: float = 5.0) -> dict:
+        t0 = time.time()
+        while time.time() - t0 < wait_s:
+            if any(p == nonce for _t, p in got):
+                break
+            time.sleep(0.05)
+        if tls is not None:
+            try:
+                tls.sendall(b"\xe0\x00")
+                tls.close()
+            except OSError:
+                pass
+        return {**out, "subscribed": tls is not None, "received_nonce": any(p == nonce for _t, p in got),
+                "messages": len(got)}
+    return {"wait": wait, "ready": tls is not None, "out": out}
+
+
+def mqtt_pub_sub_check(host: str, port: int, ca: str, cert: str | None, key: str | None,
+                       client_id: str, username: str | None, password: str | None,
+                       sub_topic: str, pub_topic: str, nonce_hex: str,
+                       server_hostname: str = "broker", timeout: float = 6.0) -> dict:
+    """The device side: CONNACK 0 -> SUBSCRIBE <sub_topic> (SUBACK granted) -> PUBLISH
+    <pub_topic> <nonce>. Delivery is confirmed by an independent subscriber."""
+    tls, out = _open_session(host, port, ca, cert, key, client_id, username, password,
+                             server_hostname, timeout)
+    if tls is None:
+        return out
+    try:
+        rc = _subscribe(tls, sub_topic)
+        out["suback"] = rc
+        if rc is None or rc >= 0x80:
+            out["error"] = f"SUBACK refused ({rc})"
+            return out
+        out["reached"] = "suback"
+        _publish(tls, pub_topic, bytes.fromhex(nonce_hex))
+        out["reached"] = "published"
+        time.sleep(0.3)
+        tls.sendall(b"\xe0\x00")
+    except (OSError, ConnectionError) as exc:
+        out["error"] = f"{type(exc).__name__}: {exc}"
+    finally:
+        tls.close()
+    return out
+
+
 def mqtt_session(host: str, port: int, ca: str, cert: str, key: str,
                  client_id: str, username: str, password: str,
                  publish_topic: str, subscribe_topic: str,
@@ -152,7 +372,8 @@ def mqtt_session(host: str, port: int, ca: str, cert: str, key: str,
 
 def main() -> None:
     probe, args = sys.argv[1], json.loads(sys.argv[2]) if len(sys.argv) > 2 else {}
-    fn = {"tcp": tcp, "mqtt_connect": mqtt_connect, "mqtt_session": mqtt_session}[probe]
+    fn = {"tcp": tcp, "mqtt_connect": mqtt_connect, "mqtt_session": mqtt_session,
+          "mqtt_roundtrip": mqtt_roundtrip, "mqtt_pub_sub_check": mqtt_pub_sub_check}[probe]
     print(json.dumps(fn(**args)))
 
 

@@ -125,11 +125,14 @@ def main(out: Path) -> int:
                      "events_over_100ms": rc.get("events_over_100ms"),
                      "gate_p99_le_100ms": tot.get("p99") is not None and tot["p99"] <= 100.0,
                      "accept_good_same_run": (hard.get("valid_mtls_and_jwt_8883") or {}).get("accepted") is True,
-                     "refusal_alert_revoked": "CERTIFICATE_REVOKED" in str((ref.get("last") or {}).get("error"))})
+                     "refusal_alert_revoked": "CERTIFICATE_REVOKED" in str((ref.get("last") or {}).get("error")),
+                     "app_accept_good_and_revoked_before_connack": (((run.get("checks") or {}).get(
+                         "app_accept_good_and_revoked_before_connack") or {}).get("pass") is True)})
     G["verify_r1_x3"] = {"runs": runs, "pass": len(runs) == 3 and all(
         r["overall"] == "PASS" and (r["n"] or 0) >= 200 and r["gate_p99_le_100ms"]
         and r["events_over_100ms"] is not None and r["accept_good_same_run"]
-        and r["refusal_alert_revoked"] for r in runs)}
+        and r["refusal_alert_revoked"] and r["app_accept_good_and_revoked_before_connack"]
+        for r in runs)}
     ev = J(out / "evidence_validation_rc.log") or {}
     G["evidence_validator"] = {"validator_rc": ev.get("validator_rc"),
                                "stale_json_mutation_rc": ev.get("mutation_rc"),

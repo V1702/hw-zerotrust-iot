@@ -901,6 +901,43 @@ def run_checks(gw: Gateway, R: dict, C: dict) -> None:
           and rev["http_verify"] in (401, 403) and not rev["policy_plain"]["allow"],
           "SW-MEASURED", **rev)
 
+    # R2 follow-ups Round 4 (B): accept-good at the APPLICATION layer on the SAME broker
+    # in the SAME run, right after the refusal. The production policy gives a sensor no
+    # topic it may both publish and subscribe (no loopback), so the round trip is: the
+    # TRUSTED sensor gets CONNACK 0, SUBACK granted on config/sensors/<id>, and PUBLISHes
+    # a nonce on sensors/<id>/temperature, which an independent subscriber holding the
+    # gateway_management policy (subscribe:sensors/#) receives through the broker. The
+    # revoked device must never see a CONNACK.
+    import os as _os
+    from deployment.r1.probes import mqtt_listen_start, mqtt_roundtrip
+    mon = Device(gw, "r1-app-monitor").enroll()
+    gw.policy.register_device(mon.id, "gateway")
+    probe_dev.token = probe_dev.fetch_token()
+    nonce = _os.urandom(8).hex()
+    lst = mqtt_listen_start(host="broker", port=8883, ca=str(PKI / "ca.crt"),
+                            cert=str(mon.dir / "cert.pem"), key=str(mon.dir / "key.pem"),
+                            client_id=mon.id, username=mon.id, password=mon.token,
+                            topic=f"sensors/{probe_dev.id}/temperature")
+    good = probe_dev.probe("mqtt_pub_sub_check", host="broker", port=8883,
+                           ca=str(PKI / "ca.crt"), cert=str(probe_dev.dir / "cert.pem"),
+                           key=str(probe_dev.dir / "key.pem"), client_id=probe_dev.id,
+                           username=probe_dev.id, password=probe_dev.token,
+                           sub_topic=f"config/sensors/{probe_dev.id}",
+                           pub_topic=f"sensors/{probe_dev.id}/temperature", nonce_hex=nonce)
+    app = {"good": good, "independent_subscriber": lst["wait"](bytes.fromhex(nonce)),
+           "revoked": mqtt_roundtrip(host="broker", port=8883, ca=str(PKI / "ca.crt"),
+                                     cert=str(A.dir / "cert.pem"), key=str(A.dir / "key.pem"),
+                                     client_id=A.id, username=A.id, password=A.token,
+                                     topic=f"sensors/{A.id}/temperature"),
+           "good_state": probe_dev.state, "nonce": nonce}
+    check(C, "app_accept_good_and_revoked_before_connack",
+          good.get("connack_rc") == 0 and good.get("reached") == "published"
+          and app["independent_subscriber"]["received_nonce"] is True
+          and app["revoked"].get("connack_seen") is False
+          and app["revoked"].get("roundtrip") is False
+          and "REVOKED" in str(app["revoked"].get("error", "")).upper(),
+          "SW-MEASURED", **app)
+
     # idempotency (REVOKED): 10 more verdicts -> one CRL entry, one rule set
     v0 = gw.pipe.get_device_stats(A.id)["consensus_verdicts"]
     gw.feed(A.id, attack_windows(L, gw.gain, caps[6], seed=104),

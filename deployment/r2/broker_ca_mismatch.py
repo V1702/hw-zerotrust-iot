@@ -13,6 +13,10 @@ Families:
   r1_goauth   iegomez/mosquitto-go-auth + deployment/r1/mosquitto.r1.conf. Its CONNECT is
               authorised by the gateway's HTTP backend, absent here, so "accepted" is the
               TLS layer only (handshake completes; MQTT CONNACK is not-authorised). Labelled.
+              Its application-layer accept-good runs in verify_r1 (with the real backend).
+Round 4 (B): r2_default ALSO checks the application layer -- the good device gets CONNACK 0
+and a publish/subscribe round trip of a nonce, and under the CA-mismatch mutation it never
+sees a CONNACK (both families).
 TIER: SW-MEASURED.
 """
 from __future__ import annotations
@@ -114,11 +118,16 @@ def family(name: str, fam: dict, work: Path) -> dict:
                "accept_layer": fam["accept_layer"]}
     stage(fam, work / "certs_A", a, a)
     br, port = run_broker(fam, work / "certs_A")
-    R["paired"] = {"good": good(port), "revoked": bad(port)}
+    from deployment.r1.probes import mqtt_roundtrip
+    app = lambda p: mqtt_roundtrip("127.0.0.1", p, a["ca"], a["device_001_cert"],  # noqa: E731
+                                   a["device_001_key"], client_id="device_001",
+                                   topic="ztiot/ca-mismatch/device_001",
+                                   server_hostname="localhost")
+    R["paired"] = {"good": good(port), "revoked": bad(port), "good_app": app(port)}
     R["paired"]["log"] = stop(br)
     stage(fam, work / "certs_Bca", a, b)
     br, port = run_broker(fam, work / "certs_Bca")
-    R["mutation_ca_mismatch"] = {"good": good(port)}
+    R["mutation_ca_mismatch"] = {"good": good(port), "good_app": app(port)}
     R["mutation_ca_mismatch"]["log"] = stop(br)
     g, r, m = R["paired"]["good"], R["paired"]["revoked"], R["mutation_ca_mismatch"]["good"]
     accepted = g["accepted"] if fam["accept_layer"] == "mqtt" else g["tls_ok"]
@@ -126,7 +135,10 @@ def family(name: str, fam: dict, work: Path) -> dict:
         "accepts_good": accepted,
         "refuses_revoked_by_crl": (not r["tls_ok"]) and "CERTIFICATE_REVOKED" in r.get("error", ""),
         "mutation_ca_mismatch_refuses_good": (not m["tls_ok"]) and "UNKNOWN_CA" in m.get("error", ""),
+        "mutation_ca_mismatch_no_connack": R["mutation_ca_mismatch"]["good_app"].get("connack_seen") is False,
     }
+    if fam["accept_layer"] == "mqtt":
+        R["checks"]["app_accept_good_roundtrip"] = R["paired"]["good_app"].get("roundtrip") is True
     R["pass"] = all(R["checks"].values())
     return R
 
