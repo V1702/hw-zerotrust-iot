@@ -86,6 +86,14 @@
   none/auth, verify_r1 x3 never produced data. Stored: results/r2_followups/39679d8_20261013T185934Z.json (pass=false).
 - METHOD CHANGE (3b VM): guest QEMU `-smp 2` -> `-smp 1` after the 39679d8 verify-boot kernel panics (int3 in sched_clock under TCG). vm-validate reruns in the batch. Harness still counts a verify-boot panic as acked_lost (not changed).
 - check_hsm (pkcs11) probes the live cached session and fails closed if it is not on pkcs11; suite 1404/0 alone before commit.
+- **CHANGED ASSERTIONS + LAUNCHER (Round 4, D).** tests/security/test_pki_issuance.py: OLD
+  `test_the_shipped_crl_revokes_nothing` asserted `len(crl) == 0`; NEW `..._revokes_no_shipped_leaf` asserts no shipped leaf
+  (gateway, device_001..003) is on the CRL AND every revoked serial is a `ca-proof-revoked-*` throwaway per the ledger.
+  Verdict: **WEAKER** (every CRL the old test accepted is still accepted, plus non-empty ones); EQUAL on the property that
+  matters (no shipped leaf revoked). Launcher task CLOSED: c0c81a8 suite.txt, tests/integration/test_launcher.py 16 of 16
+  PASSED (14 functions; fail-closed parametrised --check/--serve), whole suite 1404 passed, 0 skipped; incl.
+  test_production_startup_signs_with_the_docker_ca_token (ready, hsm pkcs11, ca_signing hsm, token ztiot-ca) and
+  test_startup_fails_closed_when_the_token_volume_is_absent[--check|--serve] (rc != 0, FAIL CLOSED, volume not created).
 - **CA TOKEN HARDENED (Round 4, E, 2026-10-14).** `ca.sh harden-key` = C_SetAttributeValue(CKA_UNWRAP=false,
   CKA_DECRYPT=false) IN PLACE (no re-import; SoftHSM accepted it, CKA_MODIFIABLE true). Read back from a fresh container:
   TOKEN/PRIVATE/SENSITIVE/SIGN/SIGN_RECOVER/MODIFIABLE true; EXTRACTABLE/DECRYPT/UNWRAP/DERIVE/LOCAL/ALWAYS_SENSITIVE/
