@@ -34,6 +34,8 @@ services:
       ZT_BROKER_CRL: /broker-certs/crl.pem
       # the broker is SIGHUPed by ca.sh on the host after the container exits
       ZT_BROKER_RELOAD: none
+      # python -m gateway inside here runs, it never hands off again
+      ZT_GATEWAY_IN_CA_CONTAINER: "1"
 
 volumes:
   ztiot-ca-token:

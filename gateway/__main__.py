@@ -166,8 +166,89 @@ def run_serve(args, out=sys.stdout) -> int:
     return 0
 
 
+#: Host variables the CA container receives BY NAME (gateway configuration).
+#: Anything the CA compose file pins itself -- HSM, CA, CRL paths -- is not passed.
+PASS_ENV_PREFIXES = ("ZT_", "GATEWAY_", "ENVIRONMENT")
+CA_PINNED_ENV = ("ZT_HSM_", "HSM_", "ZT_CA_", "ZT_CERTS_DIR", "ZT_PKI_CRL",
+                 "ZT_BROKER_", "ZT_GATEWAY_IN_CA_CONTAINER", "ZT_GATEWAY_STDIN_WATCHDOG")
+
+
+def must_hand_off() -> bool:
+    """True on the host: the CA key lives ONLY in the token on the Docker volume
+    ``ztiot-ca-token`` (R2 Step 4), so the gateway runs where that token is.
+
+    A process already on a real PKCS#11 token (the CA container itself, or a lab
+    container on its own token) runs here. There is no local fallback: the sim
+    token holds no CA key, and nothing ever loads a key file."""
+    from core.hsm.hsm_interface import BACKEND_PKCS11, resolve_backend
+    if os.environ.get("ZT_GATEWAY_IN_CA_CONTAINER") == "1":
+        return False
+    return resolve_backend() != BACKEND_PKCS11
+
+
+def pass_env_names(environ=os.environ) -> list[str]:
+    return sorted(n for n in environ
+                  if n.startswith(PASS_ENV_PREFIXES) and not n.startswith(CA_PINNED_ENV))
+
+
+def hand_off(args) -> int:
+    """Run this same launcher in the CA container via ``deployment/ca/ca.sh gateway``.
+
+    FAIL CLOSED: ca.sh refuses without Docker, without the token volume or
+    without ca.env, and the container refuses without the CA key in the token."""
+    import subprocess
+    import uuid
+    from pathlib import Path
+    repo = Path(__file__).resolve().parent.parent
+    sys.path.insert(0, str(repo / "deployment" / "scripts"))
+    import pki_lifecycle
+
+    inner = ["--serve" if args.serve else "--check"]
+    env = {**os.environ, "PYTHON": sys.executable}
+    names = pass_env_names()
+    name = f"ztiot-gw-{uuid.uuid4().hex[:8]}"
+    env["ZT_CA_RUN_NAME"] = name
+    if args.serve:
+        host = resolve_host(args.host)
+        port = resolve_port(args.port)
+        # bind every interface INSIDE the container; the host side keeps the
+        # operator's bind address
+        inner += ["--host", "0.0.0.0", "--port", str(port)]
+        inner += [f for f, on in (("--no-tls", args.no_tls), ("--force", args.force)) if on]
+        env["ZT_CA_PUBLISH"] = f"{host}:{port}:{port}"
+        env["ZT_GATEWAY_STDIN_WATCHDOG"] = "1"
+        names.append("ZT_GATEWAY_STDIN_WATCHDOG")
+    env["ZT_CA_PASS_ENV"] = " ".join(names)
+    cmd = [pki_lifecycle._bash(), str(repo / "deployment" / "ca" / "ca.sh"), "gateway", *inner]
+    # stdin stays an open, never-written pipe: if this process dies -- even by
+    # TerminateProcess, which runs no handler -- the pipe closes, the container's
+    # stdin reaches EOF and its watchdog stops the gateway (--serve)
+    proc = subprocess.Popen(cmd, cwd=str(repo), env=env, stdin=subprocess.PIPE)
+    try:
+        return proc.wait()
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        subprocess.run(["docker", "rm", "-f", name], capture_output=True)
+
+
+def _start_stdin_watchdog() -> None:
+    """In the container: exit when the host launcher's stdin pipe closes."""
+    import threading
+
+    def watch():
+        while sys.stdin.buffer.read(4096):
+            pass
+        os._exit(0)
+    threading.Thread(target=watch, name="stdin-watchdog", daemon=True).start()
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if must_hand_off():
+        return hand_off(args)
+    if args.serve and os.environ.get("ZT_GATEWAY_STDIN_WATCHDOG") == "1":
+        _start_stdin_watchdog()
     if args.serve:
         return run_serve(args)
     return run_check(args)          # --check is the default action

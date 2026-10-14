@@ -239,3 +239,57 @@ def test_serve_arms_the_monitoring_pipeline(served_gateway):
     out = log_text()
     assert "monitoring armed" in out, out[-4000:]
     assert "monitoring pipeline did NOT start" not in out, out[-4000:]
+
+
+# --------------------------------------------------------------------------- #
+# R2 Step 4: the CA key lives ONLY in the token on the Docker volume
+# ztiot-ca-token. On the host, python -m gateway hands off to the CA container
+# (deployment/ca/ca.sh gateway) -- the same code path production runs.
+# --------------------------------------------------------------------------- #
+def _host_env(**over):
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("ZT_CA_TOKEN_VOLUME", "ZT_CA_SKIP_PRECHECK",
+                        "ZT_HSM_BACKEND", "ZT_GATEWAY_IN_CA_CONTAINER")}
+    env.update(over)
+    return env
+
+
+def _volume_exists(name: str) -> bool:
+    return subprocess.run(["docker", "volume", "inspect", name],
+                          capture_output=True).returncode == 0
+
+
+@pytest.mark.integration
+@pytest.mark.slow
+def test_production_startup_signs_with_the_docker_ca_token():
+    assert _volume_exists("ztiot-ca-token"), "the production CA token volume is missing"
+    proc = subprocess.run([sys.executable, "-m", "gateway", "--check"], cwd=REPO_ROOT,
+                          capture_output=True, text=True, timeout=BOOT_TIMEOUT_S,
+                          env=_host_env())
+    assert proc.returncode == 0, proc.stderr[-4000:]
+    report = json.loads(proc.stdout)
+    assert report["ready"] is True
+    hsm = next(c for c in report["core"] if c["name"] == "hsm")
+    assert hsm["ok"] is True and hsm["backend"] == "pkcs11", hsm
+    schr = next(c for c in report["core"] if c["name"] == "schr")
+    assert schr["ca_signing"] == "hsm", schr
+    # the CA token, not a host token: the readiness probe logged on token ztiot-ca
+    assert '"token": "ztiot-ca"' in proc.stderr, proc.stderr[-4000:]
+
+
+@pytest.mark.integration
+@pytest.mark.slow
+@pytest.mark.parametrize("action", ["--check", "--serve"])
+def test_startup_fails_closed_when_the_token_volume_is_absent(action):
+    import uuid
+    absent = f"ztiot-ca-token-absent-{uuid.uuid4().hex[:8]}"
+    assert not _volume_exists(absent)
+    extra = ["--no-tls", "--host", "127.0.0.1", "--port", str(_free_port())] \
+        if action == "--serve" else []
+    proc = subprocess.run([sys.executable, "-m", "gateway", action, *extra],
+                          cwd=REPO_ROOT, capture_output=True, text=True,
+                          timeout=BOOT_TIMEOUT_S, env=_host_env(ZT_CA_TOKEN_VOLUME=absent))
+    assert proc.returncode != 0, proc.stdout[-2000:]
+    assert "FAIL CLOSED" in proc.stderr and absent in proc.stderr, proc.stderr[-2000:]
+    assert '"ready": true' not in proc.stdout
+    assert not _volume_exists(absent), "start-up created the missing token volume"

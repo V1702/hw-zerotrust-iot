@@ -17,6 +17,8 @@ case "$cmd" in
     exec python -m core.zerotrust.ca_cli "$cmd" "$@" ;;
   start)            # the gateway's CA-dependent start-up: bootstrap + readiness
     exec python -m gateway.startup ;;
+  gateway)          # python -m gateway, handed off from the host (gateway/__main__.py)
+    exec python -m gateway "$@" ;;
   reissue-crl)
     export BROKER_CRL=/broker-certs/crl.pem
     exec bash /repo/deployment/scripts/reissue_crl.sh ;;
@@ -28,6 +30,6 @@ case "$cmd" in
   mut-extractable)  # mutation control ONLY (refuses on a token holding the CA key)
     exec python /repo/deployment/ca/mut_extractable.py ;;
   *)
-    echo "usage: ca.sh {init-token|import-once|selftest|start|sign-csr|revoke|reissue-crl|list-objects|extract} ..." >&2
+    echo "usage: ca.sh {init-token|import-once|selftest|start|gateway|sign-csr|revoke|reissue-crl|list-objects|extract} ..." >&2
     exit 2 ;;
 esac

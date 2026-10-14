@@ -3,6 +3,8 @@
 #
 #   deployment/ca/ca.sh selftest          gateway CA binds to the token key
 #   deployment/ca/ca.sh start             gateway CA-dependent start-up (bootstrap)
+#   deployment/ca/ca.sh gateway [--check|--serve ...]   THE gateway (python -m gateway
+#                                         on the host hands off to this; see gateway/__main__.py)
 #   deployment/ca/ca.sh reissue-crl       CRL signed via PKCS#11, staged to BOTH copies
 #   deployment/ca/ca.sh sign-csr ...      issue a leaf (reissue_leaf.sh calls this)
 #   deployment/ca/ca.sh revoke --cert /certs/x.crt
@@ -32,6 +34,11 @@ extra=()
 [ -n "${ZT_CA_WORK_DIR:-}" ] && extra+=(-v "$(_native "${ZT_CA_WORK_DIR}"):/work")
 # ZT_CA_RUN_ENV="K=V ..." -- extra container env, used ONLY by ca_proof.py's mutations
 for kv in ${ZT_CA_RUN_ENV:-}; do extra+=(-e "${kv}"); done
+# ZT_CA_PASS_ENV="NAME ..." -- host variables passed through BY NAME (values never on a
+# command line); ZT_CA_PUBLISH / ZT_CA_RUN_NAME -- the gateway hand-off only
+for n in ${ZT_CA_PASS_ENV:-}; do extra+=(-e "${n}"); done
+[ -n "${ZT_CA_PUBLISH:-}" ] && extra+=(-p "${ZT_CA_PUBLISH}")
+[ -n "${ZT_CA_RUN_NAME:-}" ] && extra+=(--name "${ZT_CA_RUN_NAME}")
 export ZT_CA_TOKEN_VOLUME="${VOLUME}"
 set +e
 docker compose -f "$(_native "${HERE}/docker-compose.ca.yml")" run --rm -T "${extra[@]}" ca "$@"

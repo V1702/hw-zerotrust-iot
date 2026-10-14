@@ -35,6 +35,22 @@
   Manual: start Docker Desktop, `bash deployment/ca/ca.sh reissue-crl`, then compare both copies (nextUpdate, sha256).
   CAVEATS: the task is "Interactive only" (runs only while the user is logged on) and its Last Result is 0xC000013A
   (terminated); Docker Desktop must be running.
+- **PROCESS FAILURE (Step 4):** Step 4 was committed WITHOUT a full-suite run. It broke `python -m gateway --check/--serve`
+  on the host (sim token no longer holds the CA key -> CAConfigError), found only by the Step 7 batch at 39679d8 (suite
+  2 failed + 4 errors, tests/integration/test_launcher.py). **RULE: after every code-changing step, run the full suite
+  (alone) before committing.**
+- **Launcher fix (2026-10-14):** on the host `python -m gateway` hands off to the CA container (`ca.sh gateway ...`; same
+  launcher, PKCS#11 on `ztiot-ca-token`; gateway config env passed by name; --serve port published, container stopped by a
+  stdin watchdog if the host launcher dies). No local fallback, no key file, no new CA; missing Docker/volume/ca.env/key ->
+  fails closed. Readiness HSM probe now uses the live session (a 2nd login was CKR_USER_ALREADY_LOGGED_IN). Tests:
+  production start-up on ztiot-ca-token + fail-closed on an absent volume (--check, --serve); mutation (ca.sh ignores the
+  volume override) -> both fail.
+- **Step 7 batch at 39679d8 (2026-10-13) FAILED, not usable:** suite (above); VM recovery-ON 19/22 (points 17, 19: the
+  VERIFY guest kernel panicked at boot, int3 oops in sched_clock, TCG -smp 2 -> counted as fail / 1 "acked lost" with no
+  check run); then host memory exhaustion (gateway exit 137, docker "unexpected EOF"): vm-mut, crash window, flood
+  none/auth, verify_r1 x3 never produced data. Stored: results/r2_followups/39679d8_20261013T185934Z.json (pass=false).
+- METHOD CHANGE (3b VM): guest QEMU `-smp 2` -> `-smp 1` after the 39679d8 verify-boot kernel panics (int3 in sched_clock under TCG). vm-validate reruns in the batch. Harness still counts a verify-boot panic as acked_lost (not changed).
+- check_hsm (pkcs11) probes the live cached session and fails closed if it is not on pkcs11; suite 1404/0 alone before commit.
 - OPEN: CA token object has CKA_UNWRAP=true (import template omits it; sign-only would be false). Not changed (import once).
 
 ## R2 FOLLOW-UPS ROUND 2, 2026-10-07 -> `docs/r2_followups.md` "Round 2" (code 17bc218; not pushed)

@@ -94,13 +94,17 @@ def check_hsm() -> dict:
     emulated = backend_is_emulated(selector)
     try:
         if selector == BACKEND_PKCS11:
-            from core.hsm.hsm_interface import HSMInterface
-            hsm = HSMInterface(
-                pkcs11_lib_path=os.environ.get("ZT_HSM_PKCS11_LIB", ""),
-                token_label=os.environ.get("HSM_TOKEN_LABEL", "ztiot-token"),
-                pin=os.environ.get("HSM_PIN", ""))
-            hsm.connect()
-            hsm.disconnect()
+            # Probe the LIVE session, never a second one: a PKCS#11 login is
+            # per application, so a second login fails CKR_USER_ALREADY_LOGGED_IN
+            # and its logout would log the CA's own session out under it.
+            # The session is cached: one bound to another backend is not proof.
+            from core.hsm.hsm_interface import HSMBackendUnavailableError
+            from gateway.api.dependencies import get_key_manager
+            live = get_key_manager().hsm
+            if live.backend_selector != BACKEND_PKCS11:
+                raise HSMBackendUnavailableError(
+                    f"live HSM session is on {live.backend_selector!r}, not pkcs11")
+            live.get_random(16)
         else:
             from hw_sim.hsm_sim import PKCS11Bridge
             bridge = PKCS11Bridge(pin=os.environ.get("HSM_PIN", "123456"))

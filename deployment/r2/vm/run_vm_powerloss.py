@@ -31,8 +31,10 @@ def qemu_cmd(disk: Path, sock: Path, console: Path, mode: str, arg: str, norecov
     append = (f"root=/dev/vda rw rootfstype=ext4 console=ttyS0 panic=-1 "
               f"init=/repo/deployment/r2/vm/guest_init.sh zt.mode={mode} zt.arg={arg or '-'}"
               + (" zt.norecov=1" if norecov else ""))
+    # -smp 1: at 39679d8 two VERIFY boots of 22 panicked under TCG -smp 2 (int3 oops in
+    # sched_clock while the kernel patched its own text across vCPUs) and ran no check
     return ["qemu-system-x86_64", "-accel", "tcg", "-machine", "q35", "-cpu", "max",
-            "-m", "3072", "-smp", "2", "-nographic", "-no-reboot", "-nodefaults",
+            "-m", "3072", "-smp", "1", "-nographic", "-no-reboot", "-nodefaults",
             "-kernel", str(VM / "vmlinuz"), "-initrd", str(VM / "initrd"), "-append", append,
             "-drive", f"file={disk},if=virtio,format=qcow2,cache={CACHE}",
             "-serial", f"file:{console}",
