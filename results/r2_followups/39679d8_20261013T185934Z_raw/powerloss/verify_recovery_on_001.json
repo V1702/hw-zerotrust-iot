@@ -1,0 +1,42 @@
+{
+ "spec": {
+  "tag": "recovery_on_001",
+  "offset": 1,
+  "op": {
+   "n": 1129,
+   "offset": 1,
+   "op": "open",
+   "path": "/pki/crl-db/index.txt.lock",
+   "phase": "before_ack"
+  }
+ },
+ "acked": false,
+ "durable_reported": false,
+ "serial": 591169716212326203368221068890149246243194724111,
+ "d_ledger_has_it_before_start": false,
+ "published_crl_has_it_before_start": false,
+ "broker_copy_has_it_before_start": false,
+ "expect_revoked": false,
+ "verify": {
+  "event": "verify",
+  "committed": false,
+  "boot_ms": 1009.7,
+  "recovery": {
+   "imported_from_crl": [],
+   "republished": false,
+   "broker_reloaded": false,
+   "revoked": []
+  },
+  "bystander_accepted": true,
+  "broker_still_accepts_cert": true,
+  "serial_not_in_crl": true,
+  "ledger_clean": true,
+  "still_enrolled": true,
+  "cert_valid": true,
+  "pass": true
+ },
+ "verify_rc": 0,
+ "d_ledger_has_it_after_start": false,
+ "e_acked_not_lost": true,
+ "pass": true
+}

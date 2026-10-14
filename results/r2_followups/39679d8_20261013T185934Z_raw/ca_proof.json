@@ -1,0 +1,438 @@
+{
+ "tier": "SW-MEASURED (SoftHSM software token in Docker; never hardware)",
+ "git_sha": "39679d826b82e664b7981d254b583deb293efcfe",
+ "utc": "2026-10-13T18:55:52.446798+00:00",
+ "checks": {
+  "selftest_pkcs11": true,
+  "gateway_ca_startup_ok": true,
+  "key_file_absent": true,
+  "leaves_issued_in_token": true,
+  "reissue_crl_rc0_openssl_verified": true,
+  "crl_verifies_against_same_chain": true,
+  "crl_lists_revoked_serial": true,
+  "crl_copies_identical": true,
+  "control_revoked_accepted_before_crl": true,
+  "control_good_accepted_before_crl": true,
+  "broker_accepts_good": true,
+  "broker_refuses_revoked": true,
+  "broker_refusal_reason_is_crl": true,
+  "extraction_refused": true
+ },
+ "mutations": {
+  "m_june_ca_accept_good": {
+   "good": {
+    "accepted": false,
+    "layer": "tls",
+    "error": "[SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:2660)"
+   },
+   "log": "1791917787: Client connection from 172.17.0.1 failed: error:0A000126:SSL routines::unexpected eof while reading.\n1791917788: New connection from 172.17.0.1:53912 on port 8883.\n1791917788: OpenSSL Error[0]: error:0A000086:SSL routines::certificate verify failed\n1791917788: Client <unknown> disconnected: Protocol error.\n",
+   "check_detects_it": true
+  },
+  "m_keyfile": {
+   "cmd": [
+    "ca.sh",
+    "start"
+   ],
+   "rc": 1,
+   "s": 4.2,
+   "out": "2026-10-13 18:56:34.947 | INFO     | __main__:bootstrap:711 - initialising components\n2026-10-13 18:56:35.480 | INFO     | core.hsm.hsm_interface:_emit:171 - {\"ts\": 1791917795.480472, \"op\": \"connect\", \"token\": \"ztiot-ca\", \"backend\": \"software-pkcs11\", \"attempt\": 1, \"native\": true, \"status\": \"ok\"}\nTraceback (most recent call last):\n  File \"<frozen runpy>\", line 198, in _run_module_as_main\n  File \"<frozen runpy>\", line 88, in _run_code\n  File \"/repo/gateway/startup.py\", line 891, in <module>\n    bootstrap()\n  File \"/repo/gateway/startup.py\", line 714, in bootstrap\n    identity = get_identity_manager()\n               ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/repo/gateway/api/dependencies.py\", line 37, in get_identity_manager\n    signer = load_ca(get_key_manager().hsm)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/repo/core/zerotrust/ca_signer.py\", line 167, in load_ca\n    raise CAConfigError(\ncore.zerotrust.ca_signer.CAConfigError: the HSM token holds no key labelled 'ztiot-intermediate-ca': nothing to sign with. Start-up never imports a key file and never creates a CA; provision the token once (deployment/ca/ca.sh import-once)\n",
+   "certs": {
+    "new_files": [],
+    "ca_files_identical": true,
+    "no_key_file_created": true,
+    "ok": true
+   },
+   "fails_closed": true
+  },
+  "m_wrong_pin": {
+   "cmd": [
+    "ca.sh",
+    "start"
+   ],
+   "rc": 1,
+   "s": 3.5,
+   "out": "2026-10-13 18:56:38.548 | INFO     | __main__:bootstrap:711 - initialising components\n2026-10-13 18:56:38.956 | INFO     | core.hsm.hsm_interface:_emit:171 - {\"ts\": 1791917798.9559722, \"op\": \"connect_backend_unavailable\", \"token\": \"ztiot-ca\", \"backend\": \"pkcs11\", \"attempt\": 1, \"status\": \"fatal\"}\nTraceback (most recent call last):\n  File \"/repo/core/hsm/hsm_interface.py\", line 297, in _open_native_pkcs11\n    session.login(self._pin)\n  File \"/usr/local/lib/python3.12/site-packages/PyKCS11/__init__.py\", line 1261, in login\n    raise PyKCS11Error(rv)\nPyKCS11.PyKCS11Error: CKR_PIN_INCORRECT (0x000000A0)\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"<frozen runpy>\", line 198, in _run_module_as_main\n  File \"<frozen runpy>\", line 88, in _run_code\n  File \"/repo/gateway/startup.py\", line 891, in <module>\n    bootstrap()\n  File \"/repo/gateway/startup.py\", line 714, in bootstrap\n    identity = get_identity_manager()\n               ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/repo/gateway/api/dependencies.py\", line 37, in get_identity_manager\n    signer = load_ca(get_key_manager().hsm)\n                     ^^^^^^^^^^^^^^^^^\n  File \"/repo/gateway/api/dependencies.py\", line 144, in get_key_manager\n    hsm.connect()\n  File \"/repo/core/hsm/hsm_interface.py\", line 131, in wrapper\n    return fn(self, *args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/repo/core/hsm/hsm_interface.py\", line 198, in connect\n    self._open_backend()\n  File \"/repo/core/hsm/hsm_interface.py\", line 228, in _open_backend\n    self._open_native_pkcs11()          # raises rather than degrading\n    ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/repo/core/hsm/hsm_interface.py\", line 301, in _open_native_pkcs11\n    raise HSMBackendUnavailableError(\ncore.hsm.hsm_interface.HSMBackendUnavailableError: native PKCS#11 open failed for '/usr/lib/softhsm/libsofthsm2.so': PyKCS11Error: CKR_PIN_INCORRECT (0x000000A0)\n",
+   "certs": {
+    "new_files": [],
+    "ca_files_identical": true,
+    "no_key_file_created": true,
+    "ok": true
+   },
+   "fails_closed": true
+  },
+  "m_no_volume": {
+   "precheck": {
+    "cmd": [
+     "ca.sh",
+     "start"
+    ],
+    "rc": 4,
+    "s": 1.1,
+    "out": "ca.sh: FAIL CLOSED -- volume ztiot-ca-token-missing-d3b293 is missing; it is never auto-created"
+   },
+   "compose_only": {
+    "cmd": [
+     "ca.sh",
+     "start"
+    ],
+    "rc": 1,
+    "s": 1.4,
+    "out": "external volume \"ztiot-ca-token-missing-d3b293\" not found"
+   },
+   "volume_created": false,
+   "certs": {
+    "new_files": [],
+    "ca_files_identical": true,
+    "no_key_file_created": true,
+    "ok": true
+   },
+   "fails_closed": true
+  },
+  "m_empty_token": {
+   "init": {
+    "cmd": [
+     "ca.sh",
+     "init-token"
+    ],
+    "rc": 0,
+    "s": 2.3,
+    "out": "init-token: token ztiot-ca initialised"
+   },
+   "start": {
+    "cmd": [
+     "ca.sh",
+     "start"
+    ],
+    "rc": 1,
+    "s": 3.7,
+    "out": "2026-10-13 18:56:47.182 | INFO     | __main__:bootstrap:711 - initialising components\n2026-10-13 18:56:47.619 | INFO     | core.hsm.hsm_interface:_emit:171 - {\"ts\": 1791917807.6194773, \"op\": \"connect\", \"token\": \"ztiot-ca\", \"backend\": \"native-pkcs11\", \"attempt\": 1, \"native\": true, \"status\": \"ok\"}\nTraceback (most recent call last):\n  File \"<frozen runpy>\", line 198, in _run_module_as_main\n  File \"<frozen runpy>\", line 88, in _run_code\n  File \"/repo/gateway/startup.py\", line 891, in <module>\n    bootstrap()\n  File \"/repo/gateway/startup.py\", line 714, in bootstrap\n    identity = get_identity_manager()\n               ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/repo/gateway/api/dependencies.py\", line 37, in get_identity_manager\n    signer = load_ca(get_key_manager().hsm)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/repo/core/zerotrust/ca_signer.py\", line 167, in load_ca\n    raise CAConfigError(\ncore.zerotrust.ca_signer.CAConfigError: the HSM token holds no key labelled 'ztiot-intermediate-ca': nothing to sign with. Start-up never imports a key file and never creates a CA; provision the token once (deployment/ca/ca.sh import-once)\n",
+    "certs": {
+     "new_files": [],
+     "ca_files_identical": true,
+     "no_key_file_created": true,
+     "ok": true
+    }
+   },
+   "reissue_crl": {
+    "cmd": [
+     "ca.sh",
+     "reissue-crl"
+    ],
+    "rc": 2,
+    "s": 3.2,
+    "out": "==> current crl.pem\n    issuer      C=US, O=ZTIOT, OU=ZeroTrust-IoT, CN=ZTIOT Intermediate CA\n    lastUpdate  Oct 13 18:56:23 2026 GMT\n    nextUpdate  Nov 12 18:56:23 2026 GMT\n    revoked     5\n2026-10-13 18:56:50.852 | INFO     | core.hsm.hsm_interface:_emit:171 - {\"ts\": 1791917810.852703, \"op\": \"connect\", \"token\": \"ztiot-ca\", \"backend\": \"native-pkcs11\", \"attempt\": 1, \"native\": true, \"status\": \"ok\"}\nreissue_crl: CAConfigError: the HSM token holds no key labelled 'ztiot-intermediate-ca': nothing to sign with. Start-up never imports a key file and never creates a CA; provision the token once (deployment/ca/ca.sh import-once)\n",
+    "certs": {
+     "new_files": [],
+     "ca_files_identical": true,
+     "no_key_file_created": true,
+     "ok": true
+    }
+   },
+   "fails_closed": true
+  },
+  "m_extractable": {
+   "make": {
+    "cmd": [
+     "ca.sh",
+     "mut-extractable"
+    ],
+    "rc": 0,
+    "s": 2.6,
+    "out": "mut_extractable: throwaway extractable key created on the scratch token"
+   },
+   "extract": {
+    "cmd": [
+     "ca.sh",
+     "extract"
+    ],
+    "rc": 1,
+    "s": 2.6,
+    "out": "{\n \"objects_found\": 1,\n \"attributes\": {\n  \"CKA_TOKEN\": true,\n  \"CKA_SENSITIVE\": false,\n  \"CKA_EXTRACTABLE\": true,\n  \"CKA_PRIVATE\": true,\n  \"CKA_SIGN\": true,\n  \"CKA_ALWAYS_SENSITIVE\": false,\n  \"CKA_NEVER_EXTRACTABLE\": false\n },\n \"get_private_exponent\": {\n  \"rv\": \"CKR_OK\",\n  \"refused\": false\n },\n \"wrap_key\": {\n  \"refused\": false,\n  \"wrapped_len\": 1232\n },\n \"pkcs11_tool_read_object\": {\n  \"rc\": 0,\n  \"stdout_bytes\": 0,\n  \"stderr\": \"sorry, reading private keys not (yet) supported\",\n  \"key_bytes_out\": 0,\n  \"counted\": false\n },\n \"all_refused\": false\n}\n",
+    "result": {
+     "objects_found": 1,
+     "attributes": {
+      "CKA_TOKEN": true,
+      "CKA_SENSITIVE": false,
+      "CKA_EXTRACTABLE": true,
+      "CKA_PRIVATE": true,
+      "CKA_SIGN": true,
+      "CKA_ALWAYS_SENSITIVE": false,
+      "CKA_NEVER_EXTRACTABLE": false
+     },
+     "get_private_exponent": {
+      "rv": "CKR_OK",
+      "refused": false
+     },
+     "wrap_key": {
+      "refused": false,
+      "wrapped_len": 1232
+     },
+     "pkcs11_tool_read_object": {
+      "rc": 0,
+      "stdout_bytes": 0,
+      "stderr": "sorry, reading private keys not (yet) supported",
+      "key_bytes_out": 0,
+      "counted": false
+     },
+     "all_refused": false
+    }
+   },
+   "check_detects_it": true
+  }
+ },
+ "selftest": {
+  "cmd": [
+   "ca.sh",
+   "selftest"
+  ],
+  "rc": 0,
+  "s": 8.5,
+  "out": "{\"ok\": true, \"hsm_backend\": \"native-pkcs11\", \"token\": \"ztiot-ca\", \"ca_subject\": \"CN=ZTIOT Intermediate CA,OU=ZeroTrust-IoT,O=ZTIOT,C=US\", \"ca_key\": \"HSM token key 'ztiot-intermediate-ca'\", \"signature_self_test\": \"verified against intermediate.crt\"}\n2026-10-13 18:56:00.945 | INFO     | core.hsm.hsm_interface:_emit:171 - {\"ts\": 1791917760.9449925, \"op\": \"connect\", \"token\": \"ztiot-ca\", \"backend\": \"native-pkcs11\", \"attempt\": 1, \"native\": true, \"status\": \"ok\"}\n2026-10-13 18:56:00.978 | INFO     | core.hsm.hsm_interface:_emit:171 - {\"ts\": 1791917760.9783726, \"op\": \"sign_pkcs1_sha256\", \"token\": \"ztiot-ca\", \"backend\": \"native-pkcs11\", \"handle\": \"f8679565ed9d41a8bbf1df68a9ee7fbe\", \"bytes\": 18}",
+  "result": {
+   "ok": true,
+   "hsm_backend": "native-pkcs11",
+   "token": "ztiot-ca",
+   "ca_subject": "CN=ZTIOT Intermediate CA,OU=ZeroTrust-IoT,O=ZTIOT,C=US",
+   "ca_key": "HSM token key 'ztiot-intermediate-ca'",
+   "signature_self_test": "verified against intermediate.crt"
+  }
+ },
+ "start": {
+  "cmd": [
+   "ca.sh",
+   "start"
+  ],
+  "rc": 0,
+  "s": 6.3,
+  "out": "T06:01:20+00:00\",\n          \"days_remaining\": 3583\n        },\n        {\n          \"role\": \"gateway_leaf\",\n          \"subject_cn\": \"gateway.ztiot.local\",\n          \"not_after\": \"2026-12-03T06:24:45+00:00\",\n          \"days_remaining\": 50\n        }\n      ],\n      \"crl_freshness\": {\n        \"path\": \"/certs/crl.pem\",\n        \"next_update\": \"2026-11-12T13:02:12+00:00\",\n        \"hours_remaining\": 714.1,\n        \"state\": \"OK\"\n      },\n      \"ok\": true\n    },\n    {\n      \"name\": \"broker_crl\",\n      \"authoritative\": \"/certs/crl.pem\",\n      \"broker_copy\": \"/broker-certs/crl.pem\",\n      \"authoritative_sha256\": \"b81ae67094127431bcdbb81ba660999f459b375970d5f8199be0d9e6a106cbcf\",\n      \"authoritative_crl_number\": 4105,\n      \"broker_sha256\": \"b81ae67094127431bcdbb81ba660999f459b375970d5f8199be0d9e6a106cbcf\",\n      \"broker_crl_number\": 4105,\n      \"state\": \"OK\",\n      \"ok\": true\n    },\n    {\n      \"name\": \"schr\",\n      \"ok\": true,\n      \"ca_subject\": \"CN=ZTIOT Intermediate CA,OU=ZeroTrust-IoT,O=ZTIOT,C=US\",\n      \"ca_signing\": \"hsm\",\n      \"r2_backend\": \"sqlite\",\n      \"enrolled_devices\": 0,\n      \"t_fresh_s\": 5.0,\n      \"t_stale_s\": 15.0,\n      \"monitor_running\": false\n    }\n  ],\n  \"services\": [\n    {\n      \"name\": \"postgresql\",\n      \"ok\": false,\n      \"detail\": \"tcp 5432 unreachable\"\n    },\n    {\n      \"name\": \"mqtt\",\n      \"ok\": false,\n      \"detail\": \"tcp 1883/8883 unreachable\"\n    },\n    {\n      \"name\": \"influxdb\",\n      \"ok\": false,\n      \"detail\": \"tcp 8086 unreachable\"\n    },\n    {\n      \"name\": \"redis\",\n      \"ok\": false,\n      \"detail\": \"tcp 6379 unreachable\"\n    }\n  ],\n  \"require_services\": false\n}\n2026-10-13 18:56:04.064 | INFO     | __main__:bootstrap:711 - initialising components\n2026-10-13 18:56:04.542 | INFO     | core.hsm.hsm_interface:_emit:171 - {\"ts\": 1791917764.542793, \"op\": \"connect\", \"token\": \"ztiot-ca\", \"backend\": \"native-pkcs11\", \"attempt\": 1, \"native\": true, \"status\": \"ok\"}\n2026-10-13 18:56:04.560 | INFO     | core.hsm.hsm_interface:_emit:171 - {\"ts\": 1791917764.560299, \"op\": \"sign_pkcs1_sha256\", \"token\": \"ztiot-ca\", \"backend\": \"native-pkcs11\", \"handle\": \"f8679565ed9d41a8bbf1df68a9ee7fbe\", \"bytes\": 18}\n2026-10-13 18:56:04.685 | INFO     | core.zerotrust.policy_engine:load_policies:101 - Loaded 5 policies from config/policies/default_policies.yaml\n2026-10-13 18:56:04.702 | INFO     | core.zerotrust.micro_seg:__init__:50 - MicroSegmentation initialised with 4 default segments\n2026-10-13 18:56:04.997 | WARNING  | core.zerotrust.crl_publisher:reload_broker:142 - broker reload (SIGHUP): {'method': 'none', 'sent': False}\n2026-10-13 18:56:04.998 | CRITICAL | core.hsm.key_manager:wipe_device_keys:232 - Emergency key wipe: ca-proof-revoked-20261013T124226Z (0 keys destroyed)\n2026-10-13 18:56:05.000 | INFO     | core.zerotrust.auth_engine:log_auth_event:373 - AUTH device_revoked: device=ca-proof-revoked-20261013T124226Z success=True\n2026-10-13 18:56:05.000 | WARNING  | core.zerotrust.auth_engine:revoke_device:248 - Device credentials revoked: ca-proof-revoked-20261013T124226Z (0 jti)\n2026-10-13 18:56:05.000 | WARNING  | core.zerotrust.trust_state:_log:354 - TRUST ca-proof-revoked-20261013T124226Z: None -> TRUSTED (enrolled)\n2026-10-13 18:56:05.000 | WARNING  | core.zerotrust.trust_state:_log:354 - TRUST ca-proof-revoked-20261013T124226Z: TRUSTED -> REVOKED (recovered from the revocation ledger)\n2026-10-13 18:56:05.001 | CRITICAL | core.hsm.key_manager:wipe_device_keys:232 - Emergency key wipe: ca-proof-revoked-20261013T124820Z (0 keys destroyed)\n2026-10-13 18:56:05.002 | INFO     | core.zerotrust.auth_engine:log_auth_event:373 - AUTH device_revoked: device=ca-proof-revoked-20261013T124820Z success=True\n2026-10-13 18:56:05.002 | WARNING  | core.zerotrust.auth_engine:revoke_device:248 - Device credentials revoked: ca-proof-revoked-20261013T124820Z (0 jti)\n2026-10-13 18:56:05.002 | WARNING  | core.zerotrust.trust_state:_log:354 - TRUST ca-proof-revoked-20261013T124820Z: None -> TRUSTED (enrolled)\n2026-10-13 18:56:05.002 | WARNING  | core.zerotrust.trust_state:_log:354 - TRUST ca-proof-revoked-20261013T124820Z: TRUSTED -> REVOKED (recovered from the revocation ledger)\n2026-10-13 18:56:05.003 | CRITICAL | core.hsm.key_manager:wipe_device_keys:232 - Emergency key wipe: ca-proof-revoked-20261013T125131Z (0 keys destroyed)\n2026-10-13 18:56:05.004 | INFO     | core.zerotrust.auth_engine:log_auth_event:373 - AUTH device_revoked: device=ca-proof-revoked-20261013T125131Z success=True\n2026-10-13 18:56:05.004 | WARNING  | core.zerotrust.auth_engine:revoke_device:248 - Device credentials revoked: ca-proof-revoked-20261013T125131Z (0 jti)\n2026-10-13 18:56:05.005 | WARNING  | core.zerotrust.trust_state:_log:354 - TRUST ca-proof-revoked-20261013T125131Z: None -> TRUSTED (enrolled)\n2026-10-13 18:56:05.005 | WARNING  | core.zerotrust.trust_state:_log:354 - TRUST ca-proof-revoked-20261013T125131Z: TRUSTED -> REVOKED (recovered from the revocation ledger)\n2026-10-13 18:56:05.006 | CRITICAL | core.hsm.key_manager:wipe_device_keys:232 - Emergency key wipe: ca-proof-revoked-20261013T125001Z (0 keys destroyed)\n2026-10-13 18:56:05.008 | INFO     | core.zerotrust.auth_engine:log_auth_event:373 - AUTH device_revoked: device=ca-proof-revoked-20261013T125001Z success=True\n2026-10-13 18:56:05.008 | WARNING  | core.zerotrust.auth_engine:revoke_device:248 - Device credentials revoked: ca-proof-revoked-20261013T125001Z (0 jti)\n2026-10-13 18:56:05.008 | WARNING  | core.zerotrust.trust_state:_log:354 - TRUST ca-proof-revoked-20261013T125001Z: None -> TRUSTED (enrolled)\n2026-10-13 18:56:05.009 | WARNING  | core.zerotrust.trust_state:_log:354 - TRUST ca-proof-revoked-20261013T125001Z: TRUSTED -> REVOKED (recovered from the revocation ledger)\n2026-10-13 18:56:05.044 | INFO     | __main__:bootstrap:741 - components ready\n2026-10-13 18:56:05.044 | INFO     | core.hsm.hsm_interface:_emit:171 - {\"ts\": 1791917765.044911, \"op\": \"connect_backend_unavailable\", \"token\": \"ztiot-ca\", \"backend\": \"pkcs11\", \"attempt\": 1, \"status\": \"fatal\"}"
+ },
+ "key_file_present": false,
+ "issue_good": {
+  "cmd": [
+   "ca.sh",
+   "sign-csr",
+   "--csr",
+   "/work/ca-proof-good-20261013T185607Z.csr",
+   "--out",
+   "/work/ca-proof-good-20261013T185607Z.crt",
+   "--eku",
+   "clientAuth",
+   "--san",
+   "DNS:ca-proof-good-20261013T185607Z.ztiot.local",
+   "--days",
+   "2"
+  ],
+  "rc": 0,
+  "s": 3.3,
+  "out": "{\"ok\": true, \"out\": \"/work/ca-proof-good-20261013T185607Z.crt\", \"serial\": \"3C7763815F0A269F082218C5EF3021DE4935A711\", \"subject\": \"CN=ca-proof-good-20261013T185607Z,OU=ZeroTrust-IoT,O=ZTIOT,C=US\", \"not_after\": \"2026-10-15T18:56:10+00:00\", \"signed_by\": \"HSM token\"}\n2026-10-13 18:56:10.543 | INFO     | core.hsm.hsm_interface:_emit:171 - {\"ts\": 1791917770.5438187, \"op\": \"connect\", \"token\": \"ztiot-ca\", \"backend\": \"native-pkcs11\", \"attempt\": 1, \"native\": true, \"status\": \"ok\"}\n2026-10-13 18:56:10.581 | INFO     | core.hsm.hsm_interface:_emit:171 - {\"ts\": 1791917770.5817776, \"op\": \"sign_pkcs1_sha256\", \"token\": \"ztiot-ca\", \"backend\": \"native-pkcs11\", \"handle\": \"f8679565ed9d41a8bbf1df68a9ee7fbe\", \"bytes\": 18}\n2026-10-13 18:56:10.590 | INFO     | core.hsm.hsm_interface:_emit:171 - {\"ts\": 1791917770.5905895, \"op\": \"sign_pkcs1_sha256\", \"token\": \"ztiot-ca\", \"backend\": \"native-pkcs11\", \"handle\": \"f8679565ed9d41a8bbf1df68a9ee7fbe\", \"bytes\": 731}",
+  "result": {
+   "ok": true,
+   "out": "/work/ca-proof-good-20261013T185607Z.crt",
+   "serial": "3C7763815F0A269F082218C5EF3021DE4935A711",
+   "subject": "CN=ca-proof-good-20261013T185607Z,OU=ZeroTrust-IoT,O=ZTIOT,C=US",
+   "not_after": "2026-10-15T18:56:10+00:00",
+   "signed_by": "HSM token"
+  }
+ },
+ "issue_revoked": {
+  "cmd": [
+   "ca.sh",
+   "sign-csr",
+   "--csr",
+   "/work/ca-proof-revoked-20261013T185607Z.csr",
+   "--out",
+   "/work/ca-proof-revoked-20261013T185607Z.crt",
+   "--eku",
+   "clientAuth",
+   "--san",
+   "DNS:ca-proof-revoked-20261013T185607Z.ztiot.local",
+   "--days",
+   "2"
+  ],
+  "rc": 0,
+  "s": 3.8,
+  "out": "{\"ok\": true, \"out\": \"/work/ca-proof-revoked-20261013T185607Z.crt\", \"serial\": \"27F9DCF70B2D3977861DE0B3754F475C07DA2BC2\", \"subject\": \"CN=ca-proof-revoked-20261013T185607Z,OU=ZeroTrust-IoT,O=ZTIOT,C=US\", \"not_after\": \"2026-10-15T18:56:14+00:00\", \"signed_by\": \"HSM token\"}\n2026-10-13 18:56:14.536 | INFO     | core.hsm.hsm_interface:_emit:171 - {\"ts\": 1791917774.536439, \"op\": \"connect\", \"token\": \"ztiot-ca\", \"backend\": \"native-pkcs11\", \"attempt\": 1, \"native\": true, \"status\": \"ok\"}\n2026-10-13 18:56:14.575 | INFO     | core.hsm.hsm_interface:_emit:171 - {\"ts\": 1791917774.5752528, \"op\": \"sign_pkcs1_sha256\", \"token\": \"ztiot-ca\", \"backend\": \"native-pkcs11\", \"handle\": \"f8679565ed9d41a8bbf1df68a9ee7fbe\", \"bytes\": 18}\n2026-10-13 18:56:14.585 | INFO     | core.hsm.hsm_interface:_emit:171 - {\"ts\": 1791917774.585415, \"op\": \"sign_pkcs1_sha256\", \"token\": \"ztiot-ca\", \"backend\": \"native-pkcs11\", \"handle\": \"f8679565ed9d41a8bbf1df68a9ee7fbe\", \"bytes\": 737}",
+  "result": {
+   "ok": true,
+   "out": "/work/ca-proof-revoked-20261013T185607Z.crt",
+   "serial": "27F9DCF70B2D3977861DE0B3754F475C07DA2BC2",
+   "subject": "CN=ca-proof-revoked-20261013T185607Z,OU=ZeroTrust-IoT,O=ZTIOT,C=US",
+   "not_after": "2026-10-15T18:56:14+00:00",
+   "signed_by": "HSM token"
+  }
+ },
+ "host_broker": {
+  "was_running": false,
+  "container": "704d528af71293dd263d6c7b967e642216002f30aa4d09ef75fe40adb35e437f",
+  "port": 8883,
+  "stopped_again": true
+ },
+ "broker_before": {
+  "good": {
+   "accepted": true,
+   "layer": "mqtt",
+   "connack_rc": 0
+  },
+  "revoked": {
+   "accepted": true,
+   "layer": "mqtt",
+   "connack_rc": 0
+  },
+  "log": "mosquitto-1  | chown: /mosquitto/certs/ca.crt: Read-only file system\nmosquitto-1  | chown: /mosquitto/certs/ca.crt.20261013.bak: Read-only file system\nmosquitto-1  | chown: /mosquitto/certs/crl.pem: Read-only file system\nmosquitto-1  | chown: /mosquitto/certs/server.crt: Read-only file system\nmosquitto-1  | chown: /mosquitto/certs/server.crt.20261013.bak: Read-only file system\nmosquitto-1  | chown: /mosquitto/certs/server.key: Read-only file system\nmosquitto-1  | chown: /mosquitto/certs/server.key.20261013.bak: Read-only file system\nmosquitto-1  | chown: /mosquitto/certs: Read-only file system\nmosquitto-1  | chown: /mosquitto/certs: Read-only file system\nmosquitto-1  | 1791917776: Client connection from 172.18.0.1 failed: error:0A000126:SSL routines::unexpected eof while reading.\nmosquitto-1  | 1791917776: New connection from 172.18.0.1:37628 on port 8883.\nmosquitto-1  | 1791917776: New client connected from 172.18.0.1:37628 as ca-proof-good-20261013T185607Z (p2, c1, k60, u'ca-proof-good-20261013T185607Z').\nmosquitto-1  | 1791917776: OpenSSL Error[0]: error:0A000126:SSL routines::unexpected eof while reading\nmosquitto-1  | 1791917776: Client ca-proof-good-20261013T185607Z closed its connection.\nmosquitto-1  | 1791917777: New connection from 172.18.0.1:37636 on port 8883.\nmosquitto-1  | 1791917777: New client connected from 172.18.0.1:37636 as ca-proof-revoked-20261013T185607Z (p2, c1, k60, u'ca-proof-revoked-20261013T185607Z').\nmosquitto-1  | 1791917777: OpenSSL Error[0]: error:0A000126:SSL routines::unexpected eof while reading\nmosquitto-1  | 1791917777: Client ca-proof-revoked-20261013T185607Z closed its connection.\n"
+ },
+ "revoke": {
+  "cmd": [
+   "ca.sh",
+   "revoke",
+   "--cert",
+   "/work/ca-proof-revoked-20261013T185607Z.crt"
+  ],
+  "rc": 0,
+  "s": 3.1,
+  "out": "{\"ok\": true, \"serial\": \"27F9DCF70B2D3977861DE0B3754F475C07DA2BC2\", \"ledger_changed\": true, \"next\": \"deployment/ca/ca.sh reissue-crl publishes it\"}\n2026-10-13 18:56:20.136 | INFO     | core.hsm.hsm_interface:_emit:171 - {\"ts\": 1791917780.1368062, \"op\": \"connect\", \"token\": \"ztiot-ca\", \"backend\": \"native-pkcs11\", \"attempt\": 1, \"native\": true, \"status\": \"ok\"}\n2026-10-13 18:56:20.176 | INFO     | core.hsm.hsm_interface:_emit:171 - {\"ts\": 1791917780.1760876, \"op\": \"sign_pkcs1_sha256\", \"token\": \"ztiot-ca\", \"backend\": \"native-pkcs11\", \"handle\": \"f8679565ed9d41a8bbf1df68a9ee7fbe\", \"bytes\": 18}",
+  "result": {
+   "ok": true,
+   "serial": "27F9DCF70B2D3977861DE0B3754F475C07DA2BC2",
+   "ledger_changed": true,
+   "next": "deployment/ca/ca.sh reissue-crl publishes it"
+  }
+ },
+ "reissue_crl": {
+  "cmd": [
+   "ca.sh",
+   "reissue-crl"
+  ],
+  "rc": 0,
+  "s": 4.8,
+  "out": "==> current crl.pem\n    issuer      C=US, O=ZTIOT, OU=ZeroTrust-IoT, CN=ZTIOT Intermediate CA\n    lastUpdate  Oct 13 13:02:12 2026 GMT\n    nextUpdate  Nov 12 13:02:12 2026 GMT\n    revoked     4\n{\"out\": \"/certs/crl.pem.new\", \"crl_number\": 4106, \"revoked\": 5, \"next_update\": \"2026-11-12T18:56:23+00:00\", \"signed_by\": \"HSM token key 'ztiot-intermediate-ca'\", \"hsm_backend\": \"native-pkcs11\"}\n{\"ok\": true, \"dropped\": [], \"expired_dropped\": []}\n    backup      crl.pem.20261013T185622Z.bak\n{\"src\": \"/certs/crl.pem.new\", \"dst\": \"/certs/crl.pem\", \"sha256\": \"ee8203ad3c18b9b76bcde980d6268a79f0acd6798bd175d8f29b8a2cfc14f586\", \"crl_number\": 4106, \"reload\": null}\n{\"src\": \"/certs/crl.pem\", \"dst\": \"/broker-certs/crl.pem\", \"sha256\": \"ee8203ad3c18b9b76bcde980d6268a79f0acd6798bd175d8f29b8a2cfc14f586\", \"crl_number\": 4106, \"reload\": {\"method\": \"none\", \"sent\": false}}\n==> broker copy staged (byte-identical) and reload requested\n==> re-issued\n    issuer      C=US, O=ZTIOT, OU=ZeroTrust-IoT, CN=ZTIOT Intermediate CA   (signature VERIFIED against ca-chain.crt)\n    lastUpdate  Oct 13 18:56:23 2026 GMT\n    nextUpdate  Nov 12 18:56:23 2026 GMT   (30 days)\n    revoked     4 -> 5\n\n==> THIS IS A RENEWAL, NOT A FIX. CRL checking fails CLOSED, so when\n    nextUpdate passes, EVERY mTLS handshake breaks. At 30 days\n    that recurs on a timer. An unattended system that needs a human on a\n    30-day clock is not unattended -- see P48_RESULT.md.\n{\"method\": \"compose\", \"sent\": true, \"service\": \"mosquitto\"}\n2026-10-13 18:56:23.221 | INFO     | core.hsm.hsm_interface:_emit:171 - {\"ts\": 1791917783.2210038, \"op\": \"connect\", \"token\": \"ztiot-ca\", \"backend\": \"native-pkcs11\", \"attempt\": 1, \"native\": true, \"status\": \"ok\"}\n2026-10-13 18:56:23.238 | INFO     | core.hsm.hsm_interface:_emit:171 - {\"ts\": 1791917783.238585, \"op\": \"sign_pkcs1_sha256\", \"token\": \"ztiot-ca\", \"backend\": \"native-pkcs11\", \"handle\": \"f8679565ed9d41a8bbf1df68a9ee7fbe\", \"bytes\": 18}\n2026-10-13 18:56:23.278 | INFO     | core.hsm.hsm_interface:_emit:171 - {\"ts\": 1791917783.278202, \"op\": \"sign_pkcs1_sha256\", \"token\": \"ztiot-ca\", \"backend\": \"native-pkcs11\", \"handle\": \"f8679565ed9d41a8bbf1df68a9ee7fbe\", \"bytes\": 425}\nverify OK"
+ },
+ "crl": {
+  "gateway_copy": {
+   "sha256": "ee8203ad3c18b9b76bcde980d6268a79f0acd6798bd175d8f29b8a2cfc14f586",
+   "next_update": "2026-11-12T18:56:23+00:00",
+   "last_update": "2026-10-13T18:56:23+00:00",
+   "issuer": "CN=ZTIOT Intermediate CA,OU=ZeroTrust-IoT,O=ZTIOT,C=US",
+   "signature_valid_vs_chain_intermediate": true,
+   "intermediate_in_chain_and_issued_by_root": true,
+   "serials": [
+    "27F9DCF70B2D3977861DE0B3754F475C07DA2BC2",
+    "3F5216EB985B6F0E09BBBC7932C5EE735E56D106",
+    "73C6EF2D0E9337ECD70E494CDC3346C93DE9607F",
+    "7ACDAD7E5983C7EC7A490965B1953D38288D1B7C",
+    "F5DD1C4BDDE7F1C1BC5E5FB2A59A0CCADCA8021"
+   ]
+  },
+  "broker_copy": {
+   "sha256": "ee8203ad3c18b9b76bcde980d6268a79f0acd6798bd175d8f29b8a2cfc14f586",
+   "next_update": "2026-11-12T18:56:23+00:00",
+   "last_update": "2026-10-13T18:56:23+00:00",
+   "issuer": "CN=ZTIOT Intermediate CA,OU=ZeroTrust-IoT,O=ZTIOT,C=US",
+   "signature_valid_vs_chain_intermediate": true,
+   "intermediate_in_chain_and_issued_by_root": true,
+   "serials": [
+    "27F9DCF70B2D3977861DE0B3754F475C07DA2BC2",
+    "3F5216EB985B6F0E09BBBC7932C5EE735E56D106",
+    "73C6EF2D0E9337ECD70E494CDC3346C93DE9607F",
+    "7ACDAD7E5983C7EC7A490965B1953D38288D1B7C",
+    "F5DD1C4BDDE7F1C1BC5E5FB2A59A0CCADCA8021"
+   ]
+  }
+ },
+ "broker_after": {
+  "good": {
+   "accepted": true,
+   "layer": "mqtt",
+   "connack_rc": 0
+  },
+  "revoked": {
+   "accepted": false,
+   "layer": "tls",
+   "error": "[SSL: SSLV3_ALERT_CERTIFICATE_REVOKED] sslv3 alert certificate revoked (_ssl.c:2660)"
+  },
+  "same_broker_container_no_restart": true,
+  "log": "mosquitto-1  | 1791917786: New connection from 172.18.0.1:36252 on port 8883.\nmosquitto-1  | 1791917786: New client connected from 172.18.0.1:36252 as ca-proof-good-20261013T185607Z (p2, c1, k60, u'ca-proof-good-20261013T185607Z').\nmosquitto-1  | 1791917786: OpenSSL Error[0]: error:0A000126:SSL routines::unexpected eof while reading\nmosquitto-1  | 1791917786: Client ca-proof-good-20261013T185607Z closed its connection.\nmosquitto-1  | 1791917786: New connection from 172.18.0.1:36268 on port 8883.\nmosquitto-1  | 1791917786: OpenSSL Error[0]: error:0A000086:SSL routines::certificate verify failed\nmosquitto-1  | 1791917786: Client <unknown> disconnected: Protocol error.\n",
+  "reason_lines": [
+   "mosquitto-1  | 1791917786: OpenSSL Error[0]: error:0A000086:SSL routines::certificate verify failed"
+  ]
+ },
+ "extract": {
+  "cmd": [
+   "ca.sh",
+   "extract"
+  ],
+  "rc": 0,
+  "s": 2.5,
+  "out": "{\n \"objects_found\": 1,\n \"attributes\": {\n  \"CKA_TOKEN\": true,\n  \"CKA_SENSITIVE\": true,\n  \"CKA_EXTRACTABLE\": false,\n  \"CKA_PRIVATE\": true,\n  \"CKA_SIGN\": true,\n  \"CKA_ALWAYS_SENSITIVE\": false,\n  \"CKA_NEVER_EXTRACTABLE\": false\n },\n \"get_private_exponent\": {\n  \"rv\": \"CKR_ATTRIBUTE_SENSITIVE\",\n  \"refused\": true\n },\n \"wrap_key\": {\n  \"refused\": true,\n  \"error\": \"CKR_KEY_UNEXTRACTABLE (0x0000006A)\"\n },\n \"pkcs11_tool_read_object\": {\n  \"rc\": 0,\n  \"stdout_bytes\": 0,\n  \"stderr\": \"sorry, reading private keys not (yet) supported\",\n  \"key_bytes_out\": 0,\n  \"counted\": false\n },\n \"all_refused\": true\n}",
+  "result": {
+   "objects_found": 1,
+   "attributes": {
+    "CKA_TOKEN": true,
+    "CKA_SENSITIVE": true,
+    "CKA_EXTRACTABLE": false,
+    "CKA_PRIVATE": true,
+    "CKA_SIGN": true,
+    "CKA_ALWAYS_SENSITIVE": false,
+    "CKA_NEVER_EXTRACTABLE": false
+   },
+   "get_private_exponent": {
+    "rv": "CKR_ATTRIBUTE_SENSITIVE",
+    "refused": true
+   },
+   "wrap_key": {
+    "refused": true,
+    "error": "CKR_KEY_UNEXTRACTABLE (0x0000006A)"
+   },
+   "pkcs11_tool_read_object": {
+    "rc": 0,
+    "stdout_bytes": 0,
+    "stderr": "sorry, reading private keys not (yet) supported",
+    "key_bytes_out": 0,
+    "counted": false
+   },
+   "all_refused": true
+  }
+ },
+ "certs_snapshot_start": {
+  ".gitkeep": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+  "ca-chain.crt": "ff814a8343e1ae4bcc9a6887a7cb0a738db627687f2b332f22fb9039c0a4e682",
+  "ca.crt": "583effd1f19c065364417715623300db4a0c055fbf9468dbbf2f13c757d558f7",
+  "ca.key": "73f136e5afc4970dc5ba5e901fad0711c8856dd8cd167217eb5e7035f7e8b0a2",
+  "crl-db/crlnumber": "eede8ed5f9a8a09a6d9ac35d0909bfb7330109a78775d9457f2b4c63a8f11cb7",
+  "crl-db/crlnumber.old": "59fc373b31a8a32ea844e20aa53c11c0df411869e4d70419e90e40a903331889",
+  "crl-db/index.txt": "05569b60aadae440662d1ed15d681098dca44a6a76c6a5289461440afefe8d22",
+  "crl-db/index.txt.attr": "8a5810d71338d736b81a3ee0e91aca117a2480085bc7073dc986bb8b0ca6593f",
+  "crl-db/index.txt.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "crl.pem": "b81ae67094127431bcdbb81ba660999f459b375970d5f8199be0d9e6a106cbcf",
+  "crl.pem.20260904T052446Z.bak": "8a9723873bbd27ccfe06b995da0aea0d52456317ca48804e63ae138601ffdbba",
+  "crl.pem.20260904T062646Z.bak": "0631e12c6736a75056080021c1c32dbade50234613f5b20102944a480df57681",
+  "crl.pem.20261005T191627Z.bak": "162370e21cad5812d9e6c67e8ecf2c5342e35c1acc80ae6b473eafd304a5b544",
+  "crl.pem.20261005T192032Z.bak": "54c8dfa909e65299f8754bf05edc42a961c8134585c56c4516a62547bd67cba3",
+  "crl.pem.20261013T124245Z.bak": "40cf96efabb04ee8a31038b428cb438c19f9507103526385994fcb4a77a1b05f",
+  "crl.pem.20261013T124836Z.bak": "af98aff3292795e7a6639f15d5e9883193b537511ce4b06bdd89f31057777c61",
+  "crl.pem.20261013T125021Z.bak": "cf916f4569b7779c5c9f3e8ddd81d85f94373e2fd0ae8073dfb72b59f07bce57",
+  "crl.pem.20261013T125149Z.bak": "fabc8c3c04b29c59a2b644f324d43bdbe36ca4266120940f2dcfa359bb92687c",
+  "crl.pem.20261013T130211Z.bak": "7bbaec0a70624ff516c41fe779006ebb2c8b75b74c294cb7881e6ca3cd82b72c",
+  "device_001.crt": "f1989d71eae962c64ac3d9501043aa605eab73d9432589b866aedbcc32f3cb42",
+  "device_001.crt.20260904T051550Z.bak": "72899baded42176533367d858ad7f567fbc3a5671d8a75ab8b8427ea3a39945d",
+  "device_001.key": "dcfc5f8cea18893200aaae252766bdbb3d646dfb4edc340dfce36c7e0f4e4532",
+  "device_001.key.20260904T051550Z.bak": "967e2b345e89705356f9301480ab3298daa823384de1079e5ccac5945918804c",
+  "device_002.crt": "c57e915ddea7f0f73c0ae3dfb106ff933aed520f37cf89057456d450c4d287c2",
+  "device_002.crt.20260904T051553Z.bak": "dc6ab98585244a4badf80758a25778ceb1fd206170688df6f2ffbfcfa4c799bb",
+  "device_002.key": "06ef2e98c753db7d464c9d2396c029db6b3ee6e778c880383d2731b586acc42d",
+  "device_002.key.20260904T051553Z.bak": "e3572babd5e03428ed17377b3ac00a2eadb662bf613b86a6e32e45d27c7e2db7",
+  "device_003.crt": "887ebb591f58274b05d1b4c3f141edda7d2d3431ce112d2cd8d5f311e8489cbe",
+  "device_003.crt.20260904T051556Z.bak": "a966dfc1031ff844a59207a5907072c7fb7d011db207d61da1c7f1adb1051dd3",
+  "device_003.key": "417eed9933f4b455bc61d151f3b9786f35021622b4460cbc16c6d084ac0da549",
+  "device_003.key.20260904T051556Z.bak": "4f473d6ee241816a6c86bad2abcc5632079e87cfa85b72bd1bebe72fb56dea99",
+  "gateway.crt": "8181e64a913dece9c55bef9dce9ef73251c1120f36e64347b440e3d19e4bd46d",
+  "gateway.crt.20260811T123817Z.bak": "9e3b261cfc64784a440222d2f3a309f3d57249f165b32c7493546e0b73fbfcaf",
+  "gateway.crt.20260904T062444Z.bak": "42c2d2d6b3485b4ab4ace335f62d814c8de8191e3395dffd62d6dd3a06cf5a6f",
+  "gateway.key": "6c7ea48ef91aa457d4097c3c690a184c110f675d374fbec374dc7d59f12e92ac",
+  "gateway.key.20260811T123817Z.bak": "40b526eb65d1526bdf433f57e19a102d04f2cc69156e1b4325f603b57c6eed25",
+  "gateway.key.20260904T062444Z.bak": "d2e7a43f14a54a4b9d6d299bcfc32bf5909202bc08b7dbef60c54cc55b06ce5e",
+  "intermediate.crt": "2276180813693bd486b2a307edbf53f2676e951f2c34d04347a25a9c0b3cc0bd"
+ },
+ "mutations_pass": true,
+ "checks_pass": true,
+ "pass": true
+}
