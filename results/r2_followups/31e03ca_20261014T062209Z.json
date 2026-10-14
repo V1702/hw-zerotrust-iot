@@ -1,0 +1,176 @@
+{
+ "phase": "r2_followups",
+ "round": 3,
+ "step": 7,
+ "git_sha": "31e03ca47423d94000d3fd056a772aab074f59a5",
+ "git_sha_short": "31e03ca",
+ "utc": "20261014T062209Z",
+ "clean_tree_at_start": true,
+ "clean_tree_at_end": true,
+ "gates": {
+  "suite": {
+   "line": "1404 passed, 12 warnings",
+   "passed": 1404,
+   "failed": 0,
+   "errors": 0,
+   "pass": true
+  },
+  "relogin_flood_and_mutations": {
+   "pass": true,
+   "line": "============================== 6 passed in 3.40s =============================="
+  },
+  "shim_validation": {
+   "fix_on_pass": true,
+   "legacy_mutation_fails": true,
+   "unsynced_lost": true,
+   "synced_survives": true,
+   "pass": true
+  },
+  "emulated_power_loss": {
+   "seed": 20261013,
+   "on": {
+    "crash_points": 40,
+    "crashed": 40,
+    "acked": 3,
+    "acked_lost": 0,
+    "fail": 0,
+    "all_pass": true
+   },
+   "mutation": {
+    "crash_points": 40,
+    "crashed": 40,
+    "acked": 3,
+    "acked_lost": 3,
+    "fail": 35,
+    "all_pass": false
+   },
+   "sqlite_points": 17,
+   "bystander_accepted_every_verify": true,
+   "pass": true
+  },
+  "vm_power_loss": {
+   "tier": "SW-MEASURED (emulated power loss, VM, TCG)",
+   "validate": {
+    "unsynced_lost": true,
+    "synced_survives": true,
+    "pass": true,
+    "cache": "writeback"
+   },
+   "qemu_cmd": [
+    "qemu-system-x86_64",
+    "-accel",
+    "tcg",
+    "-machine",
+    "q35",
+    "-cpu",
+    "max",
+    "-m",
+    "3072",
+    "-smp",
+    "1",
+    "-nographic",
+    "-no-reboot",
+    "-nodefaults",
+    "-kernel",
+    "/vm/vmlinuz",
+    "-initrd",
+    "/vm/initrd",
+    "-append",
+    "root=/dev/vda rw rootfstype=ext4 console=ttyS0 panic=-1 init=/repo/deployment/r2/vm/guest_init.sh zt.mode=validate zt.arg=-",
+    "-drive",
+    "file=/vm/runs/validate.qcow2,if=virtio,format=qcow2,cache=writeback",
+    "-serial",
+    "file:/out/boots/validate_validate.console.log",
+    "-chardev",
+    "socket,id=ctl,path=/tmp/validate_validate.sock,server=on,wait=on",
+    "-serial",
+    "chardev:ctl"
+   ],
+   "seed": null,
+   "golden_sha": null,
+   "crash_points": null,
+   "on": null,
+   "mutation": null,
+   "pass": false
+  },
+  "sigkill_crash_window": {
+   "on": null,
+   "mutation": null,
+   "pass": false
+  },
+  "nonce_flood": {
+   "none": null,
+   "auth": null,
+   "rate": null,
+   "hdr": null,
+   "pass": false
+  },
+  "crl_via_pkcs11_lab": {
+   "checks": null,
+   "pass": false
+  },
+  "ca_key_off_disk_host": {
+   "checks": null,
+   "mutations": null,
+   "pass": false
+  },
+  "broker_ca_mismatch_lab_families": {
+   "families": null,
+   "pass": false
+  },
+  "verify_r1_x3": {
+   "runs": [
+    {
+     "file": "31e03ca_20261014T062148Z.json",
+     "overall": "INCOMPLETE",
+     "n": null,
+     "p50": null,
+     "p95": null,
+     "p99": null,
+     "max": null,
+     "events_over_100ms": null,
+     "gate_p99_le_100ms": false,
+     "accept_good_same_run": false,
+     "refusal_alert_revoked": false
+    },
+    {
+     "file": "31e03ca_20261014T062157Z.json",
+     "overall": "INCOMPLETE",
+     "n": null,
+     "p50": null,
+     "p95": null,
+     "p99": null,
+     "max": null,
+     "events_over_100ms": null,
+     "gate_p99_le_100ms": false,
+     "accept_good_same_run": false,
+     "refusal_alert_revoked": false
+    },
+    {
+     "file": "31e03ca_20261014T062207Z.json",
+     "overall": "INCOMPLETE",
+     "n": null,
+     "p50": null,
+     "p95": null,
+     "p99": null,
+     "max": null,
+     "events_over_100ms": null,
+     "gate_p99_le_100ms": false,
+     "accept_good_same_run": false,
+     "refusal_alert_revoked": false
+    }
+   ],
+   "pass": false
+  }
+ },
+ "failed": [
+  "vm_power_loss",
+  "sigkill_crash_window",
+  "nonce_flood",
+  "crl_via_pkcs11_lab",
+  "ca_key_off_disk_host",
+  "broker_ca_mismatch_lab_families",
+  "verify_r1_x3"
+ ],
+ "pass": false
+}

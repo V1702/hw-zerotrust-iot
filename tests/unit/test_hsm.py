@@ -322,7 +322,9 @@ def test_secure_storage_integrity():
     store.store("b", b"bbb", {})
     assert store.integrity_check() is True
     # tamper with stored ciphertext -> integrity + retrieve must fail
-    store._store["a"].ciphertext = store._store["a"].ciphertext[:-1] + b"\x00"
+    # flip a bit: overwriting with a constant is a no-op 1 time in 256
+    ct = store._store["a"].ciphertext
+    store._store["a"].ciphertext = ct[:-1] + bytes([ct[-1] ^ 0x01])
     assert store.integrity_check() is False
     with pytest.raises(ValueError):
         store.retrieve("a")
