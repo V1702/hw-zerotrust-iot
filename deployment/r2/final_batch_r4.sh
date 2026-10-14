@@ -38,7 +38,11 @@ begin() { rm -rf deployment/r1/out; mkdir -p deployment/r1/out; STAGE_T0=$(pytho
 end_() { python -m deployment.r2.evidence stamp "$WOUT" --since "$STAGE_T0" --nonce "$NONCE"
          date -u +%Y-%m-%dT%H:%M:%SZ > "$OUT/.done/$1"; }
 # run <label> <cmd...>: record rc without aborting (a mutation is MEANT to exit != 0)
-run() { local l="$1"; shift; local rc=0; "$@" || rc=$?; say "$l rc=$rc"; echo "$rc" > "$OUT/.rc_$l"; }
+# rc 75 (EX_TEMPFAIL, a runner saw the docker CLI fail), 125 or 127 (docker / a command
+# could not start) is INFRASTRUCTURE, not a result: abort WITHOUT marking the step done,
+# so re-running with the same out-dir redoes that step.
+run() { local l="$1"; shift; local rc=0; "$@" || rc=$?; say "$l rc=$rc"; echo "$rc" > "$OUT/.rc_$l"
+        case "$rc" in 75|125|127) say "ABORT: $l rc=$rc is an infrastructure failure; step NOT marked done (re-run to resume)"; exit 75;; esac; }
 say "START sha=$FULL nonce=$NONCE tracked_mods=$(git status --porcelain --untracked-files=no | wc -l)"
 [ -f "$OUT/tree_at_start.txt" ] || git status --porcelain --untracked-files=no > "$OUT/tree_at_start.txt"
 
@@ -71,18 +75,33 @@ if todo 3; then begin
   mkdir -p "$OUT/powerloss"; cp -r deployment/r1/out/powerloss/. "$OUT/powerloss/"
 end_ 3; fi
 
-if todo 4; then begin
-  say "4 VM power loss (QEMU TCG): build at this SHA, validate, ON (pre-ack + >=30 acked-then-crash), reconciliation OFF (post-ack)"
+# Stage 4 is FOUR resumable steps (the VM stage is ~5 h): a stop loses at most the step
+# in progress. Each step deletes only its OWN outputs; earlier steps' files are already
+# stamped and are skipped by the stamper. vm_count.json belongs to 4_on (4_mut reuses it).
+VM() { docker run --rm -v ztiot-vm-scratch:/vm -v "$WREPO:/repo:ro" -v "$WOUT/vm:/out" ztiot-vm-qemu:dev python /repo/deployment/r2/vm/run_vm_powerloss.py "$@"; }
+if todo 4_build; then begin
+  say "4 VM power loss (QEMU TCG): build guest at this SHA"
   rm -rf "$OUT/vm"; mkdir -p "$OUT/vm"
   run vm-build sh -c 'bash deployment/r2/vm/build_vm.sh > "$0/vm_build.log" 2>&1' "$OUT"
-  VM() { docker run --rm -v ztiot-vm-scratch:/vm -v "$WREPO:/repo:ro" -v "$WOUT/vm:/out" ztiot-vm-qemu:dev python /repo/deployment/r2/vm/run_vm_powerloss.py "$@"; }
+end_ 4_build; fi
+if todo 4_validate; then begin
+  say "4 VM validate (unsynced lost / synced survives)"
+  rm -f "$OUT/vm/vm_validate.json"; mkdir -p "$OUT/vm"
   vm_validate() { VM validate > "$OUT/vm_validate.log" 2>&1; }
-  vm_on() { VM campaign --seed 20261013 --n 24 --n-post 34 > "$OUT/vm_on.log" 2>&1; }
-  vm_mut() { VM campaign --no-recovery --post-only --seed 20261013 --n-post 34 > "$OUT/vm_mut.log" 2>&1; }
   run vm-validate vm_validate
+end_ 4_validate; fi
+if todo 4_on; then begin
+  say "4 VM ON (pre-ack + >=30 acked-then-crash)"
+  rm -f "$OUT/vm/vm_count.json" "$OUT/vm/vm_campaign_recovery_on.json"; mkdir -p "$OUT/vm"
+  vm_on() { VM campaign --seed 20261013 --n 24 --n-post 34 > "$OUT/vm_on.log" 2>&1; }
   run vm-on vm_on
+end_ 4_on; fi
+if todo 4_mut; then begin
+  say "4 VM reconciliation OFF (post-ack)"
+  rm -f "$OUT/vm/vm_campaign_mut_norecovery.json"
+  vm_mut() { VM campaign --no-recovery --post-only --seed 20261013 --n-post 34 > "$OUT/vm_mut.log" 2>&1; }
   run vm-mut vm_mut
-end_ 4; fi
+end_ 4_mut; fi
 
 if todo 5; then begin
   say "5 SIGKILL crash window + recovery-disabled mutation"

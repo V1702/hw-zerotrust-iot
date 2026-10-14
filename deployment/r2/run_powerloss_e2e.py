@@ -31,6 +31,18 @@ def dc(env: dict, *a: str, timeout: int = 900) -> subprocess.CompletedProcess:
                           timeout=timeout)
 
 
+# The docker CLI itself failing (Docker Desktop restarting / swapping its plugins) is not
+# a durability result: exit EX_TEMPFAIL so the batch aborts WITHOUT marking the stage done.
+INFRA_RC = 75
+
+
+def docker_cli_down(p: subprocess.CompletedProcess) -> bool:
+    out = p.stdout + p.stderr
+    return (p.returncode in (125, 127) and ("unknown shorthand flag" in out
+            or "is not a docker command" in out or "Cannot connect to the Docker daemon" in out
+            or "error during connect" in out))
+
+
 def one(spec: dict, env: dict) -> dict:
     for kind in ("drive", "verify"):
         (OUTDIR / f"{kind}_{spec['tag']}.json").unlink(missing_ok=True)
@@ -38,6 +50,8 @@ def one(spec: dict, env: dict) -> dict:
     try:
         pk = dc(env, "run", "--rm", "pki")
         if pk.returncode != 0:
+            if docker_cli_down(pk):
+                sys.exit(INFRA_RC)
             return {"spec": spec, "error": "pki", "log": (pk.stdout + pk.stderr)[-2000:],
                     "drive": {}, "verify": {}}
         dc(env, "up", "-d", "broker")
@@ -49,6 +63,9 @@ def one(spec: dict, env: dict) -> dict:
         blog = dc(env, "logs", "--no-color", "broker").stdout
     finally:
         dc(env, "down", "-v", "--remove-orphans")
+    for p in (dr, rb, vf):
+        if docker_cli_down(p):
+            sys.exit(INFRA_RC)
     row = {"spec": spec, "drive_rc": dr.returncode, "restart_rc": rb.returncode,
            "verify_rc": vf.returncode, "broker_log_tail": blog[-1500:]}
     for kind, p in (("drive", dr), ("verify", vf)):
