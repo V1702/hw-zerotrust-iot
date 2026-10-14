@@ -1,0 +1,134 @@
+{
+ "git_sha": "c0c81a8",
+ "started": 1791986350.9773686,
+ "softhsm": {
+  "module": "/usr/lib/softhsm/libsofthsm2.so",
+  "token": "ztiot-token",
+  "version": "2.6.1"
+ },
+ "before": {
+  "crl": {
+   "sha256": "ebaec154d684ae30cb0a39711706bccc6e4853a46a096cc82b668dd60b0d52d7",
+   "crl_number": 1,
+   "serials": [],
+   "next_update": "2026-11-13T13:59:08+00:00",
+   "issuer_is_intermediate": true,
+   "signature_valid_cryptography": true,
+   "openssl_verify": "verify OK"
+  },
+  "d1": {
+   "host": "broker",
+   "port": 8883,
+   "client_cert": true,
+   "username": false,
+   "layer": "mqtt",
+   "accepted": true,
+   "connack_rc": 0,
+   "connack": "accepted",
+   "ms": 53.71
+  },
+  "d2": {
+   "host": "broker",
+   "port": 8883,
+   "client_cert": true,
+   "username": false,
+   "layer": "mqtt",
+   "accepted": true,
+   "connack_rc": 0,
+   "connack": "accepted",
+   "ms": 47.91
+  }
+ },
+ "token_had_key_before_import": false,
+ "token_object": {
+  "list_objects": "Private Key Object; RSA \n  label:      ztiot-intermediate-ca\n  ID:         ba4a4f3de0ab48f2a5ce0e8fedf26734\n  Usage:      sign, signRecover, unwrap\n  Access:     sensitive\n  uri:        pkcs11:model=SoftHSM%20v2;manufacturer=SoftHSM%20project;serial=3822dc016c1d3684;token=ztiot-token;id=%ba4a4f3de0ab48f2a5ce0e8fedf26734;object=ztiot-intermediate-ca;type=private\n",
+  "rc": 0,
+  "n_private_objects_with_label": 1,
+  "public_modulus": 743172493183554224475521188794049981434931465591250015546765152545898347743690333724032374426829242495404298918282174576487237146627681403455507848087232425975989883242863434213222025764205697801195722432665085680356420546274771321478035982873312391427888566044813427267954057402353491264899915151480067341938428681906420051714857782704712521822734382449167512436479854208215936815899694808774521259292435641639401593682256437542428494063190241680033331769258580186248638798394882925198689466404739934895698711878059640664852083984582048267994927798249488632902861817682399546310495645046460104412555450619259636701003236706044924300759464891252945156822108180000294754010885371081289409160069030046681246312032163321687195670601512064010225664868177135272700198116696535544725358788855290449496537200609955985816383784563830566887634953571950011802397157795340610512906474162920722460093138688440812704346307752607071117085651267127071897492532870002080053649818913958956096625758629080765967103337618283924875224129247601406320260156945753097043198130268367313581829068311588010427392873219447486607456154896012234278003673837512191880200141420760210968294541511080851359186949729266225001211435117832394225700493104565992248667853,
+  "CKA_SENSITIVE": true,
+  "CKA_EXTRACTABLE": false,
+  "CKA_PRIVATE": true
+ },
+ "same_key": {
+  "token_modulus_equals_file": true,
+  "file_modulus_equals_cert": true,
+  "note": "the token object is an IMPORT of intermediate.key: one key, two copies until the file is deleted"
+ },
+ "key_file_deleted": true,
+ "no_ca_key_files_left": [],
+ "reissue": {
+  "rc": 0,
+  "out": "==> current crl.pem\n    issuer      C=US, O=ZTIOT-LAB, CN=Lab Hierarchy Intermediate\n    lastUpdate  Oct 14 13:58:08 2026 GMT\n    nextUpdate  Nov 13 13:59:08 2026 GMT\n    revoked     0\n{\"out\": \"/pki/crl.pem.new\", \"crl_number\": 2, \"revoked\": 1, \"next_update\": \"2026-11-13T13:59:13+00:00\", \"signed_by\": \"HSM token key 'ztiot-intermediate-ca'\", \"hsm_backend\": \"native-pkcs11\"}\n{\"ok\": true, \"dropped\": [], \"expired_dropped\": []}\n    backup      crl.pem.20261014T135912Z.bak\n{\"src\": \"/pki/crl.pem.new\", \"dst\": \"/pki/crl.pem\", \"sha256\": \"b00049bb4de2050eb3861d774cae0b0ec134a39f48115f4dbe9da8732847195f\", \"crl_number\": 2, \"reload\": null}\n{\"src\": \"/pki/crl.pem\", \"dst\": \"/broker-certs/crl.pem\", \"sha256\": \"b00049bb4de2050eb3861d774cae0b0ec134a39f48115f4dbe9da8732847195f\", \"crl_number\": 2, \"reload\": {\"method\": \"proc\", \"sent\": true, \"pids\": [1]}}\n==> broker copy staged (byte-identical) and reload requested\n==> re-issued\n    issuer      C=US, O=ZTIOT-LAB, CN=Lab Hierarchy Intermediate   (signature VERIFIED against ca-chain.crt)\n    lastUpdate  Oct 14 13:59:13 2026 GMT\n    nextUpdate  Nov 13 13:59:13 2026 GMT   (30 days)\n    revoked     0 -> 1\n\n==> THIS IS A RENEWAL, NOT A FIX. CRL checking fails CLOSED, so when\n    nextUpdate passes, EVERY mTLS handshake breaks. At 30 days\n    that recurs on a timer. An unattended system that needs a human on a\n    30-day clock is not unattended -- see P48_RESULT.md.\n2026-10-14 13:59:13.035 | INFO     | core.hsm.hsm_interface:_emit:171 - {\"ts\": 1791986353.0357406, \"op\": \"connect\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"attempt\": 1, \"native\": true, \"status\": \"ok\"}\n2026-10-14 13:59:13.043 | INFO     | core.hsm.hsm_interface:_emit:171 - {\"ts\": 1791986353.043088, \"op\": \"sign_pkcs1_sha256\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"handle\": \"ba4a4f3de0ab48f2a5ce0e8fedf26734\", \"bytes\": 18}\n2026-10-14 13:59:13.055 | INFO     | core.hsm.hsm_interface:_emit:171 - {\"ts\": 1791986353.0553298, \"op\": \"sign_pkcs1_sha256\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"handle\": \"ba4a4f3de0ab48f2a5ce0e8fedf26734\", \"bytes\": 194}\nverify OK\n"
+ },
+ "after": {
+  "crl": {
+   "sha256": "b00049bb4de2050eb3861d774cae0b0ec134a39f48115f4dbe9da8732847195f",
+   "crl_number": 2,
+   "serials": [
+    199479232523005513451237664932539116463071299744
+   ],
+   "next_update": "2026-11-13T13:59:13+00:00",
+   "issuer_is_intermediate": true,
+   "signature_valid_cryptography": true,
+   "openssl_verify": "verify OK"
+  },
+  "broker_copy": {
+   "sha256": "b00049bb4de2050eb3861d774cae0b0ec134a39f48115f4dbe9da8732847195f",
+   "crl_number": 2,
+   "serials": [
+    199479232523005513451237664932539116463071299744
+   ],
+   "next_update": "2026-11-13T13:59:13+00:00",
+   "issuer_is_intermediate": true,
+   "signature_valid_cryptography": true,
+   "openssl_verify": "verify OK"
+  },
+  "copy_identical": true,
+  "d1": {
+   "host": "broker",
+   "port": 8883,
+   "client_cert": true,
+   "username": false,
+   "layer": "mqtt",
+   "accepted": true,
+   "connack_rc": 0,
+   "connack": "accepted",
+   "ms": 49.29
+  },
+  "d2": {
+   "host": "broker",
+   "port": 8883,
+   "client_cert": true,
+   "username": false,
+   "layer": "tls",
+   "accepted": false,
+   "error": "SSLError: SSLV3_ALERT_CERTIFICATE_REVOKED",
+   "ms": 4.33
+  }
+ },
+ "mutation_empty_token": {
+  "rc": 2,
+  "out": "==> current crl.pem\n    issuer      C=US, O=ZTIOT-LAB, CN=Lab Hierarchy Intermediate\n    lastUpdate  Oct 14 13:59:13 2026 GMT\n    nextUpdate  Nov 13 13:59:13 2026 GMT\n    revoked     1\n2026-10-14 13:59:15.235 | INFO     | core.hsm.hsm_interface:_emit:171 - {\"ts\": 1791986355.2349896, \"op\": \"connect\", \"token\": \"empty-token\", \"backend\": \"native-pkcs11\", \"attempt\": 1, \"native\": true, \"status\": \"ok\"}\nreissue_crl: CAConfigError: the HSM token holds no key labelled 'ztiot-intermediate-ca': nothing to sign with. Start-up never imports a key file and never creates a CA; provision the token once (deployment/ca/ca.sh import-once)\n",
+  "broker_copy_unchanged": true
+ },
+ "checks": {
+  "before_d1_accepted": true,
+  "before_d2_accepted": true,
+  "token_modulus_equals_file_and_cert": true,
+  "token_key_sensitive_not_extractable": true,
+  "key_file_deleted": true,
+  "reissue_rc0": true,
+  "reissue_signed_by_token": true,
+  "verifies_against_chain_openssl": true,
+  "verifies_against_intermediate": true,
+  "issuer_is_intermediate": true,
+  "lists_d2": true,
+  "number_above_old": true,
+  "copy_identical": true,
+  "broker_refuses_d2": true,
+  "broker_accepts_d1": true,
+  "mutation_empty_token_fails": true,
+  "mutation_broker_copy_unchanged": true
+ },
+ "pass": true
+}
