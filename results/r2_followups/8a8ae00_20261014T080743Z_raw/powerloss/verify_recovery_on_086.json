@@ -1,0 +1,70 @@
+{
+ "spec": {
+  "tag": "recovery_on_086",
+  "offset": 86,
+  "op": {
+   "n": 1214,
+   "offset": 86,
+   "op": "pwrite64",
+   "path": "/state/r2.db-journal",
+   "phase": "before_ack"
+  }
+ },
+ "acked": false,
+ "durable_reported": false,
+ "serial": 294825238750233326429112125798362795718890863575,
+ "d_ledger_has_it_before_start": true,
+ "published_crl_has_it_before_start": true,
+ "broker_copy_has_it_before_start": true,
+ "expect_revoked": true,
+ "verify": {
+  "event": "verify",
+  "committed": true,
+  "boot_ms": 976.4,
+  "recovery": {
+   "imported_from_crl": [],
+   "republished": false,
+   "broker_reloaded": true,
+   "revoked": [
+    294825238750233326429112125798362795718890863575
+   ]
+  },
+  "bystander_accepted": true,
+  "a_broker_refuses": true,
+  "a_probe": {
+   "host": "broker",
+   "port": 8883,
+   "client_cert": true,
+   "username": false,
+   "layer": "tls",
+   "accepted": false,
+   "error": "SSLError: SSLV3_ALERT_CERTIFICATE_REVOKED",
+   "ms": 4.06
+  },
+  "a_in_published_crl": true,
+  "a_in_broker_copy": true,
+  "a_copy_identical": true,
+  "b_openssl": {
+   "rc": 0,
+   "stderr": "Using configuration from crl.cnf\n",
+   "serials": [
+    294825238750233326429112125798362795718890863575
+   ],
+   "crl_number": 3
+  },
+  "b_openssl_lists_it": true,
+  "b_openssl_number_above_published": true,
+  "b_gateway_publish_keeps_it": true,
+  "b_broker_still_refuses_after_reissue": true,
+  "c_trust_revoked": true,
+  "c_enrolment_gone": true,
+  "c_session_key_gone": true,
+  "c_no_challenge": true,
+  "c_auth_refused": true,
+  "pass": true
+ },
+ "verify_rc": 0,
+ "d_ledger_has_it_after_start": true,
+ "e_acked_not_lost": true,
+ "pass": true
+}

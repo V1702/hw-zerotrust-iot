@@ -1,0 +1,1903 @@
+{
+ "tier": "SW-MEASURED (emulated power loss, VM, TCG)",
+ "seed": 20261013,
+ "label": "recovery_on",
+ "no_recovery_mutation": false,
+ "cache": "writeback",
+ "git_sha": "8a8ae00",
+ "n_steps": 22,
+ "chosen": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22
+ ],
+ "runs": [
+  {
+   "n": 1,
+   "label": "create:/pki/crl-db/index.txt.tmp",
+   "killed_at": {
+    "n": 1,
+    "label": "create:/pki/crl-db/index.txt.tmp"
+   },
+   "acked": false,
+   "drive_events": [
+    {
+     "event": "enrolled",
+     "serial": 299064839178303731329074330885926390954789794509,
+     "bystander_serial": 662457864847820918526270038758606898018299841843,
+     "baseline_accepted": true,
+     "bystander_accepted": true
+    },
+    {
+     "event": "start"
+    }
+   ],
+   "verify": {
+    "event": "result",
+    "spec": {
+     "serial": 299064839178303731329074330885926390954789794509,
+     "acked": false
+    },
+    "ledger_has_it_before_start": false,
+    "published_crl_has_it_before_start": false,
+    "broker_copy_has_it_before_start": false,
+    "expect_revoked": false,
+    "verify": {
+     "event": "verify",
+     "committed": false,
+     "boot_ms": 8472.9,
+     "recovery": {
+      "imported_from_crl": [],
+      "republished": false,
+      "broker_reloaded": false,
+      "revoked": []
+     },
+     "bystander_accepted": true,
+     "broker_still_accepts_cert": true,
+     "serial_not_in_crl": true,
+     "ledger_clean": true,
+     "still_enrolled": true,
+     "cert_valid": true,
+     "pass": true
+    },
+    "verify_rc": 0,
+    "checks": {
+     "1_broker_refuses": null,
+     "2_next_reissue_contains_it": null,
+     "3_device_revoked": null,
+     "4_ledger_has_it": null,
+     "5_acked_not_lost": true,
+     "bystander_accepted_same_broker": true
+    },
+    "pass": true
+   },
+   "pass_": true
+  },
+  {
+   "n": 2,
+   "label": "fsync:/pki/crl-db/index.txt.tmp",
+   "killed_at": {
+    "n": 2,
+    "label": "fsync:/pki/crl-db/index.txt.tmp"
+   },
+   "acked": false,
+   "drive_events": [
+    {
+     "event": "enrolled",
+     "serial": 1897428742096452737021790043531958456817556067,
+     "bystander_serial": 127651871543721100477536201207262927832874111298,
+     "baseline_accepted": true,
+     "bystander_accepted": true
+    },
+    {
+     "event": "start"
+    }
+   ],
+   "verify": {
+    "event": "result",
+    "spec": {
+     "serial": 1897428742096452737021790043531958456817556067,
+     "acked": false
+    },
+    "ledger_has_it_before_start": false,
+    "published_crl_has_it_before_start": false,
+    "broker_copy_has_it_before_start": false,
+    "expect_revoked": false,
+    "verify": {
+     "event": "verify",
+     "committed": false,
+     "boot_ms": 9454.1,
+     "recovery": {
+      "imported_from_crl": [],
+      "republished": false,
+      "broker_reloaded": false,
+      "revoked": []
+     },
+     "bystander_accepted": true,
+     "broker_still_accepts_cert": true,
+     "serial_not_in_crl": true,
+     "ledger_clean": true,
+     "still_enrolled": true,
+     "cert_valid": true,
+     "pass": true
+    },
+    "verify_rc": 0,
+    "checks": {
+     "1_broker_refuses": null,
+     "2_next_reissue_contains_it": null,
+     "3_device_revoked": null,
+     "4_ledger_has_it": null,
+     "5_acked_not_lost": true,
+     "bystander_accepted_same_broker": true
+    },
+    "pass": true
+   },
+   "pass_": true
+  },
+  {
+   "n": 3,
+   "label": "replace:/pki/crl-db/index.txt.tmp",
+   "killed_at": {
+    "n": 3,
+    "label": "replace:/pki/crl-db/index.txt.tmp"
+   },
+   "acked": false,
+   "drive_events": [
+    {
+     "event": "enrolled",
+     "serial": 349771934424098738840700273269146069930720216564,
+     "bystander_serial": 228178652257432366903266528608164407522711206573,
+     "baseline_accepted": true,
+     "bystander_accepted": true
+    },
+    {
+     "event": "start"
+    }
+   ],
+   "verify": {
+    "event": "result",
+    "spec": {
+     "serial": 349771934424098738840700273269146069930720216564,
+     "acked": false
+    },
+    "ledger_has_it_before_start": false,
+    "published_crl_has_it_before_start": false,
+    "broker_copy_has_it_before_start": false,
+    "expect_revoked": false,
+    "verify": {
+     "event": "verify",
+     "committed": false,
+     "boot_ms": 9012.0,
+     "recovery": {
+      "imported_from_crl": [],
+      "republished": false,
+      "broker_reloaded": false,
+      "revoked": []
+     },
+     "bystander_accepted": true,
+     "broker_still_accepts_cert": true,
+     "serial_not_in_crl": true,
+     "ledger_clean": true,
+     "still_enrolled": true,
+     "cert_valid": true,
+     "pass": true
+    },
+    "verify_rc": 0,
+    "checks": {
+     "1_broker_refuses": null,
+     "2_next_reissue_contains_it": null,
+     "3_device_revoked": null,
+     "4_ledger_has_it": null,
+     "5_acked_not_lost": true,
+     "bystander_accepted_same_broker": true
+    },
+    "pass": true
+   },
+   "pass_": true
+  },
+  {
+   "n": 4,
+   "label": "fsync:/pki/crl-db",
+   "killed_at": {
+    "n": 4,
+    "label": "fsync:/pki/crl-db"
+   },
+   "acked": false,
+   "drive_events": [
+    {
+     "event": "enrolled",
+     "serial": 82684791015627662102721843270821791501361533176,
+     "bystander_serial": 85657323184225737549410322044744564885707240017,
+     "baseline_accepted": true,
+     "bystander_accepted": true
+    },
+    {
+     "event": "start"
+    }
+   ],
+   "verify": {
+    "event": "result",
+    "spec": {
+     "serial": 82684791015627662102721843270821791501361533176,
+     "acked": false
+    },
+    "ledger_has_it_before_start": false,
+    "published_crl_has_it_before_start": false,
+    "broker_copy_has_it_before_start": false,
+    "expect_revoked": false,
+    "verify": {
+     "event": "verify",
+     "committed": false,
+     "boot_ms": 9726.3,
+     "recovery": {
+      "imported_from_crl": [],
+      "republished": false,
+      "broker_reloaded": false,
+      "revoked": []
+     },
+     "bystander_accepted": true,
+     "broker_still_accepts_cert": true,
+     "serial_not_in_crl": true,
+     "ledger_clean": true,
+     "still_enrolled": true,
+     "cert_valid": true,
+     "pass": true
+    },
+    "verify_rc": 0,
+    "checks": {
+     "1_broker_refuses": null,
+     "2_next_reissue_contains_it": null,
+     "3_device_revoked": null,
+     "4_ledger_has_it": null,
+     "5_acked_not_lost": true,
+     "bystander_accepted_same_broker": true
+    },
+    "pass": true
+   },
+   "pass_": true
+  },
+  {
+   "n": 5,
+   "label": "create:/pki/crl.pem.tmp",
+   "killed_at": {
+    "n": 5,
+    "label": "create:/pki/crl.pem.tmp"
+   },
+   "acked": false,
+   "drive_events": [
+    {
+     "event": "enrolled",
+     "serial": 701658283331084756791324047511817030102872460460,
+     "bystander_serial": 614098679812707947570096155095495785660915023354,
+     "baseline_accepted": true,
+     "bystander_accepted": true
+    },
+    {
+     "event": "start"
+    }
+   ],
+   "verify": {
+    "event": "result",
+    "spec": {
+     "serial": 701658283331084756791324047511817030102872460460,
+     "acked": false
+    },
+    "ledger_has_it_before_start": true,
+    "published_crl_has_it_before_start": false,
+    "broker_copy_has_it_before_start": false,
+    "expect_revoked": true,
+    "verify": {
+     "event": "verify",
+     "committed": true,
+     "boot_ms": 10344.0,
+     "recovery": {
+      "imported_from_crl": [],
+      "republished": true,
+      "broker_reloaded": true,
+      "revoked": [
+       701658283331084756791324047511817030102872460460
+      ]
+     },
+     "bystander_accepted": true,
+     "a_broker_refuses": true,
+     "a_probe": {
+      "host": "broker",
+      "port": 8883,
+      "client_cert": true,
+      "username": false,
+      "layer": "tls",
+      "accepted": false,
+      "error": "SSLError: SSLV3_ALERT_CERTIFICATE_REVOKED",
+      "ms": 73.2
+     },
+     "a_in_published_crl": true,
+     "a_in_broker_copy": true,
+     "a_copy_identical": true,
+     "b_openssl": {
+      "rc": 0,
+      "stderr": "Using configuration from crl.cnf\n",
+      "serials": [
+       701658283331084756791324047511817030102872460460
+      ],
+      "crl_number": 3
+     },
+     "b_openssl_lists_it": true,
+     "b_openssl_number_above_published": true,
+     "b_gateway_publish_keeps_it": true,
+     "b_broker_still_refuses_after_reissue": true,
+     "c_trust_revoked": true,
+     "c_enrolment_gone": true,
+     "c_session_key_gone": true,
+     "c_no_challenge": true,
+     "c_auth_refused": true,
+     "pass": true
+    },
+    "verify_rc": 0,
+    "checks": {
+     "1_broker_refuses": true,
+     "2_next_reissue_contains_it": true,
+     "3_device_revoked": true,
+     "4_ledger_has_it": true,
+     "5_acked_not_lost": true,
+     "bystander_accepted_same_broker": true
+    },
+    "pass": true
+   },
+   "pass_": true
+  },
+  {
+   "n": 6,
+   "label": "fsync:/pki/crl.pem.tmp",
+   "killed_at": {
+    "n": 6,
+    "label": "fsync:/pki/crl.pem.tmp"
+   },
+   "acked": false,
+   "drive_events": [
+    {
+     "event": "enrolled",
+     "serial": 638075849843861216081465657608743183621680672145,
+     "bystander_serial": 561491922591684036715364933518142594885773918818,
+     "baseline_accepted": true,
+     "bystander_accepted": true
+    },
+    {
+     "event": "start"
+    }
+   ],
+   "verify": {
+    "event": "result",
+    "spec": {
+     "serial": 638075849843861216081465657608743183621680672145,
+     "acked": false
+    },
+    "ledger_has_it_before_start": true,
+    "published_crl_has_it_before_start": false,
+    "broker_copy_has_it_before_start": false,
+    "expect_revoked": true,
+    "verify": {
+     "event": "verify",
+     "committed": true,
+     "boot_ms": 8139.5,
+     "recovery": {
+      "imported_from_crl": [],
+      "republished": true,
+      "broker_reloaded": true,
+      "revoked": [
+       638075849843861216081465657608743183621680672145
+      ]
+     },
+     "bystander_accepted": true,
+     "a_broker_refuses": true,
+     "a_probe": {
+      "host": "broker",
+      "port": 8883,
+      "client_cert": true,
+      "username": false,
+      "layer": "tls",
+      "accepted": false,
+      "error": "SSLError: SSLV3_ALERT_CERTIFICATE_REVOKED",
+      "ms": 53.49
+     },
+     "a_in_published_crl": true,
+     "a_in_broker_copy": true,
+     "a_copy_identical": true,
+     "b_openssl": {
+      "rc": 0,
+      "stderr": "Using configuration from crl.cnf\n",
+      "serials": [
+       638075849843861216081465657608743183621680672145
+      ],
+      "crl_number": 3
+     },
+     "b_openssl_lists_it": true,
+     "b_openssl_number_above_published": true,
+     "b_gateway_publish_keeps_it": true,
+     "b_broker_still_refuses_after_reissue": true,
+     "c_trust_revoked": true,
+     "c_enrolment_gone": true,
+     "c_session_key_gone": true,
+     "c_no_challenge": true,
+     "c_auth_refused": true,
+     "pass": true
+    },
+    "verify_rc": 0,
+    "checks": {
+     "1_broker_refuses": true,
+     "2_next_reissue_contains_it": true,
+     "3_device_revoked": true,
+     "4_ledger_has_it": true,
+     "5_acked_not_lost": true,
+     "bystander_accepted_same_broker": true
+    },
+    "pass": true
+   },
+   "pass_": true
+  },
+  {
+   "n": 7,
+   "label": "replace:/pki/crl.pem.tmp",
+   "killed_at": {
+    "n": 7,
+    "label": "replace:/pki/crl.pem.tmp"
+   },
+   "acked": false,
+   "drive_events": [
+    {
+     "event": "enrolled",
+     "serial": 213615194926702531337332966791823544330234383127,
+     "bystander_serial": 601589421432777595394501833639412104767522851084,
+     "baseline_accepted": true,
+     "bystander_accepted": true
+    },
+    {
+     "event": "start"
+    }
+   ],
+   "verify": {
+    "event": "result",
+    "spec": {
+     "serial": 213615194926702531337332966791823544330234383127,
+     "acked": false
+    },
+    "ledger_has_it_before_start": true,
+    "published_crl_has_it_before_start": false,
+    "broker_copy_has_it_before_start": false,
+    "expect_revoked": true,
+    "verify": {
+     "event": "verify",
+     "committed": true,
+     "boot_ms": 7823.7,
+     "recovery": {
+      "imported_from_crl": [],
+      "republished": true,
+      "broker_reloaded": true,
+      "revoked": [
+       213615194926702531337332966791823544330234383127
+      ]
+     },
+     "bystander_accepted": true,
+     "a_broker_refuses": true,
+     "a_probe": {
+      "host": "broker",
+      "port": 8883,
+      "client_cert": true,
+      "username": false,
+      "layer": "tls",
+      "accepted": false,
+      "error": "SSLError: SSLV3_ALERT_CERTIFICATE_REVOKED",
+      "ms": 55.15
+     },
+     "a_in_published_crl": true,
+     "a_in_broker_copy": true,
+     "a_copy_identical": true,
+     "b_openssl": {
+      "rc": 0,
+      "stderr": "Using configuration from crl.cnf\n",
+      "serials": [
+       213615194926702531337332966791823544330234383127
+      ],
+      "crl_number": 3
+     },
+     "b_openssl_lists_it": true,
+     "b_openssl_number_above_published": true,
+     "b_gateway_publish_keeps_it": true,
+     "b_broker_still_refuses_after_reissue": true,
+     "c_trust_revoked": true,
+     "c_enrolment_gone": true,
+     "c_session_key_gone": true,
+     "c_no_challenge": true,
+     "c_auth_refused": true,
+     "pass": true
+    },
+    "verify_rc": 0,
+    "checks": {
+     "1_broker_refuses": true,
+     "2_next_reissue_contains_it": true,
+     "3_device_revoked": true,
+     "4_ledger_has_it": true,
+     "5_acked_not_lost": true,
+     "bystander_accepted_same_broker": true
+    },
+    "pass": true
+   },
+   "pass_": true
+  },
+  {
+   "n": 8,
+   "label": "fsync:/pki",
+   "killed_at": {
+    "n": 8,
+    "label": "fsync:/pki"
+   },
+   "acked": false,
+   "drive_events": [
+    {
+     "event": "enrolled",
+     "serial": 260335012139396919124382410416893340374072235812,
+     "bystander_serial": 50041988053806920152454242897380465627245583078,
+     "baseline_accepted": true,
+     "bystander_accepted": true
+    },
+    {
+     "event": "start"
+    }
+   ],
+   "verify": {
+    "event": "result",
+    "spec": {
+     "serial": 260335012139396919124382410416893340374072235812,
+     "acked": false
+    },
+    "ledger_has_it_before_start": true,
+    "published_crl_has_it_before_start": false,
+    "broker_copy_has_it_before_start": false,
+    "expect_revoked": true,
+    "verify": {
+     "event": "verify",
+     "committed": true,
+     "boot_ms": 8135.0,
+     "recovery": {
+      "imported_from_crl": [],
+      "republished": true,
+      "broker_reloaded": true,
+      "revoked": [
+       260335012139396919124382410416893340374072235812
+      ]
+     },
+     "bystander_accepted": true,
+     "a_broker_refuses": true,
+     "a_probe": {
+      "host": "broker",
+      "port": 8883,
+      "client_cert": true,
+      "username": false,
+      "layer": "tls",
+      "accepted": false,
+      "error": "SSLError: SSLV3_ALERT_CERTIFICATE_REVOKED",
+      "ms": 53.66
+     },
+     "a_in_published_crl": true,
+     "a_in_broker_copy": true,
+     "a_copy_identical": true,
+     "b_openssl": {
+      "rc": 0,
+      "stderr": "Using configuration from crl.cnf\n",
+      "serials": [
+       260335012139396919124382410416893340374072235812
+      ],
+      "crl_number": 3
+     },
+     "b_openssl_lists_it": true,
+     "b_openssl_number_above_published": true,
+     "b_gateway_publish_keeps_it": true,
+     "b_broker_still_refuses_after_reissue": true,
+     "c_trust_revoked": true,
+     "c_enrolment_gone": true,
+     "c_session_key_gone": true,
+     "c_no_challenge": true,
+     "c_auth_refused": true,
+     "pass": true
+    },
+    "verify_rc": 0,
+    "checks": {
+     "1_broker_refuses": true,
+     "2_next_reissue_contains_it": true,
+     "3_device_revoked": true,
+     "4_ledger_has_it": true,
+     "5_acked_not_lost": true,
+     "bystander_accepted_same_broker": true
+    },
+    "pass": true
+   },
+   "pass_": true
+  },
+  {
+   "n": 9,
+   "label": "create:/broker-certs/crl.pem.tmp",
+   "killed_at": {
+    "n": 9,
+    "label": "create:/broker-certs/crl.pem.tmp"
+   },
+   "acked": false,
+   "drive_events": [
+    {
+     "event": "enrolled",
+     "serial": 45280156797912812355218607636254015092129343493,
+     "bystander_serial": 514885230347432460251312193152495362648973303756,
+     "baseline_accepted": true,
+     "bystander_accepted": true
+    },
+    {
+     "event": "start"
+    }
+   ],
+   "verify": {
+    "event": "result",
+    "spec": {
+     "serial": 45280156797912812355218607636254015092129343493,
+     "acked": false
+    },
+    "ledger_has_it_before_start": true,
+    "published_crl_has_it_before_start": true,
+    "broker_copy_has_it_before_start": false,
+    "expect_revoked": true,
+    "verify": {
+     "event": "verify",
+     "committed": true,
+     "boot_ms": 8523.9,
+     "recovery": {
+      "imported_from_crl": [],
+      "republished": true,
+      "broker_reloaded": true,
+      "revoked": [
+       45280156797912812355218607636254015092129343493
+      ]
+     },
+     "bystander_accepted": true,
+     "a_broker_refuses": true,
+     "a_probe": {
+      "host": "broker",
+      "port": 8883,
+      "client_cert": true,
+      "username": false,
+      "layer": "tls",
+      "accepted": false,
+      "error": "SSLError: SSLV3_ALERT_CERTIFICATE_REVOKED",
+      "ms": 53.14
+     },
+     "a_in_published_crl": true,
+     "a_in_broker_copy": true,
+     "a_copy_identical": true,
+     "b_openssl": {
+      "rc": 0,
+      "stderr": "Using configuration from crl.cnf\n",
+      "serials": [
+       45280156797912812355218607636254015092129343493
+      ],
+      "crl_number": 4
+     },
+     "b_openssl_lists_it": true,
+     "b_openssl_number_above_published": true,
+     "b_gateway_publish_keeps_it": true,
+     "b_broker_still_refuses_after_reissue": true,
+     "c_trust_revoked": true,
+     "c_enrolment_gone": true,
+     "c_session_key_gone": true,
+     "c_no_challenge": true,
+     "c_auth_refused": true,
+     "pass": true
+    },
+    "verify_rc": 0,
+    "checks": {
+     "1_broker_refuses": true,
+     "2_next_reissue_contains_it": true,
+     "3_device_revoked": true,
+     "4_ledger_has_it": true,
+     "5_acked_not_lost": true,
+     "bystander_accepted_same_broker": true
+    },
+    "pass": true
+   },
+   "pass_": true
+  },
+  {
+   "n": 10,
+   "label": "fsync:/broker-certs/crl.pem.tmp",
+   "killed_at": {
+    "n": 10,
+    "label": "fsync:/broker-certs/crl.pem.tmp"
+   },
+   "acked": false,
+   "drive_events": [
+    {
+     "event": "enrolled",
+     "serial": 196925050756484988862438417763101796618425138703,
+     "bystander_serial": 59466911616697330357894018526740661338134344450,
+     "baseline_accepted": true,
+     "bystander_accepted": true
+    },
+    {
+     "event": "start"
+    }
+   ],
+   "verify": {
+    "event": "result",
+    "spec": {
+     "serial": 196925050756484988862438417763101796618425138703,
+     "acked": false
+    },
+    "ledger_has_it_before_start": true,
+    "published_crl_has_it_before_start": true,
+    "broker_copy_has_it_before_start": false,
+    "expect_revoked": true,
+    "verify": {
+     "event": "verify",
+     "committed": true,
+     "boot_ms": 7761.2,
+     "recovery": {
+      "imported_from_crl": [],
+      "republished": true,
+      "broker_reloaded": true,
+      "revoked": [
+       196925050756484988862438417763101796618425138703
+      ]
+     },
+     "bystander_accepted": true,
+     "a_broker_refuses": true,
+     "a_probe": {
+      "host": "broker",
+      "port": 8883,
+      "client_cert": true,
+      "username": false,
+      "layer": "tls",
+      "accepted": false,
+      "error": "SSLError: SSLV3_ALERT_CERTIFICATE_REVOKED",
+      "ms": 52.55
+     },
+     "a_in_published_crl": true,
+     "a_in_broker_copy": true,
+     "a_copy_identical": true,
+     "b_openssl": {
+      "rc": 0,
+      "stderr": "Using configuration from crl.cnf\n",
+      "serials": [
+       196925050756484988862438417763101796618425138703
+      ],
+      "crl_number": 4
+     },
+     "b_openssl_lists_it": true,
+     "b_openssl_number_above_published": true,
+     "b_gateway_publish_keeps_it": true,
+     "b_broker_still_refuses_after_reissue": true,
+     "c_trust_revoked": true,
+     "c_enrolment_gone": true,
+     "c_session_key_gone": true,
+     "c_no_challenge": true,
+     "c_auth_refused": true,
+     "pass": true
+    },
+    "verify_rc": 0,
+    "checks": {
+     "1_broker_refuses": true,
+     "2_next_reissue_contains_it": true,
+     "3_device_revoked": true,
+     "4_ledger_has_it": true,
+     "5_acked_not_lost": true,
+     "bystander_accepted_same_broker": true
+    },
+    "pass": true
+   },
+   "pass_": true
+  },
+  {
+   "n": 11,
+   "label": "replace:/broker-certs/crl.pem.tmp",
+   "killed_at": {
+    "n": 11,
+    "label": "replace:/broker-certs/crl.pem.tmp"
+   },
+   "acked": false,
+   "drive_events": [
+    {
+     "event": "enrolled",
+     "serial": 389811666340131519507694253048466810936118610860,
+     "bystander_serial": 3789601582165925026531227862263879544004506222,
+     "baseline_accepted": true,
+     "bystander_accepted": true
+    },
+    {
+     "event": "start"
+    }
+   ],
+   "verify": {
+    "event": "result",
+    "spec": {
+     "serial": 389811666340131519507694253048466810936118610860,
+     "acked": false
+    },
+    "ledger_has_it_before_start": true,
+    "published_crl_has_it_before_start": true,
+    "broker_copy_has_it_before_start": false,
+    "expect_revoked": true,
+    "verify": {
+     "event": "verify",
+     "committed": true,
+     "boot_ms": 7771.0,
+     "recovery": {
+      "imported_from_crl": [],
+      "republished": true,
+      "broker_reloaded": true,
+      "revoked": [
+       389811666340131519507694253048466810936118610860
+      ]
+     },
+     "bystander_accepted": true,
+     "a_broker_refuses": true,
+     "a_probe": {
+      "host": "broker",
+      "port": 8883,
+      "client_cert": true,
+      "username": false,
+      "layer": "tls",
+      "accepted": false,
+      "error": "SSLError: SSLV3_ALERT_CERTIFICATE_REVOKED",
+      "ms": 53.74
+     },
+     "a_in_published_crl": true,
+     "a_in_broker_copy": true,
+     "a_copy_identical": true,
+     "b_openssl": {
+      "rc": 0,
+      "stderr": "Using configuration from crl.cnf\n",
+      "serials": [
+       389811666340131519507694253048466810936118610860
+      ],
+      "crl_number": 4
+     },
+     "b_openssl_lists_it": true,
+     "b_openssl_number_above_published": true,
+     "b_gateway_publish_keeps_it": true,
+     "b_broker_still_refuses_after_reissue": true,
+     "c_trust_revoked": true,
+     "c_enrolment_gone": true,
+     "c_session_key_gone": true,
+     "c_no_challenge": true,
+     "c_auth_refused": true,
+     "pass": true
+    },
+    "verify_rc": 0,
+    "checks": {
+     "1_broker_refuses": true,
+     "2_next_reissue_contains_it": true,
+     "3_device_revoked": true,
+     "4_ledger_has_it": true,
+     "5_acked_not_lost": true,
+     "bystander_accepted_same_broker": true
+    },
+    "pass": true
+   },
+   "pass_": true
+  },
+  {
+   "n": 12,
+   "label": "fsync:/broker-certs",
+   "killed_at": {
+    "n": 12,
+    "label": "fsync:/broker-certs"
+   },
+   "acked": false,
+   "drive_events": [
+    {
+     "event": "enrolled",
+     "serial": 86934034163299178670290023606570411524804241880,
+     "bystander_serial": 636634725200423370682388400199954433369015783625,
+     "baseline_accepted": true,
+     "bystander_accepted": true
+    },
+    {
+     "event": "start"
+    }
+   ],
+   "verify": {
+    "event": "result",
+    "spec": {
+     "serial": 86934034163299178670290023606570411524804241880,
+     "acked": false
+    },
+    "ledger_has_it_before_start": true,
+    "published_crl_has_it_before_start": true,
+    "broker_copy_has_it_before_start": false,
+    "expect_revoked": true,
+    "verify": {
+     "event": "verify",
+     "committed": true,
+     "boot_ms": 7581.8,
+     "recovery": {
+      "imported_from_crl": [],
+      "republished": true,
+      "broker_reloaded": true,
+      "revoked": [
+       86934034163299178670290023606570411524804241880
+      ]
+     },
+     "bystander_accepted": true,
+     "a_broker_refuses": true,
+     "a_probe": {
+      "host": "broker",
+      "port": 8883,
+      "client_cert": true,
+      "username": false,
+      "layer": "tls",
+      "accepted": false,
+      "error": "SSLError: SSLV3_ALERT_CERTIFICATE_REVOKED",
+      "ms": 55.34
+     },
+     "a_in_published_crl": true,
+     "a_in_broker_copy": true,
+     "a_copy_identical": true,
+     "b_openssl": {
+      "rc": 0,
+      "stderr": "Using configuration from crl.cnf\n",
+      "serials": [
+       86934034163299178670290023606570411524804241880
+      ],
+      "crl_number": 4
+     },
+     "b_openssl_lists_it": true,
+     "b_openssl_number_above_published": true,
+     "b_gateway_publish_keeps_it": true,
+     "b_broker_still_refuses_after_reissue": true,
+     "c_trust_revoked": true,
+     "c_enrolment_gone": true,
+     "c_session_key_gone": true,
+     "c_no_challenge": true,
+     "c_auth_refused": true,
+     "pass": true
+    },
+    "verify_rc": 0,
+    "checks": {
+     "1_broker_refuses": true,
+     "2_next_reissue_contains_it": true,
+     "3_device_revoked": true,
+     "4_ledger_has_it": true,
+     "5_acked_not_lost": true,
+     "bystander_accepted_same_broker": true
+    },
+    "pass": true
+   },
+   "pass_": true
+  },
+  {
+   "n": 13,
+   "label": "sqlite:DELETE FROM puf_enrolments",
+   "killed_at": {
+    "n": 13,
+    "label": "sqlite:DELETE FROM puf_enrolments"
+   },
+   "acked": false,
+   "drive_events": [
+    {
+     "event": "enrolled",
+     "serial": 364020294898349581434082233279213121457661171957,
+     "bystander_serial": 16000017928905089908921034181520295820186225617,
+     "baseline_accepted": true,
+     "bystander_accepted": true
+    },
+    {
+     "event": "start"
+    }
+   ],
+   "verify": {
+    "event": "result",
+    "spec": {
+     "serial": 364020294898349581434082233279213121457661171957,
+     "acked": false
+    },
+    "ledger_has_it_before_start": true,
+    "published_crl_has_it_before_start": true,
+    "broker_copy_has_it_before_start": true,
+    "expect_revoked": true,
+    "verify": {
+     "event": "verify",
+     "committed": true,
+     "boot_ms": 7641.5,
+     "recovery": {
+      "imported_from_crl": [],
+      "republished": false,
+      "broker_reloaded": true,
+      "revoked": [
+       364020294898349581434082233279213121457661171957
+      ]
+     },
+     "bystander_accepted": true,
+     "a_broker_refuses": true,
+     "a_probe": {
+      "host": "broker",
+      "port": 8883,
+      "client_cert": true,
+      "username": false,
+      "layer": "tls",
+      "accepted": false,
+      "error": "SSLError: SSLV3_ALERT_CERTIFICATE_REVOKED",
+      "ms": 57.59
+     },
+     "a_in_published_crl": true,
+     "a_in_broker_copy": true,
+     "a_copy_identical": true,
+     "b_openssl": {
+      "rc": 0,
+      "stderr": "Using configuration from crl.cnf\n",
+      "serials": [
+       364020294898349581434082233279213121457661171957
+      ],
+      "crl_number": 3
+     },
+     "b_openssl_lists_it": true,
+     "b_openssl_number_above_published": true,
+     "b_gateway_publish_keeps_it": true,
+     "b_broker_still_refuses_after_reissue": true,
+     "c_trust_revoked": true,
+     "c_enrolment_gone": true,
+     "c_session_key_gone": true,
+     "c_no_challenge": true,
+     "c_auth_refused": true,
+     "pass": true
+    },
+    "verify_rc": 0,
+    "checks": {
+     "1_broker_refuses": true,
+     "2_next_reissue_contains_it": true,
+     "3_device_revoked": true,
+     "4_ledger_has_it": true,
+     "5_acked_not_lost": true,
+     "bystander_accepted_same_broker": true
+    },
+    "pass": true
+   },
+   "pass_": true
+  },
+  {
+   "n": 14,
+   "label": "sqlite:DELETE FROM schr_state",
+   "killed_at": {
+    "n": 14,
+    "label": "sqlite:DELETE FROM schr_state"
+   },
+   "acked": false,
+   "drive_events": [
+    {
+     "event": "enrolled",
+     "serial": 487890921284328989212161165137570270674275262987,
+     "bystander_serial": 226970858063931499424655295849296539167310528111,
+     "baseline_accepted": true,
+     "bystander_accepted": true
+    },
+    {
+     "event": "start"
+    }
+   ],
+   "verify": {
+    "event": "result",
+    "spec": {
+     "serial": 487890921284328989212161165137570270674275262987,
+     "acked": false
+    },
+    "ledger_has_it_before_start": true,
+    "published_crl_has_it_before_start": true,
+    "broker_copy_has_it_before_start": true,
+    "expect_revoked": true,
+    "verify": {
+     "event": "verify",
+     "committed": true,
+     "boot_ms": 7378.6,
+     "recovery": {
+      "imported_from_crl": [],
+      "republished": false,
+      "broker_reloaded": true,
+      "revoked": [
+       487890921284328989212161165137570270674275262987
+      ]
+     },
+     "bystander_accepted": true,
+     "a_broker_refuses": true,
+     "a_probe": {
+      "host": "broker",
+      "port": 8883,
+      "client_cert": true,
+      "username": false,
+      "layer": "tls",
+      "accepted": false,
+      "error": "SSLError: SSLV3_ALERT_CERTIFICATE_REVOKED",
+      "ms": 52.49
+     },
+     "a_in_published_crl": true,
+     "a_in_broker_copy": true,
+     "a_copy_identical": true,
+     "b_openssl": {
+      "rc": 0,
+      "stderr": "Using configuration from crl.cnf\n",
+      "serials": [
+       487890921284328989212161165137570270674275262987
+      ],
+      "crl_number": 3
+     },
+     "b_openssl_lists_it": true,
+     "b_openssl_number_above_published": true,
+     "b_gateway_publish_keeps_it": true,
+     "b_broker_still_refuses_after_reissue": true,
+     "c_trust_revoked": true,
+     "c_enrolment_gone": true,
+     "c_session_key_gone": true,
+     "c_no_challenge": true,
+     "c_auth_refused": true,
+     "pass": true
+    },
+    "verify_rc": 0,
+    "checks": {
+     "1_broker_refuses": true,
+     "2_next_reissue_contains_it": true,
+     "3_device_revoked": true,
+     "4_ledger_has_it": true,
+     "5_acked_not_lost": true,
+     "bystander_accepted_same_broker": true
+    },
+    "pass": true
+   },
+   "pass_": true
+  },
+  {
+   "n": 15,
+   "label": "sqlite:DELETE FROM schr_configs",
+   "killed_at": {
+    "n": 15,
+    "label": "sqlite:DELETE FROM schr_configs"
+   },
+   "acked": false,
+   "drive_events": [
+    {
+     "event": "enrolled",
+     "serial": 680113269296612933534553739285636311938033324880,
+     "bystander_serial": 373089676510730604065364475347811814049272289787,
+     "baseline_accepted": true,
+     "bystander_accepted": true
+    },
+    {
+     "event": "start"
+    }
+   ],
+   "verify": {
+    "event": "result",
+    "spec": {
+     "serial": 680113269296612933534553739285636311938033324880,
+     "acked": false
+    },
+    "ledger_has_it_before_start": true,
+    "published_crl_has_it_before_start": true,
+    "broker_copy_has_it_before_start": true,
+    "expect_revoked": true,
+    "verify": {
+     "event": "verify",
+     "committed": true,
+     "boot_ms": 7432.9,
+     "recovery": {
+      "imported_from_crl": [],
+      "republished": false,
+      "broker_reloaded": true,
+      "revoked": [
+       680113269296612933534553739285636311938033324880
+      ]
+     },
+     "bystander_accepted": true,
+     "a_broker_refuses": true,
+     "a_probe": {
+      "host": "broker",
+      "port": 8883,
+      "client_cert": true,
+      "username": false,
+      "layer": "tls",
+      "accepted": false,
+      "error": "SSLError: SSLV3_ALERT_CERTIFICATE_REVOKED",
+      "ms": 55.26
+     },
+     "a_in_published_crl": true,
+     "a_in_broker_copy": true,
+     "a_copy_identical": true,
+     "b_openssl": {
+      "rc": 0,
+      "stderr": "Using configuration from crl.cnf\n",
+      "serials": [
+       680113269296612933534553739285636311938033324880
+      ],
+      "crl_number": 3
+     },
+     "b_openssl_lists_it": true,
+     "b_openssl_number_above_published": true,
+     "b_gateway_publish_keeps_it": true,
+     "b_broker_still_refuses_after_reissue": true,
+     "c_trust_revoked": true,
+     "c_enrolment_gone": true,
+     "c_session_key_gone": true,
+     "c_no_challenge": true,
+     "c_auth_refused": true,
+     "pass": true
+    },
+    "verify_rc": 0,
+    "checks": {
+     "1_broker_refuses": true,
+     "2_next_reissue_contains_it": true,
+     "3_device_revoked": true,
+     "4_ledger_has_it": true,
+     "5_acked_not_lost": true,
+     "bystander_accepted_same_broker": true
+    },
+    "pass": true
+   },
+   "pass_": true
+  },
+  {
+   "n": 16,
+   "label": "sqlite:INSERT INTO schr_audit",
+   "killed_at": {
+    "n": 16,
+    "label": "sqlite:INSERT INTO schr_audit"
+   },
+   "acked": false,
+   "drive_events": [
+    {
+     "event": "enrolled",
+     "serial": 465685389568775359602585826971167191913770988932,
+     "bystander_serial": 704066238638537173388914897027596124692863673326,
+     "baseline_accepted": true,
+     "bystander_accepted": true
+    },
+    {
+     "event": "start"
+    }
+   ],
+   "verify": {
+    "event": "result",
+    "spec": {
+     "serial": 465685389568775359602585826971167191913770988932,
+     "acked": false
+    },
+    "ledger_has_it_before_start": true,
+    "published_crl_has_it_before_start": true,
+    "broker_copy_has_it_before_start": true,
+    "expect_revoked": true,
+    "verify": {
+     "event": "verify",
+     "committed": true,
+     "boot_ms": 7514.9,
+     "recovery": {
+      "imported_from_crl": [],
+      "republished": false,
+      "broker_reloaded": true,
+      "revoked": [
+       465685389568775359602585826971167191913770988932
+      ]
+     },
+     "bystander_accepted": true,
+     "a_broker_refuses": true,
+     "a_probe": {
+      "host": "broker",
+      "port": 8883,
+      "client_cert": true,
+      "username": false,
+      "layer": "tls",
+      "accepted": false,
+      "error": "SSLError: SSLV3_ALERT_CERTIFICATE_REVOKED",
+      "ms": 54.98
+     },
+     "a_in_published_crl": true,
+     "a_in_broker_copy": true,
+     "a_copy_identical": true,
+     "b_openssl": {
+      "rc": 0,
+      "stderr": "Using configuration from crl.cnf\n",
+      "serials": [
+       465685389568775359602585826971167191913770988932
+      ],
+      "crl_number": 3
+     },
+     "b_openssl_lists_it": true,
+     "b_openssl_number_above_published": true,
+     "b_gateway_publish_keeps_it": true,
+     "b_broker_still_refuses_after_reissue": true,
+     "c_trust_revoked": true,
+     "c_enrolment_gone": true,
+     "c_session_key_gone": true,
+     "c_no_challenge": true,
+     "c_auth_refused": true,
+     "pass": true
+    },
+    "verify_rc": 0,
+    "checks": {
+     "1_broker_refuses": true,
+     "2_next_reissue_contains_it": true,
+     "3_device_revoked": true,
+     "4_ledger_has_it": true,
+     "5_acked_not_lost": true,
+     "bystander_accepted_same_broker": true
+    },
+    "pass": true
+   },
+   "pass_": true
+  },
+  {
+   "n": 17,
+   "label": "create:/pki/crl-db/crlnumber.tmp",
+   "killed_at": {
+    "n": 17,
+    "label": "create:/pki/crl-db/crlnumber.tmp"
+   },
+   "acked": false,
+   "drive_events": [
+    {
+     "event": "enrolled",
+     "serial": 492457070101948879366877060188318605747406026553,
+     "bystander_serial": 5671798833170207037542448715760891761689193983,
+     "baseline_accepted": true,
+     "bystander_accepted": true
+    },
+    {
+     "event": "start"
+    }
+   ],
+   "verify": {
+    "event": "result",
+    "spec": {
+     "serial": 492457070101948879366877060188318605747406026553,
+     "acked": false
+    },
+    "ledger_has_it_before_start": true,
+    "published_crl_has_it_before_start": true,
+    "broker_copy_has_it_before_start": true,
+    "expect_revoked": true,
+    "verify": {
+     "event": "verify",
+     "committed": true,
+     "boot_ms": 8045.3,
+     "recovery": {
+      "imported_from_crl": [],
+      "republished": false,
+      "broker_reloaded": true,
+      "revoked": [
+       492457070101948879366877060188318605747406026553
+      ]
+     },
+     "bystander_accepted": true,
+     "a_broker_refuses": true,
+     "a_probe": {
+      "host": "broker",
+      "port": 8883,
+      "client_cert": true,
+      "username": false,
+      "layer": "tls",
+      "accepted": false,
+      "error": "SSLError: SSLV3_ALERT_CERTIFICATE_REVOKED",
+      "ms": 54.59
+     },
+     "a_in_published_crl": true,
+     "a_in_broker_copy": true,
+     "a_copy_identical": true,
+     "b_openssl": {
+      "rc": 0,
+      "stderr": "Using configuration from crl.cnf\n",
+      "serials": [
+       492457070101948879366877060188318605747406026553
+      ],
+      "crl_number": 3
+     },
+     "b_openssl_lists_it": true,
+     "b_openssl_number_above_published": true,
+     "b_gateway_publish_keeps_it": true,
+     "b_broker_still_refuses_after_reissue": true,
+     "c_trust_revoked": true,
+     "c_enrolment_gone": true,
+     "c_session_key_gone": true,
+     "c_no_challenge": true,
+     "c_auth_refused": true,
+     "pass": true
+    },
+    "verify_rc": 0,
+    "checks": {
+     "1_broker_refuses": true,
+     "2_next_reissue_contains_it": true,
+     "3_device_revoked": true,
+     "4_ledger_has_it": true,
+     "5_acked_not_lost": true,
+     "bystander_accepted_same_broker": true
+    },
+    "pass": true
+   },
+   "pass_": true
+  },
+  {
+   "n": 18,
+   "label": "fsync:/pki/crl-db/crlnumber.tmp",
+   "killed_at": {
+    "n": 18,
+    "label": "fsync:/pki/crl-db/crlnumber.tmp"
+   },
+   "acked": false,
+   "drive_events": [
+    {
+     "event": "enrolled",
+     "serial": 554109628543496794281672101676206644637294168317,
+     "bystander_serial": 353997203179393041091933192041889132801156745848,
+     "baseline_accepted": true,
+     "bystander_accepted": true
+    },
+    {
+     "event": "start"
+    }
+   ],
+   "verify": {
+    "event": "result",
+    "spec": {
+     "serial": 554109628543496794281672101676206644637294168317,
+     "acked": false
+    },
+    "ledger_has_it_before_start": true,
+    "published_crl_has_it_before_start": true,
+    "broker_copy_has_it_before_start": true,
+    "expect_revoked": true,
+    "verify": {
+     "event": "verify",
+     "committed": true,
+     "boot_ms": 8297.7,
+     "recovery": {
+      "imported_from_crl": [],
+      "republished": false,
+      "broker_reloaded": true,
+      "revoked": [
+       554109628543496794281672101676206644637294168317
+      ]
+     },
+     "bystander_accepted": true,
+     "a_broker_refuses": true,
+     "a_probe": {
+      "host": "broker",
+      "port": 8883,
+      "client_cert": true,
+      "username": false,
+      "layer": "tls",
+      "accepted": false,
+      "error": "SSLError: SSLV3_ALERT_CERTIFICATE_REVOKED",
+      "ms": 53.85
+     },
+     "a_in_published_crl": true,
+     "a_in_broker_copy": true,
+     "a_copy_identical": true,
+     "b_openssl": {
+      "rc": 0,
+      "stderr": "Using configuration from crl.cnf\n",
+      "serials": [
+       554109628543496794281672101676206644637294168317
+      ],
+      "crl_number": 3
+     },
+     "b_openssl_lists_it": true,
+     "b_openssl_number_above_published": true,
+     "b_gateway_publish_keeps_it": true,
+     "b_broker_still_refuses_after_reissue": true,
+     "c_trust_revoked": true,
+     "c_enrolment_gone": true,
+     "c_session_key_gone": true,
+     "c_no_challenge": true,
+     "c_auth_refused": true,
+     "pass": true
+    },
+    "verify_rc": 0,
+    "checks": {
+     "1_broker_refuses": true,
+     "2_next_reissue_contains_it": true,
+     "3_device_revoked": true,
+     "4_ledger_has_it": true,
+     "5_acked_not_lost": true,
+     "bystander_accepted_same_broker": true
+    },
+    "pass": true
+   },
+   "pass_": true
+  },
+  {
+   "n": 19,
+   "label": "ack",
+   "killed_at": {
+    "n": 19,
+    "label": "ack"
+   },
+   "acked": false,
+   "drive_events": [
+    {
+     "event": "enrolled",
+     "serial": 126411675854554928069750814672265424253237281160,
+     "bystander_serial": 691319882984853875456656432047099920756510123743,
+     "baseline_accepted": true,
+     "bystander_accepted": true
+    },
+    {
+     "event": "start"
+    }
+   ],
+   "verify": {
+    "event": "result",
+    "spec": {
+     "serial": 126411675854554928069750814672265424253237281160,
+     "acked": false
+    },
+    "ledger_has_it_before_start": true,
+    "published_crl_has_it_before_start": true,
+    "broker_copy_has_it_before_start": true,
+    "expect_revoked": true,
+    "verify": {
+     "event": "verify",
+     "committed": true,
+     "boot_ms": 8640.8,
+     "recovery": {
+      "imported_from_crl": [],
+      "republished": false,
+      "broker_reloaded": true,
+      "revoked": [
+       126411675854554928069750814672265424253237281160
+      ]
+     },
+     "bystander_accepted": true,
+     "a_broker_refuses": true,
+     "a_probe": {
+      "host": "broker",
+      "port": 8883,
+      "client_cert": true,
+      "username": false,
+      "layer": "tls",
+      "accepted": false,
+      "error": "SSLError: SSLV3_ALERT_CERTIFICATE_REVOKED",
+      "ms": 60.98
+     },
+     "a_in_published_crl": true,
+     "a_in_broker_copy": true,
+     "a_copy_identical": true,
+     "b_openssl": {
+      "rc": 0,
+      "stderr": "Using configuration from crl.cnf\n",
+      "serials": [
+       126411675854554928069750814672265424253237281160
+      ],
+      "crl_number": 3
+     },
+     "b_openssl_lists_it": true,
+     "b_openssl_number_above_published": true,
+     "b_gateway_publish_keeps_it": true,
+     "b_broker_still_refuses_after_reissue": true,
+     "c_trust_revoked": true,
+     "c_enrolment_gone": true,
+     "c_session_key_gone": true,
+     "c_no_challenge": true,
+     "c_auth_refused": true,
+     "pass": true
+    },
+    "verify_rc": 0,
+    "checks": {
+     "1_broker_refuses": true,
+     "2_next_reissue_contains_it": true,
+     "3_device_revoked": true,
+     "4_ledger_has_it": true,
+     "5_acked_not_lost": true,
+     "bystander_accepted_same_broker": true
+    },
+    "pass": true
+   },
+   "pass_": true
+  },
+  {
+   "n": 20,
+   "label": "replace:/pki/crl-db/crlnumber.tmp",
+   "killed_at": {
+    "n": 20,
+    "label": "replace:/pki/crl-db/crlnumber.tmp"
+   },
+   "acked": true,
+   "drive_events": [
+    {
+     "event": "enrolled",
+     "serial": 554127485622809858154860103759373534608917037674,
+     "bystander_serial": 485895777952863650713925516668484831809729102244,
+     "baseline_accepted": true,
+     "bystander_accepted": true
+    },
+    {
+     "event": "start"
+    },
+    {
+     "event": "ack",
+     "state": "REVOKED",
+     "success": true
+    }
+   ],
+   "verify": {
+    "event": "result",
+    "spec": {
+     "serial": 554127485622809858154860103759373534608917037674,
+     "acked": true
+    },
+    "ledger_has_it_before_start": true,
+    "published_crl_has_it_before_start": true,
+    "broker_copy_has_it_before_start": true,
+    "expect_revoked": true,
+    "verify": {
+     "event": "verify",
+     "committed": true,
+     "boot_ms": 8383.4,
+     "recovery": {
+      "imported_from_crl": [],
+      "republished": false,
+      "broker_reloaded": true,
+      "revoked": [
+       554127485622809858154860103759373534608917037674
+      ]
+     },
+     "bystander_accepted": true,
+     "a_broker_refuses": true,
+     "a_probe": {
+      "host": "broker",
+      "port": 8883,
+      "client_cert": true,
+      "username": false,
+      "layer": "tls",
+      "accepted": false,
+      "error": "SSLError: SSLV3_ALERT_CERTIFICATE_REVOKED",
+      "ms": 59.7
+     },
+     "a_in_published_crl": true,
+     "a_in_broker_copy": true,
+     "a_copy_identical": true,
+     "b_openssl": {
+      "rc": 0,
+      "stderr": "Using configuration from crl.cnf\n",
+      "serials": [
+       554127485622809858154860103759373534608917037674
+      ],
+      "crl_number": 3
+     },
+     "b_openssl_lists_it": true,
+     "b_openssl_number_above_published": true,
+     "b_gateway_publish_keeps_it": true,
+     "b_broker_still_refuses_after_reissue": true,
+     "c_trust_revoked": true,
+     "c_enrolment_gone": true,
+     "c_session_key_gone": true,
+     "c_no_challenge": true,
+     "c_auth_refused": true,
+     "pass": true
+    },
+    "verify_rc": 0,
+    "checks": {
+     "1_broker_refuses": true,
+     "2_next_reissue_contains_it": true,
+     "3_device_revoked": true,
+     "4_ledger_has_it": true,
+     "5_acked_not_lost": true,
+     "bystander_accepted_same_broker": true
+    },
+    "pass": true
+   },
+   "pass_": true
+  },
+  {
+   "n": 21,
+   "label": "fsync:/pki/crl-db",
+   "killed_at": {
+    "n": 21,
+    "label": "fsync:/pki/crl-db"
+   },
+   "acked": true,
+   "drive_events": [
+    {
+     "event": "enrolled",
+     "serial": 539272157363811053130494526057848281918602883184,
+     "bystander_serial": 87547661426031311634091332866835924554606075507,
+     "baseline_accepted": true,
+     "bystander_accepted": true
+    },
+    {
+     "event": "start"
+    },
+    {
+     "event": "ack",
+     "state": "REVOKED",
+     "success": true
+    }
+   ],
+   "verify": {
+    "event": "result",
+    "spec": {
+     "serial": 539272157363811053130494526057848281918602883184,
+     "acked": true
+    },
+    "ledger_has_it_before_start": true,
+    "published_crl_has_it_before_start": true,
+    "broker_copy_has_it_before_start": true,
+    "expect_revoked": true,
+    "verify": {
+     "event": "verify",
+     "committed": true,
+     "boot_ms": 8165.8,
+     "recovery": {
+      "imported_from_crl": [],
+      "republished": false,
+      "broker_reloaded": true,
+      "revoked": [
+       539272157363811053130494526057848281918602883184
+      ]
+     },
+     "bystander_accepted": true,
+     "a_broker_refuses": true,
+     "a_probe": {
+      "host": "broker",
+      "port": 8883,
+      "client_cert": true,
+      "username": false,
+      "layer": "tls",
+      "accepted": false,
+      "error": "SSLError: SSLV3_ALERT_CERTIFICATE_REVOKED",
+      "ms": 57.69
+     },
+     "a_in_published_crl": true,
+     "a_in_broker_copy": true,
+     "a_copy_identical": true,
+     "b_openssl": {
+      "rc": 0,
+      "stderr": "Using configuration from crl.cnf\n",
+      "serials": [
+       539272157363811053130494526057848281918602883184
+      ],
+      "crl_number": 3
+     },
+     "b_openssl_lists_it": true,
+     "b_openssl_number_above_published": true,
+     "b_gateway_publish_keeps_it": true,
+     "b_broker_still_refuses_after_reissue": true,
+     "c_trust_revoked": true,
+     "c_enrolment_gone": true,
+     "c_session_key_gone": true,
+     "c_no_challenge": true,
+     "c_auth_refused": true,
+     "pass": true
+    },
+    "verify_rc": 0,
+    "checks": {
+     "1_broker_refuses": true,
+     "2_next_reissue_contains_it": true,
+     "3_device_revoked": true,
+     "4_ledger_has_it": true,
+     "5_acked_not_lost": true,
+     "bystander_accepted_same_broker": true
+    },
+    "pass": true
+   },
+   "pass_": true
+  },
+  {
+   "n": 22,
+   "label": "durable",
+   "killed_at": {
+    "n": 22,
+    "label": "durable"
+   },
+   "acked": true,
+   "drive_events": [
+    {
+     "event": "enrolled",
+     "serial": 226279067596218890627518506142334912978119343778,
+     "bystander_serial": 177517566554665525700577147305593551931882720019,
+     "baseline_accepted": true,
+     "bystander_accepted": true
+    },
+    {
+     "event": "start"
+    },
+    {
+     "event": "ack",
+     "state": "REVOKED",
+     "success": true
+    }
+   ],
+   "verify": {
+    "event": "result",
+    "spec": {
+     "serial": 226279067596218890627518506142334912978119343778,
+     "acked": true
+    },
+    "ledger_has_it_before_start": true,
+    "published_crl_has_it_before_start": true,
+    "broker_copy_has_it_before_start": true,
+    "expect_revoked": true,
+    "verify": {
+     "event": "verify",
+     "committed": true,
+     "boot_ms": 9009.7,
+     "recovery": {
+      "imported_from_crl": [],
+      "republished": false,
+      "broker_reloaded": true,
+      "revoked": [
+       226279067596218890627518506142334912978119343778
+      ]
+     },
+     "bystander_accepted": true,
+     "a_broker_refuses": true,
+     "a_probe": {
+      "host": "broker",
+      "port": 8883,
+      "client_cert": true,
+      "username": false,
+      "layer": "tls",
+      "accepted": false,
+      "error": "SSLError: SSLV3_ALERT_CERTIFICATE_REVOKED",
+      "ms": 61.69
+     },
+     "a_in_published_crl": true,
+     "a_in_broker_copy": true,
+     "a_copy_identical": true,
+     "b_openssl": {
+      "rc": 0,
+      "stderr": "Using configuration from crl.cnf\n",
+      "serials": [
+       226279067596218890627518506142334912978119343778
+      ],
+      "crl_number": 3
+     },
+     "b_openssl_lists_it": true,
+     "b_openssl_number_above_published": true,
+     "b_gateway_publish_keeps_it": true,
+     "b_broker_still_refuses_after_reissue": true,
+     "c_trust_revoked": true,
+     "c_enrolment_gone": true,
+     "c_session_key_gone": true,
+     "c_no_challenge": true,
+     "c_auth_refused": true,
+     "pass": true
+    },
+    "verify_rc": 0,
+    "checks": {
+     "1_broker_refuses": true,
+     "2_next_reissue_contains_it": true,
+     "3_device_revoked": true,
+     "4_ledger_has_it": true,
+     "5_acked_not_lost": true,
+     "bystander_accepted_same_broker": true
+    },
+    "pass": true
+   },
+   "pass_": true
+  }
+ ],
+ "summary": {
+  "crash_points": 22,
+  "acked": 3,
+  "acked_lost": 0,
+  "fail": 0,
+  "all_pass": true
+ }
+}

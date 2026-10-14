@@ -1,0 +1,41 @@
+[2026-10-14T07:07:28Z] START sha=8a8ae00decbdb8c51b17d533bc808b3c0010fea4 tracked_mods=0
+[2026-10-14T07:07:28Z] 1 full suite (alone)
+[2026-10-14T07:12:49Z] suite rc=0
+[2026-10-14T07:12:49Z] 1b re-login under flood + its mutations (explicit)
+[2026-10-14T07:12:54Z] relogin rc=0
+[2026-10-14T07:12:54Z] 2 shim validation (fix ON) + legacy dir-fdatasync mutation
+[2026-10-14T07:12:55Z] shim legacy=0 rc=0
+[2026-10-14T07:12:57Z] shim legacy=1 rc=1
+[2026-10-14T07:12:58Z] 3 emulated power loss (SQLite included): count, ON, reconciliation OFF
+[2026-10-14T07:13:14Z] count rc=0
+[2026-10-14T07:24:45Z] powerloss-on rc=0
+[2026-10-14T07:38:58Z] powerloss-mut rc=3
+[2026-10-14T07:38:59Z] 4 VM power loss (QEMU TCG): build at this SHA, validate, ON, reconciliation OFF
+[2026-10-14T07:43:07Z] vm-build rc=0
+[2026-10-14T07:45:17Z] vm-validate rc=0
+[2026-10-14T08:56:50Z] vm-on rc=0
+[2026-10-14T10:09:26Z] vm-mut rc=3
+[2026-10-14T10:09:26Z] 5 SIGKILL crash window + recovery-disabled mutation
+[2026-10-14T10:11:55Z] crash rc=0
+[2026-10-14T10:14:57Z] crash-mut rc=1
+[2026-10-14T10:14:57Z] 6 nonce flood mutate=none
+[2026-10-14T10:16:16Z] flood-none rc=0
+[2026-10-14T10:16:16Z] 6 nonce flood mutate=auth
+[2026-10-14T10:17:34Z] flood-auth rc=1
+[2026-10-14T10:17:34Z] 6 nonce flood mutate=rate
+[2026-10-14T10:18:52Z] flood-rate rc=1
+[2026-10-14T10:18:52Z] 6 nonce flood mutate=hdr
+[2026-10-14T10:20:12Z] flood-hdr rc=1
+[2026-10-14T10:20:12Z] 7 CRL via PKCS#11 (lab proof, all checks)
+[2026-10-14T10:20:22Z] crlhsm rc=0
+[2026-10-14T10:20:22Z] 8 CA key off disk: host proof (host broker, paired accept-good, June-CA + fail-closed mutations)
+[2026-10-14T10:21:13Z] ca-proof rc=1
+[2026-10-14T10:21:14Z] 8b CA-mismatch mutation for each LAB broker family
+[2026-10-14T10:21:22Z] ca-mismatch rc=0
+[2026-10-14T10:21:22Z] 9 verify_r1 run 1 (REVOKED latency n>=200)
+[2026-10-14T10:26:52Z] verify_r1-1 rc=0
+[2026-10-14T10:26:52Z] 9 verify_r1 run 2 (REVOKED latency n>=200)
+[2026-10-14T10:26:53Z] verify_r1-2 rc=3
+[2026-10-14T10:26:53Z] 9 verify_r1 run 3 (REVOKED latency n>=200)
+[2026-10-14T10:26:53Z] verify_r1-3 rc=3
+[2026-10-14T10:26:54Z] 10 judge + store (append-only, SHA256SUMS)

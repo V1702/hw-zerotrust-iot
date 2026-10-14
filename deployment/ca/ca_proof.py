@@ -63,11 +63,16 @@ def ca(*args: str, env: dict | None = None, timeout: int = 600) -> dict:
                                                          "PYTHON": sys.executable})
     out = "\n".join(l for l in (p.stdout + p.stderr).splitlines()
                     if not l.lstrip().startswith(("Container ", "Network ")))
+    stdout = p.stdout
     pin = _pin()
     if pin:
         out = out.replace(pin, "<pin>")
+        stdout = stdout.replace(pin, "<pin>")
+    # stdout is kept on its own: "out" is stdout + stderr cut to its last 6000
+    # characters, and the stderr log grows with every revocation in the ledger,
+    # so a readiness report printed on stdout falls out of that window
     return {"cmd": ["ca.sh", *args], "rc": p.returncode, "s": round(time.time() - t0, 1),
-            "out": out[-6000:]}
+            "out": out[-6000:], "stdout": stdout[-20000:]}
 
 
 def _pin() -> str:
@@ -255,7 +260,7 @@ def main(argv: list[str] | None = None) -> int:
     r = ca("selftest"); r["result"] = _json_tail(r["out"]); R["selftest"] = r
     C["selftest_pkcs11"] = r["rc"] == 0 and (r["result"] or {}).get("hsm_backend") == "native-pkcs11"
     r = ca("start"); R["start"] = r
-    C["gateway_ca_startup_ok"] = r["rc"] == 0 and '"ca_signing": "hsm"' in r["out"]
+    C["gateway_ca_startup_ok"] = r["rc"] == 0 and '"ca_signing": "hsm"' in r["stdout"]
     key_file = (CERTS / "intermediate.key").exists()
     R["key_file_present"] = key_file
     C["key_file_" + a.expect_key_file] = key_file == (a.expect_key_file == "present")

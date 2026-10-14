@@ -1,0 +1,49 @@
+{
+ "steps": [
+  "create:/pki/crl-db/index.txt.tmp",
+  "fsync:/pki/crl-db/index.txt.tmp",
+  "replace:/pki/crl-db/index.txt.tmp",
+  "fsync:/pki/crl-db",
+  "create:/pki/crl.pem.tmp",
+  "fsync:/pki/crl.pem.tmp",
+  "replace:/pki/crl.pem.tmp",
+  "fsync:/pki",
+  "create:/broker-certs/crl.pem.tmp",
+  "fsync:/broker-certs/crl.pem.tmp",
+  "replace:/broker-certs/crl.pem.tmp",
+  "fsync:/broker-certs",
+  "sqlite:DELETE FROM puf_enrolments",
+  "sqlite:DELETE FROM schr_state",
+  "sqlite:DELETE FROM schr_configs",
+  "sqlite:INSERT INTO schr_audit",
+  "create:/pki/crl-db/crlnumber.tmp",
+  "fsync:/pki/crl-db/crlnumber.tmp",
+  "ack",
+  "replace:/pki/crl-db/crlnumber.tmp",
+  "fsync:/pki/crl-db",
+  "durable"
+ ],
+ "events": [
+  {
+   "event": "enrolled",
+   "serial": 677204927462439242415973155633837835149181927787,
+   "bystander_serial": 467118855465507666722653372459293622878137126032,
+   "baseline_accepted": true,
+   "bystander_accepted": true
+  },
+  {
+   "event": "start"
+  },
+  {
+   "event": "ack",
+   "state": "REVOKED",
+   "success": true
+  },
+  {
+   "event": "durable",
+   "ok": true,
+   "steps": 22
+  }
+ ],
+ "s": 116.4
+}
