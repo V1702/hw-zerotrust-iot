@@ -33,11 +33,34 @@ $LogFile  = Join-Path $LogDir 'pki_lifecycle.log'
 if (-not (Test-Path $LogDir)) { New-Item -ItemType Directory -Path $LogDir | Out-Null }
 
 $Flag = if ($Mode -eq 'Renew') { '--renew' } else { '--check' }
+$Status = Join-Path $LogDir 'pki_renewal_status.json'
+
+# A killed run (0xC000013A on 2026-10-13: the task was terminated and wrote NOTHING,
+# because the log line came only after python returned) must leave a trace. The
+# status file is written BEFORE the work ("finished": null) and again after it; the
+# gateway's start-up check (gateway.startup.crl_startup_check) warns on a run that
+# never finished and on a failed one.
+function Write-Status($obj) {
+    $obj | ConvertTo-Json -Compress | Set-Content -Encoding utf8 -Path $Status
+}
+if (Test-Path $Status) {
+    try {
+        $prev = Get-Content -Raw -Path $Status | ConvertFrom-Json
+        if ($null -eq $prev.finished) {
+            Add-Content -Encoding utf8 -Path $LogFile -Value `
+                ("!!! PREVIOUS RENEWAL RUN NEVER FINISHED (started " + $prev.started + ") -- killed, logged off or shut down")
+        }
+    } catch { }
+}
+$Started = Get-Date -Format o
+Write-Status @{ mode = $Mode; started = $Started; finished = $null; exit = $null; pid = $PID }
+Add-Content -Encoding utf8 -Path $LogFile -Value ("--- " + $Started + "  mode=$Mode  START")
 
 # R2 Step 4: the CRL is signed in the CA container, so a renewal needs Docker
 # Desktop running. A FAILED renewal (exit 3: e.g. Docker down) is logged as a
 # visible line and retried twice, 15 minutes apart; the daily trigger retries
-# again on each of the 10 days before nextUpdate (CRL threshold 10 d >= 7 d).
+# again on each day once the CRL is < 12 days from nextUpdate (pki_lifecycle
+# DEFAULT_CRL_THRESHOLD_DAYS = 12: the first attempt lands >= 11 days before it).
 # Nothing is ever staged from a failed run: reissue_crl.sh verifies before it
 # installs and the install is an atomic rename.
 $Attempts = if ($Mode -eq 'Renew') { 3 } else { 1 }
@@ -50,7 +73,13 @@ for ($i = 1; $i -le $Attempts; $i++) {
     if ($code -ne 3) { break }
     Add-Content -Encoding utf8 -Path $LogFile -Value `
         ("!!! RENEWAL FAILED " + (Get-Date -Format o) + " attempt $i/$Attempts -- is Docker Desktop running? (deployment/ca/ca.sh)")
+    Write-Warning ("!!! PKI RENEWAL FAILED attempt $i/$Attempts -- see " + $LogFile)
     if ($i -lt $Attempts) { Start-Sleep -Seconds 900 }
+}
+Write-Status @{ mode = $Mode; started = $Started; finished = (Get-Date -Format o); exit = $code; pid = $PID }
+if ($code -eq 3) {
+    Add-Content -Encoding utf8 -Path $LogFile -Value `
+        ("!!! RENEWAL FAILED AFTER ALL $Attempts ATTEMPTS " + (Get-Date -Format o) + " -- the CRL was NOT renewed; the gateway warns at start-up from 7 days out")
 }
 
 # Exit codes are the scheduler's interface (pki_lifecycle.py header):

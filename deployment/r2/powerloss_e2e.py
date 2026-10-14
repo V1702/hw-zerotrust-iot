@@ -41,6 +41,9 @@ H = X.H
 PL = Path(__file__).resolve().parent / "powerloss"
 OUT = H.OUT / "powerloss"
 TARGET = "pl-target"
+# acked-then-crash: right after TARGET's ack (no wait for durability) the gateway goes on
+# revoking these, so every crash point in that tail lands AFTER an ack was sent
+FOLLOW = [("pl-target2", "10.7.2.2"), ("pl-target3", "10.7.3.2")]
 
 
 def say(**kv) -> None:
@@ -89,7 +92,8 @@ def child_drive(spec: dict) -> int:
     gw = X.Lite()
     by = X.enrol(gw, "crash-bystander", "10.7.0.2")
     serial = X.enrol(gw, TARGET, "10.7.1.2")
-    say(event="enrolled", serial=serial, bystander_serial=by,
+    follow = {d: X.enrol(gw, d, ip) for d, ip in FOLLOW}
+    say(event="enrolled", serial=serial, bystander_serial=by, follow_serials=follow,
         baseline_accepted=X._accepted(X._probe(TARGET)),
         bystander_accepted=X._accepted(X._probe("crash-bystander")))
     gw.identity.wait_durable(30.0)
@@ -106,6 +110,10 @@ def child_drive(spec: dict) -> int:
     # operator's side of the wire: it is not on a monitored path and survives.
     say(event="ack", ops=ack_ops, state=res.trust_state,
         success=res.success, ack_ms=(t1 - t0) / 1e6)
+    for dev, _ip in FOLLOW:                             # the post-ack workload
+        v2 = Verdict(dev, True, True, 10, 100, 0, 0.0, TrustState.REVOKED, ["powerloss"])
+        r2 = gw.resp._handle_consensus(dev, clf, v2, time.perf_counter_ns())
+        say(event=f"ack:{dev}", ops=ops_now(), state=r2.trust_state, success=r2.success)
     ok = gw.identity.wait_durable(30.0)
     say(event="durable", ok=ok, ops=ops_now(),
         durable_ms=(time.perf_counter_ns() - t0) / 1e6)
@@ -143,42 +151,75 @@ def drive(spec: dict) -> int:
 # --------------------------------------------------------------------------- #
 # verify: after the power cycle (new container, shim inert: no control block)
 # --------------------------------------------------------------------------- #
-def verify(spec: dict) -> int:
+def expectations(targets: list[dict]) -> list[dict]:
+    """targets: [{dev, serial, acked}] -> + the before-start traces and the expectation:
+    an ACKED revocation must be fully in force after the power loss; an un-acked one may
+    be either fully in force (if any trace of it is durable) or fully absent."""
     from core.zerotrust.revocation_ledger import RevocationLedger
+    led = RevocationLedger(X.LEDGER)
+    pub = X._serials_in(X.AUTH_CRL) if X.AUTH_CRL.exists() else set()
+    cpy = X._serials_in(X.BROKER_COPY) if X.BROKER_COPY.exists() else set()
+    out = []
+    for t in targets:
+        r = dict(t)
+        r["ledger_before_start"] = led.is_revoked(t["serial"])
+        r["published_crl_before_start"] = t["serial"] in pub
+        r["broker_copy_before_start"] = t["serial"] in cpy
+        r["expect_revoked"] = bool(t["acked"] or r["ledger_before_start"]
+                                   or r["published_crl_before_start"]
+                                   or r["broker_copy_before_start"])
+        out.append(r)
+    return out
+
+
+def verify_targets(targets: list[dict]) -> dict:
+    """ONE production start-up (crash_e2e child verify_multi) + per-target checks.
+    pass = every target meets its expectation and no ACKED revocation is lost."""
+    from core.zerotrust.revocation_ledger import RevocationLedger
+    ts = expectations(targets)
+    pairs = [[t["dev"], t["expect_revoked"]] for t in ts]
+    p = subprocess.run([sys.executable, "-m", "deployment.r2.crash_e2e", "child",
+                        "verify_multi", json.dumps(pairs)],
+                       capture_output=True, text=True, timeout=1800, cwd="/repo")
+    evs = [json.loads(ln[2:]) for ln in p.stdout.splitlines() if ln.startswith("@@")]
+    vm = next((e for e in evs if e.get("event") == "verify_multi"), None)
+    R: dict = {"targets": ts, "verify_rc": p.returncode, "verify_multi": vm}
+    if vm is None:
+        R["verify_stderr"] = p.stderr[-3000:]
+        R["pass"] = False
+        return R
+    led = RevocationLedger(X.LEDGER)
+    for t, v in zip(ts, vm["results"]):
+        t["verify"] = v
+        t["ledger_after_start"] = led.is_revoked(t["serial"])
+        t["acked_not_lost"] = (not t["acked"]) or bool(v.get("pass") and t["ledger_after_start"])
+        t["pass"] = bool(v.get("pass")) and t["acked_not_lost"] and (
+            t["ledger_after_start"] if t["expect_revoked"] else True)
+    R["bystander_accepted"] = all(v.get("bystander_accepted") for v in vm["results"])
+    R["acked_lost"] = [t["dev"] for t in ts if not t["acked_not_lost"]]
+    R["pass"] = all(t["pass"] for t in ts)
+    return R
+
+
+def verify(spec: dict) -> int:
     d = json.loads((OUT / f"drive_{spec['tag']}.json").read_text())
     ev = {e["event"]: e for e in d.get("events", [])}
-    serial = ev.get("enrolled", {}).get("serial")
-    R: dict = {"spec": spec, "acked": "ack" in ev, "durable_reported": "durable" in ev}
+    en = ev.get("enrolled", {})
+    R: dict = {"spec": spec, "acked": "ack" in ev, "durable_reported": "durable" in ev,
+               "crashed": d.get("crashed")}
     try:
-        if serial is None:
+        if en.get("serial") is None:
             raise RuntimeError("target never enrolled in the drive run")
-        R["serial"] = serial
-        led = RevocationLedger(X.LEDGER)
-        R["d_ledger_has_it_before_start"] = led.is_revoked(serial)
-        R["published_crl_has_it_before_start"] = (X.AUTH_CRL.exists()
-                                                  and serial in X._serials_in(X.AUTH_CRL))
-        R["broker_copy_has_it_before_start"] = (X.BROKER_COPY.exists()
-                                                and serial in X._serials_in(X.BROKER_COPY))
-        # expectation: an ACKED revocation must be fully in force after the power
-        # loss; an un-acked one may be either fully in force or fully absent
-        any_trace = (R["d_ledger_has_it_before_start"] or R["published_crl_has_it_before_start"]
-                     or R["broker_copy_has_it_before_start"])
-        expect_revoked = R["acked"] or any_trace
-        R["expect_revoked"] = expect_revoked
-        p = subprocess.run([sys.executable, "-m", "deployment.r2.crash_e2e", "child", "verify",
-                            TARGET, "1" if expect_revoked else "0"],
-                           capture_output=True, text=True, timeout=300, cwd="/repo")
-        events = [json.loads(ln[2:]) for ln in p.stdout.splitlines() if ln.startswith("@@")]
-        v = next((e for e in events if e.get("event") == "verify"), None)
-        R["verify"] = v
-        R["verify_rc"] = p.returncode
-        if p.returncode != 0 or v is None:
-            R["verify_stderr"] = p.stderr[-3000:]
-        R["d_ledger_has_it_after_start"] = RevocationLedger(X.LEDGER).is_revoked(serial)
-        R["e_acked_not_lost"] = (not R["acked"]) or bool(v and v.get("pass")
-                                                         and R["d_ledger_has_it_after_start"])
-        R["pass"] = bool(v and v.get("pass")) and R["e_acked_not_lost"] and (
-            R["d_ledger_has_it_after_start"] if expect_revoked else True)
+        targets = [{"dev": TARGET, "serial": en["serial"], "acked": "ack" in ev}]
+        targets += [{"dev": dv, "serial": en["follow_serials"][dv], "acked": f"ack:{dv}" in ev}
+                    for dv, _ip in FOLLOW]
+        R["serial"] = en["serial"]
+        R.update(verify_targets(targets))
+        t0 = R["targets"][0]
+        R["expect_revoked"] = t0["expect_revoked"]
+        R["verify"] = t0.get("verify")
+        R["d_ledger_has_it_after_start"] = t0.get("ledger_after_start")
+        R["e_acked_not_lost"] = not R.get("acked_lost")
     except Exception as exc:                                # noqa: BLE001 -- recorded
         import traceback
         R["harness_error"] = f"{type(exc).__name__}: {exc}"

@@ -3,6 +3,11 @@
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
 ## R2 FOLLOW-UPS ROUND 3, 2026-10-13 -> `docs/r2_followups.md` "Round 3" (branch phase-r2; not pushed; NOT tagged yet)
+- **TAG r2-followups DELETED 2026-10-14 (was 6767b3f). The c0c81a8 batch is INVALID evidence:** its SIGKILL crash-window
+  stage wrote `git_sha: "unknown"` (run_crash_e2e.run() defaulted sha="unknown" and overrode the exported ZT_R1_GIT_SHA;
+  same defect in every earlier batch's crash files), and shim_validation_*, vm_count, vm_validate and powerloss/verify_*
+  carried NO SHA at all. The earlier report "no git_sha unknown anywhere" was WRONG: the check read only the top-level
+  summary JSON, not the raw stage files. Fix: one stamping helper + whole-raw-dir validator, then a new batch.
 - S: stash@{0} (phase-r2: patent .gitignore + note) and stash@{1} (V8.4 sensor WIP, 13.27x-but-FAIL) archived to
   archive/stash-0-20261013 / archive/stash-1-20261013 and dropped. C: FU3's 1395 was collected at e919f3f; 17bc218 = 1397.
 - 3a: the power-loss shim ignored fdatasync on a DIRECTORY, which is how SQLite (imports fdatasync, never fsync) syncs its
@@ -27,14 +32,28 @@
   and refused every device the current CA issued. Retired June hierarchy now exists only as config/mosquitto/certs/
   {ca.crt,server.crt,server.key}.20261013.bak (gitignored; deletion = user decision). Retroactive audit: no committed R1/R2
   broker result ran against the host broker; all had a same-run accept-good on their own lab broker -> none reclassified.
-- **CRL (Step 6, 2026-10-13 13:02 UTC): both copies nextUpdate 2026-11-12 13:02:12 GMT, sha256 b81ae670...cbcf, #4105,**
-  signed via PKCS#11 in the CA container, openssl verify OK vs certs/ca-chain.crt. (The 2026-11-04 CRL was already replaced
-  by the Step 4 proof's PKCS#11 reissue.) RENEWAL: task ZTIOT-PKI-Renewal, daily 09:00 -> run_pki_renewal.ps1 ->
-  pki_lifecycle.py --renew -> `deployment/ca/ca.sh reissue-crl` once the CRL is <= 10 days from nextUpdate (next due
-  ~2026-11-02); 3 tries 15 min apart, `!!! RENEWAL FAILED` in logs/pki_lifecycle.log; nothing staged unless verified.
-  Manual: start Docker Desktop, `bash deployment/ca/ca.sh reissue-crl`, then compare both copies (nextUpdate, sha256).
-  CAVEATS: the task is "Interactive only" (runs only while the user is logged on) and its Last Result is 0xC000013A
-  (terminated); Docker Desktop must be running.
+- **CRL + RENEWAL (Round 4, C, 2026-10-14).** "Step 6 runs on a changed premise" = Step 6 was briefed as "renew the CRL
+  that expires 2026-11-04"; by the time it ran, Step 4(d)'s PKCS#11 proof had ALREADY reissued that CRL (nextUpdate
+  2026-11-12), so Step 6 re-signed a CRL that was not near expiry: it proved the renewal path, not a rescue. The 2026-11-04
+  deadline no longer exists. Every ca_proof run reissues the live CRL; the c0c81a8 batch did so last.
+  Both staged copies NOW (read 2026-10-14): certs/crl.pem and config/mosquitto/certs/crl.pem are byte-identical,
+  sha256 4ced41e975a0cfec1554f9788f073351a32fa0f18d44a254d436ccad64c90449, crlNumber 0x100D, lastUpdate 2026-10-14 13:59:35
+  GMT, nextUpdate **2026-11-13 13:59:35 GMT**, issuer/signer CN=ZTIOT Intermediate CA (the token key), openssl verify OK vs
+  certs/ca-chain.crt. Both gitignored (not tracked).
+  RENEWAL: task ZTIOT-PKI-Renewal, daily 09:00 IST (StartWhenAvailable) -> run_pki_renewal.ps1 -> pki_lifecycle.py --renew ->
+  `ca.sh reissue-crl` once the CRL is < **12 days** from nextUpdate (was 10): the first attempt lands >= 11 days before it
+  (next ~2026-11-02 09:00 IST, 11.4 d left), 3 tries 15 min apart per day. LOUD FAILURE: `!!! RENEWAL FAILED` per attempt
+  and after all attempts in logs/pki_lifecycle.log, Write-Warning, the existing pager alert (exit 3), and
+  logs/pki_renewal_status.json written BEFORE and AFTER each run; a run that never finished is logged `!!! PREVIOUS RENEWAL
+  RUN NEVER FINISHED` by the next run. GATEWAY START-UP (`gateway.startup.crl_startup_check`, in bootstrap): WARNS when the
+  CRL is < 7 days from nextUpdate, and when the last renewal failed or never finished (warn only; fail-closed is unchanged).
+  0xC000013A = STATUS_CONTROL_C_EXIT: the task's process was terminated (Ctrl+C/Break, console closed, logoff or shutdown).
+  It was the 2026-10-13 09:00 run; it wrote NO log line (the log was appended only after python returned) and Task Scheduler
+  history is disabled, so the exact trigger is not recorded. The 2026-10-14 10:24 run returned 0 (Last Result now 0).
+  **OPERATIONAL LIMIT: renewal is NOT fully unattended.** The task is LogonType Interactive (runs only while the user is
+  logged on) and the CRL is signed in the CA container, so Docker Desktop must be running, which needs a logged-in user.
+  If nobody logs on for 12+ days the CRL expires and revocation checking fails closed. Manual: start Docker Desktop,
+  `bash deployment/ca/ca.sh reissue-crl`, compare both copies (nextUpdate, sha256).
 - **PROCESS FAILURE (Step 4):** Step 4 was committed WITHOUT a full-suite run. It broke `python -m gateway --check/--serve`
   on the host (sim token no longer holds the CA key -> CAConfigError), found only by the Step 7 batch at 39679d8 (suite
   2 failed + 4 errors, tests/integration/test_launcher.py). **RULE: after every code-changing step, run the full suite

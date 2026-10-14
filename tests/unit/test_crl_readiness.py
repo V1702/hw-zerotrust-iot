@@ -82,3 +82,39 @@ def test_expired_crl_is_FAILED_and_readiness_is_false(monkeypatch, tmp_path):
     monkeypatch.setattr(startup, "check_ai_model",
                         lambda: {"name": "ai_model", "ok": True})
     assert startup.readiness_report()["ready"] is False
+
+
+# R2 follow-ups Round 4 (C): the gateway WARNS at start-up when the CRL is < 7 days
+# from nextUpdate, and when the last scheduled renewal failed or never finished.
+@pytest.mark.parametrize("delta,warns", [
+    (datetime.timedelta(days=8), False),
+    (datetime.timedelta(days=7, hours=1), False),
+    (datetime.timedelta(days=6, hours=23), True),
+    (datetime.timedelta(hours=2), True),
+])
+def test_startup_warns_inside_7_days(monkeypatch, tmp_path, delta, warns):
+    _host(monkeypatch, tmp_path, NOW + delta)
+    r = startup.crl_startup_check(NOW, status_path=tmp_path / "none.json")
+    assert any("< 7 d" in w for w in r["warnings"]) is warns
+
+
+@pytest.mark.parametrize("status,warns", [
+    ({"started": "t0", "finished": "t1", "exit": 0}, False),
+    ({"started": "t0", "finished": None, "exit": None}, True),
+    ({"started": "t0", "finished": "t1", "exit": 3}, True),
+])
+def test_startup_warns_on_a_failed_or_unfinished_renewal(monkeypatch, tmp_path, status, warns):
+    import json
+    _host(monkeypatch, tmp_path, NOW + datetime.timedelta(days=20))
+    sp = tmp_path / "status.json"
+    sp.write_text(json.dumps(status))
+    r = startup.crl_startup_check(NOW, status_path=sp)
+    assert bool(r["warnings"]) is warns
+
+
+def test_crl_threshold_renews_at_least_10_days_before_next_update():
+    from deployment.scripts import pki_lifecycle
+    # renew when days_remaining (floor) < threshold: the first daily attempt lands
+    # with > threshold - 1 days left, which must be >= 10
+    assert pki_lifecycle.DEFAULT_CRL_THRESHOLD_DAYS - 1 >= 10
+    assert startup.CRL_WARN_DAYS < pki_lifecycle.DEFAULT_CRL_THRESHOLD_DAYS

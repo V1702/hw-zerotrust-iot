@@ -23,7 +23,11 @@ import sys
 import time
 from pathlib import Path
 
+sys.path.insert(0, "/repo")
+from deployment.r2.run_powerloss_e2e import acked_summary  # noqa: E402  (stdlib-only module)
+
 VM, OUT = Path("/vm"), Path("/out")
+TARGET, FOLLOW = "pl-target", ("pl-target2", "pl-target3")   # = powerloss_e2e.TARGET/FOLLOW
 CACHE = "writeback"          # never "unsafe"
 
 
@@ -112,7 +116,7 @@ def validate() -> int:
     b = boot(disk, "validate", "validate_check")
     res = _ev(b, "result") or {}
     out = {"tier": "SW-MEASURED (emulated power loss, VM, TCG)", "cache": CACHE,
-           "qemu_cmd": a["cmd"], "kill": a["killed_at"], "kill_qemu_rc": a["qemu_rc"],
+           "qemu_cmd": a["cmd"], "check_qemu_cmd": b["cmd"], "kill": a["killed_at"], "kill_qemu_rc": a["qemu_rc"],
            "check": res, "unsynced_lost": res.get("unsynced_lost"),
            "synced_survives": res.get("synced_survives"),
            "pass": a["killed_at"] == "READY" and res.get("unsynced_lost") is True
@@ -131,44 +135,56 @@ def campaign(a) -> int:
     else:
         disk = overlay("count")
         c = boot(disk, "count", "drive")
-        count = {"steps": c["steps"], "events": c["events"], "s": c["s"]}
+        count = {"steps": c["steps"], "events": c["events"], "s": c["s"], "cmd": c["cmd"]}
         cnt_file.write_text(json.dumps(count, indent=1))
         disk.unlink(missing_ok=True)
         if not _ev(c, "durable"):
             print(json.dumps({"count_failed": c["events"][-3:]}))
             return 2
     steps = count["steps"]
+    ack_n = steps.index("ack") + 1        # killed AT this step = blocked before the ack left
+    pre = list(range(1, ack_n + 1))
+    post = list(range(ack_n + 1, len(steps) + 1))
     rng = random.Random(a.seed)
-    idx = sorted(rng.sample(range(1, len(steps) + 1), min(a.n, len(steps))))
+    idx = [] if a.post_only else sorted(rng.sample(pre, min(a.n, len(pre))))
+    idx += sorted(rng.sample(post, min(a.n_post, len(post))))
     R = {"tier": "SW-MEASURED (emulated power loss, VM, TCG)", "seed": a.seed,
          "label": label, "no_recovery_mutation": a.no_recovery, "cache": CACHE,
          "git_sha": (VM / "golden.sha").read_text().strip(), "n_steps": len(steps),
-         "chosen": idx, "runs": []}
+         "ack_step": ack_n, "n_pre_ack_steps": len(pre), "n_post_ack_steps": len(post),
+         "post_only": a.post_only, "chosen": idx, "count_qemu_cmd": count.get("cmd"),
+         "runs": []}
     for n in idx:
         tag = f"{label}_{n:03d}"
         disk = overlay(tag)
         d = boot(disk, tag, "drive", on_step=lambda k, _l, n=n: k == n)
         enrolled, ack = _ev(d, "enrolled"), _ev(d, "ack")
-        row = {"n": n, "label": steps[n - 1], "killed_at": d["killed_at"],
-               "acked": ack is not None, "drive_events": d["events"]}
+        row = {"n": n, "label": steps[n - 1], "phase": "after_ack" if n > ack_n else "before_ack",
+               "killed_at": d["killed_at"], "crashed": d["killed_at"] is not None,
+               "acked": ack is not None, "drive_qemu_cmd": d["cmd"], "drive_events": d["events"]}
         if enrolled is None or d["killed_at"] is None:
             row.update(pass_=False, error="drive did not reach the crash point")
         else:
+            fs = enrolled.get("follow_serials") or {}
+            targets = [{"dev": TARGET, "serial": enrolled["serial"], "acked": ack is not None}]
+            targets += [{"dev": dv, "serial": fs[dv], "acked": _ev(d, f"ack:{dv}") is not None}
+                        for dv in FOLLOW]
             arg = base64.urlsafe_b64encode(json.dumps(
-                {"serial": enrolled["serial"], "acked": ack is not None}).encode()).decode().rstrip("=")
+                {"targets": targets}).encode()).decode().rstrip("=")
             v = boot(disk, tag, "verify", arg=arg, norecov=a.no_recovery)
             res = _ev(v, "result") or {"error": _ev(v, "error")}
-            row.update(verify=res, pass_=bool(res.get("pass")))
+            row.update(verify_qemu_cmd=v["cmd"], verify=res, pass_=bool(res.get("pass")))
+            ts = res.get("targets") or []
+            row["acked_revocations"] = sum(1 for t in ts if t.get("acked"))
+            row["acked_revocations_lost"] = sum(1 for t in ts if t.get("acked")
+                                                and not t.get("acked_not_lost"))
         disk.unlink(missing_ok=True)
         R["runs"].append(row)
         print(json.dumps({"n": n, "label": row["label"], "acked": row["acked"],
                           "pass": row["pass_"], "checks": (row.get("verify") or {}).get("checks")}),
               flush=True)
     rs = R["runs"]
-    R["summary"] = {"crash_points": len(rs), "acked": sum(r["acked"] for r in rs),
-                    "acked_lost": sum(1 for r in rs if r["acked"] and not r["pass_"]),
-                    "fail": sum(not r["pass_"] for r in rs),
-                    "all_pass": all(r["pass_"] for r in rs)}
+    R["summary"] = acked_summary([{**r, "pass": r["pass_"]} for r in rs])
     (OUT / f"vm_campaign_{label}.json").write_text(json.dumps(R, indent=1, default=str))
     print(json.dumps(R["summary"]))
     return 0 if R["summary"]["all_pass"] else 3
@@ -179,7 +195,9 @@ def main() -> int:
     ap.add_argument("mode", choices=["validate", "campaign"])
     ap.add_argument("--no-recovery", action="store_true")
     ap.add_argument("--seed", type=int, default=20261013)
-    ap.add_argument("--n", type=int, default=24)
+    ap.add_argument("--n", type=int, default=24, help="crash points up to the ack step")
+    ap.add_argument("--n-post", type=int, default=34, help="crash points after the ack left")
+    ap.add_argument("--post-only", action="store_true")
     a = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     return validate() if a.mode == "validate" else campaign(a)

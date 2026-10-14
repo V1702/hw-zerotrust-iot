@@ -131,6 +131,15 @@ PKI_EXPIRY_WARN_DAYS = 30
 #: that will refuse every mTLS handshake: that is FAILED, not a warning.
 CRL_DEGRADED_HOURS = 24
 
+#: Days before the CRL's nextUpdate at which the gateway WARNS at start-up. The
+#: renewal job acts at < 12 days (pki_lifecycle.DEFAULT_CRL_THRESHOLD_DAYS), so a
+#: CRL inside 7 days means renewal has failed or not run for at least 5 days.
+CRL_WARN_DAYS = 7
+
+#: Written by deployment/scripts/run_pki_renewal.ps1 at the start and at the end
+#: of every scheduled run; read at start-up so a failed or killed renewal is seen.
+RENEWAL_STATUS = Path(__file__).resolve().parents[1] / "logs" / "pki_renewal_status.json"
+
 
 def crl_freshness(path: str | None, now=None) -> dict:
     """``state`` is OK, DEGRADED (< CRL_DEGRADED_HOURS to nextUpdate) or FAILED.
@@ -702,6 +711,48 @@ def readiness_report() -> dict:
     }
 
 
+def crl_startup_check(now=None, status_path: Path | None = None) -> dict:
+    """Start-up WARNING (never a refusal: fail-closed is crl_freshness's job) when the
+    authoritative CRL is < CRL_WARN_DAYS from nextUpdate, or the last scheduled
+    renewal failed or never finished."""
+    import datetime
+    import json as _json
+    from core.zerotrust import crl_stage
+    from core.zerotrust.mtls_config import resolve_trust_anchor
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    path = resolve_trust_anchor()["crl"] or str(crl_stage.DEFAULT_AUTHORITATIVE)
+    fr = crl_freshness(path, now)
+    out: dict = {"path": path, "state": fr.get("state"), "next_update": fr.get("next_update"),
+                 "warnings": []}
+    hrs = fr.get("hours_remaining")
+    if hrs is not None:
+        out["days_remaining"] = round(hrs / 24.0, 2)
+        if hrs < CRL_WARN_DAYS * 24:
+            out["warnings"].append(
+                f"CRL nextUpdate {fr['next_update']} is {hrs / 24.0:.1f} days away "
+                f"(< {CRL_WARN_DAYS} d): the scheduled renewal has not succeeded; "
+                f"start Docker Desktop and run `bash deployment/ca/ca.sh reissue-crl`")
+    elif fr.get("state") == "FAILED":
+        out["warnings"].append(f"CRL check FAILED: {fr.get('detail')}")
+    sp = status_path or RENEWAL_STATUS
+    try:
+        st = _json.loads(Path(sp).read_text(encoding="utf-8-sig"))
+        out["renewal_status"] = st
+        if st.get("finished") is None:
+            out["warnings"].append(f"the last PKI renewal run (started {st.get('started')}) "
+                                   f"never finished: killed or logged off (see {sp})")
+        elif st.get("exit") == 3:
+            out["warnings"].append(f"the last PKI renewal run FAILED at {st.get('finished')} "
+                                   f"(exit 3; logs/pki_lifecycle.log)")
+    except FileNotFoundError:
+        out["renewal_status"] = None
+    except Exception as exc:                                  # noqa: BLE001
+        out["warnings"].append(f"renewal status unreadable: {type(exc).__name__}")
+    for w in out["warnings"]:
+        logger.bind(event="crl_startup_check").warning("!!! " + w)
+    return out
+
+
 # --------------------------------------------------------------------------- #
 # Component bootstrap
 # --------------------------------------------------------------------------- #
@@ -730,6 +781,11 @@ def bootstrap() -> dict:
     # is the commit point and this makes the rest of it true again. Raises (the
     # gateway does not start) over a CRL it cannot trust.
     recovery = response.recover_revocations()
+    try:
+        crl_check = crl_startup_check()
+    except Exception as exc:                                  # noqa: BLE001 -- warn only
+        crl_check = {"error": f"{type(exc).__name__}: {exc}"}
+        logger.bind(event="crl_startup_check").warning(f"!!! CRL start-up check error: {exc}")
 
     summary = {
         "identity_manager": identity is not None,
@@ -741,6 +797,7 @@ def bootstrap() -> dict:
         "response_engine": response is not None,
         "device_registry": registry is not None,
         "revocation_recovery": recovery,
+        "crl_startup_check": crl_check,
     }
     logger.bind(event="bootstrap", components=summary).info("components ready")
     return summary

@@ -18,7 +18,12 @@ COMPOSE = REPO / "deployment" / "r2" / "docker-compose.crash.yml"
 RAW = REPO / "deployment" / "r1" / "out" / os.environ.get("ZT_CRASH_OUT", "crash_e2e_raw.json")
 
 
-def run(sha: str = "unknown", timeout_s: int = 1800) -> dict:
+def run(sha: str | None = None, timeout_s: int = 1800) -> dict:
+    # the SHA comes from the caller or ZT_R1_GIT_SHA; never a silent "unknown"
+    # (c0c81a8 batch: a default sha="unknown" overrode the exported variable)
+    sha = sha or os.environ.get("ZT_R1_GIT_SHA")
+    if not sha:
+        raise SystemExit("run_crash_e2e: no git SHA (set ZT_R1_GIT_SHA)")
     c = ["docker", "compose", "-f", str(COMPOSE)]
     env = {**os.environ, "ZT_R1_GIT_SHA": sha}
 

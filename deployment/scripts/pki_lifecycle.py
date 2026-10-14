@@ -102,10 +102,11 @@ DEFAULT_THRESHOLD_DAYS = 30
 #: inside a 30-day window -- the tool would renew it on every single run,
 #: forever, rewriting a security-critical file daily for no reason and burying
 #: any real event in the noise. A renewal threshold must be strictly less than
-#: the validity it renews. 10 days leaves two-thirds of the window unspent and
-#: still gives a daily scheduler ten consecutive chances to succeed before the
-#: fail-closed outage.
-DEFAULT_CRL_THRESHOLD_DAYS = 10
+#: the validity it renews. R2 follow-ups (2026-10-14): 12 days, so the FIRST daily
+#: attempt lands at >= 11 days before nextUpdate (renewal "at least 10 days
+#: before"), with 12 consecutive daily chances before the fail-closed outage and
+#: the gateway's start-up warning (gateway.startup.CRL_WARN_DAYS = 7) in between.
+DEFAULT_CRL_THRESHOLD_DAYS = 12
 
 #: Filenames that are NOT leaves and must never be handed to reissue_leaf.sh.
 _CA_STEMS = {"ca", "intermediate", "ca-chain"}

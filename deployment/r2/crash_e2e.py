@@ -273,9 +273,7 @@ def _reissue_with_openssl() -> dict:
                            .value.crl_number if crl is not None else None)}
 
 
-def child_verify(dev_id: str, committed: bool) -> int:
-    from cryptography import x509
-    from cryptography.hazmat.primitives.serialization import Encoding
+def _boot_for_verify(committed) -> tuple:
     t_boot = time.perf_counter()
     if NO_RECOVERY:                                     # MUTATION CONTROL: recovery disabled
         from core.ai_defense.response_engine import ResponseEngine
@@ -285,9 +283,32 @@ def child_verify(dev_id: str, committed: bool) -> int:
     gw = Lite()                                         # production start-up incl. recovery
     boot_ms = (time.perf_counter() - t_boot) * 1e3
     rec = gw.bootstrap["revocation_recovery"]
-    out: dict = {"event": "verify", "committed": committed, "boot_ms": round(boot_ms, 1),
-                 "recovery": {k: rec[k] for k in ("imported_from_crl", "republished",
-                                                  "broker_reloaded", "revoked")}}
+    base = {"boot_ms": round(boot_ms, 1),
+            "recovery": {k: rec[k] for k in ("imported_from_crl", "republished",
+                                             "broker_reloaded", "revoked")}}
+    return gw, base
+
+
+def child_verify(dev_id: str, committed: bool) -> int:
+    gw, base = _boot_for_verify(committed)
+    say(**_check_target(gw, dev_id, committed, base))
+    return 0
+
+
+def child_verify_multi(pairs_json: str) -> int:
+    """ONE production start-up, then every [dev_id, committed] pair checked as in
+    child_verify (power loss with post-ack follow-on revocations)."""
+    pairs = json.loads(pairs_json)
+    gw, base = _boot_for_verify(None)
+    res = [_check_target(gw, d, bool(c), base) for d, c in pairs]
+    say(event="verify_multi", results=res, pass_=all(r["pass"] for r in res), **base)
+    return 0
+
+
+def _check_target(gw, dev_id: str, committed: bool, base: dict) -> dict:
+    from cryptography import x509
+    from cryptography.hazmat.primitives.serialization import Encoding
+    out: dict = {"event": "verify", "dev_id": dev_id, "committed": committed, **base}
     bystander = _probe("crash-bystander")
     out["bystander_accepted"] = _accepted(bystander)
     cert = x509.load_pem_x509_certificate((H.DEV_ROOT / dev_id / "cert.pem").read_bytes())
@@ -304,8 +325,7 @@ def child_verify(dev_id: str, committed: bool) -> int:
         out["pass"] = all(out[k] for k in ("bystander_accepted", "broker_still_accepts_cert",
                                            "serial_not_in_crl", "ledger_clean",
                                            "still_enrolled", "cert_valid"))
-        say(**out)
-        return 0
+        return out
     # (a) enforced at the broker
     deadline = time.time() + 15
     refused = _probe(dev_id)
@@ -343,8 +363,7 @@ def child_verify(dev_id: str, committed: bool) -> int:
         dev_id, cert.public_bytes(Encoding.PEM), bytes(16), bytes(16)) is None
     keys = [k for k in out if k[:2] in ("a_", "b_", "c_") and isinstance(out[k], bool)]
     out["pass"] = out["bystander_accepted"] and all(out[k] for k in keys)
-    say(**out)
-    return 0
+    return out
 
 
 # --------------------------------------------------------------------------- #
@@ -517,6 +536,8 @@ def main(argv: list[str]) -> int:
             return child_drive(argv[2], json.loads(argv[3]))
         if what == "verify":
             return child_verify(argv[2], argv[3] == "1")
+        if what == "verify_multi":
+            return child_verify_multi(argv[2])
         raise SystemExit(f"unknown child mode {what}")
     return supervisor()
 

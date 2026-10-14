@@ -75,12 +75,51 @@ def path_ops(drive: dict) -> list[dict]:
     return ops
 
 
+def cp_upper(lost: int, n: int, conf: float = 0.95) -> float | None:
+    """One-sided exact (Clopper-Pearson) upper bound on a loss rate."""
+    if n == 0:
+        return None
+    if lost >= n:
+        return 1.0
+    lo, hi = lost / n, 1.0
+    from math import comb
+
+    def tail(p: float) -> float:                       # P[X <= lost | n, p]
+        return sum(comb(n, k) * p ** k * (1 - p) ** (n - k) for k in range(lost + 1))
+    for _ in range(200):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if tail(mid) > 1 - conf else (lo, mid)
+    return round(hi, 4)
+
+
+def acked_summary(rs: list[dict]) -> dict:
+    """rs: per-run {crashed, acked, pass, acked_revocations, acked_revocations_lost}."""
+    atc = [r for r in rs if r.get("crashed") and r.get("acked")]
+    lost_pts = sum(1 for r in atc if r.get("acked_revocations_lost"))
+    n_rev = sum(r.get("acked_revocations", 0) for r in atc)
+    lost_rev = sum(r.get("acked_revocations_lost", 0) for r in atc)
+    return {"crash_points": sum(1 for r in rs if r.get("phase") != "after_durable"),
+            "crashed": sum(1 for r in rs if r.get("crashed")),
+            "acked": sum(1 for r in rs if r.get("acked")),
+            "acked_then_crash_points": len(atc),
+            "acked_then_crash_points_lost": lost_pts,
+            "acked_lost": lost_pts,
+            "loss_rate_upper95_per_point": cp_upper(lost_pts, len(atc)),
+            "acked_revocations_at_risk": n_rev,
+            "acked_revocations_lost": lost_rev,
+            "loss_rate_upper95_per_revocation": cp_upper(lost_rev, n_rev),
+            "fail": sum(1 for r in rs if not r.get("pass")),
+            "all_pass": all(r.get("pass") for r in rs)}
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["count", "campaign"])
     ap.add_argument("--no-recovery", action="store_true")
     ap.add_argument("--seed", type=int, default=20261007)
-    ap.add_argument("--n", type=int, default=40)
+    ap.add_argument("--n", type=int, default=40, help="crash points BEFORE the first ack")
+    ap.add_argument("--n-post", type=int, default=34, help="crash points AFTER the first ack")
+    ap.add_argument("--post-only", action="store_true", help="only the post-ack points")
     ap.add_argument("--label", default="")
     ap.add_argument("--sha", default=os.environ.get("ZT_R1_GIT_SHA", "unknown"))
     a = ap.parse_args(argv)
@@ -107,9 +146,17 @@ def main(argv: list[str]) -> int:
     rng = random.Random(a.seed)
     # EVERY op on the ledger / CRL / broker-copy / token path, plus a seeded sample
     # of the sqlite (PUF registry) ops, which are 70+ near-identical journal writes
-    core = [o for o in ops if not o["path"].startswith("/state/r2.db")]
-    sq = [o for o in ops if o["path"].startswith("/state/r2.db")]
-    chosen = core + rng.sample(sq, min(len(sq), max(0, a.n - len(core))))
+    # Before the first ack: every ledger/CRL/broker-copy/token op + a seeded sample of
+    # the sqlite ops. After it (TARGET's async tail + the follow-on revocations): every
+    # core op + a seeded sample of sqlite ops up to --n-post (acked-then-crash points).
+    chosen = []
+    for phase, n in (("before_ack", 0 if a.post_only else a.n), ("after_ack", a.n_post)):
+        ph = [o for o in ops if o["phase"] == phase]
+        core = [o for o in ph if not o["path"].startswith("/state/r2.db")]
+        sq = [o for o in ph if o["path"].startswith("/state/r2.db")]
+        if n:
+            core = core[:n] if len(core) > n else core
+            chosen += core + rng.sample(sq, min(len(sq), max(0, n - len(core))))
     chosen.sort(key=lambda o: o["offset"])
     specs = [{"tag": f"{label}_{o['offset']:03d}", "offset": o["offset"], "op": o} for o in chosen]
     specs.append({"tag": f"{label}_control_after_durable", "offset": 0,
@@ -131,13 +178,12 @@ def main(argv: list[str]) -> int:
         R["runs"].append(row)
         print(json.dumps(row["summary"]), flush=True)
     rs = [r["summary"] for r in R["runs"]]
-    R["summary"] = {
-        "crash_points": sum(1 for r in rs if r["phase"] != "after_durable"),
-        "crashed": sum(1 for r in rs if r["crashed"]),
-        "acked": sum(1 for r in rs if r["acked"]),
-        "acked_lost": sum(1 for r in rs if r["acked"] and not r["pass"]),
-        "fail": sum(1 for r in rs if not r["pass"]),
-        "all_pass": all(r["pass"] for r in rs)}
+    for r, row in zip(rs, R["runs"]):
+        ts = row["verify"].get("targets") or []
+        r["acked_revocations"] = sum(1 for t in ts if t.get("acked"))
+        r["acked_revocations_lost"] = sum(1 for t in ts if t.get("acked")
+                                          and not t.get("acked_not_lost"))
+    R["summary"] = acked_summary(rs)
     (OUTDIR / f"campaign_{label}.json").write_text(json.dumps(R, indent=1, default=str))
     print(json.dumps(R["summary"], indent=1))
     return 0 if R["summary"]["all_pass"] else 3
