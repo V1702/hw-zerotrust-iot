@@ -17,7 +17,15 @@ services:
     entrypoint: ["sh", "/repo/deployment/ca/ca_entry.sh"]
     volumes:
       - ../..:/repo:ro
-      - ztiot-ca-token:/var/lib/softhsm/tokens
+      # 2026-10-16: the two token volumes are SIBLINGS under the (ephemeral) image tokendir.
+      # Mounting the session volume INSIDE the CA volume made Docker create an empty
+      # zt-session/ mountpoint dir IN the CA token volume. Now the CA volume is mounted
+      # by subpath: ZT_CA_TOKEN_SUBDIR = its one token dir, found by ca.sh (fail closed
+      # if not exactly one). Nothing is ever created in the CA volume by a mount.
+      - type: volume
+        source: ztiot-ca-token
+        target: /var/lib/softhsm/tokens/ztiot-ca
+        volume: {subpath: "${ZT_CA_TOKEN_SUBDIR:?ca.sh sets ZT_CA_TOKEN_SUBDIR}"}
       # Round 4 (E): DEVICE keys (session keys, PUF secrets) on their OWN token, so the
       # CA token holds only the CA key. Own volume, own user PIN (ZT_SESSION_HSM_PIN).
       - ztiot-session-token:/var/lib/softhsm/tokens/zt-session
@@ -40,6 +48,18 @@ services:
       ZT_BROKER_RELOAD: none
       # python -m gateway inside here runs, it never hands off again
       ZT_GATEWAY_IN_CA_CONTAINER: "1"
+
+  # init-token ONLY (a volume with no token yet): the whole CA volume IS the tokendir so
+  # SoftHSM creates the token dir inside it; no session volume, no certs.
+  ca-init:
+    image: ztiot-r1:dev
+    entrypoint: ["sh", "/repo/deployment/ca/ca_entry.sh"]
+    volumes:
+      - ../..:/repo:ro
+      - ztiot-ca-token:/var/lib/softhsm/tokens
+    env_file: [ca.env]
+    environment:
+      HSM_TOKEN_LABEL: ztiot-ca
 
 volumes:
   ztiot-ca-token:

@@ -38,5 +38,10 @@ RUN cd /tmp \
     && chmod +x /usr/local/bin/sv2v \
     && rm -rf /tmp/sv2v*
 
+# --- yices 2.6.5 (2026-10-16): yosys-smtbmc's DEFAULT solver. sby uses it to turn an
+#     abc-pdr counterexample into a VCD trace (without it a FAIL had no trace), and the
+#     reachability covers complete with it where z3 timed out. Pinned by sha256. ---
+RUN cd /tmp     && wget -q https://github.com/SRI-CSL/yices2/releases/download/Yices-2.6.5/yices-2.6.5-x86_64-pc-linux-gnu-static-gmp.tar.gz     && echo "d6c9465c261e4f4eabd240d0dd9dff5e740fca2beb0042de15f67954bbc70cce  yices-2.6.5-x86_64-pc-linux-gnu-static-gmp.tar.gz" | sha256sum -c -     && tar xzf yices-2.6.5-x86_64-pc-linux-gnu-static-gmp.tar.gz     && cp yices-2.6.5/bin/* /usr/local/bin/     && rm -rf /tmp/yices-2.6.5*
+
 # sanity: tools resolve
-RUN which sby && which z3 && which sv2v && which yosys && which yosys-smtbmc
+RUN which sby && which z3 && which sv2v && which yosys && which yosys-smtbmc && yices-smt2 --version

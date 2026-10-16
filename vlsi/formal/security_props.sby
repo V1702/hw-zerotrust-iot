@@ -3,7 +3,7 @@
 # properties (Phase V9).
 #
 # Engines: Yosys-bundled ABC `pdr` (IC3/PDR, UNBOUNDED safety proof) for the
-# assertion tasks; smtbmc/z3 for the reachability covers.  (z3 bit-vector BMC
+# assertion tasks; smtbmc/yices for the reachability covers (z3 timed out at depth 14).  (z3 bit-vector BMC
 # was pathologically slow on this design, so ABC-PDR is used for the proofs.)
 #
 # DUTs are sv2v-normalised first (see run_formal.sh) because Yosys 0.33 cannot
@@ -14,7 +14,8 @@
 #   p3     prove  P3 FSM safety         (top secure_fsm_fv,   fsm_dut.v)
 #   p5     prove  P5 reset-clean        (top secure_fsm_fv,   fsm_dut.v)
 #   p4     prove  P4 TRNG gating        (top entropy_gate_fv, entropy_gate_dut.v)
-#   cover  cover  P3 reachability       (IDLE / ALARM / KEY_DERIVE reachable)
+#   cover  cover  vacuity: all 9 states + every P1/P3/P5 antecedent reachable (smtbmc yices)
+#   cover4 cover  vacuity: every P4 antecedent reachable (smtbmc yices)
 #
 # P2 (no key leak) is proved separately by cone-of-influence in run_formal.sh.
 # =====================================================================
@@ -25,6 +26,7 @@ p3
 p5
 p4
 cover
+cover4
 
 [options]
 p1:    mode prove
@@ -32,15 +34,17 @@ p3:    mode prove
 p5:    mode prove
 p4:    mode prove
 cover: mode cover
-cover: depth 14
-cover: timeout 150
+cover: depth 40
+cover4: mode cover
+cover4: depth 40
 
 [engines]
 p1:    abc pdr
 p3:    abc pdr
 p5:    abc pdr
 p4:    abc pdr
-cover: smtbmc z3
+cover: smtbmc yices
+cover4: smtbmc yices
 
 [script]
 p1:    read_verilog -formal -sv -DPROP_P1 secure_fsm_props.sv
@@ -61,11 +65,17 @@ p5:    hierarchy -top secure_fsm_fv
 p5:    prep -top secure_fsm_fv -flatten
 p5:    async2sync
 
-cover: read_verilog -formal -sv -DPROP_P3 secure_fsm_props.sv
+cover: read_verilog -formal -sv -DPROP_COVER secure_fsm_props.sv
 cover: read_verilog fsm_dut.v
 cover: hierarchy -top secure_fsm_fv
 cover: prep -top secure_fsm_fv -flatten
 cover: async2sync
+
+cover4: read_verilog -formal -sv -DPROP_COVER4 soc_props.sv
+cover4: read_verilog entropy_gate_dut.v
+cover4: hierarchy -top entropy_gate_fv
+cover4: prep -top entropy_gate_fv -flatten
+cover4: async2sync
 
 p4:    read_verilog -formal -sv -DPROP_P4 soc_props.sv
 p4:    read_verilog entropy_gate_dut.v

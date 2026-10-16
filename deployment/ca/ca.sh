@@ -43,8 +43,25 @@ for n in ${ZT_CA_PASS_ENV:-}; do extra+=(-e "${n}"); done
 [ -n "${ZT_CA_PUBLISH:-}" ] && extra+=(-p "${ZT_CA_PUBLISH}")
 [ -n "${ZT_CA_RUN_NAME:-}" ] && extra+=(--name "${ZT_CA_RUN_NAME}")
 export ZT_CA_TOKEN_VOLUME="${VOLUME}" ZT_SESSION_TOKEN_VOLUME="${SESSION_VOLUME}"
+# The CA volume is mounted by SUBPATH (its one token dir), never with the session volume
+# nested inside it (that created an empty zt-session/ dir IN the CA volume). Count the
+# token dirs (a dir holding token.object) read-only -- only if the volume exists, because
+# `docker run -v` would CREATE a missing one. init-token on an empty volume uses ca-init.
+service=ca
+export ZT_CA_TOKEN_SUBDIR="${ZT_CA_TOKEN_SUBDIR:-absent}"
+if docker volume inspect "${VOLUME}" >/dev/null 2>&1; then
+    tdirs="$(docker run --rm -v "${VOLUME}:/t:ro" --entrypoint sh ztiot-r1:dev -c         'for d in /t/*/; do [ -f "${d}token.object" ] && basename "$d"; done; true' | tr -d '')"
+    n="$(printf '%s' "${tdirs}" | grep -c . || true)"
+    if [ "${1:-}" = "init-token" ] && [ "${n}" = "0" ]; then
+        service=ca-init
+    elif [ "${n}" = "1" ]; then
+        ZT_CA_TOKEN_SUBDIR="${tdirs}"
+    elif [ "${1:-}" != "init-token" ]; then
+        echo "ca.sh: FAIL CLOSED -- volume ${VOLUME} holds ${n} token dirs, need exactly 1" >&2; exit 4
+    fi
+fi
 set +e
-docker compose -f "$(_native "${HERE}/docker-compose.ca.yml")" run --rm -T "${extra[@]}" ca "$@"
+docker compose -f "$(_native "${HERE}/docker-compose.ca.yml")" run --rm -T "${extra[@]}" "${service}" "$@"
 rc=$?
 set -e
 if [ "${1:-}" = "reissue-crl" ] && [ ${rc} -eq 0 ]; then

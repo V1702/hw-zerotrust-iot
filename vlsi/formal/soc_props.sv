@@ -16,6 +16,9 @@
 `ifdef PROP_P4
   `define EN_P4
 `endif
+`ifdef PROP_COVER4
+  `define EN_COVER4
+`endif
 
 module entropy_gate_fv (
   input logic clk,
@@ -48,6 +51,15 @@ module entropy_gate_fv (
   end
   always @(posedge clk) if (f_past_valid && !$past(rst_n))
     assert (!mask_valid);
+`endif
+
+`ifdef EN_COVER4
+  // VACUITY (2026-10-16): every P4 antecedent is reachable.
+  always @(posedge clk) if (rst_n && f_past_valid) cover (start_gated);
+  always @(posedge clk) if (f_past_valid && $past(rst_n) && rst_n)
+    cover (mask_valid && !$past(mask_valid));
+  always @(posedge clk) if (f_past_valid && $past(f_past_valid) && !$past(rst_n))
+    cover (1'b1);
 `endif
 
 endmodule

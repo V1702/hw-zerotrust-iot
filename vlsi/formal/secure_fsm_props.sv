@@ -39,6 +39,9 @@
 `ifdef PROP_P5
   `define EN_P5
 `endif
+`ifdef PROP_COVER
+  `define EN_COVER
+`endif
 
 module secure_fsm_fv (
   // all DUT inputs are free primary inputs of the formal model
@@ -130,11 +133,43 @@ module secure_fsm_fv (
     if (($past(state) == S_ALARM) && !$past(cmd_clear_alarm))
       assert (state == S_ALARM);                                     // ALARM locked until clear
   end
+`endif
+
+  // ===================================================================
+  // COVER — VACUITY (2026-10-16). Every state an assertion ASSUMES in its
+  // antecedent must be reachable, or that assertion holds vacuously. One cover
+  // per state (all nine, ALARM included) and one per antecedent:
+  //   P1: $past(state)==ALARM;  ALARM on two consecutive cycles (checksum)
+  //   P3: $past(state)==RESET / KEY_DERIVE;  op_state & fault in EACH of the
+  //       four op states;  ALARM with no clear (lockout)
+  //   P5: reset sampled after the bootstrap cycle
+  // (Previously only IDLE/ALARM/KEY_DERIVE, smtbmc z3 depth 14, timed out.)
+  // ===================================================================
+`ifdef EN_COVER
   always @(posedge clk) if (rst_n && f_past_valid) begin
-    cover (state == S_IDLE);
-    cover (state == S_ALARM);
+    cover (state == S_RESET);
+    cover (state == S_SELF_TEST);
+    cover (state == S_PUF_ENROLL);
     cover (state == S_KEY_DERIVE);
+    cover (state == S_IDLE);
+    cover (state == S_CRYPTO_OP);
+    cover (state == S_MONITOR);
+    cover (state == S_KEY_ROTATE);
+    cover (state == S_ALARM);
   end
+  always @(posedge clk) if (rst_n && f_past_valid && $past(rst_n)) begin
+    cover ($past(state) == S_RESET);
+    cover ($past(state) == S_KEY_DERIVE);
+    cover ($past(state) == S_ALARM);
+    cover (($past(state) == S_ALARM) && ($past(state,2) == S_ALARM) && $past(rst_n,2));
+    cover (($past(state) == S_IDLE)       && $past(fault));
+    cover (($past(state) == S_CRYPTO_OP)  && $past(fault));
+    cover (($past(state) == S_MONITOR)    && $past(fault));
+    cover (($past(state) == S_KEY_ROTATE) && $past(fault));
+    cover (($past(state) == S_ALARM) && !$past(cmd_clear_alarm));
+  end
+  always @(posedge clk) if (f_past_valid && $past(f_past_valid) && !$past(rst_n))
+    cover (1'b1);
 `endif
 
   // ===================================================================

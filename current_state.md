@@ -2,6 +2,174 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
+## R2 FOLLOW-UPS ROUND 5, 2026-10-16 ("APPROVED WITH NOTES"; tag r2-followups @ 740cb67 stands; no new tag)
+- **1 MERGE:** main fast-forwarded to phase-r2 (no merge commit): main = **740cb67**. Not pushed.
+- **2b CRL-TEST ASSERTION -> AMENDMENT A-R2-8.** OLD (cf0bf2e) `test_the_shipped_crl_revokes_nothing`:
+  `assert len(list(crl)) == 0`. Round-4 replacement `..._revokes_no_shipped_leaf` (no shipped leaf on the CRL; every
+  revoked serial's ledger CN is `ca-proof-revoked-*`) was WEAKER. The old assertion CONTRADICTS the current design:
+  ca_proof.py must show the host broker refusing a real revocation, so each run revokes one 2-day throwaway on the live
+  CRL. Equal-strength replacement `test_the_shipped_crl_equals_the_ledgered_throwaways`: SET EQUALITY against an exact
+  expected set (old: the empty set; now: the CA ledger's R rows) -- CRL serials == ledger R rows (no extra, none
+  missing); every R row is a `ca-proof-revoked-<utc>` with its same-run `ca-proof-good-<utc>` V row and a <= 2-day
+  life; no shipped leaf serial in either. Any revocation that is not a ledgered ca_proof throwaway fails, as before.
+  6 negative controls (`test_the_crl_check_fails_on_each_mutation[...]`): extra serial, ledger row missing from CRL,
+  shipped leaf revoked, non-throwaway revoked, long-lived throwaway, orphan throwaway -> each FAILS the check. "Weaker" no
+  longer stands.
+- **2c LIVE CRL.** Read 2026-10-16 before any action: both copies (certs/crl.pem = gateway, config/mosquitto/certs/crl.pem
+  = broker) byte-identical sha256 bff34fc4...039c6b, crlNumber 0x1010, nextUpdate 2026-11-14 17:52:29 GMT (> 2026-11-04,
+  so no forced reissue was owed), openssl verify OK vs certs/ca-chain.crt. The ab0f8dc path run once for real:
+  `schtasks /Run /TN ZTIOT-PKI-Renewal` -> run_pki_renewal.ps1 -> pki_lifecycle --renew: exit 0, LastTaskResult 0,
+  START + exit=0 lines in logs/pki_lifecycle.log, status file finished -- but NOTHING renewed (29 d left > 12 d
+  threshold). The same `pki_lifecycle.py --renew` with `--crl-threshold 30` (not through the task wrapper, which has no
+  threshold parameter) then reissued THROUGH THE TOKEN: sign_pkcs1_sha256 on token ztiot-ca (native-pkcs11), crlNumber
+  0x1011, sha256 e2d4a863...61cabb2 both copies, nextUpdate 2026-11-15 01:42 GMT, verify OK. Host mosquitto was NOT
+  running, so the broker copy is staged but no SIGHUP was sent ("nothing to reload"). Final copies: see round-5 result.
+- **2d SCRIPT FIXES.** (i) stage 8c tar: `tar --force-local -xf - -C <cygpath -u path>` in final_batch_r4.sh and the new
+  runner (the original failure did not reproduce in a dev check; the fix is explicit, not a workaround by hand).
+  (ii) Docker-down guard: `docker_guard` probes `docker info` before EVERY stage and after EVERY non-zero rc; a failed
+  probe aborts (exit 75, step not marked done). Mutation (Docker Desktop stopped) in the round-5 result. (iii) zt-session:
+  the session volume was mounted INSIDE the CA token volume, so Docker created an empty zt-session/ mountpoint in
+  ztiot-ca-token (Oct 14). Now the two volumes are SIBLINGS under the image tokendir; the CA volume is mounted by
+  `subpath` = its one token dir (ca.sh counts dirs holding token.object read-only, fail closed unless exactly 1;
+  init-token on an empty volume uses a separate `ca-init` service). The empty dir was removed with rmdir (empty-only);
+  after ca.sh runs the volume holds exactly 29139ae6-.../ . ca_proof dev run 19/19 checks, 8/8 mutations.
+- **2e FORMAL.** yices 2.6.5 (sha256-pinned release binary) added to ztiot-vlsi:v9 (old image kept as
+  ztiot-vlsi:v9-pre-yices). The zeroize-removed mutation now yields a counterexample trace (abc pdr, replayed by
+  smtbmc/yices): RESET->SELF_TEST->PUF_ENROLL->KEY_DERIVE->IDLE(key_valid)->KEY_ROTATE+cmd_tamper->ALARM with
+  device_key != 0 and key_zeroized=1; P1 assert secure_fsm_props.sv:112 fails at step 10. Covers made COMPLETE:
+  smtbmc yices, bound 40 (was z3, depth 14, timed out): FSM 19/19 reached, deepest step 10 (all 9 states incl. ALARM;
+  antecedents ALARM, ALARM x2, RESET, KEY_DERIVE, fault in each of the 4 op states, ALARM without clear, reset after
+  bootstrap); entropy gate 3/3, deepest step 3 (P4 antecedents). formal_results.json now carries `vacuity_excluded`.
+  Negative control: an unreachable cover (state 4'd9) -> cover FAIL 19/20, vacuity_excluded false. Tier FORMAL (RTL,
+  not silicon); P2 is structural cone-of-influence and has no antecedent.
+- **2a RETROACTIVE AUDIT TABLE** (document read, no rerun; `python -m deployment.r2.broker_audit` over every TRACKED
+  results/**.json at 740cb67; old files untouched). 1606 files carry a broker claim; **0 COULD-NOT-FAIL; RECLASSIFIED:
+  none.** "valid" = the refusal could have failed: a good device was accepted by the same broker in the same run.
+  "accept-only/valid" = a power-loss drive half that claims only accept. Refuse claims (true) counts include mutation
+  runs, whose refusals are MEANT to fail. Raw-dir files are rolled up per batch.
+
+| result (committed) | family | files | refuse claims (true) | accept-good same run | verdict |
+|---|---|---|---|---|---|
+| `results/r1/17bc218_20261007T151008Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/17bc218_20261007T151507Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/17bc218_20261007T152008Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/1a715f8_20261006T130500Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/1a715f8_20261006T131008Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/1a715f8_20261006T131534Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/1a715f8_20261006T132102Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/1a715f8_20261006T132643Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/1a715f8_20261006T133056Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/1a715f8_20261006T133523Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/1a715f8_20261006T134002Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/1a715f8_20261006T134438Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/1a715f8_20261006T134912Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/31f2bc0_20261006T105526Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/3b341e7_20261006T115321Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/3b341e7_20261006T115902Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/3b341e7_20261006T120102Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/3b341e7_20261006T120307Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/3b341e7_20261006T120823Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/3b341e7_20261006T121249Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/3b341e7_20261006T121720Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/3b341e7_20261006T122140Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/3b341e7_20261006T122250Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/3b341e7_20261006T122727Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/522def7_20261006T123923Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/522def7_20261006T124343Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/522def7_20261006T124825Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/522def7_20261006T125239Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/522def7_20261006T125653Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/522def7_diag_capture_raw.json` | verify_r1 | 1 | 3 (3) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/66a4bcd_20261005T194221Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/6bc8841_20261015T183721Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/6bc8841_20261015T184228Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/6bc8841_20261015T184810Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/729d05e_20261007T093349Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/729d05e_20261007T093841Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/729d05e_20261007T094340Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/8a8ae00_20261014T075805Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/8a8ae00_20261014T080255Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/8a8ae00_20261014T080742Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/8a8ae00_20261014T102652Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/a3871e4_20261005T191002Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/a4e690e_20261007T130949Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/a4e690e_20261007T131502Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/a4e690e_20261007T131957Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/b24cf69_20261006T105035Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/c0c81a8_20261014T140429Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/c0c81a8_20261014T140846Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/c0c81a8_20261014T141303Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/c0daef8_20261007T083618Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/c0daef8_20261007T084300Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/c0daef8_20261007T084926Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/d731f91_20261007T113321Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/d731f91_20261007T113813Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/d731f91_20261007T114308Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/dd2650b_20261007T100331Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/dd2650b_20261007T100817Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r1/dd2650b_20261007T101306Z.json` | verify_r1 | 1 | 4 (4) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r2/57713f3_20261006T181228Z.json` | r2_revocation_default_broker | 1 | 4 (4) | 1/1 (5/5 accepts true) | valid 1 |
+| `results/r2/fd2725c_20261006T180713Z.json` | r2_revocation_default_broker | 1 | 4 (4) | 1/1 (5/5 accepts true) | valid 1 |
+| `results/r2/followups/crash_6ef8619_20261007T114615Z.json` | verify_r2 | 1 | 34 (34) | 1/1 (35/35 accepts true) | valid 1 |
+| `results/r2_followups/13087f1* (batch)` | crl_hsm_proof | 1 | 1 (1) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r2_followups/17bc218* (batch)` | crash_window | 2 | 81 (79) | 2/2 (81/81 accepts true) | valid 2 |
+| `results/r2_followups/17bc218* (batch)` | crl_hsm_proof | 1 | 1 (0) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r2_followups/17bc218* (batch)` | power_loss | 335 | 281 (245) | 335/335 (581/581 accepts true) | valid 122, accept-only/valid 213 |
+| `results/r2_followups/221c043_20261013T161710Z* (batch)` | vm_power_loss | 3 | 72 (56) | 3/3 (133/133 accepts true) | valid 2, accept-only/valid 1 |
+| `results/r2_followups/31e03ca_20261014T062209Z* (batch)` | batch_summary | 1 | 3 (0) | 1/1 (1/4 accepts true) | valid 1 |
+| `results/r2_followups/31e03ca_20261014T062209Z* (batch)` | power_loss | 169 | 212 (179) | 169/169 (332/332 accepts true) | valid 74, accept-only/valid 95 |
+| `results/r2_followups/31e03ca_20261014T062209Z* (batch)` | vm_power_loss | 1 | 0 (0) | 1/1 (1/1 accepts true) | accept-only/valid 1 |
+| `results/r2_followups/39679d8_20261013T185934Z* (batch)` | batch_summary | 1 | 7 (4) | 1/1 (6/9 accepts true) | valid 1 |
+| `results/r2_followups/39679d8_20261013T185934Z* (batch)` | broker_ca_mismatch | 1 | 2 (2) | 1/1 (2/2 accepts true) | valid 1 |
+| `results/r2_followups/39679d8_20261013T185934Z* (batch)` | ca_proof (host) | 1 | 5 (3) | 1/1 (2/2 accepts true) | valid 1 |
+| `results/r2_followups/39679d8_20261013T185934Z* (batch)` | crl_hsm_proof | 1 | 1 (1) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r2_followups/39679d8_20261013T185934Z* (batch)` | power_loss | 169 | 212 (179) | 169/169 (332/332 accepts true) | valid 74, accept-only/valid 95 |
+| `results/r2_followups/39679d8_20261013T185934Z* (batch)` | vm_power_loss | 2 | 30 (30) | 2/2 (61/61 accepts true) | valid 1, accept-only/valid 1 |
+| `results/r2_followups/6bc8841_20261015T184819Z* (batch)` | batch_summary | 1 | 8 (8) | 1/1 (9/9 accepts true) | valid 1 |
+| `results/r2_followups/6bc8841_20261015T184819Z* (batch)` | broker_ca_mismatch | 1 | 2 (2) | 1/1 (2/2 accepts true) | valid 1 |
+| `results/r2_followups/6bc8841_20261015T184819Z* (batch)` | ca_proof (host) | 1 | 6 (4) | 1/1 (2/2 accepts true) | valid 1 |
+| `results/r2_followups/6bc8841_20261015T184819Z* (batch)` | crash_window | 2 | 59 (57) | 2/2 (59/59 accepts true) | valid 2 |
+| `results/r2_followups/6bc8841_20261015T184819Z* (batch)` | crl_hsm_proof | 1 | 1 (1) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r2_followups/6bc8841_20261015T184819Z* (batch)` | power_loss | 305 | 1204 (1127) | 305/305 (2718/2718 accepts true) | valid 142, accept-only/valid 163 |
+| `results/r2_followups/6bc8841_20261015T184819Z* (batch)` | verify_r1 | 3 | 12 (12) | 3/3 (3/3 accepts true) | valid 3 |
+| `results/r2_followups/6bc8841_20261015T184819Z* (batch)` | vm_power_loss | 3 | 510 (510) | 3/3 (958/958 accepts true) | valid 2, accept-only/valid 1 |
+| `results/r2_followups/8a8ae00_20261014T080743Z* (batch)` | batch_summary | 1 | 7 (7) | 1/1 (9/9 accepts true) | valid 1 |
+| `results/r2_followups/8a8ae00_20261014T080743Z* (batch)` | broker_ca_mismatch | 1 | 2 (2) | 1/1 (2/2 accepts true) | valid 1 |
+| `results/r2_followups/8a8ae00_20261014T080743Z* (batch)` | ca_proof (host) | 1 | 5 (3) | 1/1 (2/2 accepts true) | valid 1 |
+| `results/r2_followups/8a8ae00_20261014T080743Z* (batch)` | crash_window | 2 | 68 (66) | 2/2 (68/68 accepts true) | valid 2 |
+| `results/r2_followups/8a8ae00_20261014T080743Z* (batch)` | crl_hsm_proof | 1 | 1 (1) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r2_followups/8a8ae00_20261014T080743Z* (batch)` | power_loss | 169 | 212 (179) | 169/169 (332/332 accepts true) | valid 74, accept-only/valid 95 |
+| `results/r2_followups/8a8ae00_20261014T080743Z* (batch)` | vm_power_loss | 1 | 0 (0) | 1/1 (1/1 accepts true) | accept-only/valid 1 |
+| `results/r2_followups/8a8ae00_20261014T102654Z* (batch)` | batch_summary | 1 | 7 (7) | 1/1 (9/9 accepts true) | valid 1 |
+| `results/r2_followups/8a8ae00_20261014T102654Z* (batch)` | broker_ca_mismatch | 1 | 2 (2) | 1/1 (2/2 accepts true) | valid 1 |
+| `results/r2_followups/8a8ae00_20261014T102654Z* (batch)` | ca_proof (host) | 1 | 5 (3) | 1/1 (2/2 accepts true) | valid 1 |
+| `results/r2_followups/8a8ae00_20261014T102654Z* (batch)` | crash_window | 2 | 60 (58) | 2/2 (60/60 accepts true) | valid 2 |
+| `results/r2_followups/8a8ae00_20261014T102654Z* (batch)` | crl_hsm_proof | 1 | 1 (1) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r2_followups/8a8ae00_20261014T102654Z* (batch)` | power_loss | 169 | 212 (179) | 169/169 (332/332 accepts true) | valid 74, accept-only/valid 95 |
+| `results/r2_followups/8a8ae00_20261014T102654Z* (batch)` | vm_power_loss | 3 | 72 (56) | 3/3 (133/133 accepts true) | valid 2, accept-only/valid 1 |
+| `results/r2_followups/8c6509f* (batch)` | power_loss | 3 | 141 (119) | 3/3 (166/166 accepts true) | valid 3 |
+| `results/r2_followups/a4e690e* (batch)` | crash_window | 2 | 68 (66) | 2/2 (68/68 accepts true) | valid 2 |
+| `results/r2_followups/a4e690e* (batch)` | verify_r1 | 3 | 12 (12) | 3/3 (3/3 accepts true) | valid 3 |
+| `results/r2_followups/c0c81a8_20261014T141304Z* (batch)` | batch_summary | 1 | 7 (7) | 1/1 (9/9 accepts true) | valid 1 |
+| `results/r2_followups/c0c81a8_20261014T141304Z* (batch)` | broker_ca_mismatch | 1 | 2 (2) | 1/1 (2/2 accepts true) | valid 1 |
+| `results/r2_followups/c0c81a8_20261014T141304Z* (batch)` | ca_proof (host) | 1 | 5 (3) | 1/1 (2/2 accepts true) | valid 1 |
+| `results/r2_followups/c0c81a8_20261014T141304Z* (batch)` | crash_window | 2 | 66 (64) | 2/2 (66/66 accepts true) | valid 2 |
+| `results/r2_followups/c0c81a8_20261014T141304Z* (batch)` | crl_hsm_proof | 1 | 1 (1) | 1/1 (1/1 accepts true) | valid 1 |
+| `results/r2_followups/c0c81a8_20261014T141304Z* (batch)` | power_loss | 169 | 212 (179) | 169/169 (332/332 accepts true) | valid 74, accept-only/valid 95 |
+| `results/r2_followups/c0c81a8_20261014T141304Z* (batch)` | vm_power_loss | 3 | 72 (56) | 3/3 (133/133 accepts true) | valid 2, accept-only/valid 1 |
+
+Broker instance/config and CA trusted, per family:
+- batch_summary: (summary of the raw files); trusts (see the raw files)
+- broker_ca_mismatch: BOTH lab families (r2_default eclipse-mosquitto default conf; r1_goauth mosquitto-go-auth) via deployment/r2/broker_ca_mismatch.py; trusts per-run lab PKI; mutation stages a DIFFERENT CA
+- ca_proof (host): HOST default broker: docker-compose.yml `mosquitto` (config/mosquitto/mosquitto.conf, certs staged by prepare_certs.sh), 8883; trusts certs/ hierarchy (2026-08-08 root + intermediate, key in ztiot-ca-token); re-staged 2026-10-13 (it had trusted the retired 2026-06-19 hierarchy before)
+- crash_window: R2 lab broker: eclipse-mosquitto:2.0, DEFAULT config/mosquitto/mosquitto.conf (crl_file, require_certificate) in that family's compose file; trusts per-run lab PKI (deployment/r2/revocation_pki.py), same CA as that run's gateway
+- crl_hsm_proof: R2 lab broker: eclipse-mosquitto:2.0, DEFAULT config/mosquitto/mosquitto.conf (crl_file, require_certificate) in that family's compose file; trusts per-run lab PKI (deployment/r2/revocation_pki.py), same CA as that run's gateway
+- power_loss: R2 lab broker: eclipse-mosquitto:2.0, DEFAULT config/mosquitto/mosquitto.conf (crl_file, require_certificate) in that family's compose file; trusts per-run lab PKI (deployment/r2/revocation_pki.py), same CA as that run's gateway
+- r2_revocation_default_broker: R2 lab broker: eclipse-mosquitto:2.0, DEFAULT config/mosquitto/mosquitto.conf (crl_file, require_certificate) in that family's compose file; trusts per-run lab PKI (deployment/r2/revocation_pki.py), same CA as that run's gateway
+- verify_r1: R1 lab broker: mosquitto + mosquitto-go-auth, deployment/r1/mosquitto.r1.conf (deployment/r1/docker-compose.r1.yml `broker`), 8883 mTLS + JWT; trusts per-run lab PKI (deployment/r1/pki_init.py), same CA as that run's gateway
+- verify_r2: R2 lab broker: eclipse-mosquitto:2.0, DEFAULT config/mosquitto/mosquitto.conf (crl_file, require_certificate) in that family's compose file; trusts per-run lab PKI (deployment/r2/revocation_pki.py), same CA as that run's gateway
+- vm_power_loss: R2 lab broker in the QEMU guest: mosquitto, DEFAULT config/mosquitto/mosquitto.conf; trusts per-run lab PKI (deployment/r2/revocation_pki.py) inside the guest
+
 ## R2 FOLLOW-UPS ROUND 3, 2026-10-13 -> `docs/r2_followups.md` "Round 3" (branch phase-r2; not pushed; NOT tagged yet)
 - **TAG r2-followups DELETED 2026-10-14 (was 6767b3f). The c0c81a8 batch is INVALID evidence:** its SIGKILL crash-window
   stage wrote `git_sha: "unknown"` (run_crash_e2e.run() defaulted sha="unknown" and overrode the exported ZT_R1_GIT_SHA;

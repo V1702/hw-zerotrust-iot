@@ -33,7 +33,15 @@ WOUT="$(cygpath -w "$OUT" 2>/dev/null || echo "$OUT")"
 WREPO="$(pwd -W 2>/dev/null || pwd)"
 todo() { if [ -f "$OUT/.done/$1" ]; then say "skip $1 (done in an earlier invocation)"; return 1; fi; }
 # begin <step>: empty the shared producer dir, remember the stage start for the stamp
-begin() { rm -rf deployment/r1/out; mkdir -p deployment/r1/out; STAGE_T0=$(python -c "import time; print(time.time() - 1)"); }
+# DOCKER-DOWN GUARD (2026-10-16): the old guard keyed on rc 75/125/127 only and missed
+# rc=1 "failed to connect to the docker API" (the abandoned c701707 batch). Now the
+# daemon is probed before every stage AND after every non-zero rc; a failed probe is
+# an infrastructure abort (exit 75, step NOT marked done), never a scored result.
+docker_guard() { local out; if ! out=$(docker info --format '{{.ServerVersion}}' 2>&1); then
+    say "ABORT at docker guard ($1): docker daemon unreachable: $(echo "$out" | tr '
+' ' ' | cut -c1-200); step NOT marked done (re-run to resume)"
+    exit 75; fi; }
+begin() { docker_guard "begin"; rm -rf deployment/r1/out; mkdir -p deployment/r1/out; STAGE_T0=$(python -c "import time; print(time.time() - 1)"); }
 # end <step>: stamp every new JSON (refuses stale / foreign-SHA files), then mark done
 end_() { python -m deployment.r2.evidence stamp "$WOUT" --since "$STAGE_T0" --nonce "$NONCE"
          date -u +%Y-%m-%dT%H:%M:%SZ > "$OUT/.done/$1"; }
@@ -42,7 +50,8 @@ end_() { python -m deployment.r2.evidence stamp "$WOUT" --since "$STAGE_T0" --no
 # could not start) is INFRASTRUCTURE, not a result: abort WITHOUT marking the step done,
 # so re-running with the same out-dir redoes that step.
 run() { local l="$1"; shift; local rc=0; "$@" || rc=$?; say "$l rc=$rc"; echo "$rc" > "$OUT/.rc_$l"
-        case "$rc" in 75|125|127) say "ABORT: $l rc=$rc is an infrastructure failure; step NOT marked done (re-run to resume)"; exit 75;; esac; }
+        case "$rc" in 75|125|127) say "ABORT: $l rc=$rc is an infrastructure failure; step NOT marked done (re-run to resume)"; exit 75;; esac
+        [ "$rc" = 0 ] || docker_guard "$l rc=$rc"; }
 say "START sha=$FULL nonce=$NONCE tracked_mods=$(git status --porcelain --untracked-files=no | wc -l)"
 [ -f "$OUT/tree_at_start.txt" ] || git status --porcelain --untracked-files=no > "$OUT/tree_at_start.txt"
 
@@ -144,8 +153,11 @@ if todo 8c; then begin
   say "8c formal properties P1-P5 in ztiot-vlsi:v9 (sv2v + sby + yosys) on git archive HEAD, + ALARM-zeroize mutation"
   rm -rf "$OUT/formal_work" "$OUT/formal_results.json" "$OUT/formal_mutation_results.json"
   mkdir -p "$OUT/formal_work/head" "$OUT/formal_work/mut"
-  git archive HEAD vlsi/rtl vlsi/formal | tar -x -C "$OUT/formal_work/head"
-  git archive HEAD vlsi/rtl vlsi/formal | tar -x -C "$OUT/formal_work/mut"
+  # --force-local + a POSIX path: with MSYS_NO_PATHCONV a "C:..." path made tar read "C:" as
+  # a remote host (the 6bc8841 batch needed TAR_OPTIONS=--force-local by hand).
+  TW="$(cygpath -u "$OUT/formal_work" 2>/dev/null || echo "$OUT/formal_work")"
+  git archive HEAD vlsi/rtl vlsi/formal | tar --force-local -xf - -C "$TW/head"
+  git archive HEAD vlsi/rtl vlsi/formal | tar --force-local -xf - -C "$TW/mut"
   F=$OUT/formal_work/mut/vlsi/rtl/control/secure_fsm.sv
   python - "$F" <<'PY'
 import sys, re
@@ -162,6 +174,8 @@ PY
   run formal-mut fm
   cp "$OUT/formal_work/head/vlsi/reports/formal_results.json" "$OUT/formal_results.json"
   cp "$OUT/formal_work/mut/vlsi/reports/formal_results.json" "$OUT/formal_mutation_results.json"
+  # the counterexample (needs yices in ztiot-vlsi:v9, added 2026-10-16)
+  cp "$OUT/formal_work/mut/vlsi/reports/formal_work/security_props_p1/engine_0/trace.vcd" "$OUT/formal_mutation_p1_trace.vcd"
   rm -rf "$OUT/formal_work"
 end_ 8c; fi
 

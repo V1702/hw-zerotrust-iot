@@ -201,25 +201,93 @@ def test_the_generator_emits_a_valid_crl():
     assert crl.next_update_utc > crl.last_update_utc
 
 
-def test_the_shipped_crl_revokes_no_shipped_leaf():
-    """The shipped leaves (gateway, device_00x) must not be revoked.
+SHIPPED_LEAVES = ("gateway", "device_001", "device_002", "device_003")
+THROWAWAY_CN = "/CN=ca-proof-revoked-"
 
-    CHANGED 2026-10-13 (R2 Step 4), was ``len(crl) == 0``: the Step 4 proof
-    (deployment/ca/ca_proof.py) must show the HOST broker refusing a revoked
-    certificate, which needs a real revocation in the live ledger. Each run
-    revokes one throwaway 2-day leaf named ``ca-proof-revoked-<utc>``. So the
-    assertion is now: no shipped leaf is on the CRL, and EVERY revoked serial is
-    such a throwaway, identified through the ledger (crl-db/index.txt)."""
+
+def _parse_index(text: str) -> list[list[str]]:
+    return [f for f in (ln.split("	") for ln in text.splitlines()) if len(f) >= 6]
+
+
+def _crl_problems(revoked: set[int], index_text: str, shipped: dict[str, int]) -> list[str]:
+    """Every way the live CRL can differ from what the CA ledger says it must be.
+
+    AMENDMENT A-R2-8 (2026-10-16). The original assertion was ``len(crl) == 0``:
+    the revoked set had to EQUAL a fixed expected set (the empty set), so any
+    entry failed. That contradicts the current design: ca_proof.py must show the
+    host broker refusing a real revocation, so every run revokes one throwaway
+    2-day leaf on the live CRL. The replacement keeps the old strength, set
+    EQUALITY against an exact expected set, with the expected set taken from the
+    CA's own ledger instead of fixed at empty:
+      * CRL serials == the ledger's R rows, exactly (no extra, none missing);
+      * every R row is a ``ca-proof-revoked-<utc>`` throwaway, has a matching
+        ``ca-proof-good-<utc>`` V row from the same run, and expires at most
+        2 days (+5 min) after its revocation;
+      * no shipped leaf serial is on the CRL or in an R row.
+    Any revocation that is not a ledgered ca_proof throwaway still fails, as before.
+    """
+    from datetime import datetime, timedelta
+    rows = _parse_index(index_text)
+    r_rows = {int(f[3], 16): f for f in rows if f[0] == "R"}
+    good_cns = {f[5].split("/CN=")[-1] for f in rows if f[0] == "V"}
+    out = []
+    if revoked != set(r_rows):
+        out.append(f"CRL != ledger R rows: extra {sorted(f'{s:X}' for s in revoked - set(r_rows))}, "
+                   f"missing {sorted(f'{s:X}' for s in set(r_rows) - revoked)}")
+    ts = lambda v: datetime.strptime(v.split(",")[0], "%y%m%d%H%M%SZ")
+    for s, f in r_rows.items():
+        if THROWAWAY_CN not in f[5]:
+            out.append(f"R row {s:X} is not a ca_proof throwaway: {f[5]}")
+            continue
+        stamp = f[5].split(THROWAWAY_CN)[-1]
+        if f"ca-proof-good-{stamp}" not in good_cns:
+            out.append(f"R row {s:X} has no ca-proof-good-{stamp} V row from the same run")
+        if ts(f[1]) - ts(f[2]) > timedelta(days=2, minutes=5):
+            out.append(f"R row {s:X} is not a 2-day leaf: expires {f[1]}, revoked {f[2]}")
+    for name, serial in shipped.items():
+        if serial in revoked or serial in r_rows:
+            out.append(f"shipped leaf {name} ({serial:X}) is revoked")
+    return out
+
+
+def _live_crl_inputs():
     with open(os.path.join(CERTS, "crl.pem"), "rb") as fh:
         crl = x509.load_pem_x509_crl(fh.read())
-    revoked = {r.serial_number for r in crl}
-    for leaf in ("gateway", "device_001", "device_002", "device_003"):
-        assert _load(f"{leaf}.crt").serial_number not in revoked, leaf
-    subjects = {}
     with open(os.path.join(CERTS, "crl-db", "index.txt"), encoding="utf-8") as fh:
-        for line in fh:
-            f = line.rstrip("\n").split("\t")
-            if len(f) >= 6:
-                subjects[int(f[3], 16)] = f[5]
-    assert all("/CN=ca-proof-revoked-" in subjects.get(s, "") for s in revoked), \
-        {f"{s:X}": subjects.get(s) for s in revoked}
+        index_text = fh.read()
+    shipped = {n: _load(f"{n}.crt").serial_number for n in SHIPPED_LEAVES}
+    return {r.serial_number for r in crl}, index_text, shipped
+
+
+def test_the_shipped_crl_equals_the_ledgered_throwaways():
+    """A-R2-8: exact-set replacement for ``len(crl) == 0`` (see _crl_problems)."""
+    revoked, index_text, shipped = _live_crl_inputs()
+    assert _crl_problems(revoked, index_text, shipped) == []
+
+
+@pytest.mark.parametrize("mutation", [
+    "extra_serial_on_crl", "ledger_row_missing_from_crl", "shipped_leaf_revoked",
+    "non_throwaway_revoked", "long_lived_throwaway", "orphan_throwaway"])
+def test_the_crl_check_fails_on_each_mutation(mutation):
+    """Negative controls: the check must FAIL on every way the CRL could be wrong."""
+    revoked, index_text, shipped = _live_crl_inputs()
+    rows = _parse_index(index_text)
+    r = [f for f in rows if f[0] == "R"]
+    assert r, "live ledger has no R row; the mutations below need one"
+    first = r[0]
+    if mutation == "extra_serial_on_crl":
+        revoked = revoked | {0xDEADBEEF}
+    elif mutation == "ledger_row_missing_from_crl":
+        revoked = revoked - {int(first[3], 16)}
+    elif mutation == "shipped_leaf_revoked":
+        revoked = revoked | {shipped["gateway"]}
+    else:
+        f = list(first)
+        if mutation == "non_throwaway_revoked":
+            f[5] = f[5].replace("ca-proof-revoked-", "device-")
+        elif mutation == "long_lived_throwaway":
+            f[1] = "3" + f[1][1:]
+        elif mutation == "orphan_throwaway":
+            f[5] = f[5] + "X"
+        index_text = index_text.replace("	".join(first), "	".join(f))
+    assert _crl_problems(revoked, index_text, shipped) != [], mutation
