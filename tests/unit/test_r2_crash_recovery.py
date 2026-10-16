@@ -97,6 +97,7 @@ def _device(rig, gw: Gateway, name: str):
 
 def _revoke(gw: Gateway, name: str) -> None:
     gw.engine._enter_revoked(name, "unit", {}, [])
+    gw.engine.wait_crl()                    # R3: the CRL half runs after the ack; a Crash there re-raises
 
 
 def _arm(monkeypatch, gw: Gateway, where: str, step: str, hook: str | None = None):
@@ -220,8 +221,8 @@ LOST = [(l, c, b) for l in (0, 1) for c in (0, 1) for b in (0, 1) if (l, c, b) !
 def test_power_loss_that_drops_unsynced_files_is_recovered_while_one_record_survives(
         lab, lost):
     """Any one surviving record rebuilds the others. Since R2 FU1 the REVOKED path
-    makes all three durable before it acknowledges (ledger -> CRL -> broker copy), so
-    after an ack none can be lost; these combinations stand for other ways a record
+    makes the ledger durable before it acknowledges (R3: the CRL and the broker copy
+    follow, rebuilt from it), so after an ack nothing can be lost; these combinations stand for other ways a record
     goes missing (an operator restoring an old ledger, a filesystem that does not keep
     rename order) and pin RECONCILIATION: a surviving CRL re-enters a lost ledger
     record (``imported_from_crl``), a surviving ledger re-publishes the lists."""
@@ -250,8 +251,7 @@ def test_documented_limit__losing_ledger_crl_and_copy_together_loses_an_unsynced
     """What recovery CANNOT do: invent a revocation no durable record holds. Up to
     R2 FU1 this was a live window (the fsync ran after the ack, and the emulated
     power-loss campaign lost acked revocations in it); the REVOKED path now makes the
-    ledger, the CRL and the broker copy durable before the ack, so after an ack this
-    state is unreachable. The test pins the boundary: lose all three, nothing is left
+    ledger durable before the ack, so after an ack this state is unreachable. The test pins the boundary: lose all three, nothing is left
     to recover from."""
     rig, crl, copy = lab
     before = (crl.read_bytes(), copy.read_bytes())
@@ -315,8 +315,8 @@ def test_the_ledger_commit_precedes_every_other_effect(lab, monkeypatch):
                         (gw.keys, "wipe_device_keys"), (gw.identity.puf_registry, "destroy")):
         spy(owner, name)
     _revoke(gw, "cr-order")
-    assert [n for n, _ in seen] == ["revoke_device", "_isolate_network", "publish",
-                                    "reload_broker", "wipe_device_keys", "destroy"]
+    assert [n for n, _ in seen] == ["revoke_device", "_isolate_network", "wipe_device_keys",
+                                    "destroy", "publish", "reload_broker"]
     assert all(revoked for _, revoked in seen)
 
 

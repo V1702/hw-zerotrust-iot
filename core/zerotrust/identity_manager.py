@@ -24,6 +24,7 @@ import datetime
 import hashlib
 import os
 import threading
+import time
 from dataclasses import dataclass
 
 from cryptography import x509
@@ -487,7 +488,7 @@ class IdentityManager:
             "responder": self._ca_name,
         }
 
-    def generate_crl(self, crl_number: int | None = None) -> bytes:
+    def generate_crl(self, crl_number: int | None = None, stamps: dict | None = None) -> bytes:
         """Generate a signed CRL listing every serial in the LEDGER (PEM).
 
         Signed by the intermediate through the HSM. Carries a crlNumber:
@@ -516,7 +517,11 @@ class IdentityManager:
                     .build()
                 )
             builder = builder.add_revoked_certificate(revoked)
+        if stamps is not None:
+            stamps["crl_built"] = time.perf_counter_ns()
         crl = builder.sign(private_key=self._ca_key, algorithm=hashes.SHA256())
+        if stamps is not None:              # the HSM (PKCS#11) signature
+            stamps["crl_signed"] = time.perf_counter_ns()
         return crl.public_bytes(serialization.Encoding.PEM)
 
     # --------------------------- certificate pinning ----------------------- #

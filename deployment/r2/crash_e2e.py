@@ -240,6 +240,7 @@ def child_drive(dev_id: str, spec: dict) -> int:
     res = gw.resp._handle_consensus(dev_id, clf, verdict, t0)
     t1 = time.perf_counter_ns()
     say(event="ack", state=res.trust_state, ack_ms=(t1 - t0) / 1e6, success=res.success)
+    gw.resp.wait_crl(30.0)                             # R3: the CRL lands after the ack
     ok = gw.identity.wait_durable(30.0)
     say(event="durable", ok=ok, durable_ms=(time.perf_counter_ns() - t0) / 1e6)
     if spec["kind"] == "after_durable":

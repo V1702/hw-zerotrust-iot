@@ -15,6 +15,8 @@ Every step raises on failure; nothing here is best-effort.
 """
 from __future__ import annotations
 
+import threading
+import time
 from pathlib import Path
 
 from cryptography import x509
@@ -39,6 +41,8 @@ class CRLPublisher:
         self.broker_process = broker_process
         self.broker_copy = Path(broker_copy) if broker_copy else None
         self.reload = reload or f"proc:{broker_process}"
+        # one publish at a time: two interleaved ones can let the older list land last
+        self._lock = threading.Lock()
 
     def _previous(self) -> tuple[int, list[bytes]]:
         """crlNumber and PEMs of the CRLs already out: the published one AND the
@@ -67,7 +71,11 @@ class CRLPublisher:
         return number, pems
 
     def publish(self, must_contain: int | None = None,
-                defer_crlnumber: bool = False) -> dict:
+                defer_crlnumber: bool = False, stamps: dict | None = None) -> dict:
+        with self._lock:
+            return self._publish(must_contain, defer_crlnumber, stamps)
+
+    def _publish(self, must_contain, defer_crlnumber, stamps) -> dict:
         """Re-sign, write, verify, stage. Returns the published serial list.
 
         ``defer_crlnumber=True`` leaves the ledger's ``crlnumber`` file for the caller
@@ -75,7 +83,7 @@ class CRLPublisher:
         volume, and the latency-budgeted REVOKED path moves them off the critical path
         (``IdentityManager.flush_ledger_async(advance_crlnumber_to=...)``)."""
         number, previous = self._previous()
-        pem = self._identity.generate_crl(crl_number=number + 1)
+        pem = self._identity.generate_crl(crl_number=number + 1, stamps=stamps)
         for old in previous:                 # checked BEFORE anything is replaced
             mono = crl_stage.monotone(old, pem, self._identity.ledger.path)
             if not mono["ok"]:
@@ -93,6 +101,8 @@ class CRLPublisher:
             raise CRLPublishError(
                 f"serial {must_contain} missing from the published CRL")
         serials = sorted(r.serial_number for r in crl)
+        if stamps is not None:
+            stamps["crl_written"] = time.perf_counter_ns()
         out = {"path": str(self.crl_path), "revoked_serials": serials,
                "crl_number": number + 1}
         # R2 item 0: the openssl side (reissue_crl.sh) numbers from the ledger's
@@ -107,6 +117,8 @@ class CRLPublisher:
                 out["staged"] = crl_stage.stage(self.crl_path, self.broker_copy)
             except (crl_stage.CRLStageError, OSError) as exc:
                 raise CRLPublishError(f"staging to {self.broker_copy} failed: {exc}") from exc
+        if stamps is not None:
+            stamps["crl_staged"] = time.perf_counter_ns()
         logger.warning(f"CRL published: {self.crl_path} ({len(serials)} revoked)"
                        + (f", staged to {self.broker_copy}" if "staged" in out else ""))
         return out

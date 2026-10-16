@@ -52,6 +52,21 @@
   (2) formal P2 cone-of-influence must cover ALL debug/readout paths (ILA, debug regs, HL) at r3_top,
   not only o:bus_rdata on the core netlist (run_r3_formal.sh today). RTL NOT yet changed.
 - Every MEASURED-HW line is NOT-DONE until the Nexys A7 enumerates.
+- **RECORDED (user, 2026-10-17):** R2 REVOKED latency = NON-REPRODUCED (A fails 3/3 on a lightly loaded
+  host; root cause open). r2-followups gate NOT MET (verify_r2 0/3 at the tag). 100 ms gate NOT amended.
+- **CRL-PATH DESIGN FIX (2026-10-17, SW only):** the REVOKED ack no longer waits on the CRL. Sync, before
+  the ack: trust->REVOKED (live deny via go-auth /mqtt/user -> validate_token), ledger commit + fsync,
+  jti blacklist, nft + readback, key destruction. After the ack, on ONE worker (`ResponseEngine._crl_worker`):
+  CRL build, PKCS#11 sign, durable write, broker copy, SIGHUP, crlnumber. Never-shrink + start-up
+  reconciliation unchanged; CRLPublisher.publish now holds a lock (audit finding 1). Per-stage stamps
+  crl_built/crl_signed/crl_written/crl_staged. Tests: tests/unit/test_r3_refusal_before_crl.py (ordering +
+  kill-before-publish -> reconciliation, each with accept-good + mutation control).
+  R1 gate ENDPOINT moved by this design: REVOKED = broker refuses the device's own CONNECT (cert + creds,
+  accept-good probe first) via the live check; CRL-in-force (TLS refusal) reported UNGATED in
+  revoked_chain.crl_after_ack. Threshold 100 ms unchanged. A failed async publish is retried only at start-up.
+- **STRICT QUIET GATE:** deployment/r3/quiet_host.ps1 (60 x 1 s: any > 15 % or mean > 5 % aborts; msedge,
+  Vivado, python sim, MsMpEng > 5 % abort) + per-second CPU log; deployment/r3/run_quiet.sh +
+  quiet_report.py (p99 with/without > 25 %-CPU events, gate on ALL). Worktree ../ztiot_A removed.
 
 ## R2 FOLLOW-UPS CLOSED, 2026-10-16 (APPROVED; no new tag; R3 not started)
 - **MERGE:** main fast-forwarded to phase-r2 (no merge commit); SHA in git. Not pushed.

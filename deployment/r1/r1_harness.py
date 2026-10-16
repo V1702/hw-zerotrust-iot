@@ -993,10 +993,12 @@ def run_checks(gw: Gateway, R: dict, C: dict) -> None:
           lat["quarantine_chain"]["n_runs"] >= 200 and lat["revoked_chain"]["n_runs"] >= 200
           and not lat["failures"] and qt["p99"] < 100.0 and rt["p99"] < 100.0,
           "SW-MEASURED",
-          target_ms=100.0, statistic="p99 over >= 200 runs, endpoints unchanged",
+          target_ms=100.0, statistic="p99 over >= 200 runs; threshold unchanged, REVOKED "
+          "endpoint moved by the R3 design change (refusal no longer waits on the CRL)",
           quarantine_endpoint="quarantined (after nft readback + session key rotation)",
           quarantine_p99_ms=qt["p99"], quarantine_max_ms=qt["max"],
-          revoked_endpoint="broker refuses the old cert (after CRL publish + broker reload)",
+          revoked_endpoint="broker refuses the device's CONNECT via the live check "
+          "(R3; CRL-in-force reported ungated in revoked_chain.crl_after_ack)",
           revoked_p99_ms=rt["p99"], revoked_max_ms=rt["max"],
           failures=lat["failures"])
     R["sla_target"] = {"CRITICAL_ms": 100.0,
@@ -1047,6 +1049,22 @@ def run_checks(gw: Gateway, R: dict, C: dict) -> None:
 
 
 # --------------------------------------------------------------------------- #
+def wait_live_refusal(dev: Device, timeout_s: float = 10.0) -> dict:
+    """R3 endpoint: the device's own CONNECT (its cert, username, last token) is refused
+    by the broker -- at the MQTT auth layer by the live check, or earlier."""
+    t0 = time.perf_counter_ns()
+    attempts = 0
+    while True:
+        attempts += 1
+        r = dev.mqtt(from_gateway=True)
+        if r.get("layer") in ("mqtt", "tls", "tls-or-mqtt") and not r.get("accepted"):
+            return {"refused": True, "attempts": attempts, "last": r,
+                    "t_refused_ns": time.perf_counter_ns(),
+                    "wait_ms": (time.perf_counter_ns() - t0) / 1e6}
+        if (time.perf_counter_ns() - t0) / 1e9 > timeout_s:
+            return {"refused": False, "attempts": attempts, "last": r}
+
+
 def wait_broker_refuses(dev: Device, timeout_s: float = 10.0) -> dict:
     t0 = time.perf_counter_ns()
     attempts = 0
@@ -1377,8 +1395,11 @@ def latency_runs(gw, L, caps) -> dict:
     attack -> REVOKED via repeated quarantine (chain 2, incl. CRL + broker)."""
     q_stages = ["trust_change", "jwt_blacklisted", "nft_applied", "nft_readback",
                 "session_key_rotated", "quarantined"]
-    r_stages = ["trust_change", "jwt_blacklisted", "nft_applied", "nft_readback",
-                "cert_revoked", "crl_published", "broker_reload_sent", "keys_zeroized"]
+    # R3: the order _enter_revoked runs them; the CRL half runs after the ack
+    r_stages = ["trust_change", "cert_revoked", "jwt_blacklisted", "nft_applied",
+                "nft_readback", "keys_zeroized"]
+    crl_stages = ["keys_zeroized", "crl_built", "crl_signed", "crl_written", "crl_staged",
+                  "crl_published", "broker_reload_sent", "broker_tls_refuses_cert"]
     q_rows, r_rows, failures = [], [], []
     for i in range(LATENCY_RUNS):
         d = Device(gw, f"r1-lat-{i:03d}").enroll()
@@ -1395,20 +1416,32 @@ def latency_runs(gw, L, caps) -> dict:
         restore = gw.resp.restore_device(d.id, OPERATOR, fresh_record_valid=True)
         (d.dir / "cert.pem").write_text(restore["new_cert_pem"])
         d.serial = restore["new_cert_serial"]
+        d.token = d.fetch_token()               # its credentials, outside the timed window
+        good = d.mqtt(from_gateway=True)        # accept-good: the live check admits it
         gw.feed(d.id, attack_windows(L, gw.gain, cap, seed=5000 + i),
                 stop=until_state(d, "REVOKED"))
         res = gw.pipe.last_response(d.id)
-        refused = wait_broker_refuses(d)
-        if d.state != "REVOKED" or not hasattr(res, "stamps") or not refused["refused"]:
+        refused = wait_live_refusal(d)
+        try:
+            crl_st = gw.resp.wait_crl()
+        except Exception as exc:                # noqa: BLE001  recorded as a failure
+            crl_st = {"_crl_error": f"{type(exc).__name__}: {exc}"}
+        tls = wait_broker_refuses(d)
+        if (d.state != "REVOKED" or not hasattr(res, "stamps") or not good.get("accepted")
+                or not refused["refused"] or not tls["refused"] or "_crl_error" in crl_st):
             failures.append({"run": i, "chain": "revoked", "state": d.state,
-                             "refused": refused, "last": str(res)})
+                             "accept_good": good, "refused": refused, "tls": tls,
+                             "crl": crl_st.get("_crl_error"), "last": str(res)})
         else:
-            st = dict(res.stamps)
+            st = {**crl_st, **res.stamps}
             st["broker_refuses_old_cert"] = refused["t_refused_ns"]
+            st["broker_tls_refuses_cert"] = tls["t_refused_ns"]
             st["_probe_attempts"] = refused["attempts"]
             st["_serial_in_crl"] = d.serial in crl_serials()
             st["_run"] = i
-            st["_utc"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+            # wall clock AT the refusal (the CRL + TLS waits ran after it)
+            st["_utc"] = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(
+                microseconds=(time.perf_counter_ns() - refused["t_refused_ns"]) / 1e3)).isoformat()
             r_rows.append(st)
         d.remove_netns()
         if i % 25 == 0:
@@ -1441,6 +1474,13 @@ def latency_runs(gw, L, caps) -> dict:
               "broker_refuses_old_cert")
     r["total_to_keys_zeroized_ms"] = pct([(x["keys_zeroized"] - x["consensus"]) / 1e6
                                           for x in r_rows])
+    # R3: NOT gated -- the CRL is published after the refusal is in force
+    r["crl_after_ack"] = {f"{a}->{b}_ms": pct([(x[b] - x[a]) / 1e6 for x in r_rows])
+                          for a, b in zip(crl_stages, crl_stages[1:])}
+    r["crl_after_ack"]["total_to_crl_tls_refusal_ms"] = pct(
+        [(x["broker_tls_refuses_cert"] - x["consensus"]) / 1e6 for x in r_rows])
+    r["endpoint"] = ("R3: the broker refuses the device's CONNECT (its cert + credentials) "
+                     "through the live check; the signed CRL follows the ack")
     r["broker_probe_attempts"] = pct([x["_probe_attempts"] for x in r_rows])
     r["all_serials_in_crl"] = all(x["_serial_in_crl"] for x in r_rows)
     r["sla_CRITICAL_100ms_pass_p99"] = r["total_to_broker_refuses_ms"]["p99"] < 100.0
@@ -1453,6 +1493,10 @@ def latency_runs(gw, L, caps) -> dict:
          **{f"{a}->{b}": round((x[b] - x[a]) / 1e6, 1) for a, b in zip(order, order[1:])}}
         for x in r_rows if (x["broker_refuses_old_cert"] - x["consensus"]) / 1e6 > 100.0]
     r["gate_p99_le_100ms"] = r["total_to_broker_refuses_ms"]["p99"] <= 100.0
+    # R3 quiet-host report: every event, so each can be matched to its 1 s CPU window
+    r["events_all"] = [{"run": x["_run"], "utc": x["_utc"],
+                        "total_ms": round((x["broker_refuses_old_cert"] - x["consensus"]) / 1e6, 3)}
+                       for x in r_rows]
     return {"tier": "SW-MEASURED", "clock": "time.perf_counter_ns, one process "
             "(the gateway); the broker-refusal stage is observed by an in-process "
             "TLS probe from the gateway namespace",

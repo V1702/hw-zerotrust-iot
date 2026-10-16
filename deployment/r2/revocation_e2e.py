@@ -65,9 +65,10 @@ def run(R: dict) -> None:
             stop=H.until_state(a, "REVOKED"))
     res = gw.pipe.last_response(a.id)
     refused = H.wait_broker_refuses(a, timeout_s=15.0)
+    crl_stamps = gw.resp.wait_crl() or {}           # R3: the CRL half runs after the ack
     R["state_a"], R["state_b"] = a.state, b.state
     R["response"] = {"actions": getattr(res, "actions_taken", None),
-                     "stamps": getattr(res, "stamps", None),
+                     "stamps": {**(getattr(res, "stamps", None) or {}), **crl_stamps},
                      "success": getattr(res, "success", None)}
     R["refused"] = refused
     R["bystander_after"] = b.tls_cert_probe()
@@ -91,7 +92,7 @@ def run(R: dict) -> None:
         "restored_cert_accepted": _accepted(R["after_restore_probe"]),
         "revoked_by_response_engine": a.state == "REVOKED"
             and "cert_revoked" in (R["response"]["actions"] or [])
-            and "broker_reloaded" in (R["response"]["actions"] or []),
+            and "broker_reload_sent" in (R["response"]["stamps"] or {}),   # R3: after the ack
         "revoked_cert_refused_at_tls": bool(refused.get("refused")),
         "bystander_still_accepted": b.state == "TRUSTED" and _accepted(R["bystander_after"]),
         "broker_copy_staged": R["broker_copy"]["byte_identical_to_authoritative"]

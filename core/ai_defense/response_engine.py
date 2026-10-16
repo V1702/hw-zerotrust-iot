@@ -27,9 +27,10 @@ window). That path drives the Section K trust-state machine
     QUARANTINED  QUARANTINED_PENDING first (fail closed) -> every JWT jti
                  blacklisted -> nftables quarantine applied -> read back ->
                  SoftHSM session key rotated -> QUARANTINED
-    REVOKED      credentials + isolation as above -> REVOKED -> certificate
-                 revoked -> CRL re-signed and published -> broker SIGHUP ->
-                 every SoftHSM key of the device destroyed
+    REVOKED      REVOKED -> certificate revoked (ledger, durable) -> credentials
+                 + isolation as above -> every SoftHSM key of the device
+                 destroyed -> ack; CRL re-signed, published, broker SIGHUP
+                 after the ack (R3: the refusal never waits on the CRL)
 
 Nothing on this path swallows an exception or probes for a method with
 ``hasattr``/``getattr``: a collaborator that lacks a method raises. A network
@@ -42,6 +43,7 @@ import datetime
 import os
 import secrets
 import time
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from enum import Enum
@@ -165,6 +167,10 @@ class ResponseEngine:
         self.net_enforcer = net_enforcer
         self.identity_manager = identity_manager
         self.crl_publisher = crl_publisher
+        # R3: the signed CRL is published here, AFTER the refusal is in force; one
+        # worker, so publishes are serial and each one lists every ledger revocation
+        self._crl_worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="crl")
+        self.crl_pending: Future | None = None
         self.sla_monitor = sla_monitor
         self.consensus = consensus
         self._seg = micro_seg
@@ -412,15 +418,18 @@ class ResponseEngine:
         after it :meth:`recover_revocations` rolls every later step forward at the
         next start (the published CRL, the broker's copy, the broker reload, the key
         zeroisation, the trust state). Before it nothing durable has happened, so a
-        crash there leaves no half-revocation and nothing was acknowledged. Then the
-        CRL is published durably and THEN staged durably to the broker's copy, so on
-        disk the order is always ledger -> CRL -> broker copy. Only the in-memory
-        trust move precedes the commit, so a failure of the commit leaves the device
-        REVOKED, fail closed. The return of this method is the acknowledgement, and
-        everything a revocation needs is on stable storage before it (R2 FU1: the
-        emulated power-loss campaign lost ACKED revocations with the fsync after the
-        ack). Only the openssl ``crlnumber`` advance runs in the background; recovery
-        re-derives it."""
+        crash there leaves no half-revocation and nothing was acknowledged. Only the
+        in-memory trust move precedes the commit, so a failure of the commit leaves
+        the device REVOKED, fail closed.
+
+        R3: the REFUSAL does not wait on the CRL. From the trust move on, the broker's
+        live check (go-auth -> ``/mqtt/user`` -> ``AuthEngine.validate_token``, which
+        denies every DENY_ALL state) refuses the device; then its jtis are blacklisted,
+        nftables isolates it and its keys are destroyed. The return of this method is
+        the acknowledgement; the ledger is on stable storage before it. The signed CRL
+        (build, PKCS#11 sign, durable write, broker copy, SIGHUP, crlnumber advance) is
+        published by ``_crl_worker`` AFTER the ack; a kill before it lands is rolled
+        forward by :meth:`recover_revocations` from the ledger."""
         trust = self.trust_states
         trust.transition(device_id, TrustState.REVOKED, reason)
         stamps["trust_change"] = time.perf_counter_ns()
@@ -432,19 +441,38 @@ class ResponseEngine:
         stamps["jwt_blacklisted"] = time.perf_counter_ns()
         actions.append(f"jwt_blacklisted:{len(jtis)}")
         self._isolate_network(device_id, reason, stamps, actions)
-        published = self.crl_publisher.publish(must_contain=serial, defer_crlnumber=True)
-        stamps["crl_published"] = time.perf_counter_ns()
-        self.crl_publisher.reload_broker()
-        stamps["broker_reload_sent"] = time.perf_counter_ns()
         wiped = self._keys.wipe_device_keys(device_id)
         # R2: the verifier-side PUF/SCHR/session keys in the token go too -- the
         # device must re-enrol (Section K: REVOKED needs re-enrolment)
         wiped += self.identity_manager.puf_registry.destroy(device_id)
         stamps["keys_zeroized"] = time.perf_counter_ns()
-        self.identity_manager.flush_ledger_async(
-            advance_crlnumber_to=published.get("ledger_crlnumber"), flush_ledger=False)
-        actions += ["cert_revoked", "crl_published", "broker_reloaded",
-                    f"keys_zeroized:{wiped}"]
+        self.crl_pending = self._crl_worker.submit(self._publish_crl, device_id, serial,
+                                                   stamps)
+        actions += ["cert_revoked", f"keys_zeroized:{wiped}", "crl_publish_queued"]
+
+    def _publish_crl(self, device_id: str, serial: int, stamps: dict) -> dict:
+        """The CRL half of REVOKED, on ``_crl_worker``. Writes its stages into
+        ``stamps`` (the caller's dict, already returned) and returns it.
+        shortcut: a failed publish is logged and retried only by the next start-up
+        reconciliation; the live check and nftables keep refusing the device meanwhile."""
+        try:
+            published = self.crl_publisher.publish(must_contain=serial, defer_crlnumber=True,
+                                                   stamps=stamps)
+            stamps["crl_published"] = time.perf_counter_ns()
+            self.crl_publisher.reload_broker()
+            stamps["broker_reload_sent"] = time.perf_counter_ns()
+            self.identity_manager.flush_ledger_async(
+                advance_crlnumber_to=published.get("ledger_crlnumber"), flush_ledger=False)
+        except Exception as exc:
+            logger.error(f"CRL publish for REVOKED {device_id} (serial {serial}) FAILED: "
+                         f"{type(exc).__name__}: {exc}; refused by the live check, "
+                         f"CRL re-published at the next start")
+            raise
+        return stamps
+
+    def wait_crl(self, timeout: float | None = 30.0) -> dict | None:
+        """Block until the last queued CRL publish has finished; re-raises its error."""
+        return None if self.crl_pending is None else self.crl_pending.result(timeout)
 
     def _import_from_crls(self, listed: dict, report: dict) -> None:
         """RECONCILIATION (R2 FU1 item 2): the last published, signed CRL is itself a

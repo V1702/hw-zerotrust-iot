@@ -114,6 +114,7 @@ def child_drive(spec: dict) -> int:
         v2 = Verdict(dev, True, True, 10, 100, 0, 0.0, TrustState.REVOKED, ["powerloss"])
         r2 = gw.resp._handle_consensus(dev, clf, v2, time.perf_counter_ns())
         say(event=f"ack:{dev}", ops=ops_now(), state=r2.trust_state, success=r2.success)
+    gw.resp.wait_crl(30.0)                             # R3: the CRL lands after the ack
     ok = gw.identity.wait_durable(30.0)
     say(event="durable", ok=ok, ops=ops_now(),
         durable_ms=(time.perf_counter_ns() - t0) / 1e6)

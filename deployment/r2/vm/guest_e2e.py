@@ -217,6 +217,7 @@ def drive(_arg: str) -> int:
         r2 = gw.resp._handle_consensus(dev, clf, v2, time.perf_counter_ns())
         step(f"ack:{dev}")
         ev(event=f"ack:{dev}", state=r2.trust_state, success=r2.success)
+    gw.resp.wait_crl(30.0)                             # R3: the CRL lands after the ack
     ok = gw.identity.wait_durable(30.0)
     step("durable")
     _ON[0] = False
