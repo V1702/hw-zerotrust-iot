@@ -1,0 +1,12 @@
+{
+  "sha": "5fa8307132b35573459c28712534162f8ed95d94",
+  "utc": "20261016T023359Z",
+  "tree_clean": true,
+  "item": "R2 follow-ups close-out: formal proof-strength statement + k-induction cross-check",
+  "summary": "P1,P3,P4,P5: FORMAL (unbounded; abc pdr/IC3 in the shipped sby, independently re-proved by smtbmc yices k-induction, depth 20). P2: FORMAL (structural cone-of-influence, unbounded). Reachability covers: FORMAL (bounded, depth 40) BMC. Tier is RTL, not silicon.",
+  "shipped_engine": {"P1": "abc pdr", "P3": "abc pdr", "P4": "abc pdr", "P5": "abc pdr", "P2": "yosys cone-of-influence", "cover": "smtbmc yices bmc depth 40", "cover4": "smtbmc yices bmc depth 40"},
+  "k_induction_head": {"P1": "PASS", "P3": "PASS", "P4": "PASS", "P5": "PASS", "engine": "smtbmc yices", "depth": 20, "sby_summary": "successful proof by k-induction (basecase pass, induction pass) for all four"},
+  "k_induction_negative_control": {"mutation": "ALARM zeroize removed (followups_r5_summary mutate-zeroize)", "P1": "FAIL", "where": "basecase, secure_fsm_props.sv:112, step 9", "run_formal_rc": 1},
+  "raw": "5fa8307_20261016T023359Z_raw/",
+  "note": "Run outside the stamped batch runner on a git-archive copy of HEAD; the sby was edited only in the copy (engines + depth)."
+}

@@ -2,6 +2,24 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
+## R2 FOLLOW-UPS CLOSED, 2026-10-16 (APPROVED; no new tag; R3 not started)
+- **MERGE:** main fast-forwarded to phase-r2 (no merge commit); SHA in git. Not pushed.
+- **FORMAL PROOF STRENGTH.** P1, P3, P4, P5: **FORMAL (unbounded)**. The shipped sby proves them with abc pdr (IC3/PDR,
+  unbounded), NOT bounded BMC. Cross-checked by an independent **smtbmc yices k-induction** run (depth 20) on a
+  git-archive copy of 5fa8307: all four "successful proof by k-induction" (basecase + induction pass); negative control:
+  the zeroize-removed mutant fails P1 at secure_fsm_props.sv:112 (basecase, step 9), rc 1.
+  `results/r2_followups/5fa8307_20261016T023359Z.json` + `_raw/`. P2: FORMAL (structural cone-of-influence, unbounded).
+  Only the reachability/vacuity covers are **FORMAL (bounded, depth 40)** BMC (smtbmc yices). Every tier is RTL, not silicon.
+  Earlier results summaries that say "P1-P5 PASS" read: P1/P3/P4/P5 unbounded, P2 structural, covers bounded depth 40.
+- **R1 ACCEPT-GOOD:** R1's accept-good was TLS-layer only (TLS + MQTT CONNACK 0, no publish/subscribe); the
+  application-layer accept (SUBACK + publish received by an independent subscriber, same broker, same run) was added in
+  the R2 follow-ups.
+- **TAR FIX UNTESTED:** `tar --force-local` (final_batch_r4.sh stage 8c) is in place but untested: the original failure
+  did not reproduce, so no check fails without it.
+- **NEXT CRL EXPIRY 2026-11-15 02:09:37 GMT** (crlNumber 0x1013). Renewal task ZTIOT-PKI-Renewal fires only when < 12 days
+  are left (first renewal ~2026-11-03/04) and needs an **interactive logon with Docker Desktop running** (LogonType
+  Interactive; CRL signed in the CA container). No logon + Docker for 12+ days -> CRL expires, revocation fails closed.
+
 ## R2 FOLLOW-UPS ROUND 5, 2026-10-16 ("APPROVED WITH NOTES"; tag r2-followups @ 740cb67 stands; no new tag)
 - **1 MERGE:** main fast-forwarded to phase-r2 (no merge commit): main = **740cb67**. Not pushed.
 - **2b CRL-TEST ASSERTION -> AMENDMENT A-R2-8.** OLD (cf0bf2e) `test_the_shipped_crl_revokes_nothing`:
