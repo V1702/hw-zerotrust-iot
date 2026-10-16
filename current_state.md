@@ -18,8 +18,27 @@
   not shown not to be.
   verify_r2: harness completes all groups for the first time since 132b3c9; runs 1+2 43/43, run 3
   42/43 (stale->QUARANTINED max 1.67 s vs 1 s gate); headline 7/7 + 0 false accepts PASS.
-  Next session: decide with the user how to establish the latency baseline (>= 3 baseline runs at
-  a4582c8 vs >= 3 at HEAD, quiet host) before calling either way.
+- **LATENCY A/B 2026-10-16 -> NON-REPRODUCED (pre-registered rule; gate stays 100 ms, NOT amended):**
+  A=a4582c8 / B=8ced455 interleaved A B A B A B, 200 REVOKED each, fresh containers, Docker 29.8.2, AC.
+  REVOKED p99 ms: A 205.8 / 238.9 / 147.7, B 164.7 / 215.9 / 140.4 -> A fails 3/3, so the approved R2
+  latency evidence does not reproduce on this host; NOT an R3 regression (B p50 67.8-73.6 vs A 68.5-86.7).
+  Dominant variable stage = cert_revoked->crl_published (p99 68.9-104.0, max to 181 ms, both arms) ->
+  CRL publish variance is a DESIGN DEFECT to root-cause (owed). Events >100 ms: A 28/15/10, B 18/20/39.
+  A also fails hold_alert_during_hold_resets_it + hold_restores_after_quiet_hold_capture_time 3/3; B 0/3.
+  B stale->QUARANTINED p99 0.32 / 0.22 / 0.19 s (A unmeasurable: harness aborts, pre-R3 break).
+  B SCHR verify p99 319.7 (run 2; host snapshot after it: CPU 100%, MsMpEng/svchost) / 6.3 / 6.8 ms.
+  Host was not idle: instant CPU 11-43% at snapshots (the 30 s >10% gate never tripped). Per-run table +
+  every >100 ms event: scratch/r3_ab/summary.txt, events_over_100ms.txt (gitignored); JSONs results/r1|r2.
+- **r2-followups TAG (740cb67) APPROVAL GAP -- verify_r2 FAILS 3/3 (2026-10-16, worktree ../ztiot_A):**
+  9/9 container runs abort `harness_error: NonceRateLimited: r2rN-fuzz/schr` (the 132b3c9 break is inside
+  the tag) -> 0 per-run checks, headline FAILS, SCHR verify + stale->QUARANTINED UNMEASURED. verify_r1
+  at the tag x3: hold_alert_during_hold_resets_it + hold_restores_after_quiet_hold_capture_time FAIL 3/3,
+  REVOKED p99 127.7 / 192.0 / 85.5 ms (2/3 over gate). The tag's "PASS" does not reproduce. Recorded,
+  not hidden; results/{r1,r2}/740cb67_20261016T*; A-arm a4582c8_20261016T14*.
+- **Wrong-nonce-pool negatives (step 3b, 8ced455):** HTTP leg of N01/N04/N05/N06/N07/N11 was rejected
+  as nonce_unknown, never by its own check; re-run on the correct pool with the specific reason asserted
+  + old-pool control (tests/unit/test_r3_r2_http_negatives_pool.py). Rate-limit bypass unreachable in
+  production + mutation control (tests/unit/test_r3_rate_limit_bypass.py).
 - **S2 RTL -- tier DESIGNED-ONLY (every file under vlsi/r3/rtl, tb, formal, syn, constraints):** committed
   as-is WIP on phase-r3, no tag; never simulated, never formally run, never synthesised. No claim rests on it.
   Was: vlsi/r3/rtl (aes256_r3 on-the-fly key + CM dummy
@@ -27,6 +46,11 @@
   waster, axil_cdc, r3_core, r3_top), tb (cocotb, image ztiot-vlsi:v9-r3), formal (r3.sby, P1-P6 + P2 COI +
   3 mutations), syn/build_r3.tcl (prod|enrol|keyleak, ring LOC lock). Next: run_sims -> formal -> Vivado
   -> calibrate_r3 (board) -> verify_r3.
+- **R3 DESIGN CORRECTION (user, 2026-10-16; supersedes R3_PLAN §3 key_checksum and the RTL KCV):**
+  (1) zeroization evidence = ONE hardware-computed `key_is_zero` bit read over HL; NO key checksum of any
+  kind (r3_core.sv's KCV AES_k(0)[127:96] and the plan's additive-fold key_checksum both go).
+  (2) formal P2 cone-of-influence must cover ALL debug/readout paths (ILA, debug regs, HL) at r3_top,
+  not only o:bus_rdata on the core netlist (run_r3_formal.sh today). RTL NOT yet changed.
 - Every MEASURED-HW line is NOT-DONE until the Nexys A7 enumerates.
 
 ## R2 FOLLOW-UPS CLOSED, 2026-10-16 (APPROVED; no new tag; R3 not started)
