@@ -1,0 +1,51 @@
+{
+ "phase": "V9",
+ "phase_name": "Formal Security Properties",
+ "tool": "SymbiYosys 0.33 + Yosys/ABC pdr (IC3, unbounded) + z3; sv2v 0.0.13 normaliser",
+ "properties": {
+  "P1": "PASS",
+  "P2": "PASS",
+  "P3": "PASS",
+  "P4": "PASS",
+  "P5": "PASS"
+ },
+ "methods": {
+  "P1": "abc pdr (unbounded IC3) \u2014 ALARM zeroizes device_key/checksum",
+  "P2": "cone-of-influence (structural, unbounded) \u2014 no device_key path to AXI read bus except checksum fold",
+  "P3": "abc pdr (unbounded IC3) \u2014 legal states, deterministic transitions, tamper escalation, ALARM lockout",
+  "P4": "abc pdr (unbounded IC3) \u2014 masked AES start gated on valid TRNG mask",
+  "P5": "abc pdr (unbounded IC3) \u2014 reset clears all key/secret registers"
+ },
+ "reachability_covers": {
+  "fsm": {
+   "status": "PASS",
+   "reached": 19,
+   "of": 19,
+   "deepest_step": "10",
+   "bound": 40,
+   "engine": "smtbmc yices",
+   "covers": "all 9 states incl. ALARM; P1/P3/P5 antecedents (ALARM, ALARM x2, RESET, KEY_DERIVE, fault in each op state, ALARM w/o clear, reset after bootstrap)"
+  },
+  "entropy_gate": {
+   "status": "PASS",
+   "reached": 3,
+   "of": 3,
+   "deepest_step": "3",
+   "bound": 40,
+   "engine": "smtbmc yices",
+   "covers": "P4 antecedents (start_gated, mask_valid rising, reset after bootstrap)"
+  }
+ },
+ "vacuity_excluded": true,
+ "p2_coneofinfluence": {
+  "device_key_in_read_cone_before_cut": 1,
+  "device_key_in_read_cone_after_cut": 0
+ },
+ "properties_proven": "5/5",
+ "all_proven": true,
+ "evidence": {
+  "git_sha": "faf8d6b96e92c8ecbebf65127b32b01fc91ac102",
+  "clean": true,
+  "batch_nonce": "891289545244cca9203925bb3af969e4"
+ }
+}

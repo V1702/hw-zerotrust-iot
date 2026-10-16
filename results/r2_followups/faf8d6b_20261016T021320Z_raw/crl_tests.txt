@@ -1,0 +1,51 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-7.4.3, pluggy-1.6.0 -- C:\Users\rajan\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\python.exe
+rootdir: C:\Users\rajan\Documents\PROJECTS\VLSI\Hardware Zero-Trust IoT with Side-Channel AI Defense
+configfile: pytest.ini
+plugins: anyio-3.7.1, asyncio-0.21.1, cov-4.1.0
+asyncio: mode=Mode.AUTO
+collecting ... collected 41 items
+
+tests/security/test_pki_issuance.py::test_leaves_are_ninety_day_not_one_year[gateway] PASSED [  2%]
+tests/security/test_pki_issuance.py::test_leaves_are_ninety_day_not_one_year[device_001] PASSED [  4%]
+tests/security/test_pki_issuance.py::test_leaves_are_ninety_day_not_one_year[device_002] PASSED [  7%]
+tests/security/test_pki_issuance.py::test_leaves_are_ninety_day_not_one_year[device_003] PASSED [  9%]
+tests/security/test_pki_issuance.py::test_the_gateway_san_still_carries_all_three_d4_names PASSED [ 12%]
+tests/security/test_pki_issuance.py::test_the_gateway_is_serverauth_only PASSED [ 14%]
+tests/security/test_pki_issuance.py::test_devices_are_clientauth_only[device_001] PASSED [ 17%]
+tests/security/test_pki_issuance.py::test_devices_are_clientauth_only[device_002] PASSED [ 19%]
+tests/security/test_pki_issuance.py::test_devices_are_clientauth_only[device_003] PASSED [ 21%]
+tests/security/test_pki_issuance.py::test_the_intermediate_keeps_pathlen_zero PASSED [ 24%]
+tests/security/test_pki_issuance.py::test_the_intermediate_is_name_constrained PASSED [ 26%]
+tests/security/test_pki_issuance.py::test_every_leaf_name_is_inside_the_permitted_subtrees PASSED [ 29%]
+tests/security/test_pki_issuance.py::test_the_name_constraint_actually_rejects_a_foreign_name PASSED [ 31%]
+tests/security/test_pki_issuance.py::test_leaves_carry_a_crl_distribution_point[gateway] PASSED [ 34%]
+tests/security/test_pki_issuance.py::test_leaves_carry_a_crl_distribution_point[device_001] PASSED [ 36%]
+tests/security/test_pki_issuance.py::test_the_generator_emits_a_valid_crl PASSED [ 39%]
+tests/security/test_pki_issuance.py::test_the_shipped_crl_equals_the_ledgered_throwaways PASSED [ 41%]
+tests/security/test_pki_issuance.py::test_the_crl_check_fails_on_each_mutation[extra_serial_on_crl] PASSED [ 43%]
+tests/security/test_pki_issuance.py::test_the_crl_check_fails_on_each_mutation[ledger_row_missing_from_crl] PASSED [ 46%]
+tests/security/test_pki_issuance.py::test_the_crl_check_fails_on_each_mutation[shipped_leaf_revoked] PASSED [ 48%]
+tests/security/test_pki_issuance.py::test_the_crl_check_fails_on_each_mutation[non_throwaway_revoked] PASSED [ 51%]
+tests/security/test_pki_issuance.py::test_the_crl_check_fails_on_each_mutation[long_lived_throwaway] PASSED [ 53%]
+tests/security/test_pki_issuance.py::test_the_crl_check_fails_on_each_mutation[orphan_throwaway] PASSED [ 56%]
+tests/integration/test_reissue_crl_stage_real.py::test_reissue_crl_stages_atomically_and_sighups_the_broker[compose] PASSED [ 58%]
+tests/integration/test_reissue_crl_stage_real.py::test_reissue_crl_stages_atomically_and_sighups_the_broker[none] PASSED [ 60%]
+tests/integration/test_launcher.py::test_check_is_the_default_action PASSED [ 63%]
+tests/integration/test_launcher.py::test_check_and_serve_are_mutually_exclusive PASSED [ 65%]
+tests/integration/test_launcher.py::test_host_and_port_default_from_the_environment PASSED [ 68%]
+tests/integration/test_launcher.py::test_explicit_flags_beat_the_environment PASSED [ 70%]
+tests/integration/test_launcher.py::test_host_and_port_fall_back_to_builtin_defaults PASSED [ 73%]
+tests/integration/test_launcher.py::test_failing_checks_names_the_failing_core_checks PASSED [ 75%]
+tests/integration/test_launcher.py::test_failing_checks_includes_services_when_they_gate_readiness PASSED [ 78%]
+tests/integration/test_launcher.py::test_check_exits_zero_and_reports_ready PASSED [ 80%]
+tests/integration/test_launcher.py::test_bare_invocation_is_identical_to_check PASSED [ 82%]
+tests/integration/test_launcher.py::test_serve_answers_health_over_a_real_socket PASSED [ 85%]
+tests/integration/test_launcher.py::test_serve_reports_ready_with_the_resolved_model_config PASSED [ 87%]
+tests/integration/test_launcher.py::test_serve_still_requires_a_bearer_on_a_protected_route PASSED [ 90%]
+tests/integration/test_launcher.py::test_serve_arms_the_monitoring_pipeline PASSED [ 92%]
+tests/integration/test_launcher.py::test_production_startup_signs_with_the_docker_ca_token PASSED [ 95%]
+tests/integration/test_launcher.py::test_startup_fails_closed_when_the_token_volume_is_absent[--check] PASSED [ 97%]
+tests/integration/test_launcher.py::test_startup_fails_closed_when_the_token_volume_is_absent[--serve] PASSED [100%]
+
+============================= 41 passed in 54.34s =============================

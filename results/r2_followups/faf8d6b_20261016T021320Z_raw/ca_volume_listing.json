@@ -1,0 +1,17 @@
+{
+ "volume": "ztiot-ca-token",
+ "entries": [
+  [
+   "token",
+   "29139ae6-e6e7-e61d-61f5-230ad66c8071"
+  ]
+ ],
+ "token_dirs": 1,
+ "other_entries": [],
+ "pass": true,
+ "evidence": {
+  "git_sha": "faf8d6b96e92c8ecbebf65127b32b01fc91ac102",
+  "clean": true,
+  "batch_nonce": "891289545244cca9203925bb3af969e4"
+ }
+}

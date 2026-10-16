@@ -1,0 +1,2 @@
+[2026-10-16T02:12:58Z] START sha=faf8d6b96e92c8ecbebf65127b32b01fc91ac102 nonce=ba652b51841049864c13bf8f30558762 tracked_mods=0
+[2026-10-16T02:12:59Z] ABORT at docker guard (begin): docker daemon unreachable:  failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot ; step NOT marked done (re-run to resume)

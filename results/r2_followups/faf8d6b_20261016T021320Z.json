@@ -1,0 +1,474 @@
+{
+ "phase": "r2_followups",
+ "round": 5,
+ "scope": "b, c, d, e of the APPROVED WITH NOTES brief (2026-10-16)",
+ "batch_nonce": "891289545244cca9203925bb3af969e4",
+ "git_sha": "faf8d6b96e92c8ecbebf65127b32b01fc91ac102",
+ "git_sha_short": "faf8d6b",
+ "utc": "20261016T021320Z",
+ "clean_tree_at_start": true,
+ "clean_tree_at_end": true,
+ "gates": {
+  "suite": {
+   "line": "1430 passed, 12 warnings",
+   "passed": 1430,
+   "failed": 0,
+   "errors": 0,
+   "pass": true
+  },
+  "b_crl_assertion_A_R2_8": {
+   "exact_set_test": true,
+   "mutations_caught": 6,
+   "line": "============================= 41 passed in 54.34s =============================",
+   "pass": true
+  },
+  "c_live_crl_and_renewal": {
+   "copies": {
+    "gateway": {
+     "path": "certs/crl.pem",
+     "sha256": "fed42e42ab6f7611bce8f9fbd167bdae3bedd3cb4e6324cf738a7c6db8f9a604",
+     "issuer": "issuer=C=US, O=ZTIOT, OU=ZeroTrust-IoT, CN=ZTIOT Intermediate CA",
+     "lastUpdate": "Oct 16 02:09:37 2026 GMT",
+     "nextUpdate": "Nov 15 02:09:37 2026 GMT",
+     "crlNumber": "0x1013",
+     "verify": "verify OK"
+    },
+    "broker": {
+     "path": "config/mosquitto/certs/crl.pem",
+     "sha256": "fed42e42ab6f7611bce8f9fbd167bdae3bedd3cb4e6324cf738a7c6db8f9a604",
+     "issuer": "issuer=C=US, O=ZTIOT, OU=ZeroTrust-IoT, CN=ZTIOT Intermediate CA",
+     "lastUpdate": "Oct 16 02:09:37 2026 GMT",
+     "nextUpdate": "Nov 15 02:09:37 2026 GMT",
+     "crlNumber": "0x1013",
+     "verify": "verify OK"
+    }
+   },
+   "byte_identical": true,
+   "next_update": "2026-11-15T02:09:37+00:00",
+   "next_update_after_2026_11_04": true,
+   "verified_against_chain": true,
+   "issuer_is_token_ca": true,
+   "renewal_run_succeeded_and_logged": true,
+   "status_file": {
+    "pid": 14352,
+    "started": "2026-10-16T07:40:47.2144022+05:30",
+    "finished": "2026-10-16T07:40:47.5881097+05:30",
+    "mode": "Renew",
+    "exit": 0
+   },
+   "pass": true
+  },
+  "d_ca_proof_sibling_mounts": {
+   "checks": {
+    "selftest_pkcs11": true,
+    "gateway_ca_startup_ok": true,
+    "key_file_absent": true,
+    "leaves_issued_in_token": true,
+    "reissue_crl_rc0_openssl_verified": true,
+    "crl_verifies_against_same_chain": true,
+    "crl_lists_revoked_serial": true,
+    "crl_copies_identical": true,
+    "control_revoked_accepted_before_crl": true,
+    "control_good_accepted_before_crl": true,
+    "broker_accepts_good": true,
+    "broker_refuses_revoked": true,
+    "control_revoked_app_roundtrip_before_crl": true,
+    "app_accept_good_roundtrip": true,
+    "app_revoked_refused_before_connack": true,
+    "broker_refusal_reason_is_crl": true,
+    "extraction_refused": true,
+    "ca_key_unwrap_false_decrypt_false": true,
+    "ca_token_holds_only_the_ca_key_device_keys_elsewhere": true
+   },
+   "mutations": {
+    "m_june_ca_accept_good": true,
+    "m_keyfile": true,
+    "m_wrong_pin": true,
+    "m_no_volume": true,
+    "m_no_session_volume": true,
+    "m_empty_token": true,
+    "m_session_on_ca_token": true,
+    "m_extractable": true
+   },
+   "pass": true
+  },
+  "d_ca_volume_no_zt_session": {
+   "volume": "ztiot-ca-token",
+   "entries": [
+    [
+     "token",
+     "29139ae6-e6e7-e61d-61f5-230ad66c8071"
+    ]
+   ],
+   "token_dirs": 1,
+   "other_entries": [],
+   "pass": true,
+   "evidence": {
+    "git_sha": "faf8d6b96e92c8ecbebf65127b32b01fc91ac102",
+    "clean": true,
+    "batch_nonce": "891289545244cca9203925bb3af969e4"
+   }
+  },
+  "d_docker_guard_mutation": {
+   "docker_info_rc_while_stopped": 1,
+   "docker_info_output_tail": "   Path:     C:\\Program Files\\Docker\\cli-plugins\\docker-pass.exe\n  sandbox: \"docker sandbox\" is deprecated, use Docker Sandboxes instead (Docker Inc.)\n    Version:  v0.13.0\n    Path:     C:\\Program Files\\Docker\\cli-plugins\\docker-sandbox.exe\n  scout: Docker Scout (Docker Inc.)\n    Version:  v1.26.0\n    Path:     C:\\Program Files\\Docker\\cli-plugins\\docker-scout.exe\n\nServer:\nfailed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.\n",
+   "failed_to_connect_message": true,
+   "batch": "deployment/r2/final_batch_r4.sh",
+   "batch_rc": 75,
+   "timeline": [
+    "[2026-10-16T02:12:58Z] START sha=faf8d6b96e92c8ecbebf65127b32b01fc91ac102 nonce=ba652b51841049864c13bf8f30558762 tracked_mods=0",
+    "[2026-10-16T02:12:59Z] ABORT at docker guard (begin): docker daemon unreachable:  failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot ; step NOT marked done (re-run to resume)"
+   ],
+   "steps_marked_done": [],
+   "aborted_at_guard": true,
+   "pass": true,
+   "evidence": {
+    "git_sha": "faf8d6b96e92c8ecbebf65127b32b01fc91ac102",
+    "clean": true,
+    "batch_nonce": "891289545244cca9203925bb3af969e4"
+   }
+  },
+  "e_formal": {
+   "tier": "FORMAL",
+   "properties": {
+    "P1": "PASS",
+    "P2": "PASS",
+    "P3": "PASS",
+    "P4": "PASS",
+    "P5": "PASS"
+   },
+   "reachability_covers": {
+    "fsm": {
+     "status": "PASS",
+     "reached": 19,
+     "of": 19,
+     "deepest_step": "10",
+     "bound": 40,
+     "engine": "smtbmc yices",
+     "covers": "all 9 states incl. ALARM; P1/P3/P5 antecedents (ALARM, ALARM x2, RESET, KEY_DERIVE, fault in each op state, ALARM w/o clear, reset after bootstrap)"
+    },
+    "entropy_gate": {
+     "status": "PASS",
+     "reached": 3,
+     "of": 3,
+     "deepest_step": "3",
+     "bound": 40,
+     "engine": "smtbmc yices",
+     "covers": "P4 antecedents (start_gated, mask_valid rising, reset after bootstrap)"
+    }
+   },
+   "vacuity_excluded": true,
+   "zeroize_mutation": {
+    "P1": "FAIL",
+    "P2": "PASS",
+    "P3": "PASS",
+    "P4": "PASS",
+    "P5": "PASS"
+   },
+   "zeroize_mutation_trace": {
+    "assert_failed": [
+     "Assert failed in secure_fsm_fv: secure_fsm_props.sv:112.39-113.36 ($assert$secure_fsm_props.sv:112$47)"
+    ],
+    "alarm_with_nonzero_key": true,
+    "rows": [
+     {
+      "t": 0,
+      "cmd_clear_alarm": "0",
+      "cmd_tamper": "0",
+      "device_key": "0",
+      "key_valid": "0",
+      "key_zeroized": "0",
+      "rst_n": "0",
+      "sca_attack": "0",
+      "state": 0,
+      "tamper_in": "0"
+     },
+     {
+      "t": 5,
+      "cmd_clear_alarm": "0",
+      "cmd_tamper": "0",
+      "device_key": "0",
+      "key_valid": "0",
+      "key_zeroized": "0",
+      "rst_n": "0",
+      "sca_attack": "0",
+      "state": 0,
+      "tamper_in": "0"
+     },
+     {
+      "t": 10,
+      "cmd_clear_alarm": "0",
+      "cmd_tamper": "0",
+      "device_key": "0",
+      "key_valid": "0",
+      "key_zeroized": "0",
+      "rst_n": "1",
+      "sca_attack": "0",
+      "state": 0,
+      "tamper_in": "0"
+     },
+     {
+      "t": 15,
+      "cmd_clear_alarm": "0",
+      "cmd_tamper": "0",
+      "device_key": "0",
+      "key_valid": "0",
+      "key_zeroized": "0",
+      "rst_n": "1",
+      "sca_attack": "0",
+      "state": 0,
+      "tamper_in": "0"
+     },
+     {
+      "t": 20,
+      "cmd_clear_alarm": "0",
+      "cmd_tamper": "0",
+      "device_key": "0",
+      "key_valid": "0",
+      "key_zeroized": "0",
+      "rst_n": "1",
+      "sca_attack": "0",
+      "state": 1,
+      "tamper_in": "0"
+     },
+     {
+      "t": 25,
+      "cmd_clear_alarm": "0",
+      "cmd_tamper": "0",
+      "device_key": "0",
+      "key_valid": "0",
+      "key_zeroized": "0",
+      "rst_n": "1",
+      "sca_attack": "0",
+      "state": 1,
+      "tamper_in": "0"
+     },
+     {
+      "t": 30,
+      "cmd_clear_alarm": "0",
+      "cmd_tamper": "0",
+      "device_key": "0",
+      "key_valid": "0",
+      "key_zeroized": "0",
+      "rst_n": "1",
+      "sca_attack": "0",
+      "state": 2,
+      "tamper_in": "1"
+     },
+     {
+      "t": 35,
+      "cmd_clear_alarm": "0",
+      "cmd_tamper": "0",
+      "device_key": "0",
+      "key_valid": "0",
+      "key_zeroized": "0",
+      "rst_n": "1",
+      "sca_attack": "0",
+      "state": 2,
+      "tamper_in": "1"
+     },
+     {
+      "t": 40,
+      "cmd_clear_alarm": "0",
+      "cmd_tamper": "0",
+      "device_key": "0",
+      "key_valid": "0",
+      "key_zeroized": "0",
+      "rst_n": "1",
+      "sca_attack": "0",
+      "state": 2,
+      "tamper_in": "0"
+     },
+     {
+      "t": 45,
+      "cmd_clear_alarm": "0",
+      "cmd_tamper": "0",
+      "device_key": "0",
+      "key_valid": "0",
+      "key_zeroized": "0",
+      "rst_n": "1",
+      "sca_attack": "0",
+      "state": 2,
+      "tamper_in": "0"
+     },
+     {
+      "t": 50,
+      "cmd_clear_alarm": "0",
+      "cmd_tamper": "0",
+      "device_key": "0",
+      "key_valid": "0",
+      "key_zeroized": "0",
+      "rst_n": "1",
+      "sca_attack": "0",
+      "state": 3,
+      "tamper_in": "0"
+     },
+     {
+      "t": 55,
+      "cmd_clear_alarm": "0",
+      "cmd_tamper": "0",
+      "device_key": "0",
+      "key_valid": "0",
+      "key_zeroized": "0",
+      "rst_n": "1",
+      "sca_attack": "0",
+      "state": 3,
+      "tamper_in": "0"
+     },
+     {
+      "t": 60,
+      "cmd_clear_alarm": "0",
+      "cmd_tamper": "0",
+      "device_key": "0",
+      "key_valid": "1",
+      "key_zeroized": "0",
+      "rst_n": "1",
+      "sca_attack": "0",
+      "state": 4,
+      "tamper_in": "0"
+     },
+     {
+      "t": 65,
+      "cmd_clear_alarm": "0",
+      "cmd_tamper": "0",
+      "device_key": "0",
+      "key_valid": "1",
+      "key_zeroized": "0",
+      "rst_n": "1",
+      "sca_attack": "0",
+      "state": 4,
+      "tamper_in": "0"
+     },
+     {
+      "t": 70,
+      "cmd_clear_alarm": "0",
+      "cmd_tamper": "1",
+      "device_key": "0",
+      "key_valid": "1",
+      "key_zeroized": "0",
+      "rst_n": "1",
+      "sca_attack": "0",
+      "state": 7,
+      "tamper_in": "0"
+     },
+     {
+      "t": 75,
+      "cmd_clear_alarm": "0",
+      "cmd_tamper": "1",
+      "device_key": "0",
+      "key_valid": "1",
+      "key_zeroized": "0",
+      "rst_n": "1",
+      "sca_attack": "0",
+      "state": 7,
+      "tamper_in": "0"
+     },
+     {
+      "t": 80,
+      "cmd_clear_alarm": "0",
+      "cmd_tamper": "0",
+      "device_key": "0x1000000010..",
+      "key_valid": "1",
+      "key_zeroized": "0",
+      "rst_n": "1",
+      "sca_attack": "0",
+      "state": 8,
+      "tamper_in": "0"
+     },
+     {
+      "t": 85,
+      "cmd_clear_alarm": "0",
+      "cmd_tamper": "0",
+      "device_key": "0x1000000010..",
+      "key_valid": "1",
+      "key_zeroized": "0",
+      "rst_n": "1",
+      "sca_attack": "0",
+      "state": 8,
+      "tamper_in": "0"
+     },
+     {
+      "t": 90,
+      "cmd_clear_alarm": "0",
+      "cmd_tamper": "0",
+      "device_key": "0x1000000010..",
+      "key_valid": "0",
+      "key_zeroized": "1",
+      "rst_n": "1",
+      "sca_attack": "0",
+      "state": 8,
+      "tamper_in": "0"
+     },
+     {
+      "t": 95,
+      "cmd_clear_alarm": "0",
+      "cmd_tamper": "0",
+      "device_key": "0x1000000010..",
+      "key_valid": "0",
+      "key_zeroized": "1",
+      "rst_n": "1",
+      "sca_attack": "0",
+      "state": 8,
+      "tamper_in": "0"
+     },
+     {
+      "t": 100,
+      "cmd_clear_alarm": "0",
+      "cmd_tamper": "0",
+      "device_key": "0",
+      "key_valid": "0",
+      "key_zeroized": "0",
+      "rst_n": "0",
+      "sca_attack": "0",
+      "state": 0,
+      "tamper_in": "0"
+     },
+     {
+      "t": 105,
+      "cmd_clear_alarm": "0",
+      "cmd_tamper": "0",
+      "device_key": "0",
+      "key_valid": "0",
+      "key_zeroized": "0",
+      "rst_n": "0",
+      "sca_attack": "0",
+      "state": 0,
+      "tamper_in": "0"
+     },
+     {
+      "t": 110,
+      "cmd_clear_alarm": "0",
+      "cmd_tamper": "0",
+      "device_key": "0",
+      "key_valid": "0",
+      "key_zeroized": "0",
+      "rst_n": "0",
+      "sca_attack": "0",
+      "state": 0,
+      "tamper_in": "0"
+     }
+    ]
+   },
+   "vacuity_mutation": {
+    "vacuity_excluded": false,
+    "fsm_covers": {
+     "status": "FAIL",
+     "reached": 19,
+     "of": 20,
+     "deepest_step": "10",
+     "bound": 40,
+     "engine": "smtbmc yices",
+     "covers": "all 9 states incl. ALARM; P1/P3/P5 antecedents (ALARM, ALARM x2, RESET, KEY_DERIVE, fault in each op state, ALARM w/o clear, reset after bootstrap)"
+    }
+   },
+   "pass": true
+  },
+  "evidence_validator": {
+   "validator_rc": 0,
+   "stale_json_mutation_rc": 1,
+   "pass": true
+  }
+ },
+ "failed": [],
+ "pass": true
+}

@@ -1,0 +1,146 @@
+SBY  2:10:58 [reports/formal_work/security_props_p1] Removing directory '/work/vlsi/reports/formal_work/security_props_p1'.
+SBY  2:10:58 [reports/formal_work/security_props_p3] Removing directory '/work/vlsi/reports/formal_work/security_props_p3'.
+SBY  2:10:58 [reports/formal_work/security_props_p5] Removing directory '/work/vlsi/reports/formal_work/security_props_p5'.
+SBY  2:10:58 [reports/formal_work/security_props_p4] Removing directory '/work/vlsi/reports/formal_work/security_props_p4'.
+SBY  2:10:58 [reports/formal_work/security_props_cover] Removing directory '/work/vlsi/reports/formal_work/security_props_cover'.
+SBY  2:10:58 [reports/formal_work/security_props_cover] Copy '/work/vlsi/build/fsm_dut.v' to '/work/vlsi/reports/formal_work/security_props_cover/src/fsm_dut.v'.
+SBY  2:10:58 [reports/formal_work/security_props_cover] Copy '/work/vlsi/build/entropy_gate_dut.v' to '/work/vlsi/reports/formal_work/security_props_cover/src/entropy_gate_dut.v'.
+SBY  2:10:58 [reports/formal_work/security_props_cover] Copy '/work/vlsi/formal/secure_fsm_props.sv' to '/work/vlsi/reports/formal_work/security_props_cover/src/secure_fsm_props.sv'.
+SBY  2:10:58 [reports/formal_work/security_props_cover] Copy '/work/vlsi/formal/soc_props.sv' to '/work/vlsi/reports/formal_work/security_props_cover/src/soc_props.sv'.
+SBY  2:10:58 [reports/formal_work/security_props_cover] engine_0: smtbmc yices
+SBY  2:10:59 [reports/formal_work/security_props_cover] base: starting process "cd reports/formal_work/security_props_cover/src; yosys -ql ../model/design.log ../model/design.ys"
+SBY  2:10:59 [reports/formal_work/security_props_cover] base: finished (returncode=0)
+SBY  2:10:59 [reports/formal_work/security_props_cover] prep: starting process "cd reports/formal_work/security_props_cover/model; yosys -ql design_prep.log design_prep.ys"
+SBY  2:10:59 [reports/formal_work/security_props_cover] prep: finished (returncode=0)
+SBY  2:10:59 [reports/formal_work/security_props_cover] smt2: starting process "cd reports/formal_work/security_props_cover/model; yosys -ql design_smt2.log design_smt2.ys"
+SBY  2:11:00 [reports/formal_work/security_props_cover] smt2: finished (returncode=0)
+SBY  2:11:00 [reports/formal_work/security_props_cover] engine_0: starting process "cd reports/formal_work/security_props_cover; yosys-smtbmc -s yices --presat --unroll -c --noprogress -t 40  --append 0 --dump-vcd engine_0/trace%.vcd --dump-yw engine_0/trace%.yw --dump-vlogtb engine_0/trace%_tb.v --dump-smtc engine_0/trace%.smtc model/design_smt2.smt2"
+SBY  2:11:00 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Solver: yices
+SBY  2:11:00 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Checking cover reachability in step 0..
+SBY  2:11:00 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Checking cover reachability in step 1..
+SBY  2:11:00 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Checking cover reachability in step 2..
+SBY  2:11:00 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Reached cover statement at secure_fsm_props.sv:149.57-150.29 ($cover$secure_fsm_props.sv:149$151) in step 2.
+SBY  2:11:00 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Writing trace to VCD file: engine_0/trace0.vcd
+SBY  2:11:00 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Writing trace to Verilog testbench: engine_0/trace0_tb.v
+SBY  2:11:00 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Writing trace to constraints file: engine_0/trace0.smtc
+SBY  2:11:00 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Writing trace to Yosys witness file: engine_0/trace0.yw
+SBY  2:11:00 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Checking cover reachability in step 2..
+SBY  2:11:00 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Checking cover reachability in step 3..
+SBY  2:11:00 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Reached cover statement at secure_fsm_props.sv:171.82-172.17 ($cover$secure_fsm_props.sv:171$169) in step 3.
+SBY  2:11:00 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Writing trace to VCD file: engine_0/trace1.vcd
+SBY  2:11:00 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Writing trace to Verilog testbench: engine_0/trace1_tb.v
+SBY  2:11:00 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Writing trace to constraints file: engine_0/trace1.smtc
+SBY  2:11:00 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Writing trace to Yosys witness file: engine_0/trace1.yw
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Checking cover reachability in step 3..
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Reached cover statement at secure_fsm_props.sv:160.73-161.36 ($cover$secure_fsm_props.sv:160$160) in step 3.
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Reached cover statement at secure_fsm_props.sv:150.30-151.33 ($cover$secure_fsm_props.sv:150$152) in step 3.
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Writing trace to VCD file: engine_0/trace2.vcd
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Writing trace to Verilog testbench: engine_0/trace2_tb.v
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Writing trace to constraints file: engine_0/trace2.smtc
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Writing trace to Yosys witness file: engine_0/trace2.yw
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Checking cover reachability in step 3..
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Checking cover reachability in step 4..
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Reached cover statement at secure_fsm_props.sv:151.34-152.34 ($cover$secure_fsm_props.sv:151$153) in step 4.
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Writing trace to VCD file: engine_0/trace3.vcd
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Writing trace to Verilog testbench: engine_0/trace3_tb.v
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Writing trace to constraints file: engine_0/trace3.smtc
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Writing trace to Yosys witness file: engine_0/trace3.yw
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Checking cover reachability in step 4..
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Checking cover reachability in step 5..
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Checking cover reachability in step 6..
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Reached cover statement at secure_fsm_props.sv:152.35-153.34 ($cover$secure_fsm_props.sv:152$154) in step 6.
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Writing trace to VCD file: engine_0/trace4.vcd
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Writing trace to Verilog testbench: engine_0/trace4_tb.v
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Writing trace to constraints file: engine_0/trace4.smtc
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Writing trace to Yosys witness file: engine_0/trace4.yw
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Checking cover reachability in step 6..
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Checking cover reachability in step 7..
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Reached cover statement at secure_fsm_props.sv:161.37-162.41 ($cover$secure_fsm_props.sv:161$161) in step 7.
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Reached cover statement at secure_fsm_props.sv:153.35-154.28 ($cover$secure_fsm_props.sv:153$155) in step 7.
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:00  Writing trace to VCD file: engine_0/trace5.vcd
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:01  Writing trace to Verilog testbench: engine_0/trace5_tb.v
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:01  Writing trace to constraints file: engine_0/trace5.smtc
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:01  Writing trace to Yosys witness file: engine_0/trace5.yw
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:01  Checking cover reachability in step 7..
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:01  Checking cover reachability in step 8..
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:01  Reached cover statement at secure_fsm_props.sv:154.29-155.33 ($cover$secure_fsm_props.sv:154$156) in step 8.
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:01  Writing trace to VCD file: engine_0/trace6.vcd
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:01  Writing trace to Verilog testbench: engine_0/trace6_tb.v
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:01  Writing trace to constraints file: engine_0/trace6.smtc
+SBY  2:11:01 [reports/formal_work/security_props_cover] engine_0: ##   0:00:01  Writing trace to Yosys witness file: engine_0/trace6.yw
+SBY  2:11:02 [reports/formal_work/security_props_cover] engine_0: ##   0:00:01  Checking cover reachability in step 8..
+SBY  2:11:02 [reports/formal_work/security_props_cover] engine_0: ##   0:00:01  Reached cover statement at secure_fsm_props.sv:156.32-157.34 ($cover$secure_fsm_props.sv:156$158) in step 8.
+SBY  2:11:02 [reports/formal_work/security_props_cover] engine_0: ##   0:00:01  Writing trace to VCD file: engine_0/trace7.vcd
+SBY  2:11:02 [reports/formal_work/security_props_cover] engine_0: ##   0:00:01  Writing trace to Verilog testbench: engine_0/trace7_tb.v
+SBY  2:11:02 [reports/formal_work/security_props_cover] engine_0: ##   0:00:01  Writing trace to constraints file: engine_0/trace7.smtc
+SBY  2:11:02 [reports/formal_work/security_props_cover] engine_0: ##   0:00:01  Writing trace to Yosys witness file: engine_0/trace7.yw
+SBY  2:11:02 [reports/formal_work/security_props_cover] engine_0: ##   0:00:01  Checking cover reachability in step 8..
+SBY  2:11:02 [reports/formal_work/security_props_cover] engine_0: ##   0:00:01  Reached cover statement at secure_fsm_props.sv:155.34-156.31 ($cover$secure_fsm_props.sv:155$157) in step 8.
+SBY  2:11:02 [reports/formal_work/security_props_cover] engine_0: ##   0:00:01  Writing trace to VCD file: engine_0/trace8.vcd
+SBY  2:11:02 [reports/formal_work/security_props_cover] engine_0: ##   0:00:01  Writing trace to Verilog testbench: engine_0/trace8_tb.v
+SBY  2:11:02 [reports/formal_work/security_props_cover] engine_0: ##   0:00:01  Writing trace to constraints file: engine_0/trace8.smtc
+SBY  2:11:02 [reports/formal_work/security_props_cover] engine_0: ##   0:00:01  Writing trace to Yosys witness file: engine_0/trace8.yw
+SBY  2:11:02 [reports/formal_work/security_props_cover] engine_0: ##   0:00:01  Checking cover reachability in step 8..
+SBY  2:11:02 [reports/formal_work/security_props_cover] engine_0: ##   0:00:01  Reached cover statement at secure_fsm_props.sv:164.88-165.59 ($cover$secure_fsm_props.sv:164$164) in step 8.
+SBY  2:11:02 [reports/formal_work/security_props_cover] engine_0: ##   0:00:01  Reached cover statement at secure_fsm_props.sv:157.35-158.29 ($cover$secure_fsm_props.sv:157$159) in step 8.
+SBY  2:11:02 [reports/formal_work/security_props_cover] engine_0: ##   0:00:01  Writing trace to VCD file: engine_0/trace9.vcd
+SBY  2:11:02 [reports/formal_work/security_props_cover] engine_0: ##   0:00:02  Writing trace to Verilog testbench: engine_0/trace9_tb.v
+SBY  2:11:02 [reports/formal_work/security_props_cover] engine_0: ##   0:00:02  Writing trace to constraints file: engine_0/trace9.smtc
+SBY  2:11:02 [reports/formal_work/security_props_cover] engine_0: ##   0:00:02  Writing trace to Yosys witness file: engine_0/trace9.yw
+SBY  2:11:02 [reports/formal_work/security_props_cover] engine_0: ##   0:00:02  Checking cover reachability in step 8..
+SBY  2:11:02 [reports/formal_work/security_props_cover] engine_0: ##   0:00:02  Checking cover reachability in step 9..
+SBY  2:11:02 [reports/formal_work/security_props_cover] engine_0: ##   0:00:02  Reached cover statement at secure_fsm_props.sv:167.60-168.59 ($cover$secure_fsm_props.sv:167$167) in step 9.
+SBY  2:11:02 [reports/formal_work/security_props_cover] engine_0: ##   0:00:02  Writing trace to VCD file: engine_0/trace10.vcd
+SBY  2:11:02 [reports/formal_work/security_props_cover] engine_0: ##   0:00:02  Writing trace to Verilog testbench: engine_0/trace10_tb.v
+SBY  2:11:02 [reports/formal_work/security_props_cover] engine_0: ##   0:00:02  Writing trace to constraints file: engine_0/trace10.smtc
+SBY  2:11:02 [reports/formal_work/security_props_cover] engine_0: ##   0:00:02  Writing trace to Yosys witness file: engine_0/trace10.yw
+SBY  2:11:03 [reports/formal_work/security_props_cover] engine_0: ##   0:00:02  Checking cover reachability in step 9..
+SBY  2:11:03 [reports/formal_work/security_props_cover] engine_0: ##   0:00:02  Reached cover statement at secure_fsm_props.sv:165.60-166.59 ($cover$secure_fsm_props.sv:165$165) in step 9.
+SBY  2:11:03 [reports/formal_work/security_props_cover] engine_0: ##   0:00:02  Writing trace to VCD file: engine_0/trace11.vcd
+SBY  2:11:03 [reports/formal_work/security_props_cover] engine_0: ##   0:00:02  Writing trace to Verilog testbench: engine_0/trace11_tb.v
+SBY  2:11:03 [reports/formal_work/security_props_cover] engine_0: ##   0:00:02  Writing trace to constraints file: engine_0/trace11.smtc
+SBY  2:11:03 [reports/formal_work/security_props_cover] engine_0: ##   0:00:02  Writing trace to Yosys witness file: engine_0/trace11.yw
+SBY  2:11:03 [reports/formal_work/security_props_cover] engine_0: ##   0:00:02  Checking cover reachability in step 9..
+SBY  2:11:03 [reports/formal_work/security_props_cover] engine_0: ##   0:00:02  Reached cover statement at secure_fsm_props.sv:166.60-167.59 ($cover$secure_fsm_props.sv:166$166) in step 9.
+SBY  2:11:03 [reports/formal_work/security_props_cover] engine_0: ##   0:00:02  Writing trace to VCD file: engine_0/trace12.vcd
+SBY  2:11:03 [reports/formal_work/security_props_cover] engine_0: ##   0:00:02  Writing trace to Verilog testbench: engine_0/trace12_tb.v
+SBY  2:11:03 [reports/formal_work/security_props_cover] engine_0: ##   0:00:02  Writing trace to constraints file: engine_0/trace12.smtc
+SBY  2:11:03 [reports/formal_work/security_props_cover] engine_0: ##   0:00:02  Writing trace to Yosys witness file: engine_0/trace12.yw
+SBY  2:11:03 [reports/formal_work/security_props_cover] engine_0: ##   0:00:03  Checking cover reachability in step 9..
+SBY  2:11:03 [reports/formal_work/security_props_cover] engine_0: ##   0:00:03  Reached cover statement at secure_fsm_props.sv:162.42-163.36 ($cover$secure_fsm_props.sv:162$162) in step 9.
+SBY  2:11:03 [reports/formal_work/security_props_cover] engine_0: ##   0:00:03  Writing trace to VCD file: engine_0/trace13.vcd
+SBY  2:11:03 [reports/formal_work/security_props_cover] engine_0: ##   0:00:03  Writing trace to Verilog testbench: engine_0/trace13_tb.v
+SBY  2:11:03 [reports/formal_work/security_props_cover] engine_0: ##   0:00:03  Writing trace to constraints file: engine_0/trace13.smtc
+SBY  2:11:03 [reports/formal_work/security_props_cover] engine_0: ##   0:00:03  Writing trace to Yosys witness file: engine_0/trace13.yw
+SBY  2:11:03 [reports/formal_work/security_props_cover] engine_0: ##   0:00:03  Checking cover reachability in step 9..
+SBY  2:11:03 [reports/formal_work/security_props_cover] engine_0: ##   0:00:03  Reached cover statement at secure_fsm_props.sv:168.60-169.65 ($cover$secure_fsm_props.sv:168$168) in step 9.
+SBY  2:11:03 [reports/formal_work/security_props_cover] engine_0: ##   0:00:03  Writing trace to VCD file: engine_0/trace14.vcd
+SBY  2:11:04 [reports/formal_work/security_props_cover] engine_0: ##   0:00:03  Writing trace to Verilog testbench: engine_0/trace14_tb.v
+SBY  2:11:04 [reports/formal_work/security_props_cover] engine_0: ##   0:00:03  Writing trace to constraints file: engine_0/trace14.smtc
+SBY  2:11:04 [reports/formal_work/security_props_cover] engine_0: ##   0:00:03  Writing trace to Yosys witness file: engine_0/trace14.yw
+SBY  2:11:04 [reports/formal_work/security_props_cover] engine_0: ##   0:00:03  Checking cover reachability in step 9..
+SBY  2:11:04 [reports/formal_work/security_props_cover] engine_0: ##   0:00:03  Checking cover reachability in step 10..
+SBY  2:11:04 [reports/formal_work/security_props_cover] engine_0: ##   0:00:03  Reached cover statement at secure_fsm_props.sv:163.37-164.87 ($cover$secure_fsm_props.sv:163$163) in step 10.
+SBY  2:11:04 [reports/formal_work/security_props_cover] engine_0: ##   0:00:03  Writing trace to VCD file: engine_0/trace15.vcd
+SBY  2:11:04 [reports/formal_work/security_props_cover] engine_0: ##   0:00:03  Writing trace to Verilog testbench: engine_0/trace15_tb.v
+SBY  2:11:04 [reports/formal_work/security_props_cover] engine_0: ##   0:00:03  Writing trace to constraints file: engine_0/trace15.smtc
+SBY  2:11:04 [reports/formal_work/security_props_cover] engine_0: ##   0:00:03  Writing trace to Yosys witness file: engine_0/trace15.yw
+SBY  2:11:04 [reports/formal_work/security_props_cover] engine_0: ##   0:00:03  Status: passed
+SBY  2:11:04 [reports/formal_work/security_props_cover] engine_0: finished (returncode=0)
+SBY  2:11:04 [reports/formal_work/security_props_cover] engine_0: Status returned by engine: pass
+SBY  2:11:04 [reports/formal_work/security_props_cover] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:05 (5)
+SBY  2:11:04 [reports/formal_work/security_props_cover] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:14 (14)
+SBY  2:11:04 [reports/formal_work/security_props_cover] summary: engine_0 (smtbmc yices) returned pass
+SBY  2:11:04 [reports/formal_work/security_props_cover] summary: cover trace: reports/formal_work/security_props_cover/engine_0/trace0.vcd
+SBY  2:11:04 [reports/formal_work/security_props_cover] summary:   reached cover statement secure_fsm_fv.$cover$secure_fsm_props.sv:149$151 at secure_fsm_props.sv:149.57-150.29 in step 2
+SBY  2:11:04 [reports/formal_work/security_props_cover] summary: cover trace: reports/formal_work/security_props_cover/engine_0/trace1.vcd
+SBY  2:11:04 [reports/formal_work/security_props_cover] summary:   reached cover statement secure_fsm_fv.$cover$secure_fsm_props.sv:171$169 at secure_fsm_props.sv:171.82-172.17 in step 3
+SBY  2:11:04 [reports/formal_work/security_props_cover] summary: cover trace: reports/formal_work/security_props_cover/engine_0/trace10.vcd
+SBY  2:11:04 [reports/formal_work/security_props_cover] summary:   reached cover statement secure_fsm_fv.$cover$secure_fsm_props.sv:167$167 at secure_fsm_props.sv:167.60-168.59 in step 9
+SBY  2:11:04 [reports/formal_work/security_props_cover] summary: cover trace: reports/formal_work/security_props_cover/engine_0/trace11.vcd
+SBY  2:11:04 [reports/formal_work/security_props_cover] summary:   reached cover statement secure_fsm_fv.$cover$secure_fsm_props.sv:165$165 at secure_fsm_props.sv:165.60-166.59 in step 9
+SBY  2:11:04 [reports/formal_work/security_props_cover] summary: cover trace: reports/formal_work/security_props_cover/engine_0/trace12.vcd
+SBY  2:11:04 [reports/formal_work/security_props_cover] summary:   reached cover statement secure_fsm_fv.$cover$secure_fsm_props.sv:166$166 at secure_fsm_props.sv:166.60-167.59 in step 9
+SBY  2:11:04 [reports/formal_work/security_props_cover] summary: and 11 further traces
+SBY  2:11:04 [reports/formal_work/security_props_cover] summary: see reports/formal_work/security_props_cover/PASS for a complete summary
+SBY  2:11:04 [reports/formal_work/security_props_cover] DONE (PASS, rc=0)

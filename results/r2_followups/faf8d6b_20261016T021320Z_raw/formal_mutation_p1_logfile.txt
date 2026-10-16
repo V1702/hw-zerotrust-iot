@@ -1,0 +1,69 @@
+SBY  2:11:29 [reports/formal_work/security_props_p1] Removing directory '/work/vlsi/reports/formal_work/security_props_p1'.
+SBY  2:11:29 [reports/formal_work/security_props_p1] Copy '/work/vlsi/build/fsm_dut.v' to '/work/vlsi/reports/formal_work/security_props_p1/src/fsm_dut.v'.
+SBY  2:11:30 [reports/formal_work/security_props_p1] Copy '/work/vlsi/build/entropy_gate_dut.v' to '/work/vlsi/reports/formal_work/security_props_p1/src/entropy_gate_dut.v'.
+SBY  2:11:30 [reports/formal_work/security_props_p1] Copy '/work/vlsi/formal/secure_fsm_props.sv' to '/work/vlsi/reports/formal_work/security_props_p1/src/secure_fsm_props.sv'.
+SBY  2:11:30 [reports/formal_work/security_props_p1] Copy '/work/vlsi/formal/soc_props.sv' to '/work/vlsi/reports/formal_work/security_props_p1/src/soc_props.sv'.
+SBY  2:11:30 [reports/formal_work/security_props_p1] engine_0: abc pdr
+SBY  2:11:30 [reports/formal_work/security_props_p1] base: starting process "cd reports/formal_work/security_props_p1/src; yosys -ql ../model/design.log ../model/design.ys"
+SBY  2:11:31 [reports/formal_work/security_props_p1] base: finished (returncode=0)
+SBY  2:11:31 [reports/formal_work/security_props_p1] prep: starting process "cd reports/formal_work/security_props_p1/model; yosys -ql design_prep.log design_prep.ys"
+SBY  2:11:31 [reports/formal_work/security_props_p1] prep: finished (returncode=0)
+SBY  2:11:32 [reports/formal_work/security_props_p1] aig: starting process "cd reports/formal_work/security_props_p1/model; yosys -ql design_aiger.log design_aiger.ys"
+SBY  2:11:36 [reports/formal_work/security_props_p1] aig: finished (returncode=0)
+SBY  2:11:36 [reports/formal_work/security_props_p1] engine_0: starting process "cd reports/formal_work/security_props_p1; yosys-abc -c 'read_aiger model/design_aiger.aig; fold; strash; pdr -v -I engine_0/invariants.pla; write_cex -a engine_0/trace.aiw'"
+SBY  2:11:36 [reports/formal_work/security_props_p1] engine_0: ABC command line: "read_aiger model/design_aiger.aig; fold; strash; pdr -v -I engine_0/invariants.pla; write_cex -a engine_0/trace.aiw".
+SBY  2:11:36 [reports/formal_work/security_props_p1] engine_0: Warning: The last 2 outputs are interpreted as constraints.
+SBY  2:11:36 [reports/formal_work/security_props_p1] engine_0: VarMax = 300. FrameMax = 10000. QueMax = 0. TimeMax = 0. MonoCNF = no. SkipGen = no. SolveAll = no.
+SBY  2:11:36 [reports/formal_work/security_props_p1] engine_0: Frame Clauses                                                     Max Queue Flops Cex      Time
+SBY  2:11:36 [reports/formal_work/security_props_p1] engine_0: 1 : 0 2                                                                 1     2      0.03 sec
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: 2 : 0 258 297                                                           2   302      0.48 sec
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: 3 : 0 258 288 9                                                         0   302      0.72 sec
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: 4 : 0 259 291 5 9                                                       7   306      0.89 sec
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: Block =    9  Oblig =   876  Clause =   564  Call =  3133 (sat=79.8%)  Cex =   0  Start =   9
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: SAT solving =     0.55 sec ( 60.30 %)
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: unsat     =     0.02 sec (  2.35 %)
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: sat       =     0.53 sec ( 57.95 %)
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: Generalize  =     0.33 sec ( 36.49 %)
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: Push clause =     0.37 sec ( 41.01 %)
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: Ternary sim =     0.11 sec ( 12.10 %)
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: Containment =     0.01 sec (  0.93 %)
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: CNF compute =     0.06 sec (  6.29 %)
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: Refinement  =     0.00 sec (  0.09 %)
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: TOTAL       =     0.91 sec (100.00 %)
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: Output 0 of miter "model/design_aiger" was asserted in frame 10.  Time =     0.92 sec
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: finished (returncode=0)
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: Status returned by engine: FAIL
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: Engine did not produce a counter example.
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: starting process "cd reports/formal_work/security_props_p1; yosys-witness aiw2yw engine_0/trace.aiw model/design_aiger.ywa engine_0/trace_aiw.yw"
+SBY  2:11:37 [reports/formal_work/security_props_p1] smt2: starting process "cd reports/formal_work/security_props_p1/model; yosys -ql design_smt2.log design_smt2.ys"
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: Converting AIGER witness trace 'engine_0/trace.aiw' to Yosys witness trace 'engine_0/trace_aiw.yw'...
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: Using Yosys witness AIGER map file 'model/design_aiger.ywa'
+SBY  2:11:37 [reports/formal_work/security_props_p1] smt2: finished (returncode=0)
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: Converted 11 time steps.
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: finished (returncode=0)
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: starting process "cd reports/formal_work/security_props_p1; yosys-smtbmc -s yices --noprogress --append 0 --dump-vcd engine_0/trace.vcd --dump-yw engine_0/trace.yw --dump-vlogtb engine_0/trace_tb.v --dump-smtc engine_0/trace.smtc --yw engine_0/trace_aiw.yw model/design_smt2.smt2"
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: ##   0:00:00  Solver: yices
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: ##   0:00:00  Skipping step 0..
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: ##   0:00:00  Skipping step 1..
+SBY  2:11:37 [reports/formal_work/security_props_p1] engine_0: ##   0:00:00  Skipping step 2..
+SBY  2:11:38 [reports/formal_work/security_props_p1] engine_0: ##   0:00:00  Skipping step 3..
+SBY  2:11:38 [reports/formal_work/security_props_p1] engine_0: ##   0:00:00  Skipping step 4..
+SBY  2:11:38 [reports/formal_work/security_props_p1] engine_0: ##   0:00:00  Skipping step 5..
+SBY  2:11:38 [reports/formal_work/security_props_p1] engine_0: ##   0:00:00  Skipping step 6..
+SBY  2:11:38 [reports/formal_work/security_props_p1] engine_0: ##   0:00:00  Skipping step 7..
+SBY  2:11:38 [reports/formal_work/security_props_p1] engine_0: ##   0:00:00  Skipping step 8..
+SBY  2:11:38 [reports/formal_work/security_props_p1] engine_0: ##   0:00:00  Skipping step 9..
+SBY  2:11:38 [reports/formal_work/security_props_p1] engine_0: ##   0:00:00  Checking assertions in step 10..
+SBY  2:11:38 [reports/formal_work/security_props_p1] engine_0: ##   0:00:00  BMC failed!
+SBY  2:11:38 [reports/formal_work/security_props_p1] engine_0: ##   0:00:00  Assert failed in secure_fsm_fv: secure_fsm_props.sv:112.39-113.36 ($assert$secure_fsm_props.sv:112$47)
+SBY  2:11:38 [reports/formal_work/security_props_p1] engine_0: ##   0:00:00  Writing trace to VCD file: engine_0/trace.vcd
+SBY  2:11:38 [reports/formal_work/security_props_p1] engine_0: ##   0:00:00  Writing trace to Verilog testbench: engine_0/trace_tb.v
+SBY  2:11:38 [reports/formal_work/security_props_p1] engine_0: ##   0:00:00  Writing trace to constraints file: engine_0/trace.smtc
+SBY  2:11:38 [reports/formal_work/security_props_p1] engine_0: ##   0:00:00  Writing trace to Yosys witness file: engine_0/trace.yw
+SBY  2:11:38 [reports/formal_work/security_props_p1] engine_0: ##   0:00:00  Status: FAILED
+SBY  2:11:38 [reports/formal_work/security_props_p1] engine_0: finished (returncode=1)
+SBY  2:11:38 [reports/formal_work/security_props_p1] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:08 (8)
+SBY  2:11:38 [reports/formal_work/security_props_p1] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:14 (14)
+SBY  2:11:38 [reports/formal_work/security_props_p1] summary: engine_0 (abc pdr) returned FAIL
+SBY  2:11:38 [reports/formal_work/security_props_p1] summary: counterexample trace: reports/formal_work/security_props_p1/engine_0/trace.vcd
+SBY  2:11:38 [reports/formal_work/security_props_p1] DONE (FAIL, rc=2)

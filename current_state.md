@@ -42,6 +42,15 @@
   bootstrap); entropy gate 3/3, deepest step 3 (P4 antecedents). formal_results.json now carries `vacuity_excluded`.
   Negative control: an unreachable cover (state 4'd9) -> cover FAIL 19/20, vacuity_excluded false. Tier FORMAL (RTL,
   not silicon); P2 is structural cone-of-influence and has no antecedent.
+- **ROUND-5 RESULT @ faf8d6b (clean tree start+end):** `results/r2_followups/faf8d6b_20261016T021320Z.json` + `_raw/`;
+  judge pass, failed []; validator rc 0, stale-file mutation rc 1. Suite 1430/0; CRL tests 41/41 (A-R2-8 + 6 mutations).
+  ca_proof rc 0; CA volume = exactly 1 token dir (29139ae6-...), no other entries. Live CRL final, both copies
+  byte-identical sha256 fed42e42...f9a604, crlNumber 0x1013, lastUpdate 2026-10-16 02:09:37, nextUpdate 2026-11-15
+  02:09:37 GMT, issuer ZTIOT Intermediate CA (token key), openssl verify OK vs ca-chain (reissued by this run's ca_proof).
+  Renewal task run again: exit 0, logged, renewals [] (29 d > 12 d). Formal: HEAD P1-P5 PASS, covers 19/19 + 3/3,
+  vacuity_excluded true; zeroize mutation P1 FAIL with trace (alarm_with_nonzero_key true); vacuity mutation covers
+  19/20. Docker-guard mutation: Docker Desktop stopped, `docker info` rc 1 "failed to connect to the docker API",
+  final_batch_r4.sh rc 75 "ABORT at docker guard (begin)", 0 steps marked done; Docker restarted.
 - **2a RETROACTIVE AUDIT TABLE** (document read, no rerun; `python -m deployment.r2.broker_audit` over every TRACKED
   results/**.json at 740cb67; old files untouched). 1606 files carry a broker claim; **0 COULD-NOT-FAIL; RECLASSIFIED:
   none.** "valid" = the refusal could have failed: a good device was accepted by the same broker in the same run.

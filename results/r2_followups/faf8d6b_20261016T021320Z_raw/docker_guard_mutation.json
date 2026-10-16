@@ -1,0 +1,19 @@
+{
+ "docker_info_rc_while_stopped": 1,
+ "docker_info_output_tail": "   Path:     C:\\Program Files\\Docker\\cli-plugins\\docker-pass.exe\n  sandbox: \"docker sandbox\" is deprecated, use Docker Sandboxes instead (Docker Inc.)\n    Version:  v0.13.0\n    Path:     C:\\Program Files\\Docker\\cli-plugins\\docker-sandbox.exe\n  scout: Docker Scout (Docker Inc.)\n    Version:  v1.26.0\n    Path:     C:\\Program Files\\Docker\\cli-plugins\\docker-scout.exe\n\nServer:\nfailed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.\n",
+ "failed_to_connect_message": true,
+ "batch": "deployment/r2/final_batch_r4.sh",
+ "batch_rc": 75,
+ "timeline": [
+  "[2026-10-16T02:12:58Z] START sha=faf8d6b96e92c8ecbebf65127b32b01fc91ac102 nonce=ba652b51841049864c13bf8f30558762 tracked_mods=0",
+  "[2026-10-16T02:12:59Z] ABORT at docker guard (begin): docker daemon unreachable:  failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot ; step NOT marked done (re-run to resume)"
+ ],
+ "steps_marked_done": [],
+ "aborted_at_guard": true,
+ "pass": true,
+ "evidence": {
+  "git_sha": "faf8d6b96e92c8ecbebf65127b32b01fc91ac102",
+  "clean": true,
+  "batch_nonce": "891289545244cca9203925bb3af969e4"
+ }
+}

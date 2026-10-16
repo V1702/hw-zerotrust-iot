@@ -1,0 +1,16 @@
+[2026-10-16T02:02:41Z] START sha=faf8d6b96e92c8ecbebf65127b32b01fc91ac102 nonce=891289545244cca9203925bb3af969e4
+[2026-10-16T02:02:43Z] 1 full suite (alone)
+[2026-10-16T02:08:06Z] suite rc=0
+[2026-10-16T02:08:07Z] 2 (b) CRL tests: A-R2-8 + mutations, CRL stage, launcher
+[2026-10-16T02:09:03Z] crl-tests rc=0
+[2026-10-16T02:09:05Z] 3 (d) ca_proof with sibling token mounts; CA volume listing
+[2026-10-16T02:10:42Z] ca-proof rc=0
+[2026-10-16T02:10:45Z] 4 (c) live CRL both copies; scheduled renewal task run once for real
+[2026-10-16T02:10:46Z] renewal-task rc=0
+[2026-10-16T02:10:54Z] 5 (e) formal: HEAD (vacuity covers) + ALARM-zeroize mutation (trace) + vacuity mutation
+[2026-10-16T02:11:28Z] formal rc=0
+[2026-10-16T02:12:08Z] formal-mut rc=1
+[2026-10-16T02:12:40Z] formal-vac-mut rc=0
+[2026-10-16T02:12:42Z] 6 (d) Docker-down guard mutation: stop Docker Desktop, run final_batch_r4.sh, expect abort at the guard
+[2026-10-16T02:13:18Z] 7 evidence validator over EVERY JSON + stale-file mutation
+[2026-10-16T02:13:20Z] validator rc=0, mutation rc=1 (must be 1)
