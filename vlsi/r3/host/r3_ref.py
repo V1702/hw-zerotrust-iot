@@ -21,7 +21,7 @@ import struct
 from dataclasses import dataclass, field
 
 from cryptography.hazmat.primitives import cmac
-from cryptography.hazmat.primitives.ciphers import algorithms
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 from core.zerotrust import key_hierarchy as kh
 from core.zerotrust import schr_v2
@@ -50,6 +50,16 @@ def aes_cmac(key: bytes, msg: bytes) -> bytes:
     c = cmac.CMAC(algorithms.AES(key))
     c.update(msg)
     return c.finalize()
+
+
+def aes_block(key: bytes, block: bytes) -> bytes:
+    e = Cipher(algorithms.AES(key), modes.ECB()).encryptor()
+    return e.update(block) + e.finalize()
+
+
+def kcv(key: bytes) -> int:
+    """Key-check value the chip exposes for its data key: AES_K(0^128)[0:4], big-endian."""
+    return struct.unpack(">I", aes_block(key, b"\x00" * 16)[:4])[0]
 
 
 # --------------------------------------------------------------------------- #

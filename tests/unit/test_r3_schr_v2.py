@@ -357,3 +357,17 @@ def test_mutation_v2_parse_guards(rig, hw, monkeypatch, points, mutate, reason):
     monkeypatch.setattr(schr, "schr_v2", mut)
     res = rig.verifier.verify(bad)
     assert res.reason != reason                # no longer rejected FOR THAT reason
+
+
+def test_destroy_touches_exactly_the_enrolled_key_kinds(rig, hw, monkeypatch):
+    """REVOKED-path cost guard: destroy() looks up only the labels the device was enrolled
+    with (a blind lookup of absent labels put ~70 ms on R1's REVOKED p99, found at 58948f6)."""
+    rd = rig.provision("emu-destroy")
+    looked: list[str] = []
+    real = rig.hsm.find_key
+    monkeypatch.setattr(rig.hsm, "find_key", lambda label: (looked.append(label), real(label))[1])
+    assert rig.registry.destroy(hw.device_id) == 2
+    assert sorted(looked) == sorted([f"ztiot-schr-v2:{hw.device_id}", f"ztiot-r3-ctl:{hw.device_id}"])
+    looked.clear()
+    assert rig.registry.destroy("emu-destroy") == 3
+    assert len(looked) == 3 and all(l.endswith(":emu-destroy") for l in looked)

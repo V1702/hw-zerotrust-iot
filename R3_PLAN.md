@@ -95,6 +95,13 @@ are not reused). Rung 1: `|B0 - median| > k1 * MAD` for the op. Rung 2: >= n of 
 fired rung 1. detection_state CLEAR/ONE_RUNG/BOTH_RUNGS; severity from the deviation in MAD units.
 BOTH_RUNGS -> ALARM; ONE_RUNG for >= Q consecutive windows -> DEGRADED (margin quarantine).
 
+**Pre-declared before any R3 data (2026-10-16): k1 = 8 MAD units, W = 16 ops, n = 4, Q = 3.**
+Only median and MAD are measured, benign-only, by `vlsi/r3/host/calibrate_r3.py` (200 ops on
+the production bitstream), committed and registered in `config/boards.yaml` under (serial,
+prod SHA-256) BEFORE the verify_r3 run. The 1240 benign windows of the ALARM accept-good are
+fresh ops captured later in the verify run (disjoint). These four numbers are never re-tuned
+to pass; a miss is recorded.
+
 ## 5. Keys, PUF, KDF
 
 * **RO-PUF:** the same 16 ROs, read once at boot in a quiet window (AES idle, CM off), each RO

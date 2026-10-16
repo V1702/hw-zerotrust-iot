@@ -1,0 +1,201 @@
+"""Host driver for the R3 device on the Nexys A7 (over the `hl` host link, wire v3).
+
+Every number this module returns comes from the board; nothing is modelled here. The
+verifier-side keys it uses (k_ctl to MAC control frames and check acks) are the ENROLLED
+keys from the enrolment record, never read from the device (the device has no such path).
+"""
+from __future__ import annotations
+
+import struct
+import subprocess
+import sys
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO / "vlsi" / "hostlink" / "host"))
+from hl_driver import HostLink, find_port  # noqa: E402
+
+from vlsi.r3.host import r3_ref  # noqa: E402
+
+VIVADO = r"F:\2026.1\Vivado\bin\vivado.bat"
+PROGRAM_TCL = REPO / "vlsi" / "hostlink" / "syn" / "program_hl.tcl"
+
+STATES = {0: "BOOT", 1: "PUF_READ", 2: "KDF", 3: "UNCAL", 4: "TRUSTED", 5: "DEGRADED",
+          6: "ALARM", 7: "QUARANTINED", 8: "REVOKED"}
+S = {v: k for k, v in STATES.items()}
+
+# register map (r3_core.sv)
+R_ID, R_BUILD, R_STATUS, R_CYC_LO, R_CYC_HI, R_KCV = 0x00, 0x04, 0x08, 0x0C, 0x10, 0x14
+R_CTR_LO, R_CTR_HI, R_FUC, R_OPS, R_REL, R_SUP = 0x18, 0x1C, 0x20, 0x24, 0x28, 0x2C
+R_WL, R_STIM_TS, R_ALARM_TS, R_GATE_TS = 0x30, 0x34, 0x38, 0x3C
+R_HELPER_HI, R_HELPER_LO, R_DOORBELL, R_CAP_ARM = 0x40, 0x44, 0x48, 0x50
+R_SEQ, R_LAST_DEV, R_THR = 0x54, 0x58, 0x5C
+R_CT, R_PT, R_GO = 0x60, 0x70, 0x80
+R_STIM_TS_HI, R_ALARM_TS_HI, R_GATE_TS_HI, R_CAP_SEQ, R_RK_LOADED = 0x84, 0x88, 0x8C, 0x90, 0x94
+R_KEYLEAK = 0xA0                      # populated ONLY by the KEY_GUARD=0 mutant bitstream
+R_MBOX, R_ACK, R_FRAME, R_CAP_X, R_CAP_VEC, R_CFG, R_PUF_CNT = (
+    0x100, 0x140, 0x200, 0x300, 0x340, 0x360, 0x400)
+ID_VAL = 0x5233_0001
+
+
+def program(bitfile: Path, timeout: int = 600) -> dict:
+    """Program over JTAG with the hl program script. Returns the target line and timing."""
+    t0 = time.time()
+    p = subprocess.run([VIVADO, "-mode", "batch", "-nojournal", "-nolog", "-source",
+                        str(PROGRAM_TCL), "-tclargs", str(bitfile)],
+                       capture_output=True, text=True, timeout=timeout, cwd=str(bitfile.parent))
+    out = p.stdout + p.stderr
+    target = next((ln for ln in out.splitlines() if ln.startswith("HW_TARGET")), "")
+    ok = p.returncode == 0 and "PROGRAMMED" in out
+    return {"ok": ok, "target": target, "elapsed_s": round(time.time() - t0, 1),
+            "tail": out[-1500:] if not ok else ""}
+
+
+@dataclass
+class Status:
+    raw: int
+
+    @property
+    def state(self) -> str: return STATES.get(self.raw & 0xF, f"?{self.raw & 0xF}")
+    @property
+    def cm(self) -> bool: return bool(self.raw >> 31 & 1)
+    @property
+    def out_open(self) -> bool: return bool(self.raw >> 30 & 1)
+    @property
+    def calibrated(self) -> bool: return bool(self.raw >> 29 & 1)
+    @property
+    def keys_ready(self) -> bool: return bool(self.raw >> 28 & 1)
+    @property
+    def helper_ok(self) -> bool: return bool(self.raw >> 27 & 1)
+    @property
+    def helper_locked(self) -> bool: return bool(self.raw >> 26 & 1)
+    @property
+    def det_state(self) -> int: return self.raw >> 24 & 3
+    @property
+    def severity(self) -> int: return self.raw >> 22 & 3
+    @property
+    def frame_ready(self) -> bool: return bool(self.raw >> 19 & 1)
+    @property
+    def ack_ready(self) -> bool: return bool(self.raw >> 18 & 1)
+    @property
+    def cap_full(self) -> bool: return bool(self.raw >> 16 & 1)
+    @property
+    def margin_q(self) -> bool: return bool(self.raw >> 21 & 1)
+    @property
+    def waster_alive(self) -> bool: return bool(self.raw >> 20 & 1)
+    @property
+    def rec_busy(self) -> bool: return bool(self.raw >> 17 & 1)
+    @property
+    def pend_valid(self) -> bool: return bool(self.raw >> 12 & 1)
+    @property
+    def stim_on(self) -> bool: return bool(self.raw >> 10 & 1)
+
+
+class R3Board:
+    def __init__(self, hl: HostLink):
+        self.hl = hl
+        self.ctl_seq = 0
+        self.k_ctl: bytes | None = None
+
+    @classmethod
+    def open(cls) -> "R3Board":
+        port = find_port()
+        if port is None:
+            raise RuntimeError("no Nexys A7 host-link COM port enumerated")
+        return cls(HostLink(port))
+
+    def close(self) -> None:
+        self.hl.close()
+
+    # ------------------------------------------------------------ basics
+    def rd(self, a: int) -> int:
+        return self.hl.read_reg(a)
+
+    def wr(self, a: int, v: int) -> None:
+        self.hl.write_reg(a, v & 0xFFFFFFFF)
+
+    def rd_bytes(self, a: int, n: int) -> bytes:
+        words = self.hl.read_block(a, (n + 3) // 4)
+        return b"".join(struct.pack(">I", w) for w in words)[:n]
+
+    def status(self) -> Status:
+        return Status(self.rd(R_STATUS))
+
+    def cycles(self) -> int:
+        lo = self.rd(R_CYC_LO)
+        return (self.rd(R_CYC_HI) << 32) | lo
+
+    def wait(self, pred, timeout_s: float, poll_s: float = 0.0):
+        t0 = time.perf_counter()
+        while True:
+            st = self.status()
+            if pred(st):
+                return st
+            if time.perf_counter() - t0 > timeout_s:
+                raise TimeoutError(f"timeout; last state {st.state} raw {st.raw:08x}")
+            if poll_s:
+                time.sleep(poll_s)
+
+    def wait_state(self, name: str, timeout_s: float = 5.0) -> Status:
+        return self.wait(lambda s: s.state == name, timeout_s)
+
+    # ------------------------------------------------------------ boot
+    def write_helper(self, helper: bytes) -> None:
+        self.wr(R_HELPER_HI, struct.unpack(">I", helper[:4])[0])
+        self.wr(R_HELPER_LO, struct.unpack(">I", helper[4:])[0])
+
+    def puf_counts(self) -> list[int]:
+        """ENROLMENT bitstream only (the production build answers SLVERR here)."""
+        return self.hl.read_block(R_PUF_CNT, 16)
+
+    # ------------------------------------------------------------ control channel
+    def ctl_raw(self, frame53: bytes, timeout_s: float = 2.0) -> dict:
+        padded = frame53 + b"\x00" * (56 - len(frame53))
+        reqs = [(1, R_MBOX + 4 * w, struct.unpack(">I", padded[4 * w:4 * w + 4])[0])
+                for w in range(14)]
+        reqs.append((1, R_DOORBELL, 1))
+        self.hl.transact_many(reqs)
+        self.wait(lambda s: s.ack_ready, timeout_s)
+        ack = self.rd_bytes(R_ACK, 31)
+        body, tag = ack[:15], ack[15:]
+        typ, seq, status, st, ctr = struct.unpack(">BIBBQ", body)
+        ok = self.k_ctl is not None and tag == r3_ref.aes_cmac(
+            self.k_ctl, bytes([r3_ref.ACK_DOMAIN]) + body)
+        return {"type": typ, "seq": seq, "status": status, "state": st, "counter": ctr,
+                "ack_mac_ok": ok, "ack": ack}
+
+    def ctl(self, typ: int, arg: bytes = b"", seq: int | None = None) -> dict:
+        if seq is None:
+            self.ctl_seq += 1
+            seq = self.ctl_seq
+        return self.ctl_raw(r3_ref.ctl_frame(self.k_ctl, typ, seq, arg.ljust(32, b"\x00")))
+
+    def schr(self, nonce: bytes, timeout_s: float = 2.0) -> tuple[dict, bytes]:
+        ack = self.ctl(r3_ref.CTL_NONCE, nonce)
+        if ack["status"] != r3_ref.ACK_EXECUTED:
+            return ack, b""
+        self.wait(lambda s: s.frame_ready, timeout_s)
+        return ack, self.rd_bytes(R_FRAME, 220)
+
+    # ------------------------------------------------------------ data / capture
+    def capture_op(self, timeout_s: float = 2.0) -> tuple[list[int], list[int], int]:
+        self.wr(R_CAP_ARM, 1)
+        self.wait(lambda s: s.cap_full, timeout_s)
+        xs = [w & 0xFFFF for w in self.hl.read_block(R_CAP_X, 14)]
+        vec = [struct.unpack(">i", struct.pack(">I", w))[0]
+               for w in self.hl.read_block(R_CAP_VEC, 5)]
+        return xs, vec, self.rd(R_CAP_SEQ)
+
+    def ct(self) -> bytes:
+        return self.rd_bytes(R_CT, 16)
+
+    def set_workload(self, on: bool, stim: bool = False) -> None:
+        self.wr(R_WL, int(on) | (int(stim) << 1))
+
+    def timestamps(self) -> dict:
+        def ts(lo, hi):
+            return (self.rd(hi) << 32) | self.rd(lo)
+        return {"stim": ts(R_STIM_TS, R_STIM_TS_HI), "alarm": ts(R_ALARM_TS, R_ALARM_TS_HI),
+                "gate": ts(R_GATE_TS, R_GATE_TS_HI)}

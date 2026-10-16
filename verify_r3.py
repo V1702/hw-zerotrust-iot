@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""verify_r3.py -- R3: the hardware loop closed on the Nexys A7-50T. EXPECTED vs ACTUAL,
+all-PASS gate, NO MOCKS.
+
+    python verify_r3.py                 # every stage; HW stages need the board
+    python verify_r3.py --stages formal,sim,resources
+
+Exit: 0 PASS (every line PASS), 1 FAIL (any line FAIL), 2 INCOMPLETE (a line NOT-DONE, or
+the tree is dirty). A missed target stays missed; no threshold here is ever relaxed.
+
+Every stage writes its JSON into results/r3/<sha>_<utc>_raw/; the batch is then stamped
+(git_sha == HEAD, clean, batch_nonce) and validated, and a planted stale file is shown to
+FAIL the validator (mutation control). The summary goes to results/r3/<sha>_<utc>.json
+(append-only). Evidence tiers are carried per line and never upgraded:
+MEASURED-HW, POST-ROUTE, GATE-SIM, RTL-SIM, FORMAL, SW-MEASURED, SW-SYNTHETIC,
+DESIGNED-ONLY, NOT-DONE.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import secrets
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent
+sys.path.insert(0, str(REPO))
+from deployment.r2 import evidence as EV  # noqa: E402
+
+LUT_BUDGET, FF_BUDGET, BRAM_BUDGET, DSP_BUDGET = 24_450, 65_200, 75, 120
+R3 = REPO / "vlsi" / "r3"
+IMAGE_FORMAL = "ztiot-vlsi:v9"
+
+SCOPE_NOT_DONE = {
+    "attack_efficacy_per_class_recall_fpr": "NOT-DONE (R4: held-out sessions, 95% CIs)",
+    "puf_inter_device_uniqueness": "NOT-DONE (single board)",
+    "bitstream_binding_anti_reflash": "NOT-DONE (R10: second_secret is a test constant)",
+    "monotonic_counter_durable_across_power_loss": "NOT-DONE (R10 NV storage)",
+    "masking_countermeasure": "NOT-DONE (CM datapath = random dummy rounds only)",
+}
+
+
+def git(*a: str) -> str:
+    return subprocess.run(["git", *a], cwd=REPO, capture_output=True, text=True,
+                          check=True).stdout.strip()
+
+
+def line(name, expected, actual, ok, tier, **extra) -> dict:
+    """One EXPECTED vs ACTUAL line. ok is True / False / None (None = NOT-DONE)."""
+    return {"name": name, "expected": expected, "actual": actual,
+            "verdict": "NOT-DONE" if ok is None else ("PASS" if ok else "FAIL"),
+            "tier": "NOT-DONE" if ok is None else tier, **extra}
+
+
+# --------------------------------------------------------------------------- #
+# FORMAL
+# --------------------------------------------------------------------------- #
+def run_formal(mut: str) -> dict:
+    wd = f"/tmp/r3formal_{mut}"
+    p = subprocess.run(["docker", "run", "--rm", "-v", f"{REPO}:/repo", IMAGE_FORMAL, "bash", "-c",
+                        f"bash /repo/vlsi/r3/formal/run_r3_formal.sh {wd} {mut} >/dev/null 2>&1; "
+                        f"cat {wd}/formal_r3.json"],
+                       capture_output=True, text=True, timeout=6 * 3600)
+    try:
+        return json.loads(p.stdout)
+    except ValueError:
+        return {"error": (p.stdout + p.stderr)[-2000:]}
+
+
+def stage_formal(raw: Path) -> list[dict]:
+    res = {m: run_formal(m) for m in ("none", "zeroize_removed", "output_in_alarm", "key_guard_off")}
+    (raw / "formal.json").write_text(json.dumps(res, indent=1))
+    base, L = res["none"], []
+    t = base.get("tasks", {})
+    for p, k in (("p1", "k1"), ("p3", "k3"), ("p5", "k5"), ("p6", "k6"), ("p4", "k4")):
+        L.append(line(f"formal_{p.upper()}_unbounded", "PASS (abc pdr) + PASS (k-induction)",
+                      f"{t.get(p)} / {t.get(k)}", t.get(p) == "PASS" and t.get(k) == "PASS", "FORMAL"))
+    cov = base.get("covers", {})
+    vac = all(c and c["reached"] > 0 and c["unreached"] == 0 for c in cov.values()) and len(cov) == 2
+    L.append(line("formal_vacuity_covers", "all covers reached (bounded, depths 40/60)",
+                  cov, vac, "FORMAL"))
+    p2 = base.get("P2", {})
+    L.append(line("formal_P2_no_key_path_to_read_port", "secrets in read cone after declassified cuts == 0, "
+                  "before > 0", {"before": p2.get("secrets_in_read_cone_before_cut"),
+                                 "after": p2.get("secrets_in_read_cone_after_cut")},
+                  bool(p2.get("pass")), "FORMAL"))
+    zr, oa, kg = res["zeroize_removed"], res["output_in_alarm"], res["key_guard_off"]
+    L.append(line("formal_mutation_zeroize_removed_P1_cex", "P1 FAIL with a trace",
+                  {"p1": zr.get("tasks", {}).get("p1"), "traces": zr.get("counterexample_traces")},
+                  zr.get("tasks", {}).get("p1") == "FAIL" and bool(zr.get("counterexample_traces")),
+                  "FORMAL"))
+    L.append(line("formal_mutation_output_in_alarm_P6_cex", "P6 FAIL with a trace",
+                  {"p6": oa.get("tasks", {}).get("p6"), "traces": oa.get("counterexample_traces")},
+                  oa.get("tasks", {}).get("p6") == "FAIL" and bool(oa.get("counterexample_traces")),
+                  "FORMAL"))
+    kp2 = kg.get("P2", {})
+    L.append(line("formal_mutation_key_guard_off_P2_fails", "P2 FAIL (a secret reaches bus_rdata)",
+                  kp2.get("secrets_in_read_cone_after_cut"),
+                  kp2.get("pass") is False and sum((kp2.get("secrets_in_read_cone_after_cut") or {}).values()) > 0,
+                  "FORMAL"))
+    return L
+
+
+# --------------------------------------------------------------------------- #
+# RTL-SIM (+ the sim's SCHR frames through the real verifier)
+# --------------------------------------------------------------------------- #
+def stage_sim(raw: Path) -> list[dict]:
+    from vlsi.r3.host import run_sims, sim_verify
+    L = []
+    out = {}
+    for tb in ("aes", "sha"):
+        r = run_sims.run(tb)
+        out[tb] = r
+        L.append(line(f"rtl_sim_{tb}", "all reference vectors match", r.get("result"), r["pass"], "RTL-SIM"))
+    v = sim_verify.Verifier()
+    nonces = [v.issue() for _ in range(3)]
+    r = run_sims.run("core", {"R3_NONCES": ",".join(n.hex() for n in nonces)})
+    out["core"] = r
+    L.append(line("rtl_sim_core_lifecycle", "boot->KDF(KCV)->UNCAL->CALIB->TRUSTED->SCHR->ALARM "
+                  "(suppressed, KCV 0, round key 0, CM)->CLEAR->DEGRADED->TRUSTED",
+                  (r.get("result") or {}).get("result"), r["pass"], "RTL-SIM"))
+    if r["pass"]:
+        chk = v.check_sim(r["result"])
+        out["verifier"] = chk
+        L.append(line("rtl_sim_schr_through_r2_verifier", "3/3 sim frames accepted; every mutated copy rejected",
+                      chk["summary"], chk["pass"], "RTL-SIM"))
+    (raw / "sim.json").write_text(json.dumps(out, indent=1, default=str))
+    return L
+
+
+# --------------------------------------------------------------------------- #
+# POST-ROUTE resources
+# --------------------------------------------------------------------------- #
+def stage_resources(raw: Path) -> list[dict]:
+    import hashlib
+    b = R3 / "build"
+    j = b / "r3_prod_build.json"
+    if not j.exists():
+        return [line("post_route_resources", f"LUT <= {LUT_BUDGET}", "no build", None, "POST-ROUTE")]
+    d = json.loads(j.read_text())
+    bit = b / "r3_prod.bit"
+    d["bitstream_sha256"] = hashlib.sha256(bit.read_bytes()).hexdigest() if bit.exists() else None
+    (raw / "resources.json").write_text(json.dumps(d, indent=1))
+    return [
+        line("post_route_LUT", f"<= {LUT_BUDGET}", d["slice_luts"], 0 <= d["slice_luts"] <= LUT_BUDGET, "POST-ROUTE"),
+        line("post_route_FF", f"<= {FF_BUDGET} (reported)", d["slice_registers"],
+             0 <= d["slice_registers"] <= FF_BUDGET, "POST-ROUTE"),
+        line("post_route_BRAM36", f"<= {BRAM_BUDGET} (reported)", d["block_ram_tile"],
+             0 <= d["block_ram_tile"] <= BRAM_BUDGET, "POST-ROUTE"),
+        line("post_route_DSP", f"<= {DSP_BUDGET} (reported; multiplier-free design)", d["dsps"],
+             0 <= d["dsps"] <= DSP_BUDGET, "POST-ROUTE"),
+        line("post_route_timing", "WNS >= 0 and WHS >= 0", {"wns": d["wns_ns"], "whs": d["whs_ns"]},
+             d["wns_ns"] >= 0 and d["whs_ns"] >= 0, "POST-ROUTE"),
+        line("puf_ring_placement_locked", "rings LOC/BEL-locked in the production build", d["ro_loc_locked"],
+             bool(d["ro_loc_locked"]), "POST-ROUTE"),
+    ]
+
+
+# --------------------------------------------------------------------------- #
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--stages", default="formal,sim,resources,hw")
+    a = ap.parse_args()
+    if not EV.clean():
+        print("verify_r3: REFUSED -- tracked files modified; commit first")
+        return 2
+    sha = EV.head()
+    utc = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    nonce = secrets.token_hex(8)
+    out_dir = REPO / "results" / "r3"
+    raw = out_dir / f"{sha[:7]}_{utc}_raw"
+    raw.mkdir(parents=True, exist_ok=False)
+    t0 = time.time()
+    lines: list[dict] = []
+    stages = a.stages.split(",")
+    if "formal" in stages:
+        print("[r3] formal ...", flush=True); lines += stage_formal(raw)
+    if "sim" in stages:
+        print("[r3] rtl sim ...", flush=True); lines += stage_sim(raw)
+    if "resources" in stages:
+        print("[r3] post-route resources ...", flush=True); lines += stage_resources(raw)
+    if "hw" in stages:
+        print("[r3] hardware ...", flush=True)
+        from vlsi.r3.host import hw_stages
+        lines += hw_stages.run_all(raw)
+    # ---- stamp + validate + stale-file mutation control
+    errs = EV.stamp(raw, since=t0 - 1, nonce=nonce, full=sha)
+    val = EV.validate(raw, nonce=nonce, full=sha)
+    mvals = {}
+    for kind in ("stale_sha", "stale_nonce"):
+        with tempfile.TemporaryDirectory() as td:
+            cp = Path(td) / "batch"
+            shutil.copytree(raw, cp)
+            first = sorted(cp.glob("*.json"))[0]
+            stale = json.loads(first.read_text())
+            if kind == "stale_sha":
+                stale["evidence"]["git_sha"] = "0" * 40
+            else:
+                stale["evidence"]["batch_nonce"] = "f" * 16
+            (cp / f"planted_{kind}.json").write_text(json.dumps(stale))
+            mvals[kind] = EV.validate(cp, nonce=nonce, full=sha)
+    lines.append(line("evidence_stamped_and_validated", "every stage file sha==HEAD, clean, this nonce",
+                      {"stamp_errors": errs, "validate": val}, not errs and val.get("pass") is True,
+                      "SW-MEASURED"))
+    lines.append(line("evidence_stale_file_fails_validator",
+                      "validator FAILS with a planted stale-SHA file and with a stale-nonce file",
+                      mvals, all(m.get("pass") is False for m in mvals.values()), "SW-MEASURED"))
+    verdicts = [l["verdict"] for l in lines]
+    overall = "FAIL" if "FAIL" in verdicts else ("INCOMPLETE" if "NOT-DONE" in verdicts else "PASS")
+    summary = {"phase": "R3", "git_sha": sha, "utc": utc, "batch_nonce": nonce, "raw_dir": raw.name,
+               "overall": overall, "lines": lines, "scope_not_done": SCOPE_NOT_DONE,
+               "elapsed_s": round(time.time() - t0, 1),
+               "evidence": {"git_sha": sha, "clean": EV.clean(), "batch_nonce": nonce}}
+    path = out_dir / f"{sha[:7]}_{utc}.json"
+    path.write_text(json.dumps(summary, indent=1, default=str))
+    w = max(len(l["name"]) for l in lines)
+    for l in lines:
+        print(f"  [{l['verdict']:8}] {l['name']:<{w}}  {l['tier']}")
+    for k, v in SCOPE_NOT_DONE.items():
+        print(f"  [NOT-DONE] {k} -- {v}")
+    print(f"result: {path.relative_to(REPO)}\nOVERALL: {overall}")
+    return {"PASS": 0, "FAIL": 1}.get(overall, 2)
+
+
+if __name__ == "__main__":
+    from core.result_store import require_committed_tree
+    require_committed_tree(__file__)
+    sys.exit(main())

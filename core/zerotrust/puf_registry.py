@@ -133,8 +133,13 @@ class PufRegistry:
         """Zeroise the device's verifier-side keys and drop its enrolment.
         Returns the number of token objects destroyed."""
         n = 0
+        # exactly the kinds this device was enrolled with (A-R3-1: an R2 device has
+        # puf_auth/schr/session, an R3 device schr_v2/r3_ctl). A blind lookup of absent
+        # labels cost ~70 ms p99 on the native token, on the REVOKED path (R1 gate).
+        row = self._store.get_enrolment(device_id)
+        kinds = tuple(row["key_labels"]) if row else tuple(kh.KEY_LABELS)
         with self._hsm_lock:
-            for kind in (*kh.KEY_LABELS, *HARDWARE_KEY_KINDS):
+            for kind in kinds:
                 handle = self._hsm.find_key(key_label(kind, device_id))
                 if handle is not None:
                     self._hsm.destroy_key(handle)
