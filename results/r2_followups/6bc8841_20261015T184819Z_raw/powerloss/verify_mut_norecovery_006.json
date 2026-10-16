@@ -1,0 +1,213 @@
+{
+ "spec": {
+  "tag": "mut_norecovery_006",
+  "offset": 6,
+  "op": {
+   "n": 2162,
+   "offset": 6,
+   "op": "fsync",
+   "path": "/pki/crl-db",
+   "phase": "before_ack"
+  }
+ },
+ "acked": false,
+ "durable_reported": false,
+ "crashed": true,
+ "serial": 283223965898882108857231523734844314300512951911,
+ "targets": [
+  {
+   "dev": "pl-target",
+   "serial": 283223965898882108857231523734844314300512951911,
+   "acked": false,
+   "ledger_before_start": false,
+   "published_crl_before_start": false,
+   "broker_copy_before_start": false,
+   "expect_revoked": false,
+   "verify": {
+    "event": "verify",
+    "dev_id": "pl-target",
+    "committed": false,
+    "boot_ms": 1040.9,
+    "recovery": {
+     "imported_from_crl": [],
+     "republished": false,
+     "broker_reloaded": false,
+     "revoked": []
+    },
+    "bystander_accepted": true,
+    "broker_still_accepts_cert": true,
+    "serial_not_in_crl": true,
+    "ledger_clean": true,
+    "still_enrolled": true,
+    "cert_valid": true,
+    "pass": true
+   },
+   "ledger_after_start": false,
+   "acked_not_lost": true,
+   "pass": true
+  },
+  {
+   "dev": "pl-target2",
+   "serial": 628972170935002653148584233251141964154475075654,
+   "acked": false,
+   "ledger_before_start": false,
+   "published_crl_before_start": false,
+   "broker_copy_before_start": false,
+   "expect_revoked": false,
+   "verify": {
+    "event": "verify",
+    "dev_id": "pl-target2",
+    "committed": false,
+    "boot_ms": 1040.9,
+    "recovery": {
+     "imported_from_crl": [],
+     "republished": false,
+     "broker_reloaded": false,
+     "revoked": []
+    },
+    "bystander_accepted": true,
+    "broker_still_accepts_cert": true,
+    "serial_not_in_crl": true,
+    "ledger_clean": true,
+    "still_enrolled": true,
+    "cert_valid": true,
+    "pass": true
+   },
+   "ledger_after_start": false,
+   "acked_not_lost": true,
+   "pass": true
+  },
+  {
+   "dev": "pl-target3",
+   "serial": 676851969973466669123309505796706624312969509177,
+   "acked": false,
+   "ledger_before_start": false,
+   "published_crl_before_start": false,
+   "broker_copy_before_start": false,
+   "expect_revoked": false,
+   "verify": {
+    "event": "verify",
+    "dev_id": "pl-target3",
+    "committed": false,
+    "boot_ms": 1040.9,
+    "recovery": {
+     "imported_from_crl": [],
+     "republished": false,
+     "broker_reloaded": false,
+     "revoked": []
+    },
+    "bystander_accepted": true,
+    "broker_still_accepts_cert": true,
+    "serial_not_in_crl": true,
+    "ledger_clean": true,
+    "still_enrolled": true,
+    "cert_valid": true,
+    "pass": true
+   },
+   "ledger_after_start": false,
+   "acked_not_lost": true,
+   "pass": true
+  }
+ ],
+ "verify_rc": 0,
+ "verify_multi": {
+  "event": "verify_multi",
+  "results": [
+   {
+    "event": "verify",
+    "dev_id": "pl-target",
+    "committed": false,
+    "boot_ms": 1040.9,
+    "recovery": {
+     "imported_from_crl": [],
+     "republished": false,
+     "broker_reloaded": false,
+     "revoked": []
+    },
+    "bystander_accepted": true,
+    "broker_still_accepts_cert": true,
+    "serial_not_in_crl": true,
+    "ledger_clean": true,
+    "still_enrolled": true,
+    "cert_valid": true,
+    "pass": true
+   },
+   {
+    "event": "verify",
+    "dev_id": "pl-target2",
+    "committed": false,
+    "boot_ms": 1040.9,
+    "recovery": {
+     "imported_from_crl": [],
+     "republished": false,
+     "broker_reloaded": false,
+     "revoked": []
+    },
+    "bystander_accepted": true,
+    "broker_still_accepts_cert": true,
+    "serial_not_in_crl": true,
+    "ledger_clean": true,
+    "still_enrolled": true,
+    "cert_valid": true,
+    "pass": true
+   },
+   {
+    "event": "verify",
+    "dev_id": "pl-target3",
+    "committed": false,
+    "boot_ms": 1040.9,
+    "recovery": {
+     "imported_from_crl": [],
+     "republished": false,
+     "broker_reloaded": false,
+     "revoked": []
+    },
+    "bystander_accepted": true,
+    "broker_still_accepts_cert": true,
+    "serial_not_in_crl": true,
+    "ledger_clean": true,
+    "still_enrolled": true,
+    "cert_valid": true,
+    "pass": true
+   }
+  ],
+  "pass_": true,
+  "boot_ms": 1040.9,
+  "recovery": {
+   "imported_from_crl": [],
+   "republished": false,
+   "broker_reloaded": false,
+   "revoked": []
+  }
+ },
+ "bystander_accepted": true,
+ "acked_lost": [],
+ "pass": true,
+ "expect_revoked": false,
+ "verify": {
+  "event": "verify",
+  "dev_id": "pl-target",
+  "committed": false,
+  "boot_ms": 1040.9,
+  "recovery": {
+   "imported_from_crl": [],
+   "republished": false,
+   "broker_reloaded": false,
+   "revoked": []
+  },
+  "bystander_accepted": true,
+  "broker_still_accepts_cert": true,
+  "serial_not_in_crl": true,
+  "ledger_clean": true,
+  "still_enrolled": true,
+  "cert_valid": true,
+  "pass": true
+ },
+ "d_ledger_has_it_after_start": false,
+ "e_acked_not_lost": true,
+ "evidence": {
+  "git_sha": "6bc88412890d42f259ec0dee84dad40e37711602",
+  "clean": true,
+  "batch_nonce": "447085cde9bd08651ee3a5eb89b0504e"
+ }
+}

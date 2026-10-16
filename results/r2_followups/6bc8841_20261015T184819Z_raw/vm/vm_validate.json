@@ -1,0 +1,91 @@
+{
+ "tier": "SW-MEASURED (emulated power loss, VM, TCG)",
+ "cache": "writeback",
+ "qemu_cmd": [
+  "qemu-system-x86_64",
+  "-accel",
+  "tcg",
+  "-machine",
+  "q35",
+  "-cpu",
+  "max",
+  "-m",
+  "3072",
+  "-smp",
+  "1",
+  "-nographic",
+  "-no-reboot",
+  "-nodefaults",
+  "-kernel",
+  "/vm/vmlinuz",
+  "-initrd",
+  "/vm/initrd",
+  "-append",
+  "root=/dev/vda rw rootfstype=ext4 console=ttyS0 panic=-1 init=/repo/deployment/r2/vm/guest_init.sh zt.mode=validate zt.arg=-",
+  "-drive",
+  "file=/vm/runs/validate.qcow2,if=virtio,format=qcow2,cache=writeback",
+  "-serial",
+  "file:/out/boots/validate_validate.console.log",
+  "-chardev",
+  "socket,id=ctl,path=/tmp/validate_validate.sock,server=on,wait=on",
+  "-serial",
+  "chardev:ctl"
+ ],
+ "check_qemu_cmd": [
+  "qemu-system-x86_64",
+  "-accel",
+  "tcg",
+  "-machine",
+  "q35",
+  "-cpu",
+  "max",
+  "-m",
+  "3072",
+  "-smp",
+  "1",
+  "-nographic",
+  "-no-reboot",
+  "-nodefaults",
+  "-kernel",
+  "/vm/vmlinuz",
+  "-initrd",
+  "/vm/initrd",
+  "-append",
+  "root=/dev/vda rw rootfstype=ext4 console=ttyS0 panic=-1 init=/repo/deployment/r2/vm/guest_init.sh zt.mode=validate_check zt.arg=-",
+  "-drive",
+  "file=/vm/runs/validate.qcow2,if=virtio,format=qcow2,cache=writeback",
+  "-serial",
+  "file:/out/boots/validate_validate_check.console.log",
+  "-chardev",
+  "socket,id=ctl,path=/tmp/validate_validate_check.sock,server=on,wait=on",
+  "-serial",
+  "chardev:ctl"
+ ],
+ "kill": "READY",
+ "kill_qemu_rc": -9,
+ "check": {
+  "event": "result",
+  "files": {
+   "unsynced.txt": {
+    "exists": true,
+    "len": 0,
+    "content_ok": false
+   },
+   "synced.txt": {
+    "exists": true,
+    "len": 4096,
+    "content_ok": true
+   }
+  },
+  "unsynced_lost": true,
+  "synced_survives": true
+ },
+ "unsynced_lost": true,
+ "synced_survives": true,
+ "pass": true,
+ "evidence": {
+  "git_sha": "6bc88412890d42f259ec0dee84dad40e37711602",
+  "clean": true,
+  "batch_nonce": "447085cde9bd08651ee3a5eb89b0504e"
+ }
+}

@@ -1,0 +1,714 @@
+{
+ "phase": "r2_followups",
+ "round": 4,
+ "batch_nonce": "447085cde9bd08651ee3a5eb89b0504e",
+ "git_sha": "6bc88412890d42f259ec0dee84dad40e37711602",
+ "git_sha_short": "6bc8841",
+ "utc": "20261015T184819Z",
+ "clean_tree_at_start": true,
+ "clean_tree_at_end": true,
+ "gates": {
+  "suite": {
+   "line": "1424 passed, 12 warnings",
+   "passed": 1424,
+   "failed": 0,
+   "errors": 0,
+   "pass": true
+  },
+  "relogin_flood_and_mutations": {
+   "pass": true,
+   "line": "============================== 6 passed in 3.36s =============================="
+  },
+  "shim_validation": {
+   "fix_on_pass": true,
+   "legacy_mutation_fails": true,
+   "unsynced_lost": true,
+   "synced_survives": true,
+   "pass": true
+  },
+  "emulated_power_loss": {
+   "seed": 20261013,
+   "on": {
+    "crash_points": 74,
+    "crashed": 74,
+    "acked": 35,
+    "acked_then_crash_points": 34,
+    "acked_then_crash_points_lost": 0,
+    "acked_lost": 0,
+    "loss_rate_upper95_per_point": 0.0843,
+    "acked_revocations_at_risk": 34,
+    "acked_revocations_lost": 0,
+    "loss_rate_upper95_per_revocation": 0.0843,
+    "fail": 0,
+    "all_pass": true
+   },
+   "mutation": {
+    "crash_points": 74,
+    "crashed": 74,
+    "acked": 35,
+    "acked_then_crash_points": 34,
+    "acked_then_crash_points_lost": 34,
+    "acked_lost": 34,
+    "loss_rate_upper95_per_point": 1.0,
+    "acked_revocations_at_risk": 36,
+    "acked_revocations_lost": 36,
+    "loss_rate_upper95_per_revocation": 1.0,
+    "fail": 69,
+    "all_pass": false
+   },
+   "sqlite_points": 31,
+   "bystander_accepted_every_verify": true,
+   "pass": true
+  },
+  "vm_power_loss": {
+   "tier": "SW-MEASURED (emulated power loss, VM, TCG)",
+   "validate": {
+    "unsynced_lost": true,
+    "synced_survives": true,
+    "pass": true,
+    "cache": "writeback"
+   },
+   "qemu_cmd_validate": [
+    [
+     "qemu-system-x86_64",
+     "-accel",
+     "tcg",
+     "-machine",
+     "q35",
+     "-cpu",
+     "max",
+     "-m",
+     "3072",
+     "-smp",
+     "1",
+     "-nographic",
+     "-no-reboot",
+     "-nodefaults",
+     "-kernel",
+     "/vm/vmlinuz",
+     "-initrd",
+     "/vm/initrd",
+     "-append",
+     "root=/dev/vda rw rootfstype=ext4 console=ttyS0 panic=-1 init=/repo/deployment/r2/vm/guest_init.sh zt.mode=validate zt.arg=-",
+     "-drive",
+     "file=/vm/runs/validate.qcow2,if=virtio,format=qcow2,cache=writeback",
+     "-serial",
+     "file:/out/boots/validate_validate.console.log",
+     "-chardev",
+     "socket,id=ctl,path=/tmp/validate_validate.sock,server=on,wait=on",
+     "-serial",
+     "chardev:ctl"
+    ],
+    [
+     "qemu-system-x86_64",
+     "-accel",
+     "tcg",
+     "-machine",
+     "q35",
+     "-cpu",
+     "max",
+     "-m",
+     "3072",
+     "-smp",
+     "1",
+     "-nographic",
+     "-no-reboot",
+     "-nodefaults",
+     "-kernel",
+     "/vm/vmlinuz",
+     "-initrd",
+     "/vm/initrd",
+     "-append",
+     "root=/dev/vda rw rootfstype=ext4 console=ttyS0 panic=-1 init=/repo/deployment/r2/vm/guest_init.sh zt.mode=validate_check zt.arg=-",
+     "-drive",
+     "file=/vm/runs/validate.qcow2,if=virtio,format=qcow2,cache=writeback",
+     "-serial",
+     "file:/out/boots/validate_validate_check.console.log",
+     "-chardev",
+     "socket,id=ctl,path=/tmp/validate_validate_check.sock,server=on,wait=on",
+     "-serial",
+     "chardev:ctl"
+    ]
+   ],
+   "qemu_cmd_every_boot_recorded": true,
+   "disk_cache_modes": [
+    "writeback"
+   ],
+   "seed": 20261013,
+   "golden_sha": "6bc8841",
+   "crash_points": [
+    {
+     "n": 1,
+     "label": "create:/pki/crl-db/index.txt.tmp",
+     "pass": true
+    },
+    {
+     "n": 2,
+     "label": "fsync:/pki/crl-db/index.txt.tmp",
+     "pass": true
+    },
+    {
+     "n": 3,
+     "label": "replace:/pki/crl-db/index.txt.tmp",
+     "pass": true
+    },
+    {
+     "n": 4,
+     "label": "fsync:/pki/crl-db",
+     "pass": true
+    },
+    {
+     "n": 5,
+     "label": "create:/pki/crl.pem.tmp",
+     "pass": true
+    },
+    {
+     "n": 6,
+     "label": "fsync:/pki/crl.pem.tmp",
+     "pass": true
+    },
+    {
+     "n": 7,
+     "label": "replace:/pki/crl.pem.tmp",
+     "pass": true
+    },
+    {
+     "n": 8,
+     "label": "fsync:/pki",
+     "pass": true
+    },
+    {
+     "n": 9,
+     "label": "create:/broker-certs/crl.pem.tmp",
+     "pass": true
+    },
+    {
+     "n": 10,
+     "label": "fsync:/broker-certs/crl.pem.tmp",
+     "pass": true
+    },
+    {
+     "n": 11,
+     "label": "replace:/broker-certs/crl.pem.tmp",
+     "pass": true
+    },
+    {
+     "n": 12,
+     "label": "fsync:/broker-certs",
+     "pass": true
+    },
+    {
+     "n": 13,
+     "label": "sqlite:DELETE FROM puf_enrolments",
+     "pass": true
+    },
+    {
+     "n": 14,
+     "label": "sqlite:DELETE FROM schr_state",
+     "pass": true
+    },
+    {
+     "n": 15,
+     "label": "sqlite:DELETE FROM schr_configs",
+     "pass": true
+    },
+    {
+     "n": 16,
+     "label": "sqlite:INSERT INTO schr_audit",
+     "pass": true
+    },
+    {
+     "n": 17,
+     "label": "create:/pki/crl-db/crlnumber.tmp",
+     "pass": true
+    },
+    {
+     "n": 18,
+     "label": "fsync:/pki/crl-db/crlnumber.tmp",
+     "pass": true
+    },
+    {
+     "n": 19,
+     "label": "ack",
+     "pass": true
+    },
+    {
+     "n": 20,
+     "label": "replace:/pki/crl-db/crlnumber.tmp",
+     "pass": true
+    },
+    {
+     "n": 21,
+     "label": "fsync:/pki/crl-db",
+     "pass": true
+    },
+    {
+     "n": 22,
+     "label": "create:/pki/crl-db/index.txt.tmp",
+     "pass": true
+    },
+    {
+     "n": 23,
+     "label": "fsync:/pki/crl-db/index.txt.tmp",
+     "pass": true
+    },
+    {
+     "n": 24,
+     "label": "replace:/pki/crl-db/index.txt.tmp",
+     "pass": true
+    },
+    {
+     "n": 27,
+     "label": "fsync:/pki/crl.pem.tmp",
+     "pass": true
+    },
+    {
+     "n": 28,
+     "label": "replace:/pki/crl.pem.tmp",
+     "pass": true
+    },
+    {
+     "n": 29,
+     "label": "fsync:/pki",
+     "pass": true
+    },
+    {
+     "n": 31,
+     "label": "fsync:/broker-certs/crl.pem.tmp",
+     "pass": true
+    },
+    {
+     "n": 32,
+     "label": "replace:/broker-certs/crl.pem.tmp",
+     "pass": true
+    },
+    {
+     "n": 33,
+     "label": "fsync:/broker-certs",
+     "pass": true
+    },
+    {
+     "n": 34,
+     "label": "sqlite:DELETE FROM puf_enrolments",
+     "pass": true
+    },
+    {
+     "n": 35,
+     "label": "sqlite:DELETE FROM schr_state",
+     "pass": true
+    },
+    {
+     "n": 36,
+     "label": "sqlite:DELETE FROM schr_configs",
+     "pass": true
+    },
+    {
+     "n": 37,
+     "label": "sqlite:INSERT INTO schr_audit",
+     "pass": true
+    },
+    {
+     "n": 40,
+     "label": "ack:pl-target2",
+     "pass": true
+    },
+    {
+     "n": 41,
+     "label": "replace:/pki/crl-db/crlnumber.tmp",
+     "pass": true
+    },
+    {
+     "n": 43,
+     "label": "create:/pki/crl-db/index.txt.tmp",
+     "pass": true
+    },
+    {
+     "n": 45,
+     "label": "replace:/pki/crl-db/index.txt.tmp",
+     "pass": true
+    },
+    {
+     "n": 46,
+     "label": "fsync:/pki/crl-db",
+     "pass": true
+    },
+    {
+     "n": 48,
+     "label": "fsync:/pki/crl.pem.tmp",
+     "pass": true
+    },
+    {
+     "n": 49,
+     "label": "replace:/pki/crl.pem.tmp",
+     "pass": true
+    },
+    {
+     "n": 50,
+     "label": "fsync:/pki",
+     "pass": true
+    },
+    {
+     "n": 51,
+     "label": "create:/broker-certs/crl.pem.tmp",
+     "pass": true
+    },
+    {
+     "n": 52,
+     "label": "fsync:/broker-certs/crl.pem.tmp",
+     "pass": true
+    },
+    {
+     "n": 54,
+     "label": "fsync:/broker-certs",
+     "pass": true
+    },
+    {
+     "n": 56,
+     "label": "sqlite:DELETE FROM schr_state",
+     "pass": true
+    },
+    {
+     "n": 57,
+     "label": "sqlite:DELETE FROM schr_configs",
+     "pass": true
+    },
+    {
+     "n": 59,
+     "label": "create:/pki/crl-db/crlnumber.tmp",
+     "pass": true
+    },
+    {
+     "n": 60,
+     "label": "fsync:/pki/crl-db/crlnumber.tmp",
+     "pass": true
+    },
+    {
+     "n": 61,
+     "label": "ack:pl-target3",
+     "pass": true
+    },
+    {
+     "n": 62,
+     "label": "replace:/pki/crl-db/crlnumber.tmp",
+     "pass": true
+    },
+    {
+     "n": 63,
+     "label": "fsync:/pki/crl-db",
+     "pass": true
+    },
+    {
+     "n": 64,
+     "label": "durable",
+     "pass": true
+    }
+   ],
+   "on": {
+    "crash_points": 53,
+    "crashed": 53,
+    "acked": 34,
+    "acked_then_crash_points": 34,
+    "acked_then_crash_points_lost": 0,
+    "acked_lost": 0,
+    "loss_rate_upper95_per_point": 0.0843,
+    "acked_revocations_at_risk": 55,
+    "acked_revocations_lost": 0,
+    "loss_rate_upper95_per_revocation": 0.053,
+    "fail": 0,
+    "all_pass": true
+   },
+   "mutation": {
+    "crash_points": 34,
+    "crashed": 34,
+    "acked": 34,
+    "acked_then_crash_points": 34,
+    "acked_then_crash_points_lost": 34,
+    "acked_lost": 34,
+    "loss_rate_upper95_per_point": 1.0,
+    "acked_revocations_at_risk": 54,
+    "acked_revocations_lost": 54,
+    "loss_rate_upper95_per_revocation": 1.0,
+    "fail": 34,
+    "all_pass": false
+   },
+   "pass": true
+  },
+  "sigkill_crash_window": {
+   "on": {
+    "runs": 30,
+    "random_kill_runs": 26,
+    "window_draws": 26,
+    "window_kills_landed": 24,
+    "distinct_window_delays": 26,
+    "steps_hit": [
+     "enter pub.reload_broker",
+     "enter puf.destroy",
+     "exit identity.flush_ledger_async"
+    ],
+    "named_point_runs": 4,
+    "killed": 28,
+    "completed_before_kill": 2,
+    "post_commit": 30,
+    "post_commit_pass": 30,
+    "pre_commit": 0,
+    "pre_commit_pass": 0,
+    "acked": 7,
+    "acked_but_lost": 0,
+    "revocations_lost": 0,
+    "ack_ms": {
+     "n": 7,
+     "p50": 106.77,
+     "p99": 111.75,
+     "max": 111.75
+    },
+    "durable_ms": {
+     "n": 3,
+     "p50": 108.78,
+     "p99": 115.51,
+     "max": 115.51
+    },
+    "all_pass": true
+   },
+   "mutation": {
+    "runs": 29,
+    "random_kill_runs": 25,
+    "window_draws": 25,
+    "window_kills_landed": 24,
+    "distinct_window_delays": 25,
+    "steps_hit": [
+     "enter identity.flush_ledger_async",
+     "enter puf.destroy",
+     "exit identity.flush_ledger_async",
+     "exit pub.reload_broker"
+    ],
+    "named_point_runs": 4,
+    "killed": 28,
+    "completed_before_kill": 1,
+    "post_commit": 29,
+    "post_commit_pass": 0,
+    "pre_commit": 0,
+    "pre_commit_pass": 0,
+    "acked": 8,
+    "acked_but_lost": 0,
+    "revocations_lost": 29,
+    "ack_ms": {
+     "n": 8,
+     "p50": 104.42,
+     "p99": 111.01,
+     "max": 111.01
+    },
+    "durable_ms": {
+     "n": 2,
+     "p50": 113.89,
+     "p99": 113.89,
+     "max": 113.89
+    },
+    "all_pass": false
+   },
+   "pass": true
+  },
+  "nonce_flood": {
+   "none": true,
+   "auth": false,
+   "rate": false,
+   "hdr": false,
+   "pass": true
+  },
+  "crl_via_pkcs11_lab": {
+   "checks": {
+    "before_d1_accepted": true,
+    "before_d2_accepted": true,
+    "token_modulus_equals_file_and_cert": true,
+    "token_key_sensitive_not_extractable": true,
+    "key_file_deleted": true,
+    "reissue_rc0": true,
+    "reissue_signed_by_token": true,
+    "verifies_against_chain_openssl": true,
+    "verifies_against_intermediate": true,
+    "issuer_is_intermediate": true,
+    "lists_d2": true,
+    "number_above_old": true,
+    "copy_identical": true,
+    "broker_refuses_d2": true,
+    "broker_accepts_d1": true,
+    "mutation_empty_token_fails": true,
+    "mutation_broker_copy_unchanged": true
+   },
+   "pass": true
+  },
+  "ca_key_off_disk_host": {
+   "checks": {
+    "selftest_pkcs11": true,
+    "gateway_ca_startup_ok": true,
+    "key_file_absent": true,
+    "leaves_issued_in_token": true,
+    "reissue_crl_rc0_openssl_verified": true,
+    "crl_verifies_against_same_chain": true,
+    "crl_lists_revoked_serial": true,
+    "crl_copies_identical": true,
+    "control_revoked_accepted_before_crl": true,
+    "control_good_accepted_before_crl": true,
+    "broker_accepts_good": true,
+    "broker_refuses_revoked": true,
+    "control_revoked_app_roundtrip_before_crl": true,
+    "app_accept_good_roundtrip": true,
+    "app_revoked_refused_before_connack": true,
+    "broker_refusal_reason_is_crl": true,
+    "extraction_refused": true,
+    "ca_key_unwrap_false_decrypt_false": true,
+    "ca_token_holds_only_the_ca_key_device_keys_elsewhere": true
+   },
+   "mutations": {
+    "m_june_ca_accept_good": true,
+    "m_keyfile": true,
+    "m_wrong_pin": true,
+    "m_no_volume": true,
+    "m_no_session_volume": true,
+    "m_empty_token": true,
+    "m_session_on_ca_token": true,
+    "m_extractable": true
+   },
+   "pass": true
+  },
+  "broker_ca_mismatch_lab_families": {
+   "families": {
+    "r2_default": {
+     "accepts_good": true,
+     "refuses_revoked_by_crl": true,
+     "mutation_ca_mismatch_refuses_good": true,
+     "mutation_ca_mismatch_no_connack": true,
+     "app_accept_good_roundtrip": true
+    },
+    "r1_goauth": {
+     "accepts_good": true,
+     "refuses_revoked_by_crl": true,
+     "mutation_ca_mismatch_refuses_good": true,
+     "mutation_ca_mismatch_no_connack": true
+    }
+   },
+   "pass": true
+  },
+  "verify_r1_x3": {
+   "runs": [
+    {
+     "file": "verify_r1_1.json",
+     "overall": "PASS",
+     "n": 200,
+     "p50": 60.449,
+     "p95": 70.391,
+     "p99": 83.351,
+     "max": 85.014,
+     "events_over_100ms": [],
+     "gate_p99_le_100ms": true,
+     "accept_good_same_run": true,
+     "refusal_alert_revoked": true,
+     "app_accept_good_and_revoked_before_connack": true
+    },
+    {
+     "file": "verify_r1_2.json",
+     "overall": "PASS",
+     "n": 200,
+     "p50": 59.192,
+     "p95": 67.791,
+     "p99": 70.52,
+     "max": 75.18,
+     "events_over_100ms": [],
+     "gate_p99_le_100ms": true,
+     "accept_good_same_run": true,
+     "refusal_alert_revoked": true,
+     "app_accept_good_and_revoked_before_connack": true
+    },
+    {
+     "file": "verify_r1_3.json",
+     "overall": "PASS",
+     "n": 200,
+     "p50": 65.276,
+     "p95": 74.44,
+     "p99": 80.967,
+     "max": 93.875,
+     "events_over_100ms": [],
+     "gate_p99_le_100ms": true,
+     "accept_good_same_run": true,
+     "refusal_alert_revoked": true,
+     "app_accept_good_and_revoked_before_connack": true
+    }
+   ],
+   "pass": true
+  },
+  "formal_P1_P5": {
+   "tier": "FORMAL",
+   "properties": {
+    "P1": "PASS",
+    "P2": "PASS",
+    "P3": "PASS",
+    "P4": "PASS",
+    "P5": "PASS"
+   },
+   "reachability_covers": "supplementary, not completed (TIMEOUT) \u2014 P3 no-deadlock proven via transition assertions",
+   "mutation_alarm_zeroize_removed": {
+    "P1": "FAIL",
+    "P2": "PASS",
+    "P3": "PASS",
+    "P4": "PASS",
+    "P5": "PASS"
+   },
+   "pass": true
+  },
+  "ca_token_hardening": {
+   "unwrap_false_decrypt_false": true,
+   "ca_token_only_ca_key": true,
+   "key_attrs": {
+    "mode": "read",
+    "key_label": "ztiot-intermediate-ca",
+    "keys_found": 1,
+    "before": {
+     "CKA_TOKEN": true,
+     "CKA_PRIVATE": true,
+     "CKA_MODIFIABLE": true,
+     "CKA_SENSITIVE": true,
+     "CKA_EXTRACTABLE": false,
+     "CKA_ALWAYS_SENSITIVE": false,
+     "CKA_NEVER_EXTRACTABLE": false,
+     "CKA_SIGN": true,
+     "CKA_SIGN_RECOVER": true,
+     "CKA_DECRYPT": false,
+     "CKA_UNWRAP": false,
+     "CKA_DERIVE": false,
+     "CKA_LOCAL": false,
+     "CKA_WRAP_WITH_TRUSTED": false,
+     "CKA_ALWAYS_AUTHENTICATE": false,
+     "CKA_LABEL": "ztiot-intermediate-ca",
+     "CKA_KEY_TYPE": "CKK_RSA"
+    },
+    "token_objects": {
+     "token": "ztiot-ca",
+     "objects": [
+      {
+       "class": "private_key",
+       "label": "ztiot-intermediate-ca"
+      }
+     ],
+     "counts": {
+      "private_key": 1
+     },
+     "private_keys": 1
+    }
+   },
+   "ca_token_objects": [
+    {
+     "class": "CKO_PRIVATE_KEY",
+     "label": "ztiot-intermediate-ca"
+    }
+   ],
+   "pass": true
+  },
+  "evidence_validator": {
+   "validator_rc": 0,
+   "stale_json_mutation_rc": 1,
+   "report": "{\n \"files_checked\": 325,\n \"pass\": true,\n \"bad\": []\n}\n",
+   "pass": true
+  }
+ },
+ "failed": [],
+ "pass": true
+}

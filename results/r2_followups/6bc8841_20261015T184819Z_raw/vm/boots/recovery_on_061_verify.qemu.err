@@ -1,0 +1,1 @@
+qemu-system-x86_64: -chardev socket,id=ctl,path=/tmp/recovery_on_061_verify.sock,server=on,wait=on: info: QEMU waiting for connection on: disconnected:unix:/tmp/recovery_on_061_verify.sock,server=on

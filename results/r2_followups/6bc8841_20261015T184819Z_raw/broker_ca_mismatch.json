@@ -1,0 +1,130 @@
+{
+ "tier": "SW-MEASURED",
+ "git_sha": "6bc88412890d42f259ec0dee84dad40e37711602",
+ "families": {
+  "r2_default": {
+   "image": "eclipse-mosquitto:2.0",
+   "conf": "config\\mosquitto\\mosquitto.conf",
+   "accept_layer": "mqtt",
+   "paired": {
+    "good": {
+     "tls_ok": true,
+     "accepted": true,
+     "layer": "mqtt",
+     "connack_rc": 0
+    },
+    "revoked": {
+     "tls_ok": false,
+     "accepted": false,
+     "layer": "tls",
+     "error": "[SSL: SSLV3_ALERT_CERTIFICATE_REVOKED] sslv3 alert certificate revoked (_ssl.c:2660)"
+    },
+    "good_app": {
+     "host": "127.0.0.1",
+     "port": 57722,
+     "topic": "ztiot/ca-mismatch/device_001",
+     "reached": "roundtrip",
+     "connack_seen": true,
+     "roundtrip": true,
+     "connack_rc": 0,
+     "connack": "accepted",
+     "suback": 0,
+     "accepted_app": true,
+     "ms": 77.12
+    },
+    "log": "1792086794: Client connection from 172.17.0.1 failed: error:0A000126:SSL routines::unexpected eof while reading.\n1792086795: New connection from 172.17.0.1:53786 on port 8883.\n1792086795: New client connected from 172.17.0.1:53786 as probe (p2, c1, k60, u'ztiot-device-001').\n1792086795: OpenSSL Error[0]: error:0A000126:SSL routines::unexpected eof while reading\n1792086795: Client probe closed its connection.\n1792086795: New connection from 172.17.0.1:53798 on port 8883.\n1792086795: OpenSSL Error[0]: error:0A000086:SSL routines::certificate verify failed\n1792086795: Client <unknown> disconnected: Protocol error.\n1792086795: New connection from 172.17.0.1:53802 on port 8883.\n1792086795: New client connected from 172.17.0.1:53802 as device_001 (p2, c1, k30, u'ztiot-device-001').\n1792086795: Client device_001 disconnected.\nchown: /mosquitto/config/mosquitto.conf: Read-only file system\nchown: /mosquitto/certs/ca.crt: Read-only file system\nchown: /mosquitto/certs/crl.pem: Read-only file system\nchown: /mosquitto/certs/server.crt: Read-only file system\nchown: /mosquitto/certs/server.key: Read-only file system\nchown: /mosquitto/certs: Read-only file system\nchown: /mosquitto/certs: Read-only file system\n"
+   },
+   "mutation_ca_mismatch": {
+    "good": {
+     "tls_ok": false,
+     "accepted": false,
+     "layer": "tls",
+     "error": "[SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:2660)"
+    },
+    "good_app": {
+     "host": "127.0.0.1",
+     "port": 57729,
+     "topic": "ztiot/ca-mismatch/device_001",
+     "reached": "tcp",
+     "connack_seen": false,
+     "roundtrip": false,
+     "error": "SSLError: TLSV1_ALERT_UNKNOWN_CA",
+     "accepted_app": false,
+     "ms": 30.31
+    },
+    "log": "1792086796: Client connection from 172.17.0.1 failed: error:0A000126:SSL routines::unexpected eof while reading.\n1792086797: New connection from 172.17.0.1:53822 on port 8883.\n1792086797: OpenSSL Error[0]: error:0A000086:SSL routines::certificate verify failed\n1792086797: Client <unknown> disconnected: Protocol error.\n1792086797: New connection from 172.17.0.1:53832 on port 8883.\n1792086797: OpenSSL Error[0]: error:0A000086:SSL routines::certificate verify failed\n1792086797: Client <unknown> disconnected: Protocol error.\nchown: /mosquitto/config/mosquitto.conf: Read-only file system\nchown: /mosquitto/certs/ca.crt: Read-only file system\nchown: /mosquitto/certs/crl.pem: Read-only file system\nchown: /mosquitto/certs/server.crt: Read-only file system\nchown: /mosquitto/certs/server.key: Read-only file system\nchown: /mosquitto/certs: Read-only file system\nchown: /mosquitto/certs: Read-only file system\n"
+   },
+   "checks": {
+    "accepts_good": true,
+    "refuses_revoked_by_crl": true,
+    "mutation_ca_mismatch_refuses_good": true,
+    "mutation_ca_mismatch_no_connack": true,
+    "app_accept_good_roundtrip": true
+   },
+   "pass": true
+  },
+  "r1_goauth": {
+   "image": "iegomez/mosquitto-go-auth:latest",
+   "conf": "deployment\\r1\\mosquitto.r1.conf",
+   "accept_layer": "tls",
+   "paired": {
+    "good": {
+     "tls_ok": true,
+     "accepted": false,
+     "layer": "mqtt",
+     "connack_rc": 5
+    },
+    "revoked": {
+     "tls_ok": false,
+     "accepted": false,
+     "layer": "tls",
+     "error": "[SSL: SSLV3_ALERT_CERTIFICATE_REVOKED] sslv3 alert certificate revoked (_ssl.c:2660)"
+    },
+    "good_app": {
+     "host": "127.0.0.1",
+     "port": 57735,
+     "topic": "ztiot/ca-mismatch/device_001",
+     "reached": "tls",
+     "connack_seen": true,
+     "roundtrip": false,
+     "connack_rc": 5,
+     "connack": "not authorized"
+    },
+    "log": "1792086798: mosquitto version 2.0.15 starting\n1792086798: Config loaded from /etc/mosquitto/mosquitto.conf.\n1792086798: Loading plugin: /mosquitto/go-auth.so\n1792086798:  \u251c\u2500\u2500 Username/password checking enabled.\n1792086798:  \u251c\u2500\u2500 TLS-PSK checking enabled.\n1792086798:  \u2514\u2500\u2500 Extended authentication not enabled.\n1792086798: Opening ipv4 listen socket on port 8883.\n1792086798: Opening ipv6 listen socket on port 8883.\n1792086798: mosquitto version 2.0.15 running\n1792086799: New connection from 172.17.0.1:36602 on port 8883.\nerror: received null username or password for unpwd check\n1792086799: Client probe disconnected, not authorised.\n1792086799: New connection from 172.17.0.1:36604 on port 8883.\n1792086799: OpenSSL Error[0]: error:1417C086:SSL routines:tls_process_client_certificate:certificate verify failed\n1792086799: Client <unknown> disconnected: Protocol error.\n1792086799: New connection from 172.17.0.1:36606 on port 8883.\nerror: received null username or password for unpwd check\ntime=\"2026-10-15T17:53:18Z\" level=warning msg=\"unknown or empty hasher, defaulting to PBKDF2\"\ntime=\"2026-10-15T17:53:18Z\" level=info msg=\"Backend registered: HTTP\"\ntime=\"2026-10-15T17:53:18Z\" level=info msg=\"registered acl checker: http\"\ntime=\"2026-10-15T17:53:18Z\" level=info msg=\"registered user checker: http\"\ntime=\"2026-10-15T17:53:18Z\" level=info msg=\"registered superuser checker: http\"\ntime=\"2026-10-15T17:53:18Z\" level=info msg=\"No cache set.\"\n"
+   },
+   "mutation_ca_mismatch": {
+    "good": {
+     "tls_ok": false,
+     "accepted": false,
+     "layer": "tls",
+     "error": "[SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:2660)"
+    },
+    "good_app": {
+     "host": "127.0.0.1",
+     "port": 57745,
+     "topic": "ztiot/ca-mismatch/device_001",
+     "reached": "tcp",
+     "connack_seen": false,
+     "roundtrip": false,
+     "error": "SSLError: TLSV1_ALERT_UNKNOWN_CA",
+     "accepted_app": false,
+     "ms": 39.07
+    },
+    "log": "time=\"2026-10-15T17:53:20Z\" level=warning msg=\"unknown or empty hasher, defaulting to PBKDF2\"\ntime=\"2026-10-15T17:53:20Z\" level=info msg=\"Backend registered: HTTP\"\ntime=\"2026-10-15T17:53:20Z\" level=info msg=\"registered acl checker: http\"\ntime=\"2026-10-15T17:53:20Z\" level=info msg=\"registered user checker: http\"\ntime=\"2026-10-15T17:53:20Z\" level=info msg=\"registered superuser checker: http\"\ntime=\"2026-10-15T17:53:20Z\" level=info msg=\"No cache set.\"\n"
+   },
+   "checks": {
+    "accepts_good": true,
+    "refuses_revoked_by_crl": true,
+    "mutation_ca_mismatch_refuses_good": true,
+    "mutation_ca_mismatch_no_connack": true
+   },
+   "pass": true
+  }
+ },
+ "pass": true,
+ "evidence": {
+  "git_sha": "6bc88412890d42f259ec0dee84dad40e37711602",
+  "clean": true,
+  "batch_nonce": "447085cde9bd08651ee3a5eb89b0504e"
+ }
+}

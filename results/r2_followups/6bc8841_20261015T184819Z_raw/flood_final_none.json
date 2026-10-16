@@ -1,0 +1,379 @@
+{
+ "started": 1792086390.37702,
+ "git_sha": "6bc8841",
+ "mutation": "none",
+ "flood_seconds": 45.0,
+ "baseline_seconds": 12.0,
+ "x_cadence_s": 2.5,
+ "softhsm": {
+  "module": "/usr/lib/softhsm/libsofthsm2.so",
+  "token": "ztiot-token",
+  "version": "2.6.1",
+  "ca_import": "imported"
+ },
+ "schr_cfg": {
+  "t_fresh_s": 5.0,
+  "t_stale_s": 15.0,
+  "nonce_ttl_s": 10.0,
+  "nonce_max_outstanding": 4,
+  "sweep_interval_s": 0.1
+ },
+ "nonce_rate": {
+  "max": 20,
+  "window_s": 10.0
+ },
+ "flood_started": 1792086410.8476408,
+ "x": {
+  "cycles": 26,
+  "flood_cycles": 18,
+  "challenge_ms_flood": {
+   "n": 18,
+   "p50": 59.32,
+   "p95": 110.23,
+   "p99": 110.23,
+   "max": 110.23
+  },
+  "challenge_ms_baseline": {
+   "n": 5,
+   "p50": 8.88,
+   "p95": 9.95,
+   "p99": 9.95,
+   "max": 9.95
+  },
+  "submit_ms_flood": {
+   "n": 18,
+   "p50": 104.66,
+   "p95": 135.74,
+   "p99": 135.74,
+   "max": 135.74
+  },
+  "non_200_challenges": [],
+  "rejected_records": [],
+  "states_seen": [
+   [
+    0.0,
+    "TRUSTED"
+   ]
+  ],
+  "enforcement_calls": [],
+  "y_states": [
+   [
+    0.001,
+    "TRUSTED"
+   ]
+  ],
+  "y_failures": [],
+  "held_nonce_violations": []
+ },
+ "attackers": {
+  "valid": {
+   "kind": "valid",
+   "procs": 4,
+   "seconds": 44.98,
+   "requests": 35302,
+   "rps": 784.8,
+   "counts": {
+    "/api/v1/auth/challenge|200|fix": 10,
+    "/api/v1/schr/challenge|403|fix": 350,
+    "/api/v1/auth/challenge|429|fix": 5774,
+    "/api/v1/schr/challenge|429|fix": 13141,
+    "/api/v1/auth/challenge|200|rot": 10,
+    "/api/v1/schr/challenge|403|rot": 350,
+    "/api/v1/auth/challenge|429|rot": 4800,
+    "/api/v1/schr/challenge|429|rot": 10867
+   }
+  },
+  "anon": {
+   "kind": "anon",
+   "procs": 4,
+   "seconds": 44.99,
+   "requests": 3577,
+   "rps": 79.5,
+   "counts": {
+    "/api/v1/auth/challenge|200|rot": 48,
+    "/api/v1/schr/challenge|403|rot": 1250,
+    "/api/v1/auth/challenge|429|rot": 489,
+    "/api/v1/auth/challenge|200|fix": 52,
+    "/api/v1/schr/challenge|403|fix": 1252,
+    "/api/v1/auth/challenge|429|fix": 486
+   }
+  }
+ },
+ "attacker_totals": {
+  "requests": 38879,
+  "rps_sum": 864.3,
+  "per_class": {
+   "schr_200": 0,
+   "auth_200": 120,
+   "auth_429": 11549,
+   "schr_403": 3202,
+   "other": 24008
+  },
+  "login_nonce_budget_per_source": 120,
+  "login_nonces_by_source": {
+   "valid": 20,
+   "anon": 100
+  }
+ },
+ "checks": {
+  "x_every_challenge_200": true,
+  "x_every_record_accepted": true,
+  "x_stayed_trusted": true,
+  "no_enforcement_call_for_x": true,
+  "attacker_identity_y_stayed_valid": true,
+  "no_held_nonce_lost": true,
+  "flood_really_ran": true,
+  "no_attacker_schr_nonce_issued": true,
+  "attacker_login_nonces_bounded": true
+ },
+ "cycles": [
+  {
+   "t": 0.0,
+   "phase": "baseline",
+   "held_status": 200,
+   "challenge_status": 200,
+   "challenge_ms": 5.76,
+   "submit_status": 200,
+   "submit_ms": 59.97,
+   "accepted": true
+  },
+  {
+   "t": 2.5,
+   "phase": "baseline",
+   "challenge_status": 200,
+   "challenge_ms": 8.88,
+   "submit_status": 200,
+   "submit_ms": 63.21,
+   "accepted": true
+  },
+  {
+   "t": 5.0,
+   "phase": "baseline",
+   "challenge_status": 200,
+   "challenge_ms": 9.56,
+   "submit_status": 200,
+   "submit_ms": 280.97,
+   "accepted": true
+  },
+  {
+   "t": 7.5,
+   "phase": "baseline",
+   "challenge_status": 200,
+   "challenge_ms": 9.95,
+   "submit_status": 200,
+   "submit_ms": 117.62,
+   "accepted": true
+  },
+  {
+   "t": 10.0,
+   "phase": "baseline",
+   "held_status": 200,
+   "challenge_status": 200,
+   "challenge_ms": 3.56,
+   "submit_status": 200,
+   "submit_ms": 60.61,
+   "accepted": true
+  },
+  {
+   "t": 14.5,
+   "phase": "flood",
+   "challenge_status": 200,
+   "challenge_ms": 3.97,
+   "submit_status": 200,
+   "submit_ms": 33.73,
+   "accepted": true
+  },
+  {
+   "t": 17.01,
+   "phase": "flood",
+   "challenge_status": 200,
+   "challenge_ms": 17.3,
+   "submit_status": 200,
+   "submit_ms": 61.05,
+   "accepted": true
+  },
+  {
+   "t": 19.51,
+   "phase": "flood",
+   "held_status": 200,
+   "challenge_status": 200,
+   "challenge_ms": 80.04,
+   "submit_status": 200,
+   "submit_ms": 117.4,
+   "accepted": true
+  },
+  {
+   "t": 22.01,
+   "phase": "flood",
+   "challenge_status": 200,
+   "challenge_ms": 110.23,
+   "submit_status": 200,
+   "submit_ms": 102.52,
+   "accepted": true
+  },
+  {
+   "t": 24.52,
+   "phase": "flood",
+   "challenge_status": 200,
+   "challenge_ms": 56.16,
+   "submit_status": 200,
+   "submit_ms": 111.07,
+   "accepted": true
+  },
+  {
+   "t": 27.02,
+   "phase": "flood",
+   "challenge_status": 200,
+   "challenge_ms": 65.17,
+   "submit_status": 200,
+   "submit_ms": 104.66,
+   "accepted": true
+  },
+  {
+   "t": 29.52,
+   "phase": "flood",
+   "held_status": 200,
+   "challenge_status": 200,
+   "challenge_ms": 72.86,
+   "submit_status": 200,
+   "submit_ms": 116.37,
+   "accepted": true
+  },
+  {
+   "t": 32.02,
+   "phase": "flood",
+   "challenge_status": 200,
+   "challenge_ms": 65.21,
+   "submit_status": 200,
+   "submit_ms": 115.82,
+   "accepted": true
+  },
+  {
+   "t": 34.53,
+   "phase": "flood",
+   "challenge_status": 200,
+   "challenge_ms": 69.45,
+   "submit_status": 200,
+   "submit_ms": 135.74,
+   "accepted": true
+  },
+  {
+   "t": 37.03,
+   "phase": "flood",
+   "challenge_status": 200,
+   "challenge_ms": 56.91,
+   "submit_status": 200,
+   "submit_ms": 100.14,
+   "accepted": true
+  },
+  {
+   "t": 39.53,
+   "phase": "flood",
+   "held_status": 200,
+   "challenge_status": 200,
+   "challenge_ms": 75.21,
+   "submit_status": 200,
+   "submit_ms": 118.13,
+   "accepted": true
+  },
+  {
+   "t": 42.03,
+   "phase": "flood",
+   "challenge_status": 200,
+   "challenge_ms": 55.65,
+   "submit_status": 200,
+   "submit_ms": 99.89,
+   "accepted": true
+  },
+  {
+   "t": 44.53,
+   "phase": "flood",
+   "challenge_status": 200,
+   "challenge_ms": 59.32,
+   "submit_status": 200,
+   "submit_ms": 102.21,
+   "accepted": true
+  },
+  {
+   "t": 47.04,
+   "phase": "flood",
+   "challenge_status": 200,
+   "challenge_ms": 53.54,
+   "submit_status": 200,
+   "submit_ms": 102.31,
+   "accepted": true
+  },
+  {
+   "t": 49.54,
+   "phase": "flood",
+   "held_status": 200,
+   "challenge_status": 200,
+   "challenge_ms": 69.87,
+   "submit_status": 200,
+   "submit_ms": 107.7,
+   "accepted": true
+  },
+  {
+   "t": 52.04,
+   "phase": "flood",
+   "challenge_status": 200,
+   "challenge_ms": 57.64,
+   "submit_status": 200,
+   "submit_ms": 101.77,
+   "accepted": true
+  },
+  {
+   "t": 54.54,
+   "phase": "flood",
+   "challenge_status": 200,
+   "challenge_ms": 55.0,
+   "submit_status": 200,
+   "submit_ms": 95.23,
+   "accepted": true
+  },
+  {
+   "t": 57.04,
+   "phase": "flood",
+   "challenge_status": 200,
+   "challenge_ms": 52.91,
+   "submit_status": 200,
+   "submit_ms": 118.2,
+   "accepted": true
+  },
+  {
+   "t": 60.05,
+   "phase": "after",
+   "held_status": 200,
+   "challenge_status": 200,
+   "challenge_ms": 5.12,
+   "submit_status": 200,
+   "submit_ms": 31.44,
+   "accepted": true
+  },
+  {
+   "t": 62.55,
+   "phase": "after",
+   "challenge_status": 200,
+   "challenge_ms": 5.16,
+   "submit_status": 200,
+   "submit_ms": 31.47,
+   "accepted": true
+  },
+  {
+   "t": 65.05,
+   "phase": "after",
+   "challenge_status": 200,
+   "challenge_ms": 4.71,
+   "submit_status": 200,
+   "submit_ms": 26.53,
+   "accepted": true
+  }
+ ],
+ "pass": true,
+ "finished": 1792086464.0922794,
+ "evidence": {
+  "git_sha": "6bc88412890d42f259ec0dee84dad40e37711602",
+  "clean": true,
+  "batch_nonce": "447085cde9bd08651ee3a5eb89b0504e"
+ }
+}

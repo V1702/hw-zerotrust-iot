@@ -1,0 +1,31 @@
+{
+ "phase": "V9",
+ "phase_name": "Formal Security Properties",
+ "tool": "SymbiYosys 0.33 + Yosys/ABC pdr (IC3, unbounded) + z3; sv2v 0.0.13 normaliser",
+ "properties": {
+  "P1": "PASS",
+  "P2": "PASS",
+  "P3": "PASS",
+  "P4": "PASS",
+  "P5": "PASS"
+ },
+ "methods": {
+  "P1": "abc pdr (unbounded IC3) \u2014 ALARM zeroizes device_key/checksum",
+  "P2": "cone-of-influence (structural, unbounded) \u2014 no device_key path to AXI read bus except checksum fold",
+  "P3": "abc pdr (unbounded IC3) \u2014 legal states, deterministic transitions, tamper escalation, ALARM lockout",
+  "P4": "abc pdr (unbounded IC3) \u2014 masked AES start gated on valid TRNG mask",
+  "P5": "abc pdr (unbounded IC3) \u2014 reset clears all key/secret registers"
+ },
+ "reachability_covers": "supplementary, not completed (TIMEOUT) \u2014 P3 no-deadlock proven via transition assertions",
+ "p2_coneofinfluence": {
+  "device_key_in_read_cone_before_cut": 1,
+  "device_key_in_read_cone_after_cut": 0
+ },
+ "properties_proven": "5/5",
+ "all_proven": true,
+ "evidence": {
+  "git_sha": "6bc88412890d42f259ec0dee84dad40e37711602",
+  "clean": true,
+  "batch_nonce": "447085cde9bd08651ee3a5eb89b0504e"
+ }
+}
