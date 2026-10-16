@@ -199,3 +199,71 @@ reject.
   reverted); 1000 randomised single-field / bit-flip mutations of valid records:
   0 accepted (95 % upper bound reported); 1000 valid records from replayed captures:
   all accepted, verdicts identical to the R1 path on the same captures.
+
+---
+
+## Version 2 (A-R3-1)
+
+**Amendment A-R3-1** (`config/r3_amendments.json`). Everything above this heading is the
+frozen version-1 text and is unchanged byte for byte. Version 2 is the frame the R3
+**silicon** produces; numbers live in `config/schr_v2.yaml`. It has no `calibration_id`:
+the calibration is identified by `device_id` (board serial) + `config_digest`, as in v1.
+
+### V2.1 Why
+
+The v1 `sensor_stats` (float32 mean, std, median, ...) were defined for the emulated
+device. On chip they need floating point and a sorter. v2 carries the on-chip
+extractor's **integer** square-wave spectral bins instead. There is no float anywhere in v2.
+
+### V2.2 Wire format (all integers big-endian)
+
+| # | Field | Size | Notes |
+|---|---|---|---|
+| 1 | `version` | u8 | `2`. The **first byte** of the frame and the **first MAC'd byte** |
+| 2 | `length` | u16 | total frame bytes including the MAC; must equal the bytes received |
+| 3 | `id_len` | u8 | 1..32 |
+| 4 | `device_id` | `id_len` | ASCII `[A-Za-z0-9._-]` |
+| 5 | `monotonic_counter` | u64 | <= 2^63-1 |
+| 6 | `verifier_nonce` | 16 B | as v1 |
+| 7 | `config_digest` | 32 B | as v1: must be registered for the serial |
+| 8 | `window_seq` | u64 | AES-op sequence number of the newest vector |
+| 9 | `n_vec` | u8 | M = **4** |
+| 10 | `n_bin` | u8 | K = **5** |
+| 11 | `features` | M*K*4 | **int32** two's complement, oldest op first, bins B0..B4 |
+| 12 | `feature_digest` | 32 B | `SHA-256("ZTIOT-FDIG-v2" || features bytes)`; the verifier recomputes it bit-exactly |
+| 13-17 | `detection_state`, `severity`, `controller_state`, `tamper_status` (u8 each), `failed_unlock_count` (u16) | 6 B | v1 enums, unchanged |
+| 18 | `mac` | 16 B | `AES-256-CMAC(K_schr_v2, frame[0 : length-16])`, with **no** domain prefix |
+
+Frame size = 204 + `id_len` bytes. Bounds as in v1: at most 512 bytes, at least 64, exact size,
+no trailing bytes.
+
+**Bins.** For one AES-256 op, `x[r]` (r = 0..13) is the summed per-round count delta of the
+16 ring oscillators in round r. `B0 = sum x[r]`, and `B1..B4 = sum s_h(r) x[r]` for half-periods
+h = 1, 2, 4, 7, where `s_h(r) = +1` if `floor(r/h)` is even and -1 otherwise. Add and subtract only.
+
+### V2.3 Domain separation between v1 and v2
+
+* **Dispatch.** A frame whose first byte is `0x02` is parsed as v2; anything else goes to the
+  frozen v1 parser. A v1 frame starts with its u16 length, at most 284 (`0x00`/`0x01`), so it
+  can never be mistaken for v2.
+* **The version byte is MAC'd** (it is byte 0 of the MAC input), and v2 keys are derived with
+  their own HKDF label `ztiot/schr-v2`. So a v1 tag can never verify a v2 frame, and the reverse.
+* **Per-device version pinning.** The enrolment record stores the SCHR versions the device may
+  send. R3 hardware devices (`PufRegistry.enrol_hardware`) are pinned to `[2]`; devices enrolled
+  as emulated (R2) keep `[1]` (the column default). A frame whose version the device is not pinned
+  to is rejected at **step 2** with `version_not_allowed`. On a channel authenticated as that
+  device this is an invalid record and leads to **QUARANTINED** (the existing rule of section 6).
+
+### V2.4 Keys
+
+`IKM = puf_response (3 B) || second_secret (32 B)`, then `HKDF-SHA256(salt = "ZTIOT-R2-KDF-v1",
+IKM, info = label || "/" || device_id)`. Labels: `ztiot/schr-v2` (SCHR CMAC), `ztiot/r3-ctl`
+(verifier-to-device control frames and the device's acks), `ztiot/r3-aes` (the device's data key,
+never exported). Fingerprint: label `ztiot/puf-fingerprint` over the same IKM. `second_secret` is
+a documented **test constant** until R10 holds it in BBRAM, so bitstream binding is **NOT-DONE**.
+
+### V2.5 Verification order: unchanged
+
+Parse -> device/key (+ version pin) -> authenticator -> nonce -> `config_digest` -> recomputed
+`feature_digest` -> atomic counter CAS. Only the parser and the `feature_digest` recompute are
+version-specific. Nonce pools, channel authentication, trust mapping, timing and targets are v1's.

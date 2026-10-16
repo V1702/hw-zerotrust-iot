@@ -98,7 +98,7 @@ BOTH_RUNGS -> ALARM; ONE_RUNG for >= Q consecutive windows -> DEGRADED (margin q
 ## 5. Keys, PUF, KDF
 
 * **RO-PUF:** the same 16 ROs, read once at boot in a quiet window (AES idle, CM off), each RO
-  counted for 2^20 cycles. Response = the ranking within 4 groups of 4 ROs (Lehmer code, 4 x
+  counted for 2^20 cycles. Response = the ordering within 4 groups of 4 ROs (6 comparison bits per group, 4 x
   log2(24) = 18.3 bits max; <= the 44-bit ordering bound — a BINDING FACTOR only).
 * **Helper data (public, readable over HL):** the grouping (which 4 ROs form each group), chosen at
   enrolment to maximise the minimum in-group frequency gap. The selection objective is invariant

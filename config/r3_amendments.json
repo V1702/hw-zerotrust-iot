@@ -1,0 +1,38 @@
+{
+  "amendments": [
+    {
+      "id": "A-R3-1",
+      "date": "2026-10-16",
+      "decided_by": "user (R3 kickoff), before any R3 run",
+      "chosen_after_seeing_data": false,
+      "plan_commit": "0c8d178",
+      "landed_in": "the commit that adds this file (see git log -- config/r3_amendments.json)",
+      "files": [
+        "docs/schr.md",
+        "config/schr_v2.yaml",
+        "core/zerotrust/schr_v2.py",
+        "core/zerotrust/schr.py",
+        "core/zerotrust/puf_registry.py",
+        "core/zerotrust/r2_store.py",
+        "deployment/r2/mutants.py"
+      ],
+      "reason": "On-chip float32 statistics (std, median) and a sorter cost LUTs the R3 budget does not have, and the v1 sensor_stats were defined for the EMULATED device's float pipeline. The silicon produces integer square-wave spectral bins; v2 carries those.",
+      "what_changed": [
+        "new SCHR wire version 2: version is byte 0 and the first MAC'd byte; int32 bins M=4 x K=5; feature_digest = SHA-256('ZTIOT-FDIG-v2' || bins); CMAC with no domain prefix",
+        "v2 keys from HKDF info 'ztiot/schr-v2' (distinct from v1 'ztiot/schr'); R3 labels ztiot/r3-ctl, ztiot/r3-aes; R2 salt reused",
+        "per-device SCHR version pinning in the enrolment record (column schr_versions, default [1]); hardware devices [2]; mismatch -> version_not_allowed at step 2, a QUARANTINE reason on an authenticated channel",
+        "verifier dispatch on frame[0] == 0x02; parse and feature-digest recompute are version-specific",
+        "PufRegistry.mac raises NotEnrolled for a key kind the enrolment lacks (was KeyError); step 2 maps NotEnrolled to unknown_device (the verifier never raises on a bad record)",
+        "mutation points: step6_digest retargeted to the version-specific recompute line (same guard); registry_default_key retargeted (same mutant); new v2 points"
+      ],
+      "what_did_not_change": [
+        "docs/schr.md v1 text: byte-identical prefix of the file (test_v1_text_of_the_spec_is_byte_identical...)",
+        "config/r2_schema.yaml: untouched",
+        "verification order: parse -> device/key -> MAC -> nonce -> config_digest -> feature_digest -> atomic counter CAS",
+        "AES-256-CMAC, nonce pools/TTL/single use, durable CAS, channel-authentication rule, trust mapping, timing, targets",
+        "no calibration_id (removed in R2; NOT re-added): calibration identity = device_id + config_digest",
+        "v1 devices: still accepted, pinned to [1]"
+      ]
+    }
+  ]
+}

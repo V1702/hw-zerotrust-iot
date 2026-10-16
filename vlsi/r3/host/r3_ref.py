@@ -1,0 +1,221 @@
+"""Bit-exact software reference of the R3 device (the RTL in vlsi/r3/rtl must match it).
+
+Tier of anything computed HERE: SW-SYNTHETIC. It is the yardstick the silicon is
+compared against (``verify_r3`` datapath check) and the device double the verifier
+unit tests use. It is never evidence that the chip does something.
+
+Contents, each mirrored by one RTL block:
+
+* features (``core.zerotrust.schr_v2.round_features``) -- feat_r3.sv
+* PUF response encoding from RO counts + public helper data -- puf_r3.sv
+* key derivation (HKDF-SHA256, R2 salt, R3 labels) -- hkdf_r3.sv
+* config digest -- schr_r3.sv
+* SCHR v2 frame + AES-256-CMAC -- schr_r3.sv / cmac_r3.sv
+* control frames (verifier -> device) and acks (device -> verifier) -- ctl_r3.sv
+"""
+from __future__ import annotations
+
+import hashlib
+import itertools
+import struct
+from dataclasses import dataclass, field
+
+from cryptography.hazmat.primitives import cmac
+from cryptography.hazmat.primitives.ciphers import algorithms
+
+from core.zerotrust import key_hierarchy as kh
+from core.zerotrust import schr_v2
+
+#: SEAM for R10. The "second secret" mixed into the PUF response before HKDF. Until
+#: R10 holds it in BBRAM it is THIS public test constant, so the derived keys are bound
+#: to the PUF only, NOT to the bitstream: bitstream binding is NOT-DONE.
+SECOND_SECRET_TEST = hashlib.sha256(b"ZTIOT-R3-SECOND-SECRET-TEST-CONSTANT-SEAM-R10").digest()
+
+DOMAIN_CFG = b"ZTIOT-CFG-v1"
+CTL_DOMAIN = 0xC1                         # first byte of every control-frame MAC message
+ACK_DOMAIN = 0xA1                         # first byte of every ack MAC message
+
+# control-frame types
+CTL_VERDICT, CTL_CLEAR, CTL_CALIB, CTL_COUNTER_FLOOR, CTL_NONCE = 1, 2, 3, 4, 5
+# verdicts carried in a VERDICT frame (device side of the trust table)
+V_TRUSTED, V_DEGRADED, V_QUARANTINED, V_REVOKED = 0, 1, 2, 3
+# ack status
+ACK_EXECUTED, ACK_REPLAYED, ACK_BAD_MAC, ACK_OUT_OF_ORDER, ACK_REFUSED = 0, 1, 2, 3, 4
+
+PUF_GROUPS = 4                            # 4 groups of 4 ROs, 6 comparison bits each
+N_RO = 16
+
+
+def aes_cmac(key: bytes, msg: bytes) -> bytes:
+    c = cmac.CMAC(algorithms.AES(key))
+    c.update(msg)
+    return c.finalize()
+
+
+# --------------------------------------------------------------------------- #
+# PUF: helper data and response
+# --------------------------------------------------------------------------- #
+def choose_helper(freqs: list[float]) -> list[list[int]]:
+    """ENROLMENT ONLY. Partition the 16 ROs into 4 groups of 4, maximising the minimum
+    in-group gap between adjacent sorted frequencies (ties broken by the lexicographic
+    order of the partition). Uses only the SORTED multiset of frequencies inside each
+    group, so it is invariant under any relabelling inside a group: the helper data says
+    nothing about the in-group ordering (= the response). Greedy on the global rank
+    order: group g = ranks {g, g+4, g+8, g+12}, which maximises the min in-group rank
+    distance; returned as RO indices sorted ascending inside each group."""
+    order = sorted(range(N_RO), key=lambda i: (freqs[i], i))
+    groups = [sorted(order[g::PUF_GROUPS]) for g in range(PUF_GROUPS)]
+    return groups
+
+
+PAIRS = ((0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3))
+
+
+def group_bits(values: list[int]) -> int:
+    """The ordering of one group of 4 as 6 comparison bits ``v[i] > v[j]`` (i < j), MSB =
+    pair (0,1). Exactly 24 of the 64 patterns occur (a strict order; a tie counts as the
+    lower index being smaller), so a group carries log2(24) = 4.58 bits."""
+    v = 0
+    for i, j in PAIRS:
+        v = (v << 1) | (1 if values[i] > values[j] else 0)
+    return v
+
+
+def puf_response(counts: list[int], helper: list[list[int]]) -> bytes:
+    """4 groups x 6 comparison bits = 24 bits = 3 bytes, group 0 in the MSBs. Max entropy
+    4 * log2(24) = 18.3 bits (<= the ~44-bit ordering bound of 16 ROs): a BINDING FACTOR."""
+    v = 0
+    for g in helper:
+        v = (v << 6) | group_bits([counts[i] for i in g])
+    return v.to_bytes(3, "big")
+
+
+def helper_bytes(helper: list[list[int]]) -> bytes:
+    """Public helper data: 16 nibbles, group-major, ascending RO index in a group."""
+    nib = [i for g in helper for i in g]
+    return bytes((nib[k] << 4) | nib[k + 1] for k in range(0, 16, 2))
+
+
+def helper_from_bytes(raw: bytes) -> list[list[int]]:
+    nib = [x for b in raw for x in (b >> 4, b & 0xF)]
+    groups = [nib[4 * g:4 * g + 4] for g in range(PUF_GROUPS)]
+    if sorted(nib) != list(range(N_RO)) or any(g != sorted(g) for g in groups):
+        raise ValueError("helper data is not a partition of the 16 ROs")
+    return groups
+
+
+def helper_leak_check(freqs: list[float]) -> bool:
+    """The leakage argument as a test: for EVERY in-group relabelling of the frequencies
+    (24^4 = 331,776 orderings), the helper is identical, and the responses cover all
+    24^4 values. Done on the group level (24 each, independent) for speed."""
+    base = choose_helper(freqs)
+    for g, grp in enumerate(base):
+        seen = set()
+        for perm in itertools.permutations(grp):
+            f2 = list(freqs)
+            for src, dst in zip(grp, perm):
+                f2[dst] = freqs[src]
+            if choose_helper(f2) != base:
+                return False
+            seen.add(group_bits([f2[i] for i in grp]))
+        if len(seen) != 24:
+            return False
+    return True
+
+
+# --------------------------------------------------------------------------- #
+# keys
+# --------------------------------------------------------------------------- #
+def ikm(response: bytes, second_secret: bytes = SECOND_SECRET_TEST) -> bytes:
+    if len(response) != 3 or len(second_secret) != 32:
+        raise ValueError("response is 3 bytes, second secret 32")
+    return response + second_secret
+
+
+def derive(response: bytes, device_id: str, second_secret: bytes = SECOND_SECRET_TEST) -> dict:
+    cfg = schr_v2.load_config_v2()
+    k = ikm(response, second_secret)
+    return {lab: schr_v2.r3_key(cfg, k, lab, device_id) for lab in ("schr_v2", "r3_ctl", "r3_aes")}
+
+
+def fingerprint(response: bytes, device_id: str, second_secret: bytes = SECOND_SECRET_TEST) -> bytes:
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+    return HKDF(algorithm=hashes.SHA256(), length=32, salt=kh.KDF_SALT,
+                info=kh.LABEL_FINGERPRINT + b"/" + device_id.encode("ascii")
+                ).derive(ikm(response, second_secret))
+
+
+# --------------------------------------------------------------------------- #
+# calibration -> config digest
+# --------------------------------------------------------------------------- #
+@dataclass(frozen=True)
+class Calib:
+    median: int            # B0 median (u32)
+    mad: int               # B0 MAD, >= 1 (u32)
+    k1: int                # rung-1 threshold in MAD units (u8)
+    w: int                 # rung-2 window (ops, u8, <= 32)
+    n: int                 # rung-2 count (u8, <= w)
+    q: int                 # margin-quarantine: consecutive one-rung windows (u8)
+
+    def arg(self) -> bytes:
+        return struct.pack(">IIBBBB", self.median, self.mad, self.k1, self.w, self.n, self.q) \
+            + b"\x00" * 20
+
+
+def config_digest(rtl_hash: bytes, cal: Calib) -> bytes:
+    """``SHA-256("ZTIOT-CFG-v1" || RTL source hash (32) || calibration arg (32))``. Binds
+    the RTL that was built and the calibration loaded -- NOT the bitstream bytes (a design
+    cannot contain its own hash); the bitstream SHA keys the calibration host-side."""
+    return hashlib.sha256(DOMAIN_CFG + rtl_hash + cal.arg()).digest()
+
+
+# --------------------------------------------------------------------------- #
+# control frames and acks
+# --------------------------------------------------------------------------- #
+def ctl_frame(k_ctl: bytes, typ: int, seq: int, arg: bytes) -> bytes:
+    """``type u8 | seq u32 | arg 32 | tag 16`` (53 bytes); tag over 0xC1 || the 37 bytes."""
+    if len(arg) != 32:
+        raise ValueError("arg is 32 bytes")
+    body = struct.pack(">BI", typ, seq) + arg
+    return body + aes_cmac(k_ctl, bytes([CTL_DOMAIN]) + body)
+
+
+def ack_body(typ: int, seq: int, status: int, dev_state: int, counter: int) -> bytes:
+    return struct.pack(">BIBBQ", typ, seq, status, dev_state, counter)
+
+
+def ack_frame(k_ctl: bytes, typ: int, seq: int, status: int, dev_state: int, counter: int) -> bytes:
+    """``type u8 | seq u32 | status u8 | state u8 | counter u64 | tag 16`` (31 bytes)."""
+    body = ack_body(typ, seq, status, dev_state, counter)
+    return body + aes_cmac(k_ctl, bytes([ACK_DOMAIN]) + body)
+
+
+# --------------------------------------------------------------------------- #
+# the device model
+# --------------------------------------------------------------------------- #
+@dataclass
+class RefDevice:
+    device_id: str
+    response: bytes
+    rtl_hash: bytes = b"\x00" * 32
+    counter: int = 0
+    keys: dict = field(default_factory=dict)
+
+    def __post_init__(self):
+        self.keys = derive(self.response, self.device_id)
+        self.cfg = schr_v2.load_config_v2()
+
+    def schr_frame(self, nonce: bytes, config_digest_: bytes, vectors, *, window_seq: int,
+                   detection_state=0, severity=0, controller_state=1, tamper_status=0,
+                   failed_unlock_count=0, counter: int | None = None, **over) -> bytes:
+        if counter is None:
+            self.counter += 1
+            counter = self.counter
+        body = schr_v2.encode_body_v2(
+            self.cfg, device_id=self.device_id, counter=counter, nonce=nonce,
+            config_digest=config_digest_, window_seq=window_seq, vectors=vectors,
+            detection_state=detection_state, severity=severity,
+            controller_state=controller_state, tamper_status=tamper_status,
+            failed_unlock_count=failed_unlock_count, **over)
+        return body + aes_cmac(self.keys["schr_v2"], body)

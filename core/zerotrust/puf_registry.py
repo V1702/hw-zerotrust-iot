@@ -56,6 +56,10 @@ class EnrolmentProof:
     tag: bytes
 
 
+#: A-R3-1: the verifier-side keys of an R3 silicon device.
+HARDWARE_KEY_KINDS = ("schr_v2", "r3_ctl")
+
+
 def key_label(kind: str, device_id: str) -> str:
     return f"ztiot-{kind.replace('_', '-')}:{device_id}"
 
@@ -93,12 +97,44 @@ class PufRegistry:
         logger.info(f"PUF enrolled: {bundle.device_id} commitment={commit.hex()[:16]}")
         return commit
 
+    def enrol_hardware(self, device_id: str, fingerprint: bytes, keys: dict) -> bytes:
+        """A-R3-1: enrol an R3 SILICON device. Its keys are HKDF-derived from the
+        on-chip PUF response (+ the second secret), labels ``schr_v2`` (SCHR v2 CMAC)
+        and ``r3_ctl`` (verifier -> device control frames and the device's acks).
+        The device is pinned to SCHR v2: a v1 record from it is ``version_not_allowed``."""
+        if set(keys) != set(HARDWARE_KEY_KINDS):
+            raise EnrolmentRefused(f"hardware bundle must carry exactly {HARDWARE_KEY_KINDS}")
+        if self._store.get_enrolment(device_id) is not None:
+            raise EnrolmentRefused(f"{device_id} is already enrolled")
+        if len(fingerprint) != 32:
+            raise EnrolmentRefused("fingerprint must be 32 bytes")
+        labels = {}
+        with self._hsm_lock:
+            for kind, raw in keys.items():
+                label = key_label(kind, device_id)
+                if self._hsm.find_key(label) is not None:
+                    raise EnrolmentRefused(f"token already holds {label}")
+                self._hsm.import_secret_key(raw, label)
+                labels[kind] = label
+        commit = kh.commitment(fingerprint, device_id)
+        self._store.put_enrolment(device_id, commit.hex(), labels, schr_versions=(2,))
+        self._store.audit(device_id, "enrol", "ok", "enrolled hardware (schr v2)")
+        logger.info(f"R3 hardware enrolled: {device_id} commitment={commit.hex()[:16]}")
+        return commit
+
+    def schr_versions(self, device_id: str) -> tuple:
+        """The SCHR wire versions this device may submit (A-R3-1 pinning)."""
+        row = self._enrolment(device_id)
+        if row is None:
+            raise NotEnrolled(device_id)
+        return tuple(row.get("schr_versions") or (1,))
+
     def destroy(self, device_id: str) -> int:
         """Zeroise the device's verifier-side keys and drop its enrolment.
         Returns the number of token objects destroyed."""
         n = 0
         with self._hsm_lock:
-            for kind in kh.KEY_LABELS:
+            for kind in (*kh.KEY_LABELS, *HARDWARE_KEY_KINDS):
                 handle = self._hsm.find_key(key_label(kind, device_id))
                 if handle is not None:
                     self._hsm.destroy_key(handle)
@@ -155,8 +191,11 @@ class PufRegistry:
         row = self._enrolment(device_id)
         if row is None:
             raise NotEnrolled(device_id)
+        label = row["key_labels"].get(kind)
+        if label is None:                   # e.g. a v1 'schr' key asked of a v2-only device
+            raise NotEnrolled(f"{device_id}: enrolment carries no {kind} key")
         with self._hsm_lock:
-            handle = self._hsm.find_key(row["key_labels"][kind])
+            handle = self._hsm.find_key(label)
             if handle is None:
                 raise NotEnrolled(f"{device_id}: token holds no {kind} key")
             return self._hsm.cmac(handle, message)

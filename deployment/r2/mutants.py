@@ -28,6 +28,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 
 SCHR = "core/zerotrust/schr.py"
+SCHR_V2 = "core/zerotrust/schr_v2.py"
 REGISTRY = "core/zerotrust/puf_registry.py"
 AUTH = "core/zerotrust/auth_engine.py"
 
@@ -57,9 +58,24 @@ POINTS: dict[str, tuple[str, str, str]] = {
     "step5_config": (
         SCHR, "            if not self._store.config_registered(dev, rec.config_digest.hex()):",
         "            if False:"),
-    "step6_digest": (
-        SCHR, "        if not hmac.compare_digest(feature_digest(cfg, rec.stats_raw), rec.feature_digest):",
+    "step6_digest": (       # moved by A-R3-1: the recompute is version-specific, the guard is one
+        SCHR, "        if not hmac.compare_digest(recomputed, rec.feature_digest):",
         "        if False:"),
+    # ---- A-R3-1 (R3): SCHR v2 dispatch, version pinning, the v2 codec
+    "step2_version_pin": (
+        SCHR, "            if rec.version not in self._reg.schr_versions(dev):",
+        "            if False:"),
+    "step2_pin_not_enrolled": (
+        SCHR, '''        except NotEnrolled:                               # revoked/destroyed between the calls
+            return SchrResult(False, "unknown_device", dev, rec)
+''', ""),
+    "v2_dispatch": (
+        SCHR, "            if frame[:1] == bytes([self.cfg_v2.version]):", "            if False:"),
+    "v2_parse_max_frame": (SCHR_V2, "    if n > cfg.max_frame:", "    if False:"),
+    "v2_parse_min_frame": (SCHR_V2, "    if n < cfg.min_frame:", "    if False:"),
+    "v2_parse_version": (SCHR_V2, "    if version != cfg.version:", "    if False:"),
+    "v2_parse_length": (SCHR_V2, "    if length != n:", "    if False:"),
+    "v2_parse_exact_size": (SCHR_V2, "    if n != expect:", "    if False:"),
     "step7_counter": (SCHR, "                if not won:", "                if False:"),
     # ---- schr.py, staleness tiering (R2 follow-up 4)
     "sweep_fresh_quarantines": (          # ONE missed T_fresh quarantines instead of degrading
@@ -80,10 +96,10 @@ POINTS: dict[str, tuple[str, str, str]] = {
     "registry_default_key": (
         REGISTRY,
         '        row = self._enrolment(device_id)\n        if row is None:\n'
-        '            raise NotEnrolled(device_id)\n        with self._hsm_lock:',
+        '            raise NotEnrolled(device_id)\n        label = row["key_labels"].get(kind)',
         '        row = self._enrolment(device_id) or self._enrolment("r2-default-key")\n'
         '        if row is None:\n            raise NotEnrolled(device_id)\n'
-        '        with self._hsm_lock:'),
+        '        label = row["key_labels"].get(kind)'),
     # ---- auth_engine.py
     "auth_hardware_without_schr": (
         AUTH, '        trust_level = "hardware" if schr is not None else "software"',

@@ -35,6 +35,7 @@ from loguru import logger
 
 from core.hsm.hsm_interface import HSMError
 from core.zerotrust import key_hierarchy as kh
+from core.zerotrust import schr_v2
 from core.zerotrust.nonce_store import scoped
 from core.zerotrust.puf_registry import NotEnrolled, PufRegistry
 from core.zerotrust.r2_store import R2Store, StoreUnavailable
@@ -47,7 +48,9 @@ _NONCE_REASON = {"used": "nonce_reused", "expired": "nonce_expired"}
 #: Reasons on which an authenticated channel gets QUARANTINED at once (docs/schr.md
 #: section 6: bad MAC, rollback, replay, unknown digest, recompute mismatch).
 QUARANTINE_REASONS = frozenset({"bad_mac", "counter_replay", "counter_rollback",
-                                "config_unregistered", "feature_digest_mismatch"})
+                                "config_unregistered", "feature_digest_mismatch",
+                                # A-R3-1: a version the device is not pinned to
+                                "version_not_allowed"})
 
 
 # --------------------------------------------------------------------------- #
@@ -138,6 +141,7 @@ class SchrRecord:
     failed_unlock_count: int
     mac: bytes
     signed_body: bytes                 # frame[:-16], what the MAC covers (with the domain)
+    version: int = 1                   # A-R3-1: 2 = on-chip record (stats_raw = int32 bins)
 
 
 def window_stats(window) -> np.ndarray:
@@ -275,8 +279,9 @@ class SchrVerifier:
     """The seven-step verifier. One instance per gateway process."""
 
     def __init__(self, cfg: SchrConfig, registry: PufRegistry, store: R2Store,
-                 clock=time.monotonic, wall=time.time):
+                 clock=time.monotonic, wall=time.time, cfg_v2=None):
         self.cfg = cfg
+        self.cfg_v2 = cfg_v2 if cfg_v2 is not None else schr_v2.load_config_v2()
         self._reg = registry
         self._store = store
         self._clock = clock
@@ -315,21 +320,34 @@ class SchrVerifier:
     def _verify(self, frame: bytes, source: str = "") -> SchrResult:
         cfg = self.cfg
         purpose = scoped("schr", source)      # the nonce pool this CHANNEL may draw from
-        # 1. parse with bounds -- no key, no state
+        # 1. parse with bounds -- no key, no state. A-R3-1: the first byte selects
+        #    the codec (0x02 = v2; a v1 frame starts with its u16 length <= 284).
         try:
-            rec = parse(cfg, frame)
+            if not isinstance(frame, (bytes, bytearray)):
+                raise SchrParseError("not_bytes")
+            if frame[:1] == bytes([self.cfg_v2.version]):
+                rec = schr_v2.parse_v2(cfg, self.cfg_v2, frame)
+            else:
+                rec = parse(cfg, frame)
         except SchrParseError as exc:
             return SchrResult(False, exc.reason)
         dev = rec.device_id
-        # 2. look up the device and its key
+        # 2. look up the device and its key -- and the SCHR version it is pinned to
         try:
             if not self._reg.is_enrolled(dev):
                 return SchrResult(False, "unknown_device", dev, rec)
+            if rec.version not in self._reg.schr_versions(dev):
+                return SchrResult(False, "version_not_allowed", dev, rec)
+        except NotEnrolled:                               # revoked/destroyed between the calls
+            return SchrResult(False, "unknown_device", dev, rec)
         except StoreUnavailable:
             return SchrResult(False, "db_unavailable", dev, rec)
         # 3. verify the MAC, constant time -- the first thing that may be trusted
         try:
-            expected = self._reg.mac(dev, "schr", mac_message(cfg, rec.signed_body))
+            if rec.version == schr_v2.VERSION:
+                expected = self._reg.mac(dev, "schr_v2", rec.signed_body)
+            else:
+                expected = self._reg.mac(dev, "schr", mac_message(cfg, rec.signed_body))
         except NotEnrolled:
             return SchrResult(False, "unknown_device", dev, rec)
         except HSMError as exc:                           # token down: fail closed
@@ -349,7 +367,9 @@ class SchrVerifier:
         except StoreUnavailable:
             return SchrResult(False, "db_unavailable", dev, rec)
         # 6. recompute the feature digest from the carried statistics
-        if not hmac.compare_digest(feature_digest(cfg, rec.stats_raw), rec.feature_digest):
+        recomputed = (schr_v2.feature_digest_v2(self.cfg_v2, rec.stats_raw)
+                      if rec.version == schr_v2.VERSION else feature_digest(cfg, rec.stats_raw))
+        if not hmac.compare_digest(recomputed, rec.feature_digest):
             return SchrResult(False, "feature_digest_mismatch", dev, rec)
         # 7. the counter must be strictly greater than the last accepted: ONE
         #    conditional UPDATE in the database. The per-device lock only keeps

@@ -1,0 +1,41 @@
+# SCHR wire format VERSION 2 (amendment A-R3-1, config/r3_amendments.json).
+# Prose: docs/schr.md, section "Version 2 (A-R3-1)". The v1 schema (config/r2_schema.yaml)
+# is untouched; timing, enums, verification order and targets are v1's and are read from there.
+#
+# v2 exists because the on-chip producer (R3) computes INTEGER square-wave spectral bins, not the
+# float32 window statistics v1 defined for the emulated device. No float anywhere in v2.
+
+version: 2
+
+wire:
+  version: 2                       # FIRST byte of the frame and first MAC'd byte
+  byte_order: big-endian
+  max_frame_bytes: 512
+  min_frame_bytes: 64
+  mac: "AES-256-CMAC(K_schr_v2, frame[0 : length-16])  -- no domain prefix"
+
+features:
+  m_vectors: 4                     # M: the last M AES ops, oldest first
+  k_bins: 5                        # B0..B4
+  dtype: int32 big-endian two's complement
+  bins:
+    B0: "sum_r x[r]"
+    B1: "sum_r s_1(r) x[r]"
+    B2: "sum_r s_2(r) x[r]"
+    B3: "sum_r s_4(r) x[r]"
+    B4: "sum_r s_7(r) x[r]"
+  square_wave: "s_h(r) = +1 if floor(r / h) is even else -1, r = 0..13"
+  rounds: 14                       # AES-256 rounds per op; x[r] = summed RO count delta in round r
+  domain_fdig: "ZTIOT-FDIG-v2"
+  feature_digest: "SHA-256(domain_fdig || the M*K int32 big-endian bytes)"
+
+keys:
+  kdf: HKDF-SHA256
+  salt: "ZTIOT-R2-KDF-v1"          # the R2 salt, reused; NOT re-labelled
+  ikm: "puf_response_bytes || second_secret"
+  info: "label || '/' || device_id"
+  labels: {schr_v2: "ztiot/schr-v2", r3_ctl: "ztiot/r3-ctl", r3_aes: "ztiot/r3-aes"}
+
+pinning:
+  emulated: [1]                    # R2 emulator devices: v1 only
+  hardware: [2]                    # R3 silicon devices: v2 only

@@ -102,6 +102,18 @@
       "reason": "R2 follow-ups round 2 (FU1): the emulated power-loss campaign (LD_PRELOAD write layer, strict POSIX model, SW-MEASURED) lost an ACKED revocation at a4e690e with reconciliation on (crash at the /pki/crl-db directory fsync, after the ack: the broker accepted the revoked certificate after restart) and left 10 un-acked half-states (PUF enrolment destroyed durably, ledger record lost). The brief's rule: any lost revocation with reconciliation on -> revert to fsync-before-publish and re-measure the REVOKED latency.",
       "prompted_by_run": "deployment/r2/run_powerloss_e2e.py campaign at a4e690e (crash point 97 + 10 others)",
       "chosen_after_seeing_data": true
+    },
+    {
+      "id": "A-R3-1 (cross-reference)",
+      "date": "2026-10-16",
+      "files": [
+        "docs/schr.md"
+      ],
+      "A0_value": "docs/schr.md v1 text",
+      "A1_value": "the same v1 text, byte-identical, followed by a new section 'Version 2 (A-R3-1)'",
+      "reason": "R3 adds SCHR wire version 2 for the on-chip producer. Full record: config/r3_amendments.json. Listed here so verify_r2's freeze check sees docs/schr.md changed under a recorded amendment.",
+      "prompted_by_run": "none -- user decision at R3 kickoff",
+      "chosen_after_seeing_data": false
     }
   ]
 }

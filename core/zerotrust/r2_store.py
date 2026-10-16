@@ -93,6 +93,12 @@ class R2Store:
         with self._cursor() as cur:
             for stmt in DDL:
                 cur.execute(stmt.format(serial=serial))
+            # A-R3-1: per-device SCHR version pinning. Rows enrolled before R3 are
+            # emulated R2 devices and keep v1 only (the column default).
+            cur.execute("SELECT * FROM puf_enrolments WHERE 1=0")
+            if "schr_versions" not in [c[0] for c in cur.description]:
+                cur.execute("ALTER TABLE puf_enrolments ADD COLUMN schr_versions TEXT "
+                            "NOT NULL DEFAULT '[1]'")
 
     # ------------------------------------------------------------ plumbing
     @contextmanager
@@ -133,26 +139,28 @@ class R2Store:
             self._audit_pool.closeall()
 
     # ----------------------------------------------------------- enrolments
-    def put_enrolment(self, device_id: str, commitment_hex: str, key_labels: dict) -> None:
+    def put_enrolment(self, device_id: str, commitment_hex: str, key_labels: dict,
+                      schr_versions: tuple = (1,)) -> None:
         sql = self._q("INSERT INTO puf_enrolments (device_id, commitment, key_labels, "
-                      "status, enrolled_at) VALUES (%s,%s,%s,'active',%s)")
+                      "status, enrolled_at, schr_versions) VALUES (%s,%s,%s,'active',%s,%s)")
         with self._cursor() as cur:
             cur.execute(sql, (device_id, commitment_hex, json.dumps(key_labels),
-                              time.time()))
+                              time.time(), json.dumps(sorted(int(v) for v in schr_versions))))
             cur.execute(self._q(
                 "INSERT INTO schr_state (device_id,last_counter,last_window_seq) "
                 "VALUES (%s,-1,-1)"), (device_id,))
 
     def get_enrolment(self, device_id: str) -> dict | None:
         with self._cursor() as cur:
-            cur.execute(self._q("SELECT commitment,key_labels,status,enrolled_at "
-                                "FROM puf_enrolments WHERE device_id=%s"), (device_id,))
+            cur.execute(self._q("SELECT commitment,key_labels,status,enrolled_at,"
+                                "schr_versions FROM puf_enrolments WHERE device_id=%s"),
+                        (device_id,))
             row = cur.fetchone()
         if row is None:
             return None
         return {"device_id": device_id, "commitment": row[0],
                 "key_labels": json.loads(row[1]), "status": row[2],
-                "enrolled_at": row[3]}
+                "enrolled_at": row[3], "schr_versions": tuple(json.loads(row[4]))}
 
     def set_enrolment_status(self, device_id: str, status: str) -> bool:
         with self._cursor() as cur:
