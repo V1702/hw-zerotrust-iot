@@ -8,6 +8,10 @@
 # any 1 s sample -- Defender exposes no "scan in progress" flag; idle MsMpEng sits near 0).
 param([string]$Mode, [string]$Log, [string]$Stop)
 $ErrorActionPreference = 'Stop'
+# limits overridable by env (R3 step 3: the user relaxed them for a host Defender keeps busy)
+$LMax = if ($env:QG_MAX) { [double]$env:QG_MAX } else { 15 }
+$LMean = if ($env:QG_MEAN) { [double]$env:QG_MEAN } else { 5 }
+$LMp = if ($env:QG_MSMPENG) { [double]$env:QG_MSMPENG } else { 5 }
 $counters = '\Processor(_Total)\% Processor Time', '\Process(MsMpEng)\% Processor Time'
 
 function Forbidden {
@@ -40,10 +44,10 @@ if ($Mode -eq 'pre') {
     $max = ($rows.cpu | Measure-Object -Maximum).Maximum
     $mean = ($rows.cpu | Measure-Object -Average).Average
     $mpmax = ($rows.msmpeng | Measure-Object -Maximum).Maximum
-    if ($mpmax -gt 5) { $forb = (@($forb, "MsMpEng-scan(max $mpmax)") | Where-Object { $_ }) -join ';' }
+    if ($mpmax -gt $LMp) { $forb = (@($forb, "MsMpEng-scan(max $mpmax)") | Where-Object { $_ }) -join ';' }
     $why = @()
-    if ($max -gt 15) { $why += "sample max $([math]::Round($max,1))% > 15%" }
-    if ($mean -gt 5) { $why += "mean $([math]::Round($mean,2))% > 5%" }
+    if ($max -gt $LMax) { $why += "sample max $([math]::Round($max,1))% > $LMax%" }
+    if ($mean -gt $LMean) { $why += "mean $([math]::Round($mean,2))% > $LMean%" }
     if ($forb) { $why += "forbidden: $forb" }
     "QUIET-GATE max=$([math]::Round($max,1)) mean=$([math]::Round($mean,2)) msmpeng_max=$mpmax forbidden=[$forb]"
     if ($why) { "QUIET-GATE ABORT: $($why -join '; ')"; exit 3 }
@@ -54,7 +58,7 @@ if ($Mode -eq 'log') {
     while (-not (Test-Path $Stop)) {
         $r = Sample
         $forb = if ($n % 10 -eq 0) { Forbidden } else { '' }   # process scan every 10 s
-        if ($r.msmpeng -gt 5) { $forb = (@($forb, 'MsMpEng-scan') | Where-Object { $_ }) -join ';' }
+        if ($r.msmpeng -gt $LMp) { $forb = (@($forb, 'MsMpEng-scan') | Where-Object { $_ }) -join ';' }
         "$($r.utc),$($r.cpu),$($r.msmpeng),$forb" | Out-File -Append -Encoding ascii $Log
         $n++
     }
