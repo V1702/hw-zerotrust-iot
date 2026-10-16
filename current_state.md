@@ -7,9 +7,19 @@
 - **S1 DONE (SW-MEASURED):** SCHR v2 on the one verifier path + per-device version pinning; 37 v2 tests
   (negatives paired with accept-good, mutation controls). Suite 1467/0 at fd527db.
 - **Found while regressing:** (a) full verify_r2 had been FAILING since 132b3c9 (A-R2-5 nonce limit
-  aborts the harness bulk groups; also at a4582c8, pre-R3) -> harness lifts the limit for bulk groups
-  only + new check that it is enforced again; (b) my destroy() change cost ~70 ms on R1 REVOKED p99
-  (223 ms, FAIL at 58948f6) -> fixed at fd527db. R1x3 + R2 re-run at fd527db: see results/r1, results/r2.
+  aborts the harness bulk groups; also at a4582c8, pre-R3) -> limit lifted for bulk groups only + check
+  it is enforced again; (b) a 2nd latent break behind it (g_latency HTTP posts used the wrong nonce
+  pool) -> fixed; (c) my destroy() change cost the R1 REVOKED path ~70 ms -> fixed (enrolled kinds
+  only, enrolment cache).
+- **REGRESSION AT 1e76974 — NOT PASSING (timing gates, recorded, not amended):**
+  verify_r1 x3: REVOKED p99 104.4 / 81.6 / 124.5 ms vs gate 100 -> 1/3 PASS. Pre-R3 baseline a4582c8
+  TODAY: 92.0 ms (1 run; it failed two hold_* checks). Oct 15 (6bc8841): 70-83. destroy stage now at
+  baseline (14-21 ms vs 14.8); the spread is in CRL publish (37-54 ms). Not shown to be R3-caused,
+  not shown not to be.
+  verify_r2: harness completes all groups for the first time since 132b3c9; runs 1+2 43/43, run 3
+  42/43 (stale->QUARANTINED max 1.67 s vs 1 s gate); headline 7/7 + 0 false accepts PASS.
+  Next session: decide with the user how to establish the latency baseline (>= 3 baseline runs at
+  a4582c8 vs >= 3 at HEAD, quiet host) before calling either way.
 - **S2 RTL written, NOT yet simulated/committed:** vlsi/r3/rtl (aes256_r3 on-the-fly key + CM dummy
   rounds, sha256_r3, hkdf_r3, ro_bank/sensor per-round, feat, detector, puf, fsm, rec (CMAC/SCHR/ctl/ack),
   waster, axil_cdc, r3_core, r3_top), tb (cocotb, image ztiot-vlsi:v9-r3), formal (r3.sby, P1-P6 + P2 COI +
