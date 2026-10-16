@@ -630,7 +630,9 @@ def g_latency(ctx, R, C):
     http_lat = []
     rd2 = ctx.device(f"{ctx.tag}-lat-http")
     for i in range(60):
-        f = ctx.frame(rd2)
+        # an UNAUTHENTICATED post draws from the pool of its source address (A-R2-2):
+        # the nonce must be issued into that pool ("testclient" = TestClient's host)
+        f = ctx.frame(rd2, nonce=ctx.svc.challenge(rd2.device_id, "testclient"))
         t0 = time.perf_counter_ns()
         r = ctx.client.post("/api/v1/schr", json={"frame": f.hex()})
         http_lat.append((time.perf_counter_ns() - t0) / 1e6)

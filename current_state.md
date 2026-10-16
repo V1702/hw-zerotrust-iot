@@ -2,6 +2,21 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
+## R3 IN PROGRESS, 2026-10-16 (branch phase-r3; NOT tagged; board NOT attached this session)
+- Plan + decisions: `R3_PLAN.md` (A-R3-1 SCHR v2, no calibration_id; k1/W/n/Q = 8/16/4/3 pre-declared).
+- **S1 DONE (SW-MEASURED):** SCHR v2 on the one verifier path + per-device version pinning; 37 v2 tests
+  (negatives paired with accept-good, mutation controls). Suite 1467/0 at fd527db.
+- **Found while regressing:** (a) full verify_r2 had been FAILING since 132b3c9 (A-R2-5 nonce limit
+  aborts the harness bulk groups; also at a4582c8, pre-R3) -> harness lifts the limit for bulk groups
+  only + new check that it is enforced again; (b) my destroy() change cost ~70 ms on R1 REVOKED p99
+  (223 ms, FAIL at 58948f6) -> fixed at fd527db. R1x3 + R2 re-run at fd527db: see results/r1, results/r2.
+- **S2 RTL written, NOT yet simulated/committed:** vlsi/r3/rtl (aes256_r3 on-the-fly key + CM dummy
+  rounds, sha256_r3, hkdf_r3, ro_bank/sensor per-round, feat, detector, puf, fsm, rec (CMAC/SCHR/ctl/ack),
+  waster, axil_cdc, r3_core, r3_top), tb (cocotb, image ztiot-vlsi:v9-r3), formal (r3.sby, P1-P6 + P2 COI +
+  3 mutations), syn/build_r3.tcl (prod|enrol|keyleak, ring LOC lock). Next: run_sims -> formal -> Vivado
+  -> calibrate_r3 (board) -> verify_r3.
+- Every MEASURED-HW line is NOT-DONE until the Nexys A7 enumerates.
+
 ## R2 FOLLOW-UPS CLOSED, 2026-10-16 (APPROVED; no new tag; R3 not started)
 - **MERGE:** main fast-forwarded to phase-r2 (no merge commit); SHA in git. Not pushed.
 - **FORMAL PROOF STRENGTH.** P1, P3, P4, P5: **FORMAL (unbounded)**. The shipped sby proves them with abc pdr (IC3/PDR,

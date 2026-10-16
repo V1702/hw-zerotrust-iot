@@ -136,7 +136,8 @@ class PufRegistry:
         # exactly the kinds this device was enrolled with (A-R3-1: an R2 device has
         # puf_auth/schr/session, an R3 device schr_v2/r3_ctl). A blind lookup of absent
         # labels cost ~70 ms p99 on the native token, on the REVOKED path (R1 gate).
-        row = self._store.get_enrolment(device_id)
+        # the cached active enrolment first: no database round-trip on the REVOKED path
+        row = self._enrolment(device_id) or self._store.get_enrolment(device_id)
         kinds = tuple(row["key_labels"]) if row else tuple(kh.KEY_LABELS)
         with self._hsm_lock:
             for kind in kinds:
