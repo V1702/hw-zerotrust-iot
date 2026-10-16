@@ -248,7 +248,11 @@ def g_puf(ctx, R, C):
     H.check(C, "puf_keys_in_hsm_token_not_in_database",
             len(mine) == 3 and all(non_extractable(o.get("access", "")) for o in mine)
             and not any(e["extracted"] for e in extract)
-            and set(cols) == {"device_id", "commitment", "key_labels", "status", "enrolled_at"}
+            # A-R3-1 adds schr_versions: the SCHR wire versions the device may send (a
+            # JSON list of ints, not key material); the set stays EXACT
+            and set(cols) == {"device_id", "commitment", "key_labels", "status", "enrolled_at",
+                              "schr_versions"}
+            and json.loads(row["schr_versions"]) == [1]
             and re.fullmatch(r"[0-9a-f]{64}", row["commitment"]) is not None
             and all(re.fullmatch(rf"ztiot-(puf-auth|schr|session):{re.escape(rd.device_id)}", v)
                     for v in json.loads(row["key_labels"]).values()),
@@ -719,6 +723,25 @@ def not_done() -> dict:
     }
 
 
+def g_nonce_limit_enforced(ctx, R, C, rate_max0):
+    """The limit the bulk groups lifted is back in force: a fresh device's schr pool
+    issues exactly ``rate_max0`` nonces inside the window and refuses the next."""
+    from core.zerotrust.nonce_store import NonceRateLimited
+    rd = ctx.device(f"{ctx.tag}-ratelimit")
+    issued, refused = 0, False
+    for _ in range(rate_max0 + 1):
+        try:
+            ctx.svc.challenge(rd.device_id)
+            issued += 1
+        except NonceRateLimited:
+            refused = True
+            break
+    H.check(C, "nonce_issue_limit_enforced_after_bulk_groups",
+            issued == rate_max0 == 20 and refused and ctx.gw.puf.nonces._rate_max == 20,
+            "SW-MEASURED", issued_before_refusal=issued, refused=refused,
+            rate_max_now=ctx.gw.puf.nonces._rate_max)
+
+
 def main() -> int:
     R: dict = {"meta": {"started": time.time(), "run_id": RUN_ID, "phase": PHASE,
                         "git_sha": os.environ.get("ZT_R1_GIT_SHA"),
@@ -738,12 +761,28 @@ def main() -> int:
         R["meta"]["hsm_backend"] = gw.keys.hsm.backend
         ctx = Ctx(gw)
         R["meta"]["mock_objects_in_engine"] = H.find_mocks(gw.resp)
+        # The BULK groups drive one emulated device at thousands of records per minute
+        # (a real device: one per T_fresh). The A-R2-5 issuance limit (20 per 10 s per
+        # pool, added at 132b3c9, after the last full verify_r2 PASS at dd2650b) aborted
+        # them with NonceRateLimited at every commit since. The limit is lifted for those
+        # groups ONLY, restored after each, and checked to be enforced again below.
+        nonces = gw.puf.nonces
+        rate_max0 = nonces._rate_max
+        bulk = {"fuzz", "replay", "concurrency", "trust", "latency"}
+        R["meta"]["nonce_rate_limit"] = {"production_max": rate_max0,
+                                         "lifted_for_groups": sorted(bulk)}
         for name, fn in (("ca", g_ca), ("puf", g_puf), ("negatives", g_negatives),
                          ("fuzz", g_fuzz), ("replay", g_replay),
                          ("concurrency", g_concurrency), ("trust", g_trust),
                          ("latency", g_latency), ("hsm_unavailable", g_hsm_unavailable)):
             print(f"[r2] group {name}", flush=True)
-            fn(ctx, R, C)
+            if name in bulk:
+                nonces._rate_max = 10 ** 9
+            try:
+                fn(ctx, R, C)
+            finally:
+                nonces._rate_max = rate_max0
+        g_nonce_limit_enforced(ctx, R, C, rate_max0)
         R["meta"]["error_log_lines"] = H.ERROR_LOG[-100:]
     except Exception as exc:                                   # noqa: BLE001
         # the harness's own crash is RECORDED as a failed run and the exit code
