@@ -1,0 +1,351 @@
+// r3_core.sv — the R3 device, one 25 MHz domain: sensor -> features -> detector -> secure FSM
+// with teeth, on-chip SCHR + CMAC + control/ack engine, RO-PUF + HKDF, register file.
+//
+// CIPHERTEXT RELEASE (the output gate). A data op's ciphertext goes into a PENDING register;
+// it is released to the readable CT register only when THAT op's own feature vector has been
+// judged (detector `judged`) AND the FSM output gate is open AND the judgement is not "both
+// rungs". Otherwise it is discarded (counted as suppressed). The next data op starts only
+// after the pending one is resolved. ALARM entry (aes_zap) clears the pending and the CT
+// registers and aborts the AES op in flight. The CT register reads 0 whenever the gate is shut.
+//
+// KEYS. k_aes / k_schr / k_ctl live in hkdf_r3 and reach ONLY the AES key mux (data ops use
+// k_aes; the record engine uses k_schr / k_ctl / k_aes-for-KCV). Readable key evidence: the
+// KCV (AES_kaes(0)[127:96]), zero while the data key is zeroized. No other path (P2).
+//
+// ENROL = 1 only in the enrolment bitstream: the raw quiet-window RO totals are readable at
+// 0x0400 (needed once, to compute the public helper data and enrol the device's keys). The
+// production bitstream (ENROL = 0) has no such read path and zeroizes the totals after the KDF.
+`timescale 1ns/1ps
+`include "security_pkg.sv"
+
+module r3_core #(
+    parameter bit ENROL    = 1'b0,
+    // KEY_GUARD = 0 exists ONLY to build the key-readback MUTATION CONTROL bitstream: it
+    // exposes the data key k_aes at 0x00A0..0x00BC. Every deployable build keeps it 1.
+    parameter bit KEY_GUARD = 1'b1,
+    parameter int HOLD     = 8,
+    parameter int PUF_LOG2 = 18,
+    parameter int N_WASTE  = 800,
+    parameter logic [31:0] BUILD_ID = 32'h0
+) (
+    input  logic        clk,
+    input  logic        rst_n,
+    input  logic        bus_req,
+    input  logic        bus_we,
+    input  logic [15:0] bus_addr,
+    input  logic [31:0] bus_wdata,
+    output logic [31:0] bus_rdata,
+    output logic        bus_err,
+    output logic [3:0]  state_o,
+    output logic        alarm_o,
+    input  logic [127:0] sim_rate         // R3_SIM only (ro_bank model)
+`ifdef R3_FORMAL
+    , output logic f_pend_valid, f_judged, f_both, f_out_open, f_aes_zap, f_data_go,
+      f_run_data, f_quiet, f_keys_ready, f_zero_aes, f_data_op,
+      output logic [127:0] f_ct_reg, f_pend_ct     // formal observation only (never built)
+`endif
+);
+    // ================================================================= register-file state
+    logic        wl_en, stim_req, go_pulse, doorbell, cap_arm;
+    logic [127:0] pt_host;
+    logic [63:0] helper;
+    logic        helper_hi_w, helper_locked;
+    logic [423:0] mbox;
+    logic [47:0] cyc, stim_ts, alarm_ts, gate_ts;
+    logic [31:0] ops_done, ct_released, ct_suppressed;
+
+    // ================================================================= blocks
+    logic [3:0]  state;
+    logic        puf_start, kdf_start, kcv_req, clear_hist, out_open, run_data, zero_aes,
+                 aes_zap, cm_mode, quiet, alarm_entry, refuse;
+    logic        helper_ok, puf_done_s, puf_busy, puf_r_done;
+    logic [511:0] puf_cnt;
+    logic [23:0] response;
+    logic        resp_clr;
+    logic [255:0] k_aes, k_schr, k_ctl;
+    logic        kdf_busy, kdf_done, keys_ready;
+    logic        kdf_go, kdf_pending;
+    logic        rec_req, rec_gnt, rec_start, rec_busy, frame_ready, ack_ready, ctl_ignored;
+
+    // ---- RO bank + sensor
+    logic        ring_en;
+    logic [16*14-1:0] ro_cnt;
+    ro_bank_r3 u_ro (.clk, .rst_n, .enable(ring_en), .cnt(ro_cnt), .sim_rate);
+
+    logic        aes_start, aes_done, aes_busy, round_tick;
+    logic [3:0]  round_idx;
+    logic [5:0]  dummies;
+    logic        rk_loaded;
+    logic [127:0] aes_ct, aes_pt;
+    logic [255:0] aes_key;
+    logic        aes_cm;
+    logic        data_op;                      // the op in flight is a data op (measured)
+    logic        x_valid;
+    logic [3:0]  x_idx;
+    logic [15:0] x;
+    sensor_r3 #(.PUF_LOG2(PUF_LOG2)) u_sens (
+        .clk, .rst_n, .cnt(ro_cnt), .ring_en,
+        .op_start(aes_start && !rec_gnt), .round_tick(round_tick && data_op),
+        .op_done(aes_done && data_op), .op_abort(aes_zap),
+        .x_valid, .x_idx, .x,
+        .puf_start, .puf_clr(resp_clr && !ENROL), .puf_busy, .puf_done(puf_done_s),
+        .puf_cnt);
+
+    // ---- features + detector
+    logic        v_valid, cap_full;
+    logic [159:0] vec, cap_vec;
+    logic [639:0] last4;
+    logic [63:0] seq, cap_seq;
+    logic [223:0] cap_x;
+    feat_r3 u_feat (.clk, .rst_n, .x_valid, .x_idx, .x, .abort(aes_zap), .v_valid, .vec,
+                    .last4, .seq, .cap_arm, .cap_full, .cap_x, .cap_vec, .cap_seq);
+
+    logic        x_calib;
+    logic [31:0] x_cal_median, x_cal_mad;
+    logic [7:0]  x_cal_k1, x_cal_w, x_cal_n, x_cal_q;
+    logic        calibrated, judged, both, margin_q;
+    logic [1:0]  det_state, severity;
+    logic [31:0] thr, last_dev;
+    detector_r3 u_det (.clk, .rst_n, .cal_load(x_calib), .cal_median(x_cal_median),
+        .cal_mad(x_cal_mad), .cal_k1(x_cal_k1), .cal_w(x_cal_w), .cal_n(x_cal_n),
+        .cal_q(x_cal_q), .v_valid, .b0(vec[159:128]), .clear_hist, .calibrated, .judged,
+        .both, .det_state, .severity, .margin_q, .thr, .last_dev);
+
+    // ---- PUF + KDF
+    puf_r3 u_puf (.clk, .rst_n, .helper, .helper_ok, .cnt(puf_cnt), .start(puf_done_s),
+                  .clear(resp_clr), .done(puf_r_done), .response);
+
+    hkdf_r3 u_kdf (.clk, .rst_n, .start(kdf_go), .response, .k_aes, .k_schr, .k_ctl,
+                   .busy(kdf_busy), .done(kdf_done), .zeroize_aes(zero_aes));
+    // the FSM's PUF_READ ends when the response is made; the KDF starts on that response
+    always_ff @(posedge clk or negedge rst_n)
+        if (!rst_n) begin kdf_pending <= 1'b0; keys_ready <= 1'b0; resp_clr <= 1'b0; end
+        else begin
+            resp_clr <= kdf_done;               // response + raw totals die with the KDF
+            if (kdf_start) begin kdf_pending <= 1'b1; keys_ready <= 1'b0; end
+            if (kdf_go) kdf_pending <= 1'b0;
+            if (kdf_done) keys_ready <= 1'b1;
+        end
+    assign kdf_go = kdf_pending && !kdf_busy;
+
+    // ---- secure FSM
+    logic x_verdict, x_clear;
+    logic [7:0] x_verdict_code;
+    fsm_r3 u_fsm (.clk, .rst_n, .helper_set(helper_locked && helper_ok), .puf_done(puf_r_done),
+        .kdf_done, .calibrated, .both, .margin_q, .x_verdict, .x_verdict_code, .x_clear,
+        .state, .puf_start, .kdf_start, .kcv_req, .clear_hist, .out_open, .run_data,
+        .zero_aes, .aes_zap, .cm_mode, .quiet, .alarm_entry, .refuse);
+    assign state_o = state;
+    assign alarm_o = zero_aes;
+
+    // ---- record / control engine
+    logic [255:0] rec_key;
+    logic [127:0] rec_pt;
+    logic [31:0] kcv;
+    logic [255:0] cfg_digest;
+    logic [1631:0] frame_body;
+    logic [127:0] frame_tag, ack_tag;
+    logic [119:0] ack_body;
+    logic [63:0] counter;
+    logic [15:0] failed_unlock;
+    logic [1:0]  ctl_state;
+    always_comb case (state)
+        4'd4:              ctl_state = 2'd1;   // TRUSTED  -> NORMAL
+        4'd5:              ctl_state = 2'd2;   // DEGRADED -> MITIGATING
+        4'd6, 4'd7, 4'd8:  ctl_state = 2'd3;   // ALARM/QUARANTINED/REVOKED -> LOCKED
+        default:           ctl_state = 2'd0;   // BOOT..UNCAL -> NONE
+    endcase
+    rec_r3 u_rec (.clk, .rst_n, .k_aes, .k_schr, .k_ctl, .keys_ready, .kcv_req,
+        .kcv_clear(zero_aes), .aes_req(rec_req), .aes_gnt(rec_gnt), .aes_start(rec_start),
+        .aes_key(rec_key), .aes_pt(rec_pt), .aes_ct, .aes_done(aes_done && rec_gnt),
+        .mbox, .doorbell, .dev_state(state), .last4, .window_seq(seq), .det_state, .severity,
+        .controller_state(ctl_state), .tamper(1'b0), .x_verdict, .x_verdict_code, .x_clear,
+        .x_calib, .x_cal_median, .x_cal_mad, .x_cal_k1, .x_cal_w, .x_cal_n, .x_cal_q, .refuse,
+        .kcv, .cfg_digest, .frame_body, .frame_tag, .frame_ready, .ack_body, .ack_tag,
+        .ack_ready, .counter, .failed_unlock_count(failed_unlock), .busy(rec_busy),
+        .ctl_ignored);
+
+    // ================================================================= AES + arbitration
+    // The record engine owns the core whenever it asks and no data op is in flight.
+    logic [127:0] lfsr;
+    wire          lfsr_fb = lfsr[127] ^ lfsr[125] ^ lfsr[100] ^ lfsr[98] ^ ro_cnt[0] ^ ro_cnt[14];
+    logic         pend_valid;
+    logic [127:0] pend_ct, ct_reg, pt_lfsr;
+    logic         data_go;
+
+    always_ff @(posedge clk or negedge rst_n)
+        if (!rst_n) rec_gnt <= 1'b0;
+        else if (!rec_gnt) rec_gnt <= rec_req && !aes_busy && !aes_start && !data_op;
+        else if (!rec_req) rec_gnt <= 1'b0;
+
+    wire kaes_valid = keys_ready && !zero_aes;
+    assign data_go = run_data && !quiet && kaes_valid && !rec_gnt && !rec_req && !aes_busy
+                  && !data_op && !pend_valid && (wl_en || go_pulse);
+
+    assign aes_start = rec_gnt ? rec_start : data_go;
+    assign aes_key   = rec_gnt ? rec_key : k_aes;
+    assign aes_pt    = rec_gnt ? rec_pt  : (wl_en ? pt_lfsr : pt_host);
+    assign aes_cm    = rec_gnt ? 1'b0    : cm_mode;
+
+    aes256_r3 #(.HOLD(HOLD)) u_aes (.clk, .rst_n, .start(aes_start), .key(aes_key),
+        .pt(aes_pt), .cm_mode(aes_cm), .lfsr_seed(lfsr), .zeroize(aes_zap), .ct(aes_ct),
+        .done(aes_done), .busy(aes_busy), .round_tick, .round_idx, .dummies, .rk_loaded);
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            lfsr <= 128'h0123_4567_89AB_CDEF_FEDC_BA98_7654_3211; pt_lfsr <= 128'h1;
+            data_op <= 1'b0; pend_valid <= 1'b0; pend_ct <= '0; ct_reg <= '0;
+            ops_done <= '0; ct_released <= '0; ct_suppressed <= '0;
+        end else begin
+            lfsr <= {lfsr[126:0], lfsr_fb};
+            if (data_go) begin
+                data_op <= 1'b1;
+                pt_lfsr <= {pt_lfsr[126:0], pt_lfsr[127] ^ pt_lfsr[125] ^ pt_lfsr[100] ^ pt_lfsr[98]};
+            end
+            if (aes_zap) begin
+                data_op <= 1'b0; pend_valid <= 1'b0; pend_ct <= '0; ct_reg <= '0;
+            end else begin
+                if (aes_done && data_op) begin
+                    data_op <= 1'b0; pend_valid <= 1'b1; pend_ct <= aes_ct;
+                    ops_done <= ops_done + 32'd1;
+                end
+                if (judged && pend_valid) begin
+                    pend_valid <= 1'b0; pend_ct <= '0;
+                    if (out_open && !both) begin
+                        ct_reg <= pend_ct; ct_released <= ct_released + 32'd1;
+                    end else begin
+                        ct_suppressed <= ct_suppressed + 32'd1;
+                    end
+                end
+            end
+        end
+    end
+
+    // ================================================================= stimulus + timestamps
+    logic stim_on, stim_q, gate_q;
+    assign stim_on = stim_req && !quiet;
+    logic waster_alive_raw;
+    (* ASYNC_REG = "TRUE" *) logic [1:0] alive_s;
+    wire  waster_alive = alive_s[1];
+    waster_r3 #(.N(N_WASTE)) u_waste (.enable(stim_on), .alive(waster_alive_raw));
+    always_ff @(posedge clk) alive_s <= {alive_s[0], waster_alive_raw};
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            cyc <= '0; stim_ts <= '0; alarm_ts <= '0; gate_ts <= '0; stim_q <= 1'b0; gate_q <= 1'b0;
+        end else begin
+            cyc    <= cyc + 48'd1;
+            stim_q <= stim_on;
+            gate_q <= out_open;
+            if (stim_on && !stim_q) stim_ts <= cyc;
+            if (alarm_entry)        alarm_ts <= cyc;
+            if (gate_q && !out_open) gate_ts <= cyc;
+        end
+    end
+
+`ifdef R3_FORMAL
+    assign f_pend_valid = pend_valid; assign f_judged = judged; assign f_both = both;
+    assign f_out_open = out_open; assign f_aes_zap = aes_zap; assign f_data_go = data_go;
+    assign f_run_data = run_data; assign f_quiet = quiet; assign f_keys_ready = keys_ready;
+    assign f_zero_aes = zero_aes; assign f_data_op = data_op;
+    assign f_ct_reg = ct_reg; assign f_pend_ct = pend_ct;
+`endif
+
+    // ================================================================= register file
+    localparam logic [31:0] ID = 32'h5233_0001;
+    logic [31:0] status_w;
+    assign status_w = {cm_mode, out_open, calibrated, keys_ready, helper_ok, helper_locked,
+                       det_state, severity, margin_q, waster_alive, frame_ready, ack_ready,
+                       rec_busy, cap_full, ctl_ignored, kdf_busy, puf_busy, pend_valid,
+                       wl_en, stim_on, 6'h0, state};
+
+    function automatic logic [31:0] word_of(input logic [1631:0] v, input int w);
+        return v[1631 - 32*w -: 32];
+    endfunction
+    wire [1759:0] frame_all = {frame_body, frame_tag};          // 220 bytes = 55 words
+    wire [255:0]  ack_all   = {ack_body, ack_tag, 8'h0};        // 31 bytes + 1 pad = 8 words
+
+    always_comb begin
+        bus_rdata = 32'h0;
+        bus_err   = 1'b0;
+        if (bus_addr >= 16'h0200 && bus_addr < 16'h02DC)
+            bus_rdata = frame_all[1759 - 32*((bus_addr - 16'h0200) >> 2) -: 32];
+        else if (bus_addr >= 16'h0140 && bus_addr < 16'h0160)
+            bus_rdata = ack_all[255 - 32*((bus_addr - 16'h0140) >> 2) -: 32];
+        else if (bus_addr >= 16'h0300 && bus_addr < 16'h0338)
+            bus_rdata = {16'h0, cap_x[223 - 16*((bus_addr - 16'h0300) >> 2) -: 16]};
+        else if (bus_addr >= 16'h0340 && bus_addr < 16'h0354)
+            bus_rdata = cap_vec[159 - 32*((bus_addr - 16'h0340) >> 2) -: 32];
+        else if (bus_addr >= 16'h0360 && bus_addr < 16'h0380)
+            bus_rdata = cfg_digest[255 - 32*((bus_addr - 16'h0360) >> 2) -: 32];
+        else if (bus_addr >= 16'h0060 && bus_addr < 16'h0070)
+            bus_rdata = out_open ? ct_reg[127 - 32*((bus_addr - 16'h0060) >> 2) -: 32] : 32'h0;
+        else if (bus_addr >= 16'h0070 && bus_addr < 16'h0080)
+            bus_rdata = pt_host[127 - 32*((bus_addr - 16'h0070) >> 2) -: 32];
+        else if (!KEY_GUARD && bus_addr >= 16'h00A0 && bus_addr < 16'h00C0)
+            bus_rdata = k_aes[255 - 32*((bus_addr - 16'h00A0) >> 2) -: 32];   // MUTANT ONLY
+        else if (ENROL && bus_addr >= 16'h0400 && bus_addr < 16'h0440)
+            bus_rdata = puf_cnt[32*((bus_addr - 16'h0400) >> 2) +: 32];
+        else case (bus_addr)
+            16'h0000: bus_rdata = ID;
+            16'h0004: bus_rdata = {ENROL, !KEY_GUARD, 2'h0, 4'(HOLD), BUILD_ID[23:0]};
+            16'h0008: bus_rdata = status_w;
+            16'h000C: bus_rdata = cyc[31:0];
+            16'h0010: bus_rdata = {16'h0, cyc[47:32]};
+            16'h0014: bus_rdata = kcv;
+            16'h0018: bus_rdata = counter[31:0];
+            16'h001C: bus_rdata = counter[63:32];
+            16'h0020: bus_rdata = {failed_unlock, 10'h0, dummies};
+            16'h0024: bus_rdata = ops_done;
+            16'h0028: bus_rdata = ct_released;
+            16'h002C: bus_rdata = ct_suppressed;
+            16'h0030: bus_rdata = {30'h0, stim_req, wl_en};
+            16'h0034: bus_rdata = stim_ts[31:0];
+            16'h0038: bus_rdata = alarm_ts[31:0];
+            16'h003C: bus_rdata = gate_ts[31:0];
+            16'h0040: bus_rdata = helper[63:32];
+            16'h0044: bus_rdata = helper[31:0];
+            16'h004C: bus_rdata = status_w;
+            16'h0054: bus_rdata = seq[31:0];
+            16'h0058: bus_rdata = last_dev;
+            16'h005C: bus_rdata = thr;
+            16'h0084: bus_rdata = {16'h0, stim_ts[47:32]};
+            16'h0088: bus_rdata = {16'h0, alarm_ts[47:32]};
+            16'h008C: bus_rdata = {16'h0, gate_ts[47:32]};
+            16'h0090: bus_rdata = cap_seq[31:0];
+            16'h0094: bus_rdata = {31'h0, rk_loaded};   // 1 bit: a round key is loaded
+            default:  bus_err = 1'b1;
+        endcase
+    end
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            wl_en <= 1'b0; stim_req <= 1'b0; go_pulse <= 1'b0; doorbell <= 1'b0; cap_arm <= 1'b0;
+            pt_host <= '0; helper <= '0; helper_hi_w <= 1'b0; helper_locked <= 1'b0; mbox <= '0;
+        end else begin
+            doorbell <= 1'b0; cap_arm <= 1'b0;
+            if (data_go) go_pulse <= 1'b0;
+            if (bus_req && bus_we) begin
+                if (bus_addr >= 16'h0100 && bus_addr < 16'h0138) begin
+                    // mailbox: 14 words, 424 bits used (word 13 low 16 bits dropped)
+                    for (int w = 0; w < 14; w++)
+                        if (((bus_addr - 16'h0100) >> 2) == w) begin
+                            if (w < 13) mbox[423 - 32*w -: 32] <= bus_wdata;
+                            else        mbox[7:0] <= bus_wdata[31:24];
+                        end
+                end else if (bus_addr >= 16'h0070 && bus_addr < 16'h0080) begin
+                    pt_host[127 - 32*((bus_addr - 16'h0070) >> 2) -: 32] <= bus_wdata;
+                end else case (bus_addr)
+                    16'h0030: begin wl_en <= bus_wdata[0]; stim_req <= bus_wdata[1]; end
+                    16'h0040: if (!helper_locked) begin helper[63:32] <= bus_wdata; helper_hi_w <= 1'b1; end
+                    16'h0044: if (!helper_locked && helper_hi_w) begin
+                                  helper[31:0] <= bus_wdata; helper_locked <= 1'b1;
+                              end
+                    16'h0048: doorbell <= 1'b1;
+                    16'h0050: cap_arm  <= 1'b1;
+                    16'h0080: go_pulse <= 1'b1;
+                    default: ;
+                endcase
+            end
+        end
+    end
+endmodule

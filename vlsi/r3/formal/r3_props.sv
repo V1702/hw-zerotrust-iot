@@ -1,0 +1,157 @@
+// r3_props.sv — R3 formal properties, re-proved on the R3 RTL (the datapath changed, so
+// no V9/R2 proof carries). Same toolchain rules as vlsi/formal: sv2v-normalised DUT,
+// immediate assertions in a formal wrapper, no bind.
+//
+//  r3_keys_fv  = fsm_r3 + hkdf_r3 (its SHA core CUT: hash/done free) + aes256_r3 (full)
+//    P1  zeroize: (a) while ALARM/REVOKED has held for a cycle, the data key k_aes is 0;
+//        (b) the cycle after ALARM/REVOKED entry the AES core holds no round key, no state,
+//        no decoy and no ciphertext (the in-use round key is zeroized);
+//        (c) KCV-free: k_aes is never written while zero_aes holds.
+//    P3  FSM safety: legal encoding only; REVOKED is never left; ALARM is left only to
+//        PUF_READ (after an authenticated CLEAR) or REVOKED; ALARM is entered only with a
+//        both-rungs verdict (or from an illegal encoding); TRUSTED is entered only from
+//        UNCAL with calibration, or from DEGRADED / QUARANTINED on a TRUSTED verdict.
+//    P5  reset-clean: out of reset the state is BOOT, the gate is shut, all keys are 0.
+//  r3_core_fv  = r3_core with ro_bank, aes256_r3, sha256_r3, hkdf_r3, waster CUT (outputs
+//                free: a sound over-approximation of the crypto/sensor values)
+//    P6  no ciphertext/data output while ALARM: no release event, the CT register reads
+//        0 on the bus, and the pending/CT registers are 0 from the cycle after entry.
+//    P4  data-op gating: a data AES op starts only when run_data, !quiet, the keys are
+//        ready and the data key is not zeroized; the pending ciphertext is written only
+//        by a DATA op's completion.
+`ifdef R3_KEYS
+module r3_keys_fv (
+    input logic        clk,
+    input logic        rst_n,
+    input logic        helper_set, puf_done, calibrated, both, margin_q,
+    input logic        x_verdict, x_clear,
+    input logic [7:0]  x_verdict_code,
+    input logic        kdf_start_in,
+    input logic [23:0] response,
+    input logic        aes_start,
+    input logic [127:0] aes_pt,
+    input logic        aes_cm,
+    input logic [127:0] lfsr
+);
+    logic [3:0] state;
+    logic puf_start, kdf_start, kcv_req, clear_hist, out_open, run_data, zero_aes, aes_zap,
+          cm_mode, quiet, alarm_entry, refuse, kdf_done, kdf_busy;
+    logic [255:0] k_aes, k_schr, k_ctl;
+    fsm_r3 u_fsm (.clk, .rst_n, .helper_set, .puf_done, .kdf_done, .calibrated, .both,
+                  .margin_q, .x_verdict, .x_verdict_code, .x_clear, .state, .puf_start,
+                  .kdf_start, .kcv_req, .clear_hist, .out_open, .run_data, .zero_aes,
+                  .aes_zap, .cm_mode, .quiet, .alarm_entry, .refuse);
+    hkdf_r3 u_kdf (.clk, .rst_n, .start(kdf_start_in), .response, .k_aes, .k_schr, .k_ctl,
+                   .busy(kdf_busy), .done(kdf_done), .zeroize_aes(zero_aes));
+    logic [127:0] ct, a_st, a_dst, a_dk;
+    logic done, busy, round_tick, rk_loaded;
+    logic [3:0] round_idx;
+    logic [5:0] dummies;
+    aes256_r3 #(.HOLD(2)) u_aes (.clk, .rst_n, .start(aes_start), .key(k_aes), .pt(aes_pt),
+        .cm_mode(aes_cm), .lfsr_seed(lfsr), .zeroize(aes_zap), .ct, .done, .busy, .round_tick,
+        .round_idx, .dummies, .rk_loaded, .f_st(a_st), .f_dst(a_dst), .f_dk(a_dk));
+
+    logic f_past = 1'b0;
+    always @(posedge clk) f_past <= 1'b1;
+    always @(posedge clk) if (!f_past) assume (!rst_n);
+
+    wire alarmish = (state == 4'd6) || (state == 4'd8);
+`ifdef P1
+    always @(posedge clk) if (f_past && rst_n && $past(rst_n)) begin
+        if ($past(zero_aes)) assert (k_aes == 256'h0);                          // P1a
+        if ($past(aes_zap)) assert (!rk_loaded && a_st == 128'h0 && a_dst == 128'h0
+                                    && a_dk == 128'h0 && ct == 128'h0 && !busy); // P1b
+        if ($past(zero_aes) && zero_aes) assert ($stable(k_aes));                // P1c
+        if (alarmish && !$past(alarmish)) assert (aes_zap);                      // entry zaps
+    end
+`endif
+`ifdef P3
+    always @(posedge clk) if (f_past && rst_n && $past(rst_n)) begin
+        assert (state <= 4'd8);
+        if ($past(state) == 4'd8) assert (state == 4'd8);
+        if ($past(state) == 4'd6) assert (state == 4'd6 || state == 4'd1 || state == 4'd8);
+        if ($past(state) == 4'd6 && state == 4'd1) assert ($past(x_clear));
+        if (state == 4'd6 && $past(state) != 4'd6) assert ($past(both) || $past(state) > 4'd8);
+        if (state == 4'd4 && $past(state) != 4'd4)
+            assert (($past(state) == 4'd3 && $past(calibrated))
+                    || (($past(state) == 4'd5 || $past(state) == 4'd7)
+                        && $past(x_verdict) && $past(x_verdict_code) == 8'd0));
+        assert (out_open == (state == 4'd4 || state == 4'd5));
+    end
+`endif
+`ifdef P5
+    always @(posedge clk) if (f_past && $past(!rst_n) && rst_n) begin
+        assert (state == 4'd0 && !out_open && k_aes == 256'h0 && k_schr == 256'h0
+                && k_ctl == 256'h0 && !rk_loaded);
+    end
+`endif
+`ifdef COVER
+    always @(posedge clk) if (f_past && rst_n) begin
+        cover (state == 4'd6);                              // ALARM reachable
+        cover (state == 4'd6 && $past(state) == 4'd4);      // from TRUSTED
+        cover (state == 4'd1 && $past(state) == 4'd6);      // CLEAR re-derive
+        cover (state == 4'd8);                              // REVOKED
+        cover (state == 4'd4);                              // TRUSTED
+        cover ($past(aes_zap) && $past(rk_loaded));         // zeroize hit a live round key
+        cover ($past(zero_aes) && $past(k_aes, 2) != 256'h0 && $past(state) == 4'd6);
+    end
+`endif
+endmodule
+`endif
+
+`ifdef R3_CORE
+module r3_core_fv (
+    input logic        clk,
+    input logic        rst_n,
+    input logic        bus_req,
+    input logic        bus_we,
+    input logic [15:0] bus_addr,
+    input logic [31:0] bus_wdata
+);
+    logic [31:0] bus_rdata;
+    logic bus_err, alarm_o;
+    logic [3:0] state_o;
+    logic pend_valid, judged, both, out_open, aes_zap, data_go, run_data, quiet, keys_ready,
+          zero_aes, data_op;
+    logic [127:0] ct_reg, pend_ct;
+    r3_core dut (.clk, .rst_n, .bus_req, .bus_we, .bus_addr, .bus_wdata, .bus_rdata, .bus_err,
+                 .state_o, .alarm_o, .sim_rate(128'h0),
+                 .f_pend_valid(pend_valid), .f_judged(judged), .f_both(both),
+                 .f_out_open(out_open), .f_aes_zap(aes_zap), .f_data_go(data_go),
+                 .f_run_data(run_data), .f_quiet(quiet), .f_keys_ready(keys_ready),
+                 .f_zero_aes(zero_aes), .f_data_op(data_op), .f_ct_reg(ct_reg),
+                 .f_pend_ct(pend_ct));
+
+    logic f_past = 1'b0;
+    always @(posedge clk) f_past <= 1'b1;
+    always @(posedge clk) if (!f_past) assume (!rst_n);
+
+    wire alarm   = (state_o == 4'd6);
+    wire release_ev = judged && pend_valid && !aes_zap && out_open && !both;
+    wire ct_addr = bus_addr >= 16'h0060 && bus_addr < 16'h0070;
+`ifdef P6
+    always @(posedge clk) if (f_past && rst_n && $past(rst_n)) begin
+        if (alarm) assert (!release_ev);
+        if (alarm && ct_addr) assert (bus_rdata == 32'h0);
+        if (alarm && $past(alarm)) assert (ct_reg == 128'h0 && pend_ct == 128'h0
+                                           && !pend_valid);
+        if (alarm) assert (!out_open);
+    end
+`endif
+`ifdef P4
+    always @(posedge clk) if (f_past && rst_n && $past(rst_n)) begin
+        if (data_go) assert (run_data && !quiet && keys_ready && !zero_aes);
+        if (pend_valid && !$past(pend_valid)) assert ($past(data_op));
+    end
+`endif
+`ifdef COVER6
+    always @(posedge clk) if (f_past && rst_n) begin
+        cover (alarm);
+        cover (alarm && $past(pend_valid));             // a pending ct existed at entry
+        cover (release_ev);                                 // ciphertext IS released (TRUSTED)
+        cover (alarm && ct_addr);
+        cover (data_go);
+    end
+`endif
+endmodule
+`endif

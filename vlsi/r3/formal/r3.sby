@@ -1,0 +1,84 @@
+# r3.sby — R3 formal (driven by vlsi/r3/formal/run_r3_formal.sh, which sv2v-normalises the
+# RTL into build/keys_dut.v and build/core_dut.v first).
+#   p1 p3 p5   prove (abc pdr, UNBOUNDED)      top r3_keys_fv
+#   p6 p4      prove (abc pdr, UNBOUNDED)      top r3_core_fv (crypto/sensor cores cut)
+#   k1 k3 k5 k6 k4  prove (smtbmc yices, k-induction) -- independent cross-check
+#   cover      cover (smtbmc yices, depth 40)  r3_keys_fv vacuity
+#   cover6     cover (smtbmc yices, depth 60)  r3_core_fv vacuity
+[tasks]
+p1
+p3
+p5
+p6
+p4
+k1
+k3
+k5
+k6
+k4
+cover
+cover6
+
+[options]
+p1: mode prove
+p3: mode prove
+p5: mode prove
+p6: mode prove
+p4: mode prove
+k1: mode prove
+k1: depth 24
+k3: mode prove
+k3: depth 24
+k5: mode prove
+k5: depth 24
+k6: mode prove
+k6: depth 24
+k4: mode prove
+k4: depth 24
+cover: mode cover
+cover: depth 40
+cover6: mode cover
+cover6: depth 60
+
+[engines]
+p1: abc pdr
+p3: abc pdr
+p5: abc pdr
+p6: abc pdr
+p4: abc pdr
+k1: smtbmc yices
+k3: smtbmc yices
+k5: smtbmc yices
+k6: smtbmc yices
+k4: smtbmc yices
+cover: smtbmc yices
+cover6: smtbmc yices
+
+[script]
+p1: read_verilog -formal -sv -DR3_KEYS -DP1 r3_props.sv
+p3: read_verilog -formal -sv -DR3_KEYS -DP3 r3_props.sv
+p5: read_verilog -formal -sv -DR3_KEYS -DP5 r3_props.sv
+k1: read_verilog -formal -sv -DR3_KEYS -DP1 r3_props.sv
+k3: read_verilog -formal -sv -DR3_KEYS -DP3 r3_props.sv
+k5: read_verilog -formal -sv -DR3_KEYS -DP5 r3_props.sv
+cover: read_verilog -formal -sv -DR3_KEYS -DCOVER r3_props.sv
+p1,p3,p5,k1,k3,k5,cover: read_verilog keys_dut.v
+p1,p3,p5,k1,k3,k5,cover: prep -top r3_keys_fv
+p1,p3,p5,k1,k3,k5,cover: flatten
+p1,p3,p5,k1,k3,k5,cover: cutpoint w:u_kdf.u_sha.*
+p6: read_verilog -formal -sv -DR3_CORE -DP6 r3_props.sv
+p4: read_verilog -formal -sv -DR3_CORE -DP4 r3_props.sv
+k6: read_verilog -formal -sv -DR3_CORE -DP6 r3_props.sv
+k4: read_verilog -formal -sv -DR3_CORE -DP4 r3_props.sv
+cover6: read_verilog -formal -sv -DR3_CORE -DCOVER6 r3_props.sv
+p6,p4,k6,k4,cover6: read_verilog core_dut.v
+p6,p4,k6,k4,cover6: prep -top r3_core_fv
+p6,p4,k6,k4,cover6: flatten
+p6,p4,k6,k4,cover6: cutpoint w:dut.u_ro.* w:dut.u_aes.* w:dut.u_kdf.* w:dut.u_rec.u_psha.* w:dut.u_waste.*
+async2sync
+opt_clean
+
+[files]
+build/keys_dut.v
+build/core_dut.v
+r3_props.sv

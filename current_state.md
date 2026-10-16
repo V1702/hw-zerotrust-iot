@@ -20,7 +20,9 @@
   42/43 (stale->QUARANTINED max 1.67 s vs 1 s gate); headline 7/7 + 0 false accepts PASS.
   Next session: decide with the user how to establish the latency baseline (>= 3 baseline runs at
   a4582c8 vs >= 3 at HEAD, quiet host) before calling either way.
-- **S2 RTL written, NOT yet simulated/committed:** vlsi/r3/rtl (aes256_r3 on-the-fly key + CM dummy
+- **S2 RTL -- tier DESIGNED-ONLY (every file under vlsi/r3/rtl, tb, formal, syn, constraints):** committed
+  as-is WIP on phase-r3, no tag; never simulated, never formally run, never synthesised. No claim rests on it.
+  Was: vlsi/r3/rtl (aes256_r3 on-the-fly key + CM dummy
   rounds, sha256_r3, hkdf_r3, ro_bank/sensor per-round, feat, detector, puf, fsm, rec (CMAC/SCHR/ctl/ack),
   waster, axil_cdc, r3_core, r3_top), tb (cocotb, image ztiot-vlsi:v9-r3), formal (r3.sby, P1-P6 + P2 COI +
   3 mutations), syn/build_r3.tcl (prod|enrol|keyleak, ring LOC lock). Next: run_sims -> formal -> Vivado
