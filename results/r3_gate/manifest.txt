@@ -1,0 +1,6 @@
+r1 results/r1/e54f9d8_20261019T171611Z.json results/r3_gate/run1_r1_cpu.csv
+r2 results/r2/e54f9d8_20261019T172020Z.json results/r3_gate/run1_r2_cpu.csv
+r1 results/r1/e54f9d8_20261019T173757Z.json results/r3_gate/run2_r1_cpu.csv
+r2 results/r2/e54f9d8_20261019T174212Z.json results/r3_gate/run2_r2_cpu.csv
+r1 results/r1/e54f9d8_20261019T180119Z.json results/r3_gate/run3_r1_cpu.csv
+r2 results/r2/e54f9d8_20261019T180529Z.json results/r3_gate/run3_r2_cpu.csv

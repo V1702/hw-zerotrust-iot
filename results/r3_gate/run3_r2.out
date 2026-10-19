@@ -1,0 +1,12 @@
+[verify_r2] container run 1/1 ...
+[verify_r2]   run 1: 43/43 checks pass
+[verify_r2] restart check (two gateway processes) ...
+  [PASS] static_scan
+  [PASS] freeze
+  [PASS] old_attack_accepted_at_pre_r2_commit
+  [PASS] counter_and_keys_survive_a_gateway_restart
+  [FAIL] runs_independent_all_pass
+  [PASS] headline_7_of_7_1_of_1_0_false_accepts
+  [PASS] r1_rerun_3x_same_sha_all_pass
+result: results\r2\e54f9d8_20261019T180529Z.json
+OVERALL: FAIL

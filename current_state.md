@@ -3,6 +3,7 @@
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
 ## R3 IN PROGRESS, 2026-10-16 (branch phase-r3; NOT tagged; board NOT attached this session)
+- **Step 4 gate (e54f9d8, 2026-10-19): PASS 6/6.** verify_r1 x3 @1000 events, ALL events, no voids: REVOKED p99 48.6 / 48.6 / 53.7 ms (max 71.0), 0 events >100 ms, failed_checks none. verify_r2 x3: own checks pass, SCHR verify p99 6.3 / 7.0 / 7.3 ms. Measured on a loaded dev host (msedge + MsMpEng present; QG_ADVISORY=1). Control: same report without QG_ADVISORY -> gate_pass false on all 6. `results/r3_gate/`.
 - **CRL-deferral A/B step 3 (abd7333, 2026-10-19): NO LOAD QUALIFIED -> A/B NOT RUN.** Calibration L=50/75/90/100 x2x300, crl_defer=off: all 8 REVOKED p99 85.2-95.2 ms (<=100); CRL starts AFTER refusal in every run (p99 -6.6..-15.3 ms) so overlap not observed. Measured on a loaded dev host. Suite 1505/0. Step 4 awaits user.
 - Plan + decisions: `R3_PLAN.md` (A-R3-1 SCHR v2, no calibration_id; k1/W/n/Q = 8/16/4/3 pre-declared).
 - **S1 DONE (SW-MEASURED):** SCHR v2 on the one verifier path + per-device version pinning; 37 v2 tests
