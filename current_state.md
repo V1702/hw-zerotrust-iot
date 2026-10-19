@@ -67,6 +67,17 @@
 - **STRICT QUIET GATE:** deployment/r3/quiet_host.ps1 (60 x 1 s: any > 15 % or mean > 5 % aborts; msedge,
   Vivado, python sim, MsMpEng > 5 % abort) + per-second CPU log; deployment/r3/run_quiet.sh +
   quiet_report.py (p99 with/without > 25 %-CPU events, gate on ALL). Worktree ../ztiot_A removed.
+- **QUIET-HOST RE-RUN at 7512eb3 (2026-10-16 21:50-22:25Z) -> R1 GATE NOT MET 0/3 (recorded, not amended):**
+  Default gate (15/5/5) never passed on this host (3 aborts: MsMpEng scans to 320 %, msedge). The run
+  that completed had the pre-gate RELAXED via QG_* env (pre-gate max up to 52.9 %; exact values not
+  logged). CPU DURING runs p50 18-24 %, max ~100 %: the stack itself loads the host.
+  R1 REVOKED p99 (all 200, the gate): 107.9 / 202.9 / 111.0 ms -> 0/3. Without >25 %-CPU events
+  (reported only): 68.0 / 73.3 / 99.9 ms. Biggest variable stage: keys_zeroized->broker_refuses
+  (p99 58-111 ms). R2: own checks 0 failed x3, SCHR verify p99 5.6 / 6.7 / 12.8 ms PASS; it fails only
+  the two cross-run checks that need R1 to pass. Earlier 7512eb3 T2111-T2116Z = INCOMPLETE (Docker down).
+  Report: scratch/r3_quiet/report.jsonl (gitignored). JSONs: results/{r1,r2}/7512eb3_20261016T2*.
+  Reading: an idle host is not obtainable here, so the 100 ms gate can't be judged on it. Hardware is
+  not the cause; noise is. The open item is still the CRL/zeroize/broker variance.
 
 ## R2 FOLLOW-UPS CLOSED, 2026-10-16 (APPROVED; no new tag; R3 not started)
 - **MERGE:** main fast-forwarded to phase-r2 (no merge commit); SHA in git. Not pushed.

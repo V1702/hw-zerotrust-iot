@@ -1,0 +1,229 @@
+{
+ "phase": "R2 real PUF binding + SCHR attestation",
+ "started": 1792185195.6874096,
+ "git": {
+  "sha": "7512eb36d52cc1065f08e6ecc84addcfdfb35807",
+  "short": "7512eb3",
+  "branch": "phase-r3"
+ },
+ "tree": {
+  "head": "7512eb36d52cc1065f08e6ecc84addcfdfb35807",
+  "describe": "r2-followups-14-g7512eb3",
+  "allowlist": [
+   ".gitignore",
+   "current_state.md"
+  ],
+  "allowlisted_diffs": {}
+ },
+ "honesty_labels": {
+  "device": "EMULATOR process with its own key token (SW-SYNTHETIC origin)",
+  "puf": "simulated SRAM PUF + code-offset fuzzy extractor (SW-SYNTHETIC)",
+  "schr_payload": "replayed MEASURED-HW captures (Nexys A7 ILA)",
+  "verifier_logic": "SW-MEASURED"
+ },
+ "not_done": {
+  "on_chip_schr_generation_and_signing": "NOT-DONE (R3)",
+  "on_die_detection_state_and_controller_state": "NOT-DONE (R3)",
+  "tamper_and_failed_unlock_sources": "NOT-DONE (R10)",
+  "device_acknowledgement": "NOT-DONE (R3)",
+  "schr_key_bound_to_encrypted_configuration": "NOT-DONE (R10)",
+  "ecdsa_p256_alternative": "documented, not built"
+ },
+ "static_scan": {
+  "pass": true,
+  "files_scanned": 83,
+  "hits": [],
+  "rules": [
+   "no MagicMock/Mock/patch import",
+   "no bare except",
+   "no `except Exception` whose body is only pass/continue/return None",
+   "no hasattr()-guarded call to rotate/revoke/isolate/provision",
+   "no hasattr/getattr probe for a rotate/revoke/isolate/provision name",
+   "no Mock/MagicMock/patch/monkeypatch identifier in core/ or gateway/",
+   "no hasattr() and no getattr(x, name, <lambda fallback>) in core/zerotrust, core/hsm, gateway/api",
+   "no 'stub' string anywhere in the auth-path files",
+   "no silent except (R1 rule: bare except, or `except Exception` whose body is only pass/continue/return None)"
+  ],
+  "auth_path_files": [
+   "core/zerotrust/auth_engine.py",
+   "core/zerotrust/identity_manager.py",
+   "core/zerotrust/puf_registry.py",
+   "core/zerotrust/schr.py",
+   "core/zerotrust/key_hierarchy.py",
+   "core/zerotrust/nonce_store.py",
+   "core/zerotrust/r2_store.py",
+   "core/zerotrust/ca_signer.py",
+   "core/zerotrust/revocation_ledger.py",
+   "core/zerotrust/trust_state.py",
+   "core/hsm/hsm_interface.py",
+   "core/hsm/key_manager.py",
+   "gateway/api/routes/auth.py",
+   "gateway/api/routes/schr.py",
+   "gateway/api/routes/devices.py",
+   "gateway/api/dependencies.py"
+  ]
+ },
+ "freeze": {
+  "freeze_commit": "4afae23",
+  "files": {
+   "schema_yaml": {
+    "path": "config/r2_schema.yaml",
+    "sha256_now": "dd9aa65cfe4e8d2e0d5eb2301a1f2d5012b8ca82138d0c8d1f300125deace727",
+    "sha256_at_freeze": "2b78028ce74ff3c1ecb488f77065a3c14e27c3f11c5bf9a59bbac8e588e78c14",
+    "unchanged_since_freeze": false,
+    "changed_and_recorded_as_amendment": true
+   },
+   "spec_md": {
+    "path": "docs/schr.md",
+    "sha256_now": "dad5634d05fd981e09090e5899bc839fac264bb3f0342aff6eebe0ff7e36db27",
+    "sha256_at_freeze": "ddc1a301840d3e9b161e1a4365553b09eaee9eb10aa18a99811687b1ef6bf50f",
+    "unchanged_since_freeze": false,
+    "changed_and_recorded_as_amendment": true
+   },
+   "trust_states_md": {
+    "path": "docs/trust_states.md",
+    "sha256_now": "577d10a04b2b87ef723c368ada69e581e43fc18b9bb850b1c086ca28dae70950",
+    "sha256_at_freeze": "577d10a04b2b87ef723c368ada69e581e43fc18b9bb850b1c086ca28dae70950",
+    "unchanged_since_freeze": true,
+    "changed_and_recorded_as_amendment": false
+   }
+  },
+  "amendments": [
+   {
+    "id": "A-R2-1",
+    "date": "2026-10-07",
+    "files": [
+     "config/r2_schema.yaml",
+     "docs/schr.md",
+     "core/zerotrust/key_hierarchy.py"
+    ],
+    "A0_value": "puf.certificate_extension.oid = 2.25.152410362975084736892305714266120486211 (UUID arc, frozen at 4afae23)",
+    "A1_value": "puf.certificate_extension.oid = 1.3.6.1.3.9100.2.1 (IANA experimental arc)",
+    "reason": "the 128-bit UUID arc is rejected by cryptography 43.0.3 (the version pinned in the R1/R2 container image): ObjectIdentifier() raises 'error parsing asn1 value'. Found when the gateway container first imported identity_manager. Nothing about the extension's semantics changed (private, non-critical, DER OCTET STRING of the 32-byte commitment).",
+    "prompted_by_run": "none -- found before any verify_r2 run (deployment.r2.run_revocation_e2e, the R2 item-2 lab, on the rebuilt image)",
+    "chosen_after_seeing_data": false
+   },
+   {
+    "id": "A-R2-2",
+    "date": "2026-10-07",
+    "files": [
+     "docs/schr.md",
+     "core/zerotrust/nonce_store.py",
+     "gateway/api/routes/schr.py",
+     "gateway/api/routes/auth.py"
+    ],
+    "A0_value": "nonces are single-use, per (device, purpose); up to 4 live; /schr/challenge and /auth/challenge answer anyone for any device",
+    "A1_value": "nonces are single-use per (device, purpose[, scope]); scope is empty for a channel authenticated as the device (valid bearer, sub == device) and the caller's source address otherwise; a nonce issued in one scope satisfies only that scope; issuance is rate-limited to 20 per 10 s per bucket (HTTP 429)",
+    "reason": "R2 follow-up 2: with one shared pool an unauthenticated caller could evict a victim's pending nonce, make its records fail nonce_unknown, and (on an authenticated retry) get it quarantined, or let it go stale. No wire format, verifier verdict or schema key changed. 'mTLS identity = device_id' is NOT available as the authenticated channel: the gateway runs ssl.CERT_OPTIONAL and reads X-Client-Cert-CN from a request header any client can set (tests/security/test_trust_anchor.py pins this), so the bearer JWT is the channel identity.",
+    "prompted_by_run": "none -- reviewer finding on e267846",
+    "chosen_after_seeing_data": false
+   },
+   {
+    "id": "A-R2-3",
+    "date": "2026-10-07",
+    "files": [
+     "core/zerotrust/auth_engine.py"
+    ],
+    "A0_value": "login attempts rate-limited per device_id (3 per 5 min)",
+    "A1_value": "login attempts rate-limited per (device_id, source address)",
+    "reason": "the limit counted every attempt, valid or not, against the device alone: three garbage attempts from anyone locked the real device out of logging in for five minutes (a second lever of the same family as A-R2-2).",
+    "prompted_by_run": "none -- found while closing A-R2-2",
+    "chosen_after_seeing_data": false
+   },
+   {
+    "id": "A-R2-4",
+    "date": "2026-10-07",
+    "files": [
+     "core/ai_defense/response_engine.py",
+     "core/zerotrust/crl_publisher.py",
+     "core/zerotrust/revocation_ledger.py",
+     "gateway/startup.py"
+    ],
+    "A0_value": "REVOKED path order: trust REVOKED, jwt blacklist, nft isolation, ledger write (no fsync), CRL publish, broker reload, key wipe, async ledger fsync; no start-up reconciliation",
+    "A1_value": "trust REVOKED (memory), ledger write = COMMIT POINT, jwt blacklist, nft isolation, CRL publish, broker reload, key wipe, async fsync of ledger + CRL + broker copy + crlnumber; gateway start-up runs ResponseEngine.recover_revocations (roll forward from the ledger; a CRL of our CA the ledger lacks is written back)",
+    "reason": "R2 follow-up 1: a kill between the CRL publish and the ledger fsync, or before the ledger write, must not lose or half-apply a revocation. Same total work on the path; the 100 ms R1 gate is re-measured (docs/r2_followups.md).",
+    "prompted_by_run": "none -- reviewer finding on e267846",
+    "chosen_after_seeing_data": false
+   },
+   {
+    "id": "A-R2-5",
+    "date": "2026-10-07",
+    "files": [
+     "docs/schr.md",
+     "core/zerotrust/nonce_store.py",
+     "gateway/api/routes/schr.py",
+     "gateway/api/main.py"
+    ],
+    "A0_value": "A-R2-2: /schr/challenge served a caller that is not the device from a pool private to its source address; issuance rate limit checked after the HSM RNG call; global limiter (1000/min) keyed on the caller-supplied X-Client-Cert-CN / X-Device-ID header",
+    "A1_value": "/schr/challenge is REFUSED (403) unless the bearer is valid for that device; rate limit checked BEFORE the RNG call; global limiter keyed on sub:<device> for a valid bearer, else <source>|<claimed id> + a per-source aggregate 10x, table pruned",
+    "reason": "R2 follow-up 2, recovery session: the LIVE flood campaign (real gateway process, real SoftHSM, two attacker containers, ~840-1070 req/s, 45 s) quarantined the victim in the first run: forged 'X-Device-ID: <victim>' spent the victim's global rate-limit bucket, so the victim's own requests were answered 429 (DEGRADED ~22 s, QUARANTINED ~32 s). The nonce-level controls held (0 attacker SCHR nonces, login nonces bounded, no held nonce evicted); the defect was one layer out. Also the stated requirement was 'a request naming device X from any other identity is refused'; A-R2-2 served it from the caller's own pool instead.",
+    "prompted_by_run": "deployment/r2/nonce_flood_e2e.py first run (results/r2_followups/flood_FAIL_prefix_*.json)",
+    "chosen_after_seeing_data": true,
+    "evidence_status": "2026-10-13: the cited run file results/r2_followups/flood_FAIL_prefix_*.json is LOST. results/r2_followups/flood_FAIL_prefix_import/ does not exist, no such file is in any commit (git log --all -- '*flood_FAIL*': empty) or under the repo or the user's home. The claim that the first live flood quarantined the victim rests ONLY on the forged-header mutation control ('hdr' in nonce_flood_e2e.py: FAIL at a4e690e, DEGRADED 22.2 s / QUARANTINED 32.2 s, results/r2_followups/a4e690e_raw/; and at 17bc218, results/r2_followups/17bc218_raw/)."
+   },
+   {
+    "id": "A-R2-6",
+    "date": "2026-10-07",
+    "files": [
+     "gateway/api/main.py",
+     "gateway/api/routes/auth.py",
+     "core/zerotrust/auth_engine.py"
+    ],
+    "A0_value": "A-R2-2/A-R2-5: 'mTLS identity = device_id' is the channel identity; an unauthenticated caller is served from a pool private to its source address; the global limiter keys an unauthenticated request on <source>|<claimed id> + a per-source aggregate",
+    "A1_value": "software embodiment: channel identity = the device-bound bearer token (mTLS identity is unavailable at the gateway: ssl.CERT_OPTIONAL, client CN only from a request header any client can set). Rate-limit keys come ONLY from that authenticated identity: sub:<device>; all unauthenticated traffic shares ONE pool per source address (unauth:<src>) that never touches a device bucket; the claimed id is part of no key. Deviation from A-R2-2: on /auth/challenge and /auth/device a GENUINE bearer of the named device, expired up to RELOGIN_GRACE_S = 24 h (AuthEngine.relogin_claims: signature, aud, iss, jti blacklist, DENY_ALL checked), selects the device's own login nonce pool, attempt counter and limiter bucket instead of its source pool.",
+    "reason": "R2 follow-ups round 2 (FU2): requirement 'rate-limit keys only from the authenticated identity'; and tests/unit/test_r2_relogin_flood.py showed at a4e690e that an attacker on X's own source address (shared NAT / same host) locks X out of logging in again after its token expires, so X goes stale. Weakness: a bearer is not sender-constrained (a copied token is the device for every limiter key and, within 24 h of exp, for the re-login pools; the PUF proof still decides login). Plan: certificate-bound tokens (RFC 8705 cnf x5t#S256) or the gateway's own mTLS identity (CERT_REQUIRED, CN from the handshake) by R7.",
+    "prompted_by_run": "tests/unit/test_r2_relogin_flood.py::test_X_relogs_in_and_never_goes_stale_through_a_login_and_nonce_flood[same_src] FAIL on a4e690e",
+    "chosen_after_seeing_data": true
+   },
+   {
+    "id": "A-R2-7",
+    "date": "2026-10-07",
+    "files": [
+     "core/ai_defense/response_engine.py",
+     "core/zerotrust/revocation_ledger.py",
+     "core/zerotrust/crl_publisher.py",
+     "core/zerotrust/crl_stage.py",
+     "core/zerotrust/identity_manager.py"
+    ],
+    "A0_value": "A-R2-4: ledger rename (no fsync) = commit point; CRL publish, broker reload, key wipe; the ack; THEN a background fsync of ledger + CRL + broker copy + crlnumber",
+    "A1_value": "fsync-before-publish: the ledger write is durable when revoke_certificate returns (temp fsync, rename, directory fsync); then the CRL is written durably; then it is staged durably to the broker copy; then broker reload, key wipe and the ack. On disk the order is always ledger -> CRL -> broker copy, all before the ack. Only the openssl crlnumber advance stays in the background (now with its directory fsync). A CRL re-issue must list every serial of the published CRL and of the broker copy (set check; only an expired certificate may leave).",
+    "reason": "R2 follow-ups round 2 (FU1): the emulated power-loss campaign (LD_PRELOAD write layer, strict POSIX model, SW-MEASURED) lost an ACKED revocation at a4e690e with reconciliation on (crash at the /pki/crl-db directory fsync, after the ack: the broker accepted the revoked certificate after restart) and left 10 un-acked half-states (PUF enrolment destroyed durably, ledger record lost). The brief's rule: any lost revocation with reconciliation on -> revert to fsync-before-publish and re-measure the REVOKED latency.",
+    "prompted_by_run": "deployment/r2/run_powerloss_e2e.py campaign at a4e690e (crash point 97 + 10 others)",
+    "chosen_after_seeing_data": true
+   },
+   {
+    "id": "A-R3-1 (cross-reference)",
+    "date": "2026-10-16",
+    "files": [
+     "docs/schr.md"
+    ],
+    "A0_value": "docs/schr.md v1 text",
+    "A1_value": "the same v1 text, byte-identical, followed by a new section 'Version 2 (A-R3-1)'",
+    "reason": "R3 adds SCHR wire version 2 for the on-chip producer. Full record: config/r3_amendments.json. Listed here so verify_r2's freeze check sees docs/schr.md changed under a recorded amendment.",
+    "prompted_by_run": "none -- user decision at R3 kickoff",
+    "chosen_after_seeing_data": false
+   }
+  ],
+  "amendments_all_found_before_any_run": false,
+  "frozen_at": "4afae23 2026-10-07T12:41:47+05:30",
+  "pass": true
+ },
+ "checks": {
+  "static_scan": {
+   "pass": true
+  },
+  "freeze": {
+   "pass": true
+  }
+ },
+ "docker": {
+  "available": false,
+  "detail": "docker engine not reachable: failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot f"
+ },
+ "failed_checks": [],
+ "incomplete_reasons": [
+  "docker unavailable: docker engine not reachable: failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot f"
+ ],
+ "overall": "INCOMPLETE",
+ "finished": 1792185197.4731514
+}
