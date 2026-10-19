@@ -3,6 +3,7 @@
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
 ## R3 IN PROGRESS, 2026-10-16 (branch phase-r3; NOT tagged; board NOT attached this session)
+- **CRL-deferral A/B step 3 (abd7333, 2026-10-19): NO LOAD QUALIFIED -> A/B NOT RUN.** Calibration L=50/75/90/100 x2x300, crl_defer=off: all 8 REVOKED p99 85.2-95.2 ms (<=100); CRL starts AFTER refusal in every run (p99 -6.6..-15.3 ms) so overlap not observed. Measured on a loaded dev host. Suite 1505/0. Step 4 awaits user.
 - Plan + decisions: `R3_PLAN.md` (A-R3-1 SCHR v2, no calibration_id; k1/W/n/Q = 8/16/4/3 pre-declared).
 - **S1 DONE (SW-MEASURED):** SCHR v2 on the one verifier path + per-device version pinning; 37 v2 tests
   (negatives paired with accept-good, mutation controls). Suite 1467/0 at fd527db.
