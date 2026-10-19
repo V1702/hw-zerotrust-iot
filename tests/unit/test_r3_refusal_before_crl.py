@@ -15,6 +15,7 @@ ack. Two properties, each with an accept-good and a mutation control:
 from __future__ import annotations
 
 import threading
+import time
 
 import pytest
 
@@ -98,6 +99,7 @@ def _killed_before_publish(rig, crl, copy, name: str):
 
     gw1.pub.publish = kill
     gw1.engine._enter_revoked(name, "unit", {}, [])            # acknowledged
+    gw1.engine.refusal_in_force(name)                           # the deferred CRL starts
     with pytest.raises(Crash):
         gw1.engine.wait_crl()
     assert RevocationLedger(rig.paths["ledger"]).is_revoked(rd.serial)
@@ -124,3 +126,63 @@ def test_mutation__reconciliation_without_republish_leaves_the_serial_off_the_cr
     assert not report["republished"]
     with pytest.raises(AssertionError):
         _assert_revoked_everywhere(rig, gw2, rd, crl, copy, "r3-kill-mut")
+
+
+# --------------------------------------------------------------------------- #
+# R3 CRL DEFERRAL: no CRL work starts until the refusal is observed in force
+# --------------------------------------------------------------------------- #
+DEFER_SKIPPED = (ENGINE, "        if self._crl_defer and gate is not None:\n",
+                 "        if False:\n")
+
+
+def _crl_starts_after_refusal(rig, gw: Gateway, crl, name: str) -> None:
+    rd = _device(rig, gw, name)
+    tok = rig.logged_in_hardware(rd).token
+    assert gw.auth.validate_token(tok) is not None            # accept-good: live check admits
+    calls, orig = [], gw.pub.publish
+
+    def spy(*a, **k):
+        calls.append(time.perf_counter_ns())
+        return orig(*a, **k)
+
+    gw.pub.publish = spy
+    gw.engine._enter_revoked(name, "unit", {}, [])            # acknowledged
+    time.sleep(0.2)                                             # the worker had every chance
+    try:
+        assert calls == [], "CRL work started before the refusal was observed"
+        assert gw.auth.validate_token(tok) is None              # the refusal is in force
+        assert RevocationLedger(rig.paths["ledger"]).is_revoked(rd.serial)   # durable
+        assert rd.serial not in _crl_serials(crl)
+    finally:
+        t_release = time.perf_counter_ns()
+        gw.engine.refusal_in_force(name)
+        gw.engine.wait_crl()
+    assert len(calls) == 1 and calls[0] >= t_release           # started by the release
+    assert rd.serial in _crl_serials(crl)                       # the CRL follows
+
+
+def test_deferred_crl_starts_only_after_the_refusal_is_in_force(lab):
+    rig, crl, copy = lab
+    _crl_starts_after_refusal(rig, Gateway(rig, crl, copy, first=True), crl, "r3-defer")
+
+
+def test_mutation__crl_starting_before_the_refusal_fails_the_ordering_check(lab, monkeypatch):
+    rig, crl, copy = lab
+    gw = _with_engine(Gateway(rig, crl, copy, first=True),
+                      _mutant(monkeypatch, "r3_defer_skipped", DEFER_SKIPPED, "r3_nodefer"))
+    with pytest.raises(AssertionError, match="CRL work started before the refusal"):
+        _crl_starts_after_refusal(rig, gw, crl, "r3-defer-mut")
+
+
+def test_unreleased_deferral_is_bounded(lab):
+    """Production has no observer: the CRL still starts, CRL_DEFER_MAX_S after the ack."""
+    from core.ai_defense.response_engine import CRL_DEFER_MAX_S
+    rig, crl, copy = lab
+    gw = Gateway(rig, crl, copy, first=True)
+    rd = _device(rig, gw, "r3-defer-bound")
+    st: dict = {}
+    gw.engine._enter_revoked("r3-defer-bound", "unit", st, [])
+    gw.engine.wait_crl()
+    waited = (st["crl_start"] - st["keys_zeroized"]) / 1e9
+    assert 0.9 * CRL_DEFER_MAX_S <= waited < CRL_DEFER_MAX_S + 2.0   # Windows timer slack
+    assert rd.serial in _crl_serials(crl)

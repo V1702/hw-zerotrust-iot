@@ -45,6 +45,9 @@ SOFTHSM_LIB = "/usr/lib/softhsm/libsofthsm2.so"
 HSM_LABEL, HSM_PIN = "ztiot-token", "1234"
 GW_DEV_IP = "10.0.1.1"
 LATENCY_RUNS = int(os.environ.get("ZT_R1_LATENCY_RUNS", "200"))
+# R3 latency A/B only: the CRL deferral off ("off") or the production value ("on")
+CRL_DEFER = os.environ.get("ZT_R1_CRL_DEFER", "on")
+assert CRL_DEFER in ("on", "off"), CRL_DEFER
 # capture-time geometry (v84 campaign: 2048 samples in 711.6 ms; windows 128/64)
 SAMPLE_S = 0.7116 / 2048
 WIN_LEN, WIN_STRIDE = 128, 64
@@ -642,6 +645,9 @@ def main() -> int:
         R["meta"]["softhsm"] = init_softhsm()
         R["meta"]["network"] = setup_network()
         gw = Gateway()
+        gw.resp._crl_defer = CRL_DEFER == "on"        # harness-only, see R3 A/B
+        R["meta"]["crl_defer"] = CRL_DEFER
+        R["meta"]["latency_runs"] = LATENCY_RUNS
         R["meta"]["front_end"] = {k: v for k, v in gw.front_end.items() if k != "status"}
         R["meta"]["serving"] = gw.serve()
         # NO re-install here: the gateway no longer removes other handlers on
@@ -1023,6 +1029,11 @@ def run_checks(gw: Gateway, R: dict, C: dict) -> None:
     # ------------------------------------------------------ G negative controls
     R["negative_controls"] = negative_controls(gw, L, caps, ts, IllegalTransition,
                                                TrustStateMachine, ConsensusTracker)
+    rc = refusal_controls(gw, L, caps)
+    R["negative_controls"]["revocation_off_nft_on"] = rc["a_revocation_off_nft_on"]
+    R["refusal_attribution_nft_off"] = rc["b_nft_off_revocation_on"]
+    check(C, "revoked_refusal_without_nft_is_live_check", rc["b_nft_off_revocation_on"]["ok"],
+          "SW-MEASURED", **rc["b_nft_off_revocation_on"])
     check(C, "negative_controls_fail_when_broken",
           all(v["failed_as_expected"] for v in R["negative_controls"].values()),
           "SW-MEASURED", **{k: v["failed_as_expected"] for k, v in R["negative_controls"].items()})
@@ -1059,10 +1070,24 @@ def wait_live_refusal(dev: Device, timeout_s: float = 10.0) -> dict:
         r = dev.mqtt(from_gateway=True)
         if r.get("layer") in ("mqtt", "tls", "tls-or-mqtt") and not r.get("accepted"):
             return {"refused": True, "attempts": attempts, "last": r,
-                    "t_refused_ns": time.perf_counter_ns(),
+                    "t_refused_ns": time.perf_counter_ns(), "t_start_ns": t0,
                     "wait_ms": (time.perf_counter_ns() - t0) / 1e6}
         if (time.perf_counter_ns() - t0) / 1e9 > timeout_s:
             return {"refused": False, "attempts": attempts, "last": r}
+
+
+def refusal_reason(r: dict) -> str:
+    """Why a probe was refused: TLS certificate_revoked / CONNACK rc / RST / closed / tcp."""
+    if r.get("layer") == "mqtt":
+        return f"connack_rc_{r.get('connack_rc')}"
+    err = str(r.get("error", ""))
+    if r.get("layer") == "tls":
+        return "tls_certificate_revoked" if "REVOKED" in err.upper() else f"tls:{err}"
+    if "Reset" in err:
+        return "rst"
+    if "closed by broker" in err:
+        return "closed_before_connack"
+    return f"{r.get('layer')}:{err}"
 
 
 def wait_broker_refuses(dev: Device, timeout_s: float = 10.0) -> dict:
@@ -1398,7 +1423,7 @@ def latency_runs(gw, L, caps) -> dict:
     # R3: the order _enter_revoked runs them; the CRL half runs after the ack
     r_stages = ["trust_change", "cert_revoked", "jwt_blacklisted", "nft_applied",
                 "nft_readback", "keys_zeroized"]
-    crl_stages = ["keys_zeroized", "crl_built", "crl_signed", "crl_written", "crl_staged",
+    crl_stages = ["keys_zeroized", "crl_start", "crl_built", "crl_signed", "crl_written", "crl_staged",
                   "crl_published", "broker_reload_sent", "broker_tls_refuses_cert"]
     q_rows, r_rows, failures = [], [], []
     for i in range(LATENCY_RUNS):
@@ -1422,6 +1447,7 @@ def latency_runs(gw, L, caps) -> dict:
                 stop=until_state(d, "REVOKED"))
         res = gw.pipe.last_response(d.id)
         refused = wait_live_refusal(d)
+        gw.resp.refusal_in_force(d.id)          # R3: the deferred CRL may start now
         try:
             crl_st = gw.resp.wait_crl()
         except Exception as exc:                # noqa: BLE001  recorded as a failure
@@ -1437,6 +1463,10 @@ def latency_runs(gw, L, caps) -> dict:
             st["broker_refuses_old_cert"] = refused["t_refused_ns"]
             st["broker_tls_refuses_cert"] = tls["t_refused_ns"]
             st["_probe_attempts"] = refused["attempts"]
+            st["_refusal_reason"] = refusal_reason(refused["last"])
+            st["probe_start"] = refused["t_start_ns"]
+            st["_refusing_probe_ms"] = refused["last"].get("ms")
+            st["_crl_build_before_refusal"] = st.get("crl_built", 1 << 62) < refused["t_refused_ns"]
             st["_serial_in_crl"] = d.serial in crl_serials()
             st["_run"] = i
             # wall clock AT the refusal (the CRL + TLS waits ran after it)
@@ -1482,6 +1512,20 @@ def latency_runs(gw, L, caps) -> dict:
     r["endpoint"] = ("R3: the broker refuses the device's CONNECT (its cert + credentials) "
                      "through the live check; the signed CRL follows the ack")
     r["broker_probe_attempts"] = pct([x["_probe_attempts"] for x in r_rows])
+    # R3: what the probe->refusal stage measures -- the reason per event, and the
+    # duration of the one probe attempt that was refused (mTLS + CONNECT + live check)
+    r["keys_zeroized->probe_start_ms"] = pct([(x["probe_start"] - x["keys_zeroized"]) / 1e6
+                                              for x in r_rows])
+    r["probe_start->broker_refuses_old_cert_ms"] = pct(
+        [(x["broker_refuses_old_cert"] - x["probe_start"]) / 1e6 for x in r_rows])
+    r["refusal_reasons"] = dict(Counter(x["_refusal_reason"] for x in r_rows))
+    r["refusing_probe_ms"] = pct([x["_refusing_probe_ms"] for x in r_rows
+                                  if x["_refusing_probe_ms"] is not None])
+    r["crl_build_before_refusal_n"] = sum(x["_crl_build_before_refusal"] for x in r_rows)
+    r["crl_start_minus_refusal_ms"] = pct([(x["crl_start"] - x["broker_refuses_old_cert"]) / 1e6
+                                           for x in r_rows if "crl_start" in x])
+    r["crl_build_minus_refusal_ms"] = pct([(x["crl_built"] - x["broker_refuses_old_cert"]) / 1e6
+                                           for x in r_rows if "crl_built" in x])
     r["all_serials_in_crl"] = all(x["_serial_in_crl"] for x in r_rows)
     r["sla_CRITICAL_100ms_pass_p99"] = r["total_to_broker_refuses_ms"]["p99"] < 100.0
     # R2 Step 7: EVERY event over 100 ms, with its wall-clock timestamp (UTC, taken
@@ -1565,6 +1609,74 @@ def negative_controls(gw, L, caps, ts, IllegalTransition, TrustStateMachine,
     out["illegal_transition_with_revoked_to_trusted_allowed"] = {
         "check_passed": sm["ok"], "failed_as_expected": not sm["ok"],
         "mismatches": sm["mismatches"], "reverted": ts.LEGAL[T.REVOKED] == original}
+    return out
+
+
+def refusal_controls(gw, L, caps) -> dict:
+    """R3: WHICH mechanism broker_refuses_old_cert observes. The probe runs from the
+    gateway namespace, which the device's nftables rules do not cover.
+    (a) revocation OFF (live check admits this device, no CRL), nft ON -> must FAIL.
+    (b) nft OFF, revocation ON -> the refusal still occurs, with the live-check reason."""
+    resp, auth = gw.resp, gw.auth
+
+    def revoke(dev_id: str, seed: int, patch) -> Device:
+        d = Device(gw, dev_id).enroll()
+        cap = caps[seed % len(caps)]
+        gw.feed(d.id, attack_windows(L, gw.gain, cap, seed=seed),
+                stop=until_state(d, "QUARANTINED", "QUARANTINED_PENDING"))
+        restore = resp.restore_device(d.id, OPERATOR, fresh_record_valid=True)
+        (d.dir / "cert.pem").write_text(restore["new_cert_pem"])
+        d.serial = restore["new_cert_serial"]
+        d.token = d.fetch_token()
+        patch(d)                                 # broken for the REVOKED half only
+        gw.feed(d.id, attack_windows(L, gw.gain, cap, seed=seed + 4000),
+                stop=until_state(d, "REVOKED"))
+        return d
+
+    out = {}
+    real_validate = auth.validate_token
+
+    def revocation_off(d):
+        auth.validate_token = lambda tok: real_validate(tok) or {"sub": d.id}
+        resp._publish_crl = lambda dev, serial, stamps: stamps
+    try:
+        d = revoke("r1-nc5-revocation-off", 9100, revocation_off)
+        ref = wait_live_refusal(d, timeout_s=3.0)
+        state, rules = d.state, len(d.nft_rules())
+    finally:
+        vars(auth).pop("validate_token", None)
+        vars(resp).pop("_publish_crl", None)
+    resp._publish_crl(d.id, d.serial, {})        # the ledger revocation reaches the CRL
+    out["a_revocation_off_nft_on"] = {
+        "check_passed": ref["refused"], "failed_as_expected": not ref["refused"],
+        "state": state, "nft_rules": rules, "attempts": ref["attempts"], "last": ref["last"],
+        "reverted": "validate_token" not in vars(auth) and "_publish_crl" not in vars(resp)}
+    d.remove_netns()
+
+    def nft_off(d):
+        resp._isolate_network = lambda dev, reason, stamps, actions: stamps.update(
+            nft_applied=time.perf_counter_ns(), nft_readback=time.perf_counter_ns())
+    try:
+        d = revoke("r1-nc6-nft-off", 9200, nft_off)
+        ref = wait_live_refusal(d)
+        gw.resp.refusal_in_force(d.id)
+        rules = len(d.nft_rules())
+        dev_side = d.mqtt()                      # from the device namespace, nothing in the way
+    finally:
+        vars(resp).pop("_isolate_network", None)
+    resp._isolate_network(d.id, "R3 control: isolation re-applied after the nft-OFF run",
+                          {}, [])
+    resp.wait_crl()
+    reason = refusal_reason(ref["last"]) if ref["refused"] else None
+    out["b_nft_off_revocation_on"] = {
+        "ok": bool(ref["refused"] and reason == "connack_rc_5" and rules == 0
+                   and not dev_side.get("accepted")),
+        "reason": reason, "nft_rules_during": rules, "attempts": ref.get("attempts"),
+        "refusing_probe_ms": ref["last"].get("ms"),
+        "device_side_probe": {k: dev_side.get(k) for k in ("layer", "accepted",
+                                                            "connack_rc", "error")},
+        "reverted": "_isolate_network" not in vars(resp)}
+    d.remove_netns()
     return out
 
 

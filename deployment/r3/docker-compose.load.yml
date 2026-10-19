@@ -1,0 +1,17 @@
+# R3 controlled-load A/B (CRL deferral). Override for deployment/r1/docker-compose.r1.yml,
+# passed by verify_r1.py when ZT_R1_LOAD_COMPOSE points here. Every value is
+# pre-registered in config/r1_gate_plan.json; change it there first, never here alone.
+# Paths are relative to the FIRST compose file (deployment/r1/).
+services:
+  gateway:
+    cpuset: "2,3"
+    environment:
+      ZT_R1_CRL_DEFER: "${ZT_R1_CRL_DEFER:?on|off}"
+      ZT_R1_LATENCY_RUNS: "${ZT_R1_LATENCY_RUNS:?events per run}"
+
+  stress:
+    image: alexeiled/stress-ng@sha256:91f1313a67e3c8c23f3c75855019d01c4a43e2f872b099f720047f03309d8ad4
+    cpuset: "2,3"
+    command: ["--cpu", "2", "--cpu-load", "${ZT_R3_LOAD:?cpu load percent}",
+              "--io", "1", "--timeout", "0", "--metrics-brief"]
+    networks: [lab]

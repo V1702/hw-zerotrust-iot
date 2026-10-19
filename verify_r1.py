@@ -264,6 +264,11 @@ def docker_available() -> tuple[bool, str]:
 def docker_run(sha: str, timeout_s: int) -> dict:
     compose = ["docker", "compose", "-f", str(COMPOSE)]
     env = {**__import__("os").environ, "ZT_R1_GIT_SHA": sha}
+    # R3 controlled-load A/B only: an override file that pins the gateway and adds
+    # the stress service (deployment/r3/docker-compose.load.yml)
+    load = env.get("ZT_R1_LOAD_COMPOSE")
+    if load:
+        compose += ["-f", load]
     if RAW.exists():
         RAW.unlink()
     subprocess.run([*compose, "down", "-v", "--remove-orphans"], capture_output=True,
@@ -280,7 +285,8 @@ def docker_run(sha: str, timeout_s: int) -> dict:
         return {"exit_code": pk.returncode, "elapsed_s": round(time.time() - t0, 1),
                 "raw_present": False}
     p = subprocess.run([*compose, "up", "--no-deps", "--abort-on-container-exit",
-                        "--exit-code-from", "gateway", "broker", "gateway"],
+                        "--exit-code-from", "gateway", "broker", "gateway",
+                        *(["stress"] if load else [])],
                        capture_output=True,
                        text=True, encoding="utf-8", errors="replace", env=env, timeout=timeout_s)
     logs = subprocess.run([*compose, "logs", "--no-color", "broker"],
@@ -363,7 +369,7 @@ def main() -> int:
     result["incomplete_reasons"] = reasons
     result["finished"] = time.time()
     from core.result_store import write_result
-    run_file = write_result("r1", result, sha=result["git"]["short"])
+    run_file = write_result(__import__("os").environ.get("ZT_R1_RESULT_PHASE", "r1"), result, sha=result["git"]["short"])
     print(f"result: {run_file.relative_to(REPO)} (the only file written)")
 
     print(f"static scan: {'PASS' if result['static_scan']['pass'] else 'FAIL'} "

@@ -42,6 +42,8 @@ from __future__ import annotations
 import datetime
 import os
 import secrets
+import sys
+import threading
 import time
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -59,6 +61,13 @@ from core.zerotrust.crl_publisher import CRLPublishError
 from core.zerotrust.net_enforcer import NetworkEnforcementError
 from core.zerotrust.revocation_ledger import device_of
 from core.zerotrust.trust_state import TrustState
+
+#: R3: the CRL publish of a REVOKED device starts once its refusal is observed in
+#: force (:meth:`ResponseEngine.refusal_in_force`) or, failing that, this long after
+#: the ack -- so it never competes with the refusal for the CPU or the disk.
+CRL_DEFER_MAX_S = 0.5
+#: R3: the CRL worker thread runs at this nice level (Linux; per-thread)
+CRL_WORKER_NICE = 10
 
 #: Failures an enforcement step is ALLOWED to report as a failed enforcement.
 #: Anything else (AttributeError from a missing method, TypeError, ...) is a
@@ -155,6 +164,11 @@ class ResponseResult:
                 "error": self.error}
 
 
+def _lower_priority() -> None:
+    if sys.platform == "linux":                 # nice is per-thread on Linux
+        os.setpriority(os.PRIO_PROCESS, threading.get_native_id(), CRL_WORKER_NICE)
+
+
 class ResponseEngine:
     def __init__(self, policy_engine=None, micro_seg=None, key_manager=None,
                  mqtt_client=None, alerter=None, auth_engine=None,
@@ -169,8 +183,13 @@ class ResponseEngine:
         self.crl_publisher = crl_publisher
         # R3: the signed CRL is published here, AFTER the refusal is in force; one
         # worker, so publishes are serial and each one lists every ledger revocation
-        self._crl_worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="crl")
+        self._crl_worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="crl",
+                                              initializer=_lower_priority)
         self.crl_pending: Future | None = None
+        # R3: CRL deferral. ON is the only production value; the R3 latency A/B harness
+        # alone turns it off, on its own in-process engine (no env/config reaches it)
+        self._crl_defer = True
+        self._crl_gates: dict[str, threading.Event] = {}
         self.sla_monitor = sla_monitor
         self.consensus = consensus
         self._seg = micro_seg
@@ -429,7 +448,9 @@ class ResponseEngine:
         the acknowledgement; the ledger is on stable storage before it. The signed CRL
         (build, PKCS#11 sign, durable write, broker copy, SIGHUP, crlnumber advance) is
         published by ``_crl_worker`` AFTER the ack; a kill before it lands is rolled
-        forward by :meth:`recover_revocations` from the ledger."""
+        forward by :meth:`recover_revocations` from the ledger. The publish itself is
+        DEFERRED until :meth:`refusal_in_force` (at most ``CRL_DEFER_MAX_S``) and runs at
+        a lower priority, so it never competes with the refusal."""
         trust = self.trust_states
         trust.transition(device_id, TrustState.REVOKED, reason)
         stamps["trust_change"] = time.perf_counter_ns()
@@ -446,6 +467,7 @@ class ResponseEngine:
         # device must re-enrol (Section K: REVOKED needs re-enrolment)
         wiped += self.identity_manager.puf_registry.destroy(device_id)
         stamps["keys_zeroized"] = time.perf_counter_ns()
+        self._crl_gates[device_id] = threading.Event()
         self.crl_pending = self._crl_worker.submit(self._publish_crl, device_id, serial,
                                                    stamps)
         actions += ["cert_revoked", f"keys_zeroized:{wiped}", "crl_publish_queued"]
@@ -455,6 +477,11 @@ class ResponseEngine:
         ``stamps`` (the caller's dict, already returned) and returns it.
         shortcut: a failed publish is logged and retried only by the next start-up
         reconciliation; the live check and nftables keep refusing the device meanwhile."""
+        gate = self._crl_gates.get(device_id)
+        if self._crl_defer and gate is not None:
+            gate.wait(CRL_DEFER_MAX_S)
+        self._crl_gates.pop(device_id, None)    # after the wait: a late release is harmless
+        stamps["crl_start"] = time.perf_counter_ns()
         try:
             published = self.crl_publisher.publish(must_contain=serial, defer_crlnumber=True,
                                                    stamps=stamps)
@@ -469,6 +496,12 @@ class ResponseEngine:
                          f"CRL re-published at the next start")
             raise
         return stamps
+
+    def refusal_in_force(self, device_id: str) -> None:
+        """The REVOKED device's refusal has been observed; its deferred CRL may start."""
+        gate = self._crl_gates.get(device_id)
+        if gate is not None:
+            gate.set()
 
     def wait_crl(self, timeout: float | None = 30.0) -> dict | None:
         """Block until the last queued CRL publish has finished; re-raises its error."""

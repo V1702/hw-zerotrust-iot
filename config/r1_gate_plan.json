@@ -1,0 +1,66 @@
+{
+ "purpose": "R3 controlled-load A/B of the CRL deferral (ResponseEngine._crl_defer). PRE-REGISTERED 2026-10-19 before any A/B run; values below are not changed after a run has started. The calibration's chosen load is written ONCE to results/r3_ab/calibration.json (this file stays untouched so every run is on one clean SHA) and then frozen.",
+ "gate": {
+  "metric": "R1 REVOKED total_to_broker_refuses_ms p99 (consensus -> broker refuses old cert)",
+  "threshold_ms": 100.0,
+  "amended": false
+ },
+ "host": {
+  "docker_vm_cpus": 4,
+  "label": "measured on a loaded dev host, plus a fixed synthetic load"
+ },
+ "load": {
+  "image": "alexeiled/stress-ng@sha256:91f1313a67e3c8c23f3c75855019d01c4a43e2f872b099f720047f03309d8ad4",
+  "stress_ng_version": "0.10.10",
+  "cpu_workers_N": 2,
+  "cpu_load_L_percent": "results/r3_ab/calibration.json chosen_load",
+  "io_workers": 1,
+  "cpuset": "2,3",
+  "pinned_to_cpuset": [
+   "gateway",
+   "stress"
+  ],
+  "not_pinned": [
+   "broker"
+  ],
+  "compose_override": "deployment/r3/docker-compose.load.yml"
+ },
+ "calibration": {
+  "procedure": "For L in candidate_loads, ascending: 2 runs with crl_defer=off at calibration_events each. chosen_load = the FIRST L at which BOTH runs show REVOKED p99 > 100 ms. If none qualifies, the A/B is NOT run and that is reported.",
+  "candidate_loads": [
+   50,
+   75,
+   90,
+   100
+  ],
+  "calibration_events": 300,
+  "counts_toward_ab": false,
+  "chosen_load_recorded_in": "results/r3_ab/calibration.json"
+ },
+ "ab": {
+  "order": [
+   "off",
+   "on",
+   "off",
+   "on",
+   "off",
+   "on"
+  ],
+  "events_per_run": 1000,
+  "fresh_containers": true,
+  "same_load": true,
+  "report_per_run": [
+   "REVOKED p50/p95/p99 (+ bootstrap 95% CI)/max",
+   "every event > 100 ms",
+   "keys_zeroized->probe_start p50/p99",
+   "probe_start->broker_refuses_old_cert p50/p99",
+   "crl_start - refusal p50/p99"
+  ],
+  "decision_rule": {
+   "fix_holds": "ON passes (p99 <= 100 ms) in all 3 AND OFF fails (p99 > 100 ms) in >= 2 -> overlap confirmed, the fix holds",
+   "otherwise": "ON fails any -> overlap is not the (only) cause; report the stage that grew; no further fix this session",
+   "else_inconclusive": "ON passes all 3 but OFF fails < 2 -> the load did not reproduce the defect; reported as inconclusive"
+  }
+ },
+ "results_dir": "results/r3_ab"
+}
