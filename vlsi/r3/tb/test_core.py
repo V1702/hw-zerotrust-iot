@@ -1,11 +1,11 @@
 """r3_core end to end in RTL-SIM (R3_SIM ring model; PUF window 2^PUF_LOG2).
 
-Lifecycle: helper -> PUF -> KDF (KCV checked against r3_ref) -> UNCAL (ciphertext closed,
+Lifecycle: helper -> PUF -> KDF (key_is_zero 0) -> UNCAL (ciphertext closed,
 features captured and checked bit-exactly) -> CALIB frame (ack MAC checked) -> TRUSTED
-(ciphertext released) -> SCHR (dumped for the host verifier) -> synthetic droop (the sim
-rates drop: a MODEL of the waster) -> ALARM: output suppressed, KCV 0, in-use round key 0,
-CM datapath -> replayed / bad-MAC / out-of-order control frames -> CLEAR -> re-derive (same
-KCV) -> DEGRADED -> verdict TRUSTED -> TRUSTED, output open again.
+(ciphertext released; known-PT ciphertext checked against r3_ref) -> SCHR (dumped for the host verifier) -> synthetic droop (the sim
+rates drop: a MODEL of the waster) -> ALARM: output suppressed, key_is_zero 1, in-use round key 0,
+CM datapath -> replayed / bad-MAC / out-of-order control frames -> CLEAR -> re-derive ->
+DEGRADED (known-PT ciphertext again: same data key) -> verdict TRUSTED -> TRUSTED, output open again.
 
 Tier: RTL-SIM. The rings are a model here; silicon is verify_r3's MEASURED-HW stage.
 """
@@ -128,6 +128,26 @@ async def capture_op(bus):
     return xs, vec
 
 
+async def known_pt(bus, key):
+    """Workload off, one host-PT op, its released ciphertext vs AES(key, PT) in software."""
+    pt = bytes(range(0xA0, 0xB0))
+    await bus.wr(0x0030, 0)
+    await ClockCycles(bus.d.clk, 2000)                                # in-flight op resolves
+    for i in range(4):
+        await bus.wr(0x0070 + 4 * i, struct.unpack(">I", pt[4 * i:4 * i + 4])[0])
+    rel = await bus.rd(0x0028)
+    await bus.wr(0x0080, 1)                                           # go
+    for _ in range(400):
+        if await bus.rd(0x0028) > rel:
+            break
+        await ClockCycles(bus.d.clk, 32)
+    else:
+        raise AssertionError("known-PT op never released")
+    ct, exp = await bus.rd_bytes(0x0060, 16), r3_ref.aes_block(key, pt)
+    assert ct == exp, f"known-PT ct {ct.hex()} != {exp.hex()}"
+    return ct.hex()
+
+
 async def schr(bus, ctl, nonce):
     rec = await ctl.send(r3_ref.CTL_NONCE, nonce + b"\x00" * 16)
     assert rec["status"] == r3_ref.ACK_EXECUTED, rec
@@ -153,7 +173,6 @@ async def lifecycle(dut):
     hb = r3_ref.helper_bytes(helper)
     response = sim_profile.response(PUF_LOG2)
     keys = r3_ref.derive(response, DEVICE_ID)
-    kcv_exp = r3_ref.kcv(keys["r3_aes"])
     OUT.update(response=response.hex(), helper=hb.hex())
 
     # ---- helper (write-once), PUF, KDF
@@ -162,9 +181,7 @@ async def lifecycle(dut):
     await bus.wr(0x0040, 0xFFFFFFFF)                                  # locked: ignored
     assert await bus.rd(0x0040) == struct.unpack(">I", hb[:4])[0]
     await bus.wait_state(S["UNCAL"], limit=(1 << PUF_LOG2) * 4 + 200_000)
-    kcv = await bus.rd(0x0014)
-    OUT["kcv"] = {"chip": kcv, "expected": kcv_exp}
-    assert kcv == kcv_exp, f"KCV {kcv:08x} != {kcv_exp:08x}"
+    assert await bus.rd(0x0014) == 0, "key_is_zero set after the KDF"
     st = await bus.status()
     assert not (st >> 30 & 1), "output gate open while UNCAL"
 
@@ -179,7 +196,7 @@ async def lifecycle(dut):
         assert v2 == schr_v2.round_features(x2)
         b0s.append(v2[0])
     assert await bus.rd(0x0028) == 0 and await bus.rd(0x002C) > 0     # released 0, suppressed > 0
-    assert all(await bus.rd(0x0060 + 4 * i) == 0 for i in range(4))
+    assert [await bus.rd(0x0060 + 4 * i) for i in range(4)] == [0] * 4
 
     # ---- calibration (attack-blind: from these benign B0 only)
     b0s.sort()
@@ -190,6 +207,10 @@ async def lifecycle(dut):
     rec = await ctl.send(r3_ref.CTL_CALIB, cal.arg())
     assert rec["status"] == r3_ref.ACK_EXECUTED
     await bus.wait_state(S["TRUSTED"])
+    for _ in range(200):                                              # CFG job runs after the ack
+        if not (await bus.status()) >> 17 & 1:                        # rec_busy
+            break
+        await ClockCycles(dut.clk, 16)
     cfg = await bus.rd_bytes(0x0360, 32)
     assert cfg == r3_ref.config_digest(RTL_HASH, cal), "config_digest mismatch"
     OUT["calib"] = {"median": med, "mad": mad, "config_digest": cfg.hex()}
@@ -200,6 +221,8 @@ async def lifecycle(dut):
     assert await bus.rd(0x0028) > rel0, "no ciphertext released in TRUSTED"
     ct = await bus.rd_bytes(0x0060, 16)
     assert ct != b"\x00" * 16
+    OUT["known_pt_trusted"] = await known_pt(bus, keys["r3_aes"])
+    await bus.wr(0x0030, 1)                                           # workload back on
 
     # ---- SCHR #1 (counter floor first: reconciled with the verifier)
     rec = await ctl.send(r3_ref.CTL_COUNTER_FLOOR, struct.pack(">Q", 100))
@@ -230,12 +253,12 @@ async def lifecycle(dut):
     alarm_ts = await bus.rd(0x0038)
     gate_ts = await bus.rd(0x003C)
     OUT["alarm"] = {"status": st, "stim_ts": stim_ts, "alarm_ts": alarm_ts, "gate_ts": gate_ts,
-                    "kcv": await bus.rd(0x0014), "rk_loaded": await bus.rd(0x0094),
+                    "key_is_zero": await bus.rd(0x0014), "rk_loaded": await bus.rd(0x0094),
                     "ct": (await bus.rd_bytes(0x0060, 16)).hex(),
                     "released": await bus.rd(0x0028), "suppressed": await bus.rd(0x002C)}
     assert not (st >> 30 & 1), "output gate open in ALARM"
     assert st >> 31 & 1, "datapath not in countermeasure mode"
-    assert OUT["alarm"]["kcv"] == 0 and OUT["alarm"]["rk_loaded"] == 0
+    assert OUT["alarm"]["key_is_zero"] == 1 and OUT["alarm"]["rk_loaded"] == 0
     assert OUT["alarm"]["ct"] == "00" * 16
     rel = await bus.rd(0x0028)
     await ClockCycles(dut.clk, 5000)
@@ -248,9 +271,11 @@ async def lifecycle(dut):
     rec = await ctl.send(r3_ref.CTL_CLEAR)
     assert rec["status"] == r3_ref.ACK_EXECUTED
     await bus.wait_state(S["DEGRADED"], limit=(1 << PUF_LOG2) * 4 + 400_000)
-    assert await bus.rd(0x0014) == kcv_exp, "re-derived key differs"
+    assert await bus.rd(0x0014) == 0, "key_is_zero set after re-derive"
     st = await bus.status()
     assert st >> 31 & 1 and st >> 30 & 1                              # CM on, output open
+    OUT["known_pt_rederived"] = await known_pt(bus, keys["r3_aes"])   # same data key
+    await bus.wr(0x0030, 1)
     rec = await ctl.send(r3_ref.CTL_VERDICT, b"\x00")                 # TRUSTED
     assert rec["status"] == r3_ref.ACK_EXECUTED
     await bus.wait_state(S["TRUSTED"])

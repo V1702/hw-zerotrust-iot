@@ -1,7 +1,6 @@
 // rec_r3.sv — the on-chip record / control engine (R3 steps 5 and 7).
 //
 // Jobs, one at a time, in priority order:
-//   KCV   key-check value of the data key: kcv = AES(k_aes, 0^128)[127:96]   (after a KDF)
 //   CFG   config_digest = SHA-256("ZTIOT-CFG-v1" || C_RTL_HASH || calibration arg)
 //   CTL   verify a control frame: AES-256-CMAC(k_ctl, 0xC1 || type u8 | seq u32 | arg 32 B)
 //         against its tag, then EXACTLY-ONCE by sequence number:
@@ -18,7 +17,7 @@
 // The CMAC is the standard one (NIST SP 800-38B): L = AES_K(0), K1 = dbl(L), K2 = dbl(K1).
 // It is a MAC, not a signature. The engine borrows the shared AES core through `aes_*`.
 // No key and no CMAC subkey/chain register is connected to any output of this module
-// except through the three declassified registers: `kcv`, the frame `tag`, the ack tag.
+// except through the two declassified registers: the frame `tag` and the ack tag.
 `timescale 1ns/1ps
 `include "security_pkg.sv"
 
@@ -32,8 +31,6 @@ module rec_r3
     input  logic [255:0]  k_schr,
     input  logic [255:0]  k_ctl,
     input  logic          keys_ready,
-    input  logic          kcv_req,             // 1-cycle: (re)compute the KCV
-    input  logic          kcv_clear,           // ALARM: KCV reads 0 with the key zeroized
     // shared AES core
     output logic          aes_req,
     input  logic          aes_gnt,             // the core is ours from this cycle (level)
@@ -63,7 +60,6 @@ module rec_r3
     output logic [7:0]    x_cal_k1, x_cal_w, x_cal_n, x_cal_q,
     input  logic          refuse,              // FSM: this verdict/clear is not allowed now
     // declassified outputs
-    output logic [31:0]   kcv,
     output logic [255:0]  cfg_digest,
     output logic [1631:0] frame_body,
     output logic [127:0]  frame_tag,
@@ -95,7 +91,6 @@ module rec_r3
     // ------------------------------------------------------------------ state
     typedef enum logic [4:0] {
         J_IDLE,
-        J_KCV, J_KCV_W,
         J_CFG0, J_CFG0_W, J_CFG1, J_CFG1_W,
         J_CMAC_L, J_CMAC_L_W, J_CMAC_B, J_CMAC_B_W,
         J_CTL_DECIDE, J_CTL_EXEC, J_CTL_ACK,
@@ -110,7 +105,7 @@ module rec_r3
     logic [3:0]   cm_i;
     logic [255:0] cm_key;
 
-    logic         want_kcv, want_cfg, want_ctl, want_schr;
+    logic         want_cfg, want_ctl, want_schr;
     logic [31:0]  last_seq;
     logic         seq_valid;
     logic [127:0] nonce;
@@ -158,14 +153,14 @@ module rec_r3
     wire [743:0] fd_msg  = {D_FDIG, last4};
     wire [607:0] cfg_msg = {D_CFG, C_RTL_HASH, cal_arg};
 
-    assign aes_req = (j == J_KCV) || (j == J_KCV_W) || (j == J_CMAC_L) || (j == J_CMAC_L_W)
+    assign aes_req = (j == J_CMAC_L) || (j == J_CMAC_L_W)
                   || (j == J_CMAC_B) || (j == J_CMAC_B_W);
     assign busy    = (j != J_IDLE);
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             j <= J_IDLE; kind <= K_CTL; cm_x <= '0; cm_k1 <= '0; cm_k2 <= '0; cm_i <= '0;
-            cm_key <= '0; want_kcv <= 1'b0; want_cfg <= 1'b0; want_ctl <= 1'b0;
+            cm_key <= '0; want_cfg <= 1'b0; want_ctl <= 1'b0;
             want_schr <= 1'b0; last_seq <= '0; seq_valid <= 1'b0; nonce <= '0;
             cal_arg <= '0; status <= '0; wait2 <= '0; fdig <= '0;
             aes_start <= 1'b0; aes_key <= '0; aes_pt <= '0;
@@ -173,15 +168,13 @@ module rec_r3
             x_verdict <= 1'b0; x_verdict_code <= '0; x_clear <= 1'b0; x_calib <= 1'b0;
             x_cal_median <= '0; x_cal_mad <= '0; x_cal_k1 <= '0; x_cal_w <= '0;
             x_cal_n <= '0; x_cal_q <= '0;
-            kcv <= '0; cfg_digest <= '0; frame_body <= '0; frame_tag <= '0;
+            cfg_digest <= '0; frame_body <= '0; frame_tag <= '0;
             frame_ready <= 1'b0; ack_body <= '0; ack_tag <= '0; ack_ready <= 1'b0;
             counter <= '0; failed_unlock_count <= '0; ctl_ignored <= 1'b0;
         end else begin
             aes_start <= 1'b0;
             sh_start  <= 1'b0;
             x_verdict <= 1'b0; x_clear <= 1'b0; x_calib <= 1'b0;
-            if (kcv_req) want_kcv <= 1'b1;
-            if (kcv_clear) begin kcv <= '0; want_kcv <= 1'b0; end
             if (doorbell) begin
                 if (keys_ready && !want_ctl) begin want_ctl <= 1'b1; ack_ready <= 1'b0; end
                 else if (!keys_ready) ctl_ignored <= 1'b1;
@@ -189,22 +182,13 @@ module rec_r3
 
             case (j)
             J_IDLE: begin
-                if (want_kcv && keys_ready && !kcv_clear) begin
-                    want_kcv <= 1'b0; j <= J_KCV;
-                end else if (want_cfg) begin
+                if (want_cfg) begin
                     want_cfg <= 1'b0; j <= J_CFG0;
                 end else if (want_ctl) begin
                     kind <= K_CTL; cm_key <= k_ctl; j <= J_CMAC_L;
                 end else if (want_schr) begin
                     want_schr <= 1'b0; j <= J_FD0;
                 end
-            end
-            // ---------------------------------------------------------- KCV
-            J_KCV: if (aes_gnt) begin
-                aes_key <= k_aes; aes_pt <= '0; aes_start <= 1'b1; j <= J_KCV_W;
-            end
-            J_KCV_W: if (aes_done) begin
-                kcv <= kcv_clear ? 32'h0 : aes_ct[127:96]; aes_key <= '0; j <= J_IDLE;
             end
             // ---------------------------------------------------------- CFG digest
             J_CFG0: begin sh_iv <= C_SHA_H0; sh_blk <= cfg_msg[607:96]; sh_start <= 1'b1;
@@ -270,7 +254,8 @@ module rec_r3
                 end
             end
             J_CTL_EXEC: begin                         // let the FSM take the new state
-                if (wait2 == 2'd1 && refuse && status == ST_EXEC) status <= ST_REFUSED;
+                // refuse is combinational on the x_* pulse, which is high only while wait2 == 2
+                if (wait2 == 2'd2 && refuse && status == ST_EXEC) status <= ST_REFUSED;
                 if (wait2 != 0) wait2 <= wait2 - 2'd1;
                 else begin
                     ack_body <= {m_type, m_seq, status, 4'h0, dev_state, counter};

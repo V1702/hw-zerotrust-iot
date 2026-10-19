@@ -6,18 +6,18 @@
 #   cover      cover (smtbmc yices, depth 40)  r3_keys_fv vacuity
 #   cover6     cover (smtbmc yices, depth 60)  r3_core_fv vacuity
 [tasks]
-p1
-p3
-p5
-p6
-p4
-k1
-k3
-k5
-k6
-k4
-cover
-cover6
+p1 keys
+p3 keys
+p5 keys
+p6 core
+p4 core
+k1 keys
+k3 keys
+k5 keys
+k6 core
+k4 core
+cover keys
+cover6 core
 
 [options]
 p1: mode prove
@@ -62,19 +62,20 @@ k1: read_verilog -formal -sv -DR3_KEYS -DP1 r3_props.sv
 k3: read_verilog -formal -sv -DR3_KEYS -DP3 r3_props.sv
 k5: read_verilog -formal -sv -DR3_KEYS -DP5 r3_props.sv
 cover: read_verilog -formal -sv -DR3_KEYS -DCOVER r3_props.sv
-p1,p3,p5,k1,k3,k5,cover: read_verilog keys_dut.v
-p1,p3,p5,k1,k3,k5,cover: prep -top r3_keys_fv
-p1,p3,p5,k1,k3,k5,cover: flatten
-p1,p3,p5,k1,k3,k5,cover: cutpoint w:u_kdf.u_sha.*
+keys: read_verilog keys_dut.v
+keys: prep -top r3_keys_fv
+keys: flatten
+# cells, not wires: w:<inst>.* also matches the port nets (clk, the inputs) and frees them
+keys: cutpoint c:u_kdf.u_sha.*
 p6: read_verilog -formal -sv -DR3_CORE -DP6 r3_props.sv
 p4: read_verilog -formal -sv -DR3_CORE -DP4 r3_props.sv
 k6: read_verilog -formal -sv -DR3_CORE -DP6 r3_props.sv
 k4: read_verilog -formal -sv -DR3_CORE -DP4 r3_props.sv
 cover6: read_verilog -formal -sv -DR3_CORE -DCOVER6 r3_props.sv
-p6,p4,k6,k4,cover6: read_verilog core_dut.v
-p6,p4,k6,k4,cover6: prep -top r3_core_fv
-p6,p4,k6,k4,cover6: flatten
-p6,p4,k6,k4,cover6: cutpoint w:dut.u_ro.* w:dut.u_aes.* w:dut.u_kdf.* w:dut.u_rec.u_psha.* w:dut.u_waste.*
+core: read_verilog core_dut.v
+core: prep -top r3_core_fv
+core: flatten
+core: cutpoint c:dut.u_ro.* c:dut.u_aes.* c:dut.u_kdf.* c:dut.u_rec.u_psha.* c:dut.u_waste.*
 async2sync
 opt_clean
 

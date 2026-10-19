@@ -15,7 +15,7 @@
 // TEETH, all registered here and asserted in formal (P1, P6):
 //   out_open   = state in {TRUSTED, DEGRADED}: the only states whose ciphertext leaves the chip
 //   run_data   = state in {UNCAL, TRUSTED, DEGRADED, QUARANTINED}: data ops may start
-//   zero_aes   = state in {ALARM, REVOKED}: the data key and the KCV are held at zero
+//   zero_aes   = state in {ALARM, REVOKED}: the data key is held at zero
 //   aes_zap    = 1-cycle pulse on ALARM / REVOKED entry: aborts the op in flight and clears
 //                the in-use round key, the state and the ciphertext register of the core
 //   cm_mode    = state in {DEGRADED, ALARM, QUARANTINED, REVOKED}: the dummy-round datapath
@@ -37,7 +37,6 @@ module fsm_r3 (
     output logic [3:0] state,
     output logic       puf_start,
     output logic       kdf_start,
-    output logic       kcv_req,
     output logic       clear_hist,
     output logic       out_open,
     output logic       run_data,
@@ -100,12 +99,11 @@ module fsm_r3 (
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             state <= S_BOOT; rederive <= 1'b0; puf_start <= 1'b0; kdf_start <= 1'b0;
-            kcv_req <= 1'b0; clear_hist <= 1'b0; aes_zap <= 1'b0; alarm_entry <= 1'b0;
+            clear_hist <= 1'b0; aes_zap <= 1'b0; alarm_entry <= 1'b0;
         end else begin
             state       <= nstate;
             puf_start   <= (nstate == S_PUF) && (state != S_PUF);
             kdf_start   <= (nstate == S_KDF) && (state != S_KDF);
-            kcv_req     <= (state == S_KDF) && (nstate != S_KDF);
             clear_hist  <= ((nstate == S_TRUSTED) && (state != S_TRUSTED))
                         || ((nstate == S_PUF) && (state == S_ALARM));
             aes_zap     <= ((nstate == S_ALARM) || (nstate == S_REVOKED)) && (nstate != state);

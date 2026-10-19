@@ -57,11 +57,6 @@ def aes_block(key: bytes, block: bytes) -> bytes:
     return e.update(block) + e.finalize()
 
 
-def kcv(key: bytes) -> int:
-    """Key-check value the chip exposes for its data key: AES_K(0^128)[0:4], big-endian."""
-    return struct.unpack(">I", aes_block(key, b"\x00" * 16)[:4])[0]
-
-
 # --------------------------------------------------------------------------- #
 # PUF: helper data and response
 # --------------------------------------------------------------------------- #

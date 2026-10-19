@@ -172,3 +172,8 @@ deployment/r1/out/
 
 # R2 Step 4: the CA token user PIN (never commit)
 deployment/ca/ca.env
+
+# R3 cocotb outputs (run_sims regenerates; verify_r3 records results under results/r3/)
+vlsi/r3/tb/build_*/
+vlsi/r3/tb/result_*.json
+vlsi/r3/tb/results.xml

@@ -69,7 +69,9 @@ module aes256_r3
         logic [31:0] t, n0, n1, n2, n3;
         for (int i = 0; i < 8; i++) w[i] = k[255 - 32*i -: 32];
         // the first new word index is 4r+8: i%8 == 0 when r is even
-        if (r[0] == 1'b0) t = sub_word(rot_word(w[7])) ^ {rcon(int'(r) / 2 + 1), 24'h0};
+        // rcon(r/2 + 1) = x^(r/2) = 1 << r[3:1] (no GF reduction below n = 9); a constant shift,
+        // because yosys rejects aes_pkg::rcon's loop with a variable bound
+        if (r[0] == 1'b0) t = sub_word(rot_word(w[7])) ^ {8'h01 << r[3:1], 24'h0};
         else              t = sub_word(w[7]);
         n0 = w[0] ^ t; n1 = w[1] ^ n0; n2 = w[2] ^ n1; n3 = w[3] ^ n2;
         return {w[4], w[5], w[6], w[7], n0, n1, n2, n3};

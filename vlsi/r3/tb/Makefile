@@ -28,8 +28,9 @@ COCOTB_HDL_TIMEPRECISION = 1ps
 export R3_VECTORS ?= $(CURDIR)/vectors.json
 export R3_TB_RESULT ?= $(CURDIR)/result_$(TB).json
 
+include $(shell cocotb-config --makefiles)/Makefile.sim
+
+# after the include: the first rule in this file must not become the default goal
 $(CURDIR)/build_$(TB)/dut.v: $(SRCS_$(TB))
 	mkdir -p build_$(TB)
 	sv2v $(DEFS_$(TB)) -I $(PKG) -I $(RTL) $(SRCS_$(TB)) > $@
-
-include $(shell cocotb-config --makefiles)/Makefile.sim

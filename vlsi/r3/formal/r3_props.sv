@@ -6,7 +6,7 @@
 //    P1  zeroize: (a) while ALARM/REVOKED has held for a cycle, the data key k_aes is 0;
 //        (b) the cycle after ALARM/REVOKED entry the AES core holds no round key, no state,
 //        no decoy and no ciphertext (the in-use round key is zeroized);
-//        (c) KCV-free: k_aes is never written while zero_aes holds.
+//        (c) k_aes is never written while zero_aes holds.
 //    P3  FSM safety: legal encoding only; REVOKED is never left; ALARM is left only to
 //        PUF_READ (after an authenticated CLEAR) or REVOKED; ALARM is entered only with a
 //        both-rungs verdict (or from an illegal encoding); TRUSTED is entered only from
@@ -34,12 +34,12 @@ module r3_keys_fv (
     input logic [127:0] lfsr
 );
     logic [3:0] state;
-    logic puf_start, kdf_start, kcv_req, clear_hist, out_open, run_data, zero_aes, aes_zap,
+    logic puf_start, kdf_start, clear_hist, out_open, run_data, zero_aes, aes_zap,
           cm_mode, quiet, alarm_entry, refuse, kdf_done, kdf_busy;
     logic [255:0] k_aes, k_schr, k_ctl;
     fsm_r3 u_fsm (.clk, .rst_n, .helper_set, .puf_done, .kdf_done, .calibrated, .both,
                   .margin_q, .x_verdict, .x_verdict_code, .x_clear, .state, .puf_start,
-                  .kdf_start, .kcv_req, .clear_hist, .out_open, .run_data, .zero_aes,
+                  .kdf_start, .clear_hist, .out_open, .run_data, .zero_aes,
                   .aes_zap, .cm_mode, .quiet, .alarm_entry, .refuse);
     hkdf_r3 u_kdf (.clk, .rst_n, .start(kdf_start_in), .response, .k_aes, .k_schr, .k_ctl,
                    .busy(kdf_busy), .done(kdf_done), .zeroize_aes(zero_aes));

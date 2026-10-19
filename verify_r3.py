@@ -84,8 +84,8 @@ def stage_formal(raw: Path) -> list[dict]:
     L.append(line("formal_vacuity_covers", "all covers reached (bounded, depths 40/60)",
                   cov, vac, "FORMAL"))
     p2 = base.get("P2", {})
-    L.append(line("formal_P2_no_key_path_to_read_port", "secrets in read cone after declassified cuts == 0, "
-                  "before > 0", {"before": p2.get("secrets_in_read_cone_before_cut"),
+    L.append(line("formal_P2_no_key_path_to_read_port", "r3_top, every output pin (HL UART + LEDs): "
+                  "secrets in cone after declassified cuts == 0, before > 0, every cut point matched", {"before": p2.get("secrets_in_read_cone_before_cut"),
                                  "after": p2.get("secrets_in_read_cone_after_cut")},
                   bool(p2.get("pass")), "FORMAL"))
     zr, oa, kg = res["zeroize_removed"], res["output_in_alarm"], res["key_guard_off"]
@@ -98,7 +98,7 @@ def stage_formal(raw: Path) -> list[dict]:
                   oa.get("tasks", {}).get("p6") == "FAIL" and bool(oa.get("counterexample_traces")),
                   "FORMAL"))
     kp2 = kg.get("P2", {})
-    L.append(line("formal_mutation_key_guard_off_P2_fails", "P2 FAIL (a secret reaches bus_rdata)",
+    L.append(line("formal_mutation_key_guard_off_P2_fails", "P2 FAIL (a secret reaches an r3_top output pin)",
                   kp2.get("secrets_in_read_cone_after_cut"),
                   kp2.get("pass") is False and sum((kp2.get("secrets_in_read_cone_after_cut") or {}).values()) > 0,
                   "FORMAL"))
@@ -120,8 +120,8 @@ def stage_sim(raw: Path) -> list[dict]:
     nonces = [v.issue() for _ in range(3)]
     r = run_sims.run("core", {"R3_NONCES": ",".join(n.hex() for n in nonces)})
     out["core"] = r
-    L.append(line("rtl_sim_core_lifecycle", "boot->KDF(KCV)->UNCAL->CALIB->TRUSTED->SCHR->ALARM "
-                  "(suppressed, KCV 0, round key 0, CM)->CLEAR->DEGRADED->TRUSTED",
+    L.append(line("rtl_sim_core_lifecycle", "boot->KDF(key_is_zero 0)->UNCAL->CALIB->TRUSTED->SCHR->ALARM "
+                  "(suppressed, key_is_zero 1, round key 0, CM)->CLEAR->DEGRADED->TRUSTED",
                   (r.get("result") or {}).get("result"), r["pass"], "RTL-SIM"))
     if r["pass"]:
         chk = v.check_sim(r["result"])

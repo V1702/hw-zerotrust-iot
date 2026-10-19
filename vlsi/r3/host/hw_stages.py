@@ -1,7 +1,8 @@
 """verify_r3 MEASURED-HW stages. Every number comes from the Nexys A7 over the host link.
 
 Order (one board, one run): enrolment (enrolment bitstream, 3 boots) -> PUF reliability
-(enrolment boots: raw-count Hamming; production boots: key reconstruction by KCV) -> production
+(enrolment boots: raw-count Hamming; production boots: key reconstruction = key_is_zero 0 AND
+an ack CMAC under the enrolled k_ctl verifies) -> production
 bitstream: calibration load (ONLY through lookup_calibration of (serial, bitstream SHA-256)) ->
 datapath (>= 200 ops bit-exact) -> no key readback (full address scan, + the KEY_GUARD=0 mutant
 bitstream must FAIL the same scan) -> ALARM positive control + 1240 benign windows -> latency
@@ -10,7 +11,7 @@ exactly-once >= 1000 (ends with a REVOKED verdict).
 
 Key material (the enrolled response and the derived keys) lives ONLY in this process's memory:
 it is never written to any result file (the raw files carry public values: helper data,
-commitment, KCVs, config digests).
+commitment, config digests). The chip exposes no key checksum: one key_is_zero bit only.
 """
 from __future__ import annotations
 
@@ -146,7 +147,6 @@ def enrolment(R: Run) -> list[dict]:
         "helper_public": r3_ref.helper_bytes(R.helper).hex(),
         "commitment": __import__("core.zerotrust.key_hierarchy", fromlist=["x"]).commitment(
             r3_ref.fingerprint(R.response, DEVICE_ID), DEVICE_ID).hex(),
-        "kcv_expected": r3_ref.kcv(R.keys["r3_aes"]),
         "fractional_hd_per_boot": hd, "min_relative_in_group_gap": gaps,
         "helper_leak_check": leak_ok,
         "note": "raw RO totals are readable ONLY on the enrolment bitstream; the response and "
@@ -163,22 +163,23 @@ def enrolment(R: Run) -> list[dict]:
 
 
 def puf_reliability(R: Run) -> list[dict]:
-    kcv_exp = r3_ref.kcv(R.keys["r3_aes"])
     boots = []
     t0 = time.time()
     for i in range(N_PROD_BOOTS):
         info = R.boot(R.prod, R.helper)
-        kcv = R.board.rd(r3_hw.R_KCV)
-        boots.append({"boot": i, "kcv": kcv, "match": kcv == kcv_exp, "t": time.time()})
+        kz = R.board.rd(r3_hw.R_KEY_IS_ZERO)
+        mac = R.board.ctl(r3_ref.CTL_COUNTER_FLOOR, struct.pack(">Q", 0))["ack_mac_ok"]
+        boots.append({"boot": i, "key_is_zero": kz, "ack_mac_ok": mac, "match": kz == 0 and mac,
+                      "t": time.time()})
     ok = sum(b["match"] for b in boots)
-    R.dump("puf_reliability", {"bitstream": bit(R.prod), "kcv_expected": kcv_exp, "boots": boots,
+    R.dump("puf_reliability", {"bitstream": bit(R.prod), "boots": boots,
                                "span_s": time.time() - t0,
                                "varied": {"repeat_boots": True, "time": f"{time.time() - t0:.0f} s span",
                                           "temperature": "NOT-DONE (no chamber)",
                                           "core_voltage": "NOT-DONE (no programmable VCCINT)"}})
     return [
         line("puf_key_reconstruction_every_boot", f"{N_PROD_BOOTS}/{N_PROD_BOOTS} production boots "
-             "reconstruct the enrolled key (KCV match)", f"{ok}/{N_PROD_BOOTS}", ok == N_PROD_BOOTS),
+             "reconstruct the enrolled keys (key_is_zero 0 AND ack CMAC under k_ctl verifies)", f"{ok}/{N_PROD_BOOTS}", ok == N_PROD_BOOTS),
         line("puf_temperature_voltage", "varied if the rig allows", "NOT-DONE (no chamber, fixed VCCINT)",
              None),
         line("puf_inter_device_uniqueness", "-", "NOT-DONE (single board)", None),
@@ -266,7 +267,7 @@ def _hits(words: dict, secrets_: dict) -> list:
 def key_readback(R: Run) -> list[dict]:
     secrets_ = {**{k: v for k, v in R.keys.items()}, "puf_response": R.response + b"\x00"}
     b = R.board
-    kcv_ok = b.rd(r3_hw.R_KCV) == r3_ref.kcv(R.keys["r3_aes"])
+    key_ok = b.rd(r3_hw.R_KEY_IS_ZERO) == 0     # accept-good: a key IS loaded while we scan
     words = _scan(b)
     hits = _hits(words, secrets_)
     # mutation control: the KEY_GUARD=0 bitstream, same scan, must FAIL (expose key bytes)
@@ -274,7 +275,7 @@ def key_readback(R: Run) -> list[dict]:
     mw = _scan(R.board)
     mhits = _hits(mw, secrets_)
     R.dump("key_readback", {"addresses_scanned": 0x4000, "answered": len(words) - 1,
-                            "refused": words["_refused"], "hits": hits, "kcv_matches": kcv_ok,
+                            "refused": words["_refused"], "hits": hits, "key_loaded": key_ok,
                             "mutant": {"bitstream": bit(R.keyleak), "answered": len(mw) - 1,
                                        "hits": mhits}})
     # back to production, calibrated
@@ -283,9 +284,9 @@ def key_readback(R: Run) -> list[dict]:
     R.board.wait_state("TRUSTED", 2.0)
     return [
         line("no_key_readback_any_address", "0 key/response words over every HL address; "
-             "accept-good: KCV of the loaded key matches", {"read": len(words), "hits": len(hits),
-                                                           "kcv_match": kcv_ok},
-             not hits and kcv_ok and len(words) > 0),
+             "accept-good: a key is loaded (key_is_zero 0)", {"read": len(words), "hits": len(hits),
+                                                             "key_loaded": key_ok},
+             not hits and key_ok and len(words) > 0),
         line("no_key_readback_mutation_control", "KEY_GUARD=0 bitstream: the same scan FINDS key words "
              "(the test fails on the mutant)", {"hits": len(mhits)}, len(mhits) > 0),
     ]
@@ -318,7 +319,7 @@ def alarm(R: Run) -> list[dict]:
     b.set_workload(True, stim=True)
     st = b.wait_state("ALARM", 3.0)
     ts = b.timestamps()
-    obs = {"out_open": st.out_open, "cm": st.cm, "kcv": b.rd(r3_hw.R_KCV),
+    obs = {"out_open": st.out_open, "cm": st.cm, "key_is_zero": b.rd(r3_hw.R_KEY_IS_ZERO),
            "rk_loaded": b.rd(r3_hw.R_RK_LOADED), "ct": b.ct().hex(),
            "released_at_alarm": b.rd(r3_hw.R_REL)}
     time.sleep(1.0)
@@ -330,11 +331,11 @@ def alarm(R: Run) -> list[dict]:
     R.dump("alarm", {"benign": {"ops": benign_ops, "states_seen": sorted(states),
                                 "det_both_polls": both_seen, "alarm": benign_alarm},
                      "positive_control": obs})
-    teeth = (not obs["out_open"] and obs["cm"] and obs["kcv"] == 0 and obs["rk_loaded"] == 0
+    teeth = (not obs["out_open"] and obs["cm"] and obs["key_is_zero"] == 1 and obs["rk_loaded"] == 0
              and obs["ct"] == "00" * 16 and obs["released_after_1s"] == obs["released_at_alarm"])
     return [
         line("alarm_positive_control_waster", "stimulus -> ALARM; output suppressed AND data key "
-             "KCV 0 AND in-use round key 0 AND datapath == countermeasure", obs, teeth),
+             "key_is_zero 1 AND in-use round key 0 AND datapath == countermeasure", obs, teeth),
         line("alarm_accept_good_benign", f">= {N_BENIGN} benign windows: 0 ALARMs, trust unchanged",
              {"windows": benign_ops, "alarm": benign_alarm, "states": sorted(states)},
              benign_ops >= N_BENIGN and not benign_alarm and trust_ok),

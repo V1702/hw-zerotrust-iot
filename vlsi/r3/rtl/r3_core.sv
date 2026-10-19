@@ -9,8 +9,8 @@
 // registers and aborts the AES op in flight. The CT register reads 0 whenever the gate is shut.
 //
 // KEYS. k_aes / k_schr / k_ctl live in hkdf_r3 and reach ONLY the AES key mux (data ops use
-// k_aes; the record engine uses k_schr / k_ctl / k_aes-for-KCV). Readable key evidence: the
-// KCV (AES_kaes(0)[127:96]), zero while the data key is zeroized. No other path (P2).
+// k_aes; the record engine uses k_schr / k_ctl). Readable key evidence: ONE bit,
+// key_is_zero = (k_aes == 0), at 0x0014. No key checksum of any kind; no other path (P2).
 //
 // ENROL = 1 only in the enrolment bitstream: the raw quiet-window RO totals are readable at
 // 0x0400 (needed once, to compute the public helper data and enrol the device's keys). The
@@ -56,7 +56,7 @@ module r3_core #(
 
     // ================================================================= blocks
     logic [3:0]  state;
-    logic        puf_start, kdf_start, kcv_req, clear_hist, out_open, run_data, zero_aes,
+    logic        puf_start, kdf_start, clear_hist, out_open, run_data, zero_aes,
                  aes_zap, cm_mode, quiet, alarm_entry, refuse;
     logic        helper_ok, puf_done_s, puf_busy, puf_r_done;
     logic [511:0] puf_cnt;
@@ -133,7 +133,7 @@ module r3_core #(
     logic [7:0] x_verdict_code;
     fsm_r3 u_fsm (.clk, .rst_n, .helper_set(helper_locked && helper_ok), .puf_done(puf_r_done),
         .kdf_done, .calibrated, .both, .margin_q, .x_verdict, .x_verdict_code, .x_clear,
-        .state, .puf_start, .kdf_start, .kcv_req, .clear_hist, .out_open, .run_data,
+        .state, .puf_start, .kdf_start, .clear_hist, .out_open, .run_data,
         .zero_aes, .aes_zap, .cm_mode, .quiet, .alarm_entry, .refuse);
     assign state_o = state;
     assign alarm_o = zero_aes;
@@ -141,7 +141,6 @@ module r3_core #(
     // ---- record / control engine
     logic [255:0] rec_key;
     logic [127:0] rec_pt;
-    logic [31:0] kcv;
     logic [255:0] cfg_digest;
     logic [1631:0] frame_body;
     logic [127:0] frame_tag, ack_tag;
@@ -155,13 +154,12 @@ module r3_core #(
         4'd6, 4'd7, 4'd8:  ctl_state = 2'd3;   // ALARM/QUARANTINED/REVOKED -> LOCKED
         default:           ctl_state = 2'd0;   // BOOT..UNCAL -> NONE
     endcase
-    rec_r3 u_rec (.clk, .rst_n, .k_aes, .k_schr, .k_ctl, .keys_ready, .kcv_req,
-        .kcv_clear(zero_aes), .aes_req(rec_req), .aes_gnt(rec_gnt), .aes_start(rec_start),
+    rec_r3 u_rec (.clk, .rst_n, .k_aes, .k_schr, .k_ctl, .keys_ready, .aes_req(rec_req), .aes_gnt(rec_gnt), .aes_start(rec_start),
         .aes_key(rec_key), .aes_pt(rec_pt), .aes_ct, .aes_done(aes_done && rec_gnt),
         .mbox, .doorbell, .dev_state(state), .last4, .window_seq(seq), .det_state, .severity,
         .controller_state(ctl_state), .tamper(1'b0), .x_verdict, .x_verdict_code, .x_clear,
         .x_calib, .x_cal_median, .x_cal_mad, .x_cal_k1, .x_cal_w, .x_cal_n, .x_cal_q, .refuse,
-        .kcv, .cfg_digest, .frame_body, .frame_tag, .frame_ready, .ack_body, .ack_tag,
+        .cfg_digest, .frame_body, .frame_tag, .frame_ready, .ack_body, .ack_tag,
         .ack_ready, .counter, .failed_unlock_count(failed_unlock), .busy(rec_busy),
         .ctl_ignored);
 
@@ -179,6 +177,8 @@ module r3_core #(
         else if (!rec_req) rec_gnt <= 1'b0;
 
     wire kaes_valid = keys_ready && !zero_aes;
+    // the one declassified bit of key evidence (design correction 2026-10-16)
+    (* keep *) wire key_is_zero = (k_aes == '0);
     assign data_go = run_data && !quiet && kaes_valid && !rec_gnt && !rec_req && !aes_busy
                   && !data_op && !pend_valid && (wl_en || go_pulse);
 
@@ -291,7 +291,7 @@ module r3_core #(
             16'h0008: bus_rdata = status_w;
             16'h000C: bus_rdata = cyc[31:0];
             16'h0010: bus_rdata = {16'h0, cyc[47:32]};
-            16'h0014: bus_rdata = kcv;
+            16'h0014: bus_rdata = {31'h0, key_is_zero};
             16'h0018: bus_rdata = counter[31:0];
             16'h001C: bus_rdata = counter[63:32];
             16'h0020: bus_rdata = {failed_unlock, 10'h0, dummies};
