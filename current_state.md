@@ -67,6 +67,14 @@
 - **STRICT QUIET GATE:** deployment/r3/quiet_host.ps1 (60 x 1 s: any > 15 % or mean > 5 % aborts; msedge,
   Vivado, python sim, MsMpEng > 5 % abort) + per-second CPU log; deployment/r3/run_quiet.sh +
   quiet_report.py (p99 with/without > 25 %-CPU events, gate on ALL). Worktree ../ztiot_A removed.
+- **USER DECISION 2026-10-19 -- STRICT IDLE-HOST PRE-GATE RETIRED** as a pass/fail precondition
+  (deployment/r3/quiet_host.ps1 15/5/5): an idle host is not obtainable on this PC with the Docker stack
+  running (stack alone CPU p50 18-24 %; Defender/msedge aborted the default gate every time). The per-second
+  CPU log and quiet_report.py's with/without >25 %-CPU columns stay as REPORTED context only; results are
+  labelled "measured on a loaded dev host". The 100 ms R1 REVOKED p99 gate itself is NOT amended.
+- **INSTRUMENTED RUN 2026-10-19 (debug branch, deleted) is DIAGNOSTIC ONLY -- does NOT count toward the R1
+  gate.** REVOKED p99 42.4 ms n=200; hypotheses 1 (list_all scan) and 2 (Postgres fsyncs) refuted (<6 ms);
+  CRL build starts before refusal in 200/200 -> overlap/contention hypothesis open. Data scratch/r3_dbg/.
 - **QUIET-HOST RE-RUN at 7512eb3 (2026-10-16 21:50-22:25Z) -> R1 GATE NOT MET 0/3 (recorded, not amended):**
   Default gate (15/5/5) never passed on this host (3 aborts: MsMpEng scans to 320 %, msedge). The run
   that completed had the pre-gate RELAXED via QG_* env (pre-gate max up to 52.9 %; exact values not
