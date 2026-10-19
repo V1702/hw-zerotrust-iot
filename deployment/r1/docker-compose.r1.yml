@@ -39,6 +39,7 @@ services:
     environment:
       ZT_R1_MODE: "${ZT_R1_MODE:-full}"
       ZT_R1_GIT_SHA: "${ZT_R1_GIT_SHA:-unknown}"
+      ZT_R1_LATENCY_RUNS: "${ZT_R1_LATENCY_RUNS:-200}"   # R3 step 4 gate: 1000
     command: ["python", "-m", "deployment.r1.r1_harness"]
     networks: [lab]
 
