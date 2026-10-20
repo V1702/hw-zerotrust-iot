@@ -1,0 +1,34 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Select-Object *)",
+      "PowerShell(Get-Content *)",
+      "PowerShell(Select-String *)",
+      "PowerShell(Where-Object *)",
+      "PowerShell(Get-Process *)",
+      "PowerShell(Get-CimInstance *)",
+      "PowerShell(Format-List *)",
+      "PowerShell(Format-Table *)",
+      "PowerShell(Get-ChildItem *)",
+      "PowerShell(Out-String *)",
+      "PowerShell(pdfinfo *)",
+      "Bash(pdfinfo *)",
+      "Bash(docker info *)",
+      "Bash(docker stats --no-stream *)",
+      "Bash(docker version *)",
+      "Bash(docker top *)",
+      "Bash(tasklist *)",
+      "Bash(tasklist)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "Bash|PowerShell|Edit|Write",
+        "hooks": [{ "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\"", "timeout": 15 }] }
+    ],
+    "PostToolUse": [
+      { "matcher": "Edit|Write",
+        "hooks": [{ "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/rtl_lint.py\"", "timeout": 90 }] }
+    ]
+  }
+}
