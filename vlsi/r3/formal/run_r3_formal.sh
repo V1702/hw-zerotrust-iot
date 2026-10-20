@@ -2,7 +2,7 @@
 # run_r3_formal.sh — R3 formal, inside ztiot-vlsi:v9 (sv2v, yosys 0.33, sby, abc, yices).
 #   bash vlsi/r3/formal/run_r3_formal.sh <workdir> [mutation]
 # The RTL is COPIED into <workdir>/rtl first; a mutation edits that copy only (never the repo).
-# mutation: none | zeroize_removed | output_in_alarm | key_guard_off
+# mutation: none | zeroize_removed | zeroize_alarm_off | third_writer | output_in_alarm | key_guard_off
 # Writes <workdir>/formal_r3.json.
 set -u
 REPO=$(cd "$(dirname "$0")/../../.." && pwd)
@@ -26,6 +26,14 @@ PY
 case "$MUT" in
   none) ;;
   zeroize_removed) mutate hkdf_r3.sv "            if (zeroize_aes) k_aes <= '0;" "" || exit 3 ;;
+  zeroize_alarm_off) mutate fsm_r3.sv "    assign zero_aes = (state == S_ALARM) || (state == S_REVOKED);" \
+                            "    assign zero_aes = (state == S_REVOKED);" || exit 3 ;;
+  third_writer) mutate hkdf_r3.sv "            if (zeroize_aes) k_aes <= '0;" \
+                       "            if (zeroize_aes) k_aes <= '0;
+            if (start && run) k_aes <= k_schr;" || exit 3 ;;
+  const_writer) mutate hkdf_r3.sv "            if (zeroize_aes) k_aes <= '0;" \
+                       "            if (zeroize_aes) k_aes <= '0;
+            if (start && run) k_aes <= 256'h1;" || exit 3 ;;
   output_in_alarm) mutate fsm_r3.sv "    assign out_open = (state == S_TRUSTED) || (state == S_DEGRADED);" \
                           "    assign out_open = (state == S_TRUSTED) || (state == S_DEGRADED) || (state == S_ALARM);" || exit 3 ;;
   key_guard_off) mutate r3_top.sv "    parameter bit KEY_GUARD = 1'b1 " "    parameter bit KEY_GUARD = 1'b0 " || exit 3 ;;
@@ -47,21 +55,48 @@ sv2v -I "$PKG" -I "$WD/rtl" $CORE_SRC "$HL/hl_uart.sv" "$HL/hl_bridge.sv" \
   "$WD/rtl/axil_cdc_r3.sv" "$WD/rtl/r3_top.sv" > "$WD/build/p2_dut.v" || exit 2
 
 case "$MUT" in
-  zeroize_removed) TASKS="p1" ;;
+  zeroize_removed|zeroize_alarm_off) TASKS="p1k b1" ;;
+  third_writer|const_writer) TASKS="" ;;
   output_in_alarm) TASKS="p6" ;;
   key_guard_off)   TASKS="" ;;
-  *)               TASKS="p1 p3 p5 p6 p4 k1 k3 k5 k6 k4 cover cover6" ;;
+  *)               TASKS="p1 p1k p3 p5 p6 p4 k1 k3 k5 k6 k4 cover cover6" ;;
 esac
+TASKS=${R3_TASKS:-$TASKS}   # debug override: run a subset (the gate always uses the default)
 cd "$WD"
 for t in $TASKS; do
-  sby -f --prefix "$WD/sby" r3.sby "$t" > "$WD/sby_$t.log" 2>&1
+  SECONDS=0     # time-box: 20 min per task; a timeout is recorded as TIMEOUT, never PASS
+  timeout 1200 sby -f --prefix "$WD/sby" r3.sby "$t" > "$WD/sby_$t.log" 2>&1
+  echo $? $SECONDS > "$WD/rc_$t"
 done
+
+# ------------------------------------------------- P1-path (structural, the real hkdf_r3)
+# k_aes has exactly two writers: the KDF load (u_sha.hash, under the sequencer) and the
+# zeroize clear. The D/enable cone of its register, stopped at every other register, may
+# reach only these names; a third data source (or a missing writer) fails.
+sv2v -I "$PKG" -I "$WD/rtl" "$PKG/security_pkg.sv" "$WD/rtl/sha256_r3.sv" "$WD/rtl/hkdf_r3.sv" \
+  > "$WD/build/kdf_only.v" || exit 2
+cat > "$WD/p1path.ys" <<YS
+read_verilog $WD/build/kdf_only.v
+hierarchy -top hkdf_r3
+proc; flatten; opt -fast
+select -set d w:k_aes %ci1 %ci1:+[D,EN,SRST,ARST] w:k_aes %d
+select -set cone @d %ci*:-\$adff,\$dff,\$adffe,\$dffe,\$sdff,\$sdffe,\$aldff
+log P1PATH_BEGIN
+select -list @cone w:* %i
+log P1PATH_END
+async2sync
+opt_clean
+log P1SAT_BEGIN
+sat -seq 2 -set rst_n 1 -set-at 1 zeroize_aes 1 -prove-skip 1 -prove k_aes 0 -verify -show-inputs
+log P1SAT_END
+YS
+yosys -s "$WD/p1path.ys" > "$WD/p1path.log" 2>&1; echo $? > "$WD/rc_p1sat"
 
 # ----------------------------------------------------------------- P2 (structural COI)
 # At r3_top, from EVERY output pin: the HL UART (the only data readout; no ILA or other debug
 # core is instantiated) and the LEDs. Declassified: frame/ack tags, ack status, ciphertext
 # register, rk_loaded, and the single key_is_zero bit (design correction 2026-10-16).
-SECRETS="u_kdf.k_aes u_kdf.k_schr u_kdf.k_ctl u_kdf.prk u_kdf.ms u_kdf.tmp u_aes.kreg u_aes.st \
+SECRETS="u_kdf.k_aes u_kdf.k_schr u_kdf.k_ctl u_kdf.prk u_kdf.ms u_kdf.tmp u_kdf.u_sha.hash u_aes.kreg u_aes.st \
   u_rec.cm_k1 u_rec.cm_k2 u_rec.cm_x u_rec.cm_key u_rec.aes_key u_puf.response u_sens.puf_cnt"
 DECLASS="u_rec.frame_tag u_rec.ack_tag u_rec.status ct_reg rk_loaded key_is_zero"
 OUTS="o:uart_rxd_out o:led %u"     # %u first: %ci* acts on the top of the select stack only
@@ -92,19 +127,42 @@ def status(t):
 def covers(t):
     try: log = open(f"{wd}/sby_{t}/logfile.txt").read()
     except OSError: return None
-    reached = re.findall(r"Reached cover statement .* in step (\d+)", log)
-    unreached = len(re.findall(r"Unreached cover statement", log))
-    return {"reached": len(reached), "unreached": unreached,
-            "deepest_step": max(map(int, reached)) if reached else None}
+    # sby 0.33 cites a span "A.B-C.D" (from the previous statement's end); C is the cover's line
+    reached = dict(re.findall(r"Reached cover statement at \S*?r3_props\.sv:(?:\d+\.\d+-)?(\d+)\.\d+.*? in step (\d+)", log))
+    unreached = sorted(set(re.findall(r"Unreached cover statement at \S*?r3_props\.sv:(?:\d+\.\d+-)?(\d+)", log)))
+    blk = re.split(rf"`ifdef {t.upper()}\r?\n", open(f"{wd}/r3_props.sv").read())[1].split("`endif")[0]
+    return {"expected": len(re.findall(r"^\s*cover \(", blk, re.M)), "reached": len(reached), "unreached": len(unreached),
+            "step_by_line": {k: int(v) for k, v in reached.items()}, "unreached_lines": unreached,
+            "deepest_step": max(map(int, reached.values())) if reached else None}
+def runinfo(t):
+    try: rc, secs = open(f"{wd}/rc_{t}").read().split(); return {"rc": int(rc), "secs": int(secs)}
+    except (OSError, ValueError): return None
+def cex_step(t):
+    try: log = open(f"{wd}/sby_{t}/logfile.txt").read()
+    except OSError: return None
+    m = re.findall(r"asserted in frame (\d+)", log) or re.findall(r"Assert failed.*?step (\d+)", log) \
+        or re.findall(r"Checking assertions in step (\d+)", log)
+    return int(m[-1]) if m else None
 def trace(t):
     d = f"{wd}/sby_{t}/engine_0"
     return [f for f in (os.listdir(d) if os.path.isdir(d) else []) if f.endswith(".vcd")]
-res = {"mutation": mut, "tasks": {t: status(t) for t in tasks}}
+res = {"mutation": mut, "tasks": {t: ("TIMEOUT" if (runinfo(t) or {}).get("rc") == 124 else status(t))
+                                     for t in tasks},
+       "runs": {t: runinfo(t) for t in tasks}}
 for t in tasks:
     if t.startswith("cover"):
         res.setdefault("covers", {})[t] = covers(t)
     if status(t) == "FAIL":
         res.setdefault("counterexample_traces", {})[t] = trace(t)
+        res.setdefault("counterexample_step", {})[t] = cex_step(t)
+pl = open(f"{wd}/p1path.log").read() if os.path.exists(f"{wd}/p1path.log") else ""
+blk = pl.split("P1PATH_BEGIN")[-1].split("P1PATH_END")[0] if "P1PATH_END" in pl else ""
+names = sorted({l.split("/", 1)[1] for l in blk.split() if l.startswith("hkdf_r3/") and "$" not in l})
+ALLOWED = {"k_aes", "u_sha.hash", "zeroize_aes", "rst_n", "start", "run", "wait_sha", "step",
+           "s2", "u_sha.done"}
+res["P1path"] = {"cone_sources": names, "extra": sorted(set(names) - ALLOWED),
+                 "sat_pass": (open(f"{wd}/rc_p1sat").read().strip() == "0") if os.path.exists(f"{wd}/rc_p1sat") else False}
+res["P1path"]["pass"] = res["P1path"]["sat_pass"] and {"u_sha.hash", "zeroize_aes"} <= set(names)
 p2 = open(f"{wd}/p2.log").read() if os.path.exists(f"{wd}/p2.log") else ""
 pre, post, cut = {}, {}, {}
 cur = None

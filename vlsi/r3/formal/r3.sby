@@ -3,15 +3,22 @@
 #   p1 p3 p5   prove (abc pdr, UNBOUNDED)      top r3_keys_fv
 #   p6 p4      prove (abc pdr, UNBOUNDED)      top r3_core_fv (crypto/sensor cores cut)
 #   k1 k3 k5 k6 k4  prove (smtbmc yices, k-induction) -- independent cross-check
-#   cover      cover (smtbmc yices, depth 40)  r3_keys_fv vacuity
+#   b1         bmc (abc bmc3, depth 40) r3_keys_fv -- P1 counterexample finder for the mutation controls
+#   cover      cover (smtbmc yices, depth 40)  r3_keys_fv vacuity (KDF output + strobe free)
 #   cover6     cover (smtbmc yices, depth 60)  r3_core_fv vacuity
+# P1 tier FORMAL (abstracted source): proved unboundedly at RTL level with the key-derivation
+# output abstracted as an unconstrained input (any value, any load time); the key register,
+# zeroize logic and controller are unabstracted. Key-derivation correctness is shown by RTL
+# simulation against reference vectors, not by formal proof.
 [tasks]
 p1 keys
+p1k keys
 p3 keys
 p5 keys
 p6 core
 p4 core
 k1 keys
+b1 keys
 k3 keys
 k5 keys
 k6 core
@@ -21,6 +28,7 @@ cover6 core
 
 [options]
 p1: mode prove
+p1k: mode prove
 p3: mode prove
 p5: mode prove
 p6: mode prove
@@ -35,6 +43,8 @@ k6: mode prove
 k6: depth 24
 k4: mode prove
 k4: depth 24
+b1: mode bmc
+b1: depth 40
 cover: mode cover
 cover: depth 40
 cover6: mode cover
@@ -42,6 +52,7 @@ cover6: depth 60
 
 [engines]
 p1: abc pdr
+p1k: abc pdr
 p3: abc pdr
 p5: abc pdr
 p6: abc pdr
@@ -51,13 +62,16 @@ k3: smtbmc yices
 k5: smtbmc yices
 k6: smtbmc yices
 k4: smtbmc yices
+b1: abc bmc3
 cover: smtbmc yices
 cover6: smtbmc yices
 
 [script]
 p1: read_verilog -formal -sv -DR3_KEYS -DP1 r3_props.sv
+p1k: read_verilog -formal -sv -DR3_KEYS -DP1K r3_props.sv
 p3: read_verilog -formal -sv -DR3_KEYS -DP3 r3_props.sv
 p5: read_verilog -formal -sv -DR3_KEYS -DP5 r3_props.sv
+b1: read_verilog -formal -sv -DR3_KEYS -DP1 r3_props.sv
 k1: read_verilog -formal -sv -DR3_KEYS -DP1 r3_props.sv
 k3: read_verilog -formal -sv -DR3_KEYS -DP3 r3_props.sv
 k5: read_verilog -formal -sv -DR3_KEYS -DP5 r3_props.sv
@@ -65,8 +79,13 @@ cover: read_verilog -formal -sv -DR3_KEYS -DCOVER r3_props.sv
 keys: read_verilog keys_dut.v
 keys: prep -top r3_keys_fv
 keys: flatten
-# cells, not wires: w:<inst>.* also matches the port nets (clk, the inputs) and frees them
-keys: cutpoint c:u_kdf.u_sha.*
+# The SHA is cut at its two outputs (the hash value and its done strobe), so both are free each
+# cycle. A c:u_kdf.u_sha.* cell cut misses the $flatten\-named internal cells and leaves the
+# SHA real (each load then needs a real ~65-cycle hash).
+keys: cutpoint w:u_kdf.hash w:u_kdf.sha_done
+# P1 abstraction: the KDF sequencer is free too (its load strobe of k_aes fires any cycle,
+# with any hash value). k_aes, its zeroize clear and guards, and the FSM stay RTL.
+keys: cutpoint w:u_kdf.run w:u_kdf.wait_sha w:u_kdf.step
 p6: read_verilog -formal -sv -DR3_CORE -DP6 r3_props.sv
 p4: read_verilog -formal -sv -DR3_CORE -DP4 r3_props.sv
 k6: read_verilog -formal -sv -DR3_CORE -DP6 r3_props.sv
@@ -75,7 +94,17 @@ cover6: read_verilog -formal -sv -DR3_CORE -DCOVER6 r3_props.sv
 core: read_verilog core_dut.v
 core: prep -top r3_core_fv
 core: flatten
-core: cutpoint c:dut.u_ro.* c:dut.u_aes.* c:dut.u_kdf.* c:dut.u_rec.u_psha.* c:dut.u_waste.*
+# Core abstraction: the ring bank, AES, KDF, the recovery SHA and the waster are cut at
+# their OUTPUT wires (free each cycle; their internals then drive nothing and are removed).
+# A c:dut.u_*.* cell cut matches nothing after flatten ($flatten\-named cells): 0 objects.
+core: cutpoint w:dut.ro_cnt
+core: cutpoint w:dut.aes_ct w:dut.aes_done w:dut.aes_busy w:dut.round_tick w:dut.round_idx w:dut.dummies w:dut.rk_loaded
+core: cutpoint w:dut.k_aes w:dut.k_schr w:dut.k_ctl w:dut.kdf_busy w:dut.kdf_done
+core: cutpoint w:dut.u_rec.sh_hash w:dut.u_rec.sh_done
+core: cutpoint w:dut.waster_alive_raw
+# The sensor too: its PUF window is 2^PUF_LOG2 = 2^18 cycles, so with it real no ALARM is
+# reachable inside the cover6 depth (all five covers unreached). Its outputs are free instead.
+core: cutpoint w:dut.ring_en w:dut.x_valid w:dut.x_idx w:dut.x w:dut.puf_busy w:dut.puf_done_s w:dut.puf_cnt
 async2sync
 opt_clean
 

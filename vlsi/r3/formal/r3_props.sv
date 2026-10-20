@@ -3,10 +3,16 @@
 // immediate assertions in a formal wrapper, no bind.
 //
 //  r3_keys_fv  = fsm_r3 + hkdf_r3 (its SHA core CUT: hash/done free) + aes256_r3 (full)
-//    P1  zeroize: (a) while ALARM/REVOKED has held for a cycle, the data key k_aes is 0;
+//    P1  zeroize (P1-core): (a) the cycle after any ALARM/REVOKED cycle, the data key k_aes
+//        is 0 (stated on the FSM state, not on zero_aes, so a zero_aes that drops ALARM fails);
 //        (b) the cycle after ALARM/REVOKED entry the AES core holds no round key, no state,
 //        no decoy and no ciphertext (the in-use round key is zeroized);
-//        (c) k_aes is never written while zero_aes holds.
+//        (c) the level zeroize zero_aes is asserted in every ALARM/REVOKED cycle (the clear
+//        is held for the whole state, so no load can survive it). Task p1k proves (a)+(c) alone.
+//        Abstraction (r3.sby, keys model): the KDF's SHA output AND its sequencer (run,
+//        wait_sha, step: the load strobe of k_aes) are free every cycle, so a key of any value
+//        can be loaded at any time. k_aes, its zeroize clear, its guards and the FSM are RTL.
+//        P1-path (two writers of k_aes) is structural, in run_r3_formal.sh.
 //    P3  FSM safety: legal encoding only; REVOKED is never left; ALARM is left only to
 //        PUF_READ (after an authenticated CLEAR) or REVOKED; ALARM is entered only with a
 //        both-rungs verdict (or from an illegal encoding); TRUSTED is entered only from
@@ -58,11 +64,17 @@ module r3_keys_fv (
     wire alarmish = (state == 4'd6) || (state == 4'd8);
 `ifdef P1
     always @(posedge clk) if (f_past && rst_n && $past(rst_n)) begin
-        if ($past(zero_aes)) assert (k_aes == 256'h0);                          // P1a
+        if ($past(alarmish)) assert (k_aes == 256'h0);                          // P1a
         if ($past(aes_zap)) assert (!rk_loaded && a_st == 128'h0 && a_dst == 128'h0
                                     && a_dk == 128'h0 && ct == 128'h0 && !busy); // P1b
-        if ($past(zero_aes) && zero_aes) assert ($stable(k_aes));                // P1c
+        if (alarmish) assert (zero_aes);                                         // P1c
         if (alarmish && !$past(alarmish)) assert (aes_zap);                      // entry zaps
+    end
+`endif
+`ifdef P1K
+    always @(posedge clk) if (f_past && rst_n && $past(rst_n)) begin
+        if ($past(alarmish)) assert (k_aes == 256'h0);   // P1a
+        if (alarmish) assert (zero_aes);                  // P1c: level zeroize held for all of ALARM/REVOKED
     end
 `endif
 `ifdef P3
@@ -93,7 +105,14 @@ module r3_keys_fv (
         cover (state == 4'd8);                              // REVOKED
         cover (state == 4'd4);                              // TRUSTED
         cover ($past(aes_zap) && $past(rk_loaded));         // zeroize hit a live round key
-        cover ($past(zero_aes) && $past(k_aes, 2) != 256'h0 && $past(state) == 4'd6);
+        // Tier FORMAL (abstracted source): P1 proved unboundedly at RTL level with the
+        // key-derivation output abstracted as an unconstrained input (any value, any load time);
+        // the key register, zeroize logic and controller are unabstracted. Key-derivation
+        // correctness is shown by RTL simulation against reference vectors, not by formal proof.
+        // The cut: r3.sby keys model, cutpoint w:u_kdf.hash/sha_done/run/wait_sha/step.
+        // P1 vacuity (with the KDF output/strobe free, see r3.sby): a live key meets ALARM
+        cover (state == 4'd6 && $past(state) != 4'd6 && k_aes != 256'h0);       // P1 cover (i)
+        cover (zero_aes && !$past(zero_aes) && $past(k_aes) != 256'h0);       // P1 cover (ii)
     end
 `endif
 endmodule
@@ -136,6 +155,13 @@ module r3_core_fv (
         if (alarm && $past(alarm)) assert (ct_reg == 128'h0 && pend_ct == 128'h0
                                            && !pend_valid);
         if (alarm) assert (!out_open);
+        // Strengthening invariant (k6): k-induction otherwise starts in an unreachable ALARM
+        // stretch with a data op in flight and no zap (data_op=1, aes_zap=0 for all 24 steps),
+        // then a free aes_done sets pend_valid inside ALARM. Every ALARM cycle after the entry
+        // (zap) cycle holds no op, no pending/released ciphertext; a zap occurs only in ALARM/REVOKED.
+        if (alarm && !aes_zap) assert (!data_op && !pend_valid && pend_ct == 128'h0
+                                       && ct_reg == 128'h0);
+        if (aes_zap) assert (zero_aes);
     end
 `endif
 `ifdef P4

@@ -72,27 +72,52 @@ def run_formal(mut: str) -> dict:
 
 
 def stage_formal(raw: Path) -> list[dict]:
-    res = {m: run_formal(m) for m in ("none", "zeroize_removed", "output_in_alarm", "key_guard_off")}
+    res = {m: run_formal(m) for m in ("none", "zeroize_removed", "zeroize_alarm_off", "third_writer",
+                                      "const_writer", "output_in_alarm", "key_guard_off")}
     (raw / "formal.json").write_text(json.dumps(res, indent=1))
     base, L = res["none"], []
     t = base.get("tasks", {})
     for p, k in (("p1", "k1"), ("p3", "k3"), ("p5", "k5"), ("p6", "k6"), ("p4", "k4")):
         L.append(line(f"formal_{p.upper()}_unbounded", "PASS (abc pdr) + PASS (k-induction)",
                       f"{t.get(p)} / {t.get(k)}", t.get(p) == "PASS" and t.get(k) == "PASS", "FORMAL"))
+    L.append(line("formal_P1K_unbounded", "PASS (abc pdr)", t.get("p1k"), t.get("p1k") == "PASS", "FORMAL"))
     cov = base.get("covers", {})
-    vac = all(c and c["reached"] > 0 and c["unreached"] == 0 for c in cov.values()) and len(cov) == 2
-    L.append(line("formal_vacuity_covers", "all covers reached (bounded, depths 40/60)",
+    vac = all(c and c["reached"] > 0 and c["unreached"] == 0 and c["reached"] == c.get("expected") for c in cov.values()) and len(cov) == 2
+    L.append(line("formal_vacuity_covers", "all covers reached (bounded, depths 40/60); unreached = FAIL",
                   cov, vac, "FORMAL"))
+    # the two P1 covers by their source line: a live key meets ALARM / zeroize
+    props = (REPO / "vlsi/r3/formal/r3_props.sv").read_text().splitlines()
+    p1c = [str(i + 1) for i, l in enumerate(props) if "// P1 cover (" in l]
+    hit = (cov.get("cover") or {}).get("step_by_line", {})
+    L.append(line("formal_P1_covers_reached", "P1 covers (i) k_aes!=0 at ALARM entry, (ii) zero_aes "
+                  "rises with k_aes!=0: both reached", {ln: hit.get(ln) for ln in p1c},
+                  len(p1c) == 2 and all(ln in hit for ln in p1c), "FORMAL (abstracted source)"))
+    pp = base.get("P1path", {})
+    L.append(line("formal_P1_path_two_writers", "k_aes D/enable cone reaches only the KDF load "
+                  "(u_sha.hash) and the zeroize clear (+ KDF control)", pp.get("cone_sources"),
+                  bool(pp.get("pass")) and not pp.get("extra", ["missing"]), "FORMAL"))
     p2 = base.get("P2", {})
     L.append(line("formal_P2_no_key_path_to_read_port", "r3_top, every output pin (HL UART + LEDs): "
                   "secrets in cone after declassified cuts == 0, before > 0, every cut point matched", {"before": p2.get("secrets_in_read_cone_before_cut"),
                                  "after": p2.get("secrets_in_read_cone_after_cut")},
                   bool(p2.get("pass")), "FORMAL"))
     zr, oa, kg = res["zeroize_removed"], res["output_in_alarm"], res["key_guard_off"]
-    L.append(line("formal_mutation_zeroize_removed_P1_cex", "P1 FAIL with a trace",
-                  {"p1": zr.get("tasks", {}).get("p1"), "traces": zr.get("counterexample_traces")},
-                  zr.get("tasks", {}).get("p1") == "FAIL" and bool(zr.get("counterexample_traces")),
-                  "FORMAL"))
+    for name, r in (("zeroize_removed", zr), ("zeroize_alarm_off", res["zeroize_alarm_off"])):
+        L.append(line(f"formal_mutation_{name}_P1K_fails", "P1K FAIL",
+                      r.get("tasks", {}).get("p1k"), r.get("tasks", {}).get("p1k") == "FAIL", "FORMAL"))
+        L.append(line(f"formal_mutation_{name}_P1_cex", "P1 FAIL with a trace",
+                      {"b1": r.get("tasks", {}).get("b1"), "traces": r.get("counterexample_traces"),
+                       "step": (r.get("counterexample_step") or {}).get("b1")},
+                      r.get("tasks", {}).get("b1") == "FAIL" and bool(r.get("counterexample_traces")),
+                      "FORMAL"))
+    tw = res["third_writer"].get("P1path", {})
+    L.append(line("formal_mutation_third_writer_P1path_fails", "P1-path FAIL (zeroize-forced k_aes != 0 under the SAT check)",
+                  {"extra": tw.get("extra"), "sat_pass": tw.get("sat_pass")},
+                  tw.get("pass") is False and tw.get("sat_pass") is False, "FORMAL"))
+    cw = res["const_writer"].get("P1path", {})
+    L.append(line("formal_mutation_const_writer_P1path_fails", "P1-path FAIL (constant writer caught by the SAT check)",
+                  {"extra": cw.get("extra"), "sat_pass": cw.get("sat_pass")},
+                  cw.get("pass") is False and cw.get("sat_pass") is False, "FORMAL"))
     L.append(line("formal_mutation_output_in_alarm_P6_cex", "P6 FAIL with a trace",
                   {"p6": oa.get("tasks", {}).get("p6"), "traces": oa.get("counterexample_traces")},
                   oa.get("tasks", {}).get("p6") == "FAIL" and bool(oa.get("counterexample_traces")),
