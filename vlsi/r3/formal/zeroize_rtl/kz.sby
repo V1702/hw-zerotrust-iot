@@ -1,0 +1,10 @@
+[options]
+mode prove
+[engines]
+abc pdr
+[script]
+read_verilog -formal kz.v
+prep -top kz_top
+async2sync
+[files]
+kz.v

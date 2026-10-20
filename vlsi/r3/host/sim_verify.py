@@ -28,11 +28,26 @@ class OffsetClock:
         return time.monotonic() + self.offset
 
 
+class VirtualClock:
+    """RTL-SIM ONLY. The verifier's clock = time.monotonic() when the nonces were issued + the
+    SIMULATED device time of the frame being checked (`device_s`), so a frame is judged at the
+    moment the device produced it, not after the simulator's wall-clock runtime. Functional
+    freshness only; real-time freshness is MEASURED-HW. Never built by core/ or gateway/
+    (guard + mutation control: tests/unit/test_r3_virtual_clock.py)."""
+
+    def __init__(self):
+        self.anchor = time.monotonic()
+        self.device_s = 0.0
+
+    def __call__(self) -> float:
+        return self.anchor + self.device_s
+
+
 class Verifier:
     def __init__(self, device_id: str = sim_profile.DEVICE_ID, response: bytes | None = None,
-                 dsn: str | None = None):
+                 dsn: str | None = None, clock=None):
         self.cfg = schr.load_config()
-        self.clock = OffsetClock()
+        self.clock = clock if clock is not None else OffsetClock()
         self.hsm = HSMInterface("", "r3-verifier", "1234", backend="sim")
         self.hsm.connect()
         self.store = R2Store(dsn=dsn)
@@ -61,7 +76,19 @@ class Verifier:
         """The sim's three frames: each accepted; then every rejection case on copies."""
         self.register(bytes.fromhex(result["calib"]["config_digest"]))
         frames = [bytes.fromhex(f) for f in result["frames"]]
-        acc = [self.verify(f) for f in frames]
+        virt = isinstance(self.clock, VirtualClock)
+        t_s = [t * 1e-9 for t in result.get("frame_t_ns", [])] if virt else []
+        if virt and len(t_s) != len(frames):
+            raise ValueError("virtual clock needs one frame_t_ns per frame")
+        late = None
+        if virt:    # negative control FIRST (an expired check does not consume the nonce)
+            self.clock.device_s = t_s[0] + self.cfg.nonce_ttl_s + 1.0
+            late = self.verify(frames[0]).reason
+        acc = []
+        for i, f in enumerate(frames):
+            if virt:
+                self.clock.device_s = t_s[i]
+            acc.append(self.verify(f))
         out = {"backends": self.backends,
                "accepted": [r.reason for r in acc],
                "fields": [{"counter": r.record.counter, "det": r.record.detection_state,
@@ -77,9 +104,17 @@ class Verifier:
         neg["as_v1"] = self.verify(b"\x01" + frames[2][1:]).reason
         neg["truncated"] = self.verify(frames[2][:-1]).reason
         out["negatives"] = neg
-        ok = all(r.accepted for r in acc) and not any(v == "accepted" for v in neg.values())
+        # each bad copy must be rejected for ITS reason, not just rejected
+        want = {"replay": "nonce_reused", "bad_mac": "bad_mac", "payload_flip": "bad_mac",
+                "as_v1": "length_mismatch", "truncated": "length_mismatch"}
+        ok = all(r.accepted for r in acc) and neg == want
+        if virt:
+            out["late_frame"] = late          # simulated delay > TTL
+            ok = ok and late == "nonce_expired"
         out["summary"] = {"accepted": sum(r.accepted for r in acc), "of": len(acc),
                           "negatives_rejected": sum(v != "accepted" for v in neg.values()),
-                          "negatives": len(neg)}
+                          "negatives_specific": sum(neg.get(k) == v for k, v in want.items()),
+                          "negatives": len(neg), "late_frame": late,
+                          "clock": "virtual (RTL-SIM functional freshness)" if virt else "real"}
         out["pass"] = bool(ok and len(acc) == 3)
         return out

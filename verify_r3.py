@@ -141,7 +141,7 @@ def stage_sim(raw: Path) -> list[dict]:
         r = run_sims.run(tb)
         out[tb] = r
         L.append(line(f"rtl_sim_{tb}", "all reference vectors match", r.get("result"), r["pass"], "RTL-SIM"))
-    v = sim_verify.Verifier()
+    v = sim_verify.Verifier(clock=sim_verify.VirtualClock())   # issue at device time 0
     nonces = [v.issue() for _ in range(3)]
     r = run_sims.run("core", {"R3_NONCES": ",".join(n.hex() for n in nonces)})
     out["core"] = r
@@ -151,7 +151,9 @@ def stage_sim(raw: Path) -> list[dict]:
     if r["pass"]:
         chk = v.check_sim(r["result"])
         out["verifier"] = chk
-        L.append(line("rtl_sim_schr_through_r2_verifier", "3/3 sim frames accepted; every mutated copy rejected",
+        L.append(line("rtl_sim_schr_through_r2_verifier", "3/3 sim frames accepted at their simulated device "
+                      "time; 5/5 copies rejected for their own reason; a frame delayed > TTL -> nonce_expired "
+                      "(functional freshness only; real-time freshness is MEASURED-HW)",
                       chk["summary"], chk["pass"], "RTL-SIM"))
     (raw / "sim.json").write_text(json.dumps(out, indent=1, default=str))
     return L

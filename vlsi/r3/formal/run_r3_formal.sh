@@ -73,6 +73,11 @@ done
 # k_aes has exactly two writers: the KDF load (u_sha.hash, under the sequencer) and the
 # zeroize clear. The D/enable cone of its register, stopped at every other register, may
 # reach only these names; a third data source (or a missing writer) fails.
+# LIMIT of the SAT half: one step, zeroize at t1 with every other register free. It sees only
+# a writer that overrides the clear on the SAME cycle (const_writer, third_writer). A writer
+# guarded by !zeroize_aes, or one that fires a cycle later, is invisible to it; the cone half
+# catches such a writer only when it adds a data source (gate: `extra` must be empty), and
+# p1/p1k (P1a, P1d) are the temporal check.
 sv2v -I "$PKG" -I "$WD/rtl" "$PKG/security_pkg.sv" "$WD/rtl/sha256_r3.sv" "$WD/rtl/hkdf_r3.sv" \
   > "$WD/build/kdf_only.v" || exit 2
 cat > "$WD/p1path.ys" <<YS
@@ -97,8 +102,11 @@ yosys -s "$WD/p1path.ys" > "$WD/p1path.log" 2>&1; echo $? > "$WD/rc_p1sat"
 # core is instantiated) and the LEDs. Declassified: frame/ack tags, ack status, ciphertext
 # register, rk_loaded, and the single key_is_zero bit (design correction 2026-10-16).
 SECRETS="u_kdf.k_aes u_kdf.k_schr u_kdf.k_ctl u_kdf.prk u_kdf.ms u_kdf.tmp u_kdf.u_sha.hash u_aes.kreg u_aes.st \
-  u_rec.cm_k1 u_rec.cm_k2 u_rec.cm_x u_rec.cm_key u_rec.aes_key u_puf.response u_sens.puf_cnt"
+  u_rec.cm_k1 u_rec.cm_k2 u_rec.cm_x u_rec.cm_key u_rec.aes_key u_puf.response u_sens.puf_cnt   u_kdf.u_sha.a u_kdf.u_sha.b u_kdf.u_sha.c u_kdf.u_sha.d u_kdf.u_sha.e u_kdf.u_sha.f   u_kdf.u_sha.g u_kdf.u_sha.h u_kdf.u_sha.h0 u_kdf.u_sha.h1 u_kdf.u_sha.h2 u_kdf.u_sha.h3   u_kdf.u_sha.h4 u_kdf.u_sha.h5 u_kdf.u_sha.h6 u_kdf.u_sha.h7 \
+  u_kdf.u_sha.w?0? u_kdf.u_sha.w?1? u_kdf.u_sha.w?2? u_kdf.u_sha.w?3? u_kdf.u_sha.w?4? u_kdf.u_sha.w?5? u_kdf.u_sha.w?6? u_kdf.u_sha.w?7? u_kdf.u_sha.w?8? u_kdf.u_sha.w?9? u_kdf.u_sha.w?10? u_kdf.u_sha.w?11? u_kdf.u_sha.w?12? u_kdf.u_sha.w?13? u_kdf.u_sha.w?14? u_kdf.u_sha.w?15?"
+# w?N? = w[N]: yosys turns the SHA schedule array into 16 registers \w[N] ("?" is the brackets)
 DECLASS="u_rec.frame_tag u_rec.ack_tag u_rec.status ct_reg rk_loaded key_is_zero"
+set -f   # the w?N? secrets are yosys patterns, not shell globs
 OUTS="o:uart_rxd_out o:led %u"     # %u first: %ci* acts on the top of the select stack only
 {
   echo "read_verilog $WD/build/bufg_stub.v"
@@ -109,6 +117,8 @@ OUTS="o:uart_rxd_out o:led %u"     # %u first: %ci* acts on the top of the selec
   echo "flatten"; echo "proc"; echo "memory -nomap"; echo "opt -fast"
   echo "select -set cone0 $OUTS %ci*"
   echo "log READPATH"; echo "select -count w:u_core.bus_rdata @cone0 %i"
+  # a secret name that matches nothing would read as "not in the cone": each must exist (gated)
+  for s in $SECRETS; do echo "log EXIST $s"; echo "select -count w:u_core.$s"; done
   for s in $SECRETS; do echo "log PRE $s"; echo "select -count w:u_core.$s @cone0 %i"; done
   # a cut point that matches nothing hides nothing: its count is recorded and gated
   for d in $DECLASS; do echo "log CUT $d"; echo "select -count w:u_core.$d"; echo "cutpoint w:u_core.$d"; done
@@ -116,6 +126,7 @@ OUTS="o:uart_rxd_out o:led %u"     # %u first: %ci* acts on the top of the selec
   echo "select -set cone1 $OUTS %ci*"
   for s in $SECRETS; do echo "log POST $s"; echo "select -count w:u_core.$s @cone1 %i"; done
 } > "$WD/p2.ys"
+set +f
 yosys -q -s "$WD/p2.ys" -l "$WD/p2.log" > /dev/null 2>&1
 
 python3 - "$WD" "$MUT" "$TASKS" <<'PY'
@@ -164,21 +175,23 @@ res["P1path"] = {"cone_sources": names, "extra": sorted(set(names) - ALLOWED),
                  "sat_pass": (open(f"{wd}/rc_p1sat").read().strip() == "0") if os.path.exists(f"{wd}/rc_p1sat") else False}
 res["P1path"]["pass"] = res["P1path"]["sat_pass"] and {"u_sha.hash", "zeroize_aes"} <= set(names)
 p2 = open(f"{wd}/p2.log").read() if os.path.exists(f"{wd}/p2.log") else ""
-pre, post, cut = {}, {}, {}
+pre, post, cut, exist = {}, {}, {}, {}
 cur = None
 for line in p2.splitlines():
-    m = re.match(r"(PRE|POST|CUT) (\S+)", line.strip())
+    m = re.match(r"(PRE|POST|CUT|EXIST) (\S+)", line.strip())
     if m: cur = m.groups(); continue
     m = re.search(r"(\d+) objects\.", line)
     if m and cur:
-        {"PRE": pre, "POST": post, "CUT": cut}[cur[0]][cur[1]] = int(m.group(1)); cur = None
+        {"PRE": pre, "POST": post, "CUT": cut, "EXIST": exist}[cur[0]][cur[1]] = int(m.group(1)); cur = None
     if line.strip() == "READPATH": cur = ("CUT", "_bus_rdata_in_output_cone")
 res["P2"] = {"top": "r3_top", "observed_outputs": ["uart_rxd_out", "led"],
              "secrets_in_read_cone_before_cut": pre, "secrets_in_read_cone_after_cut": post,
-             "declassified_cut_points": cut,
+             "declassified_cut_points": cut, "secret_wires_exist": exist,
+             "missing_secrets": sorted(k for k, v in exist.items() if v < 1),
              "nonvacuous": sum(pre.values()) >= 1,
              "pass": bool(pre) and sum(pre.values()) >= 1 and bool(post) and sum(post.values()) == 0
-                     and len(cut) == 7 and all(cut.values())}
+                     and len(cut) == 7 and all(cut.values())
+                     and len(exist) == len(pre) and all(v >= 1 for v in exist.values())}
 json.dump(res, open(f"{wd}/formal_r3.json", "w"), indent=1)
 print(json.dumps(res, indent=1))
 PY

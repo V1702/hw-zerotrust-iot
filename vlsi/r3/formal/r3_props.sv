@@ -8,7 +8,9 @@
 //        (b) the cycle after ALARM/REVOKED entry the AES core holds no round key, no state,
 //        no decoy and no ciphertext (the in-use round key is zeroized);
 //        (c) the level zeroize zero_aes is asserted in every ALARM/REVOKED cycle (the clear
-//        is held for the whole state, so no load can survive it). Task p1k proves (a)+(c) alone.
+//        is held for the whole state, so no load can survive it); (d) the cycle after any
+//        zero_aes cycle k_aes is 0 (stated on the zeroize itself); (e) zero_aes only in
+//        ALARM/REVOKED. Task p1k proves (a)+(c)+(d)+(e) alone.
 //        Abstraction (r3.sby, keys model): the KDF's SHA output AND its sequencer (run,
 //        wait_sha, step: the load strobe of k_aes) are free every cycle, so a key of any value
 //        can be loaded at any time. k_aes, its zeroize clear, its guards and the FSM are RTL.
@@ -68,6 +70,8 @@ module r3_keys_fv (
         if ($past(aes_zap)) assert (!rk_loaded && a_st == 128'h0 && a_dst == 128'h0
                                     && a_dk == 128'h0 && ct == 128'h0 && !busy); // P1b
         if (alarmish) assert (zero_aes);                                         // P1c
+        if ($past(zero_aes)) assert (k_aes == 256'h0);                           // P1d
+        if (zero_aes) assert (alarmish);                                         // P1e
         if (alarmish && !$past(alarmish)) assert (aes_zap);                      // entry zaps
     end
 `endif
@@ -75,6 +79,8 @@ module r3_keys_fv (
     always @(posedge clk) if (f_past && rst_n && $past(rst_n)) begin
         if ($past(alarmish)) assert (k_aes == 256'h0);   // P1a
         if (alarmish) assert (zero_aes);                  // P1c: level zeroize held for all of ALARM/REVOKED
+        if ($past(zero_aes)) assert (k_aes == 256'h0);    // P1d (old P1c): no write survives a held zeroize
+        if (zero_aes) assert (alarmish);                  // P1e: no zeroize pulse outside ALARM/REVOKED
     end
 `endif
 `ifdef P3

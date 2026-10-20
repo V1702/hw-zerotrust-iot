@@ -10,6 +10,8 @@
 // cryptography's HKDF(length=32). This SHA instance and every intermediate (prk, ms, tmp)
 // feed ONLY the key outputs; at the end they are cleared, the SHA core is cleared, and the
 // response input is no longer needed (the caller clears it). k_* are written once per run.
+// zeroize_aes (ALARM/REVOKED) clears k_aes AND, as defense in depth, prk/ms/tmp and the SHA
+// core again, so a skipped last-step clear cannot carry a secret into ALARM.
 `timescale 1ns/1ps
 `include "security_pkg.sv"
 
@@ -25,7 +27,7 @@ module hkdf_r3
     output logic [255:0] k_ctl,
     output logic         busy,
     output logic         done,              // 1-cycle pulse; k_* valid from this cycle
-    input  logic         zeroize_aes        // clears k_aes only (ALARM); k_schr/k_ctl kept
+    input  logic         zeroize_aes        // clears k_aes + intermediates (ALARM); k_schr/k_ctl kept
 );
 `include "r3_consts.svh"
 
@@ -39,8 +41,11 @@ module hkdf_r3
     logic [255:0] iv, hash;
     logic         sha_done;
 
-    sha256_r3 u_sha (.clk, .rst_n, .start(sha_start), .block(blk), .iv, .clear(sha_clear),
-                     .hash, .done(sha_done));
+    // Defense in depth: zeroize also clears the SHA core (hash, state, schedule) through its own
+    // term, independent of the last-step sha_clear register, so a skipped last-step clear
+    // cannot leave key-derived bits in the core during ALARM / REVOKED.
+    sha256_r3 u_sha (.clk, .rst_n, .start(sha_start), .block(blk), .iv,
+                     .clear(sha_clear || zeroize_aes), .hash, .done(sha_done));
 
     // label of steps 2..13: (step - 2) / 4 ; phase within the label: (step - 2) % 4
     wire [3:0] s2    = step - 4'd2;
@@ -83,7 +88,10 @@ module hkdf_r3
             sha_start <= 1'b0;
             sha_clear <= 1'b0;
             done      <= 1'b0;
-            if (zeroize_aes) k_aes <= '0;
+            if (zeroize_aes) begin
+                k_aes <= '0;
+                prk <= '0; ms <= '0; tmp <= '0;     // defense in depth (also cleared at step 13)
+            end
             if (!run) begin
                 if (start) begin
                     run <= 1'b1; step <= '0; wait_sha <= 1'b0;

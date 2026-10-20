@@ -17,6 +17,7 @@ import sys
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, FallingEdge, Timer
+from cocotb.utils import get_sim_time
 
 sys.path.insert(0, os.environ.get("R3_REPO", "/repo"))
 from core.zerotrust import schr_v2                              # noqa: E402
@@ -152,6 +153,8 @@ async def schr(bus, ctl, nonce):
     rec = await ctl.send(r3_ref.CTL_NONCE, nonce + b"\x00" * 16)
     assert rec["status"] == r3_ref.ACK_EXECUTED, rec
     await bus.wait_bit(19, limit=400_000)                             # frame_ready
+    # simulated device time of the frame (the verifier's virtual clock, sim_verify.VirtualClock)
+    OUT.setdefault("frame_t_ns", []).append(get_sim_time("ns"))
     return await bus.rd_bytes(0x0200, 220)
 
 
