@@ -33,11 +33,14 @@ out["pdr_not_run"] = {v: "pdr gave no verdict in ~3h25m on 2026-10-20 (counterex
                       for v in ("pre_mut", "pre_mut_relaxed")}
 ct = B / "cover_time.txt"
 if ct.exists():
-    rc, secs = ct.read_text().split()
-    log = (B / "cover" / "cover.log").read_text()
+    rc, secs, *cap = ct.read_text().split()
+    cap = cap[0] if cap else "1800"
+    log = (B / "cover" / "kzc" / "logfile.txt").read_text()
     reached = re.findall(r"Reached cover statement .*? in step (\d+)", log)
-    out["cover"] = {"tool": "bmc (smtbmc yices cover, depth 1000, cap 1800 s)", "rc": int(rc),
-                    "secs": int(secs), "reached_step": int(reached[0]) if reached else None,
+    # a capped run still records how deep it got
+    checked = re.findall(r"Checking cover reachability in step (\d+)", log)
+    out["cover"] = {"tool": f"bmc (smtbmc yices cover, depth 1000, cap {cap} s)", "rc": int(rc), "cap_s": int(cap),
+                    "secs": int(secs), "reached_step": int(reached[0]) if reached else (int(checked[-1]) if checked else None),
                     "verdict": "REACHED" if reached else ("CAPPED" if rc == "124" else "UNREACHED")}
 fix = next(r for r in out["sim"] if r["variant"] == "fix" and r["property"] == "strict")
 out["alarm_reachability_witness"] = {

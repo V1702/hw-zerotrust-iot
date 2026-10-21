@@ -6,7 +6,7 @@
 # 2. FORMAL abc pdr (unbounded) on pre / fix / fix_mut. No timeout: a loaded host is slow, not
 #    wrong. The mutants are NOT given to pdr: their counterexample is ~960 cycles deep and pdr
 #    gave no verdict in ~3h25m (2026-10-20); the sim trace from reset is their FAIL witness.
-# 3. "cover": the formal ALARM cover on fix (smtbmc, depth 1000), capped at 30 min.
+# 3. "cover": the formal ALARM cover on fix (smtbmc, depth 1000), capped at ${COVER_CAP:-1800} s.
 # Writes build/zeroize.json.
 set -u
 H=$(cd "$(dirname "$0")" && pwd); PKG=$H/../../../rtl; B=$H/build
@@ -26,6 +26,6 @@ done
 if [ "${1:-}" = cover ]; then
   mkdir -p "$B/cover"; cd "$B/cover"; cp "$B/pdr_fix/kz.v" .
   sed -e 's/mode prove/mode cover\ndepth 1000/' -e 's/abc pdr/smtbmc yices/' "$H/kz.sby" > kzc.sby
-  SECONDS=0; timeout 1800 sby -f kzc.sby > cover.log 2>&1; echo "$? $SECONDS" > "$B/cover_time.txt"
+  SECONDS=0; timeout ${COVER_CAP:-1800} sby -f kzc.sby > cover.log 2>&1; echo "$? $SECONDS ${COVER_CAP:-1800}" > "$B/cover_time.txt"
 fi
 python3 "$H/collect.py" "$B"
