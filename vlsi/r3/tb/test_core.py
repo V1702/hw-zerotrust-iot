@@ -40,20 +40,24 @@ class Bus:
     def __init__(self, dut):
         self.d = dut
 
-    async def wr(self, addr, data):
+    async def wr(self, addr, data, expect_err=0):
         await FallingEdge(self.d.clk)
         self.d.bus_addr.value = addr
         self.d.bus_wdata.value = data & 0xFFFFFFFF
         self.d.bus_we.value = 1
         self.d.bus_req.value = 1
+        await Timer(1, units="ns")
+        err = int(self.d.bus_err.value)
         await FallingEdge(self.d.clk)
         self.d.bus_req.value = 0
         self.d.bus_we.value = 0
+        assert err == expect_err, f"bus_err={err} on write 0x{addr:04x}"
 
-    async def rd(self, addr):
+    async def rd(self, addr, expect_err=0):
         await FallingEdge(self.d.clk)
         self.d.bus_addr.value = addr
         await Timer(1, units="ns")
+        assert int(self.d.bus_err.value) == expect_err, f"bus_err on read 0x{addr:04x}"
         return int(self.d.bus_rdata.value)
 
     async def rd_bytes(self, addr, nbytes):
@@ -177,6 +181,10 @@ async def lifecycle(dut):
     dut.rst_n.value = 1
     bus = Bus(dut)
     assert await bus.rd(0x0000) == 0x5233_0001
+    await bus.rd(0x0F00, expect_err=1)                                # unmapped: SLVERR both ways
+    await bus.wr(0x0F00, 0, expect_err=1)
+    await bus.wr(0x0054, 0, expect_err=1)                             # read-only seq: no write decode
+    await bus.wr(0x0138, 0, expect_err=1)                             # one past the mailbox
     assert await bus.state() == S["BOOT"]
 
     # ---- expected keys from the software reference (the sim counts are rate * 2^PUF_LOG2)

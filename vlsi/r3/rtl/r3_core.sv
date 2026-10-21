@@ -315,6 +315,11 @@ module r3_core #(
             16'h0094: bus_rdata = {31'h0, rk_loaded};   // 1 bit: a round key is loaded
             default:  bus_err = 1'b1;
         endcase
+        // writes are judged by the WRITE map (write-only regs have no read decode)
+        if (bus_we)
+            bus_err = !((bus_addr >= 16'h0100 && bus_addr < 16'h0138)
+                     || (bus_addr >= 16'h0070 && bus_addr < 16'h0080)
+                     || bus_addr inside {16'h0030, 16'h0040, 16'h0044, 16'h0048, 16'h0050, 16'h0080});
     end
 
     always_ff @(posedge clk or negedge rst_n) begin
