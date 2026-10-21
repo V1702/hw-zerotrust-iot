@@ -155,7 +155,15 @@ async def schr(bus, ctl, nonce):
     await bus.wait_bit(19, limit=400_000)                             # frame_ready
     # simulated device time of the frame (the verifier's virtual clock, sim_verify.VirtualClock)
     OUT.setdefault("frame_t_ns", []).append(get_sim_time("ns"))
-    return await bus.rd_bytes(0x0200, 220)
+    frame = await bus.rd_bytes(0x0200, 220)
+    # fdig must cover the features the frame carries (rec_r3 once hashed live last4, which
+    # shifted between the digest and the body latch: feature_digest_mismatch at the verifier)
+    cfg = schr_v2.load_config_v2()
+    off = 4 + len(DEVICE_ID) + 8 + 16 + 32 + 10
+    fraw = frame[off:off + cfg.features_bytes]
+    assert frame[off + cfg.features_bytes:off + cfg.features_bytes + 32] == \
+        schr_v2.feature_digest_v2(cfg, fraw), "fdig does not cover the frame's features"
+    return frame
 
 
 @cocotb.test()

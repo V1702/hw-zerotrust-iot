@@ -25,14 +25,20 @@ PY
 }
 case "$MUT" in
   none) ;;
-  zeroize_removed) mutate hkdf_r3.sv "            if (zeroize_aes) k_aes <= '0;" "" || exit 3 ;;
+  # hkdf_r3 zeroize block since 6cfa10d: "if (zeroize_aes) begin / k_aes <= '0; / prk..ms..tmp / end"
+  zeroize_removed) mutate hkdf_r3.sv "                k_aes <= '0;
+                prk <= '0;" "                prk <= '0;" || exit 3 ;;
   zeroize_alarm_off) mutate fsm_r3.sv "    assign zero_aes = (state == S_ALARM) || (state == S_REVOKED);" \
                             "    assign zero_aes = (state == S_REVOKED);" || exit 3 ;;
-  third_writer) mutate hkdf_r3.sv "            if (zeroize_aes) k_aes <= '0;" \
-                       "            if (zeroize_aes) k_aes <= '0;
+  third_writer) mutate hkdf_r3.sv "(also cleared at step 13)
+            end" \
+                       "(also cleared at step 13)
+            end
             if (start && run) k_aes <= k_schr;" || exit 3 ;;
-  const_writer) mutate hkdf_r3.sv "            if (zeroize_aes) k_aes <= '0;" \
-                       "            if (zeroize_aes) k_aes <= '0;
+  const_writer) mutate hkdf_r3.sv "(also cleared at step 13)
+            end" \
+                       "(also cleared at step 13)
+            end
             if (start && run) k_aes <= 256'h1;" || exit 3 ;;
   output_in_alarm) mutate fsm_r3.sv "    assign out_open = (state == S_TRUSTED) || (state == S_DEGRADED);" \
                           "    assign out_open = (state == S_TRUSTED) || (state == S_DEGRADED) || (state == S_ALARM);" || exit 3 ;;

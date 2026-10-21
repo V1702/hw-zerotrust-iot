@@ -113,6 +113,8 @@ module rec_r3
     logic [7:0]   status;
     logic [1:0]   wait2;
     logic [255:0] fdig;
+    logic [639:0] l4;          // last4 snapshot: digest and body must cover the same features
+    logic [63:0]  wseq;        // window_seq taken with it, so the frame names the window it carries
 
     wire [7:0]   m_type = mbox[423:416];
     wire [31:0]  m_seq  = mbox[415:384];
@@ -150,7 +152,7 @@ module rec_r3
     wire          is_last = (cm_i == nblk - 4'd1);
     wire [127:0]  y = cm_x ^ blk ^ (is_last ? (last_full ? cm_k1 : cm_k2) : 128'h0);
 
-    wire [743:0] fd_msg  = {D_FDIG, last4};
+    wire [743:0] fd_msg  = {D_FDIG, l4};
     wire [607:0] cfg_msg = {D_CFG, C_RTL_HASH, cal_arg};
 
     assign aes_req = (j == J_CMAC_L) || (j == J_CMAC_L_W)
@@ -162,7 +164,7 @@ module rec_r3
             j <= J_IDLE; kind <= K_CTL; cm_x <= '0; cm_k1 <= '0; cm_k2 <= '0; cm_i <= '0;
             cm_key <= '0; want_cfg <= 1'b0; want_ctl <= 1'b0;
             want_schr <= 1'b0; last_seq <= '0; seq_valid <= 1'b0; nonce <= '0;
-            cal_arg <= '0; status <= '0; wait2 <= '0; fdig <= '0;
+            cal_arg <= '0; status <= '0; wait2 <= '0; fdig <= '0; l4 <= '0; wseq <= '0;
             aes_start <= 1'b0; aes_key <= '0; aes_pt <= '0;
             sh_start <= 1'b0; sh_blk <= '0; sh_iv <= '0;
             x_verdict <= 1'b0; x_verdict_code <= '0; x_clear <= 1'b0; x_calib <= 1'b0;
@@ -187,7 +189,7 @@ module rec_r3
                 end else if (want_ctl) begin
                     kind <= K_CTL; cm_key <= k_ctl; j <= J_CMAC_L;
                 end else if (want_schr) begin
-                    want_schr <= 1'b0; j <= J_FD0;
+                    want_schr <= 1'b0; l4 <= last4; wseq <= window_seq; j <= J_FD0;
                 end
             end
             // ---------------------------------------------------------- CFG digest
@@ -274,8 +276,8 @@ module rec_r3
             J_SCHR_LATCH: begin
                 counter <= counter + 64'd1;
                 frame_body <= {8'd2, 16'(204 + 16), 8'(C_ID_LEN), C_DEVICE_ID,
-                               counter + 64'd1, nonce, cfg_digest, window_seq,
-                               8'd4, 8'd5, last4, fdig,
+                               counter + 64'd1, nonce, cfg_digest, wseq,
+                               8'd4, 8'd5, l4, fdig,
                                6'h0, det_state, 6'h0, severity, 6'h0, controller_state,
                                7'h0, tamper, failed_unlock_count};
                 kind <= K_SCHR; cm_key <= k_schr; j <= J_CMAC_L;
