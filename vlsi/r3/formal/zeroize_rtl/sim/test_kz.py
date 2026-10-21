@@ -14,6 +14,8 @@ from cocotb.triggers import FallingEdge
 
 ALARM, UNCAL = 6, 3
 HOLD = 8                                          # ALARM cycles observed
+INPUTS = ("rst_n", "helper_set", "puf_done", "calibrated", "both", "margin_q", "x_verdict",
+          "x_clear", "x_verdict_code", "response")
 
 
 def snap(dut):
@@ -21,7 +23,8 @@ def snap(dut):
     return {"rst_n": int(dut.rst_n.value), "state": int(dut.state.value),
             "zero_aes": int(dut.zero_aes.value), "kdf_pending": int(dut.kdf_pending.value),
             "run": int(k.run.value), "prk": int(k.prk.value), "ms": int(k.ms.value),
-            "tmp": int(k.tmp.value), "hash": int(k.hash.value), "sha_fz": int(k.sha_fz.value)}
+            "tmp": int(k.tmp.value), "hash": int(k.hash.value), "sha_fz": int(k.sha_fz.value),
+            "in": {n: int(getattr(dut, n).value) for n in INPUTS}}
 
 
 def body(s):
@@ -86,4 +89,9 @@ async def kz_from_reset(dut):
            "steps": len(trace)}
     assert res["assumes_checked"]["initial assume (!rst_n)"], "trace violates the formal assume"
     json.dump(res, open(os.environ["KZ_OUT"], "w"), indent=1)
+    # every input on every step + the observed state: replay_alarm.py re-drives this exact
+    # sequence into the formal model
+    json.dump({"inputs": [t["in"] for t in trace], "state": [t["state"] for t in trace],
+               "kdf_pending": [t["kdf_pending"] for t in trace], "zero_aes": [t["zero_aes"] for t in trace],
+               "alarm_entry_step": alarm_at}, open(os.environ["KZ_OUT"].replace(".json", "_stim.json"), "w"))
     dut._log.info(json.dumps(res))
