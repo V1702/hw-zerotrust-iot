@@ -16,6 +16,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "vlsi" / "hostlink" / "host"))
 from hl_driver import HostLink, find_port  # noqa: E402
+from hl_proto import OP_WRITE  # noqa: E402
 
 from vlsi.r3.host import r3_ref  # noqa: E402
 
@@ -153,9 +154,9 @@ class R3Board:
     # ------------------------------------------------------------ control channel
     def ctl_raw(self, frame53: bytes, timeout_s: float = 2.0) -> dict:
         padded = frame53 + b"\x00" * (56 - len(frame53))
-        reqs = [(1, R_MBOX + 4 * w, struct.unpack(">I", padded[4 * w:4 * w + 4])[0])
+        reqs = [(OP_WRITE, R_MBOX + 4 * w, struct.unpack(">I", padded[4 * w:4 * w + 4])[0])
                 for w in range(14)]
-        reqs.append((1, R_DOORBELL, 1))
+        reqs.append((OP_WRITE, R_DOORBELL, 1))
         self.hl.transact_many(reqs)
         self.wait(lambda s: s.ack_ready, timeout_s)
         ack = self.rd_bytes(R_ACK, 31)
