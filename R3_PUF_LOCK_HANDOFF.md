@@ -3,6 +3,8 @@
 Kickoff prompt for the fresh session:
 > Read R3_PUF_LOCK_HANDOFF.md and memory r3_in_progress.md. Resume R3 close-out at "Next step". Rules in section 1 are binding.
 
+> **2026-10-22: read section 9 first.** The loop lock is done but did not fix the board; the real cause is torn running reads of the RO counters (RTL fix pending user approval). Sections 4-8 are history.
+
 ## 1. Standing rules (binding)
 - Commit as V1702, **no Co-Authored-By / no AI attribution**. No tag, no push.
 - Never print or commit the PIN or the ntfy topic.
@@ -163,3 +165,38 @@ The user asked for this on 2026-10-22. The idea: prod measures the ROs at boot, 
 - One bitstream, so the cross-build PUF identity problem (sections 4-7) disappears by construction.
 - The raw-total read path (ENROL=1) is removed from the device family.
 - Neither benefit holds unless problem 1 is solved, and the keyleak mutation control still needs a second build.
+
+## 9. Board FAIL at 3479d13 and its cause (2026-10-22) -- supersedes sections 4, 7 and the loop-lock premise
+**Board run** `results/r3/3479d13_20261022T062534Z.json` (MEASURED-HW, loaded dev host): OVERALL FAIL.
+- puf_enrolment PASS, intra-device fractional HD 0.0 over 10 enrol boots.
+- puf_key_reconstruction_every_boot **0/20** (key_is_zero 0, ack status 2 = BAD_MAC every boot).
+- hw_calibrate_load timeout in UNCAL (consequence: control frames are MAC'd under the PUF-derived k_ctl).
+- Evidence stamping / stale-file validator PASS.
+
+**Brute force** (scratch `search.py`, 3 more prod boots): the prod ack is identical on all 3 boots and exactly 1 of 24^4 responses matches. It differs from enrol by 7 bits in groups 1/2/3 (same groups as before the lock). So the loop lock (193438e, all 16 loops identical in 3 builds) did **not** fix it: **the loop was never the variable.**
+
+**Root cause: the RO counters are read while running, and torn samples dominate the totals.**
+- `ro_bank_r3.sv:56` `gray = bin_cnt ^ (bin_cnt >> 1)` is combinational (not registered in the ring domain); Vivado puts the XOR LUTs on the clk side. The 14 bits cross to `g_s1` with no `set_max_delay`/`set_bus_skew`, so the Gray single-bit-change guarantee never holds.
+- `sensor_r3.sv` accumulates `(cnt - prev) mod 2^14` **every clk while the ring runs** (PUF mode lines ~102-110; sensor mode `acc += dsum`, ring up 1 clk after done). A torn sample followed by its correction adds ~+16384.
+- **Proof on disk (MEASURED-HW):** every one of the 200 R3 detector B0 values (`vlsi/reports/r3_calibration_9cf4e1c4e0c92f95.json`) is `4621 + k*16384` (residual 4608-4652, k = 0..13, mean 3.46 wraps/op). Tear-free rate 4621/(16*112) = 2.58 counts/clk/ring = ~516 MHz ring (DERIVED), inside the physical 0.3-0.6 GHz range. Tear rate ~0.19 % per ring-sample.
+- **PUF totals:** 1.7M-18.8M per 2^18-clk window = 62..1105 wraps per ring per window (DERIVED); totals mod 2^14 agree across boots to a few hundred counts; boot-to-boot variance is whole wraps, ~Poisson. The response ranks per-ring **tear rates**, set by the unlocked bin_cnt -> g_s1 routing, which differs between prod and enrol.
+
+**Evidence audit (read-only):**
+| Artifact | Read | Verdict |
+|---|---|---|
+| TVLA max abs(t) 8.94 / 2.44 (v84_ila, power_proxy_sensor) | static: start/end sampled with ring off, settle 3 clk | **STANDS** (std 1.93, range 2854-2869 over 3072 samples, no wraps) |
+| RAW front-end calib v84 (2859) and hl_cap (2761) | static, same sensor/FSM | **STANDS** |
+| R3 detector calibration 9cf4e1c4 (53772/16385) and superseded 9cf039b6 (86204/16386) | running | **INVALID** (median = 4621 + 3 wraps; MAD = 1 wrap; measures tear count, not leakage) |
+| R3 PUF enrolment / reliability, all runs (3d7ab7e, 59630ec, 3479d13, r3_calib_raw) | running | **INVALID** (helper/commitment derived from tear-ranked totals) |
+| `results/r3/59630ec_*_puf_loop_identity/` | -- | premise (loop identity = PUF identity) wrong; DCP facts themselves stand |
+- Open, not a tear issue: v84 static rate 7.45 counts/clk (~1.49 GHz-equivalent) vs R3's 2.58; possible ring collapse in v84 synthesis (no DONT_TOUCH).
+- Consumers of the invalid R3 calibration: `config/boards.yaml` `r3_detector` entry, `calibrate_r3.py`, `hw_stages.py` calibration_load, commits 3d7ab7e/3479d13. The registration stays in the tree until the RTL fix lands (it is bound to a bitstream that will be replaced).
+
+**Proposed fixes (NOT built; user approves the RTL after this audit):**
+- **PUF:** stop-then-read in sub-windows (e.g. 256 x 2^10 clk; ring off + settle before each static read, reuse `prev`). ~15 FF + ~20 LUT control; ~2.6k counts/ring/sub-window, < 2^14. Requires re-enrolment. PRESCALE may also rise here.
+- **Leakage sensor (per round, HOLD=8 clk):** stop-then-read does not fit (SETTLE >= 4 clk). Ring-domain snapshot register loaded on a synchronised toggle request, read after a 2-FF ack handshake (~170 ns < 320 ns round): ~+19 FF/+3 LUT per ring (~+304 FF, +48 LUT). Cheaper alternative: register Gray in the ring domain + bus_skew (+14 FF/ring). Full resolution kept; expected B0 ~4621, MAD ~1, so the detector must be recalibrated. **Do NOT apply PRESCALE=7 to this path.**
+- **Constraints regardless:** per ring, `create_clock` on `ripple_reg[2]/Q` (5 ns), `set_max_delay -datapath_only` and `set_bus_skew` from `bin_cnt_reg[*]` (or the snapshot) to `g_s1_reg[*]`; no `set_clock_groups -asynchronous`/`set_false_path` on these crossings (they would override both).
+- **Checks:** PUF single-clock SVA "puf_cnt changes only when ring off and settled"; leakage multiclock SBY "snap stable whenever read" + cover; mutation control: the current RTL must FAIL `$rose(clk) |-> $stable(gray)`. Caveat: the `R3_SIM` counter advances in the clk domain, so existing sims/formal can never tear; an `R3_SIM_CDC` model (incommensurate cnt_clk, random per-bit old/new capture) must reproduce the +16384 wraps on the old RTL and show zero on the new.
+- The loop-lock machinery (KEEP_HIERARCHY u_ro, ro_loop_lock.tcl, r3_ro_loop.tcl) is harmless but locks the wrong variable; decide whether to keep it once the fix is measured.
+
+**Next step:** user decision on the RTL fix (sections above). Then sims (+ R3_SIM_CDC) -> formal -> Vivado x3 -> re-enrol -> recalibrate -> `verify_r3 --stages hw`. Scratch: job tmp `search.py`, `tear_diag.py`.
