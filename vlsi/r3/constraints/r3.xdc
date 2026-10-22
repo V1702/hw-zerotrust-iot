@@ -16,3 +16,9 @@ set_false_path -to [get_ports {led[3]}]
 # loops; their divided clocks are asynchronous to everything and only cross as Gray code.
 set_property ALLOW_COMBINATORIAL_LOOPS TRUE [get_nets -hier -filter {NAME =~ *g_ring*ring*}]
 set_property ALLOW_COMBINATORIAL_LOOPS TRUE [get_nets -hier -filter {NAME =~ *g_w*r*}]
+
+# PUF identity across bitstreams: ro_bank_r3 is synthesized as its own hierarchy, so its ring
+# netlist depends only on its own (identical) parameters. Flattened, the enable gate merged with
+# variant-dependent u_sens logic and the 3-stage ring collapsed to 2 LUTs in prod/enrol but kept
+# a third cell in keyleak (different ring structure = different frequency, no lock can fix it).
+set_property KEEP_HIERARCHY TRUE [get_cells u_core/u_ro]

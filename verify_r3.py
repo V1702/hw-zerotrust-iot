@@ -172,6 +172,13 @@ def stage_resources(raw: Path) -> list[dict]:
     bit = b / "r3_prod.bit"
     d["bitstream_sha256"] = hashlib.sha256(bit.read_bytes()).hexdigest() if bit.exists() else None
     (raw / "resources.json").write_text(json.dumps(d, indent=1))
+    loops = {}
+    for v in ("prod", "enrol", "keyleak"):    # keyleak's mutation control needs prod's PUF too
+        p = b / f"r3_{v}_build.json"
+        e = json.loads(p.read_text()) if p.exists() else {}
+        loops[v] = {k: e.get(f"ro_{k}", -1) for k in ("loop_cells", "loop_cells_loc_fixed", "loop_luts",
+                                                     "loop_luts_match", "loop_pins", "loop_pins_match",
+                                                     "loop_routes_fixed", "loop_routes_match")} if e else None
     return [
         line("post_route_LUT", f"<= {LUT_BUDGET}", d["slice_luts"], 0 <= d["slice_luts"] <= LUT_BUDGET, "POST-ROUTE"),
         line("post_route_FF", f"<= {FF_BUDGET} (reported)", d["slice_registers"],
@@ -184,6 +191,17 @@ def stage_resources(raw: Path) -> list[dict]:
              d["wns_ns"] >= 0 and d["whs_ns"] >= 0, "POST-ROUTE"),
         line("puf_ring_placement_locked", "rings LOC/BEL-locked in the production build", d["ro_loc_locked"],
              bool(d["ro_loc_locked"]), "POST-ROUTE"),
+        line("puf_ring_loops_locked_all_variants",
+             "prod, enrol AND keyleak: every ring-loop cell LOC-fixed; the 48 net-keyed loop LUTs on the "
+             "recorded LOC/BEL, every input on its recorded LUT pin, every listed loop net on its "
+             "recorded FIXED_ROUTE (r3_ro_loop.tcl)",
+             loops,
+             all(r and r["loop_cells"] > 0 and r["loop_cells_loc_fixed"] == r["loop_cells"]
+                 and r["loop_luts"] == 48 and r["loop_luts_match"] == 48
+                 and r["loop_pins"] > 0 and r["loop_pins_match"] == r["loop_pins"]
+                 and r["loop_routes_fixed"] > 0 and r["loop_routes_match"] == r["loop_routes_fixed"]
+                 for r in loops.values()),
+             "POST-ROUTE"),
     ]
 
 
