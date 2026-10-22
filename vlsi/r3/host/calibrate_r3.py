@@ -56,7 +56,7 @@ def main() -> int:
     b.close()
     print(f"wrote {path.relative_to(hw_stages.REPO)}  median {med}  MAD {mad}  "
           f"(B0 range {min(b0)}..{max(b0)})")
-    print("\nadd under boards: 210292B578F2A: calibrations: in config/boards.yaml:\n")
+    print("\nadd under boards: 210292B578F2A: r3_detector: in config/boards.yaml:\n")
     print(f"      {sha}:\n        bitstream: vlsi/r3/build/r3_prod.bit\n"
           f"        calibration: {path.relative_to(hw_stages.REPO).as_posix()}\n"
           f"        evidence: >-\n          R3 on-die detector, benign-only, {N_CAL} ops on the "

@@ -104,6 +104,20 @@ def test_the_registry_ships_exactly_the_expected_pairs():
     assert set(load_board_registry()) == {SERIAL, "nexys-a7-50t-dev"}
 
 
+def test_r3_detector_calibrations_are_a_separate_section():
+    """3d7ab7e put an R3 detector median/MAD file in `calibrations`, where the RAW
+    front-end loaded it (KeyError: 'mu_dev'). It lives in `r3_detector` now: resolvable
+    there, invisible to registered_pairs and refused by the front-end map."""
+    r3 = load_board_registry()[SERIAL].get("r3_detector") or {}
+    assert r3, "no r3_detector section"
+    for digest, cal in r3.items():
+        assert lookup_calibration(SERIAL, digest, section="r3_detector").endswith(
+            cal["calibration"].split("/")[-1])
+        assert all(p["bitstream_sha256"] != digest for p in registered_pairs())
+        with pytest.raises(UnregisteredCalibrationError):
+            lookup_calibration(SERIAL, digest)
+
+
 def test_no_serial_is_an_invented_suffix():
     """The serial-only key forced '210292B578F2A-hlcap'. Never again."""
     assert not any("-hlcap" in s for s in load_board_registry())

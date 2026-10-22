@@ -190,7 +190,7 @@ def calibrate_load(R: Run) -> list[dict]:
     """Boot production, load the REGISTERED calibration through the proven gate."""
     sha = hashlib.sha256(R.prod.read_bytes()).hexdigest()
     try:
-        R.cal_path = lookup_calibration(BOARD_SERIAL, sha)
+        R.cal_path = lookup_calibration(BOARD_SERIAL, sha, section="r3_detector")
     except Exception as exc:                                       # noqa: BLE001 -- reported
         R.dump("calibration", {"bitstream_sha256": sha, "refused": str(exc)})
         return [line("calibration_registered_for_serial_and_bitstream",
@@ -207,7 +207,7 @@ def calibrate_load(R: Run) -> list[dict]:
     # the override must stay refused for any other (serial, bitstream)
     refused_other = False
     try:
-        lookup_calibration(BOARD_SERIAL, "0" * 64)
+        lookup_calibration(BOARD_SERIAL, "0" * 64, section="r3_detector")
     except Exception:                                              # noqa: BLE001
         refused_other = True
     R.dump("calibration", {"bitstream_sha256": sha, "calibration_file": R.cal_path, "calib": c,

@@ -73,11 +73,14 @@ boards:
           bitstream SHA-256), same calibrate() and defaults as the v84 entry:
           mu_dev 2761.0, sd_dev 1.4826, gain 0.118844. The R1 fresh benign gate
           uses disjoint captures taken after this entry was committed.
-      9cf039b66560fe7c12eaafc6ca88a50d76ce6e0786185b48a92eeeafb3ba2bb3:
+    r3_detector:
+      # R3 on-die detector calibrations (median/MAD, R3_PLAN.md section 4) -- NOT RAW front-end
+      # transforms, so they live outside `calibrations` and the front-end can never load one.
+      9cf4e1c4e0c92f95c208983cc68f17519b117ac100eeb589422c77e856b6193a:
         bitstream: vlsi/r3/build/r3_prod.bit
-        calibration: vlsi/reports/r3_calibration_9cf039b66560fe7c.json
+        calibration: vlsi/reports/r3_calibration_9cf4e1c4e0c92f95.json
         evidence: >-
-          R3 on-die detector, benign-only, 200 ops on the production bitstream (UNCAL, no stimulus); median 86204, MAD 16386; k1/W/n/Q pre-declared (8/16/4/3).
+          R3 on-die detector, benign-only, 200 ops on the production bitstream (UNCAL, no stimulus); median 53772, MAD 16385; k1/W/n/Q pre-declared (8/16/4/3). PUF-loop-locked build (KEEP_HIERARCHY u_ro + net-keyed loop lock); supersedes 9cf039b6 (3d7ab7e), whose bitstream no longer exists.
   nexys-a7-50t-dev:
     alias_of: 210292B578F2A
     evidence: >-

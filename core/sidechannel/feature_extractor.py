@@ -190,8 +190,14 @@ def registered_pairs(registry_path: str | None = None) -> list[dict]:
 
 
 def lookup_calibration(serial: str, bitstream_sha256: str | None,
-                       registry_path: str | None = None) -> str:
-    """Absolute calibration path for (serial, bitstream). Refuses anything else."""
+                       registry_path: str | None = None,
+                       section: str = "calibrations") -> str:
+    """Absolute calibration path for (serial, bitstream). Refuses anything else.
+
+    *section* selects the per-board map: ``calibrations`` (RAW front-end transforms,
+    the only map the front-end and ``registered_pairs`` read) or ``r3_detector`` (R3
+    on-die detector median/MAD files, a different artifact the front-end must never load).
+    """
     where = registry_path or BOARDS_REGISTRY
     registry = load_board_registry(registry_path)
     entry = registry.get(serial)
@@ -203,11 +209,11 @@ def lookup_calibration(serial: str, bitstream_sha256: str | None,
             f"{', '.join(sorted(registry)) or '(none)'}. A calibration is "
             f"per-board and must not be guessed -- capture this board's own "
             f"benign substrate and add an entry. See docs/BOARD_BRINGUP.md.")
-    cals = entry.get("calibrations") if isinstance(entry, dict) else None
+    cals = entry.get(section) if isinstance(entry, dict) else None
     if not cals:
         raise UnknownBoardError(
             f"{BOARD_SERIAL_ENV}={serial!r} is listed but has no "
-            f"'calibrations' (per-bitstream calibration paths) in {where}.")
+            f"{section!r} (per-bitstream calibration paths) in {where}.")
     digest = (bitstream_sha256 or "").strip().lower()
     if not digest:
         raise UnregisteredCalibrationError(
