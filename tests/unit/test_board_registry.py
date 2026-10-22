@@ -110,9 +110,9 @@ R3_TORN = ["9cf4e1c4e0c92f95c208983cc68f17519b117ac100eeb589422c77e856b6193a",
 
 def test_invalid_r3_detector_calibrations_are_refused(tmp_path):
     """Both R3 detector calibrations came from torn running RO-counter reads (every B0 =
-    4621 + k*16384). None is shipped, the loader refuses them, and re-registering one (here
+    4621 + k*16384). Neither is shipped, the loader refuses them, and re-registering one (here
     in a planted registry, both sections) is still refused: fail closed."""
-    assert not (load_board_registry()[SERIAL].get("r3_detector") or {})
+    assert not set(load_board_registry()[SERIAL].get("r3_detector") or {}) & set(R3_TORN)
     planted = tmp_path / "boards.yaml"
     cal = os.path.join(REPO_ROOT, "vlsi", "reports", "r3_calibration_9cf4e1c4e0c92f95.json")
     planted.write_text("boards:\n  %s:\n    r3_detector:\n%s" % (SERIAL, "".join(

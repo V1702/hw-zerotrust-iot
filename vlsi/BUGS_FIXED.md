@@ -330,3 +330,15 @@ current_state.md.
   version found **only 20**. Fixed with `scan $n %d v`, which normalises and sidesteps the octal
   trap; the test pins the `scan`, not just the guard's existence.
 
+
+## Phase R3 — RO counters read while running (2026-10-22, fix 011b802)
+- **Torn RO-counter reads.** `ro_bank_r3` exposed a combinational Gray code (XOR LUTs placed on
+  the clk side) over an unconstrained 14-bit crossing, and `sensor_r3` accumulated
+  `(cnt - prev) mod 2^14` every clk while the rings ran. Each torn sample plus its correction
+  added ~16384: every R3 B0 was `4621 + k*16384`, and the PUF ranked per-ring tear rates (prod !=
+  enrol, 0/20 key reconstruction). Fix: PUF stop-then-read (ring off + settle before each static
+  read), sensor ring-domain snapshot + 2-FF toggle handshake, per-ring clocks with
+  max_delay -datapath_only + bus_skew. Mutation control: the old RTL tears in a multi-clock
+  Icarus model and fails both CDC formal properties; the fix has 0 torn in 1e6 reads per ring
+  and passes. Board: 20/20 key reconstruction. Sanity gates (physical range, no wraps) now
+  refuse torn counts in enrolment and calibration.
