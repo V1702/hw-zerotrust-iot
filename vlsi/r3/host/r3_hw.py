@@ -36,6 +36,7 @@ R_SEQ, R_LAST_DEV, R_THR = 0x54, 0x58, 0x5C
 R_CT, R_PT, R_GO = 0x60, 0x70, 0x80
 R_STIM_TS_HI, R_ALARM_TS_HI, R_GATE_TS_HI, R_CAP_SEQ, R_RK_LOADED = 0x84, 0x88, 0x8C, 0x90, 0x94
 R_KEYLEAK = 0xA0                      # populated ONLY by the KEY_GUARD=0 mutant bitstream
+R_FZ_STATUS, R_FZ_COUNT, R_FZ = 0x98, 0x9C, 0x1000   # DIAG bitstream ONLY (freeze buffer)
 R_MBOX, R_ACK, R_FRAME, R_CAP_X, R_CAP_VEC, R_CFG, R_PUF_CNT = (
     0x100, 0x140, 0x200, 0x300, 0x340, 0x360, 0x400)
 ID_VAL = 0x5233_0001

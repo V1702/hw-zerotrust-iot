@@ -224,3 +224,15 @@ class RefDevice:
             controller_state=controller_state, tamper_status=tamper_status,
             failed_unlock_count=failed_unlock_count, **over)
         return body + aes_cmac(self.keys["schr_v2"], body)
+
+
+def freeze_record(raw: bytes) -> dict:
+    """Decode one 64-byte DIAG freeze-buffer record (r3_core.sv, 'DIAG freeze buffer')."""
+    w = struct.unpack(">16I", raw)
+    s32 = lambda v: v - (1 << 32) if v >> 31 else v
+    return {"seq": w[0], "cyc": (w[2] >> 16) << 32 | w[1], "mask": w[2] & 0x3FFF,
+            "x": [(w[3 + i // 2] >> (16 if i % 2 == 0 else 0)) & 0xFFFF for i in range(14)],
+            "b0": s32(w[10]), "dev": w[11], "hist": w[12], "wpos": w[13] >> 24,
+            "mwin": w[13] >> 16 & 0xFF, "state": w[13] >> 12 & 0xF, "det_state": w[13] >> 10 & 3,
+            "severity": w[13] >> 8 & 3, "margin_q": w[13] >> 7 & 1, "both": w[13] >> 6 & 1,
+            "nx": w[13] & 0x3F, "b1": s32(w[14]), "ops_done": w[15]}
