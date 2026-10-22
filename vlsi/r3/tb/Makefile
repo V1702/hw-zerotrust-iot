@@ -14,9 +14,11 @@ TOP_core = r3_core
 DEFS_core = -DR3_SIM
 R3_PUF_LOG2 ?= 10
 export R3_PUF_LOG2
+# sim rings advance 31..47 counts/clk: a PUF sub-window must stay < 2^14 counts (47 x 2^8 = 12032)
+R3_PUF_SUB_LOG2 ?= 8
 R3_ENROL ?= 0
 ifeq ($(TB),core)
-COMPILE_ARGS += -Pr3_core.PUF_LOG2=$(R3_PUF_LOG2) -Pr3_core.ENROL=$(R3_ENROL)
+COMPILE_ARGS += -Pr3_core.PUF_LOG2=$(R3_PUF_LOG2) -Pr3_core.PUF_SUB_LOG2=$(R3_PUF_SUB_LOG2) -Pr3_core.ENROL=$(R3_ENROL)
 endif
 VERILOG_SOURCES = $(CURDIR)/build_$(TB)/dut.v
 TOPLEVEL = $(TOP_$(TB))

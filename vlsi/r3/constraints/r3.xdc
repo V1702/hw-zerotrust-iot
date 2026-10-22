@@ -13,7 +13,8 @@ set_property -dict { PACKAGE_PIN N14 IOSTANDARD LVCMOS33 } [get_ports {led[3]}]
 set_false_path -to [get_ports {led[3]}]
 
 # Ring oscillators (sensor/PUF bank and the co-tenant waster): intentional combinational
-# loops; their divided clocks are asynchronous to everything and only cross as Gray code.
+# loops. Their divided counter clocks and every ring<->clk crossing are constrained in
+# r3_ro_xing.tcl (sourced by build_r3.tcl: max_delay -datapath_only + bus_skew, never cut).
 set_property ALLOW_COMBINATORIAL_LOOPS TRUE [get_nets -hier -filter {NAME =~ *g_ring*ring*}]
 set_property ALLOW_COMBINATORIAL_LOOPS TRUE [get_nets -hier -filter {NAME =~ *g_w*r*}]
 

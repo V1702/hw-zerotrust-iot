@@ -25,6 +25,7 @@ module r3_core #(
     parameter bit KEY_GUARD = 1'b1,
     parameter int HOLD     = 8,
     parameter int PUF_LOG2 = 18,
+    parameter int PUF_SUB_LOG2 = 10,             // PUF stop-then-read sub-window (sensor_r3)
     parameter int N_WASTE  = 800,
     parameter logic [31:0] BUILD_ID = 32'h0
 ) (
@@ -69,8 +70,11 @@ module r3_core #(
 
     // ---- RO bank + sensor
     logic        ring_en;
-    logic [16*14-1:0] ro_cnt;
-    ro_bank_r3 u_ro (.clk, .rst_n, .enable(ring_en), .cnt(ro_cnt), .sim_rate);
+    logic [16*14-1:0] ro_cnt, ro_snap;
+    logic [15:0]      ro_snap_ack;
+    logic             ro_snap_req;
+    ro_bank_r3 u_ro (.clk, .rst_n, .enable(ring_en), .cnt(ro_cnt), .snap_req(ro_snap_req),
+                     .snap(ro_snap), .snap_ack(ro_snap_ack), .sim_rate, .sim_ro_clk(16'h0));
 
     logic        aes_start, aes_done, aes_busy, round_tick;
     logic [3:0]  round_idx;
@@ -83,8 +87,9 @@ module r3_core #(
     logic        x_valid;
     logic [3:0]  x_idx;
     logic [15:0] x;
-    sensor_r3 #(.PUF_LOG2(PUF_LOG2)) u_sens (
-        .clk, .rst_n, .cnt(ro_cnt), .ring_en,
+    sensor_r3 #(.PUF_LOG2(PUF_LOG2), .SUB_LOG2(PUF_SUB_LOG2)) u_sens (
+        .clk, .rst_n, .cnt(ro_cnt), .snap_req(ro_snap_req), .snap(ro_snap),
+        .snap_ack(ro_snap_ack), .ring_en,
         .op_start(aes_start && !rec_gnt), .round_tick(round_tick && data_op),
         .op_done(aes_done && data_op), .op_abort(aes_zap),
         .x_valid, .x_idx, .x,

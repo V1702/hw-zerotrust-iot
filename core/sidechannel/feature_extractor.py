@@ -126,6 +126,13 @@ _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__f
 BOARDS_REGISTRY = os.path.join(_REPO_ROOT, "config", "boards.yaml")
 #: Directory -> (serial, digest) for captures that predate digest recording.
 CAPTURE_IDENTITY = os.path.join(_REPO_ROOT, "config", "capture_identity.yaml")
+#: (section, bitstream SHA-256) pairs whose calibration evidence is known to be INVALID; refused
+#: even if re-registered. R3 detector medians from running (torn) RO-counter reads: every B0 =
+#: 4621 + k*16384 (R3_PUF_LOCK_HANDOFF.md section 9).
+REVOKED_CALIBRATIONS = {
+    ("r3_detector", "9cf4e1c4e0c92f95c208983cc68f17519b117ac100eeb589422c77e856b6193a"),
+    ("r3_detector", "9cf039b66560fe7c12eaafc6ca88a50d76ce6e0786185b48a92eeeafb3ba2bb3"),
+}
 
 
 class UnknownBoardError(RuntimeError):
@@ -199,6 +206,10 @@ def lookup_calibration(serial: str, bitstream_sha256: str | None,
     on-die detector median/MAD files, a different artifact the front-end must never load).
     """
     where = registry_path or BOARDS_REGISTRY
+    if (section, (bitstream_sha256 or "").strip().lower()) in REVOKED_CALIBRATIONS:
+        raise UnregisteredCalibrationError(
+            f"({section!r}, bitstream {(bitstream_sha256 or '')[:16]}...) is REVOKED: its "
+            f"calibration evidence is invalid (see REVOKED_CALIBRATIONS). Refused.")
     registry = load_board_registry(registry_path)
     entry = registry.get(serial)
     if isinstance(entry, dict) and entry.get("alias_of"):

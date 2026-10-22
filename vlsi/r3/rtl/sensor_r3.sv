@@ -1,27 +1,38 @@
-// sensor_r3.sv — per-round leakage sensor + RO-PUF quiet-window counter, over ro_bank_r3.
+// sensor_r3.sv — per-round leakage sensor + RO-PUF counter, over ro_bank_r3.
 //
-// PER-ROUND SNAPSHOTS (sensor mode). Every clk the per-ring count delta (mod 2^CW; a ring
-// advances far less than 2^CW per clk) is summed over the 16 rings into `acc`. The AES
-// core's round_tick (rounds 1..14) and its done are delayed by LAT clks (the CDC latency of
-// the counts, settle discipline) and close the windows: delayed tick k (k = 1..13) closes
-// x[k-1] (the window of round k), the delayed done closes x[13]. So each op yields exactly
-// 14 snapshots x[0..13], emitted as a stream (x_valid, x_idx, x). Snapshots are taken only
-// for ops flagged `measure` at their start (data ops; CMAC ops are not measured).
+// NO RUNNING READ OF A COUNTER. Sampling a running ring counter in the clk domain tears (several
+// skewed bits change per clk; on hw every per-op value was 4621 + k*16384, R3_PUF_LOCK_HANDOFF.md
+// section 9). So the two consumers read the counters only when they cannot change:
 //
-// PUF MODE. `puf_start` runs the rings for 2^PUF_LOG2 clks with the AES idle (the caller
-// guarantees the quiet window) and accumulates each ring's delta into a 32-bit counter;
-// `puf_done` pulses when the window ends and the 16 totals are in `puf_cnt`.
+// SENSOR MODE (per-round snapshots, full resolution). The AES core's round_tick (rounds 1..14)
+// and its done are window boundaries ("events"). Each event toggles `snap_req`; every ring copies
+// its own counter in its own clock domain and acks; when all 16 acks are back the snapshots are
+// stable and are read (`srd`), and the 16 deltas (mod 2^CW) against the previous snapshot are
+// summed. Event 0 (round 1) is the baseline; events 1..13 (rounds 2..14) close x[0..12]; done
+// closes x[13]. So each op yields exactly 14 snapshots x[0..13] (x_valid, x_idx, x), for ops
+// flagged `measure` at their start. The rings stay up until the last snapshot is in. FAIL CLOSED:
+// an event that finds the previous handshake unfinished (a slow or dead ring) marks the op `bad`
+// and every remaining window of it reads 16'hFFFF (saturated; the detector sees an outlier).
+//
+// PUF MODE (stop-then-read). `puf_start` runs 2^(PUF_LOG2-SUB_LOG2) sub-windows of 2^SUB_LOG2
+// clks: before every read the rings are stopped and SETTLE clks elapse, so the static path `cnt`
+// is read only while frozen. Each ring's total over 2^PUF_LOG2 running clks lands in `puf_cnt`
+// and `puf_done` pulses. One sub-window must advance a ring by < 2^CW counts.
 `timescale 1ns/1ps
 
 module sensor_r3 #(
     parameter int N_RO     = 16,
     parameter int CW       = 14,
-    parameter int LAT      = 4,
-    parameter int PUF_LOG2 = 18
+    parameter int PUF_LOG2 = 18,
+    parameter int SUB_LOG2 = 10,
+    parameter int SETTLE   = 4
 ) (
     input  logic               clk,
     input  logic               rst_n,
-    input  logic [N_RO*CW-1:0] cnt,
+    input  logic [N_RO*CW-1:0] cnt,          // static path (read only while stopped + settled)
+    output logic               snap_req,
+    input  logic [N_RO*CW-1:0] snap,
+    input  logic [N_RO-1:0]    snap_ack,
     output logic               ring_en,
     // sensor mode
     input  logic               op_start,     // a measured op starts (aes start, measure=1)
@@ -38,76 +49,152 @@ module sensor_r3 #(
     output logic               puf_done,
     output logic [N_RO*32-1:0] puf_cnt
 );
-    logic [N_RO*CW-1:0] prev;
-    logic [CW+4:0]      dsum;                 // sum of 16 deltas this clk
+    localparam int NSUB_LOG2 = PUF_LOG2 - SUB_LOG2;
+    localparam int SW        = (SETTLE < 2) ? 2 : $clog2(SETTLE + 1);
+    if (SUB_LOG2 > PUF_LOG2 || SETTLE < 3) begin : g_bad_params
+        $error("sensor_r3: need SUB_LOG2 <= PUF_LOG2 and SETTLE >= 3 (ring stop + 2-FF sync)");
+    end
+
+    // ================================================================= sensor mode
+    logic               meas, op_ring, bad;
+    logic [3:0]         k;                    // events seen in this op
+    logic               pend, pend_close, pend_done, pend_drop;
+    logic [3:0]         pend_k;
+    logic               got, got_close, got_done;
+    logic [3:0]         got_k;
+    logic [N_RO*CW-1:0] srd, sprev;
+    logic [5:0]         age;                  // clks the outstanding request has waited
+    wire                acked = (snap_ack == {N_RO{snap_req}});
+    wire                ev_tick = round_tick && meas;
+    wire                ev_done = op_done && meas;
+    wire                ev = ev_tick || ev_done;
+    logic [2:0]         pst;
+    logic               pmode;
+    wire                op_go = op_start && !pmode && pst == 3'd0;     // a measured op starts
+    // an event that finds the previous handshake unfinished emits 16'hFFFF itself (fail closed)
+    wire                fail_emit = ev && !op_abort && !op_go && (pend || !acked || bad) && k != 0;
+
+    logic [CW+4:0] dsum;                      // sum of the 16 snapshot deltas
     always_comb begin
         dsum = '0;
         for (int i = 0; i < N_RO; i++)
-            dsum = dsum + (CW+5)'(CW'(cnt[i*CW +: CW] - prev[i*CW +: CW]));
+            dsum = dsum + (CW+5)'(CW'(srd[i*CW +: CW] - sprev[i*CW +: CW]));
     end
+    wire [15:0] dsat = (dsum > (CW+5)'(16'hFFFF)) ? 16'hFFFF : dsum[15:0];
 
-    logic [LAT-1:0] tick_d, done_d;
-    logic           meas, op_ring;
-    logic [4:0]     settle;                   // keeps the rings up until the last window closes
-    logic [3:0]     k;                        // windows closed so far in this op
-    logic [19:0]    acc;
+    // ================================================================= PUF mode
+    localparam logic [2:0] P_IDLE = 3'd0, P_S0 = 3'd1, P_RUN = 3'd2, P_STOP = 3'd3;
+    logic                pring, preq;
+    logic [SW-1:0]       sc;
+    logic [SUB_LOG2-1:0] sw;
+    logic [NSUB_LOG2:0]  sub;
+    logic [N_RO*CW-1:0]  pprev;
 
-    logic [PUF_LOG2:0] pw;
-    logic              pmode;
-
-    assign ring_en  = op_ring | pmode;
+    assign ring_en  = op_ring | pring;
     assign puf_busy = pmode;
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            prev <= '0; tick_d <= '0; done_d <= '0; meas <= 1'b0; op_ring <= 1'b0;
-            settle <= '0; k <= '0; acc <= '0; x_valid <= 1'b0; x_idx <= '0; x <= '0;
-            pw <= '0; pmode <= 1'b0; puf_done <= 1'b0; puf_cnt <= '0;
+            meas <= 1'b0; op_ring <= 1'b0; bad <= 1'b0; k <= '0; snap_req <= 1'b0;
+            pend <= 1'b0; pend_close <= 1'b0; pend_done <= 1'b0; pend_drop <= 1'b0; pend_k <= '0;
+            got <= 1'b0; got_close <= 1'b0; got_done <= 1'b0; got_k <= '0;
+            srd <= '0; sprev <= '0; age <= '0;
+            x_valid <= 1'b0; x_idx <= '0; x <= '0;
+            pst <= P_IDLE; pmode <= 1'b0; pring <= 1'b0; preq <= 1'b0; sc <= '0; sw <= '0;
+            sub <= '0; pprev <= '0; puf_done <= 1'b0; puf_cnt <= '0;
         end else begin
-            prev     <= cnt;
             x_valid  <= 1'b0;
             puf_done <= 1'b0;
-            tick_d   <= {tick_d[LAT-2:0], round_tick & meas};
-            done_d   <= {done_d[LAT-2:0], op_done & meas};
+            got      <= 1'b0;
 
-            // ---------------- sensor mode
+            // ---- op bookkeeping
             if (op_abort) begin
-                meas <= 1'b0; op_ring <= 1'b0; settle <= '0; k <= '0; acc <= '0;
-                tick_d <= '0; done_d <= '0;
-            end else if (op_start && !pmode) begin
-                meas <= 1'b1; op_ring <= 1'b1; k <= '0; acc <= '0; settle <= '0;
-            end else if (meas || settle != 0) begin
-                acc <= acc + 20'(dsum);
-                if (tick_d[LAT-1]) begin
+                meas <= 1'b0; bad <= 1'b0; k <= '0;
+                if (pend) pend_drop <= 1'b1;            // its snapshot is still awaited, then dropped
+            end else if (op_go) begin
+                meas <= 1'b1; op_ring <= 1'b1; bad <= 1'b0; k <= '0;
+            end else if (ev) begin
+                if (ev_done) meas <= 1'b0;
+                if (k != 4'd14 || ev_done) k <= k + 4'd1;
+                if (pend || !acked || bad) begin
+                    // previous handshake unfinished: fail closed for the rest of the op
+                    bad <= 1'b1;
                     if (k != 0) begin
-                        x_valid <= 1'b1; x_idx <= k - 4'd1;
-                        x <= (acc > 20'hFFFF) ? 16'hFFFF : acc[15:0];
+                        x_valid <= 1'b1; x <= 16'hFFFF;
+                        x_idx   <= ev_done ? 4'd13 : k - 4'd1;
                     end
-                    acc <= 20'(dsum);               // the new window starts with this clk
-                    k   <= k + 4'd1;
-                end
-                if (done_d[LAT-1]) begin
-                    x_valid <= 1'b1; x_idx <= 4'd13;
-                    x <= (acc > 20'hFFFF) ? 16'hFFFF : acc[15:0];
-                    meas <= 1'b0; settle <= 5'd1;
-                end
-                if (settle != 0) begin
-                    settle <= '0; op_ring <= 1'b0;
+                end else if (k < 4'd14 || ev_done) begin
+                    snap_req   <= ~snap_req;
+                    pend       <= 1'b1;
+                    pend_close <= (k != 0);
+                    pend_done  <= ev_done;
+                    pend_k     <= ev_done ? 4'd14 : k;
+                    pend_drop  <= 1'b0;
+                    age        <= '0;
                 end
             end
 
-            // ---------------- PUF mode (exclusive with measured ops)
-            if (puf_clr && !pmode) begin
-                puf_cnt <= '0;
-            end else if (puf_start && !pmode && !meas) begin
-                pmode <= 1'b1; pw <= '0; puf_cnt <= '0;
-            end else if (pmode) begin
-                for (int i = 0; i < N_RO; i++)
-                    puf_cnt[32*i +: 32] <= puf_cnt[32*i +: 32]
-                        + 32'(CW'(cnt[i*CW +: CW] - prev[i*CW +: CW]));
-                pw <= pw + 1'b1;
-                if (pw[PUF_LOG2]) begin pmode <= 1'b0; puf_done <= 1'b1; end
+            // ---- handshake completion: the snapshots are stable now -> read them
+            if (pend) begin
+                age <= age + 6'd1;
+                if (acked) begin
+                    pend <= 1'b0; srd <= snap;
+                    got <= !pend_drop; got_close <= pend_close; got_done <= pend_done;
+                    got_k <= pend_k;
+                end else if (&age && !meas) begin
+                    pend <= 1'b0;                          // abandoned (ring dead): rings may stop
+                end
             end
+            if (got && got_close && fail_emit) begin
+                got <= 1'b1;                               // same clk as a fail-path x: emit next clk
+            end else if (got) begin
+                sprev <= srd;
+                if (got_close) begin
+                    x_valid <= 1'b1; x <= bad ? 16'hFFFF : dsat;
+                    x_idx   <= got_done ? 4'd13 : got_k - 4'd1;
+                end
+            end
+            // rings stay up until the op's last snapshot is in
+            if (op_ring && !meas && !pend && !op_go)
+                op_ring <= 1'b0;
+
+            // ---- PUF: stop-then-read sub-windows (exclusive with measured ops)
+            if (puf_start) preq <= 1'b1;
+            case (pst)
+                P_IDLE: begin
+                    if (puf_clr) begin puf_cnt <= '0; pprev <= '0; end    // raw counts die with the KDF
+                    if ((preq || puf_start) && !meas && !op_ring && !op_go) begin
+                        preq <= 1'b0; pmode <= 1'b1; pring <= 1'b0; sc <= SW'(SETTLE);
+                        pst <= P_S0;
+                    end
+                end
+                P_S0: begin                                // rings off + settled: baseline read
+                    if (sc != 0) sc <= sc - 1'b1;
+                    else begin
+                        pprev <= cnt; puf_cnt <= '0; sub <= '0; sw <= '0; pring <= 1'b1;
+                        pst <= P_RUN;
+                    end
+                end
+                P_RUN: begin
+                    if (&sw) begin pring <= 1'b0; sc <= SW'(SETTLE); pst <= P_STOP; end
+                    else sw <= sw + 1'b1;
+                end
+                P_STOP: begin                              // static read: rings off >= SETTLE clks
+                    if (sc != 0) sc <= sc - 1'b1;
+                    else begin
+                        for (int i = 0; i < N_RO; i++)
+                            puf_cnt[32*i +: 32] <= puf_cnt[32*i +: 32]
+                                + 32'(CW'(cnt[i*CW +: CW] - pprev[i*CW +: CW]));
+                        pprev <= cnt;
+                        if (sub == (NSUB_LOG2+1)'((1 << NSUB_LOG2) - 1)) begin
+                            pmode <= 1'b0; puf_done <= 1'b1; pst <= P_IDLE;
+                        end else begin
+                            sub <= sub + 1'b1; sw <= '0; pring <= 1'b1; pst <= P_RUN;
+                        end
+                    end
+                end
+                default: pst <= P_IDLE;
+            endcase
         end
     end
 endmodule

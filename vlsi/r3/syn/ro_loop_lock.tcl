@@ -108,6 +108,30 @@ proc r3_route_write {fname nets} {
     close $fp
 }
 
+# before place_design: keep unlocked logic out of every slice next to a FIXED_ROUTE loop net. Its
+# bounce wires use those slices' BX/IMUX pins, which the placer cannot see (enrol build at the
+# snapshot RTL put u_sens/sprev_reg[29] on BX of SLICE_X42Y2: unroutable). Returns the site count.
+proc r3_route_keepout {fname} {
+    set r3_route {}
+    source $fname
+    set tiles {}
+    foreach e $r3_route {
+        foreach t [regexp -all -inline {(?:CLBL[LM]|INT)_[LR]_X\d+Y\d+} [lindex $e 1]] {
+            regsub {^INT_} $t {CLBL*_} t
+            lappend tiles {*}[get_tiles -quiet $t]
+        }
+    }
+    if {[llength $tiles] == 0} { return 0 }
+    set sites [get_sites -of_objects [get_tiles [lsort -unique $tiles]] -filter {SITE_TYPE =~ SLICE*}]
+    if {[llength $sites] == 0} { return 0 }
+    set pb [create_pblock r3_loop_keepout]
+    foreach s $sites { resize_pblock $pb -add "$s:$s" }
+    set fixed [get_cells -quiet -of_objects $sites]
+    if {[llength $fixed]} { add_cells_to_pblock $pb $fixed }
+    set_property EXCLUDE_PLACEMENT true $pb
+    return [llength $sites]
+}
+
 # after placement, before route_design
 proc r3_route_apply {fname} {
     set r3_route {}

@@ -3,7 +3,7 @@
 all-PASS gate, NO MOCKS.
 
     python verify_r3.py                 # every stage; HW stages need the board
-    python verify_r3.py --stages formal,sim,resources
+    python verify_r3.py --stages formal,sim,cdc,resources
 
 Exit: 0 PASS (every line PASS), 1 FAIL (any line FAIL), 2 INCOMPLETE (a line NOT-DONE, or
 the tree is dirty). A missed target stays missed; no threshold here is ever relaxed.
@@ -160,6 +160,73 @@ def stage_sim(raw: Path) -> list[dict]:
 
 
 # --------------------------------------------------------------------------- #
+# RO-counter read discipline (R3_PUF_LOCK_HANDOFF.md section 9): CDC sim + formal
+# --------------------------------------------------------------------------- #
+CDC_READS, CDC_RATIOS, CDC_PHYS = 1_000_000, ("1.5", "2.58", "4.0", "0.7"), ("1.5", "2.58", "4.0")
+
+
+def stage_cdc(raw: Path) -> list[dict]:
+    import re
+    sh = (f"bash vlsi/r3/formal/cdc/run_cdc_formal.sh >/dev/null 2>&1; "
+          f"cat vlsi/r3/formal/cdc/build/cdc_formal.json; echo '@@SIM@@'; "
+          f"sh vlsi/r3/tb/cdc/run_cdc.sh {CDC_READS} {' '.join(CDC_RATIOS)} 2>&1")
+    p = subprocess.run(["docker", "run", "--rm", "-v", f"{REPO}:/repo", "-w", "/repo",
+                        "ztiot-vlsi:v9-r3", "sh", "-c", sh],
+                       capture_output=True, text=True, timeout=12 * 3600)
+    fpart, _, spart = p.stdout.partition("@@SIM@@")
+    try:
+        fj = json.loads(fpart)
+    except ValueError:
+        fj = {"error": (p.stdout + p.stderr)[-2000:]}
+    kv = lambda s: {k: v for k, v in re.findall(r"(\w+)=(\S+)", s)}
+    sims: dict = {}
+    for ln in spart.splitlines():
+        if ln.startswith("CDC_SUMMARY"):
+            d = kv(ln); sims.setdefault((d["rtl"], f"{float(d['ratio']):.2f}"), {})["summary"] = d
+    for rtl in ("fixed", "old"):
+        for r in CDC_RATIOS:
+            log = R3 / "tb" / "cdc" / "build" / f"{rtl}_{r}.log"
+            rings = [kv(l) for l in log.read_text().splitlines() if l.startswith("CDC_RING")] if log.exists() else []
+            sims.setdefault((rtl, f"{float(r):.2f}"), {})["rings"] = rings
+    (raw / "cdc.json").write_text(json.dumps({"formal": fj, "sim": {f"{k[0]}@{k[1]}": v for k, v in sims.items()},
+                                              "reads": CDC_READS}, indent=1))
+    I = lambda d, k: int(d.get(k, -1))
+
+    def fixed_ok(r: str, phys: bool) -> bool:
+        s = sims.get(("fixed", f"{float(r):.2f}"), {})
+        rings, sm = s.get("rings") or [], s.get("summary") or {}
+        return (len(rings) == 4 and sm != {}
+                and all(I(g, "s_reads") >= CDC_READS and I(g, "p_reads") >= CDC_READS and I(g, "s_torn") == 0
+                        and I(g, "s_exact_bad") == 0 and I(g, "p_torn") == 0 and I(g, "p_exact_bad") == 0
+                        for g in rings)
+                and I(sm, "puf_total_bad") == 0 and I(sm, "x_reads") == 0 and I(sm, "x_over_bound") == 0
+                and (I(sm, "x_ffff") == 0 or not phys))
+
+    def old_tears(r: str) -> bool:
+        rings = sims.get(("old", f"{float(r):.2f}"), {}).get("rings") or []
+        return len(rings) == 4 and all(I(g, "s_torn") > 0 and I(g, "p_torn") > 0 for g in rings)
+
+    f = lambda t: (fj.get(t) or {}).get("status")
+    return [
+        line("cdc_formal_puf_reads_only_static", "fixed: PASS (abc pdr) + cover reached; pre-fix RTL: FAIL",
+             {t: f(t) for t in ("puf_fixed", "puf_cover", "puf_old")},
+             f("puf_fixed") == "PASS" and f("puf_cover") == "PASS" and f("puf_old") == "FAIL", "FORMAL"),
+        line("cdc_formal_snapshot_stable_while_read", "multiclock: fixed PASS (abc pdr) + covers reached; "
+             "pre-fix RTL: FAIL", {t: f(t) for t in ("snap_fixed", "snap_cover", "snap_old")},
+             f("snap_fixed") == "PASS" and f("snap_cover") == "PASS" and f("snap_old") == "FAIL", "FORMAL"),
+        line("cdc_sim_fixed_no_torn_read", f">= {CDC_READS} reads per ring per consumer at ring/clk ratios "
+             f"{', '.join(CDC_PHYS)} (+0.7 stress): 0 torn, 0 inexact, PUF totals exact, no X, every window "
+             "physical, no 16'hFFFF at the physical ratios",
+             {r: sims.get(("fixed", f"{float(r):.2f}"), {}).get("summary") for r in CDC_RATIOS},
+             all(fixed_ok(r, r in CDC_PHYS) for r in CDC_RATIOS), "RTL-SIM (CDC model)"),
+        line("cdc_sim_prefix_rtl_tears", "mutation control: the pre-fix RTL tears on every ring, both "
+             "consumers, at every ratio",
+             {r: sims.get(("old", f"{float(r):.2f}"), {}).get("summary") for r in CDC_RATIOS},
+             all(old_tears(r) for r in CDC_RATIOS), "RTL-SIM (CDC model)"),
+    ]
+
+
+# --------------------------------------------------------------------------- #
 # POST-ROUTE resources
 # --------------------------------------------------------------------------- #
 def stage_resources(raw: Path) -> list[dict]:
@@ -179,6 +246,12 @@ def stage_resources(raw: Path) -> list[dict]:
         loops[v] = {k: e.get(f"ro_{k}", -1) for k in ("loop_cells", "loop_cells_loc_fixed", "loop_luts",
                                                      "loop_luts_match", "loop_pins", "loop_pins_match",
                                                      "loop_routes_fixed", "loop_routes_match")} if e else None
+    xing = {}
+    for v in ("prod", "enrol", "keyleak"):
+        p = b / f"r3_{v}_build.json"
+        e = json.loads(p.read_text()) if p.exists() else {}
+        xing[v] = {k: e.get(k, -1) for k in ("xing_paths", "xing_paths_ok", "xing_exceptions_ignored",
+                                             "bus_skew_violated", "bus_skew_met")} if e else None
     return [
         line("post_route_LUT", f"<= {LUT_BUDGET}", d["slice_luts"], 0 <= d["slice_luts"] <= LUT_BUDGET, "POST-ROUTE"),
         line("post_route_FF", f"<= {FF_BUDGET} (reported)", d["slice_registers"],
@@ -202,13 +275,22 @@ def stage_resources(raw: Path) -> list[dict]:
                  and r["loop_routes_fixed"] > 0 and r["loop_routes_match"] == r["loop_routes_fixed"]
                  for r in loops.values()),
              "POST-ROUTE"),
+        line("ro_crossings_constrained_all_variants",
+             "prod, enrol AND keyleak: all 64 ring<->clk crossing classes (16 rings x bin->g_s1, "
+             "snap->srd, ack, req) timed under max_delay -datapath_only with slack >= 0, none ignored "
+             "or overridden, every bus_skew met (r3_ro_xing.tcl)",
+             xing,
+             all(r and r["xing_paths"] == 64 and r["xing_paths_ok"] == 64
+                 and r["xing_exceptions_ignored"] == 0 and r["bus_skew_violated"] == 0
+                 and r["bus_skew_met"] > 0 for r in xing.values()),
+             "POST-ROUTE"),
     ]
 
 
 # --------------------------------------------------------------------------- #
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--stages", default="formal,sim,resources,hw")
+    ap.add_argument("--stages", default="formal,sim,cdc,resources,hw")
     a = ap.parse_args()
     if not EV.clean():
         print("verify_r3: REFUSED -- tracked files modified; commit first")
@@ -226,6 +308,8 @@ def main() -> int:
         print("[r3] formal ...", flush=True); lines += stage_formal(raw)
     if "sim" in stages:
         print("[r3] rtl sim ...", flush=True); lines += stage_sim(raw)
+    if "cdc" in stages:
+        print("[r3] cdc (counter read discipline) ...", flush=True); lines += stage_cdc(raw)
     if "resources" in stages:
         print("[r3] post-route resources ...", flush=True); lines += stage_resources(raw)
     if "hw" in stages:

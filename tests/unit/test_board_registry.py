@@ -104,18 +104,30 @@ def test_the_registry_ships_exactly_the_expected_pairs():
     assert set(load_board_registry()) == {SERIAL, "nexys-a7-50t-dev"}
 
 
-def test_r3_detector_calibrations_are_a_separate_section():
-    """3d7ab7e put an R3 detector median/MAD file in `calibrations`, where the RAW
-    front-end loaded it (KeyError: 'mu_dev'). It lives in `r3_detector` now: resolvable
-    there, invisible to registered_pairs and refused by the front-end map."""
-    r3 = load_board_registry()[SERIAL].get("r3_detector") or {}
-    assert r3, "no r3_detector section"
-    for digest, cal in r3.items():
-        assert lookup_calibration(SERIAL, digest, section="r3_detector").endswith(
-            cal["calibration"].split("/")[-1])
+R3_TORN = ["9cf4e1c4e0c92f95c208983cc68f17519b117ac100eeb589422c77e856b6193a",
+           "9cf039b66560fe7c12eaafc6ca88a50d76ce6e0786185b48a92eeeafb3ba2bb3"]
+
+
+def test_invalid_r3_detector_calibrations_are_refused(tmp_path):
+    """Both R3 detector calibrations came from torn running RO-counter reads (every B0 =
+    4621 + k*16384). None is shipped, the loader refuses them, and re-registering one (here
+    in a planted registry, both sections) is still refused: fail closed."""
+    assert not (load_board_registry()[SERIAL].get("r3_detector") or {})
+    planted = tmp_path / "boards.yaml"
+    cal = os.path.join(REPO_ROOT, "vlsi", "reports", "r3_calibration_9cf4e1c4e0c92f95.json")
+    planted.write_text("boards:\n  %s:\n    r3_detector:\n%s" % (SERIAL, "".join(
+        f"      {d}:\n        calibration: {cal}\n" for d in R3_TORN)), encoding="utf-8")
+    for digest in R3_TORN:
+        with pytest.raises(UnregisteredCalibrationError, match="REVOKED"):
+            lookup_calibration(SERIAL, digest, section="r3_detector")
+        with pytest.raises(UnregisteredCalibrationError, match="REVOKED"):
+            lookup_calibration(SERIAL, digest, registry_path=str(planted), section="r3_detector")
         assert all(p["bitstream_sha256"] != digest for p in registered_pairs())
-        with pytest.raises(UnregisteredCalibrationError):
-            lookup_calibration(SERIAL, digest)
+    # control: the same planted registry resolves an unrevoked digest, so the refusal is the denylist
+    ok = "ab" * 32
+    planted.write_text("boards:\n  %s:\n    r3_detector:\n      %s:\n        calibration: %s\n"
+                       % (SERIAL, ok, cal), encoding="utf-8")
+    assert lookup_calibration(SERIAL, ok, registry_path=str(planted), section="r3_detector") == cal
 
 
 def test_no_serial_is_an_invented_suffix():

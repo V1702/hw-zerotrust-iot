@@ -41,6 +41,37 @@ N_SCHR_VALID, N_SCHR_MUT = 1000, 1000
 N_ACK = 1000
 PG_PORT = 55432
 
+# RO-counter SANITY GATES (R3_PUF_LOCK_HANDOFF.md section 9): no count is trusted unless it is
+# physical and wrap-free. A torn read adds a whole 2^14 wrap, so the pre-fix totals were 3-36x too
+# large and every per-op value was 4621 + k*16384. DERIVED bounds: a 3-stage ring at 200-800 MHz,
+# /8 pre-divider, 25 MHz clk -> 1.0-4.0 counts per ring per clk (measured tear-free: 2.58).
+WRAP = 1 << 14
+PHYS_CPC = (1.0, 4.0)
+PUF_RUN_CLKS = 1 << 18                         # r3_core PUF_LOG2: running clks per PUF read
+X_RANGE = (16 * 8 * 1, WRAP // 2 - 1)          # one round window: >= 8 clks x 16 rings; < half a wrap
+
+
+def puf_sanity(boots: list[list[int]]) -> dict:
+    """Enrolment totals: every ring in the physical range and no wrap-sized boot-to-boot jump."""
+    lo, hi = (int(PUF_RUN_CLKS * c) for c in PHYS_CPC)
+    per_ring = [[b[i] for b in boots] for i in range(16)]
+    out_of_range = sum(not lo <= v <= hi for r in per_ring for v in r)
+    max_spread = max(max(r) - min(r) for r in per_ring)
+    cpc = [statistics.fmean(r) / PUF_RUN_CLKS for r in per_ring]
+    return {"range": [lo, hi], "out_of_range": out_of_range, "max_boot_spread": max_spread,
+            "counts_per_clk": [round(min(cpc), 3), round(max(cpc), 3)],
+            "pass": out_of_range == 0 and max_spread < WRAP // 2}
+
+
+def ops_sanity(xs: list[list[int]], b0: list[int]) -> dict:
+    """Per-op captures: every window physical and wrap-free; no op a whole wrap off the median."""
+    med = statistics.median_low(b0)
+    bad_x = sum(not X_RANGE[0] <= x <= X_RANGE[1] for op in xs for x in op)
+    wrapped = sum(abs(v - med) >= WRAP // 2 for v in b0)
+    return {"x_range": list(X_RANGE), "x_out_of_range": bad_x, "b0_median": med,
+            "b0_wrap_off_median": wrapped, "x_min": min(min(op) for op in xs),
+            "x_max": max(max(op) for op in xs), "pass": bad_x == 0 and wrapped == 0}
+
 
 def find_port_safe():
     from hl_driver import find_port            # sys.path set up by r3_hw
@@ -138,6 +169,7 @@ def enrolment(R: Run) -> list[dict]:
     # helper-data leakage: the grouping is invariant under every in-group relabelling, and the
     # in-group orderings cover all 24 values (method: r3_ref.helper_leak_check)
     leak_ok = r3_ref.helper_leak_check(mean)
+    sane = puf_sanity([b["counts"] for b in boots])
     gaps = []
     for g in R.helper:
         v = sorted(mean[i] for i in g)
@@ -148,12 +180,15 @@ def enrolment(R: Run) -> list[dict]:
         "commitment": __import__("core.zerotrust.key_hierarchy", fromlist=["x"]).commitment(
             r3_ref.fingerprint(R.response, DEVICE_ID), DEVICE_ID).hex(),
         "fractional_hd_per_boot": hd, "min_relative_in_group_gap": gaps,
-        "helper_leak_check": leak_ok,
+        "helper_leak_check": leak_ok, "sanity": sane,
         "note": "raw RO totals are readable ONLY on the enrolment bitstream; the response and "
                 "keys are not written anywhere"})
     return [
         line("puf_enrolment", f"{N_ENROL_BOOTS} enrolment boots read; helper chosen from the mean",
              {"boots": len(boots), "min_rel_gap": min(gaps)}, len(boots) == N_ENROL_BOOTS),
+        line("puf_counts_physical_and_wrap_free",
+             f"every ring total in {PHYS_CPC} counts/clk x 2^18 clks; boot-to-boot spread < 2^13",
+             sane, sane["pass"]),
         line("puf_intra_device_fractional_hd_enrol_boots", "reported (reliability)",
              {"mean": statistics.fmean(hd), "max": max(hd), "n": len(hd)}, True),
         line("puf_helper_data_leaks_no_response_bits",
@@ -232,8 +267,11 @@ def datapath(R: Run) -> list[dict]:
         bad += vec != ref
         short += len(xs) != 14 or min(xs) == 0
         ops.append({"seq": seq, "x": xs, "vec": vec})
-    R.dump("datapath", {"ops": ops, "mismatches": bad})
-    return [line("per_round_sensor_14_snapshots_per_op", f"{N_DATAPATH} ops x 14 non-zero snapshots",
+    sane = ops_sanity([o["x"] for o in ops], [o["vec"][0] for o in ops])
+    R.dump("datapath", {"ops": ops, "mismatches": bad, "sanity": sane})
+    return [line("per_round_counts_physical_and_wrap_free",
+                 f"every window x in {list(X_RANGE)}; no B0 >= 2^13 off the median", sane, sane["pass"]),
+            line("per_round_sensor_14_snapshots_per_op", f"{N_DATAPATH} ops x 14 non-zero snapshots",
                  {"ops": len(ops), "short_or_zero": short}, short == 0 and len(ops) == N_DATAPATH),
             line("feature_extractor_bit_exact_vs_software", f"{N_DATAPATH}/{N_DATAPATH} bit-exact",
                  f"{len(ops) - bad}/{len(ops)}", bad == 0)]

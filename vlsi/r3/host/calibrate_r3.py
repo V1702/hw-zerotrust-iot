@@ -37,17 +37,26 @@ def main() -> int:
     b = R.board
     assert b.status().state == "UNCAL"
     b.set_workload(True, stim=False)
-    b0, seqs = [], []
+    b0, seqs, xss = [], [], []
     for _ in range(N_CAL):
         xs, vec, seq = b.capture_op()
         b0.append(vec[0])
         seqs.append(seq)
+        xss.append(xs)
+    sane = hw_stages.ops_sanity(xss, b0)
+    if not sane["pass"]:
+        # a torn or unphysical count must never become a calibration (fail closed)
+        (raw / "calibration_refused.json").write_text(json.dumps({"sanity": sane, "b0": b0, "x": xss}, indent=1))
+        b.close()
+        print(f"REFUSED: counts fail the sanity gates {sane}")
+        return 3
     med = int(statistics.median_low(b0))
     mad = max(1, int(statistics.median_low([abs(v - med) for v in b0])))
     sha = hashlib.sha256(R.prod.read_bytes()).hexdigest()
     out = {"board_serial": hw_stages.BOARD_SERIAL, "bitstream": "vlsi/r3/build/r3_prod.bit",
            "bitstream_sha256": sha, "median": med, "mad": mad, "k1": K1, "w": W, "n": N, "q": Q,
-           "n_ops": N_CAL, "op_seq_range": [min(seqs), max(seqs)], "b0": b0,
+           "n_ops": N_CAL, "op_seq_range": [min(seqs), max(seqs)], "b0": b0, "x": xss,
+           "sanity": sane,
            "captured_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "tier": "MEASURED-HW", "attack_data_used": False,
            "k1_w_n_q_source": "pre-declared in R3_PLAN.md section 4 before any R3 data"}

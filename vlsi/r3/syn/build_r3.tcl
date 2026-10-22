@@ -31,12 +31,15 @@ set have_loc [file exists $loc_xdc]
 synth_design -top $top -part xc7a50tcsg324-1 -include_dirs [list ../rtl rtl] \
     -generic BAUD=$baud -generic ENROL=$enrol -generic KEY_GUARD=$guard
 if {$have_loc} { read_xdc $loc_xdc }
+# RO counter clocks + every ring<->clk crossing (max_delay -datapath_only + bus_skew; Tcl loops)
+source constraints/r3_ro_xing.tcl
 # Loop LUTs are locked by NET (their names differ between variants): see ro_loop_lock.tcl.
 source [file join [file dirname [file normalize [info script]]] ro_loop_lock.tcl]
 set loop_tcl constraints/r3_ro_loop.tcl
 set have_loop [file exists $loop_tcl]
 opt_design
-if {$have_loop} { r3_loop_apply $loop_tcl }
+set keepout_sites 0
+if {$have_loop} { r3_loop_apply $loop_tcl; set keepout_sites [r3_route_keepout $loop_tcl] }
 place_design
 if {$have_loop} { r3_route_apply $loop_tcl }
 # The ring LOOP is what sets a ring's frequency. Synthesis splits it across hierarchies (one loop
@@ -98,6 +101,36 @@ report_utilization -hierarchical -file $out/${name}_utilization_hier.rpt
 report_drc            -file $out/${name}_drc.rpt
 report_clock_interaction -delay_type min_max -file $out/${name}_clock_interaction.rpt
 report_methodology -file $out/${name}_methodology.rpt
+report_bus_skew -max_paths 100 -file $out/${name}_bus_skew.rpt
+report_exceptions -ignored -file $out/${name}_exceptions_ignored.rpt
+# Every crossing class of every ring must be timed under its max_delay -datapath_only (not cut,
+# not overridden) with slack >= 0, and no bus_skew may be violated.
+set xing_paths 0; set xing_ok_paths 0; set xing_bad {}
+for {set i 0} {$i < 16} {incr i} {
+    set r "u_core/u_ro/g_ring\[$i\]"
+    foreach {fr to} [list "${r}.bin_cnt_reg\[*\]" "${r}.g_s1_reg\[*\]" \
+                         "${r}.snap_r_reg\[*\]" {u_core/u_sens/srd_reg[*]} \
+                         "${r}.rq_h_reg" "${r}.ak_reg\[0\]" \
+                         {u_core/u_sens/snap_req_reg} "${r}.rq_reg\[0\]"] {
+        incr xing_paths
+        set tp [get_timing_paths -quiet -from [get_cells $fr] -to [get_cells $to] -max_paths 1]
+        set ex [expr {$tp eq "" ? "" : [get_property EXCEPTION $tp]}]
+        set sl [expr {$tp eq "" ? "" : [get_property SLACK $tp]}]
+        if {[string match -nocase "*max*delay*datapath*" $ex] && $sl ne "" && $sl >= 0} {
+            incr xing_ok_paths
+        } else {
+            lappend xing_bad "$fr->$to ex={$ex} slack=$sl"
+        }
+    }
+}
+set bs_rpt [report_bus_skew -max_paths 100 -return_string]
+set bus_skew_violated [regexp -all {VIOLATED} $bs_rpt]
+set bus_skew_met [regexp -all {\(MET\)|\mMet\M} $bs_rpt]
+set ign_rpt [report_exceptions -ignored -return_string]
+# per-path crossing constraints only: the clock-pair catch-alls in r3_ro_xing.tcl are meant to be
+# overridden by them (more specific wins), so they legitimately appear as ignored
+set xing_ignored [regexp -all -nocase {u_ro/g_ring|srd_reg|snap_req_reg} $ign_rpt]
+foreach b $xing_bad { puts "R3_XING_BAD $b" }
 
 proc util_used {pattern} {
     # first "| <pattern> | used |" row of report_utilization
@@ -118,7 +151,9 @@ puts $fp " \"block_ram_tile\": [util_used {Block RAM Tile}], \"dsps\": [util_use
 puts $fp " \"ro_loc_locked\": [expr {$have_loc ? "true" : "false"}],"
 puts $fp " \"ro_loop_cells\": $loop_cells_total, \"ro_loop_cells_loc_fixed\": $loop_cells_fixed,"
 puts $fp " \"ro_loop_lock\": [expr {$have_loop ? "true" : "false"}], \"ro_loop_luts\": $loop_luts, \"ro_loop_luts_match\": $loop_luts_match, \"ro_loop_pins\": $loop_pins, \"ro_loop_pins_match\": $loop_pins_match,"
-puts $fp " \"ro_loop_routes_fixed\": $loop_routes, \"ro_loop_routes_match\": $loop_routes_match,"
+puts $fp " \"ro_loop_routes_fixed\": $loop_routes, \"ro_loop_routes_match\": $loop_routes_match, \"ro_route_keepout_sites\": $keepout_sites,"
+puts $fp " \"xing_paths\": $xing_paths, \"xing_paths_ok\": $xing_ok_paths, \"xing_exceptions_ignored\": $xing_ignored,"
+puts $fp " \"bus_skew_violated\": $bus_skew_violated, \"bus_skew_met\": $bus_skew_met,"
 puts $fp " \"ring_cells\": [llength [get_cells -hier -filter {NAME =~ u_core/u_ro/g_ring* && IS_PRIMITIVE}]],"
 puts $fp " \"waster_cells\": [llength [get_cells -hier -filter {NAME =~ u_core/u_waste/g_w* && IS_PRIMITIVE}]]}"
 close $fp
