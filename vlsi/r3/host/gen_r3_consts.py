@@ -28,7 +28,8 @@ RTL = Path(__file__).resolve().parents[1] / "rtl"
 OUT = RTL / "r3_consts.svh"
 
 DEVICE_ID = "A7-210292B578F2A"          # board serial 210292B578F2A
-LABELS = {"AES": b"ztiot/r3-aes", "SCHR": b"ztiot/schr-v2", "CTL": b"ztiot/r3-ctl"}
+LABELS = {"AES": b"ztiot/r3-aes", "SCHR": b"ztiot/schr-v3-mac", "CTL": b"ztiot/r3-ctl",
+          "SENC": b"ztiot/schr-v3-enc"}           # A-R3-2: k_schr is the SCHR v3 MAC key
 
 
 def rtl_hash() -> bytes:

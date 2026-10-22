@@ -3,6 +3,7 @@
 #   bash vlsi/r3/formal/run_r3_formal.sh <workdir> [mutation]
 # The RTL is COPIED into <workdir>/rtl first; a mutation edits that copy only (never the repo).
 # mutation: none | zeroize_removed | zeroize_alarm_off | third_writer | output_in_alarm | key_guard_off
+#           | diag_gate_drop | encryptor_bypass | status_ungate | diag_close_drop | diag_mask_drop
 # Writes <workdir>/formal_r3.json.
 set -u
 REPO=$(cd "$(dirname "$0")/../../.." && pwd)
@@ -25,24 +26,34 @@ PY
 }
 case "$MUT" in
   none) ;;
-  # hkdf_r3 zeroize block since 6cfa10d: "if (zeroize_aes) begin / k_aes <= '0; / prk..ms..tmp / end"
+  # hkdf_r3 zeroize block since 6cfa10d (comment re-anchored for the A-R3-2 step-17 schedule): "if (zeroize_aes) begin / k_aes <= '0; / prk..ms..tmp / end"
   zeroize_removed) mutate hkdf_r3.sv "                k_aes <= '0;
                 prk <= '0;" "                prk <= '0;" || exit 3 ;;
   zeroize_alarm_off) mutate fsm_r3.sv "    assign zero_aes = (state == S_ALARM) || (state == S_REVOKED);" \
                             "    assign zero_aes = (state == S_REVOKED);" || exit 3 ;;
-  third_writer) mutate hkdf_r3.sv "(also cleared at step 13)
+  third_writer) mutate hkdf_r3.sv "(also cleared at the last step, 17)
             end" \
-                       "(also cleared at step 13)
+                       "(also cleared at the last step, 17)
             end
             if (start && run) k_aes <= k_schr;" || exit 3 ;;
-  const_writer) mutate hkdf_r3.sv "(also cleared at step 13)
+  const_writer) mutate hkdf_r3.sv "(also cleared at the last step, 17)
             end" \
-                       "(also cleared at step 13)
+                       "(also cleared at the last step, 17)
             end
             if (start && run) k_aes <= 256'h1;" || exit 3 ;;
   output_in_alarm) mutate fsm_r3.sv "    assign out_open = (state == S_TRUSTED) || (state == S_DEGRADED);" \
                           "    assign out_open = (state == S_TRUSTED) || (state == S_DEGRADED) || (state == S_ALARM);" || exit 3 ;;
   key_guard_off) mutate r3_top.sv "    parameter bit KEY_GUARD = 1'b1 " "    parameter bit KEY_GUARD = 1'b0 " || exit 3 ;;
+  # P2F control: the record carries the PLAINTEXT feature block (the encryptor bypassed)
+  encryptor_bypass) mutate rec_r3.sv "                               8'd4, 8'd5, enc_ct,"                            "                               8'd4, 8'd5, pt," || exit 3 ;;
+  # P7 control: per-op data (capture, last_dev, the ring) readable without the DIAG frame
+  diag_gate_drop) mutate r3_core.sv "    wire         diag_ok = diag_open && !alarm_entry && state != 4'd8;" "    wire         diag_ok = 1'b1;" || exit 3 ;;
+  # P7 control: per-op detector state readable in STATUS without the DIAG frame
+  status_ungate) mutate r3_core.sv "    wire [1:0] det_pub = diag_ok ? det_state : 2'd0;" "    wire [1:0] det_pub = det_state;" || exit 3 ;;
+  # P7 control: a DIAG frame opened before ALARM / REVOKED keeps per-op data readable through them
+  # P7 control: the entry-cycle / REVOKED mask dropped (diag_ok = the late-clearing register alone)
+  diag_mask_drop) mutate r3_core.sv "    wire         diag_ok = diag_open && !alarm_entry && state != 4'd8;" "    wire         diag_ok = diag_open;" || exit 3 ;;
+  diag_close_drop) mutate r3_core.sv "            if (alarm_entry || state == 4'd8) diag_open <= 1'b0;" "            if (1'b0) diag_open <= 1'b0;" || exit 3 ;;
   *) echo "unknown mutation $MUT"; exit 2 ;;
 esac
 
@@ -63,9 +74,12 @@ sv2v -I "$PKG" -I "$WD/rtl" $CORE_SRC "$HL/hl_uart.sv" "$HL/hl_bridge.sv" \
 case "$MUT" in
   zeroize_removed|zeroize_alarm_off) TASKS="p1k b1" ;;
   third_writer|const_writer) TASKS="" ;;
-  output_in_alarm) TASKS="p6" ;;
+  output_in_alarm) TASKS="b6" ;;   # P6 cex by bmc3: pdr needs > 1200 s on the A-R3-2 core
+  diag_gate_drop|status_ungate)  TASKS="p7" ;;
+  diag_close_drop|diag_mask_drop) TASKS="b7" ;;   # P7 cex by bmc3: DIAG open then ALARM is deeper than k7
+  encryptor_bypass) TASKS="" ;;
   key_guard_off)   TASKS="" ;;
-  *)               TASKS="p1 p1k p3 p5 p6 p4 k1 k3 k5 k6 k4 cover cover6" ;;
+  *)               TASKS="p1 p1k p3 p5 p6 p4 p7 k1 k3 k5 k6 k4 k7 cover cover6" ;;
 esac
 TASKS=${R3_TASKS:-$TASKS}   # debug override: run a subset (the gate always uses the default)
 cd "$WD"
@@ -107,33 +121,47 @@ yosys -s "$WD/p1path.ys" > "$WD/p1path.log" 2>&1; echo $? > "$WD/rc_p1sat"
 # At r3_top, from EVERY output pin: the HL UART (the only data readout; no ILA or other debug
 # core is instantiated) and the LEDs. Declassified: frame/ack tags, ack status, ciphertext
 # register, rk_loaded, and the single key_is_zero bit (design correction 2026-10-16).
-SECRETS="u_kdf.k_aes u_kdf.k_schr u_kdf.k_ctl u_kdf.prk u_kdf.ms u_kdf.tmp u_kdf.u_sha.hash u_aes.kreg u_aes.st \
+# A-R3-2: the SCHR v3 CTR ciphertext (u_rec.enc_ct = pt ^ AES_k_senc(J)) is an encryptor output like
+# ct_reg; the keystream register u_rec.ks behind it stays a secret.
+SECRETS="u_kdf.k_aes u_kdf.k_schr u_kdf.k_ctl u_kdf.k_senc u_rec.ks u_kdf.prk u_kdf.ms u_kdf.tmp u_kdf.u_sha.hash u_aes.kreg u_aes.st \
   u_rec.cm_k1 u_rec.cm_k2 u_rec.cm_x u_rec.cm_key u_rec.aes_key u_puf.response u_sens.puf_cnt   u_kdf.u_sha.a u_kdf.u_sha.b u_kdf.u_sha.c u_kdf.u_sha.d u_kdf.u_sha.e u_kdf.u_sha.f   u_kdf.u_sha.g u_kdf.u_sha.h u_kdf.u_sha.h0 u_kdf.u_sha.h1 u_kdf.u_sha.h2 u_kdf.u_sha.h3   u_kdf.u_sha.h4 u_kdf.u_sha.h5 u_kdf.u_sha.h6 u_kdf.u_sha.h7 \
   u_kdf.u_sha.w?0? u_kdf.u_sha.w?1? u_kdf.u_sha.w?2? u_kdf.u_sha.w?3? u_kdf.u_sha.w?4? u_kdf.u_sha.w?5? u_kdf.u_sha.w?6? u_kdf.u_sha.w?7? u_kdf.u_sha.w?8? u_kdf.u_sha.w?9? u_kdf.u_sha.w?10? u_kdf.u_sha.w?11? u_kdf.u_sha.w?12? u_kdf.u_sha.w?13? u_kdf.u_sha.w?14? u_kdf.u_sha.w?15?"
 # w?N? = w[N]: yosys turns the SHA schedule array into 16 registers \w[N] ("?" is the brackets)
-DECLASS="u_rec.frame_tag u_rec.ack_tag u_rec.status ct_reg rk_loaded key_is_zero"
-set -f   # the w?N? secrets are yosys patterns, not shell globs
-OUTS="o:uart_rxd_out o:led %u"     # %u first: %ci* acts on the top of the select stack only
-{
-  echo "read_verilog $WD/build/bufg_stub.v"
-  echo "read_verilog $WD/build/p2_dut.v"
-  echo "hierarchy -top r3_top"
-  # memory -nomap: the HL FIFOs become one cell from write data to read data; without it the
-  # $memwr -> $memrd link is no wire and %ci* stops at the FIFO (the read path goes unseen)
-  echo "flatten"; echo "proc"; echo "memory -nomap"; echo "opt -fast"
-  echo "select -set cone0 $OUTS %ci*"
-  echo "log READPATH"; echo "select -count w:u_core.bus_rdata @cone0 %i"
-  # a secret name that matches nothing would read as "not in the cone": each must exist (gated)
-  for s in $SECRETS; do echo "log EXIST $s"; echo "select -count w:u_core.$s"; done
-  for s in $SECRETS; do echo "log PRE $s"; echo "select -count w:u_core.$s @cone0 %i"; done
-  # a cut point that matches nothing hides nothing: its count is recorded and gated
-  for d in $DECLASS; do echo "log CUT $d"; echo "select -count w:u_core.$d"; echo "cutpoint w:u_core.$d"; done
-  echo "opt_clean"
-  echo "select -set cone1 $OUTS %ci*"
-  for s in $SECRETS; do echo "log POST $s"; echo "select -count w:u_core.$s @cone1 %i"; done
-} > "$WD/p2.ys"
-set +f
-yosys -q -s "$WD/p2.ys" -l "$WD/p2.log" > /dev/null 2>&1
+DECLASS="u_rec.frame_tag u_rec.ack_tag u_rec.status ct_reg rk_loaded key_is_zero u_rec.enc_ct"
+# P2F (A-R3-2): plaintext PER-OP values (features, their digest, detection outputs, the sensor
+# capture, the freeze ring) are in no HL/LED output cone except through the declassification
+# points: the SCHR v3 encryptor output (u_rec.enc_ct), the authenticated DIAG read word
+# (diag_rdata, gated by diag_open: P7), the diag-masked status bits (det_pub, sev_pub), and the
+# config digest (written only by the CFG job from public data; the shared SHA also hashes the
+# features for fdig, which a structural cone cannot tell apart in time -- stated, not proved).
+SECRETS_F="u_rec.l4 u_rec.fdig u_rec.pt last4 vec cap_vec cap_x last_dev det_state severity fz_rdata"
+DECLASS_F="$DECLASS diag_rdata det_pub sev_pub u_rec.cfg_digest"
+p2_cone () {   # name, secrets, declass
+  set -f   # the w?N? secrets are yosys patterns, not shell globs
+  local OUTS="o:uart_rxd_out o:led %u"     # %u first: %ci* acts on the top of the select stack only
+  {
+    echo "read_verilog $WD/build/bufg_stub.v"
+    echo "read_verilog $WD/build/p2_dut.v"
+    echo "hierarchy -top r3_top"
+    # memory -nomap: the HL FIFOs become one cell from write data to read data; without it the
+    # $memwr -> $memrd link is no wire and %ci* stops at the FIFO (the read path goes unseen)
+    echo "flatten"; echo "proc"; echo "memory -nomap"; echo "opt -fast"
+    echo "select -set cone0 $OUTS %ci*"
+    echo "log READPATH"; echo "select -count w:u_core.bus_rdata @cone0 %i"
+    # a secret name that matches nothing would read as "not in the cone": each must exist (gated)
+    for s in $2; do echo "log EXIST $s"; echo "select -count w:u_core.$s"; done
+    for s in $2; do echo "log PRE $s"; echo "select -count w:u_core.$s @cone0 %i"; done
+    # a cut point that matches nothing hides nothing: its count is recorded and gated
+    for d in $3; do echo "log CUT $d"; echo "select -count w:u_core.$d"; echo "cutpoint w:u_core.$d"; done
+    echo "opt_clean"
+    echo "select -set cone1 $OUTS %ci*"
+    for s in $2; do echo "log POST $s"; echo "select -count w:u_core.$s @cone1 %i"; done
+  } > "$WD/$1.ys"
+  set +f
+  yosys -q -s "$WD/$1.ys" -l "$WD/$1.log" > /dev/null 2>&1
+}
+p2_cone p2 "$SECRETS" "$DECLASS"
+p2_cone p2f "$SECRETS_F" "$DECLASS_F"
 
 python3 - "$WD" "$MUT" "$TASKS" <<'PY'
 import json, os, re, sys
@@ -180,24 +208,27 @@ ALLOWED = {"k_aes", "u_sha.hash", "zeroize_aes", "rst_n", "start", "run", "wait_
 res["P1path"] = {"cone_sources": names, "extra": sorted(set(names) - ALLOWED),
                  "sat_pass": (open(f"{wd}/rc_p1sat").read().strip() == "0") if os.path.exists(f"{wd}/rc_p1sat") else False}
 res["P1path"]["pass"] = res["P1path"]["sat_pass"] and {"u_sha.hash", "zeroize_aes"} <= set(names)
-p2 = open(f"{wd}/p2.log").read() if os.path.exists(f"{wd}/p2.log") else ""
-pre, post, cut, exist = {}, {}, {}, {}
-cur = None
-for line in p2.splitlines():
-    m = re.match(r"(PRE|POST|CUT|EXIST) (\S+)", line.strip())
-    if m: cur = m.groups(); continue
-    m = re.search(r"(\d+) objects\.", line)
-    if m and cur:
-        {"PRE": pre, "POST": post, "CUT": cut, "EXIST": exist}[cur[0]][cur[1]] = int(m.group(1)); cur = None
-    if line.strip() == "READPATH": cur = ("CUT", "_bus_rdata_in_output_cone")
-res["P2"] = {"top": "r3_top", "observed_outputs": ["uart_rxd_out", "led"],
-             "secrets_in_read_cone_before_cut": pre, "secrets_in_read_cone_after_cut": post,
-             "declassified_cut_points": cut, "secret_wires_exist": exist,
-             "missing_secrets": sorted(k for k, v in exist.items() if v < 1),
-             "nonvacuous": sum(pre.values()) >= 1,
-             "pass": bool(pre) and sum(pre.values()) >= 1 and bool(post) and sum(post.values()) == 0
-                     and len(cut) == 7 and all(cut.values())
-                     and len(exist) == len(pre) and all(v >= 1 for v in exist.values())}
+def cone(name, ncut):
+    log = open(f"{wd}/{name}.log").read() if os.path.exists(f"{wd}/{name}.log") else ""
+    pre, post, cut, exist = {}, {}, {}, {}
+    cur = None
+    for line in log.splitlines():
+        m = re.match(r"(PRE|POST|CUT|EXIST) (\S+)", line.strip())
+        if m: cur = m.groups(); continue
+        m = re.search(r"(\d+) objects\.", line)
+        if m and cur:
+            {"PRE": pre, "POST": post, "CUT": cut, "EXIST": exist}[cur[0]][cur[1]] = int(m.group(1)); cur = None
+        if line.strip() == "READPATH": cur = ("CUT", "_bus_rdata_in_output_cone")
+    return {"top": "r3_top", "observed_outputs": ["uart_rxd_out", "led"],
+            "secrets_in_read_cone_before_cut": pre, "secrets_in_read_cone_after_cut": post,
+            "declassified_cut_points": cut, "secret_wires_exist": exist,
+            "missing_secrets": sorted(k for k, v in exist.items() if v < 1),
+            "nonvacuous": sum(pre.values()) >= 1,
+            "pass": bool(pre) and sum(pre.values()) >= 1 and bool(post) and sum(post.values()) == 0
+                    and len(cut) == ncut and all(cut.values())
+                    and len(exist) == len(pre) and all(v >= 1 for v in exist.values())}
+res["P2"] = cone("p2", 8)
+res["P2F"] = cone("p2f", 12)
 json.dump(res, open(f"{wd}/formal_r3.json", "w"), indent=1)
 print(json.dumps(res, indent=1))
 PY

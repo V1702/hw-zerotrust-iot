@@ -1,7 +1,7 @@
 """Generate the zeroize-harness variants into build/<variant>/ (gitignored).
 
   pre              hkdf_r3 at PRE_REV (before the defense-in-depth clear)         strict
-  pre_mut          pre, KDF last-step clear (step 13) removed                       strict
+  pre_mut          pre, KDF last-step clear (step 13; 17 in fix) removed                      strict
   pre_mut_relaxed  pre_mut                                                          relaxed
   fix              hkdf_r3 in the working tree (zeroize also clears SHA/prk/ms/tmp) strict
   fix_mut          fix, KDF last-step clear removed                                 relaxed
@@ -76,7 +76,8 @@ for name, src, mut in (("pre", pre_kdf, False), ("pre_mut", pre_kdf, True),
     os.makedirs(d, exist_ok=True)
     open(os.path.join(d, "hkdf_r3.sv"), "w", newline="\n").write(kdf_obs(src, mut))
     open(os.path.join(d, "sha256_r3.sv"), "w", newline="\n").write(sha)
-    open(os.path.join(d, "kz_top.sv"), "w", newline="\n").write(top)
+    # the PRE_REV hkdf_r3 predates k_senc (A-R3-2): its harness top leaves that port out
+    open(os.path.join(d, "kz_top.sv"), "w", newline="\n").write(top if "k_senc" in src else top.replace(" .k_senc,", ""))
     for f in ("fsm_r3.sv", "r3_consts.svh"):
         shutil.copy(os.path.join(R, f), d)
 print("ok")

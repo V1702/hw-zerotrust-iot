@@ -22,8 +22,11 @@ for {set i 0} {$i < 16} {incr i} {
     set bin  [r3x_cells "${r}.bin_cnt_reg\[*\]"]
     set gs1  [r3x_cells "${r}.g_s1_reg\[*\]"]
     set snp  [r3x_cells "${r}.snap_r_reg\[*\]"]
-    # ring -> clk: static read path (Gray, read only with the rings stopped + settled). Bus skew <
-    # the declared source period is the Gray-bus rule (2.000 ns failed by up to 0.388 ns in prod).
+    # ring -> clk: static read path. bin_cnt crosses as BINARY (the Gray encode is after the
+    # crossing, in the clk domain), so this is NOT a Gray-bus bound: it is correct only because
+    # the bus is read with the rings stopped and >= SETTLE clks settled (sensor_r3 PUF mode).
+    # A running read of `cnt` would tear whatever this skew is. 5.000 bounds a static read
+    # (2.000 failed by up to 0.388 ns in prod).
     set_max_delay -datapath_only 5.000 -from $bin -to $gs1
     set_bus_skew -from $bin -to $gs1 5.000
     # ring -> clk: snapshot bus (read >= 2 clks after the ack, so 20 ns has margin)

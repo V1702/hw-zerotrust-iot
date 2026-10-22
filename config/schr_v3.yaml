@@ -1,0 +1,37 @@
+# SCHR wire format VERSION 3 (amendment A-R3-2, config/r3_amendments.json).
+# Prose: docs/schr.md, section "Version 3 (A-R3-2)". v1 (config/r2_schema.yaml) and v2
+# (config/schr_v2.yaml) are untouched; timing, enums and targets are v1's.
+#
+# v3 = v2's record with every per-op value ENCRYPTED: encrypt-then-MAC, AES-256-CTR under
+# K_schr_v3_enc, AES-256-CMAC over the WHOLE frame (version byte .. ciphertext .. trailer)
+# under K_schr_v3_mac. Two keys from two HKDF labels; never one key for both.
+
+version: 3
+
+wire:
+  version: 3                       # FIRST byte of the frame and first MAC'd byte
+  byte_order: big-endian
+  max_frame_bytes: 512
+  min_frame_bytes: 64
+  mac: "AES-256-CMAC(K_schr_v3_mac, frame[0 : length-16])  -- covers header, ciphertext, trailer"
+  encrypted: "features (M*K int32) || feature_digest (32) || detection_state u8 || severity u8"
+  enc_bytes: 114                   # 80 + 32 + 1 + 1
+  ctr_blocks: 8                    # ceil(114 / 16); the last 14 keystream bytes are unused
+  iv: "J_i = nonce[0:11] || u32be(counter mod 2^32) || u8(i), i = 0..7"
+
+features:                          # identical to v2 (the plaintext the ciphertext carries)
+  m_vectors: 4
+  k_bins: 5
+  domain_fdig: "ZTIOT-FDIG-v2"     # unchanged: the digest is over the same integers
+
+keys:
+  kdf: HKDF-SHA256
+  salt: "ZTIOT-R2-KDF-v1"
+  ikm: "puf_response_bytes || second_secret"
+  info: "label || '/' || device_id"
+  labels: {schr_v3_enc: "ztiot/schr-v3-enc", schr_v3_mac: "ztiot/schr-v3-mac",
+           r3_ctl: "ztiot/r3-ctl", r3_aes: "ztiot/r3-aes"}
+
+pinning:
+  emulated: [1]                    # R2 emulator devices: v1 only (unchanged)
+  hardware: [3]                    # R3 silicon devices enrolled with the v3 key set: v3 only

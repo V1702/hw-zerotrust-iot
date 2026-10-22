@@ -36,6 +36,7 @@ def main() -> int:
     R.boot(R.prod, R.helper)
     b = R.board
     assert b.status().state == "UNCAL"
+    b.diag(True)                                    # capture reads need the authenticated DIAG frame
     b.set_workload(True, stim=False)
     b0, seqs, xss = [], [], []
     for _ in range(N_CAL):

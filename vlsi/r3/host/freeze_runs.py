@@ -1,8 +1,10 @@
-"""R3 benign false-alarm reproducibility (DIAG bitstream only; diagnostic, not a gate).
+"""R3 benign false-alarm reproducibility (diagnostic, not a gate). Step 2 ran it on the former
+r3_diag.bit (vlsi/reports/r3_freeze_20261022T115001Z.json); the freeze ring is now in every
+build and reads only after an authenticated DIAG frame, so it runs on r3_prod.bit.
 
     python -m vlsi.r3.host.freeze_runs [N_RESETS=10] [MAX_S=120]
 
-Boot -1: 200 benign UNCAL ops on r3_diag.bit, to check that its B0 matches the registered
+Boot -1: 200 benign UNCAL ops, to check that its B0 matches the registered
 production calibration (same locked rings). Boots 0..N-1: program (= full reset), load the
 REGISTERED v1 calibration unchanged, workload on (benign, no stimulus), wait for the freeze
 buffer to freeze (ALARM entry or margin quarantine) or MAX_S, then read the frozen 64-op
@@ -41,13 +43,13 @@ def main(argv: list[str]) -> int:
     if hw_stages.find_port_safe() is None:
         print("NOT-DONE: board not enumerated")
         return 2
-    diag = hw_stages.BUILD / "r3_diag.bit"
+    diag = hw_stages.BUILD / "r3_prod.bit"
     c = json.loads(CAL.read_text())
     cal = r3_ref.Calib(**{k: int(c[k]) for k in ("median", "mad", "k1", "w", "n", "q")})
     R = hw_stages.Run(hw_stages.REPO / "vlsi" / "reports" / "r3_freeze_raw")
     R.raw.mkdir(parents=True, exist_ok=True)
     hw_stages.enrolment(R)
-    out = {"tier": "MEASURED-HW, loaded dev host", "bitstream": "vlsi/r3/build/r3_diag.bit",
+    out = {"tier": "MEASURED-HW, loaded dev host", "bitstream": "vlsi/r3/build/r3_prod.bit",
            "bitstream_sha256": hashlib.sha256(diag.read_bytes()).hexdigest(),
            "calibration": str(CAL.relative_to(hw_stages.REPO).as_posix()), "calib": c | {"b0": None, "x": None},
            "max_s": max_s, "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
@@ -55,6 +57,7 @@ def main(argv: list[str]) -> int:
     # boot -1: does the diag build's benign B0 match the registered calibration?
     R.boot(diag, R.helper)
     b = R.board
+    b.diag(True)
     b.set_workload(True, stim=False)
     b0, xss = [], []
     for _ in range(200):
@@ -70,6 +73,7 @@ def main(argv: list[str]) -> int:
     for i in range(n_resets):
         info = R.boot(diag, R.helper)
         b = R.board
+        b.diag(True)
         ack = b.ctl(r3_ref.CTL_CALIB, cal.arg())
         st = b.wait_state("TRUSTED", 2.0)
         seq_t, cyc_t = b.rd(r3_hw.R_SEQ), b.cycles()

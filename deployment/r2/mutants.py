@@ -29,6 +29,7 @@ REPO = Path(__file__).resolve().parents[2]
 
 SCHR = "core/zerotrust/schr.py"
 SCHR_V2 = "core/zerotrust/schr_v2.py"
+SCHR_V3 = "core/zerotrust/schr_v3.py"
 REGISTRY = "core/zerotrust/puf_registry.py"
 AUTH = "core/zerotrust/auth_engine.py"
 
@@ -70,12 +71,27 @@ POINTS: dict[str, tuple[str, str, str]] = {
             return SchrResult(False, "unknown_device", dev, rec)
 ''', ""),
     "v2_dispatch": (
-        SCHR, "            if frame[:1] == bytes([self.cfg_v2.version]):", "            if False:"),
+        SCHR, "            elif frame[:1] == bytes([self.cfg_v2.version]):", "            elif False:"),
     "v2_parse_max_frame": (SCHR_V2, "    if n > cfg.max_frame:", "    if False:"),
     "v2_parse_min_frame": (SCHR_V2, "    if n < cfg.min_frame:", "    if False:"),
     "v2_parse_version": (SCHR_V2, "    if version != cfg.version:", "    if False:"),
     "v2_parse_length": (SCHR_V2, "    if length != n:", "    if False:"),
     "v2_parse_exact_size": (SCHR_V2, "    if n != expect:", "    if False:"),
+    # ---- A-R3-2 (R3): SCHR v3 dispatch, the v3 codec, decrypt-after-MAC, key separation
+    "v3_dispatch": (
+        SCHR, "            if frame[:1] == bytes([self.cfg_v3.version]):", "            if False:"),
+    "v3_parse_max_frame": (SCHR_V3, "    if n > cfg.max_frame:", "    if False:"),
+    "v3_parse_min_frame": (SCHR_V3, "    if n < cfg.min_frame:", "    if False:"),
+    "v3_parse_version": (SCHR_V3, "    if version != cfg.version:", "    if False:"),
+    "v3_parse_length": (SCHR_V3, "    if length != n:", "    if False:"),
+    "v3_parse_exact_size": (SCHR_V3, "    if n != frame_len(id_len):", "    if False:"),
+    "v3_enum_after_decrypt": (
+        SCHR, "            if det not in cfg.detection_states or sev not in cfg.severities:",
+        "            if False:"),
+    "v3_mac_with_enc_key": (            # the verifier MACs with the decryption key
+        SCHR, '                expected = self._reg.mac(dev, "schr_v3_mac", rec.signed_body)',
+        '                expected = self._reg.mac(dev, "schr_v3_enc", rec.signed_body)'),
+    "registry_ctr_kind": (REGISTRY, "        if kind not in CTR_KINDS:", "        if False:"),
     "step7_counter": (SCHR, "                if not won:", "                if False:"),
     # ---- schr.py, staleness tiering (R2 follow-up 4)
     "sweep_fresh_quarantines": (          # ONE missed T_fresh quarantines instead of degrading

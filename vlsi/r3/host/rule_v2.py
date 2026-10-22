@@ -1,9 +1,9 @@
 """R3 detector rule v2 (config/r3_detector_rule.json): calibrate, fit, evaluate, gate.
 
-    python -m vlsi.r3.host.rule_v2 calibrate [BOOTS=6] [SECS=600]   # DIAG bit, UNCAL, benign
+    python -m vlsi.r3.host.rule_v2 calibrate [BOOTS=6] [SECS=600]   # prod bit, UNCAL, benign
     python -m vlsi.r3.host.rule_v2 fit <calibration json>          # offline, rewrites the fit
-    python -m vlsi.r3.host.rule_v2 evaluate <HOURS>                # held-out session, TRUSTED
-    python -m vlsi.r3.host.rule_v2 gate                            # sum the held-out sessions
+
+The held-out benign gate is vlsi/r3/host/r3_gate.py (config/r3_benign_gate.json).
 
 The procedure is the one pre-registered in config/r3_detector_rule.json; this file is its code.
 Tier: MEASURED-HW, loaded dev host. No attack data enters.
@@ -20,17 +20,17 @@ import time
 from pathlib import Path
 
 import numpy as np
-from scipy.stats import beta, chi2
+from scipy.stats import beta
 
 from vlsi.r3.host import hw_stages, r3_hw, r3_ref
-from vlsi.r3.host.freeze_runs import CLK_HZ, frozen_window
+from vlsi.r3.host.freeze_runs import frozen_window
 
 RULE = json.loads((hw_stages.REPO / "config" / "r3_detector_rule.json").read_text())
 W, N, Q = (RULE["detector_structure"][k] for k in ("W", "n", "Q"))
 N_DAY = RULE["requirement"]["ops_per_24h"]
 BUDGET = 0.5                                   # per 24 h, each of ALARM and DEGRADED
 REPORTS = hw_stages.REPO / "vlsi" / "reports"
-DIAG = hw_stages.BUILD / "r3_diag.bit"
+PROD = hw_stages.BUILD / "r3_prod.bit"
 
 
 # --------------------------------------------------------------------------- rule (pure)
@@ -63,11 +63,6 @@ def sigma_hat(mad: int) -> float:
 
 def cp_upper(k: int, n: int) -> float:
     return 1.0 if k >= n else float(beta.ppf(0.975, k + 1, n - k))
-
-
-def poisson_ci(k: int, exposure: float) -> tuple[float, float]:
-    lo = 0.0 if k == 0 else chi2.ppf(0.025, 2 * k) / 2 / exposure
-    return lo, chi2.ppf(0.975, 2 * k + 2) / 2 / exposure
 
 
 def lam_a(p: float, d: float) -> float:
@@ -154,17 +149,18 @@ def window_ok(rec: list[dict]) -> bool:
 
 
 def calibrate(boots: int, secs: float) -> int:
-    sha = hashlib.sha256(DIAG.read_bytes()).hexdigest()
+    sha = hashlib.sha256(PROD.read_bytes()).hexdigest()
     R = hw_stages.Run(REPORTS / "r3_rule_v2_raw")
     R.raw.mkdir(parents=True, exist_ok=True)
     hw_stages.enrolment(R)
     out = {"rule": "v2", "tier": "MEASURED-HW, loaded dev host", "board_serial": hw_stages.BOARD_SERIAL,
-           "bitstream": "vlsi/r3/build/r3_diag.bit", "bitstream_sha256": sha, "attack_data_used": False,
+           "bitstream": "vlsi/r3/build/r3_prod.bit", "bitstream_sha256": sha, "attack_data_used": False,
            "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "boots": []}
     for i in range(boots):
-        R.boot(DIAG, R.helper)
+        R.boot(PROD, R.helper)
         b = R.board
         assert b.status().state == "UNCAL"
+        b.diag(True)                            # the freeze ring reads only after an authenticated DIAG
         wins, t0 = [], time.perf_counter()
         while time.perf_counter() - t0 < secs:
             b.set_workload(True)
@@ -189,86 +185,6 @@ def calibrate(boots: int, secs: float) -> int:
     return 0
 
 
-def evaluate(hours: float) -> int:
-    sha = hashlib.sha256(DIAG.read_bytes()).hexdigest()
-    cal_path = Path(hw_stages.lookup_calibration(hw_stages.BOARD_SERIAL, sha, section="r3_detector"))
-    c = json.loads(cal_path.read_text())
-    assert c.get("rule") == "v2", f"{cal_path} is not a rule-v2 calibration"
-    cal = r3_ref.Calib(**{k: int(c[k]) for k in ("median", "mad", "k1", "w", "n", "q")})
-    utc = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
-    R = hw_stages.Run(REPORTS / "r3_rule_v2_eval_raw")
-    R.raw.mkdir(parents=True, exist_ok=True)
-    hw_stages.enrolment(R)
-    out = {"rule": "v2", "tier": "MEASURED-HW, loaded dev host", "session_utc": utc,
-           "session_local_date": time.strftime("%Y-%m-%d"), "bitstream_sha256": sha,
-           "calibration": cal_path.relative_to(hw_stages.REPO).as_posix(), "calib": cal.__dict__,
-           "hours": hours, "segments": []}
-    part = R.raw / f"session_{utc}.json"
-    t_end = time.time() + hours * 3600
-    while time.time() < t_end:
-        R.boot(DIAG, R.helper)
-        b = R.board
-        ack = b.ctl(r3_ref.CTL_CALIB, cal.arg())
-        b.wait_state("TRUSTED", 2.0)
-        seq0, cyc0, ops = b.rd(r3_hw.R_SEQ), b.cycles(), 0
-        b.set_workload(True, stim=False)
-        seg = {"boot_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "ack_ok": ack["ack_mac_ok"],
-               "seq_at_trusted": seq0, "event": None}
-        out["segments"].append(seg)
-        last, t_save = seq0, 0.0
-        while time.time() < t_end:
-            st = b.status()
-            s = b.rd(r3_hw.R_SEQ)
-            ops += (s - last) & 0xFFFFFFFF      # R_SEQ is the low 32 bits; polled far faster than it wraps
-            last = s
-            if st.state != "TRUSTED":
-                b.set_workload(False)
-                fz = frozen_window(b)
-                lastrec = fz["window"][-1] if fz["window"] else None
-                if lastrec:                       # exposure ends at the frozen op, not at the poll
-                    ops = ops - ((s - lastrec["seq"]) & 0xFFFFFFFF)
-                seg["event"] = {"state": st.state, "by_margin_q": fz["by_margin_q"], "frozen": fz["frozen"],
-                                "op_seq_low32": lastrec["seq"] if lastrec else None,
-                                "t_since_trusted_s": (lastrec["cyc"] - cyc0) / CLK_HZ if lastrec else None,
-                                "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "window": fz["window"]}
-                print("DEPARTURE", seg["event"]["state"], "margin_q" if fz["by_margin_q"] else "",
-                      "ops", ops, flush=True)
-                break
-            seg["ops_in_trusted"] = ops
-            if time.time() - t_save > 60:
-                part.write_text(json.dumps(out, indent=1))
-                t_save = time.time()
-            time.sleep(0.5)
-        seg["ops_in_trusted"] = ops
-        b.set_workload(False)
-    R.board.close()
-    out["ops_in_trusted"] = sum(s["ops_in_trusted"] for s in out["segments"])
-    out["alarms"] = sum(1 for s in out["segments"] if s["event"] and s["event"]["state"] == "ALARM")
-    out["degraded"] = sum(1 for s in out["segments"] if s["event"] and s["event"]["state"] == "DEGRADED")
-    path = REPORTS / f"r3_rule_v2_eval_{utc}.json"
-    path.write_text(json.dumps(out, indent=1))
-    part.unlink(missing_ok=True)
-    print(f"wrote {path.relative_to(hw_stages.REPO)}: ops {out['ops_in_trusted']:.4g} "
-          f"alarms {out['alarms']} degraded {out['degraded']}")
-    return 0
-
-
-def gate() -> int:
-    ss = [json.loads(p.read_text()) for p in sorted(REPORTS.glob("r3_rule_v2_eval_2*.json"))]
-    ops = sum(s["ops_in_trusted"] for s in ss)
-    days = {s["session_local_date"] for s in ss}
-    res = {"sessions": len(ss), "local_dates": sorted(days), "ops": ops, "days_equiv": ops / N_DAY}
-    for kind in ("alarms", "degraded"):
-        k = sum(s[kind] for s in ss)
-        lo, hi = poisson_ci(k, ops / N_DAY)
-        res[kind] = {"count": k, "per_24h": k / (ops / N_DAY) if ops else None, "ci95_per_24h": [lo, hi],
-                     "requirement": "MET" if ops and k / (ops / N_DAY) <= 1 else "MISSED"}
-    enough = len(ss) >= 3 and len(days) >= 2 and ops >= N_DAY
-    res["gate"] = ("PASS" if res["alarms"]["count"] == 0 else "FAIL") if enough else "INCOMPLETE"
-    print(json.dumps(res, indent=1))
-    return 0 if res["gate"] == "PASS" else 1
-
-
 def main(argv: list[str]) -> int:
     cmd = argv[0] if argv else ""
     if cmd == "calibrate":
@@ -280,10 +196,6 @@ def main(argv: list[str]) -> int:
         p.write_text(json.dumps(d | d["fit"]["calib"]))
         print({k: d["fit"][k] for k in ("median", "thr", "D_A", "D_M", "detection_power")})
         return 0
-    if cmd == "evaluate":
-        return evaluate(float(argv[1]))
-    if cmd == "gate":
-        return gate()
     print(__doc__)
     return 2
 

@@ -36,7 +36,8 @@ R_SEQ, R_LAST_DEV, R_THR = 0x54, 0x58, 0x5C
 R_CT, R_PT, R_GO = 0x60, 0x70, 0x80
 R_STIM_TS_HI, R_ALARM_TS_HI, R_GATE_TS_HI, R_CAP_SEQ, R_RK_LOADED = 0x84, 0x88, 0x8C, 0x90, 0x94
 R_KEYLEAK = 0xA0                      # populated ONLY by the KEY_GUARD=0 mutant bitstream
-R_FZ_STATUS, R_FZ_COUNT, R_FZ = 0x98, 0x9C, 0x1000   # DIAG bitstream ONLY (freeze buffer)
+R_FZ_STATUS, R_FZ_COUNT, R_FZ = 0x98, 0x9C, 0x1000   # freeze ring: reads need diag_open
+R_ALARM_CNT, R_MARGIN_CNT, R_SEQ_HI, R_DIAG = 0xE0, 0xE4, 0xE8, 0xEC   # sticky counters, seq[63:32]
 R_MBOX, R_ACK, R_FRAME, R_CAP_X, R_CAP_VEC, R_CFG, R_PUF_CNT = (
     0x100, 0x140, 0x200, 0x300, 0x340, 0x360, 0x400)
 ID_VAL = 0x5233_0001
@@ -173,6 +174,19 @@ class R3Board:
             self.ctl_seq += 1
             seq = self.ctl_seq
         return self.ctl_raw(r3_ref.ctl_frame(self.k_ctl, typ, seq, arg.ljust(32, b"\x00")))
+
+    def diag(self, open_: bool) -> None:
+        """Open/close the per-op data reads (capture, last_dev, freeze ring): an authenticated
+        CTL DIAG frame. Closed out of reset; closed, those reads answer SLVERR."""
+        a = self.ctl(r3_ref.CTL_DIAG, bytes([int(open_)]))
+        assert a["status"] == r3_ref.ACK_EXECUTED and self.rd(R_DIAG) == int(open_), a
+
+    def seq64(self) -> int:
+        while True:                              # hi-lo-hi: a carry between the reads is retried
+            hi = self.rd(R_SEQ_HI)
+            lo = self.rd(R_SEQ)
+            if self.rd(R_SEQ_HI) == hi:
+                return (hi << 32) | lo
 
     def schr(self, nonce: bytes, timeout_s: float = 2.0) -> tuple[dict, bytes]:
         ack = self.ctl(r3_ref.CTL_NONCE, nonce)

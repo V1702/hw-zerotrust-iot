@@ -56,8 +56,12 @@ class EnrolmentProof:
     tag: bytes
 
 
-#: A-R3-1: the verifier-side keys of an R3 silicon device.
+#: A-R3-1: the verifier-side keys of an R3 silicon device (SCHR v2).
 HARDWARE_KEY_KINDS = ("schr_v2", "r3_ctl")
+#: A-R3-2: an R3 silicon device on SCHR v3 -- a MAC key and a separate CTR decryption key.
+HARDWARE_KEY_KINDS_V3 = ("schr_v3_mac", "schr_v3_enc", "r3_ctl")
+#: the key kinds imported CTR-only (keystream, never CMAC)
+CTR_KINDS = frozenset({"schr_v3_enc"})
 
 
 def key_label(kind: str, device_id: str) -> str:
@@ -98,12 +102,20 @@ class PufRegistry:
         return commit
 
     def enrol_hardware(self, device_id: str, fingerprint: bytes, keys: dict) -> bytes:
-        """A-R3-1: enrol an R3 SILICON device. Its keys are HKDF-derived from the
-        on-chip PUF response (+ the second secret), labels ``schr_v2`` (SCHR v2 CMAC)
-        and ``r3_ctl`` (verifier -> device control frames and the device's acks).
-        The device is pinned to SCHR v2: a v1 record from it is ``version_not_allowed``."""
-        if set(keys) != set(HARDWARE_KEY_KINDS):
-            raise EnrolmentRefused(f"hardware bundle must carry exactly {HARDWARE_KEY_KINDS}")
+        """A-R3-1 / A-R3-2: enrol an R3 SILICON device. Its keys are HKDF-derived from the
+        on-chip PUF response (+ the second secret). The KEY SET picks the one SCHR version
+        it is pinned to: ``schr_v3_mac`` + ``schr_v3_enc`` + ``r3_ctl`` -> v3 (the current
+        silicon; the enc key is imported CTR-only, the MAC key CMAC-only); the A-R3-1 set
+        ``schr_v2`` + ``r3_ctl`` -> v2. Any other version from it is ``version_not_allowed``."""
+        if set(keys) == set(HARDWARE_KEY_KINDS_V3):
+            pin = 3
+        elif set(keys) == set(HARDWARE_KEY_KINDS):
+            pin = 2
+        else:
+            raise EnrolmentRefused(f"hardware bundle must carry exactly {HARDWARE_KEY_KINDS_V3} "
+                                   f"(or the v2 set {HARDWARE_KEY_KINDS})")
+        if pin == 3 and len({bytes(v) for v in keys.values()}) != len(keys):
+            raise EnrolmentRefused("hardware keys must be distinct (never one key for two uses)")
         if self._store.get_enrolment(device_id) is not None:
             raise EnrolmentRefused(f"{device_id} is already enrolled")
         if len(fingerprint) != 32:
@@ -114,11 +126,11 @@ class PufRegistry:
                 label = key_label(kind, device_id)
                 if self._hsm.find_key(label) is not None:
                     raise EnrolmentRefused(f"token already holds {label}")
-                self._hsm.import_secret_key(raw, label)
+                self._hsm.import_secret_key(raw, label, "ctr" if kind in CTR_KINDS else "cmac")
                 labels[kind] = label
         commit = kh.commitment(fingerprint, device_id)
-        self._store.put_enrolment(device_id, commit.hex(), labels, schr_versions=(2,))
-        self._store.audit(device_id, "enrol", "ok", "enrolled hardware (schr v2)")
+        self._store.put_enrolment(device_id, commit.hex(), labels, schr_versions=(pin,))
+        self._store.audit(device_id, "enrol", "ok", f"enrolled hardware (schr v{pin})")
         logger.info(f"R3 hardware enrolled: {device_id} commitment={commit.hex()[:16]}")
         return commit
 
@@ -205,6 +217,21 @@ class PufRegistry:
             if handle is None:
                 raise NotEnrolled(f"{device_id}: token holds no {kind} key")
             return self._hsm.cmac(handle, message)
+
+    def keystream(self, device_id: str, kind: str, counter_blocks: bytes) -> bytes:
+        """CTR keystream with the device's enrolled ``kind`` key (CTR kinds only; the token
+        refuses a CMAC key). Raises NotEnrolled / HSMError."""
+        if kind not in CTR_KINDS:
+            raise NotEnrolled(f"{device_id}: {kind} is not a keystream key")
+        row = self._enrolment(device_id)
+        label = None if row is None else row["key_labels"].get(kind)
+        if label is None:
+            raise NotEnrolled(f"{device_id}: no enrolled {kind} key")
+        with self._hsm_lock:
+            handle = self._hsm.find_key(label)
+            if handle is None:
+                raise NotEnrolled(f"{device_id}: token holds no {kind} key")
+            return self._hsm.ctr_keystream(handle, counter_blocks)
 
     def _verify(self, device_id: str, purpose: str, message: bytes, nonce: bytes,
                 tag: bytes) -> bool:

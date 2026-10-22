@@ -10,7 +10,8 @@ Contents, each mirrored by one RTL block:
 * PUF response encoding from RO counts + public helper data -- puf_r3.sv
 * key derivation (HKDF-SHA256, R2 salt, R3 labels) -- hkdf_r3.sv
 * config digest -- schr_r3.sv
-* SCHR v2 frame + AES-256-CMAC -- schr_r3.sv / cmac_r3.sv
+* SCHR v2 frame + AES-256-CMAC -- rec_r3.sv (A-R3-1; superseded on chip)
+* SCHR v3 frame: AES-256-CTR feature block + AES-256-CMAC over the whole frame -- rec_r3.sv
 * control frames (verifier -> device) and acks (device -> verifier) -- ctl_r3.sv
 """
 from __future__ import annotations
@@ -24,7 +25,7 @@ from cryptography.hazmat.primitives import cmac
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 from core.zerotrust import key_hierarchy as kh
-from core.zerotrust import schr_v2
+from core.zerotrust import schr_v2, schr_v3
 
 #: SEAM for R10. The "second secret" mixed into the PUF response before HKDF. Until
 #: R10 holds it in BBRAM it is THIS public test constant, so the derived keys are bound
@@ -36,7 +37,7 @@ CTL_DOMAIN = 0xC1                         # first byte of every control-frame MA
 ACK_DOMAIN = 0xA1                         # first byte of every ack MAC message
 
 # control-frame types
-CTL_VERDICT, CTL_CLEAR, CTL_CALIB, CTL_COUNTER_FLOOR, CTL_NONCE = 1, 2, 3, 4, 5
+CTL_VERDICT, CTL_CLEAR, CTL_CALIB, CTL_COUNTER_FLOOR, CTL_NONCE, CTL_DIAG = 1, 2, 3, 4, 5, 6
 # verdicts carried in a VERDICT frame (device side of the trust table)
 V_TRUSTED, V_DEGRADED, V_QUARANTINED, V_REVOKED = 0, 1, 2, 3
 # ack status
@@ -138,9 +139,16 @@ def ikm(response: bytes, second_secret: bytes = SECOND_SECRET_TEST) -> bytes:
 
 
 def derive(response: bytes, device_id: str, second_secret: bytes = SECOND_SECRET_TEST) -> dict:
-    cfg = schr_v2.load_config_v2()
+    cfg, cfg3 = schr_v2.load_config_v2(), schr_v3.load_config_v3()
     k = ikm(response, second_secret)
-    return {lab: schr_v2.r3_key(cfg, k, lab, device_id) for lab in ("schr_v2", "r3_ctl", "r3_aes")}
+    out = {lab: schr_v2.r3_key(cfg, k, lab, device_id) for lab in ("schr_v2", "r3_ctl", "r3_aes")}
+    out |= {lab: schr_v3.r3_key(cfg3, k, lab, device_id) for lab in ("schr_v3_enc", "schr_v3_mac")}
+    return out
+
+
+class IvReuseRefused(RuntimeError):
+    """The device model refuses a record whose CTR counter block (nonce prefix, counter)
+    it has already used -- BEFORE any keystream is made (rec_r3.sv: NONCE frame REFUSED)."""
 
 
 def fingerprint(response: bytes, device_id: str, second_secret: bytes = SECOND_SECRET_TEST) -> bytes:
@@ -210,6 +218,37 @@ class RefDevice:
     def __post_init__(self):
         self.keys = derive(self.response, self.device_id)
         self.cfg = schr_v2.load_config_v2()
+        self.cfg3 = schr_v3.load_config_v3()
+        self.used_ivs: set = set()
+        self.encryptions = 0                   # keystream generations (the IV-reuse test counts)
+
+    def schr_frame_v3(self, nonce: bytes, config_digest_: bytes, vectors, *, window_seq: int,
+                      detection_state=0, severity=0, controller_state=1, tamper_status=0,
+                      failed_unlock_count=0, counter: int | None = None,
+                      feature_digest_override: bytes | None = None, swap_keys: bool = False,
+                      **over) -> bytes:
+        """The v3 frame the chip emits. ``swap_keys`` encrypts with the MAC key and MACs with
+        the encryption key (a negative)."""
+        if counter is None:
+            counter = self.counter + 1
+        iv = (bytes(nonce[:schr_v3.NONCE_IV_BYTES]), counter & 0xFFFFFFFF)
+        if iv in self.used_ivs:
+            raise IvReuseRefused(f"counter block {iv[0].hex()}/{iv[1]} already used")
+        self.used_ivs.add(iv)
+        self.counter = max(self.counter, counter)
+        k_enc, k_mac = self.keys["schr_v3_enc"], self.keys["schr_v3_mac"]
+        if swap_keys:
+            k_enc, k_mac = k_mac, k_enc
+        pt = schr_v3.plaintext(self.cfg3, vectors, detection_state=detection_state, severity=severity,
+                               feature_digest_override=feature_digest_override)
+        self.encryptions += 1
+        ks = schr_v3.aes_ecb(k_enc, schr_v3.counter_blocks(nonce, counter))
+        body = schr_v3.encode_body_v3(
+            self.cfg3, device_id=self.device_id, counter=counter, nonce=nonce,
+            config_digest=config_digest_, window_seq=window_seq, ciphertext=schr_v3.xor(pt, ks),
+            controller_state=controller_state, tamper_status=tamper_status,
+            failed_unlock_count=failed_unlock_count, **over)
+        return body + aes_cmac(k_mac, body)
 
     def schr_frame(self, nonce: bytes, config_digest_: bytes, vectors, *, window_seq: int,
                    detection_state=0, severity=0, controller_state=1, tamper_status=0,
@@ -227,7 +266,7 @@ class RefDevice:
 
 
 def freeze_record(raw: bytes) -> dict:
-    """Decode one 64-byte DIAG freeze-buffer record (r3_core.sv, 'DIAG freeze buffer')."""
+    """Decode one 64-byte freeze-ring record (r3_core.sv, 'freeze buffer'; read needs diag_open)."""
     w = struct.unpack(">16I", raw)
     s32 = lambda v: v - (1 << 32) if v >> 31 else v
     return {"seq": w[0], "cyc": (w[2] >> 16) << 32 | w[1], "mask": w[2] & 0x3FFF,

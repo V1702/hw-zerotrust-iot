@@ -59,7 +59,7 @@ class Verifier:
         self.response = response if response is not None else sim_profile.response()
         self.keys = r3_ref.derive(self.response, device_id)
         self.registry.enrol_hardware(device_id, r3_ref.fingerprint(self.response, device_id),
-                                     {"schr_v2": self.keys["schr_v2"], "r3_ctl": self.keys["r3_ctl"]})
+                                     {k: self.keys[k] for k in ("schr_v3_mac", "schr_v3_enc", "r3_ctl")})
         self.backends = {"hsm": self.hsm.backend, "store": self.store.backend}
 
     def issue(self) -> bytes:
@@ -70,6 +70,13 @@ class Verifier:
 
     def verify(self, frame: bytes) -> schr.SchrResult:
         return self.verifier.verify(frame)
+
+    def _as_v2_reason(self, f: bytes) -> str:
+        """A v3 frame relabelled v2: the v2 codec reads det/sev from ciphertext bytes 112..113,
+        so it is bad_enum unless the keystream happens to give valid values; then the v3 pin."""
+        det, sev = f[4 + f[3] + 8 + 16 + 32 + 10 + 112:][:2]
+        ok = det in self.cfg.detection_states and sev in self.cfg.severities
+        return "version_not_allowed" if ok else "bad_enum"
 
     # ------------------------------------------------------------------ sim stage
     def check_sim(self, result: dict) -> dict:
@@ -101,11 +108,16 @@ class Verifier:
         neg["bad_mac"] = self.verify(bytes(b)).reason
         b = bytearray(frames[2]); b[30] ^= 1
         neg["payload_flip"] = self.verify(bytes(b)).reason
+        b = bytearray(frames[2]); b[4 + len(self.device_id) + 8 + 16 + 32 + 10 + 5] ^= 1
+        neg["ciphertext_flip"] = self.verify(bytes(b)).reason
+        as_v2 = b"\x02" + frames[2][1:]
+        neg["as_v2"] = self.verify(as_v2).reason
         neg["as_v1"] = self.verify(b"\x01" + frames[2][1:]).reason
         neg["truncated"] = self.verify(frames[2][:-1]).reason
         out["negatives"] = neg
         # each bad copy must be rejected for ITS reason, not just rejected
         want = {"replay": "nonce_reused", "bad_mac": "bad_mac", "payload_flip": "bad_mac",
+                "ciphertext_flip": "bad_mac", "as_v2": self._as_v2_reason(as_v2),
                 "as_v1": "length_mismatch", "truncated": "length_mismatch"}
         ok = all(r.accepted for r in acc) and neg == want
         if virt:

@@ -10,9 +10,15 @@
 //           otherwise                   -> ack OUT_OF_ORDER, no effect
 //         ack = type u8 | seq u32 | status u8 | dev_state u8 | counter u64 | tag, where
 //         tag = AES-256-CMAC(k_ctl, 0xA1 || those 15 bytes)
-//   SCHR  build an SCHR v2 frame for the nonce of the last NONCE frame:
-//         fdig = SHA-256("ZTIOT-FDIG-v2" || last4), counter += 1, latch the 204-byte body,
-//         tag = AES-256-CMAC(k_schr, body)  (version byte first, no domain prefix)
+//   SCHR  build an SCHR v3 frame (A-R3-2, docs/schr.md "Version 3") for the nonce of the
+//         last NONCE frame: fdig = SHA-256("ZTIOT-FDIG-v2" || last4); P = last4 || fdig ||
+//         det_state || severity (114 B); KS_i = AES-256(k_senc, nonce[0:11] || u32(c) || u8(i)),
+//         i = 0..7, c = counter + 1; C = P ^ KS (enc_ct, the ONLY path of P to any output);
+//         counter += 1, latch the 204-byte body with C, tag = AES-256-CMAC(k_schr, body) over
+//         the WHOLE body (version byte first). k_schr = ztiot/schr-v3-mac, k_senc = ztiot/schr-v3-enc.
+//         A NONCE frame is REFUSED (no keystream, no record) unless the counter was floored by a
+//         COUNTER_FLOOR since reset, its 11-byte prefix differs from the previous record's, and
+//         the counter's low 32 bits would not wrap: no counter block repeats within a boot.
 //
 // The CMAC is the standard one (NIST SP 800-38B): L = AES_K(0), K1 = dbl(L), K2 = dbl(K1).
 // It is a MAC, not a signature. The engine borrows the shared AES core through `aes_*`.
@@ -30,6 +36,7 @@ module rec_r3
     input  logic [255:0]  k_aes,
     input  logic [255:0]  k_schr,
     input  logic [255:0]  k_ctl,
+    input  logic [255:0]  k_senc,              // SCHR v3 CTR key (keystream only)
     input  logic          keys_ready,
     // shared AES core
     output logic          aes_req,
@@ -39,6 +46,7 @@ module rec_r3
     output logic [127:0]  aes_pt,
     input  logic [127:0]  aes_ct,
     input  logic          aes_done,
+    input  logic          aes_abort,           // ALARM/REVOKED entry zapped the core (no done)
     // control mailbox (written by the host, read by this engine only)
     input  logic [423:0]  mbox,                // type u8 | seq u32 | arg 32 B | tag 16 B
     input  logic          doorbell,            // 1-cycle
@@ -58,6 +66,8 @@ module rec_r3
     output logic [31:0]   x_cal_median,
     output logic [31:0]   x_cal_mad,
     output logic [7:0]    x_cal_k1, x_cal_w, x_cal_n, x_cal_q,
+    output logic          x_diag,              // DIAG frame executed; x_diag_open = arg byte 0 bit 0
+    output logic          x_diag_open,
     input  logic          refuse,              // FSM: this verdict/clear is not allowed now
     // declassified outputs
     output logic [255:0]  cfg_digest,
@@ -75,7 +85,7 @@ module rec_r3
 `include "r3_consts.svh"
 
     localparam logic [7:0] CTL_VERDICT = 8'd1, CTL_CLEAR = 8'd2, CTL_CALIB = 8'd3,
-                           CTL_FLOOR = 8'd4, CTL_NONCE = 8'd5;
+                           CTL_FLOOR = 8'd4, CTL_NONCE = 8'd5, CTL_DIAG = 8'd6;
     localparam logic [7:0] ST_EXEC = 8'd0, ST_REPLAY = 8'd1, ST_BADMAC = 8'd2,
                            ST_OOO = 8'd3, ST_REFUSED = 8'd4;
     localparam logic [103:0] D_FDIG = "ZTIOT-FDIG-v2";
@@ -94,7 +104,7 @@ module rec_r3
         J_CFG0, J_CFG0_W, J_CFG1, J_CFG1_W,
         J_CMAC_L, J_CMAC_L_W, J_CMAC_B, J_CMAC_B_W,
         J_CTL_DECIDE, J_CTL_EXEC, J_CTL_ACK,
-        J_FD0, J_FD0_W, J_FD1, J_FD1_W, J_SCHR_LATCH,
+        J_FD0, J_FD0_W, J_FD1, J_FD1_W, J_KS, J_KS_W, J_SCHR_LATCH,
         J_DONE_ACK, J_DONE_SCHR
     } job_e;
     job_e j;
@@ -115,12 +125,25 @@ module rec_r3
     logic [255:0] fdig;
     logic [639:0] l4;          // last4 snapshot: digest and body must cover the same features
     logic [63:0]  wseq;        // window_seq taken with it, so the frame names the window it carries
+    logic [1023:0] ks;         // CTR keystream of the record being built (cleared at the latch)
+    logic [2:0]   ks_i;
+    logic         floored, np_valid;
+    logic [87:0]  last_np;     // 11-byte nonce prefix of the previous record
+    wire  [63:0]  c_next = counter + 64'd1;
+    wire  [911:0] pt     = {l4, fdig, 6'h0, det_state, 6'h0, severity};
+    wire  [911:0] enc_ct = pt ^ ks[1023:112];       // the encryptor: P reaches an output only here
 
-    wire [7:0]   m_type = mbox[423:416];
-    wire [31:0]  m_seq  = mbox[415:384];
-    wire [255:0] m_arg  = mbox[383:128];
-    wire [127:0] m_tag  = mbox[127:0];
-    wire [303:0] m_ctl  = {8'hC1, mbox[423:128]};
+    // The control frame is SNAPSHOT at doorbell accept: the CMAC, the seq check and the execute
+    // step all read `mb`, never the host-writable mailbox (else the host could rewrite type/arg
+    // after the MAC blocks were absorbed). mb holds until the frame's ack body is latched.
+    logic [423:0] mb;
+    logic         db_pend;
+    wire          ctl_hold = (j == J_CTL_DECIDE) || (j == J_CTL_EXEC);
+    wire [7:0]   m_type = mb[423:416];
+    wire [31:0]  m_seq  = mb[415:384];
+    wire [255:0] m_arg  = mb[383:128];
+    wire [127:0] m_tag  = mb[127:0];
+    wire [303:0] m_ctl  = {8'hC1, mb[423:128]};
 
     function automatic logic [127:0] dbl(input logic [127:0] v);
         return {v[126:0], 1'b0} ^ (v[127] ? 128'h87 : 128'h0);
@@ -156,7 +179,7 @@ module rec_r3
     wire [607:0] cfg_msg = {D_CFG, C_RTL_HASH, cal_arg};
 
     assign aes_req = (j == J_CMAC_L) || (j == J_CMAC_L_W)
-                  || (j == J_CMAC_B) || (j == J_CMAC_B_W);
+                  || (j == J_CMAC_B) || (j == J_CMAC_B_W) || (j == J_KS) || (j == J_KS_W);
     assign busy    = (j != J_IDLE);
 
     always_ff @(posedge clk or negedge rst_n) begin
@@ -169,17 +192,22 @@ module rec_r3
             sh_start <= 1'b0; sh_blk <= '0; sh_iv <= '0;
             x_verdict <= 1'b0; x_verdict_code <= '0; x_clear <= 1'b0; x_calib <= 1'b0;
             x_cal_median <= '0; x_cal_mad <= '0; x_cal_k1 <= '0; x_cal_w <= '0;
-            x_cal_n <= '0; x_cal_q <= '0;
+            x_cal_n <= '0; x_cal_q <= '0; x_diag <= 1'b0; x_diag_open <= 1'b0;
             cfg_digest <= '0; frame_body <= '0; frame_tag <= '0;
             frame_ready <= 1'b0; ack_body <= '0; ack_tag <= '0; ack_ready <= 1'b0;
             counter <= '0; failed_unlock_count <= '0; ctl_ignored <= 1'b0;
+            mb <= '0; db_pend <= 1'b0;
+            ks <= '0; ks_i <= '0; floored <= 1'b0; np_valid <= 1'b0; last_np <= '0;
         end else begin
             aes_start <= 1'b0;
             sh_start  <= 1'b0;
-            x_verdict <= 1'b0; x_clear <= 1'b0; x_calib <= 1'b0;
-            if (doorbell) begin
-                if (keys_ready && !want_ctl) begin want_ctl <= 1'b1; ack_ready <= 1'b0; end
-                else if (!keys_ready) ctl_ignored <= 1'b1;
+            x_verdict <= 1'b0; x_clear <= 1'b0; x_calib <= 1'b0; x_diag <= 1'b0;
+            if (doorbell && !keys_ready) ctl_ignored <= 1'b1;
+            else if ((doorbell || db_pend) && keys_ready && !want_ctl) begin
+                if (ctl_hold) db_pend <= 1'b1;            // the previous frame still reads mb
+                else begin
+                    want_ctl <= 1'b1; ack_ready <= 1'b0; mb <= mbox; db_pend <= 1'b0;
+                end
             end
 
             case (j)
@@ -200,17 +228,21 @@ module rec_r3
                           sh_start <= 1'b1; j <= J_CFG1_W; end
             J_CFG1_W: if (sh_done) begin cfg_digest <= sh_hash; j <= J_IDLE; end
             // ---------------------------------------------------------- CMAC (CTL/ACK/SCHR)
-            J_CMAC_L: if (aes_gnt) begin
+            // An aborted op (aes_abort) never signals done: re-issue its block, or the engine
+            // would wait forever and no CTL frame (CLEAR included) is served until reset.
+            J_CMAC_L: if (aes_gnt && !aes_abort) begin
                 aes_key <= cm_key; aes_pt <= '0; aes_start <= 1'b1; j <= J_CMAC_L_W;
             end
-            J_CMAC_L_W: if (aes_done) begin
+            J_CMAC_L_W: if (aes_abort) j <= J_CMAC_L;
+            else if (aes_done) begin
                 cm_k1 <= dbl(aes_ct); cm_k2 <= dbl(dbl(aes_ct));
                 cm_x <= '0; cm_i <= '0; j <= J_CMAC_B;
             end
-            J_CMAC_B: begin
+            J_CMAC_B: if (!aes_abort) begin
                 aes_pt <= y; aes_key <= cm_key; aes_start <= 1'b1; j <= J_CMAC_B_W;
             end
-            J_CMAC_B_W: if (aes_done) begin
+            J_CMAC_B_W: if (aes_abort) j <= J_CMAC_B;
+            else if (aes_done) begin
                 if (is_last) begin
                     aes_key <= '0;
                     cm_k1 <= '0; cm_k2 <= '0; cm_x <= '0; cm_key <= '0;
@@ -244,8 +276,25 @@ module rec_r3
                             x_cal_k1 <= m_arg[191:184]; x_cal_w <= m_arg[183:176];
                             x_cal_n <= m_arg[175:168]; x_cal_q <= m_arg[167:160];
                         end
-                        CTL_FLOOR: if (m_arg[255:192] > counter) counter <= m_arg[255:192];
-                        CTL_NONCE: begin nonce <= m_arg[255:128]; frame_ready <= 1'b0; end
+                        // a FLOOR may not race a pending record, change the high word once floored,
+                        // or leave the low word at FFFFFFFF: the IV carries counter[31:0] only
+                        CTL_FLOOR:
+                            if (want_schr || m_arg[223:192] == 32'hFFFF_FFFF
+                                || (floored && m_arg[255:224] != counter[63:32]))
+                                status <= ST_REFUSED;
+                            else begin
+                                floored <= 1'b1;
+                                if (m_arg[255:192] > counter) counter <= m_arg[255:192];
+                            end
+                        CTL_NONCE:
+                            if (!floored || (np_valid && m_arg[255:168] == last_np)
+                                || counter[31:0] == 32'hFFFF_FFFF)
+                                status <= ST_REFUSED;      // before any keystream exists
+                            else begin
+                                nonce <= m_arg[255:128]; frame_ready <= 1'b0;
+                                last_np <= m_arg[255:168]; np_valid <= 1'b1;
+                            end
+                        CTL_DIAG:  begin x_diag <= 1'b1; x_diag_open <= m_arg[248]; end
                         default:   status <= ST_REFUSED;
                     endcase
                     wait2 <= 2'd2; j <= J_CTL_EXEC;
@@ -272,14 +321,24 @@ module rec_r3
             J_FD0_W: if (sh_done) j <= J_FD1;
             J_FD1: begin sh_iv <= sh_hash; sh_blk <= {fd_msg[231:0], 8'h80, 208'h0, 64'd744};
                          sh_start <= 1'b1; j <= J_FD1_W; end
-            J_FD1_W: if (sh_done) begin fdig <= sh_hash; j <= J_SCHR_LATCH; end
+            J_FD1_W: if (sh_done) begin fdig <= sh_hash; ks_i <= '0; j <= J_KS; end
+            J_KS: if (aes_gnt && !aes_abort) begin
+                aes_key <= k_senc; aes_pt <= {nonce[127:40], c_next[31:0], 5'h0, ks_i};
+                aes_start <= 1'b1; j <= J_KS_W;
+            end
+            J_KS_W: if (aes_abort) j <= J_KS;
+            else if (aes_done) begin
+                ks[1023 - 128*ks_i -: 128] <= aes_ct;
+                if (ks_i == 3'd7) j <= J_SCHR_LATCH;
+                else begin ks_i <= ks_i + 3'd1; j <= J_KS; end
+            end
             J_SCHR_LATCH: begin
-                counter <= counter + 64'd1;
-                frame_body <= {8'd2, 16'(204 + 16), 8'(C_ID_LEN), C_DEVICE_ID,
-                               counter + 64'd1, nonce, cfg_digest, wseq,
-                               8'd4, 8'd5, l4, fdig,
-                               6'h0, det_state, 6'h0, severity, 6'h0, controller_state,
-                               7'h0, tamper, failed_unlock_count};
+                counter <= c_next;
+                frame_body <= {8'd3, 16'(204 + 16), 8'(C_ID_LEN), C_DEVICE_ID,
+                               c_next, nonce, cfg_digest, wseq,
+                               8'd4, 8'd5, enc_ct,
+                               6'h0, controller_state, 7'h0, tamper, failed_unlock_count};
+                ks <= '0; aes_key <= '0;
                 kind <= K_SCHR; cm_key <= k_schr; j <= J_CMAC_L;
             end
             J_DONE_SCHR: begin frame_ready <= 1'b1; j <= J_IDLE; end

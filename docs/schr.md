@@ -267,3 +267,89 @@ a documented **test constant** until R10 holds it in BBRAM, so bitstream binding
 Parse -> device/key (+ version pin) -> authenticator -> nonce -> `config_digest` -> recomputed
 `feature_digest` -> atomic counter CAS. Only the parser and the `feature_digest` recompute are
 version-specific. Nonce pools, channel authentication, trust mapping, timing and targets are v1's.
+
+## Version 3 (A-R3-2)
+
+Amendment A-R3-2 (`config/r3_amendments.json`), decided by the user on 2026-10-22 after the
+R3 review found that the v2 record carries the last four per-op feature vectors IN CLEAR on
+the host link. The v1 and v2 text above is frozen and unchanged. Numbers: `config/schr_v3.yaml`.
+Code: `core/zerotrust/schr_v3.py` (codec), `core/zerotrust/schr.py` (the one verifier path),
+`vlsi/r3/rtl/rec_r3.sv` (the producer).
+
+### V3.1 What changes from v2
+
+Every per-op value is ENCRYPTED: the M x K feature bins, their `feature_digest` (a digest of
+low-entropy integers can be inverted by enumeration), `detection_state` and `severity`.
+Encrypt-then-MAC: AES-256-CTR under `K_schr_v3_enc`, then AES-256-CMAC over the WHOLE frame
+(version byte, header, ciphertext, trailer) under `K_schr_v3_mac`. The fields the verifier needs
+before it can decrypt stay in clear and are covered by the MAC.
+
+### V3.2 Layout (big-endian; offsets for an `n`-byte device_id)
+
+| Offset | Size | Field | |
+|---|---|---|---|
+| 0 | 1 | `version` = 3 | clear |
+| 1 | 2 | `length` = total frame bytes (204 + n) | clear |
+| 3 | 1 | `id_len` = n | clear |
+| 4 | n | `device_id` (ASCII `[A-Za-z0-9._-]`) | clear |
+| 4+n | 8 | `counter` | clear |
+| 12+n | 16 | `nonce` (the verifier's challenge) | clear |
+| 28+n | 32 | `config_digest` | clear |
+| 60+n | 8 | `window_seq` | clear |
+| 68+n | 1 | M = 4 | clear |
+| 69+n | 1 | K = 5 | clear |
+| 70+n | 114 | `C = P XOR KS[0:114]` | ENCRYPTED |
+| 184+n | 1 | `controller_state` | clear |
+| 185+n | 1 | `tamper_status` | clear |
+| 186+n | 2 | `failed_unlock_count` | clear |
+| 188+n | 16 | `tag = AES-256-CMAC(K_schr_v3_mac, frame[0 : 188+n])` | |
+
+Plaintext `P` (114 bytes) = features (M x K int32, oldest vector first, exactly v2's) ||
+`feature_digest = SHA-256("ZTIOT-FDIG-v2" || features)` (32) || `detection_state` u8 ||
+`severity` u8.
+
+Keystream: `KS = AES-256(K_schr_v3_enc, J_0) || ... || AES-256(K_schr_v3_enc, J_7)`,
+counter blocks `J_i = nonce[0:11] || u32be(counter mod 2^32) || u8(i)`, i = 0..7 (the last 14
+keystream bytes are unused). One 128-bit block cannot hold the whole 16-byte nonce, the 8-byte
+counter and the block index: 11 nonce bytes (88 bits) and the counter's low 32 bits are carried.
+
+### V3.3 Keys
+
+Same HKDF as v2 (salt `ZTIOT-R2-KDF-v1`, `IKM = puf_response || second_secret`,
+`info = label || "/" || device_id`), two NEW labels: `ztiot/schr-v3-enc` -> `K_schr_v3_enc`,
+`ztiot/schr-v3-mac` -> `K_schr_v3_mac`. Never one key for both: the verifier's token holds the
+encryption key as an encrypt-only object (keystream, no CMAC) and the MAC key as a sign-only
+object (CMAC, no keystream), so a swap fails closed in the token as well as at the MAC check.
+On chip both stay RETAINED in ALARM (only the data key `K_r3_aes` is zeroized), like `K_r3_ctl`.
+
+### V3.4 Counter-block uniqueness (CTR must never repeat an IV)
+
+* Within a boot the device refuses, BEFORE generating any keystream, a NONCE frame whose
+  11-byte prefix equals the previous record's, and any record while the counter has not been
+  floored by an authenticated `COUNTER_FLOOR` since reset; the counter strictly increases per
+  record and a record that would wrap its low 32 bits is refused. The IV carries only the low
+  32 counter bits, so a `COUNTER_FLOOR` is also REFUSED while a record is pending, when it
+  would leave the low word at FFFFFFFF, or (once floored) when it changes the high word.
+* Across records and reboots the nonce makes the block unique: the verifier issues each nonce
+  once (HSM RNG, 128 bits) and refuses a reused nonce at step 4, before decrypting.
+* STATED LIMIT: the device keeps no durable state (no NVM until R10), so after a power cycle a
+  host that recorded an earlier boot's authenticated NONCE and COUNTER_FLOOR control frames can
+  replay them (their exactly-once sequence check restarts at reset) and make the device reuse a
+  counter block. Closing it needs a durable or random per-boot value in the IV (R10 BBRAM or an
+  on-chip TRNG); recorded as an open weakness, not claimed closed. The same replay reopens the
+  diagnostic gate: a recorded authenticated `CTL_DIAG` open frame is accepted again after a
+  reset (reviewer finding, 2026-10-22). The diag gate is therefore "authenticated within a
+  boot", not across boots; same closure (R10 / TRNG).
+
+### V3.5 Verification order
+
+Parse (bounds only; nothing decrypted) -> device/key (+ version pin) -> CMAC over the whole frame
+including the ciphertext -> nonce -> `config_digest` -> DECRYPT -> enum check of the decrypted
+`detection_state` / `severity` -> recompute `feature_digest` from the decrypted integers ->
+atomic counter CAS. No decryption before the MAC verifies.
+
+### V3.6 Version pinning
+
+Hardware devices enrolled with the v3 key set (`schr_v3_mac`, `schr_v3_enc`, `r3_ctl`) are pinned
+to `[3]`. v1 (emulated, `[1]`) and v2 (`[2]`, the A-R3-1 key set) pinning is unchanged. A frame of
+any other version from a v3-pinned device is `version_not_allowed` at step 2.

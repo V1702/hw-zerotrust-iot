@@ -5,9 +5,9 @@ module kz_top (input logic clk, rst_n, helper_set, puf_done, calibrated, both, m
                x_verdict, x_clear, input logic [7:0] x_verdict_code, input logic [23:0] response);
     logic [3:0] state; logic puf_start, kdf_start, clear_hist, out_open, run_data, zero_aes,
                 aes_zap, cm_mode, quiet, alarm_entry, refuse;
-    logic [255:0] k_aes, k_schr, k_ctl; logic kdf_busy, kdf_done, kdf_pending;
+    logic [255:0] k_aes, k_schr, k_ctl, k_senc; logic kdf_busy, kdf_done, kdf_pending;
     wire kdf_go = kdf_pending && !kdf_busy;
-    hkdf_r3 u_kdf (.clk, .rst_n, .start(kdf_go), .response, .k_aes, .k_schr, .k_ctl,
+    hkdf_r3 u_kdf (.clk, .rst_n, .start(kdf_go), .response, .k_aes, .k_schr, .k_ctl, .k_senc,
                    .busy(kdf_busy), .done(kdf_done), .zeroize_aes(zero_aes));
     always_ff @(posedge clk or negedge rst_n)
         if (!rst_n) kdf_pending <= 1'b0;

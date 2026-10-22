@@ -34,7 +34,11 @@ module detector_r3 (
     output logic [1:0]    severity,
     output logic          margin_q,          // level until clear_hist
     output logic [31:0]   thr,
-    output logic [31:0]   last_dev
+    output logic [31:0]   last_dev,
+    // observation only (r3_core freeze ring, read behind diag_open)
+    output logic [31:0]   dbg_hist,
+    output logic [7:0]    dbg_wpos,
+    output logic [7:0]    dbg_mwin
 );
     logic [31:0] median, mad;
     logic [7:0]  w, n, q, kcnt;
@@ -55,6 +59,9 @@ module detector_r3 (
         for (int i = 0; i < 32; i++) pc = pc + 6'(nh[i] & wmask[i]);
     end
     wire r2 = (pc >= 6'(n)) && (n != 8'd0);
+    assign dbg_hist = hist;
+    assign dbg_wpos = wpos;
+    assign dbg_mwin = mwin;
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin

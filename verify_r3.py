@@ -73,11 +73,13 @@ def run_formal(mut: str) -> dict:
 
 def stage_formal(raw: Path) -> list[dict]:
     res = {m: run_formal(m) for m in ("none", "zeroize_removed", "zeroize_alarm_off", "third_writer",
-                                      "const_writer", "output_in_alarm", "key_guard_off")}
+                                      "const_writer", "output_in_alarm", "key_guard_off",
+                                      "diag_gate_drop", "status_ungate", "encryptor_bypass",
+                                      "diag_close_drop", "diag_mask_drop")}
     (raw / "formal.json").write_text(json.dumps(res, indent=1))
     base, L = res["none"], []
     t = base.get("tasks", {})
-    for p, k in (("p1", "k1"), ("p3", "k3"), ("p5", "k5"), ("p6", "k6"), ("p4", "k4")):
+    for p, k in (("p1", "k1"), ("p3", "k3"), ("p5", "k5"), ("p6", "k6"), ("p4", "k4"), ("p7", "k7")):
         L.append(line(f"formal_{p.upper()}_unbounded", "PASS (abc pdr) + PASS (k-induction)",
                       f"{t.get(p)} / {t.get(k)}", t.get(p) == "PASS" and t.get(k) == "PASS", "FORMAL"))
     L.append(line("formal_P1K_unbounded", "PASS (abc pdr)", t.get("p1k"), t.get("p1k") == "PASS", "FORMAL"))
@@ -101,6 +103,14 @@ def stage_formal(raw: Path) -> list[dict]:
                   "secrets in cone after declassified cuts == 0, before > 0, every cut point matched", {"before": p2.get("secrets_in_read_cone_before_cut"),
                                  "after": p2.get("secrets_in_read_cone_after_cut")},
                   bool(p2.get("pass")), "FORMAL"))
+    p2f = base.get("P2F", {})
+    L.append(line("formal_P2F_no_plaintext_per_op_value_to_read_port", "r3_top, every output pin: "
+                  "plaintext features / fdig / detection outputs / capture / ring in cone after the "
+                  "declassified cuts (SCHR v3 encryptor, authenticated DIAG word, masked status) == 0, "
+                  "before > 0, every cut matched", {"before": p2f.get("secrets_in_read_cone_before_cut"),
+                                                     "after": p2f.get("secrets_in_read_cone_after_cut"),
+                                                     "cuts": p2f.get("declassified_cut_points")},
+                  bool(p2f.get("pass")), "FORMAL"))
     zr, oa, kg = res["zeroize_removed"], res["output_in_alarm"], res["key_guard_off"]
     for name, r in (("zeroize_removed", zr), ("zeroize_alarm_off", res["zeroize_alarm_off"])):
         L.append(line(f"formal_mutation_{name}_P1K_fails", "P1K FAIL",
@@ -118,14 +128,36 @@ def stage_formal(raw: Path) -> list[dict]:
     L.append(line("formal_mutation_const_writer_P1path_fails", "P1-path FAIL (constant writer caught by the SAT check)",
                   {"extra": cw.get("extra"), "sat_pass": cw.get("sat_pass")},
                   cw.get("pass") is False and cw.get("sat_pass") is False, "FORMAL"))
-    L.append(line("formal_mutation_output_in_alarm_P6_cex", "P6 FAIL with a trace",
-                  {"p6": oa.get("tasks", {}).get("p6"), "traces": oa.get("counterexample_traces")},
-                  oa.get("tasks", {}).get("p6") == "FAIL" and bool(oa.get("counterexample_traces")),
+    # P6 cex found by b6 (abc bmc3, depth 40, the P6 asserts on r3_core_fv): ALARM is first
+    # reachable at step 32, past the k6 depth, and pdr needs > 1200 s on the A-R3-2 core
+    L.append(line("formal_mutation_output_in_alarm_P6_cex", "P6 FAIL with a trace (b6, bmc3 depth 40)",
+                  {"b6": oa.get("tasks", {}).get("b6"), "traces": oa.get("counterexample_traces"),
+                   "step": (oa.get("counterexample_step") or {}).get("b6")},
+                  oa.get("tasks", {}).get("b6") == "FAIL" and bool((oa.get("counterexample_traces") or {}).get("b6")),
                   "FORMAL"))
     kp2 = kg.get("P2", {})
     L.append(line("formal_mutation_key_guard_off_P2_fails", "P2 FAIL (a secret reaches an r3_top output pin)",
                   kp2.get("secrets_in_read_cone_after_cut"),
                   kp2.get("pass") is False and sum((kp2.get("secrets_in_read_cone_after_cut") or {}).values()) > 0,
+                  "FORMAL"))
+    for name, what in (("diag_gate_drop", "per-op data"), ("status_ungate", "STATUS det_state")):
+        dg = res[name]
+        L.append(line(f"formal_mutation_{name}_P7_cex", f"P7 FAIL with a trace ({what} readable "
+                      "without the authenticated DIAG frame)",
+                      {"p7": dg.get("tasks", {}).get("p7"), "traces": dg.get("counterexample_traces")},
+                      dg.get("tasks", {}).get("p7") == "FAIL" and bool(dg.get("counterexample_traces")), "FORMAL"))
+    for m, what in (("diag_close_drop", "DIAG stays open through ALARM entry / REVOKED"),
+                    ("diag_mask_drop", "gated reads open in the ALARM entry cycle / REVOKED")):
+        dc = res[m]
+        L.append(line(f"formal_mutation_{m}_P7_cex", f"P7 FAIL with a trace ({what}; b7, bmc3 depth 60)",
+                      {"b7": dc.get("tasks", {}).get("b7"), "traces": dc.get("counterexample_traces"),
+                       "step": (dc.get("counterexample_step") or {}).get("b7")},
+                      dc.get("tasks", {}).get("b7") == "FAIL" and bool((dc.get("counterexample_traces") or {}).get("b7")),
+                      "FORMAL"))
+    eb = res["encryptor_bypass"].get("P2F", {})
+    L.append(line("formal_mutation_encryptor_bypass_P2F_fails", "P2F FAIL (plaintext features reach an "
+                  "r3_top output pin)", eb.get("secrets_in_read_cone_after_cut"),
+                  eb.get("pass") is False and sum((eb.get("secrets_in_read_cone_after_cut") or {}).values()) > 0,
                   "FORMAL"))
     return L
 
@@ -152,7 +184,7 @@ def stage_sim(raw: Path) -> list[dict]:
         chk = v.check_sim(r["result"])
         out["verifier"] = chk
         L.append(line("rtl_sim_schr_through_r2_verifier", "3/3 sim frames accepted at their simulated device "
-                      "time; 5/5 copies rejected for their own reason; a frame delayed > TTL -> nonce_expired "
+                      "time; 7/7 copies (incl. v3 ciphertext flip, v3 relabelled v2) rejected for their own reason; a frame delayed > TTL -> nonce_expired "
                       "(functional freshness only; real-time freshness is MEASURED-HW)",
                       chk["summary"], chk["pass"], "RTL-SIM"))
     (raw / "sim.json").write_text(json.dumps(out, indent=1, default=str))

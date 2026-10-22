@@ -40,8 +40,10 @@ set have_loop [file exists $loop_tcl]
 opt_design
 set keepout_sites 0
 if {$have_loop} { r3_loop_apply $loop_tcl; set keepout_sites [r3_route_keepout $loop_tcl] }
+# 0 keep-out sites with fixed routes = the [Route 35-341] conflict comes back at random: stop here
+if {$have_loop && $keepout_sites == 0} { error "R3_KEEPOUT_EMPTY: no slice sites under the fixed loop routes" }
 place_design
-if {$have_loop} { r3_route_apply $loop_tcl }
+if {$have_loop} { r3_keepout_check; r3_route_apply $loop_tcl }
 # The ring LOOP is what sets a ring's frequency. Synthesis splits it across hierarchies (one loop
 # LUT lands in u_sens with the enable gate), so loop nets/cells are found by NET NAME
 # (u_ro/g_ring[i].ring[j]) and every cell on them -- not by the u_ro/g_ring* cell prefix, which

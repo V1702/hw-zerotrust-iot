@@ -19,6 +19,7 @@ Three things live here and are kept apart on purpose:
 """
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import hmac
 import math
@@ -35,7 +36,7 @@ from loguru import logger
 
 from core.hsm.hsm_interface import HSMError
 from core.zerotrust import key_hierarchy as kh
-from core.zerotrust import schr_v2
+from core.zerotrust import schr_v2, schr_v3
 from core.zerotrust.nonce_store import scoped
 from core.zerotrust.puf_registry import NotEnrolled, PufRegistry
 from core.zerotrust.r2_store import R2Store, StoreUnavailable
@@ -142,6 +143,8 @@ class SchrRecord:
     mac: bytes
     signed_body: bytes                 # frame[:-16], what the MAC covers (with the domain)
     version: int = 1                   # A-R3-1: 2 = on-chip record (stats_raw = int32 bins)
+    ciphertext: bytes = b""            # A-R3-2: v3 encrypted block; the 4 fields above it are
+                                       # filled by the verifier only after the MAC verifies
 
 
 def window_stats(window) -> np.ndarray:
@@ -279,9 +282,10 @@ class SchrVerifier:
     """The seven-step verifier. One instance per gateway process."""
 
     def __init__(self, cfg: SchrConfig, registry: PufRegistry, store: R2Store,
-                 clock=time.monotonic, wall=time.time, cfg_v2=None):
+                 clock=time.monotonic, wall=time.time, cfg_v2=None, cfg_v3=None):
         self.cfg = cfg
         self.cfg_v2 = cfg_v2 if cfg_v2 is not None else schr_v2.load_config_v2()
+        self.cfg_v3 = cfg_v3 if cfg_v3 is not None else schr_v3.load_config_v3()
         self._reg = registry
         self._store = store
         self._clock = clock
@@ -325,7 +329,9 @@ class SchrVerifier:
         try:
             if not isinstance(frame, (bytes, bytearray)):
                 raise SchrParseError("not_bytes")
-            if frame[:1] == bytes([self.cfg_v2.version]):
+            if frame[:1] == bytes([self.cfg_v3.version]):
+                rec = schr_v3.parse_v3(cfg, self.cfg_v3, frame)
+            elif frame[:1] == bytes([self.cfg_v2.version]):
                 rec = schr_v2.parse_v2(cfg, self.cfg_v2, frame)
             else:
                 rec = parse(cfg, frame)
@@ -344,7 +350,9 @@ class SchrVerifier:
             return SchrResult(False, "db_unavailable", dev, rec)
         # 3. verify the MAC, constant time -- the first thing that may be trusted
         try:
-            if rec.version == schr_v2.VERSION:
+            if rec.version == schr_v3.VERSION:     # whole frame: header, ciphertext, trailer
+                expected = self._reg.mac(dev, "schr_v3_mac", rec.signed_body)
+            elif rec.version == schr_v2.VERSION:
                 expected = self._reg.mac(dev, "schr_v2", rec.signed_body)
             else:
                 expected = self._reg.mac(dev, "schr", mac_message(cfg, rec.signed_body))
@@ -366,9 +374,25 @@ class SchrVerifier:
                 return SchrResult(False, "config_unregistered", dev, rec)
         except StoreUnavailable:
             return SchrResult(False, "db_unavailable", dev, rec)
+        # 5b. A-R3-2: DECRYPT -- only now, after the MAC, the nonce and the digest checks
+        if rec.version == schr_v3.VERSION:
+            try:
+                ks = self._reg.keystream(dev, "schr_v3_enc",
+                                         schr_v3.counter_blocks(rec.nonce, rec.counter))
+            except NotEnrolled:
+                return SchrResult(False, "unknown_device", dev, rec)
+            except HSMError as exc:
+                logger.error(f"SCHR v3 decrypt: HSM unavailable ({type(exc).__name__}: {exc})")
+                return SchrResult(False, "hsm_unavailable", dev, rec)
+            fraw, fd, det, sev = schr_v3.split_plaintext(self.cfg_v3, schr_v3.xor(rec.ciphertext, ks))
+            if det not in cfg.detection_states or sev not in cfg.severities:
+                return SchrResult(False, "bad_enum", dev, rec)
+            rec = dataclasses.replace(rec, stats_raw=fraw, feature_digest=fd,
+                                      detection_state=det, severity=sev)
         # 6. recompute the feature digest from the carried statistics
         recomputed = (schr_v2.feature_digest_v2(self.cfg_v2, rec.stats_raw)
-                      if rec.version == schr_v2.VERSION else feature_digest(cfg, rec.stats_raw))
+                      if rec.version in (schr_v2.VERSION, schr_v3.VERSION)
+                      else feature_digest(cfg, rec.stats_raw))
         if not hmac.compare_digest(recomputed, rec.feature_digest):
             return SchrResult(False, "feature_digest_mismatch", dev, rec)
         # 7. the counter must be strictly greater than the last accepted: ONE

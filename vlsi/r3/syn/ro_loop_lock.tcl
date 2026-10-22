@@ -113,23 +113,50 @@ proc r3_route_write {fname nets} {
 # snapshot RTL put u_sens/sprev_reg[29] on BX of SLICE_X42Y2: unroutable). Returns the site count.
 proc r3_route_keepout {fname} {
     set r3_route {}
+    set ::r3_keepout_site_names {}
     source $fname
     set tiles {}
     foreach e $r3_route {
         foreach t [regexp -all -inline {(?:CLBL[LM]|INT)_[LR]_X\d+Y\d+} [lindex $e 1]] {
-            regsub {^INT_} $t {CLBL*_} t
-            lappend tiles {*}[get_tiles -quiet $t]
+            # every named tile must exist; an INT tile whose partner is not a CLB (BRAM/DSP/IO
+            # column) has no SLICE to keep out, so only that case may resolve to nothing
+            if {[llength [get_tiles -quiet $t]] != 1} { error "R3_KEEPOUT_UNRESOLVED: tile $t" }
+            set c $t
+            regsub {^INT_} $c {CLBL*_} c
+            set got [get_tiles -quiet $c]
+            if {[llength $got] == 0 && ![string match INT_* $t]} { error "R3_KEEPOUT_UNRESOLVED: tile $c" }
+            lappend tiles {*}$got
         }
     }
     if {[llength $tiles] == 0} { return 0 }
     set sites [get_sites -of_objects [get_tiles [lsort -unique $tiles]] -filter {SITE_TYPE =~ SLICE*}]
     if {[llength $sites] == 0} { return 0 }
+    set ::r3_keepout_site_names [lsort -unique [get_property NAME $sites]]
     set pb [create_pblock r3_loop_keepout]
     foreach s $sites { resize_pblock $pb -add "$s:$s" }
     set fixed [get_cells -quiet -of_objects $sites]
     if {[llength $fixed]} { add_cells_to_pblock $pb $fixed }
     set_property EXCLUDE_PLACEMENT true $pb
     return [llength $sites]
+}
+
+# after placement: the pblock's cells were collected BEFORE place (only LOC-fixed ones exist then),
+# so check that the placer put nothing else on a keep-out site
+proc r3_keepout_check {} {
+    # re-resolve by NAME (site objects from before place are not trusted to survive): an
+    # unresolved or partial list must fail, never pass as "no intruders"
+    set want [llength $::r3_keepout_site_names]
+    set sites [get_sites -quiet $::r3_keepout_site_names]
+    if {$want == 0 || [llength $sites] != $want} {
+        error "R3_KEEPOUT_UNRESOLVED: [llength $sites] of $want keep-out sites resolve after place"
+    }
+    set bad {}
+    foreach c [get_cells -quiet -of_objects $sites] {
+        if {![get_property IS_LOC_FIXED $c]} { lappend bad $c }
+    }
+    if {[llength $bad]} { error "R3_KEEPOUT_INTRUDER: [llength $bad] unfixed cells on keep-out sites: [lrange $bad 0 9]" }
+    puts "R3_KEEPOUT_CHECK sites=$want intruders=0"
+    return $want
 }
 
 # after placement, before route_design

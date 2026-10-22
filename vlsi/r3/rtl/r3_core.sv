@@ -8,13 +8,18 @@
 // after the pending one is resolved. ALARM entry (aes_zap) clears the pending and the CT
 // registers and aborts the AES op in flight. The CT register reads 0 whenever the gate is shut.
 //
-// KEYS. k_aes / k_schr / k_ctl live in hkdf_r3 and reach ONLY the AES key mux (data ops use
-// k_aes; the record engine uses k_schr / k_ctl). Readable key evidence: ONE bit,
+// KEYS. k_aes / k_schr / k_ctl / k_senc live in hkdf_r3 and reach ONLY the AES key mux (data
+// ops use k_aes; the record engine uses k_schr (SCHR v3 MAC) / k_senc (SCHR v3 CTR) / k_ctl). Readable key evidence: ONE bit,
 // key_is_zero = (k_aes == 0), at 0x0014. No key checksum of any kind; no other path (P2).
 //
 // ENROL = 1 only in the enrolment bitstream: the raw quiet-window RO totals are readable at
 // 0x0400 (needed once, to compute the public helper data and enrol the device's keys). The
 // production bitstream (ENROL = 0) has no such read path and zeroizes the totals after the KDF.
+//
+// PER-OP SENSOR DATA (capture x/vec 0x0300/0x0340, last_dev 0x0058, the freeze ring 0x1000 and
+// its status 0x0098/0x009C) reads only while `diag_open`, which only an authenticated CTL DIAG
+// frame sets (CMAC under k_ctl, exactly-once seq) and reset clears; closed, they answer bus_err.
+// Unauthenticated: rule state only (thr, state/detection bits, op count, sticky event counters).
 `timescale 1ns/1ps
 `include "security_pkg.sv"
 
@@ -42,7 +47,7 @@ module r3_core #(
     input  logic [127:0] sim_rate         // R3_SIM only (ro_bank model)
 `ifdef R3_FORMAL
     , output logic f_pend_valid, f_judged, f_both, f_out_open, f_aes_zap, f_data_go,
-      f_run_data, f_quiet, f_keys_ready, f_zero_aes, f_data_op,
+      f_run_data, f_quiet, f_keys_ready, f_zero_aes, f_data_op, f_diag_open, f_x_diag, f_x_diag_open,
       output logic [127:0] f_ct_reg, f_pend_ct     // formal observation only (never built)
 `endif
 );
@@ -63,7 +68,7 @@ module r3_core #(
     logic [511:0] puf_cnt;
     logic [23:0] response;
     logic        resp_clr;
-    logic [255:0] k_aes, k_schr, k_ctl;
+    logic [255:0] k_aes, k_schr, k_ctl, k_senc;
     logic        kdf_busy, kdf_done, keys_ready;
     logic        kdf_go, kdf_pending;
     logic        rec_req, rec_gnt, rec_start, rec_busy, frame_ready, ack_ready, ctl_ignored;
@@ -110,17 +115,18 @@ module r3_core #(
     logic [7:0]  x_cal_k1, x_cal_w, x_cal_n, x_cal_q;
     logic        calibrated, judged, both, margin_q;
     logic [1:0]  det_state, severity;
-    logic [31:0] thr, last_dev;
+    logic [31:0] thr, last_dev, dbg_hist;
+    logic [7:0]  dbg_wpos, dbg_mwin;
     detector_r3 u_det (.clk, .rst_n, .cal_load(x_calib), .cal_median(x_cal_median),
         .cal_mad(x_cal_mad), .cal_k1(x_cal_k1), .cal_w(x_cal_w), .cal_n(x_cal_n),
         .cal_q(x_cal_q), .v_valid, .b0(vec[159:128]), .clear_hist, .calibrated, .judged,
-        .both, .det_state, .severity, .margin_q, .thr, .last_dev);
+        .both, .det_state, .severity, .margin_q, .thr, .last_dev, .dbg_hist, .dbg_wpos, .dbg_mwin);
 
     // ---- PUF + KDF
     puf_r3 u_puf (.clk, .rst_n, .helper, .helper_ok, .cnt(puf_cnt), .start(puf_done_s),
                   .clear(resp_clr), .done(puf_r_done), .response);
 
-    hkdf_r3 u_kdf (.clk, .rst_n, .start(kdf_go), .response, .k_aes, .k_schr, .k_ctl,
+    hkdf_r3 u_kdf (.clk, .rst_n, .start(kdf_go), .response, .k_aes, .k_schr, .k_ctl, .k_senc,
                    .busy(kdf_busy), .done(kdf_done), .zeroize_aes(zero_aes));
     // the FSM's PUF_READ ends when the response is made; the KDF starts on that response
     always_ff @(posedge clk or negedge rst_n)
@@ -159,11 +165,12 @@ module r3_core #(
         4'd6, 4'd7, 4'd8:  ctl_state = 2'd3;   // ALARM/QUARANTINED/REVOKED -> LOCKED
         default:           ctl_state = 2'd0;   // BOOT..UNCAL -> NONE
     endcase
-    rec_r3 u_rec (.clk, .rst_n, .k_aes, .k_schr, .k_ctl, .keys_ready, .aes_req(rec_req), .aes_gnt(rec_gnt), .aes_start(rec_start),
+    rec_r3 u_rec (.clk, .rst_n, .k_aes, .k_schr, .k_ctl, .k_senc, .keys_ready, .aes_req(rec_req), .aes_gnt(rec_gnt), .aes_abort(aes_zap), .aes_start(rec_start),
         .aes_key(rec_key), .aes_pt(rec_pt), .aes_ct, .aes_done(aes_done && rec_gnt),
         .mbox, .doorbell, .dev_state(state), .last4, .window_seq(seq), .det_state, .severity,
         .controller_state(ctl_state), .tamper(1'b0), .x_verdict, .x_verdict_code, .x_clear,
-        .x_calib, .x_cal_median, .x_cal_mad, .x_cal_k1, .x_cal_w, .x_cal_n, .x_cal_q, .refuse,
+        .x_calib, .x_cal_median, .x_cal_mad, .x_cal_k1, .x_cal_w, .x_cal_n, .x_cal_q,
+        .x_diag, .x_diag_open, .refuse,
         .cfg_digest, .frame_body, .frame_tag, .frame_ready, .ack_body, .ack_tag,
         .ack_ready, .counter, .failed_unlock_count(failed_unlock), .busy(rec_busy),
         .ctl_ignored);
@@ -247,19 +254,90 @@ module r3_core #(
         end
     end
 
+    // ================================================================= diag gate + event counters
+    logic        x_diag, x_diag_open, diag_open, margin_q_d;
+    logic [31:0] alarm_cnt, margin_cnt;       // sticky until reset: entries into ALARM / margin_q
+    always_ff @(posedge clk or negedge rst_n)
+        if (!rst_n) begin
+            diag_open <= 1'b0; margin_q_d <= 1'b0; alarm_cnt <= '0; margin_cnt <= '0;
+        end else begin
+            // closes on ALARM entry and stays shut in REVOKED (a frame opened before them must not
+            // keep per-op data readable through them)
+            if (alarm_entry || state == 4'd8) diag_open <= 1'b0;
+            else if (x_diag) diag_open <= x_diag_open;
+            margin_q_d <= margin_q;
+            if (alarm_entry && alarm_cnt != '1) alarm_cnt <= alarm_cnt + 32'd1;
+            if (margin_q && !margin_q_d && margin_cnt != '1) margin_cnt <= margin_cnt + 32'd1;
+        end
+
+    // ================================================================= freeze buffer
+    // Read only while diag_open. Every judged op writes one 16-word record into a 64-entry ring; the ring
+    // freezes on ALARM entry or margin quarantine (first one wins, until reset). Record words:
+    //  0 seq  1 cyc[31:0]  2 {cyc[47:32], 2'b0, mask of x_idx seen}  3..9 x[0..13] (x[2i] high)
+    // 10 B0  11 last_dev  12 hist  13 {wpos, mwin, state, det_state, severity, margin_q, both, nx}
+    // 14 B1  15 ops_done. x/mask/nx are the sensor stream since the previous judged op.
+    logic [31:0] fz_rdata, fz_status, fz_count;
+    logic [511:0] fz_mem [64];
+    logic [223:0] dx;
+    logic [13:0]  dmask;
+    logic [5:0]   dn;
+    logic [5:0]   fz_wp;
+    logic [31:0]  fz_cnt;
+    logic         fz_frozen, fz_by_q;
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            dx <= '0; dmask <= '0; dn <= '0; fz_wp <= '0; fz_cnt <= '0;
+            fz_frozen <= 1'b0; fz_by_q <= 1'b0;
+        end else begin
+            if (x_valid) begin
+                dx[223 - 16*x_idx -: 16] <= x;
+                dmask[x_idx] <= 1'b1;
+                if (dn != 6'h3F) dn <= dn + 6'd1;
+            end
+            if (judged && !fz_frozen) begin
+                fz_wp  <= fz_wp + 6'd1;
+                fz_cnt <= fz_cnt + 32'd1;
+            end
+            if (judged) begin dmask <= '0; dn <= '0; end
+            if (!fz_frozen && (alarm_entry || margin_q)) begin
+                fz_frozen <= 1'b1; fz_by_q <= !alarm_entry;
+            end
+        end
+    end
+    always_ff @(posedge clk)
+        if (judged && !fz_frozen)
+            fz_mem[fz_wp] <= {seq[31:0], cyc[31:0], cyc[47:32], 2'b0, dmask, dx,
+                              vec[159:128], last_dev, dbg_hist, dbg_wpos, dbg_mwin,
+                              state, det_state, severity, margin_q, both, dn,
+                              vec[127:96], ops_done};
+    wire [511:0] fz_ent = fz_mem[bus_addr[11:6]];
+    // fz_mem has no reset: an entry not written since reset (fz_cnt counts from 0, fz_wp from 0)
+    // reads 0, so no record of a previous boot is ever returned
+    wire         fz_live = (fz_cnt > 32'd63) || ({26'h0, bus_addr[11:6]} < fz_cnt);
+    assign fz_rdata  = fz_live ? fz_ent[511 - 32*bus_addr[5:2] -: 32] : 32'h0;
+    // the oldest entry is at fz_wp once the ring has wrapped (fz_cnt >= 64)
+    assign fz_status = {fz_frozen, fz_by_q, 24'h0, fz_wp};
+    assign fz_count  = fz_cnt;              // records written (judged ops before the freeze)
+
 `ifdef R3_FORMAL
     assign f_pend_valid = pend_valid; assign f_judged = judged; assign f_both = both;
     assign f_out_open = out_open; assign f_aes_zap = aes_zap; assign f_data_go = data_go;
     assign f_run_data = run_data; assign f_quiet = quiet; assign f_keys_ready = keys_ready;
     assign f_zero_aes = zero_aes; assign f_data_op = data_op;
     assign f_ct_reg = ct_reg; assign f_pend_ct = pend_ct;
+    assign f_diag_open = diag_open; assign f_x_diag = x_diag; assign f_x_diag_open = x_diag_open;
 `endif
 
     // ================================================================= register file
     localparam logic [31:0] ID = 32'h5233_0001;
     logic [31:0] status_w;
+    // diag_open clears one cycle after ALARM entry / REVOKED (alarm_entry is registered): mask those cycles too
+    wire         diag_ok = diag_open && !alarm_entry && state != 4'd8;
+    // det_state / severity are per-op functions of B0: public only while diag_open
+    wire [1:0] det_pub = diag_ok ? det_state : 2'd0;
+    wire [1:0] sev_pub = diag_ok ? severity : 2'd0;
     assign status_w = {cm_mode, out_open, calibrated, keys_ready, helper_ok, helper_locked,
-                       det_state, severity, margin_q, waster_alive, frame_ready, ack_ready,
+                       det_pub, sev_pub, margin_q, waster_alive, frame_ready, ack_ready,
                        rec_busy, cap_full, ctl_ignored, kdf_busy, puf_busy, pend_valid,
                        wl_en, stim_on, 6'h0, state};
 
@@ -269,17 +347,36 @@ module r3_core #(
     wire [1759:0] frame_all = {frame_body, frame_tag};          // 220 bytes = 55 words
     wire [255:0]  ack_all   = {ack_body, ack_tag, 8'h0};        // 31 bytes + 1 pad = 8 words
 
+    // Per-op sensor data (capture x/vec, last_dev, freeze ring + status): ONE gated word. It is
+    // the only path of these values to the bus (formal P2F cuts here; P7 proves the gate).
+    logic        diag_hit;
+    logic [31:0] diag_rdata;
+    always_comb begin
+        diag_hit = 1'b1;
+        diag_rdata = 32'h0;
+        if (bus_addr >= 16'h0300 && bus_addr < 16'h0338)
+            diag_rdata = {16'h0, cap_x[223 - 16*((bus_addr - 16'h0300) >> 2) -: 16]};
+        else if (bus_addr >= 16'h0340 && bus_addr < 16'h0354)
+            diag_rdata = cap_vec[159 - 32*((bus_addr - 16'h0340) >> 2) -: 32];
+        else if (bus_addr >= 16'h1000 && bus_addr < 16'h2000)
+            diag_rdata = fz_rdata;
+        else if (bus_addr == 16'h0058) diag_rdata = last_dev;
+        else if (bus_addr == 16'h0098) diag_rdata = fz_status;
+        else if (bus_addr == 16'h009C) diag_rdata = fz_count;
+        else diag_hit = 1'b0;
+        if (!diag_ok) diag_rdata = 32'h0;
+    end
+
     always_comb begin
         bus_rdata = 32'h0;
         bus_err   = 1'b0;
-        if (bus_addr >= 16'h0200 && bus_addr < 16'h02DC)
+        if (diag_hit) begin
+            if (diag_ok) bus_rdata = diag_rdata; else bus_err = 1'b1;
+        end
+        else if (bus_addr >= 16'h0200 && bus_addr < 16'h02DC)
             bus_rdata = frame_all[1759 - 32*((bus_addr - 16'h0200) >> 2) -: 32];
         else if (bus_addr >= 16'h0140 && bus_addr < 16'h0160)
             bus_rdata = ack_all[255 - 32*((bus_addr - 16'h0140) >> 2) -: 32];
-        else if (bus_addr >= 16'h0300 && bus_addr < 16'h0338)
-            bus_rdata = {16'h0, cap_x[223 - 16*((bus_addr - 16'h0300) >> 2) -: 16]};
-        else if (bus_addr >= 16'h0340 && bus_addr < 16'h0354)
-            bus_rdata = cap_vec[159 - 32*((bus_addr - 16'h0340) >> 2) -: 32];
         else if (bus_addr >= 16'h0360 && bus_addr < 16'h0380)
             bus_rdata = cfg_digest[255 - 32*((bus_addr - 16'h0360) >> 2) -: 32];
         else if (bus_addr >= 16'h0060 && bus_addr < 16'h0070)
@@ -311,13 +408,16 @@ module r3_core #(
             16'h0044: bus_rdata = helper[31:0];
             16'h004C: bus_rdata = status_w;
             16'h0054: bus_rdata = seq[31:0];
-            16'h0058: bus_rdata = last_dev;
             16'h005C: bus_rdata = thr;
             16'h0084: bus_rdata = {16'h0, stim_ts[47:32]};
             16'h0088: bus_rdata = {16'h0, alarm_ts[47:32]};
             16'h008C: bus_rdata = {16'h0, gate_ts[47:32]};
             16'h0090: bus_rdata = cap_seq[31:0];
             16'h0094: bus_rdata = {31'h0, rk_loaded};   // 1 bit: a round key is loaded
+            16'h00E0: bus_rdata = alarm_cnt;
+            16'h00E4: bus_rdata = margin_cnt;
+            16'h00E8: bus_rdata = seq[63:32];
+            16'h00EC: bus_rdata = {31'h0, diag_open};
             default:  bus_err = 1'b1;
         endcase
         // writes are judged by the WRITE map (write-only regs have no read decode)

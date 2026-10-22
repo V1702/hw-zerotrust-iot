@@ -10,44 +10,39 @@
     "drift diagnostics (job scratch, not evidence): B0 window medians 4622..4626 over 150 s, no time trend; no dependence on state or host traffic; 20 ms vs 1 s sampling duty and capture_op vs freeze path differ by < 1 LSB on one boot (4626 / 4626 / 4625); lag-1 autocorrelation of consecutive-op B0 ~0.27"
   ],
   "what_that_data_is_used_for": "motivation only (the estimator defect, boot-to-boot median wander, op-to-op dependence). It enters no fit: every number below is fitted on NEW calibration sessions and judged on LATER held-out sessions.",
-
   "v1_negative_result": {
     "rule": "thr = k1 * MAD with k1/W/n/Q = 8/16/4/3 pre-declared (R3_PLAN.md section 4); median 4627, MAD 1 from 200 capture_op samples of one boot (vlsi/reports/r3_calibration_44cc1f127cb964ae.json)",
     "outcome": "benign ALARM or margin quarantine on every one of 12 resets, 3.0 s .. 98.6 s after TRUSTED (0.61M .. 20.0M ops) at ~203k ops/s; MEASURED-HW, loaded dev host",
     "cause": "MAD floors to 1 on integer data (true scale ~2 LSB), so thr = 8 LSB is ~4 sd; and one boot's median (4627) sits 1..3 LSB above other boots' medians, so the low tail crosses thr within seconds",
     "permanence": "recorded unchanged; v1 is never re-run as a candidate"
   },
-
   "requirement": {
     "statement": "<= 1 benign departure from TRUSTED (ALARM or DEGRADED) per 24 h of continuous operation",
     "op_rate_ops_per_s": 203235,
     "op_rate_source": "vlsi/reports/r3_freeze_20261022T115001Z.json: 70,992,658 ops in 349.31 s TRUSTED with the benign workload on (sum over 12 resets)",
-    "ops_per_24h": 1.756e10,
+    "ops_per_24h": 17560000000.0,
     "allocation": "0.5 per 24 h to ALARM (rung 2), 0.5 per 24 h to DEGRADED (margin quarantine)",
     "note": "the user's gate counts ALARMs; DEGRADED is held to the same requirement here (stricter, not looser)"
   },
-
   "detector_structure": {
     "rtl": "detector_r3.sv unchanged: rung 1 |B0 - median| > thr; rung 2 >= n of last W ops; margin = Q consecutive tumbling W-windows with 0 < count < n",
-    "W": 16, "n": 4, "Q": 3,
+    "W": 16,
+    "n": 4,
+    "Q": 3,
     "W_n_Q_source": "kept from v1 (pre-declared 2026-10-16); only thr and median are re-derived",
     "load_encoding": "CALIB mad field = 1 (one LSB, the quantisation floor) and k1 field = thr in LSB, so the on-chip product k1 * mad = thr exactly; k = thr / sigma_hat is reported"
   },
-
   "scale_estimator": {
     "formula": "sigma_hat = max( sqrt( (1.4826 * MAD)^2 + 1/12 ), 1 LSB )",
     "reason": "B0 is an integer sum; on integer data the MAD floors to 1 (or 0) whenever the true scale is ~1..2 LSB, so 1.4826 * MAD under-states the scale (pre-existing defect of the v1 rule). The 1/12 term is the variance of uniform rounding to 1 LSB (Sheppard); the 1 LSB floor stops a zero scale. sigma_hat is a cross-check and a floor; the threshold is set by the measured tail below, which does not depend on sigma_hat being right."
   },
-
   "median_estimator": "median_low of all calibration B0 (consecutive ops from the DIAG freeze ring, pooled over boots), integer",
-
   "calibration_sessions": {
-    "bitstream": "vlsi/r3/build/r3_diag.bit (DIAG=1: same sensor and detector RTL as prod, ring LUT/pin/route compare 16/16 PASS; the freeze ring is the only path that yields CONSECUTIVE-op B0, which the rung-2 / margin dependence needs)",
-    "protocol": "6 boots (program = full reset), UNCAL, benign workload on, no stimulus; per boot 600 s of snapshots: workload on 20 ms, off, read the last 64 ops from the stopped freeze ring (status, count, 1024 words). Discard a window with any incomplete record (mask != 0x3FFF, nx != 14, B0 != sum x, any x = 0xFFFF): such a window is a defect and is reported, not fitted",
+    "bitstream": "vlsi/r3/build/r3_prod.bit (amendment A1: the final production bitstream; the freeze ring is in it and is the only path that yields CONSECUTIVE-op B0, which the rung-2 / margin dependence needs; it reads only after an authenticated CTL DIAG frame)",
+    "protocol": "6 boots (program = full reset), UNCAL, authenticated DIAG open, benign workload on, no stimulus; per boot 600 s of snapshots: workload on 20 ms, off, read the last 64 ops from the stopped freeze ring (status, count, 1024 words). Discard a window with any incomplete record (mask != 0x3FFF, nx != 14, B0 != sum x, any x = 0xFFFF): such a window is a defect and is reported, not fitted",
     "script": "python -m vlsi.r3.host.rule_v2 calibrate",
     "output": "vlsi/reports/r3_rule_v2_calibration_<diag sha16>.json (raw B0 per window kept)"
   },
-
   "threshold_procedure": {
     "per_op_rate": "p_b(t) = fraction of ops in boot b with |B0 - median| > t; the budget uses p(t) = max over boots of the exact (Clopper-Pearson) 95% upper bound of p_b(t): the WORST boot, so boot-to-boot median wander is inside the budget",
     "dependence": "ops are not independent (lag-1 ~0.27). D_A(t) and D_M(t) = observed / independence-predicted counts of the exact rung-2 and margin events, replayed offline over the calibration 64-op blocks (4 tumbling 16-windows per block, clean history per block). D = the largest D(t) over the t where the independence-predicted count >= 5; if no such t, D = 10",
@@ -55,19 +50,29 @@
     "choice": "thr = the smallest integer t >= ceil(4 * sigma_hat) with lambda_A(t) <= 0.5 and lambda_M(t) <= 0.5 per 24 h",
     "never": "thr is never lowered after any evaluation result; a miss is recorded"
   },
-
   "detection_power": {
     "definition": "minimum detectable shift = the smallest integer Delta (LSB, sustained, either sign) such that adding Delta to every op of a calibration 64-op block gives ALARM within the first 48 ops in >= 95 % of blocks (clean history, fitted median and thr); the same for DEGRADED reported separately (null when no shift reaches 95 %: margin needs 0 < count < n, so large shifts skip it and ALARM instead)",
     "R4": "R4 tests v2 against real attacks; a rule that cannot detect them is a miss in R4, not a reason to loosen here"
   },
-
   "evaluation": {
-    "held_out": "only sessions started AFTER the calibration file is committed; no calibration boot is reused",
-    "sessions": ">= 3 sessions, each a fresh boot of r3_diag.bit; at least one session on a different calendar day (IST) from the others",
-    "protocol": "load the fitted calibration (CALIB, authenticated), TRUSTED, benign workload on, no stimulus; poll state; on any departure record kind, op index, time and the frozen 64-op window, then reboot and continue the same session. Exposure = ops judged in TRUSTED (64-bit op sequence)",
-    "script": "python -m vlsi.r3.host.rule_v2 evaluate <hours>",
-    "gate": "PASS iff 0 ALARMs over >= 1.756e10 ops (24 h equivalent) summed over the sessions. Otherwise report the rate per 24 h with the exact Poisson 95% CI; requirement MET if the point estimate <= 1 per 24 h, MISSED if not. DEGRADED reported the same way",
-    "stated_limit": "0 events in 24 h bounds the rate below 3.0 per 24 h at 95 % (rule of three); it does not by itself demonstrate <= 1 per 24 h",
-    "prod": "prod (DIAG=0) inherits thr, W, n, Q; only its median is measured on prod (capture_op, 6 boots), because prod has no freeze ring; its benign behaviour is re-checked by verify_r3 --stages hw after this gate"
-  }
+    "superseded_by": "config/r3_benign_gate.json (amendment A1): the held-out gate is the detached, checkpointed, hash-chained harness vlsi/r3/host/r3_gate.py on r3_prod.bit; >= 24 h of ops, 0 ALARMs, >= 3 boots, >= 2 local dates, 95% upper bound per op reported",
+    "held_out": "only segments started AFTER the calibration is committed and registered; no calibration boot is reused",
+    "stated_limit": "0 events in 24 h bounds the rate below 3.0 per 24 h at 95 % (rule of three); it does not by itself demonstrate <= 1 per 24 h"
+  },
+  "amendments": [
+    {
+      "id": "A1",
+      "date": "2026-10-22",
+      "decided_by": "user 2026-10-22: calibration and the 24 h gate run once, on the final prod bitstream; prod must not expose per-op sensor values or features over HL unauthenticated",
+      "chosen_after_seeing_data": false,
+      "data_state_at_amendment": "no v2 calibration or evaluation data exists: a calibration run on the former r3_diag.bit was stopped by the user's instruction during its second boot; it writes only at the end, so no B0 was kept or fitted",
+      "what_changed": [
+        "calibration bitstream r3_diag.bit -> r3_prod.bit (DIAG variant removed; the freeze ring is in every build, read only behind an authenticated CTL DIAG frame)",
+        "evaluation section -> config/r3_benign_gate.json (detached checkpointed harness)"
+      ],
+      "what_did_not_change": [
+        "requirement, scale estimator, median estimator, W/n/Q, threshold procedure, detection-power definition, gate threshold (0 ALARMs over >= 24 h of ops)"
+      ]
+    }
+  ]
 }

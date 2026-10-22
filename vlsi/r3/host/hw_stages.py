@@ -4,6 +4,7 @@ Order (one board, one run): enrolment (enrolment bitstream, 3 boots) -> PUF reli
 (enrolment boots: raw-count Hamming; production boots: key reconstruction = key_is_zero 0 AND
 an ack CMAC under the enrolled k_ctl verifies) -> production
 bitstream: calibration load (ONLY through lookup_calibration of (serial, bitstream SHA-256)) ->
+per-op data gate (capture/last_dev/freeze ring refused until an authenticated DIAG frame) ->
 datapath (>= 200 ops bit-exact) -> no key readback (full address scan, + the KEY_GUARD=0 mutant
 bitstream must FAIL the same scan) -> ALARM positive control + 1240 benign windows -> latency
 3 x 200 -> SCHR 1000 valid / 1000 mutated + CAS race against the R2 verifier -> ack
@@ -26,7 +27,7 @@ import time
 from pathlib import Path
 
 from core.sidechannel.feature_extractor import lookup_calibration
-from core.zerotrust import schr_v2
+from core.zerotrust import schr_v2, schr_v3
 from vlsi.r3.host import gen_r3_consts, r3_hw, r3_ref, sim_verify
 
 REPO = Path(__file__).resolve().parents[3]
@@ -37,7 +38,7 @@ TIER = "MEASURED-HW"
 N_ENROL_BOOTS, N_PROD_BOOTS = 10, 20
 N_DATAPATH, N_BENIGN = 200, 1240
 LAT_RUNS, LAT_N = 3, 200
-N_SCHR_VALID, N_SCHR_MUT = 1000, 1000
+N_SCHR_VALID, N_SCHR_MUT = 1000, 1800    # mutated: 9 kinds x 200
 N_ACK = 1000
 PG_PORT = 55432
 
@@ -257,8 +258,44 @@ def calibrate_load(R: Run) -> list[dict]:
                  ack["ack_mac_ok"] and st.state == "TRUSTED" and cfg == exp and refused_other)]
 
 
+PER_OP = (r3_hw.R_CAP_X, r3_hw.R_CAP_VEC, r3_hw.R_LAST_DEV, r3_hw.R_FZ_STATUS, r3_hw.R_FZ_COUNT, r3_hw.R_FZ)
+
+
+def _refused(b: r3_hw.R3Board) -> list[int]:
+    from hl_driver import HLBusError
+    out = []
+    for a in PER_OP:
+        try:
+            b.rd(a)
+        except HLBusError:
+            out.append(a)
+    return out
+
+
+def diag_gate(R: Run) -> list[dict]:
+    """Per-op sensor data over HL only behind an authenticated DIAG frame."""
+    b = R.board
+    closed = _refused(b)
+    bad = bytearray(r3_ref.ctl_frame(b.k_ctl, r3_ref.CTL_DIAG, b.ctl_seq + 1, b"\x01".ljust(32, b"\x00")))
+    bad[-1] ^= 1
+    a = b.ctl_raw(bytes(bad))
+    after_bad = _refused(b)
+    b.diag(True)
+    opened = _refused(b)
+    b.diag(False)
+    reclosed = _refused(b)
+    obs = {"closed_refused": len(closed), "bad_mac_status": a["status"], "after_bad_mac_refused": len(after_bad),
+           "open_refused": len(opened), "reclosed_refused": len(reclosed), "n": len(PER_OP)}
+    R.dump("diag_gate", obs)
+    return [line("per_op_data_needs_authenticated_diag", f"{len(PER_OP)}/{len(PER_OP)} per-op reads refused "
+                 "out of reset and after a bad-MAC DIAG; readable after an authenticated DIAG; refused after close",
+                 obs, len(closed) == len(after_bad) == len(reclosed) == len(PER_OP) and not opened
+                 and a["status"] == r3_ref.ACK_BAD_MAC)]
+
+
 def datapath(R: Run) -> list[dict]:
     b = R.board
+    b.diag(True)
     b.set_workload(True)
     ops, bad, short = [], 0, 0
     for _ in range(N_DATAPATH):
@@ -267,6 +304,7 @@ def datapath(R: Run) -> list[dict]:
         bad += vec != ref
         short += len(xs) != 14 or min(xs) == 0
         ops.append({"seq": seq, "x": xs, "vec": vec})
+    b.diag(False)
     sane = ops_sanity([o["x"] for o in ops], [o["vec"][0] for o in ops])
     R.dump("datapath", {"ops": ops, "mismatches": bad, "sanity": sane})
     return [line("per_round_counts_physical_and_wrap_free",
@@ -424,6 +462,16 @@ def _start_pg() -> str:
     raise RuntimeError("PostgreSQL did not come up")
 
 
+def _v3_open(frame: bytes, keys: dict):
+    """(body, plaintext, keystream, ciphertext offset) of an SCHR v3 frame, host side."""
+    body = bytearray(frame[:-16]); n = body[3]
+    ctr = struct.unpack(">Q", body[4 + n:12 + n])[0]
+    nonce = bytes(body[12 + n:28 + n])
+    off = 4 + n + 8 + 16 + 32 + 10
+    ks = schr_v3.aes_ecb(keys["schr_v3_enc"], schr_v3.counter_blocks(nonce, ctr))
+    return body, bytearray(schr_v3.xor(body[off:off + 114], ks)), ks, off
+
+
 def schr_e2e(R: Run) -> list[dict]:
     dsn = _start_pg()
     try:
@@ -439,7 +487,9 @@ def schr_e2e(R: Run) -> list[dict]:
         acc = sum(V.verify(fr()).accepted for _ in range(N_SCHR_VALID))
         # ---- 1000 mutated, 200 per kind, each paired with an accept-good
         kinds = ["bad_cmac", "replayed_counter", "stale_nonce", "wrong_config_digest",
-                 "wrong_feature_digest"]
+                 "wrong_feature_digest", "ciphertext_flip", "enc_mac_key_swap", "relabelled_v2",
+                 "nonce_reuse"]                               # A-R3-2: the v3 negatives
+        refused_reuse = 0
         false_acc, good_ok, reasons = 0, 0, {}
         alt = r3_ref.Calib(R.cal.median, R.cal.mad, R.cal.k1 + 1, R.cal.w, R.cal.n, R.cal.q)
         for i in range(N_SCHR_MUT):
@@ -460,11 +510,33 @@ def schr_e2e(R: Run) -> list[dict]:
                 bad = fr()
                 b.ctl(r3_ref.CTL_CALIB, R.cal.arg()); b.wait_state("TRUSTED", 2.0)
                 good = fr()
-            else:   # feature digest replaced, re-MAC'd with the ENROLLED key (only step 6 stands)
+            elif k == "wrong_feature_digest":   # re-encrypted + re-MAC'd with the ENROLLED keys
                 f = fr()
-                body = bytearray(f[:-16]); off = 4 + body[3] + 8 + 16 + 32 + 8 + 2 + 80
-                body[off:off + 32] = rnd.randbytes(32)
-                bad, good = bytes(body) + r3_ref.aes_cmac(R.keys["schr_v2"], bytes(body)), f
+                body, pt, ks, off = _v3_open(f, R.keys)
+                pt[80:112] = rnd.randbytes(32)               # only step 6 stands
+                body[off:off + 114] = schr_v3.xor(pt, ks)
+                bad, good = bytes(body) + r3_ref.aes_cmac(R.keys["schr_v3_mac"], bytes(body)), f
+            elif k == "ciphertext_flip":
+                f = fr(); m = bytearray(f); n = m[3]
+                m[4 + n + 8 + 16 + 32 + 10 + rnd.randrange(114)] ^= 1 << rnd.randrange(8)
+                bad, good = bytes(m), f
+            elif k == "enc_mac_key_swap":       # encrypted under the MAC key, MAC'd with the enc key
+                f = fr()
+                body, pt, _ks, off = _v3_open(f, R.keys)
+                ctr, nonce = struct.unpack(">Q", body[4 + body[3]:12 + body[3]])[0], bytes(body[12 + body[3]:28 + body[3]])
+                body[off:off + 114] = schr_v3.xor(pt, schr_v3.aes_ecb(R.keys["schr_v3_mac"],
+                                                                        schr_v3.counter_blocks(nonce, ctr)))
+                bad, good = bytes(body) + r3_ref.aes_cmac(R.keys["schr_v3_enc"], bytes(body)), f
+            elif k == "relabelled_v2":
+                f = fr()
+                bad, good = b"\x02" + f[1:], f
+            else:                               # nonce_reuse: the device refuses before encrypting
+                n = V.issue()
+                f = b.schr(n)[1]
+                a2, f2 = b.schr(n)
+                refused_reuse += a2["status"] == r3_ref.ACK_REFUSED and f2 == b""
+                assert V.verify(f).accepted
+                bad, good = f, None                 # the verifier side: the same nonce again
             r = V.verify(bad)
             false_acc += r.accepted
             reasons[f"{k}:{r.reason}"] = reasons.get(f"{k}:{r.reason}", 0) + 1
@@ -485,15 +557,19 @@ def schr_e2e(R: Run) -> list[dict]:
         R.dump("schr", {"verifier_backends": V.backends, "accepted_valid": acc,
                         "mutated": N_SCHR_MUT, "false_accepts": false_acc,
                         "upper_bound_95": cp_upper(false_acc, N_SCHR_MUT), "reasons": reasons,
-                        "paired_accept_good": good_ok, "cas_race_winners": races})
+                        "paired_accept_good": good_ok, "cas_race_winners": races,
+                        "device_refused_nonce_reuse": refused_reuse})
         return [
             line("schr_on_chip_valid_accepted_by_r2_verifier", f"{N_SCHR_VALID}/{N_SCHR_VALID}",
                  f"{acc}/{N_SCHR_VALID}", acc == N_SCHR_VALID, backends=V.backends),
-            line("schr_on_chip_mutated_rejected", f"0/{N_SCHR_MUT} accepted (5 kinds x 200)",
+            line("schr_on_chip_mutated_rejected", f"0/{N_SCHR_MUT} accepted ({len(kinds)} kinds)",
                  {"false_accepts": false_acc, "ub95": cp_upper(false_acc, N_SCHR_MUT), "reasons": reasons},
                  false_acc == 0),
             line("schr_negatives_paired_with_accept_good", f"{N_SCHR_MUT}/{N_SCHR_MUT} paired valid accepted",
                  f"{good_ok}/{N_SCHR_MUT}", good_ok == N_SCHR_MUT),
+            line("schr_v3_device_refuses_nonce_reuse", "every repeated nonce: device acks REFUSED, no frame "
+                 "(before any keystream)", {"refused": refused_reuse, "of": N_SCHR_MUT // len(kinds)},
+                 refused_reuse == N_SCHR_MUT // len(kinds)),
             line("schr_counter_cas_atomic_concurrent", "50 races x 16 threads: exactly 1 winner each",
                  {"winners": sorted(set(races))}, all(w == 1 for w in races), "MEASURED-HW",
                  note="frames from silicon; the CAS itself is PostgreSQL (SW-MEASURED)"),
@@ -550,7 +626,7 @@ def ack(R: Run) -> list[dict]:
 
 
 def run_all(raw: Path) -> list[dict]:
-    names = ["puf_enrolment", "puf_reliability", "calibration", "datapath", "key_readback", "alarm",
+    names = ["puf_enrolment", "puf_reliability", "calibration", "diag_gate", "datapath", "key_readback", "alarm",
              "latency", "schr", "ack"]
     missing = [p for p in ("r3_prod.bit", "r3_enrol.bit", "r3_keyleak.bit") if not (BUILD / p).exists()]
     port = find_port_safe()
@@ -560,7 +636,7 @@ def run_all(raw: Path) -> list[dict]:
         return [line(f"hw_{n}", "MEASURED-HW", f"NOT-DONE ({why})", None) for n in names]
     R = Run(raw)
     L = []
-    for fn in (enrolment, puf_reliability, calibrate_load, datapath, key_readback, alarm,
+    for fn in (enrolment, puf_reliability, calibrate_load, diag_gate, datapath, key_readback, alarm,
                latency, schr_e2e, ack):
         try:
             L += fn(R)

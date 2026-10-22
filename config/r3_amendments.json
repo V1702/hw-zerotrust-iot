@@ -46,6 +46,45 @@
           "is_a_threshold_change": false
         }
       ]
+    },
+    {
+      "id": "A-R3-2",
+      "date": "2026-10-22",
+      "decided_by": "user 2026-10-22 (reviewer finding 2 on the diag-gate diff: the SCHR v2 frame carries the last four per-op feature vectors in clear on HL); option chosen: SCHR v3, features ENCRYPTED",
+      "chosen_after_seeing_data": false,
+      "landed_in": "the commit that adds this entry (see git log -- config/r3_amendments.json)",
+      "files": [
+        "docs/schr.md",
+        "config/schr_v3.yaml",
+        "core/zerotrust/schr_v3.py",
+        "core/zerotrust/schr.py",
+        "core/zerotrust/puf_registry.py",
+        "core/hsm/hsm_interface.py",
+        "deployment/r2/mutants.py",
+        "vlsi/r3/host/r3_ref.py",
+        "vlsi/r3/host/gen_r3_consts.py",
+        "vlsi/r3/rtl/hkdf_r3.sv",
+        "vlsi/r3/rtl/rec_r3.sv",
+        "vlsi/r3/rtl/r3_core.sv",
+        "vlsi/r3/formal/run_r3_formal.sh",
+        "tests/unit/test_r3_schr_v3.py"
+      ],
+      "reason": "Prod must not expose per-op sensor values or features over HL unauthenticated; the v2 record is integrity-only and readable by any HL client after an authenticated NONCE.",
+      "what_changed": [
+        "new SCHR wire version 3: encrypt-then-MAC; AES-256-CTR over features || feature_digest || detection_state || severity (114 B); AES-256-CMAC over the WHOLE frame incl. the ciphertext and the version byte",
+        "two new HKDF labels ztiot/schr-v3-enc and ztiot/schr-v3-mac (never one key for both); verifier token holds the enc key encrypt-only and the MAC key sign-only",
+        "counter block J_i = nonce[0:11] || u32be(counter mod 2^32) || u8(i); device refuses a repeated nonce prefix / unfloored counter / counter wrap BEFORE any keystream; verifier refuses a reused nonce before decrypting",
+        "verifier order: parse -> device/key -> CMAC over ciphertext -> nonce -> config_digest -> DECRYPT -> enum check -> feature_digest recompute -> atomic CAS",
+        "hardware devices enrolled with the v3 key set are pinned to [3]; v1 [1] and v2 [2] pinning unchanged",
+        "on chip: hkdf_r3 derives k_schr = ztiot/schr-v3-mac and k_senc = ztiot/schr-v3-enc (both RETAINED in ALARM; only k_aes is zeroized); rec_r3 encrypts with the shared AES core"
+      ],
+      "what_did_not_change": [
+        "docs/schr.md v1 and v2 text (byte-identical prefix)",
+        "config/r2_schema.yaml, config/schr_v2.yaml",
+        "feature definition and feature_digest domain ZTIOT-FDIG-v2",
+        "nonce pools/TTL/single use, durable CAS, trust mapping, timing, targets"
+      ],
+      "stated_limit": "no durable on-chip state: after a power cycle a recorded earlier boot's authenticated NONCE + COUNTER_FLOOR frames can be replayed (control-frame sequence restarts at reset) and make the device reuse a CTR counter block; needs R10 BBRAM or an on-chip TRNG. Open, not claimed closed."
     }
   ]
 }

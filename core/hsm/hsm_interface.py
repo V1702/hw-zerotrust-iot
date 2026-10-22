@@ -34,6 +34,8 @@ SUPPORTED_KEY_TYPES = {"AES-256-GCM", "RSA-4096", "EC-P256"}
 #: per-device HKDF-derived authenticator keys. Never produced by generate_key.
 KEY_RSA_SIGNER = "RSA-PKCS1-SHA256"     # imported RSA private key, sign-only
 KEY_AES_CMAC = "AES-256-CMAC"           # imported 32-byte AES key, CMAC-only
+KEY_AES_CTR = "AES-256-CTR"             # imported 32-byte AES key, CTR keystream only (SCHR v3 enc)
+CTR_LABEL_PREFIX = "ztiot-schr-v3-enc:"  # how a token-resident CTR key is recognised on re-open
 
 # Minimum acceptable parameters per algorithm family (zero-trust hardening).
 _MIN_AES_BITS = 256
@@ -539,7 +541,8 @@ class HSMInterface:
                 kt = KEY_RSA_SIGNER
             elif cls == P.CKO_SECRET_KEY and ktype == P.CKK_AES:
                 (can_sign,) = self._bridge.getAttributeValue(o, [P.CKA_SIGN])
-                kt = KEY_AES_CMAC if can_sign else "AES-256-GCM"
+                kt = (KEY_AES_CMAC if can_sign else
+                      KEY_AES_CTR if label.startswith(CTR_LABEL_PREFIX) else "AES-256-GCM")
             else:
                 continue
             handle = bytes(kid).hex()
@@ -616,14 +619,22 @@ class HSMInterface:
         return sig
 
     @_synchronised
-    def import_secret_key(self, raw: bytes, label: str) -> str:
-        """Import a 32-byte AES key as a CMAC-only, non-extractable object (the
-        per-device HKDF-derived authenticators). Idempotent by label: an
-        existing key under the label is returned, never overwritten --
-        re-enrolment must destroy the old one first."""
+    def import_secret_key(self, raw: bytes, label: str, usage: str = "cmac") -> str:
+        """Import a 32-byte AES key as a non-extractable object of ONE usage: ``cmac``
+        (the per-device HKDF-derived authenticators; sign only) or ``ctr`` (the SCHR v3
+        decryption key; encrypt-only, so it yields keystream and can never CMAC, and a
+        ``cmac`` key can never yield keystream). Idempotent by label: an existing key
+        under the label is returned, never overwritten -- re-enrolment must destroy the
+        old one first."""
         self._require_connected()
         if len(raw) != 32:
             raise HSMKeyError("CMAC keys are 32 bytes (AES-256)")
+        if usage not in ("cmac", "ctr"):
+            raise HSMKeyError(f"unknown secret-key usage {usage!r}")
+        if (usage == "ctr") != label.startswith(CTR_LABEL_PREFIX):
+            raise HSMKeyError(f"a {usage} key must{'' if usage == 'ctr' else ' not'} carry the "
+                              f"{CTR_LABEL_PREFIX!r} label prefix")
+        ktype = KEY_AES_CTR if usage == "ctr" else KEY_AES_CMAC
         existing = self.find_key(label)
         if existing is not None:
             return existing
@@ -634,13 +645,12 @@ class HSMInterface:
                     (P.CKA_TOKEN, P.CK_TRUE), (P.CKA_LABEL, label),
                     (P.CKA_ID, bytes.fromhex(handle)), (P.CKA_VALUE, raw),
                     (P.CKA_SENSITIVE, P.CK_TRUE), (P.CKA_EXTRACTABLE, P.CK_FALSE),
-                    (P.CKA_SIGN, P.CK_TRUE), (P.CKA_VERIFY, P.CK_TRUE),
-                    (P.CKA_ENCRYPT, P.CK_FALSE), (P.CKA_DECRYPT, P.CK_FALSE)]
+                    (P.CKA_SIGN, usage == "cmac"), (P.CKA_VERIFY, usage == "cmac"),
+                    (P.CKA_ENCRYPT, usage == "ctr"), (P.CKA_DECRYPT, P.CK_FALSE)]
             obj = self._bridge.createObject(tmpl)
-            self._keys[handle] = _KeyObject(handle, KEY_AES_CMAC, label, None,
-                                            p11_objects=[obj])
+            self._keys[handle] = _KeyObject(handle, ktype, label, None, p11_objects=[obj])
         else:
-            self._keys[handle] = _KeyObject(handle, KEY_AES_CMAC, label, bytes(raw))
+            self._keys[handle] = _KeyObject(handle, ktype, label, bytes(raw))
         self._labels[label] = handle
         self._emit("import_secret_key", handle=handle, label=label,
                    on_token=self.backend == "native-pkcs11")
@@ -669,6 +679,29 @@ class HSMInterface:
         except Exception as exc:                           # noqa: BLE001
             raise HSMOperationError(f"CMAC failed: {exc}") from exc
         return tag
+
+    @_synchronised
+    def ctr_keystream(self, key_handle: str, counter_blocks: bytes) -> bytes:
+        """AES-256 of each 16-byte counter block (the CTR keystream). CTR keys only; the
+        caller XORs. On native-pkcs11 the key never leaves the token (CKM_AES_ECB)."""
+        self._require_connected()
+        obj = self._get(key_handle)
+        if obj.key_type != KEY_AES_CTR:
+            raise HSMOperationError(f"{obj.key_type} key cannot produce keystream")
+        if not counter_blocks or len(counter_blocks) % 16:
+            raise HSMOperationError("counter blocks are a non-empty multiple of 16 bytes")
+        try:
+            if obj.material is None:
+                import PyKCS11 as P                           # noqa: PLC0415
+                ks = bytes(self._bridge.encrypt(obj.p11_objects[0], counter_blocks,
+                                                P.Mechanism(P.CKM_AES_ECB, None)))
+            else:
+                from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+                e = Cipher(algorithms.AES(obj.material), modes.ECB()).encryptor()
+                ks = e.update(counter_blocks) + e.finalize()
+        except Exception as exc:                           # noqa: BLE001
+            raise HSMOperationError(f"CTR keystream failed: {exc}") from exc
+        return ks
 
     # ------------------------------------------------------- native token ops
     def _require_in_process(self, obj: _KeyObject) -> None:

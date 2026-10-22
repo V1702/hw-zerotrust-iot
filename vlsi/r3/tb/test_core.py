@@ -20,13 +20,14 @@ from cocotb.triggers import ClockCycles, FallingEdge, Timer
 from cocotb.utils import get_sim_time
 
 sys.path.insert(0, os.environ.get("R3_REPO", "/repo"))
-from core.zerotrust import schr_v2                              # noqa: E402
+from core.zerotrust import schr_v2, schr_v3                      # noqa: E402
 from vlsi.r3.host import r3_ref, sim_profile                    # noqa: E402
 
 DEVICE_ID = sim_profile.DEVICE_ID
 RATES = sim_profile.RATES                                        # counts / clk (R3_SIM model)
 PUF_LOG2 = int(os.environ.get("R3_PUF_LOG2", str(sim_profile.PUF_LOG2)))
 RTL_HASH = bytes.fromhex(os.environ["R3_RTL_HASH"])
+PER_OP = (0x0300, 0x0340, 0x0058, 0x0098, 0x009C, 0x1000)       # per-op data: diag_open only
 # nonces ISSUED BY THE REAL VERIFIER in the host process that launched this sim (verify_r3);
 # a standalone run uses fixed ones (its frames then cannot pass a verifier's nonce step)
 NONCES = [bytes.fromhex(n) for n in os.environ.get("R3_NONCES", "").split(",") if n] or     [bytes(range(16)), bytes(range(16, 32)), bytes(range(32, 48))]
@@ -124,6 +125,25 @@ class Ctl:
         return await self.send_raw(r3_ref.ctl_frame(self.k, typ, seq, arg.ljust(32, b"\x00")))
 
 
+async def check_freeze(bus, cal):
+    """The ring froze on ALARM entry; its newest record is the alarming op (diag_open)."""
+    fst, cnt = await bus.rd(0x0098), await bus.rd(0x009C)
+    assert fst >> 31 & 1 and not fst >> 30 & 1, f"not frozen by ALARM: {fst:08x}"
+    await ClockCycles(bus.d.clk, 2000)
+    assert await bus.rd(0x009C) == cnt and await bus.rd(0x0098) == fst, "ring moved after freeze"
+    n = min(cnt, 64)
+    ents = [r3_ref.freeze_record(await bus.rd_bytes(0x1000 + 64 * ((fst - n + i) & 63), 64))
+            for i in range(n)]
+    last = ents[-1]
+    assert last["both"] and last["det_state"] == 2 and last["state"] == S["TRUSTED"], last
+    assert abs(last["b0"] - cal.median) > cal.k1 * cal.mad and last["dev"] == abs(last["b0"] - cal.median)
+    assert [e["seq"] for e in ents] == list(range(last["seq"] - n + 1, last["seq"] + 1))
+    for e in ents:
+        if e["mask"] == 0x3FFF and e["nx"] == 14:
+            assert e["b0"] == sum(e["x"]), e
+    OUT["freeze"] = {"status": fst, "count": cnt, "last": last, "n": n}
+
+
 async def capture_op(bus):
     await bus.wr(0x0050, 1)
     await bus.wait_bit(16)                                            # cap_full
@@ -160,13 +180,19 @@ async def schr(bus, ctl, nonce):
     # simulated device time of the frame (the verifier's virtual clock, sim_verify.VirtualClock)
     OUT.setdefault("frame_t_ns", []).append(get_sim_time("ns"))
     frame = await bus.rd_bytes(0x0200, 220)
-    # fdig must cover the features the frame carries (rec_r3 once hashed live last4, which
-    # shifted between the digest and the body latch: feature_digest_mismatch at the verifier)
-    cfg = schr_v2.load_config_v2()
-    off = 4 + len(DEVICE_ID) + 8 + 16 + 32 + 10
-    fraw = frame[off:off + cfg.features_bytes]
-    assert frame[off + cfg.features_bytes:off + cfg.features_bytes + 32] == \
-        schr_v2.feature_digest_v2(cfg, fraw), "fdig does not cover the frame's features"
+    # SCHR v3: whole-frame CMAC under the MAC key; the per-op block decrypts under the CTR key
+    # (counter block nonce[0:11] || u32(counter) || i) and its fdig covers the decrypted
+    # features (rec_r3 once hashed live last4: feature_digest_mismatch at the verifier)
+    v3 = schr_v3.load_config_v3()
+    assert frame[0] == 3 and frame[-16:] == r3_ref.aes_cmac(ctl.keys["schr_v3_mac"], frame[:-16])
+    off = 4 + len(DEVICE_ID)
+    counter = struct.unpack(">Q", frame[off:off + 8])[0]
+    assert frame[off + 8:off + 24] == nonce
+    ct = frame[off + 8 + 16 + 32 + 10:][:v3.enc_bytes]
+    ks = schr_v3.aes_ecb(ctl.keys["schr_v3_enc"], schr_v3.counter_blocks(nonce, counter))
+    fraw, fdig, det, sev = schr_v3.split_plaintext(v3, schr_v3.xor(ct, ks))
+    assert fdig == schr_v2.feature_digest_v2(v3.v2, fraw), "fdig does not cover the frame's features"
+    assert fraw not in frame, "plaintext features on the bus"
     return frame
 
 
@@ -185,6 +211,9 @@ async def lifecycle(dut):
     await bus.wr(0x0F00, 0, expect_err=1)
     await bus.wr(0x0054, 0, expect_err=1)                             # read-only seq: no write decode
     await bus.wr(0x0138, 0, expect_err=1)                             # one past the mailbox
+    for a in PER_OP:                                                  # closed out of reset
+        await bus.rd(a, expect_err=1)
+    assert await bus.rd(0x00EC) == 0 and await bus.rd(0x00E0) == 0 and await bus.rd(0x00E4) == 0
     assert await bus.state() == S["BOOT"]
 
     # ---- expected keys from the software reference (the sim counts are rate * 2^PUF_LOG2)
@@ -204,6 +233,18 @@ async def lifecycle(dut):
     st = await bus.status()
     assert not (st >> 30 & 1), "output gate open while UNCAL"
 
+    # ---- per-op data opens only on an AUTHENTICATED DIAG frame
+    ctl = Ctl(bus, keys["r3_ctl"])
+    ctl.keys = keys
+    bad = bytearray(r3_ref.ctl_frame(ctl.k, r3_ref.CTL_DIAG, ctl.seq + 1, b"\x01" + b"\x00" * 31))
+    bad[-1] ^= 1
+    r = await ctl.send_raw(bytes(bad))
+    assert r["status"] == r3_ref.ACK_BAD_MAC and await bus.rd(0x00EC) == 0
+    for a in PER_OP:
+        await bus.rd(a, expect_err=1)
+    rec = await ctl.send(r3_ref.CTL_DIAG, b"\x01")
+    assert rec["status"] == r3_ref.ACK_EXECUTED and await bus.rd(0x00EC) == 1
+
     # ---- UNCAL: run ops, ciphertext stays closed; capture and check features bit-exactly
     await bus.wr(0x0030, 1)                                           # workload on
     xs, vec = await capture_op(bus)
@@ -222,7 +263,6 @@ async def lifecycle(dut):
     med = b0s[len(b0s) // 2]
     mad = max(1, sorted(abs(b - med) for b in b0s)[len(b0s) // 2])
     cal = r3_ref.Calib(median=med, mad=mad, k1=8, w=16, n=4, q=3)
-    ctl = Ctl(bus, keys["r3_ctl"])
     rec = await ctl.send(r3_ref.CTL_CALIB, cal.arg())
     assert rec["status"] == r3_ref.ACK_EXECUTED
     await bus.wait_state(S["TRUSTED"])
@@ -243,12 +283,25 @@ async def lifecycle(dut):
     OUT["known_pt_trusted"] = await known_pt(bus, keys["r3_aes"])
     await bus.wr(0x0030, 1)                                           # workload back on
 
+    # ---- SCHR v3 IV discipline: no record (no keystream) before the counter is floored
+    rec = await ctl.send(r3_ref.CTL_NONCE, NONCES[0] + b"\x00" * 16)
+    assert rec["status"] == r3_ref.ACK_REFUSED and await bus.rd(0x0018) == 0
+    assert not (await bus.status()) >> 19 & 1, "a record was built before COUNTER_FLOOR"
     # ---- SCHR #1 (counter floor first: reconciled with the verifier)
     rec = await ctl.send(r3_ref.CTL_COUNTER_FLOOR, struct.pack(">Q", 100))
     assert rec["status"] == r3_ref.ACK_EXECUTED and rec["counter"] == 100
     frames = [await schr(bus, ctl, NONCES[0])]
+    # the same nonce again (a fresh, authentic frame): REFUSED before any keystream, no record
+    rec = await ctl.send(r3_ref.CTL_NONCE, NONCES[0] + b"\x00" * 16)
+    assert rec["status"] == r3_ref.ACK_REFUSED and await bus.rd(0x0018) == 101
+    assert await bus.rd_bytes(0x0200, 220) == frames[0], "the record changed on a refused nonce"
+    # a FLOOR that would repeat the IV's low counter word is REFUSED: a high-word jump once
+    # floored (low word wraps back), or a low word left at FFFFFFFF
+    for fl in ((1 << 32) + 200, 0xFFFF_FFFF):
+        rec = await ctl.send(r3_ref.CTL_COUNTER_FLOOR, struct.pack(">Q", fl))
+        assert rec["status"] == r3_ref.ACK_REFUSED and rec["counter"] == 101, hex(fl)
 
-    # ---- replay of the last control frame: the cached ack, nothing re-executed
+    # ---- replay of the last control seq (keyed on seq, not type): the cached ack, nothing re-executed
     last = r3_ref.ctl_frame(ctl.k, r3_ref.CTL_NONCE, ctl.seq, bytes(range(16)) + b"\x00" * 16)
     ack_before = ctl.log[-1]["ack"]
     rep = await ctl.send_raw(last)
@@ -261,7 +314,7 @@ async def lifecycle(dut):
     assert r["status"] == r3_ref.ACK_BAD_MAC and await bus.state() == S["TRUSTED"]
     r = await ctl.send(r3_ref.CTL_VERDICT, b"\x03", seq=ctl.seq + 5)
     assert r["status"] == r3_ref.ACK_OUT_OF_ORDER and await bus.state() == S["TRUSTED"]
-    assert (await bus.rd(0x0020)) >> 16 == 1                          # failed_unlock_count
+    assert (await bus.rd(0x0020)) >> 16 == 2                          # failed_unlock_count (+ bad DIAG)
 
     # ---- synthetic droop (MODEL of the waster): all rings slow by ~12 %
     await bus.wr(0x0030, 0b11)                                        # workload + stimulus
@@ -282,6 +335,15 @@ async def lifecycle(dut):
     rel = await bus.rd(0x0028)
     await ClockCycles(dut.clk, 5000)
     assert await bus.rd(0x0028) == rel, "ciphertext released during ALARM"
+    # ALARM entry closed the per-op data gate (opened before the ALARM); reopening needs a new
+    # authenticated DIAG frame
+    assert await bus.rd(0x00EC) == 0
+    for a in PER_OP:
+        await bus.rd(a, expect_err=1)
+    rec = await ctl.send(r3_ref.CTL_DIAG, b"\x01")
+    assert rec["status"] == r3_ref.ACK_EXECUTED and await bus.rd(0x00EC) == 1
+    await check_freeze(bus, cal)
+    assert await bus.rd(0x00E0) == 1, "sticky ALARM counter"
     frames.append(await schr(bus, ctl, NONCES[1]))                    # reports LOCKED + BOTH
 
     # ---- CLEAR (droop removed first: the PUF re-read must see the same rates)
@@ -302,6 +364,12 @@ async def lifecycle(dut):
     # ---- a CLEAR outside ALARM is refused (acked, no effect)
     rec = await ctl.send(r3_ref.CTL_CLEAR)
     assert rec["status"] == r3_ref.ACK_REFUSED and await bus.state() == S["TRUSTED"]
+    # ---- DIAG close: per-op data refused again; the event counter survives CLEAR
+    rec = await ctl.send(r3_ref.CTL_DIAG, b"\x00")
+    assert rec["status"] == r3_ref.ACK_EXECUTED and await bus.rd(0x00EC) == 0
+    for a in PER_OP:
+        await bus.rd(a, expect_err=1)
+    assert await bus.rd(0x00E0) == 1 and await bus.rd(0x00E8) == 0
 
     OUT["frames"] = [f.hex() for f in frames]
     OUT["acks"] = ctl.log

@@ -27,6 +27,11 @@
 //    P4  data-op gating: a data AES op starts only when run_data, !quiet, the keys are
 //        ready and the data key is not zeroized; the pending ciphertext is written only
 //        by a DATA op's completion.
+//    P7  per-op sensor data (capture x/vec, last_dev, freeze ring + its status) is never on
+//        the bus unless diag_open (closed: bus_err and 0); diag_open is 0 out of reset and
+//        rises only the cycle after an EXECUTED DIAG control frame asking to open. That the
+//        frame was authenticated (CMAC under k_ctl) is the record engine's job and is shown by
+//        simulation (the AES output is free here). The freeze RAM is cut (fz_rdata free).
 `ifdef R3_KEYS
 module r3_keys_fv (
     input logic        clk,
@@ -44,12 +49,12 @@ module r3_keys_fv (
     logic [3:0] state;
     logic puf_start, kdf_start, clear_hist, out_open, run_data, zero_aes, aes_zap,
           cm_mode, quiet, alarm_entry, refuse, kdf_done, kdf_busy;
-    logic [255:0] k_aes, k_schr, k_ctl;
+    logic [255:0] k_aes, k_schr, k_ctl, k_senc;
     fsm_r3 u_fsm (.clk, .rst_n, .helper_set, .puf_done, .kdf_done, .calibrated, .both,
                   .margin_q, .x_verdict, .x_verdict_code, .x_clear, .state, .puf_start,
                   .kdf_start, .clear_hist, .out_open, .run_data, .zero_aes,
                   .aes_zap, .cm_mode, .quiet, .alarm_entry, .refuse);
-    hkdf_r3 u_kdf (.clk, .rst_n, .start(kdf_start_in), .response, .k_aes, .k_schr, .k_ctl,
+    hkdf_r3 u_kdf (.clk, .rst_n, .start(kdf_start_in), .response, .k_aes, .k_schr, .k_ctl, .k_senc,
                    .busy(kdf_busy), .done(kdf_done), .zeroize_aes(zero_aes));
     logic [127:0] ct, a_st, a_dst, a_dk;
     logic done, busy, round_tick, rk_loaded;
@@ -100,7 +105,7 @@ module r3_keys_fv (
 `ifdef P5
     always @(posedge clk) if (f_past && $past(!rst_n) && rst_n) begin
         assert (state == 4'd0 && !out_open && k_aes == 256'h0 && k_schr == 256'h0
-                && k_ctl == 256'h0 && !rk_loaded);
+                && k_ctl == 256'h0 && k_senc == 256'h0 && !rk_loaded);
     end
 `endif
 `ifdef COVER
@@ -137,7 +142,7 @@ module r3_core_fv (
     logic bus_err, alarm_o;
     logic [3:0] state_o;
     logic pend_valid, judged, both, out_open, aes_zap, data_go, run_data, quiet, keys_ready,
-          zero_aes, data_op;
+          zero_aes, data_op, diag_open, x_diag, x_diag_open;
     logic [127:0] ct_reg, pend_ct;
     r3_core dut (.clk, .rst_n, .bus_req, .bus_we, .bus_addr, .bus_wdata, .bus_rdata, .bus_err,
                  .state_o, .alarm_o, .sim_rate(128'h0),
@@ -145,7 +150,8 @@ module r3_core_fv (
                  .f_out_open(out_open), .f_aes_zap(aes_zap), .f_data_go(data_go),
                  .f_run_data(run_data), .f_quiet(quiet), .f_keys_ready(keys_ready),
                  .f_zero_aes(zero_aes), .f_data_op(data_op), .f_ct_reg(ct_reg),
-                 .f_pend_ct(pend_ct));
+                 .f_pend_ct(pend_ct), .f_diag_open(diag_open), .f_x_diag(x_diag),
+                 .f_x_diag_open(x_diag_open));
 
     logic f_past = 1'b0;
     always @(posedge clk) f_past <= 1'b1;
@@ -154,6 +160,9 @@ module r3_core_fv (
     wire alarm   = (state_o == 4'd6);
     wire release_ev = judged && pend_valid && !aes_zap && out_open && !both;
     wire ct_addr = bus_addr >= 16'h0060 && bus_addr < 16'h0070;
+    logic [3:0] state_q = 4'd0;
+    always @(posedge clk) state_q <= state_o;
+    wire a_entry = alarm && state_q != 4'd6;              // = fsm alarm_entry (registered with state)
 `ifdef P6
     always @(posedge clk) if (f_past && rst_n && $past(rst_n)) begin
         if (alarm) assert (!release_ev);
@@ -176,6 +185,26 @@ module r3_core_fv (
         if (pend_valid && !$past(pend_valid)) assert ($past(data_op));
     end
 `endif
+`ifdef P7
+    wire per_op = (bus_addr >= 16'h0300 && bus_addr < 16'h0338) || (bus_addr >= 16'h0340 && bus_addr < 16'h0354)
+               || (bus_addr >= 16'h1000 && bus_addr < 16'h2000)
+               || bus_addr == 16'h0058 || bus_addr == 16'h0098 || bus_addr == 16'h009C;
+    always @(posedge clk) if (f_past) begin
+        if (!$past(rst_n)) assert (!diag_open);
+        if (rst_n && !diag_open && per_op && !bus_we) assert (bus_err && bus_rdata == 32'h0);
+        // STATUS (0x0008 / 0x004C): det_state [25:24] and severity [23:22] masked while closed
+        if (rst_n && !diag_open && (bus_addr == 16'h0008 || bus_addr == 16'h004C) && !bus_we)
+            assert (bus_rdata[25:22] == 4'h0);
+        if (rst_n && $past(rst_n) && diag_open && !$past(diag_open)) assert ($past(x_diag && x_diag_open));
+        // closes on ALARM entry and stays shut in REVOKED (state 8), whatever DIAG frame came before:
+        // gated reads are shut IN the entry cycle and every REVOKED cycle, the register from the next
+        if (rst_n && $past(rst_n) && (a_entry || state_o == 4'd8) && per_op && !bus_we)
+            assert (bus_err && bus_rdata == 32'h0);
+        if (rst_n && $past(rst_n) && (a_entry || state_o == 4'd8) && (bus_addr == 16'h0008 || bus_addr == 16'h004C) && !bus_we)
+            assert (bus_rdata[25:22] == 4'h0);
+        if (rst_n && $past(rst_n) && $past(rst_n, 2) && ($past(a_entry) || $past(state_o) == 4'd8)) assert (!diag_open);
+    end
+`endif
 `ifdef COVER6
     always @(posedge clk) if (f_past && rst_n) begin
         cover (alarm);
@@ -183,6 +212,8 @@ module r3_core_fv (
         cover (release_ev);                                 // ciphertext IS released (TRUSTED)
         cover (alarm && ct_addr);
         cover (data_go);
+        cover (diag_open && bus_addr == 16'h0340 && !bus_err);   // P7 vacuity: the gate does open
+        cover (a_entry && diag_open && bus_addr == 16'h0340 && !bus_we);   // P7 vacuity: entry cycle with DIAG still open
     end
 `endif
 endmodule
