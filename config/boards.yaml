@@ -84,6 +84,15 @@ boards:
         evidence: >-
           R3 on-die detector, benign-only, 200 ops on the production bitstream (UNCAL, no stimulus); median 4627, MAD 1; k1/W/n/Q pre-declared (8/16/4/3).
           Snapshot-read RTL (011b802); sanity gates PASS (14 x per op in 325..336, 0 wrapped, B0 wrap offset 0). MEASURED-HW, loaded dev host.
+      eb2e20bad6dab5266089888dfb39b1199c10e876b7407b2900257a14c5cc1ce5:
+        bitstream: vlsi/r3/build/r3_prod.bit
+        calibration: vlsi/reports/r3_rule_v2_calibration_eb2e20bad6dab526.json
+        evidence: >-
+          R3 detector rule v2 (config/r3_detector_rule.json), A-R3-2 prod built at 5413ed1 (clean tree).
+          Re-enrolled first on r3_enrol.bit b9c9ae15 (10 boots, fractional HD 0.0). 6 boots x 600 s, UNCAL,
+          benign, 82127 windows, 0 bad, 5256128 ops; median 4631, MAD 2, sigma_hat 2.979; thr 12 LSB
+          (k 4.03); worst-boot CP bound gives lambda_A 6.4e-7 and lambda_M 0.0137 per 24 h (budget 0.5 each).
+          Calibration only: no held-out evaluation has used it. MEASURED-HW, loaded dev host.
   nexys-a7-50t-dev:
     alias_of: 210292B578F2A
     evidence: >-
