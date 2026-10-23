@@ -342,3 +342,12 @@ current_state.md.
   Icarus model and fails both CDC formal properties; the fix has 0 torn in 1e6 reads per ring
   and passes. Board: 20/20 key reconstruction. Sanity gates (physical range, no wraps) now
   refuse torn counts in enrolment and calibration.
+- **OPEN (2026-10-23, not fixed): output can open while uncalibrated.** `fsm_r3` accepts VERDICT
+  QUARANTINED in UNCAL and VERDICT TRUSTED in QUARANTINED with no calibration check, so
+  UNCAL -> QUARANTINED -> TRUSTED sets `out_open` with the detector uncalibrated (it judges
+  every op CLEAR). `vlsi/r3/formal/r3_props.sv:98-100` permits the QUARANTINED -> TRUSTED entry
+  without `calibrated`. Needs the control key, but it is not fail-closed. Fix (user decision,
+  same rebuild as A-R3-3b): the output gate stays closed whenever no calibration valid for
+  (serial, config digest) is loaded, whatever the verdict or command; new formal property;
+  mutation re-allowing the transition must FAIL it; sim: VERDICT TRUSTED while uncalibrated ->
+  output stays closed.
