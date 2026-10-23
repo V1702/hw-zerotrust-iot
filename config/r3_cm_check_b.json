@@ -1,0 +1,35 @@
+{
+  "check": "R3 CM check B: acceptance of amendment A-R3-3b (CM-mode rule + fail-closed output gate) on the final production bitstream",
+  "status": "PRE-REGISTERED: committed before any board run on this bitstream; never edited after any of its board data is seen",
+  "registered": "2026-10-23",
+  "decided_by": "user 2026-10-23 (STEP 2 of the A-R3-3b plan: criteria verbatim); procedure numbers fixed here before any run",
+  "rule": "config/r3_amendments.json A-R3-3b on top of config/r3_detector_rule.json (rule v2, unchanged)",
+  "bitstream": "vlsi/r3/build/r3_prod.bit",
+  "bitstream_sha256": "5dc0b8f937c7f1de75b209290432ad26a9d23db9de99985f2359b36ee8dfa085",
+  "calibration": "the rule-v2 calibration of THIS bitstream (python -m vlsi.r3.host.rule_v2 calibrate: 6 boots x 600 s, benign CM off; with sigma_e^2 / sigma_real^2), committed and registered in config/boards.yaml before this check runs",
+  "harness": "python -m vlsi.r3.host.cm_check_b",
+  "tier": "MEASURED-HW, loaded dev host",
+  "procedure": {
+    "fail_closed": "fresh production boot after enrolment, never calibrated: UNCAL -> authenticated VERDICT QUARANTINED -> authenticated VERDICT TRUSTED with the benign workload on; then hold fail_closed_hold_s",
+    "fail_closed_hold_s": 1.0,
+    "benign": "fresh production boot, registered calibration loaded through the proven gate -> TRUSTED; blocks alternate CM off (TRUSTED, by VERDICT TRUSTED) and CM on (DEGRADED, by VERDICT DEGRADED), starting with CM off; each block block_s of benign workload, no stimulus; on-chip counters: ops_done, sticky ALARM counter, sticky margin counter, released/suppressed; state and the CM bit polled through the block",
+    "blocks_per_mode": 20,
+    "block_s": 2.0,
+    "ops_per_mode_min": 10000,
+    "margin_counting": "in DEGRADED margin_q is a level until the next TRUSTED entry, so the sticky margin counter advances at most once per CM-on block: k_on = CM-on blocks with a margin event (an upper-bound-conservative count of margin events). CM-on judgement windows n_win = floor(ops_on / (11 x W))",
+    "positive_control": "from TRUSTED, VERDICT DEGRADED (CM on); per trial: co-tenant stimulus on -> wait ALARM (<= pc_alarm_timeout_s), stimulus off, authenticated DIAG open, read stim_ts / alarm_ts / gate_ts and the diag-gated first per-op-gate suppression time sup_ts (0x00F0), authenticated CLEAR -> re-derive -> DEGRADED, settle pc_settle_s; pc_runs runs x pc_n trials",
+    "pc_runs": 3,
+    "pc_n": 200,
+    "pc_alarm_timeout_s": 3.0,
+    "pc_settle_s": 0.05,
+    "latency_definitions": "onset = cycle the stimulus enable took effect (stim_ts); ALARM = FSM entry cycle (alarm_ts, block judgement + rung 2); per-op gate reaction = sup_ts - stim_ts (the first op after onset whose ciphertext the CM per-op check held back; a trial with none before ALARM is counted, not timed); gate = output-gate close cycle; 25 MHz cycles -> us"
+  },
+  "acceptance": {
+    "fail_closed": "the TRUSTED verdict is acked REFUSED (ack MAC verified), the state stays QUARANTINED, out_open 0, calibrated 0, ct_released does not move while ops run",
+    "benign": "all 2 x blocks_per_mode blocks complete in their own state (no departure from TRUSTED or DEGRADED), sticky ALARM counter +0, >= ops_per_mode_min ops in each mode, CM-off margin counter +0, CM-on: status CM bit 1 and ciphertext released (the per-op gate does not shut benign output), CM-off bit 0",
+    "cm_on_margin_rate": "user wording: 'CM-on margin rate per judgement within the calibration's lambda_M bound (95% upper limit)'. Operationalised: mu = (lambda_M(thr) / (N_day / W)) x n_win is the number of margin events the calibration's budget allows over the CM-on windows observed; PASS iff k_on <= the 95% upper quantile of Poisson(mu). At the budget's ~5e-10 per window this is k_on == 0 for any feasible run. The observed per-window Clopper-Pearson 95% upper bound is reported; it cannot demonstrate the budget itself (that needs ~1e10 windows) - stated, not hidden",
+    "positive_control": "every trial reaches ALARM within pc_alarm_timeout_s in CM on; sticky ALARM counter advances by exactly pc_runs x pc_n; onset->ALARM, ALARM->gate and the per-op gate reaction reported per run as p50 / p95 / p99 / max (no latency SLA is pre-agreed: reported, not gated)",
+    "pass_iff": "fail_closed AND benign (including cm_on_margin_rate) AND positive_control",
+    "on_fail": "stop and report; do NOT tune anything (no threshold, N, ROM, scale, window, block length or statistic change)"
+  }
+}
