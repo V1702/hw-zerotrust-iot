@@ -362,7 +362,7 @@ def stage_resources(raw: Path) -> list[dict]:
              0 <= d["slice_registers"] <= FF_BUDGET, "POST-ROUTE"),
         line("post_route_BRAM36", f"<= {BRAM_BUDGET} (reported)", d["block_ram_tile"],
              0 <= d["block_ram_tile"] <= BRAM_BUDGET, "POST-ROUTE"),
-        line("post_route_DSP", f"<= {DSP_BUDGET} (reported; multiplier-free design)", d["dsps"],
+        line("post_route_DSP", f"<= {DSP_BUDGET} (reported; A-R3-3b detector products infer DSP48s)", d["dsps"],
              0 <= d["dsps"] <= DSP_BUDGET, "POST-ROUTE"),
         line("post_route_timing", "WNS >= 0 and WHS >= 0", {"wns": d["wns_ns"], "whs": d["whs_ns"]},
              d["wns_ns"] >= 0 and d["whs_ns"] >= 0, "POST-ROUTE"),
