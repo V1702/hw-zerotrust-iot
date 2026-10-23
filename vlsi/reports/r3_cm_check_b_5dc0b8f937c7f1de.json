@@ -1,0 +1,24 @@
+{
+  "check": "R3 CM check B (config/r3_cm_check_b.json, registered a972156)",
+  "bitstream_sha256": "5dc0b8f937c7f1de75b209290432ad26a9d23db9de99985f2359b36ee8dfa085",
+  "calibration": "vlsi/reports/r3_rule_v2_calibration_5dc0b8f937c7f1de.json (edb7b68)",
+  "run_date": "2026-10-23",
+  "tier": "MEASURED-HW, loaded dev host",
+  "verdict": "FAIL",
+  "on_fail": "stopped and reported; nothing tuned",
+  "how_this_report_was_made": "python -m vlsi.r3.host.cm_check_b exited rc=1 with a TimeoutError before writing its report, so this file was written by hand from (a) the harness's printed fail_closed line and (b) a read-only host-link read of status and sticky counters left on the same production boot after the crash (no reprogram, no control frame). Per-block counters were lost with the crash.",
+  "fail_closed": {"start_state": "UNCAL", "quar_ack": 0, "trusted_ack": 4, "trusted_ack_mac_ok": true, "state": "QUARANTINED", "out_open": false, "calibrated": false, "released_delta": 0, "ops": 85347, "pass": true},
+  "benign": {
+    "blocks_completed": "block 0 (CM off, TRUSTED) and block 1 (CM on, DEGRADED) ran; the harness checks after each block and would have stopped after block 0 had it left TRUSTED. It timed out at block 2: VERDICT TRUSTED from DEGRADED was acked EXECUTED, but the state stayed DEGRADED (status fc040005: cm 1, calibrated 1, margin_q 0).",
+    "post_crash_counters_this_boot": {"alarm_cnt": 0, "margin_cnt": 1, "ops": 1729247, "released": 1729234, "suppressed": 13},
+    "k_on": 1,
+    "k_max_95": "0 (the pre-registered criterion says k_on == 0 for any feasible run; the exact mu was not computed because the CM-on op count was lost)",
+    "cm_on_margin_rate": "FAIL",
+    "alarm_delta": 0,
+    "attribution_of_the_margin_event": "CM on, block 1. The suppressed counter (13) moves only in CM mode, so block 1 ran. A margin event in TRUSTED before or during block 0 would have demoted the state to DEGRADED, and the harness would have failed there.",
+    "mechanism_of_the_timeout": "fsm_r3: the margin event latched margin_q in DEGRADED. VERDICT TRUSTED entered TRUSTED, but clear_hist is registered one cycle after entry, so margin_q was still 1 in TRUSTED and drove TRUSTED -> DEGRADED, and only then cleared. This is consistent with the final status (DEGRADED, margin_q 0); it was not captured cycle by cycle.",
+    "pass": false
+  },
+  "positive_control": "not run (the harness runs it only after the benign phase)",
+  "cm_on_latency": "not measured; the 0.52 ms estimate stands as an estimate"
+}
