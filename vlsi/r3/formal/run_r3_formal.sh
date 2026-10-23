@@ -3,7 +3,8 @@
 #   bash vlsi/r3/formal/run_r3_formal.sh <workdir> [mutation]
 # The RTL is COPIED into <workdir>/rtl first; a mutation edits that copy only (never the repo).
 # mutation: none | zeroize_removed | zeroize_alarm_off | third_writer | output_in_alarm | key_guard_off
-#           | diag_gate_drop | encryptor_bypass | status_ungate | diag_close_drop | diag_mask_drop
+#           | diag_gate_drop | encryptor_bypass | status_ungate | diag_close_drop | diag_mask_drop | real_rnd_exposed
+#           | dummies_live
 # Writes <workdir>/formal_r3.json.
 set -u
 REPO=$(cd "$(dirname "$0")/../../.." && pwd)
@@ -53,6 +54,10 @@ case "$MUT" in
   # P7 control: a DIAG frame opened before ALARM / REVOKED keeps per-op data readable through them
   # P7 control: the entry-cycle / REVOKED mask dropped (diag_ok = the late-clearing register alone)
   diag_mask_drop) mutate r3_core.sv "    wire         diag_ok = diag_open && !alarm_entry && state != 4'd8;" "    wire         diag_ok = diag_open;" || exit 3 ;;
+  # P2 control (A-R3-3): the live per-op dummy counter readable instead of its end-of-op latch
+  dummies_live) mutate r3_core.sv "            16'h0020: bus_rdata = {failed_unlock, 10'h0, dummies_last};" "            16'h0020: bus_rdata = {failed_unlock, 10'h0, dummies};" || exit 3 ;;
+  # P2 control (A-R3-3): the real/dummy round indicator readable next to the dummy count
+  real_rnd_exposed) mutate r3_core.sv "            16'h0020: bus_rdata = {failed_unlock, 10'h0, dummies_last};" "            16'h0020: bus_rdata = {failed_unlock, 9'h0, real_rnd, dummies_last};" || exit 3 ;;
   diag_close_drop) mutate r3_core.sv "            if (alarm_entry || state == 4'd8) diag_open <= 1'b0;" "            if (1'b0) diag_open <= 1'b0;" || exit 3 ;;
   *) echo "unknown mutation $MUT"; exit 2 ;;
 esac
@@ -78,7 +83,7 @@ case "$MUT" in
   diag_gate_drop|status_ungate)  TASKS="p7" ;;
   diag_close_drop|diag_mask_drop) TASKS="b7" ;;   # P7 cex by bmc3: DIAG open then ALARM is deeper than k7
   encryptor_bypass) TASKS="" ;;
-  key_guard_off)   TASKS="" ;;
+  key_guard_off|real_rnd_exposed|dummies_live) TASKS="" ;;
   *)               TASKS="p1 p1k p3 p5 p6 p4 p7 k1 k3 k5 k6 k4 k7 cover cover6" ;;
 esac
 TASKS=${R3_TASKS:-$TASKS}   # debug override: run a subset (the gate always uses the default)
@@ -125,9 +130,16 @@ yosys -s "$WD/p1path.ys" > "$WD/p1path.log" 2>&1; echo $? > "$WD/rc_p1sat"
 # ct_reg; the keystream register u_rec.ks behind it stays a secret.
 SECRETS="u_kdf.k_aes u_kdf.k_schr u_kdf.k_ctl u_kdf.k_senc u_rec.ks u_kdf.prk u_kdf.ms u_kdf.tmp u_kdf.u_sha.hash u_aes.kreg u_aes.st \
   u_rec.cm_k1 u_rec.cm_k2 u_rec.cm_x u_rec.cm_key u_rec.aes_key u_puf.response u_sens.puf_cnt   u_kdf.u_sha.a u_kdf.u_sha.b u_kdf.u_sha.c u_kdf.u_sha.d u_kdf.u_sha.e u_kdf.u_sha.f   u_kdf.u_sha.g u_kdf.u_sha.h u_kdf.u_sha.h0 u_kdf.u_sha.h1 u_kdf.u_sha.h2 u_kdf.u_sha.h3   u_kdf.u_sha.h4 u_kdf.u_sha.h5 u_kdf.u_sha.h6 u_kdf.u_sha.h7 \
-  u_kdf.u_sha.w?0? u_kdf.u_sha.w?1? u_kdf.u_sha.w?2? u_kdf.u_sha.w?3? u_kdf.u_sha.w?4? u_kdf.u_sha.w?5? u_kdf.u_sha.w?6? u_kdf.u_sha.w?7? u_kdf.u_sha.w?8? u_kdf.u_sha.w?9? u_kdf.u_sha.w?10? u_kdf.u_sha.w?11? u_kdf.u_sha.w?12? u_kdf.u_sha.w?13? u_kdf.u_sha.w?14? u_kdf.u_sha.w?15?"
+  u_kdf.u_sha.w?0? u_kdf.u_sha.w?1? u_kdf.u_sha.w?2? u_kdf.u_sha.w?3? u_kdf.u_sha.w?4? u_kdf.u_sha.w?5? u_kdf.u_sha.w?6? u_kdf.u_sha.w?7? u_kdf.u_sha.w?8? u_kdf.u_sha.w?9? u_kdf.u_sha.w?10? u_kdf.u_sha.w?11? u_kdf.u_sha.w?12? u_kdf.u_sha.w?13? u_kdf.u_sha.w?14? u_kdf.u_sha.w?15? \
+  real_rnd rr_q cnt_gate u_aes.dummies"
 # w?N? = w[N]: yosys turns the SHA schedule array into 16 registers \w[N] ("?" is the brackets)
-DECLASS="u_rec.frame_tag u_rec.ack_tag u_rec.status ct_reg rk_loaded key_is_zero u_rec.enc_ct"
+# A-R3-3: real_rnd (the real/dummy round indicator) and its gate pipeline rr_q -> cnt_gate are
+# secrets. Their one declassified sink is each ring's count-gate synchroniser u_ro.g_ring[i].cq:
+# the gate decides WHICH clks a ring counts (real-round windows only), so the counts carry no
+# dummy-round position by design -- stated, and measured on the board (config/r3_cm_check.json).
+# The live per-op dummy counter u_aes.dummies (r3_core `dummies`, an alias the cone never selects) steps at each dummy round (a position marker): only its
+# end-of-op latch dummies_last (the public per-op total at 0x0020) is declassified.
+DECLASS="u_rec.frame_tag u_rec.ack_tag u_rec.status ct_reg rk_loaded key_is_zero u_rec.enc_ct u_ro.g_ring*.cq dummies_last"
 # P2F (A-R3-2): plaintext PER-OP values (features, their digest, detection outputs, the sensor
 # capture, the freeze ring) are in no HL/LED output cone except through the declassification
 # points: the SCHR v3 encryptor output (u_rec.enc_ct), the authenticated DIAG read word
@@ -227,8 +239,8 @@ def cone(name, ncut):
             "pass": bool(pre) and sum(pre.values()) >= 1 and bool(post) and sum(post.values()) == 0
                     and len(cut) == ncut and all(cut.values())
                     and len(exist) == len(pre) and all(v >= 1 for v in exist.values())}
-res["P2"] = cone("p2", 8)
-res["P2F"] = cone("p2f", 12)
+res["P2"] = cone("p2", 10)
+res["P2F"] = cone("p2f", 14)
 json.dump(res, open(f"{wd}/formal_r3.json", "w"), indent=1)
 print(json.dumps(res, indent=1))
 PY

@@ -113,7 +113,8 @@ for {set i 0} {$i < 16} {incr i} {
     foreach {fr to} [list "${r}.bin_cnt_reg\[*\]" "${r}.g_s1_reg\[*\]" \
                          "${r}.snap_r_reg\[*\]" {u_core/u_sens/srd_reg[*]} \
                          "${r}.rq_h_reg" "${r}.ak_reg\[0\]" \
-                         {u_core/u_sens/snap_req_reg} "${r}.rq_reg\[0\]"] {
+                         {u_core/u_sens/snap_req_reg} "${r}.rq_reg\[0\]" \
+                         {u_core/cnt_gate_reg} "${r}.cq_reg\[0\]"] {
         incr xing_paths
         set tp [get_timing_paths -quiet -from [get_cells $fr] -to [get_cells $to] -max_paths 1]
         set ex [expr {$tp eq "" ? "" : [get_property EXCEPTION $tp]}]
@@ -131,7 +132,7 @@ set bus_skew_met [regexp -all {\(MET\)|\mMet\M} $bs_rpt]
 set ign_rpt [report_exceptions -ignored -return_string]
 # per-path crossing constraints only: the clock-pair catch-alls in r3_ro_xing.tcl are meant to be
 # overridden by them (more specific wins), so they legitimately appear as ignored
-set xing_ignored [regexp -all -nocase {u_ro/g_ring|srd_reg|snap_req_reg} $ign_rpt]
+set xing_ignored [regexp -all -nocase {u_ro/g_ring|srd_reg|snap_req_reg|cnt_gate_reg} $ign_rpt]
 foreach b $xing_bad { puts "R3_XING_BAD $b" }
 
 proc util_used {pattern} {

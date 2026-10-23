@@ -16,6 +16,7 @@ proc r3x_cells {pattern} {
 }
 set r3x_srd [r3x_cells {u_core/u_sens/srd_reg[*]}]
 set r3x_req [r3x_cells {u_core/u_sens/snap_req_reg}]
+set r3x_gate [r3x_cells {u_core/cnt_gate_reg}]
 for {set i 0} {$i < 16} {incr i} {
     set r "u_core/u_ro/g_ring\[$i\]"
     create_clock -name ro_div$i -period 5.000 [get_pins "${r}.g_pre\[2\].ripple_reg\[2\]/Q"]
@@ -35,6 +36,8 @@ for {set i 0} {$i < 16} {incr i} {
     # ring -> clk: ack toggle;  clk -> ring: request toggle (single bits, 2-FF synchronised)
     set_max_delay -datapath_only 5.000 -from [r3x_cells "${r}.rq_h_reg"] -to [r3x_cells "${r}.ak_reg\[0\]"]
     set_max_delay -datapath_only 5.000 -from $r3x_req -to [r3x_cells "${r}.rq_reg\[0\]"]
+    # clk -> ring: the A-R3-3 count gate (single bit, 2-FF synchronised, same bound as the request)
+    set_max_delay -datapath_only 5.000 -from $r3x_gate -to [r3x_cells "${r}.cq_reg\[0\]"]
 }
 # Anything else between the domains (async reset release into the ring domain, while the rings
 # are stopped): bounded, never cut. The per-path constraints above are more specific and win.

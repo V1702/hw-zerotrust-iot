@@ -25,6 +25,20 @@ encryptor output; the keystream `u_rec.ks` behind it is a secret.
 | `u_rec.cm_k1`, `cm_k2` (CMAC subkeys), `cm_x` (chain) | 128 each | rec_r3 | rec_r3 | RETAINED-BY-DESIGN during a CMAC (signing in ALARM); cleared at the end of every CMAC | P2 |
 | `u_puf.response` | 24 | puf_r3 | hkdf_r3 (IKM) | CLEARED after every KDF (`resp_clr`); re-read only after an authenticated CLEAR | P2 |
 | `u_sens.puf_cnt` (raw RO totals) | 512 (16 x 32) | sensor_r3 | puf_r3 | CLEARED after the KDF in the production bitstream (ENROL = 0) | P2 |
+| `u_aes.dummies` (A-R3-3: the live per-op dummy-round counter; `dummies` in r3_core) | 6 | aes256_r3 | r3_core `dummies_last` latch only | not a key: it steps at each dummy round, so a mid-op read marks the dummy rounds in time | P2 secret; one declassified sink, its end-of-op latch `dummies_last` (the public per-op total at 0x0020); `dummies_live` mutant (0x0020 reads `dummies`) -> P2 FAIL |
+| `real_rnd`, `rr_q`, `cnt_gate` (A-R3-3: the real/dummy round indicator and its 2-clk gate pipeline) | 1 each | aes256_r3 (`active && !in_dummy`), r3_core | ro_bank_r3 count gate only | not a key: it marks which AES rounds are dummies (would undo the CM hiding) | P2 secret; one declassified sink, each ring's count-gate synchroniser `u_ro.g_ring[i].cq` (stated, see below); `real_rnd_exposed` mutant -> P2 FAIL |
+
+A-R3-3 count gate. The ring counters advance only in REAL-round windows, so B0 sums the same 14
+real-round HOLD windows with CM on or off and one calibration holds in DEGRADED / QUARANTINED.
+The PUF runs one discarded warm-up sub-window first, so each ring's gate synchroniser `cq` is
+flushed to 1 before the counted sub-windows, whatever ran last (a measured op leaves it at 0). The
+indicator therefore reaches the counts structurally (P2 sees it before the cut: non-vacuous). The
+cut at `cq` is a STATED declassification: the gate selects which clks are counted, and by design
+the counts carry no dummy-round position. Evidence: RTL-SIM (64 CM ops: B0 == the CM-off median
+exactly; the gate-forced-on mutant fails) and the pre-registered board check
+`config/r3_cm_check.json` (median within 3 counts, MAD <= 2x). The per-op dummy COUNT (0x0020)
+stays public by plan design, but is now latched at the end of each data op (`dummies_last`):
+the live counter stepped during an op and would have marked the dummy rounds in time.
 
 ## Plaintext per-op values (A-R3-2, P2F)
 

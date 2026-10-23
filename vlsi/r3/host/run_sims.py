@@ -44,6 +44,24 @@ def run(tb: str, extra_env: dict | None = None, timeout: int = 3600) -> dict:
             "result": result, "log_tail": out[-3000:]}
 
 
+def run_mutant(tb: str, fname: str, old: str, new: str, extra_env: dict | None = None) -> dict:
+    """Run bench `tb` on a copy of vlsi/r3/rtl with ONE textual mutation (a mutation control).
+    The copy lives under the ignored vlsi/r3/build/; the anchor must match exactly once."""
+    import shutil
+    src = REPO / "vlsi" / "r3" / "rtl"
+    dst = REPO / "vlsi" / "r3" / "build" / f"mut_{tb}_rtl"
+    shutil.rmtree(dst, ignore_errors=True)
+    shutil.copytree(src, dst)
+    p = dst / fname
+    text = p.read_text(encoding="utf-8")
+    if text.count(old) != 1:
+        return {"tb": tb, "pass": None, "error": f"MUTATION POINT MOVED in {fname}"}
+    p.write_text(text.replace(old, new), encoding="utf-8", newline="\n")
+    r = run(tb, {**(extra_env or {}), "RTL": f"/repo/vlsi/r3/build/mut_{tb}_rtl"})
+    shutil.rmtree(dst, ignore_errors=True)
+    return r
+
+
 def main(argv: list[str]) -> int:
     if gen_r3_consts.OUT.read_text(encoding="utf-8") != gen_r3_consts.render():
         print("REFUSED: vlsi/r3/rtl/r3_consts.svh is stale -- run python -m vlsi.r3.host.gen_r3_consts")

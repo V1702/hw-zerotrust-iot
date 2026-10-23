@@ -355,6 +355,26 @@ async def lifecycle(dut):
     assert await bus.rd(0x0014) == 0, "key_is_zero set after re-derive"
     st = await bus.status()
     assert st >> 31 & 1 and st >> 30 & 1                              # CM on, output open
+    # ---- A-R3-3: DEGRADED runs the CM datapath. B0 counts only real-round windows, so with
+    # constant sim rates (no skew) every CM op's B0 equals the CM-off median and DEGRADED holds.
+    alarms0 = await bus.rd(0x00E0)
+    cm_b0, dummies = [], 0
+    for _ in range(64):                                               # 4 detector windows (W = 16)
+        if await bus.state() != S["DEGRADED"]:
+            break
+        try:
+            x2, v2 = await capture_op(bus)
+        except AssertionError:                                        # per-op read refused:
+            break                                                     # ALARM entry closed DIAG
+        cm_b0.append(v2[0])
+        dummies += (await bus.rd(0x0020)) & 0x3F
+    OUT["cm_hold"] = {"ops": len(cm_b0), "b0": sorted(set(cm_b0)), "median": cal.median,
+                      "dummies_seen": dummies, "state": await bus.state(),
+                      "alarm_cnt_delta": await bus.rd(0x00E0) - alarms0}
+    assert len(cm_b0) == 64 and OUT["cm_hold"]["state"] == S["DEGRADED"] \
+        and OUT["cm_hold"]["alarm_cnt_delta"] == 0, f"CM ops re-alarmed DEGRADED {OUT['cm_hold']}"
+    assert dummies > 0, f"no dummy rounds seen: the CM check would be vacuous {OUT['cm_hold']}"
+    assert set(cm_b0) == {cal.median}, f"CM-on B0 != CM-off median {OUT['cm_hold']}"
     OUT["known_pt_rederived"] = await known_pt(bus, keys["r3_aes"])   # same data key
     await bus.wr(0x0030, 1)
     rec = await ctl.send(r3_ref.CTL_VERDICT, b"\x00")                 # TRUSTED

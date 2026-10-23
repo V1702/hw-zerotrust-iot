@@ -56,7 +56,7 @@ module tb_cdc;
     wire            snap_req;
     wire [N*CW-1:0] snap;
     wire [N-1:0]    snap_ack;
-    ro_bank_r3 #(.N_RO(N)) u_ro (.clk, .rst_n, .enable(ring_en), .cnt, .snap_req, .snap,
+    ro_bank_r3 #(.N_RO(N)) u_ro (.clk, .rst_n, .enable(ring_en), .count_en(1'b1), .cnt, .snap_req, .snap,
                                  .snap_ack, .sim_rate('0), .sim_ro_clk(rclk));
     sensor_r3 #(.N_RO(N), .PUF_LOG2(8), .SUB_LOG2(2)) u_sens (.clk, .rst_n, .cnt, .snap_req,
         .snap, .snap_ack, .ring_en, .op_start, .round_tick, .op_done, .op_abort, .x_valid,
@@ -124,7 +124,7 @@ module tb_cdc;
     end
     localparam int TOL = 4;                                 // pipeline edges at the window ends
 `else
-    always @(posedge clk) if (u_sens.pst == 3'd1 && u_sens.sc == 0)
+    always @(posedge clk) if (u_sens.pst == 3'd3 && u_sens.sc == 0 && u_sens.pwarm)  // warm-up re-baseline
         for (int i = 0; i < N; i++) sh_base[i] = sh[i];
     localparam int TOL = 0;                                 // stopped at both ends: exact
 `endif

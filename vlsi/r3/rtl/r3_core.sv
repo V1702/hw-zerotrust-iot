@@ -78,17 +78,29 @@ module r3_core #(
     logic [16*14-1:0] ro_cnt, ro_snap;
     logic [15:0]      ro_snap_ack;
     logic             ro_snap_req;
-    ro_bank_r3 u_ro (.clk, .rst_n, .enable(ring_en), .cnt(ro_cnt), .snap_req(ro_snap_req),
-                     .snap(ro_snap), .snap_ack(ro_snap_ack), .sim_rate, .sim_ro_clk(16'h0));
+    // A-R3-3: the counters count only in REAL-round windows (and in PUF mode). real_rnd is
+    // delayed 2 clks to line up with the snapshot request (round_tick -> sensor -> snap_req), so
+    // between two snapshots exactly one real round's HOLD cycles are counted, CM on or off.
+    logic        real_rnd, rr_q, cnt_gate;
+    always_ff @(posedge clk or negedge rst_n)
+        if (!rst_n) begin rr_q <= 1'b0; cnt_gate <= 1'b0; end
+        else begin rr_q <= real_rnd; cnt_gate <= rr_q || puf_busy; end
+    ro_bank_r3 u_ro (.clk, .rst_n, .enable(ring_en), .count_en(cnt_gate), .cnt(ro_cnt),
+                     .snap_req(ro_snap_req), .snap(ro_snap), .snap_ack(ro_snap_ack), .sim_rate,
+                     .sim_ro_clk(16'h0));
 
     logic        aes_start, aes_done, aes_busy, round_tick;
     logic [3:0]  round_idx;
-    logic [5:0]  dummies;
+    logic [5:0]  dummies, dummies_last;
     logic        rk_loaded;
     logic [127:0] aes_ct, aes_pt;
     logic [255:0] aes_key;
     logic        aes_cm;
     logic        data_op;                      // the op in flight is a data op (measured)
+    // the count of the LAST COMPLETED data op only: a live count would step during an op and mark the
+    // dummy rounds in time (A-R3-3)
+    always_ff @(posedge clk or negedge rst_n)
+        if (!rst_n) dummies_last <= '0; else if (aes_done && data_op) dummies_last <= dummies;
     logic        x_valid;
     logic [3:0]  x_idx;
     logic [15:0] x;
@@ -201,7 +213,7 @@ module r3_core #(
 
     aes256_r3 #(.HOLD(HOLD)) u_aes (.clk, .rst_n, .start(aes_start), .key(aes_key),
         .pt(aes_pt), .cm_mode(aes_cm), .lfsr_seed(lfsr), .zeroize(aes_zap), .ct(aes_ct),
-        .done(aes_done), .busy(aes_busy), .round_tick, .round_idx, .dummies, .rk_loaded);
+        .done(aes_done), .busy(aes_busy), .round_tick, .round_idx, .dummies, .real_rnd, .rk_loaded);
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -396,7 +408,7 @@ module r3_core #(
             16'h0014: bus_rdata = {31'h0, key_is_zero};
             16'h0018: bus_rdata = counter[31:0];
             16'h001C: bus_rdata = counter[63:32];
-            16'h0020: bus_rdata = {failed_unlock, 10'h0, dummies};
+            16'h0020: bus_rdata = {failed_unlock, 10'h0, dummies_last};
             16'h0024: bus_rdata = ops_done;
             16'h0028: bus_rdata = ct_released;
             16'h002C: bus_rdata = ct_suppressed;

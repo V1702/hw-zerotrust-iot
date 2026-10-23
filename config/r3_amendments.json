@@ -85,6 +85,54 @@
         "nonce pools/TTL/single use, durable CAS, trust mapping, timing, targets"
       ],
       "stated_limit": "no durable on-chip state: after a power cycle a recorded earlier boot's authenticated NONCE + COUNTER_FLOOR frames can be replayed (control-frame sequence restarts at reset) and make the device reuse a CTR counter block; needs R10 BBRAM or an on-chip TRNG. Open, not claimed closed."
+    },
+    {
+      "id": "A-R3-3",
+      "date": "2026-10-23",
+      "decided_by": "user 2026-10-23, option 1 (real-round B0) of four, after the hardware diagnostic on eb2e20ba showed DEGRADED/QUARANTINED (CM datapath) re-alarm within ~1 ms: CM dummy rounds add their windows to B0 (frozen B0 7943..13552 vs CM-off median 4631), so CLEAR never reaches a stable DEGRADED",
+      "chosen_after_seeing_data": true,
+      "data_seen": "the hardware diagnostic only (state sequences + one frozen window per case); no CM-on calibration data. The acceptance (config/r3_cm_check.json) is pre-registered before any CM-on B0 is measured",
+      "landed_in": "the commit that adds this entry (see git log -- config/r3_amendments.json)",
+      "files": [
+        "vlsi/r3/rtl/aes256_r3.sv",
+        "vlsi/r3/rtl/r3_core.sv",
+        "vlsi/r3/rtl/ro_bank_r3.sv",
+        "vlsi/r3/rtl/sensor_r3.sv",
+        "vlsi/r3/constraints/r3_ro_xing.tcl",
+        "vlsi/r3/syn/build_r3.tcl",
+        "vlsi/r3/formal/run_r3_formal.sh",
+        "vlsi/r3/formal/cdc/cdc_props.sv",
+        "vlsi/r3/tb/cdc/tb_cdc.sv",
+        "vlsi/r3/tb/test_core.py",
+        "vlsi/r3/host/run_sims.py",
+        "vlsi/r3/host/hw_stages.py",
+        "vlsi/r3/host/sim_verify.py",
+        "vlsi/r3/host/cm_check.py",
+        "config/r3_cm_check.json",
+        "verify_r3.py",
+        "tests/unit/test_r3_cm_check.py",
+        "tests/unit/test_r3_verifier_pacing.py",
+        "docs/r3_secret_inventory.md"
+      ],
+      "reason": "The detector judges every op against one CM-off calibration; in CM mode the tick-to-tick sensor windows included the dummy rounds, so DEGRADED and QUARANTINED escalated to ALARM on benign ops (hw_alarm, hw_latency could not pass; any margin event in the gate would cascade).",
+      "what_changed": [
+        "aes256_r3 exports real_rnd = a REAL round's window is running (never a dummy)",
+        "r3_core: real_rnd delayed 2 clks (rr_q -> cnt_gate) to line up with the sensor's snapshot request; cnt_gate = rr_q || puf_busy",
+        "ro_bank_r3: new count_en input, synchronised into each ring's cnt_clk domain through the same 2-FF depth as snap_req; the counter advances only while it is high. Between two real-round snapshots exactly one real round's HOLD cycles are counted, CM on or off",
+        "P2: real_rnd, rr_q, cnt_gate are secrets; one declassified sink, each ring's count-gate synchroniser u_ro.g_ring[i].cq (stated: the gate selects which clks are counted, the counts carry no dummy position by design; measured by the CM check). Mutation real_rnd_exposed (readable at 0x0020) -> P2 FAIL",
+        "RTL-SIM: 64 CM ops in DEGRADED must give B0 == the CM-off median and no re-alarm; mutation count gate forced on (the pre-A-R3-3 sensor) -> the core sim FAILS on that assertion",
+        "crossings: the count gate is the 5th per-ring crossing class (80, was 64), max_delay -datapath_only 5 ns like the request toggle",
+        "hw: the alarm stage holds DEGRADED for 1e6 benign CM-on ops then checks escalation; the latency stage checks one ALARM per stimulus; the SCHR stage paces nonce issuance to the production 20 / 10 s limit (the limit is unchanged)",
+        "0x0020 dummy count: now the LAST COMPLETED data op's count (dummies_last, latched at done); the live counter stepped during an op and marked the dummy rounds in time. The count itself stays public by plan design",
+        "reviewer (rtl-formal-reviewer, 2026-10-23): the live counter `dummies` is a P2 secret with one declassified sink, dummies_last; mutation dummies_live (0x0020 reads the live counter) -> P2 FAIL",
+        "reviewer: sensor_r3 PUF runs one discarded warm-up sub-window before the counted ones. The gate synchroniser cq only moves while its ring runs, so without it the first counted sub-window lost ~2 cnt_clk edges after a measured op (cq = 0) but none after a PUF run (cq = 1): a history-dependent PUF offset. The PUF totals change, so enrolment is redone on the new bitstreams"
+      ],
+      "what_did_not_change": [
+        "config/r3_detector_rule.json (rule v2: thr = k1 MAD, W/n/Q 16/4/3, budget, gate)",
+        "the CM datapath itself (dummy count per real round D = lfsr[1:0], decoy state/key, HOLD)",
+        "PUF stop-then-read: count_en is held high in PUF mode; the counted PUF time (2^PUF_LOG2 clks) is unchanged"
+      ],
+      "stated_limit": "the count gate's edges cross into each ring domain with up to one cnt_clk of routing skew relative to the snapshot request, so a CM-on window can differ from a CM-off window by about one count per ring per boundary; the pre-registered CM check (median within 3 counts, MAD <= 2x) is the acceptance. The invariance of the counts to dummy positions is stated and measured, not proved structurally."
     }
   ]
 }

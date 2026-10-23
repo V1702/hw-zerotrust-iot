@@ -75,7 +75,8 @@ def stage_formal(raw: Path) -> list[dict]:
     res = {m: run_formal(m) for m in ("none", "zeroize_removed", "zeroize_alarm_off", "third_writer",
                                       "const_writer", "output_in_alarm", "key_guard_off",
                                       "diag_gate_drop", "status_ungate", "encryptor_bypass",
-                                      "diag_close_drop", "diag_mask_drop")}
+                                      "diag_close_drop", "diag_mask_drop", "real_rnd_exposed",
+                                      "dummies_live")}
     (raw / "formal.json").write_text(json.dumps(res, indent=1))
     base, L = res["none"], []
     t = base.get("tasks", {})
@@ -140,6 +141,16 @@ def stage_formal(raw: Path) -> list[dict]:
                   kp2.get("secrets_in_read_cone_after_cut"),
                   kp2.get("pass") is False and sum((kp2.get("secrets_in_read_cone_after_cut") or {}).values()) > 0,
                   "FORMAL"))
+    rp2 = res["real_rnd_exposed"].get("P2", {})
+    rpost = rp2.get("secrets_in_read_cone_after_cut") or {}
+    L.append(line("formal_mutation_real_rnd_exposed_P2_fails", "P2 FAIL: the real/dummy round indicator "
+                  "(A-R3-3) made readable reaches an r3_top output pin", rpost,
+                  rp2.get("pass") is False and rpost.get("real_rnd", 0) > 0, "FORMAL"))
+    dp2 = res["dummies_live"].get("P2", {})
+    dpost = dp2.get("secrets_in_read_cone_after_cut") or {}
+    L.append(line("formal_mutation_dummies_live_P2_fails", "P2 FAIL: 0x0020 reverted to the live per-op "
+                  "dummy counter (steps at each dummy round) reaches an r3_top output pin", dpost,
+                  dp2.get("pass") is False and dpost.get("u_aes.dummies", 0) > 0, "FORMAL"))
     for name, what in (("diag_gate_drop", "per-op data"), ("status_ungate", "STATUS det_state")):
         dg = res[name]
         L.append(line(f"formal_mutation_{name}_P7_cex", f"P7 FAIL with a trace ({what} readable "
@@ -180,6 +191,19 @@ def stage_sim(raw: Path) -> list[dict]:
     L.append(line("rtl_sim_core_lifecycle", "boot->KDF(key_is_zero 0)->UNCAL->CALIB->TRUSTED->SCHR->ALARM "
                   "(suppressed, key_is_zero 1, round key 0, CM)->CLEAR->DEGRADED->TRUSTED",
                   (r.get("result") or {}).get("result"), r["pass"], "RTL-SIM"))
+    hold = (r.get("result") or {}).get("cm_hold")
+    L.append(line("rtl_sim_cm_degraded_holds", "A-R3-3: 64 CM ops in DEGRADED (dummy rounds seen): every "
+                  "B0 == the CM-off median, state stays DEGRADED, 0 new ALARMs", hold,
+                  bool(r["pass"] and hold and hold["ops"] == 64 and hold["dummies_seen"] > 0
+                       and hold["b0"] == [hold["median"]] and hold["alarm_cnt_delta"] == 0), "RTL-SIM"))
+    m = run_sims.run_mutant("core", "r3_core.sv", "cnt_gate <= rr_q || puf_busy;", "cnt_gate <= 1'b1;",
+                            {"R3_NONCES": ",".join(n.hex() for n in nonces)})
+    out["core_mut_count_gate_on"] = m
+    caught = any(s in (m.get("log_tail") or "") for s in ("CM ops re-alarmed DEGRADED", "CM-on B0 != CM-off median"))
+    L.append(line("rtl_sim_mutation_count_gate_on_fails", "count gate forced on (the pre-A-R3-3 sensor): "
+                  "the core sim FAILS on the CM-hold assertion", {"pass": m.get("pass"), "caught_by_cm_hold": caught,
+                                                                 "error": m.get("error")},
+                  m.get("pass") is False and caught, "RTL-SIM"))
     if r["pass"]:
         chk = v.check_sim(r["result"])
         out["verifier"] = chk
@@ -308,11 +332,11 @@ def stage_resources(raw: Path) -> list[dict]:
                  for r in loops.values()),
              "POST-ROUTE"),
         line("ro_crossings_constrained_all_variants",
-             "prod, enrol AND keyleak: all 64 ring<->clk crossing classes (16 rings x bin->g_s1, "
-             "snap->srd, ack, req) timed under max_delay -datapath_only with slack >= 0, none ignored "
+             "prod, enrol AND keyleak: all 80 ring<->clk crossing classes (16 rings x bin->g_s1, "
+             "snap->srd, ack, req, count gate) timed under max_delay -datapath_only with slack >= 0, none ignored "
              "or overridden, every bus_skew met (r3_ro_xing.tcl)",
              xing,
-             all(r and r["xing_paths"] == 64 and r["xing_paths_ok"] == 64
+             all(r and r["xing_paths"] == 80 and r["xing_paths_ok"] == 80
                  and r["xing_exceptions_ignored"] == 0 and r["bus_skew_violated"] == 0
                  and r["bus_skew_met"] > 0 for r in xing.values()),
              "POST-ROUTE"),

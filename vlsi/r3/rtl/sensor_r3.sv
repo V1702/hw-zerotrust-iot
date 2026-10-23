@@ -17,7 +17,10 @@
 // PUF MODE (stop-then-read). `puf_start` runs 2^(PUF_LOG2-SUB_LOG2) sub-windows of 2^SUB_LOG2
 // clks: before every read the rings are stopped and SETTLE clks elapse, so the static path `cnt`
 // is read only while frozen. Each ring's total over 2^PUF_LOG2 running clks lands in `puf_cnt`
-// and `puf_done` pulses. One sub-window must advance a ring by < 2^CW counts.
+// and `puf_done` pulses. One sub-window must advance a ring by < 2^CW counts. A discarded WARM-UP
+// sub-window runs first (A-R3-3): it flushes each ring's count-gate synchroniser (ro_bank_r3 `cq`,
+// which only moves while its ring runs), so the first counted sub-window does not depend on
+// whether the last ring run was a measured op (cq = 0) or a PUF run (cq = 1).
 `timescale 1ns/1ps
 
 module sensor_r3 #(
@@ -89,6 +92,7 @@ module sensor_r3 #(
     logic [SUB_LOG2-1:0] sw;
     logic [NSUB_LOG2:0]  sub;
     logic [N_RO*CW-1:0]  pprev;
+    logic                pwarm;                    // the running sub-window is the warm-up
 
     assign ring_en  = op_ring | pring;
     assign puf_busy = pmode;
@@ -101,7 +105,7 @@ module sensor_r3 #(
             srd <= '0; sprev <= '0; age <= '0;
             x_valid <= 1'b0; x_idx <= '0; x <= '0;
             pst <= P_IDLE; pmode <= 1'b0; pring <= 1'b0; preq <= 1'b0; sc <= '0; sw <= '0;
-            sub <= '0; pprev <= '0; puf_done <= 1'b0; puf_cnt <= '0;
+            sub <= '0; pprev <= '0; puf_done <= 1'b0; puf_cnt <= '0; pwarm <= 1'b0;
         end else begin
             x_valid  <= 1'b0;
             puf_done <= 1'b0;
@@ -172,7 +176,7 @@ module sensor_r3 #(
                     if (sc != 0) sc <= sc - 1'b1;
                     else begin
                         pprev <= cnt; puf_cnt <= '0; sub <= '0; sw <= '0; pring <= 1'b1;
-                        pst <= P_RUN;
+                        pwarm <= 1'b1; pst <= P_RUN;
                     end
                 end
                 P_RUN: begin
@@ -181,7 +185,9 @@ module sensor_r3 #(
                 end
                 P_STOP: begin                              // static read: rings off >= SETTLE clks
                     if (sc != 0) sc <= sc - 1'b1;
-                    else begin
+                    else if (pwarm) begin               // warm-up done: re-baseline only
+                        pwarm <= 1'b0; pprev <= cnt; sw <= '0; pring <= 1'b1; pst <= P_RUN;
+                    end else begin
                         for (int i = 0; i < N_RO; i++)
                             puf_cnt[32*i +: 32] <= puf_cnt[32*i +: 32]
                                 + 32'(CW'(cnt[i*CW +: CW] - pprev[i*CW +: CW]));

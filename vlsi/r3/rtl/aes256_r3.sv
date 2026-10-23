@@ -17,6 +17,11 @@
 // logic (the input muxes select dst/dk) and has the same HOLD; `st` and `kreg` do not move
 // during it, and no round_tick is emitted. `dummies` counts the dummy rounds of the last op.
 //
+// REAL-ROUND STROBE (A-R3-3). `real_rnd` is high exactly during the HOLD cycles of a REAL
+// round's window (round 1..14, never a dummy). It gates the RO counters (r3_core -> ro_bank_r3
+// count_en), so each sensor window sums the same HOLD cycles of one real round in both modes.
+// It is a P2 secret: it must reach no read path (it would mark the dummy rounds).
+//
 // ZEROIZE. `zeroize` (level) clears kreg, st, dst, dk and ct in the cycle it is seen and
 // aborts any op (no `done`). While it is high `start` is ignored.
 `timescale 1ns/1ps
@@ -41,6 +46,7 @@ module aes256_r3
     output logic         round_tick,           // 1-cycle pulse per real round 1..14
     output logic [3:0]   round_idx,            // the round just committed (valid with tick)
     output logic [5:0]   dummies,              // dummy rounds in the last/current op
+    output logic         real_rnd,             // a REAL round's window is running (A-R3-3; secret)
     output logic         rk_loaded             // |kreg: a round key is in the core (1 bit, no key bits)
 `ifdef R3_FORMAL
     , output logic [127:0] f_st, f_dst, f_dk    // formal observation only (never built)
@@ -149,6 +155,7 @@ module aes256_r3
     end
 
     assign busy = active | fin;
+    assign real_rnd = active && !in_dummy;
 
     assign rk_loaded = |kreg;
 `ifdef R3_FORMAL

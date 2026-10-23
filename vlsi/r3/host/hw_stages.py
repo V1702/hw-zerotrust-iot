@@ -41,6 +41,8 @@ LAT_RUNS, LAT_N = 3, 200
 N_SCHR_VALID, N_SCHR_MUT = 1000, 1800    # mutated: 9 kinds x 200
 N_ACK = 1000
 PG_PORT = 55432
+# A-R3-3: DEGRADED (CM on) must hold on benign ops; pre-registered in config/r3_cm_check.json
+HOLD_OPS = json.loads((REPO / "config" / "r3_cm_check.json").read_text())["degraded_hold"]["hold_ops"]
 
 # RO-counter SANITY GATES (R3_PUF_LOCK_HANDOFF.md section 9): no count is trusted unless it is
 # physical and wrap-free. A torn read adds a whole 2^14 wrap, so the pre-fix totals were 3-36x too
@@ -378,6 +380,26 @@ def _recover(b: r3_hw.R3Board) -> None:
     b.wait_state("TRUSTED", 2.0)
 
 
+def _degraded_hold(b: r3_hw.R3Board, limit_s: float = 300.0) -> dict:
+    """CLEAR from ALARM (stimulus off) -> DEGRADED, then HOLD_OPS benign CM-on ops: the state must
+    never leave DEGRADED and the sticky ALARM counter must not move (config/r3_cm_check.json)."""
+    b.set_workload(True, stim=False)
+    a = b.ctl(r3_ref.CTL_CLEAR)
+    assert a["status"] == r3_ref.ACK_EXECUTED, a
+    b.wait_state("DEGRADED", 3.0)
+    al0, ops0, t0 = b.rd(r3_hw.R_ALARM_CNT), b.rd(r3_hw.R_OPS), time.perf_counter()
+    states, cm = set(), set()
+    while (b.rd(r3_hw.R_OPS) - ops0) & 0xFFFFFFFF < HOLD_OPS and time.perf_counter() - t0 < limit_s:
+        st = b.status()
+        states.add(st.state)
+        cm.add(st.cm)
+        if st.state != "DEGRADED":
+            break
+    return {"ops": (b.rd(r3_hw.R_OPS) - ops0) & 0xFFFFFFFF, "secs": round(time.perf_counter() - t0, 2),
+            "states": sorted(states), "cm": sorted(cm), "alarm_cnt_delta": b.rd(r3_hw.R_ALARM_CNT) - al0,
+            "final_state": b.status().state}
+
+
 def alarm(R: Run) -> list[dict]:
     b = R.board
     b.set_workload(True, stim=False)
@@ -403,10 +425,19 @@ def alarm(R: Run) -> list[dict]:
     obs["suppressed_delta"] = b.rd(r3_hw.R_SUP) - sup0
     obs["stim_to_alarm_us"] = (ts["alarm"] - ts["stim"]) / 25.0
     obs["alarm_to_gate_closed_cycles"] = ts["gate"] - ts["alarm"]
+    hold = _degraded_hold(b)
+    hold_ok = (hold["ops"] >= HOLD_OPS and hold["states"] == ["DEGRADED"] and hold["cm"] == [True]
+               and hold["alarm_cnt_delta"] == 0)
+    b.set_workload(True, stim=True)            # escalation: DEGRADED must still reach ALARM
+    try:
+        b.wait_state("ALARM", 3.0)
+        escalated = True
+    except TimeoutError:
+        escalated = False
     _recover(b)
     R.dump("alarm", {"benign": {"ops": benign_ops, "states_seen": sorted(states),
                                 "det_both_polls": both_seen, "alarm": benign_alarm},
-                     "positive_control": obs})
+                     "positive_control": obs, "degraded_hold": hold, "escalated_from_degraded": escalated})
     teeth = (not obs["out_open"] and obs["cm"] and obs["key_is_zero"] == 1 and obs["rk_loaded"] == 0
              and obs["ct"] == "00" * 16 and obs["released_after_1s"] == obs["released_at_alarm"])
     return [
@@ -415,12 +446,16 @@ def alarm(R: Run) -> list[dict]:
         line("alarm_accept_good_benign", f">= {N_BENIGN} benign windows: 0 ALARMs, trust unchanged",
              {"windows": benign_ops, "alarm": benign_alarm, "states": sorted(states)},
              benign_ops >= N_BENIGN and not benign_alarm and trust_ok),
+        line("alarm_degraded_holds_cm_on", f"A-R3-3: CLEAR -> DEGRADED holds >= {HOLD_OPS} benign CM-on ops "
+             "(state DEGRADED throughout, CM bit 1, sticky ALARM counter unchanged)", hold, hold_ok),
+        line("alarm_escalates_from_degraded", "stimulus in DEGRADED -> ALARM within 3 s", escalated, escalated),
     ]
 
 
 def latency(R: Run) -> list[dict]:
     b = R.board
     runs = []
+    al0 = b.rd(r3_hw.R_ALARM_CNT)
     for r in range(LAT_RUNS):
         on, gate = [], []
         for _ in range(LAT_N):
@@ -432,7 +467,8 @@ def latency(R: Run) -> list[dict]:
             _recover(b)
         runs.append({"run": r, "onset_to_alarm_us": pct(on), "alarm_to_suppression_us": pct(gate),
                      "raw_onset_us": on, "raw_gate_us": gate})
-    R.dump("latency", {"runs": runs, "sla": "none pre-agreed: DESIGNED-ONLY",
+    al_delta = b.rd(r3_hw.R_ALARM_CNT) - al0
+    R.dump("latency", {"runs": runs, "alarm_cnt_delta": al_delta, "sla": "none pre-agreed: DESIGNED-ONLY",
                        "definition": "onset = cycle the stimulus enable took effect; ALARM = FSM "
                                      "entry cycle; suppression = output-gate close cycle"})
     return [
@@ -441,6 +477,8 @@ def latency(R: Run) -> list[dict]:
         line("latency_alarm_to_suppression", f"{LAT_RUNS} runs x {LAT_N}: distribution reported",
              [x["alarm_to_suppression_us"] for x in runs],
              all(x["alarm_to_suppression_us"]["n"] >= LAT_N for x in runs)),
+        line("latency_no_realarm_in_degraded", f"sticky ALARM counter +{LAT_RUNS * LAT_N}: one per stimulus, "
+             "no re-alarm in any DEGRADED recovery (A-R3-3)", al_delta, al_delta == LAT_RUNS * LAT_N),
         line("latency_sla", "no SLA pre-agreed", "DESIGNED-ONLY (no gate set, none softened)", True,
              "DESIGNED-ONLY"),
     ]

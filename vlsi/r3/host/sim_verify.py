@@ -12,7 +12,7 @@ import time
 
 from core.hsm.hsm_interface import HSMInterface
 from core.zerotrust import schr, schr_v2
-from core.zerotrust.nonce_store import NonceStore
+from core.zerotrust.nonce_store import ISSUE_RATE_MAX, ISSUE_RATE_WINDOW_S, NonceStore
 from core.zerotrust.puf_registry import PufRegistry
 from core.zerotrust.r2_store import R2Store
 from vlsi.r3.host import r3_ref, sim_profile
@@ -63,6 +63,14 @@ class Verifier:
         self.backends = {"hsm": self.hsm.backend, "store": self.store.backend}
 
     def issue(self) -> bytes:
+        # the harness PACES itself to the production issuance limit (20 per 10 s): it waits, the
+        # limit is never lifted. Wall clock: the RTL-SIM VirtualClock does not advance in a sleep.
+        now = time.monotonic()
+        self._issued = [t for t in getattr(self, "_issued", []) if now - t < ISSUE_RATE_WINDOW_S + 0.1]
+        if len(self._issued) >= ISSUE_RATE_MAX:
+            time.sleep(self._issued[0] + ISSUE_RATE_WINDOW_S + 0.1 - now)
+            self._issued = self._issued[1:]
+        self._issued.append(time.monotonic())
         return self.verifier.issue_nonce(self.device_id)
 
     def register(self, config_digest: bytes) -> None:

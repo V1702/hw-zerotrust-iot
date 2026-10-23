@@ -10,6 +10,10 @@
 //      toggles its ack; the ack is synchronised back (`snap_ack`). `snap[i]` is stable from the
 //      moment `snap_ack[i] == snap_req` until the next request toggle, so it is read only then.
 //      The handshake needs the ring RUNNING (no cnt_clk edges otherwise).
+//  (c) COUNT GATE (A-R3-3). The counter advances only while `count_en` (clk domain) is high,
+//      synchronised into each cnt_clk domain through the SAME 2-FF depth as `snap_req`, so a gate
+//      edge and a request toggle issued in the same clk land on the same cnt_clk edge (+- one edge
+//      of routing skew). The core holds count_en high in real AES rounds and in PUF mode only.
 //
 // Ring cells carry LOC/BEL constraints (r3_ro_loc.xdc, r3_ro_loop.tcl). Crossing constraints:
 // r3.xdc (set_max_delay -datapath_only + set_bus_skew).
@@ -49,6 +53,7 @@ module ro_bank_r3 #(
     input  logic                 clk,
     input  logic                 rst_n,
     input  logic                 enable,
+    input  logic                 count_en,     // clk domain: the counters advance only while high
     output logic [N_RO*CW-1:0]   cnt,          // static path: ring i at [i*CW +: CW], clk domain
     input  logic                 snap_req,     // clk-domain toggle: snapshot every ring
     output logic [N_RO*CW-1:0]   snap,         // cnt_clk-domain snapshots (read only when acked)
@@ -93,18 +98,21 @@ module ro_bank_r3 #(
 
         // ---------------- cnt_clk domain: counter + snapshot on a synchronised request
         (* DONT_TOUCH = "true" *) logic [CW-1:0] bin_cnt;
+        (* ASYNC_REG = "TRUE" *) logic [1:0] cq;      // count-gate synchroniser (depth = rq's)
         always_ff @(posedge cnt_clk or negedge rst_n)
-            if (!rst_n) bin_cnt <= '0; else if (ce) bin_cnt <= bin_cnt + inc;
+            if (!rst_n) bin_cnt <= '0; else if (ce && cq[1]) bin_cnt <= bin_cnt + inc;
 
-        logic                            req_x;
+        logic                            req_x, cen_x;
         (* ASYNC_REG = "TRUE" *) logic [1:0] rq;      // request synchroniser
         logic                            rq_h;       // last request seen = the ack toggle
         (* DONT_TOUCH = "true" *) logic [CW-1:0] snap_r;
         r3_xing #(.W(1), .SEED(4*i + 0)) u_xr (.a(snap_req), .y(req_x));
+        r3_xing #(.W(1), .SEED(64 + i))  u_xc (.a(count_en), .y(cen_x));
         always_ff @(posedge cnt_clk or negedge rst_n)
-            if (!rst_n) begin rq <= '0; rq_h <= 1'b0; snap_r <= '0; end
+            if (!rst_n) begin rq <= '0; cq <= '0; rq_h <= 1'b0; snap_r <= '0; end
             else if (ce) begin
                 rq   <= {rq[0], req_x};
+                cq   <= {cq[0], cen_x};
                 rq_h <= rq[1];
                 if (rq[1] != rq_h) snap_r <= bin_cnt;  // same edge as the ack toggle
             end

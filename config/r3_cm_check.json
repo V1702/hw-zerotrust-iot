@@ -1,0 +1,32 @@
+{
+  "check": "R3 CM-on acceptance for amendment A-R3-3 (real-round B0): does ONE calibration hold for the CM datapath?",
+  "status": "PRE-REGISTERED: committed before the board run; never edited after any CM-on data is seen",
+  "registered": "2026-10-23",
+  "decided_by": "user 2026-10-23 (A-R3-3 decision, numbers verbatim); procedure details fixed here before any run",
+  "rule": "config/r3_detector_rule.json (rule v2) is UNCHANGED by this check",
+  "bitstream": "vlsi/r3/build/r3_prod.bit (the final A-R3-3 prod; its rule-v2 calibration committed before this check)",
+  "harness": "python -m vlsi.r3.host.cm_check",
+  "procedure": {
+    "boot": "ONE boot of the production bitstream: enrolment keys, CALIB with the registered calibration, TRUSTED, DIAG opened (authenticated), benign workload, no stimulus",
+    "modes": "CM off = TRUSTED; CM on = DEGRADED entered by an authenticated VERDICT DEGRADED (status bit 31 must read 1); back to CM off by VERDICT TRUSTED",
+    "alternation": "blocks alternate CM off / CM on, 20 blocks per mode, each block >= 8 frozen windows, so slow drift cannot read as a CM shift",
+    "window": "the calibration readout: workload on 20 ms, off 5 ms, read the 64-record freeze ring; a window counts only if every record has mask 0x3FFF, nx 14, no 0xFFFF bin and b0 == sum(x) (rule_v2.window_ok)",
+    "ops_per_mode_min": 10000,
+    "statistic": "median = median_low of all B0 of the mode; MAD = median_low(|B0 - median|) (the rule_v2 fit's definitions)",
+    "vacuity": "CM-on blocks must show dummy rounds (sum of the dummy-count register 0x0020 over the block's windows > 0) and status bit 31 == 1; CM-off blocks bit 31 == 0"
+  },
+  "acceptance": {
+    "median_shift_max_counts": 3,
+    "mad_ratio_max": 2.0,
+    "pass_iff": "|median_on - median_off| <= 3 AND MAD_on <= 2 * MAD_off AND both modes >= 10000 ops at the same boot AND the vacuity checks hold",
+    "on_pass": "one calibration holds; continue to the hw lines",
+    "on_fail": "do NOT tune anything (no threshold, block size, window rule or statistic change); report the shift and the spread; stop; the user decides (fallback: per-mode calibration, option 2, with its weakness stated)"
+  },
+  "degraded_hold": {
+    "hold_ops": 1000000,
+    "criterion": "after an authenticated CLEAR from a stimulus-driven ALARM (stimulus off), the device reaches DEGRADED and stays DEGRADED for >= 1e6 benign CM-on ops (on-chip op counter): sticky ALARM counter unchanged, state never leaves DEGRADED",
+    "escalation": "then the stimulus is applied: the device must reach ALARM within 3 s (the existing hw_alarm wait)",
+    "where": "vlsi/r3/host/hw_stages.py: the alarm stage runs the full 1e6-op hold once, then the escalation; every latency-stage recovery (3 x 200) must reach DEGRADED, and the sticky ALARM counter must advance by exactly 1 per stimulus over the whole stage (any re-alarm in DEGRADED adds more). Reported per stage"
+  },
+  "tier": "MEASURED-HW, loaded dev host"
+}

@@ -55,6 +55,7 @@ endmodule
 `ifdef SNAP_MC
 module snap_fv (
     input logic clk, rst_n, op_start, round_tick, op_done, op_abort, puf_start, puf_clr,
+    input logic count_en,                   // A-R3-3 count gate: free (any pattern)
     input logic [1:0] rclk
 );
     wire        ring_en, x_valid, puf_busy, puf_done;
@@ -74,7 +75,7 @@ module snap_fv (
     wire        snap_req;
     wire [7:0]  val;
     wire [1:0]  snap_ack;
-    ro_bank_r3 #(.N_RO(2), .CW(4)) u_ro (.clk, .rst_n, .enable(ring_en), .cnt, .snap_req,
+    ro_bank_r3 #(.N_RO(2), .CW(4)) u_ro (.clk, .rst_n, .enable(ring_en), .count_en, .cnt, .snap_req,
         .snap(val), .snap_ack, .sim_rate(16'h0), .sim_ro_clk(rclk));
     sensor_r3 #(.N_RO(2), .CW(4), .PUF_LOG2(3), .SUB_LOG2(1), .SETTLE(3)) u_sens (.clk, .rst_n,
         .cnt, .snap_req, .snap(val), .snap_ack, .ring_en, .op_start, .round_tick, .op_done,
