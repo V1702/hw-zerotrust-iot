@@ -1,0 +1,889 @@
+{
+ "analysis": "A-R3-3 CM-check ALARM, read-only diagnosis; CM check stays FAIL; nothing tuned",
+ "tier": "MEASURED-HW, loaded dev host",
+ "bitstream_sha256": "9594f02138ed4b994fc79245e8ab94e08591b264003c5b67cdaa8bd70b76a3de",
+ "sources_sha256": {
+  "r3_cm_diag_9594f02138ed4b99.json": "3ab00bf97f7afe920baea97c35c50cb019139864d43eb8840d4c88d4e011127c",
+  "r3_cm_check_9594f02138ed4b99.json": "fa5e18e7497c396e92c5c15f3c8979eea53789c26029f938970ec16ca9c372a7",
+  "r3_freeze_20261022T115001Z.json": "c652aac501559eb4c8f9f0bd58b56ef9a2b11c75e43317c2270e7aa85a8ea1e0"
+ },
+ "rule_fired": {
+  "path": "BOTH_RUNGS (rung1 |B0-median| > thr AND rung2 >= n of the last W) -> fsm_r3 DEGRADED -> ALARM; the only ALARM edge in fsm_r3",
+  "schr_detection_state": 2,
+  "schr_severity": 1,
+  "last_dev_reg": 12,
+  "thr_reg": 10,
+  "calib": {
+   "median": 4629,
+   "mad": 1,
+   "k1": 10,
+   "w": 16,
+   "n": 4,
+   "q": 3
+  },
+  "config_digest_matches_registered": true
+ },
+ "thresholds_degraded_vs_trusted": "identical: detector_r3 has no state input; one CALIB (thr = k1*MAD = 10); config digest on chip == registered",
+ "alarm_ops_last4": [
+  {
+   "op": 35861,
+   "b0": 4629,
+   "dev": 0,
+   "rung1": false,
+   "bins": [
+    4629,
+    5,
+    667,
+    663,
+    5
+   ]
+  },
+  {
+   "op": 35862,
+   "b0": 4636,
+   "dev": 7,
+   "rung1": false,
+   "bins": [
+    4636,
+    6,
+    662,
+    670,
+    6
+   ]
+  },
+  {
+   "op": 35863,
+   "b0": 4640,
+   "dev": 11,
+   "rung1": true,
+   "bins": [
+    4640,
+    18,
+    676,
+    664,
+    -4
+   ]
+  },
+  {
+   "op": 35864,
+   "b0": 4641,
+   "dev": 12,
+   "rung1": true,
+   "bins": [
+    4641,
+    -9,
+    661,
+    665,
+    7
+   ]
+  }
+ ],
+ "cm_on_ring": {
+  "ops": [
+   35489,
+   35552
+  ],
+  "frozen_by": "margin_q (mwin reached Q=3 at op 35552); ops 35553..35860 not recorded",
+  "b0": {
+   "n": 64,
+   "median": 4627,
+   "mad": 4,
+   "sd": 5.97,
+   "min": 4614,
+   "max": 4644,
+   "rung1_hits_vs_4629_thr10": 5
+  },
+  "per_op": [
+   {
+    "op": 35489,
+    "b0": 4632,
+    "dev": 3,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 1,
+    "mwin": 0
+   },
+   {
+    "op": 35490,
+    "b0": 4620,
+    "dev": 9,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 2,
+    "mwin": 0
+   },
+   {
+    "op": 35491,
+    "b0": 4627,
+    "dev": 2,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 3,
+    "mwin": 0
+   },
+   {
+    "op": 35492,
+    "b0": 4626,
+    "dev": 3,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 4,
+    "mwin": 0
+   },
+   {
+    "op": 35493,
+    "b0": 4634,
+    "dev": 5,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 5,
+    "mwin": 0
+   },
+   {
+    "op": 35494,
+    "b0": 4629,
+    "dev": 0,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 6,
+    "mwin": 0
+   },
+   {
+    "op": 35495,
+    "b0": 4633,
+    "dev": 4,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 7,
+    "mwin": 0
+   },
+   {
+    "op": 35496,
+    "b0": 4621,
+    "dev": 8,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 8,
+    "mwin": 0
+   },
+   {
+    "op": 35497,
+    "b0": 4634,
+    "dev": 5,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 9,
+    "mwin": 0
+   },
+   {
+    "op": 35498,
+    "b0": 4629,
+    "dev": 0,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 10,
+    "mwin": 0
+   },
+   {
+    "op": 35499,
+    "b0": 4629,
+    "dev": 0,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 11,
+    "mwin": 0
+   },
+   {
+    "op": 35500,
+    "b0": 4630,
+    "dev": 1,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 12,
+    "mwin": 0
+   },
+   {
+    "op": 35501,
+    "b0": 4629,
+    "dev": 0,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 13,
+    "mwin": 0
+   },
+   {
+    "op": 35502,
+    "b0": 4623,
+    "dev": 6,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 14,
+    "mwin": 0
+   },
+   {
+    "op": 35503,
+    "b0": 4626,
+    "dev": 3,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 15,
+    "mwin": 0
+   },
+   {
+    "op": 35504,
+    "b0": 4620,
+    "dev": 9,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 0,
+    "mwin": 0
+   },
+   {
+    "op": 35505,
+    "b0": 4629,
+    "dev": 0,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 1,
+    "mwin": 0
+   },
+   {
+    "op": 35506,
+    "b0": 4635,
+    "dev": 6,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 2,
+    "mwin": 0
+   },
+   {
+    "op": 35507,
+    "b0": 4628,
+    "dev": 1,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 3,
+    "mwin": 0
+   },
+   {
+    "op": 35508,
+    "b0": 4626,
+    "dev": 3,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 4,
+    "mwin": 0
+   },
+   {
+    "op": 35509,
+    "b0": 4624,
+    "dev": 5,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 5,
+    "mwin": 0
+   },
+   {
+    "op": 35510,
+    "b0": 4640,
+    "dev": 11,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 1,
+    "wpos": 6,
+    "mwin": 0
+   },
+   {
+    "op": 35511,
+    "b0": 4628,
+    "dev": 1,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 7,
+    "mwin": 0
+   },
+   {
+    "op": 35512,
+    "b0": 4624,
+    "dev": 5,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 8,
+    "mwin": 0
+   },
+   {
+    "op": 35513,
+    "b0": 4630,
+    "dev": 1,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 9,
+    "mwin": 0
+   },
+   {
+    "op": 35514,
+    "b0": 4615,
+    "dev": 14,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 1,
+    "wpos": 10,
+    "mwin": 0
+   },
+   {
+    "op": 35515,
+    "b0": 4621,
+    "dev": 8,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 11,
+    "mwin": 0
+   },
+   {
+    "op": 35516,
+    "b0": 4623,
+    "dev": 6,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 12,
+    "mwin": 0
+   },
+   {
+    "op": 35517,
+    "b0": 4622,
+    "dev": 7,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 13,
+    "mwin": 0
+   },
+   {
+    "op": 35518,
+    "b0": 4625,
+    "dev": 4,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 14,
+    "mwin": 0
+   },
+   {
+    "op": 35519,
+    "b0": 4627,
+    "dev": 2,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 15,
+    "mwin": 0
+   },
+   {
+    "op": 35520,
+    "b0": 4639,
+    "dev": 10,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 0,
+    "mwin": 1
+   },
+   {
+    "op": 35521,
+    "b0": 4627,
+    "dev": 2,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 1,
+    "mwin": 1
+   },
+   {
+    "op": 35522,
+    "b0": 4629,
+    "dev": 0,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 2,
+    "mwin": 1
+   },
+   {
+    "op": 35523,
+    "b0": 4624,
+    "dev": 5,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 3,
+    "mwin": 1
+   },
+   {
+    "op": 35524,
+    "b0": 4630,
+    "dev": 1,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 4,
+    "mwin": 1
+   },
+   {
+    "op": 35525,
+    "b0": 4628,
+    "dev": 1,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 5,
+    "mwin": 1
+   },
+   {
+    "op": 35526,
+    "b0": 4633,
+    "dev": 4,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 6,
+    "mwin": 1
+   },
+   {
+    "op": 35527,
+    "b0": 4632,
+    "dev": 3,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 7,
+    "mwin": 1
+   },
+   {
+    "op": 35528,
+    "b0": 4620,
+    "dev": 9,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 8,
+    "mwin": 1
+   },
+   {
+    "op": 35529,
+    "b0": 4620,
+    "dev": 9,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 9,
+    "mwin": 1
+   },
+   {
+    "op": 35530,
+    "b0": 4631,
+    "dev": 2,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 10,
+    "mwin": 1
+   },
+   {
+    "op": 35531,
+    "b0": 4619,
+    "dev": 10,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 11,
+    "mwin": 1
+   },
+   {
+    "op": 35532,
+    "b0": 4627,
+    "dev": 2,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 12,
+    "mwin": 1
+   },
+   {
+    "op": 35533,
+    "b0": 4633,
+    "dev": 4,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 13,
+    "mwin": 1
+   },
+   {
+    "op": 35534,
+    "b0": 4637,
+    "dev": 8,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 14,
+    "mwin": 1
+   },
+   {
+    "op": 35535,
+    "b0": 4618,
+    "dev": 11,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 1,
+    "wpos": 15,
+    "mwin": 1
+   },
+   {
+    "op": 35536,
+    "b0": 4614,
+    "dev": 15,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 1,
+    "wpos": 0,
+    "mwin": 2
+   },
+   {
+    "op": 35537,
+    "b0": 4626,
+    "dev": 3,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 1,
+    "mwin": 2
+   },
+   {
+    "op": 35538,
+    "b0": 4630,
+    "dev": 1,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 2,
+    "mwin": 2
+   },
+   {
+    "op": 35539,
+    "b0": 4626,
+    "dev": 3,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 3,
+    "mwin": 2
+   },
+   {
+    "op": 35540,
+    "b0": 4634,
+    "dev": 5,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 4,
+    "mwin": 2
+   },
+   {
+    "op": 35541,
+    "b0": 4630,
+    "dev": 1,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 5,
+    "mwin": 2
+   },
+   {
+    "op": 35542,
+    "b0": 4619,
+    "dev": 10,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 6,
+    "mwin": 2
+   },
+   {
+    "op": 35543,
+    "b0": 4626,
+    "dev": 3,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 7,
+    "mwin": 2
+   },
+   {
+    "op": 35544,
+    "b0": 4619,
+    "dev": 10,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 8,
+    "mwin": 2
+   },
+   {
+    "op": 35545,
+    "b0": 4623,
+    "dev": 6,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 9,
+    "mwin": 2
+   },
+   {
+    "op": 35546,
+    "b0": 4644,
+    "dev": 15,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 1,
+    "wpos": 10,
+    "mwin": 2
+   },
+   {
+    "op": 35547,
+    "b0": 4634,
+    "dev": 5,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 11,
+    "mwin": 2
+   },
+   {
+    "op": 35548,
+    "b0": 4624,
+    "dev": 5,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 12,
+    "mwin": 2
+   },
+   {
+    "op": 35549,
+    "b0": 4620,
+    "dev": 9,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 13,
+    "mwin": 2
+   },
+   {
+    "op": 35550,
+    "b0": 4630,
+    "dev": 1,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 14,
+    "mwin": 2
+   },
+   {
+    "op": 35551,
+    "b0": 4633,
+    "dev": 4,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 15,
+    "mwin": 2
+   },
+   {
+    "op": 35552,
+    "b0": 4624,
+    "dev": 5,
+    "nx": 14,
+    "mask": 16383,
+    "b0_eq_sum_x": true,
+    "det_state": 0,
+    "wpos": 0,
+    "mwin": 3
+   }
+  ],
+  "strobes": {
+   "nx_all_14": true,
+   "mask_all_3fff": true,
+   "b0_eq_sum_x_all": true
+  },
+  "per_round_sd": [
+   1.7,
+   1.79,
+   1.63,
+   1.72,
+   1.72,
+   1.82,
+   1.92,
+   1.51,
+   1.86,
+   1.75,
+   1.75,
+   1.54,
+   1.8,
+   1.69
+  ],
+  "lag1_round_corr": [
+   0.144,
+   -0.01,
+   -0.162,
+   -0.14,
+   -0.182,
+   -0.266,
+   -0.27,
+   -0.092,
+   -0.055,
+   -0.363,
+   -0.086,
+   -0.285,
+   -0.241
+  ]
+ },
+ "dummy_rounds": {
+  "last_op_dummies_0x20": 23,
+  "per_op": "not recorded (only the last op's total is public)"
+ },
+ "cm_off_same_boot": {
+  "n": 512,
+  "median": 4627,
+  "mad": 1,
+  "sd": 1.98,
+  "min": 4621,
+  "max": 4632,
+  "rung1_hits_vs_4629_thr10": 0
+ },
+ "cm_off_per_round_reference": {
+  "bitstream_sha256": "cb5dcc3377010006ae40123396c28e12b1511595c89f9405799e20779b96ca24",
+  "note": "PRE-A-R3-3 bitstream: no same-bitstream CM-off per-round data exists",
+  "n": 768,
+  "b0_sd": 2.18,
+  "per_round_sd": [
+   1.69,
+   1.68,
+   1.72,
+   1.72,
+   1.67,
+   1.77,
+   1.77,
+   1.74,
+   1.73,
+   1.63,
+   1.74,
+   1.76,
+   1.67,
+   1.68
+  ],
+  "lag1_round_corr": [
+   -0.505,
+   -0.539,
+   -0.589,
+   -0.537,
+   -0.566,
+   -0.564,
+   -0.518,
+   -0.52,
+   -0.519,
+   -0.524,
+   -0.554,
+   -0.526,
+   -0.517
+  ]
+ }
+}

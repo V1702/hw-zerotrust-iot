@@ -1,0 +1,23 @@
+{
+ "action": "authenticated CTL DIAG close after the read-only CM-check diagnosis",
+ "tier": "MEASURED-HW, loaded dev host",
+ "bitstream_sha256": "9594f02138ed4b994fc79245e8ab94e08591b264003c5b67cdaa8bd70b76a3de",
+ "utc": "2026-10-23T09:38:24Z",
+ "before": {
+  "state": "ALARM",
+  "diag_reg": 1
+ },
+ "ack": {
+  "type": 6,
+  "seq": 8,
+  "status": 0,
+  "state": 6,
+  "counter": 1,
+  "ack_mac_ok": true,
+  "ack": "060000000800060000000000000001dd8454c9ced1958fa6d9438e2f9d2c8d"
+ },
+ "after": {
+  "state": "ALARM",
+  "diag_reg": 0
+ }
+}
