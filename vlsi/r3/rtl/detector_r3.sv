@@ -1,17 +1,32 @@
 // detector_r3.sv — the calibrated, attack-blind, fail-closed detector, on chip, over B0.
 //
-// Calibration (median, MAD, k1, W, n, Q) arrives ONLY through an authenticated CALIB
-// control frame (ctl_r3); the host builds it only from the registered (serial, bitstream
-// SHA-256) entry (lookup_calibration). Until one is loaded `calibrated` is 0 and the secure
-// FSM keeps the ciphertext output closed (fail closed).
+// Calibration (median, MAD, k1, W, n, Q, and A-R3-3b sigma_e^2 / sigma_real^2 in Q8.8) arrives
+// ONLY through an authenticated CALIB control frame (ctl_r3); the host builds it only from the
+// registered (serial, bitstream SHA-256) entry (lookup_calibration). Until one is loaded
+// `calibrated` is 0 and the secure FSM keeps the ciphertext output closed (fail closed).
 //
+// CM OFF (the op ran without dummy rounds; v_cm = 0), unchanged from rule v2:
 //   thr     = k1 * MAD          (shift-add, sequential, at load: no DSP)
 //   rung 1  : |B0 - median| > thr                      (this op)
-//   rung 2  : >= n of the last W ops fired rung 1      (W <= 32)
+//   rung 2  : >= n of the last W judgements fired rung 1      (W <= 32)
 //   detection_state = BOTH_RUNGS if rung 1 and rung 2, ONE_RUNG if rung 1 only, else CLEAR
 //   severity: 0 if dev <= thr, 1 if <= 2 thr, 2 if <= 4 thr, else 3
-//   margin  : every W ops, if 0 < count < n the window is "margin" (rung 1 seen, rung 2 not);
-//             Q consecutive margin windows -> `margin_q` (Claim 7 margin quarantine)
+//   margin  : every W judgements, if 0 < count < n the window is "margin" (rung 1 seen, rung 2
+//             not); Q consecutive margin windows -> `margin_q` (Claim 7 margin quarantine)
+//
+// CM ON (A-R3-3b; v_cm = 1, the op ran on the dummy-round datapath). Each run of real rounds adds
+// two snapshot end-point errors, so B0 variance is v(T) = sigma_real^2 + E[m|T] sigma_e^2, T the
+// op's PUBLIC dummy total (dummies_last); E[m|T] is the exact schedule enumeration (em_q below,
+// vlsi/r3/host/cm_model.py). var_off = sigma_real^2 + 2 sigma_e^2 is the CM-off variance thr is
+// set against, so the z-threshold thr / sqrt(var_off) is the same in both modes:
+//   per-op gate : d^2 * var_off > thr^2 * v(T)          -> op_hit: THIS op's ciphertext is not
+//                 released (Claim 1 per-op gating). It feeds no rung.
+//   block rung 1: over N_BLK = 11 consecutive CM ops, S = sum d, V = sum v(T):
+//                 S^2 * var_off > thr^2 * V             -> one rung-1 judgement per block
+//   rung 2 / margin count block judgements (W judgements = W * 11 ops); BOTH only at a block end.
+//   severity: 0 clear, 1 per-op hit only, 2 block rung 1, 3 both rungs; det_state as CM off.
+//   d is saturated to +-65535 and thr to 65535 for the products (benign |d| is < 64); a CM op with
+//   |d| > 65535, or any CM op under thr > 65535, is a per-op hit (the saturated test would be wrong).
 `timescale 1ns/1ps
 
 module detector_r3 (
@@ -24,12 +39,18 @@ module detector_r3 (
     input  logic [7:0]    cal_w,
     input  logic [7:0]    cal_n,
     input  logic [7:0]    cal_q,
+    input  logic [15:0]   cal_se2,           // sigma_e^2, Q8.8 (0 floors to 1 LSB)
+    input  logic [15:0]   cal_sr2,           // sigma_real^2, Q8.8 (0 floors to 1 LSB)
     input  logic          v_valid,
     input  logic [31:0]   b0,                // signed int32 (B0 is non-negative in practice)
+    input  logic          v_cm,              // this op ran with dummy rounds
+    input  logic [5:0]    v_t,               // this op's dummy total (public)
     input  logic          clear_hist,        // ALARM cleared / re-derive: forget history
     output logic          calibrated,
     output logic          judged,            // 1-cycle: this op's vector has been judged
     output logic          both,              // 1-cycle with the verdict of this op
+    output logic          op_hit,            // 1-cycle with judged: CM per-op gate shut (0 CM off)
+    output logic          op_det,            // 1-cycle with judged: op_hit by a JUDGED CM check (not a hold)
     output logic [1:0]    det_state,         // last op: 0 CLEAR, 1 ONE_RUNG, 2 BOTH_RUNGS
     output logic [1:0]    severity,
     output logic          margin_q,          // level until clear_hist
@@ -40,19 +61,70 @@ module detector_r3 (
     output logic [7:0]    dbg_wpos,
     output logic [7:0]    dbg_mwin
 );
+    localparam int N_BLK = 11;               // var_on / var_off <= 10.9 measured (A-R3-3b)
+
+    // E[m | T] in Q8.8, exact enumeration over lfsr_seed[17:0] (cm_model.em_table; T > 42 cannot
+    // occur and maps to the maximum, m = 28). Checked against the generator by
+    // tests/unit/test_r3_detector_ref.py.
+    function automatic logic [15:0] em_q(input logic [5:0] t);
+        case (t)
+            6'd0:  em_q = 16'd512;   6'd1:  em_q = 16'd805;   6'd2:  em_q = 16'd884;
+            6'd3:  em_q = 16'd1422;  6'd4:  em_q = 16'd1707;  6'd5:  em_q = 16'd1819;
+            6'd6:  em_q = 16'd2271;  6'd7:  em_q = 16'd2575;  6'd8:  em_q = 16'd2703;
+            6'd9:  em_q = 16'd3080;  6'd10: em_q = 16'd3372;  6'd11: em_q = 16'd3506;
+            6'd12: em_q = 16'd3826;  6'd13: em_q = 16'd4096;  6'd14: em_q = 16'd4228;
+            6'd15: em_q = 16'd4503;  6'd16: em_q = 16'd4746;  6'd17: em_q = 16'd4869;
+            6'd18: em_q = 16'd5105;  6'd19: em_q = 16'd5320;  6'd20: em_q = 16'd5430;
+            6'd21: em_q = 16'd5632;  6'd22: em_q = 16'd5818;  6'd23: em_q = 16'd5912;
+            6'd24: em_q = 16'd6081;  6'd25: em_q = 16'd6239;  6'd26: em_q = 16'd6315;
+            6'd27: em_q = 16'd6453;  6'd28: em_q = 16'd6583;  6'd29: em_q = 16'd6639;
+            6'd30: em_q = 16'd6746;  6'd31: em_q = 16'd6848;  6'd32: em_q = 16'd6886;
+            6'd33: em_q = 16'd6962;  6'd34: em_q = 16'd7034;  6'd35: em_q = 16'd7055;
+            6'd36: em_q = 16'd7101;  6'd37: em_q = 16'd7141;  6'd38: em_q = 16'd7149;
+            default: em_q = 16'd7168;
+        endcase
+    endfunction
+
     logic [31:0] median, mad;
     logic [7:0]  w, n, q, kcnt;
     logic        mul_busy;
     logic [31:0] acc;
     logic [31:0] hist;
     logic [7:0]  wpos, mwin;
+    logic [15:0] se2, sr2;
+    logic [17:0] var_off;
+    logic [31:0] thr2;
 
     wire signed [32:0] d   = $signed({b0[31], b0}) - $signed({1'b0, median});
     wire [32:0]        ad  = d[32] ? -d : d;
     wire [31:0]        dev = ad[32] ? 32'hFFFF_FFFF : ad[31:0];
     wire               r1  = dev > thr;
+
+    // ---- CM pipeline: 4 stages after v_valid, judged on the 5th cycle (CM off: the 1st)
+    logic [3:0]         cp;
+    logic signed [16:0] c_sd;
+    logic [31:0]        c_d2, c_dev;
+    logic [23:0]        c_v;
+    logic [55:0]        c_lhs, c_rhs;
+    logic signed [20:0] s_acc;
+    logic [19:0]        c_sa;             // |S| < 11 * 65536 < 2^20
+    logic [25:0]        v_acc, c_vb;
+    logic [3:0]         bcnt;
+    logic               c_blk, c_hit, c_sat;
+    logic [39:0]        c_s2;
+    logic [63:0]        c_lb, c_rb;
+    wire  [15:0]        d16   = (dev > 32'd65535) ? 16'hFFFF : dev[15:0];
+    wire  [15:0]        thr16 = (acc > 32'd65535) ? 16'hFFFF : acc[15:0];
+    wire  [28:0]        em_se = em_q(v_t) * se2;
+    wire signed [20:0]  s_new = s_acc + 21'(c_sd);
+    wire  [25:0]        v_new = v_acc + 26'(c_v);
+    wire                cm_fin = cp[3];
+    wire                rb     = c_blk && (c_lb > c_rb);
+    wire                r1_in  = cm_fin ? rb : r1;
+    wire                cm_judge = calibrated && !cal_load && !clear_hist;
+
     wire [31:0]        wmask = (w >= 8'd32) ? 32'hFFFF_FFFF : ((32'd1 << w) - 32'd1);
-    wire [31:0]        nh  = {hist[30:0], r1};
+    wire [31:0]        nh  = {hist[30:0], r1_in};
     logic [5:0]        pc;
     always_comb begin
         pc = '0;
@@ -65,13 +137,55 @@ module detector_r3 (
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
+            cp <= '0; c_sd <= '0; c_d2 <= '0; c_dev <= '0; c_v <= '0; c_lhs <= '0; c_rhs <= '0;
+            s_acc <= '0; c_sa <= '0; v_acc <= '0; c_vb <= '0; bcnt <= '0; c_blk <= 1'b0;
+            c_hit <= 1'b0; c_sat <= 1'b0; c_s2 <= '0; c_lb <= '0; c_rb <= '0;
+        end else begin
+            cp <= {cp[2:0], v_valid && v_cm};
+            if (v_valid && v_cm) begin                                   // stage 0
+                c_sd  <= d[32] ? -$signed({1'b0, d16}) : $signed({1'b0, d16});
+                c_d2  <= d16 * d16;
+                c_v   <= 24'(sr2) + 24'(em_se >> 8);
+                c_dev <= dev;
+                c_sat <= (dev > 32'd65535) || (thr > 32'd65535);
+            end
+            if (cp[0]) begin                                             // stage 1
+                c_lhs <= c_d2 * var_off;
+                c_rhs <= thr2 * c_v;
+                c_sa  <= s_new[20] ? 20'(-s_new) : 20'(s_new);
+                c_vb  <= v_new;
+                c_blk <= (bcnt == 4'(N_BLK - 1));
+                if (bcnt == 4'(N_BLK - 1)) begin s_acc <= '0; v_acc <= '0; bcnt <= '0; end
+                else begin s_acc <= s_new; v_acc <= v_new; bcnt <= bcnt + 4'd1; end
+            end
+            if (cp[1]) begin                                             // stage 2
+                c_hit <= (c_lhs > c_rhs) || c_sat;
+                c_s2  <= c_sa * c_sa;
+            end
+            if (cp[2]) begin                                             // stage 3
+                c_lb <= c_s2 * var_off;
+                c_rb <= thr2 * c_vb;
+            end
+            // a block never spans a CM-off op, a history clear or a new calibration
+            if (cal_load || clear_hist || (v_valid && !v_cm)) begin
+                s_acc <= '0; v_acc <= '0; bcnt <= '0;
+            end
+        end
+    end
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
             median <= '0; mad <= 32'd1; w <= 8'd16; n <= 8'd4; q <= 8'd3; thr <= '1;
             calibrated <= 1'b0; mul_busy <= 1'b0; acc <= '0; kcnt <= '0;
             hist <= '0; wpos <= '0; mwin <= '0; both <= 1'b0; det_state <= '0;
             severity <= '0; margin_q <= 1'b0; last_dev <= '0; judged <= 1'b0;
+            se2 <= 16'd1; sr2 <= 16'd1; var_off <= 18'd3; thr2 <= '1; op_hit <= 1'b0; op_det <= 1'b0;
         end else begin
             both   <= 1'b0;
-            judged <= v_valid;                  // every vector is judged (uncalibrated: CLEAR)
+            judged <= (v_valid && !v_cm) || cm_fin;   // every vector is judged (uncalibrated: CLEAR)
+            // an unjudged CM op (uncalibrated, clear, reload) keeps its ciphertext (fail closed)
+            op_hit <= cm_fin && (!cm_judge || c_hit);
+            op_det <= cm_fin && cm_judge && c_hit;
             if (cal_load) begin
                 median <= cal_median;
                 mad    <= (cal_mad == 32'd0) ? 32'd1 : cal_mad;
@@ -80,26 +194,33 @@ module detector_r3 (
                 q      <= cal_q;
                 kcnt   <= cal_k1;
                 acc    <= '0;
+                se2    <= (cal_se2 == 16'd0) ? 16'd1 : cal_se2;
+                sr2    <= (cal_sr2 == 16'd0) ? 16'd1 : cal_sr2;
+                var_off <= 18'((cal_sr2 == 16'd0) ? 16'd1 : cal_sr2)
+                         + 18'({((cal_se2 == 16'd0) ? 16'd1 : cal_se2), 1'b0});
                 mul_busy   <= 1'b1;
                 calibrated <= 1'b0;
                 hist <= '0; wpos <= '0; mwin <= '0; margin_q <= 1'b0;
             end else if (mul_busy) begin
                 // thr = k1 * mad by repeated addition (k1 <= 255 cycles, once per load)
                 if (kcnt == 8'd0) begin
-                    thr <= acc; mul_busy <= 1'b0; calibrated <= 1'b1;
+                    thr <= acc; thr2 <= thr16 * thr16; mul_busy <= 1'b0; calibrated <= 1'b1;
                 end else begin
                     acc  <= acc + mad;
                     kcnt <= kcnt - 8'd1;
                 end
             end else if (clear_hist) begin
                 hist <= '0; wpos <= '0; mwin <= '0; margin_q <= 1'b0; det_state <= '0;
-            end else if (v_valid && calibrated) begin
+            end else if (calibrated && ((v_valid && !v_cm) || (cm_fin && c_blk))) begin
                 hist      <= nh;
-                last_dev  <= dev;
-                both      <= r1 && r2;
-                det_state <= (r1 && r2) ? 2'd2 : r1 ? 2'd1 : 2'd0;
-                severity  <= !r1 ? 2'd0 : (dev <= (thr << 1)) ? 2'd1
-                           : (dev <= (thr << 2)) ? 2'd2 : 2'd3;
+                last_dev  <= cm_fin ? c_dev : dev;
+                both      <= r1_in && r2;
+                det_state <= (r1_in && r2) ? 2'd2 : (r1_in || (cm_fin && c_hit)) ? 2'd1 : 2'd0;
+                if (cm_fin)
+                    severity <= (rb && r2) ? 2'd3 : rb ? 2'd2 : c_hit ? 2'd1 : 2'd0;
+                else
+                    severity <= !r1 ? 2'd0 : (dev <= (thr << 1)) ? 2'd1
+                              : (dev <= (thr << 2)) ? 2'd2 : 2'd3;
                 if (wpos + 8'd1 >= w) begin
                     wpos <= '0;
                     if (pc != 0 && !r2) begin
@@ -111,6 +232,10 @@ module detector_r3 (
                 end else begin
                     wpos <= wpos + 8'd1;
                 end
+            end else if (calibrated && cm_fin) begin   // a CM op inside a block: per-op verdict only
+                last_dev  <= c_dev;
+                det_state <= c_hit ? 2'd1 : 2'd0;
+                severity  <= c_hit ? 2'd1 : 2'd0;
             end
         end
     end

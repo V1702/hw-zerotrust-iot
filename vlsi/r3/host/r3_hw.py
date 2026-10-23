@@ -38,6 +38,7 @@ R_STIM_TS_HI, R_ALARM_TS_HI, R_GATE_TS_HI, R_CAP_SEQ, R_RK_LOADED = 0x84, 0x88, 
 R_KEYLEAK = 0xA0                      # populated ONLY by the KEY_GUARD=0 mutant bitstream
 R_FZ_STATUS, R_FZ_COUNT, R_FZ = 0x98, 0x9C, 0x1000   # freeze ring: reads need diag_open
 R_ALARM_CNT, R_MARGIN_CNT, R_SEQ_HI, R_DIAG = 0xE0, 0xE4, 0xE8, 0xEC   # sticky counters, seq[63:32]
+R_SUP_TS, R_SUP_TS_HI = 0xF0, 0xF4      # A-R3-3b: first CM per-op-gate suppression after onset (diag_open)
 R_MBOX, R_ACK, R_FRAME, R_CAP_X, R_CAP_VEC, R_CFG, R_PUF_CNT = (
     0x100, 0x140, 0x200, 0x300, 0x340, 0x360, 0x400)
 ID_VAL = 0x5233_0001
@@ -210,8 +211,11 @@ class R3Board:
     def set_workload(self, on: bool, stim: bool = False) -> None:
         self.wr(R_WL, int(on) | (int(stim) << 1))
 
-    def timestamps(self) -> dict:
+    def timestamps(self, sup: bool = False) -> dict:
         def ts(lo, hi):
             return (self.rd(hi) << 32) | self.rd(lo)
-        return {"stim": ts(R_STIM_TS, R_STIM_TS_HI), "alarm": ts(R_ALARM_TS, R_ALARM_TS_HI),
-                "gate": ts(R_GATE_TS, R_GATE_TS_HI)}
+        out = {"stim": ts(R_STIM_TS, R_STIM_TS_HI), "alarm": ts(R_ALARM_TS, R_ALARM_TS_HI),
+               "gate": ts(R_GATE_TS, R_GATE_TS_HI)}
+        if sup:                                    # needs diag_open
+            out["sup"] = ts(R_SUP_TS, R_SUP_TS_HI)
+        return out

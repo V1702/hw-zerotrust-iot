@@ -351,3 +351,10 @@ current_state.md.
   (serial, config digest) is loaded, whatever the verdict or command; new formal property;
   mutation re-allowing the transition must FAIL it; sim: VERDICT TRUSTED while uncalibrated ->
   output stays closed.
+  **Fix BUILT (A-R3-3b, still OPEN until formal + sim + board confirm):** `out_open =
+  (TRUSTED|DEGRADED) && calibrated`; DEGRADED/QUARANTINED -> TRUSTED needs `calibrated`, a TRUSTED
+  verdict while uncalibrated is acked REFUSED. Formal: P3 entry tightened, P8 (out_open ->
+  calibrated) in the keys model and on the real detector register in the core model; mutations
+  uncal_trusted / out_open_uncal must FAIL P3. Sim: core lifecycle UNCAL -> QUAR -> VERDICT TRUSTED
+  -> REFUSED, QUARANTINED, closed, 0 released; mutation re-allowing the edge FAILS it. Board line:
+  config/r3_cm_check_b.json.

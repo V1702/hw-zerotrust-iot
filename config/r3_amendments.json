@@ -133,6 +133,76 @@
         "PUF stop-then-read: count_en is held high in PUF mode; the counted PUF time (2^PUF_LOG2 clks) is unchanged"
       ],
       "stated_limit": "the count gate's edges cross into each ring domain with up to one cnt_clk of routing skew relative to the snapshot request, so a CM-on window can differ from a CM-off window by about one count per ring per boundary; the pre-registered CM check (median within 3 counts, MAD <= 2x) is the acceptance. The invariance of the counts to dummy positions is stated and measured, not proved structurally."
+    },
+    {
+      "id": "A-R3-3b",
+      "date": "2026-10-23",
+      "decided_by": "user 2026-10-23 (approval of the A-R3-3b proposal after the end-point model test PASS, 9636a3c / dbb1e82): E[m|T] from a ROM indexed by the public T (not the per-op real/dummy positions; P2 unchanged); block N = 11; per-op gating kept; fail-closed output-gate fix bundled",
+      "chosen_after_seeing_data": true,
+      "data_seen": "the A-R3-3 CM-on check FAIL class C (39607e9) and the end-point model test (vlsi/reports/r3_cm_model_9594f02138ed4b99.json, PASS A/B/C). N = 11 is sized from the model's worst case m = 28 (40.7 / 4.0 = 10.2) and covers the measured top T bin (43.6 / 4.0 = 10.9). No threshold is chosen from data here: thr stays rule v2's, the new CM terms are measured by the calibration (benign CM off only) and the acceptance (config/r3_cm_check_b.json) is pre-registered before any board run on the new bitstream",
+      "landed_in": "the commit that adds this entry (see git log -- config/r3_amendments.json)",
+      "files": [
+        "vlsi/r3/rtl/detector_r3.sv",
+        "vlsi/r3/rtl/r3_core.sv",
+        "vlsi/r3/rtl/rec_r3.sv",
+        "vlsi/r3/rtl/fsm_r3.sv",
+        "vlsi/r3/rtl/r3_consts.svh",
+        "vlsi/r3/formal/r3_props.sv",
+        "vlsi/r3/formal/r3.sby",
+        "vlsi/r3/formal/run_r3_formal.sh",
+        "vlsi/r3/formal/detector_r3_v2.sv",
+        "vlsi/r3/host/r3_ref.py",
+        "vlsi/r3/host/rule_v2.py",
+        "vlsi/r3/host/hw_stages.py",
+        "vlsi/r3/host/r3_gate.py",
+        "vlsi/r3/host/cm_diag.py",
+        "vlsi/r3/host/freeze_runs.py",
+        "vlsi/r3/tb/test_det.py",
+        "vlsi/r3/tb/test_core.py",
+        "vlsi/r3/tb/Makefile",
+        "verify_r3.py",
+        "tests/unit/test_r3_detector_ref.py",
+        "R3_PLAN.md",
+        "vlsi/BUGS_FIXED.md",
+        "vlsi/r3/host/r3_hw.py",
+        "vlsi/r3/host/cm_check_b.py",
+        "config/r3_cm_check_b.json"
+      ],
+      "reason": "With CM on, dummy rounds split the 14 real rounds into runs and each run adds a start and an end snapshot error: var(B0) = sigma_real^2 + m sigma_e^2, m = 2 x runs (tested, PASS A/B/C). Rule v2 judges CM-on ops against the CM-off spread, so DEGRADED / QUARANTINED alarm on benign ops (CM check FAIL class C). Separately, QUARANTINED -> VERDICT TRUSTED opened the output while uncalibrated (fail-closed gap, BUGS_FIXED R3).",
+      "what_changed": [
+        "detector_r3: CM-mode rule for ops that ran with dummy rounds (v_cm = the op's own mode, latched at data_go; v_t = its public dummy total dummies_last). v(T) = sigma_real^2 + E[m|T] sigma_e^2 with E[m|T] a 64-entry Q8.8 ROM = round(256 x cm_model.em_table()) (T > 42 impossible, maps to m = 28); var_off = sigma_real^2 + 2 sigma_e^2",
+        "PER-OPERATION GATING KEPT (Claim 1): in CM mode each op's ciphertext is released only after THAT op's own per-op verdict: d^2 var_off > thr^2 v(T_op) (same thr = rule v2's k1 MAD, so the same z-threshold and per-op false-alarm budget as CM off) sets op_hit and the op's ciphertext is suppressed. The per-op check feeds no rung",
+        "block judgement for sensitivity to small shifts: over N = 11 consecutive CM ops, S = sum(B0 - median), V = sum v(T); rung-1 block hit iff S^2 var_off > thr^2 V. Rung 2 (n of W) and the margin windows count block judgements in CM mode; BOTH (ALARM) only at a block end. A CM-off op, a history clear or a new calibration discards a partial block",
+        "CM-mode severity: 0 clear, 1 per-op hit only, 2 block rung 1, 3 both rungs; det_state as CM off. Products: d and S saturated (|d| <= 65535), thr <= 65535; four-stage registered pipeline, the CM-op judgement 5 cycles after the vector (CM off: 1 cycle, unchanged); an op whose CM judgement was dropped (uncalibrated, clear, reload) has op_hit = 1 (fail closed)",
+        "CALIB frame arg bytes 12..15: sigma_e^2, sigma_real^2 as u16 Q8.8 (0 floors to 1 LSB on chip); the config digest covers them (cal_arg). Calibration measures them from benign CM-off per-round data only (rule_v2 calibrate: per-boot exact per-round sums; sigma_e^2 = mean_r var(x_r) / 2, sigma_real^2 = max(0, var(B0) - 2 sigma_e^2), within boot, op-weighted over boots = the cm_model estimators). No CM-on calibration, no attack data. hw_stages / r3_gate refuse a calibration without them",
+        "fsm_r3 fail-closed fix: out_open = state in {TRUSTED, DEGRADED} AND calibrated; DEGRADED / QUARANTINED -> TRUSTED needs calibrated, and a TRUSTED verdict while uncalibrated is acked REFUSED",
+        "r3_core: release = judged && pend_valid && out_open && !both && !op_hit",
+        "formal: P3 TRUSTED entry from DEGRADED/QUARANTINED needs calibrated; P8 out_open == (TRUSTED|DEGRADED) && calibrated (keys model) and out_open -> calibrated on the real detector register (core model, unbounded); every ciphertext release had out_open, calibrated, judged, !op_hit, !both; cover: the per-op gate shuts an op; EQ miter: the A-R3-3b detector is cycle-identical to the frozen rule-v2 detector (detector_r3_v2.sv) with v_cm = 0 (pdr + k-induction + covers). The core model cuts op_hit and the four product registers (free: true for any verdict). Mutations uncal_trusted, out_open_uncal (P3), per_op_gate_drop (b6), eq_cmoff_change (EQ) must FAIL",
+        "RTL-SIM: det bench (detector alone vs r3_ref.DetectorRef, bit-exact both modes; measured 4096 CM-off + 8192 CM-on replay, per-T boundary, power, random) with mutations scale_drop, n_blk_1, em_index_plus1/minus1 that must FAIL; core lifecycle adds UNCAL -> QUAR -> VERDICT TRUSTED uncalibrated (REFUSED, closed, 0 released) and its mutation",
+        "r3_core: diag-gated observation register sup_ts (0x00F0/0x00F4) = the cycle the CM per-op gate first held back a ciphertext after the stimulus onset (for the CM check B per-op reaction time); in P7's per-op list and P2F's secret list"
+      ],
+      "what_did_not_change": [
+        "CM-off behaviour: cycle-identical to rule v2 (EQ proof); config/r3_detector_rule.json (thr procedure, W/n/Q 16/4/3, budget) and the 24 h gate threshold",
+        "P2 / P2F secret sets: the detector reads only the public dummy total dummies_last and the op's mode; no per-op real/dummy position enters any verdict",
+        "the CM datapath (dummy rounds, decoy state/key, HOLD), the sensor count gate (A-R3-3), keys, PUF, KDF, SCHR v3, control channel",
+        "config/r3_cm_check.json: FAIL class C stays recorded permanently; config/r3_cm_model.json and its PASS unchanged"
+      ],
+      "stated_limit": "E[m|T] assumes lfsr_seed[17:0] uniform; the measured top T bin (27-40) is 15% above the model (a model limit, covered by N = 11 but not by the per-op gate's scale, whose per-op false-alarm rate in that bin is therefore above CM off's). The CM-mode detection latency is >= 4 block judgements = 44 CM ops (an input to R5's race measurement), measured on the board in STEP 3. The per-op gate is not a rung: an op suppressed by it raises no ALARM by itself. The EQ miter is proved by abc pdr only: its k-induction cross-check (keq, depth 24) timed out at 1200 s in the base case and is not part of the gate (not a PASS, not a FAIL)",
+      "review": {
+        "by": "rtl-formal-reviewer agent (static read), 2026-10-23",
+        "findings": [
+          "1 FIXED: output_in_alarm mutation anchor re-pointed to the new out_open line (it would have exited 3, MUTATION POINT MOVED)",
+          "2 FIXED: P6 also asserts every non-zero change of the CT register itself had out_open, calibrated, judged, pend_valid, !op_hit, !both, !aes_zap (not only the ct_released counter)",
+          "3 FIXED: new detector-only model r3_pd_fv (v_cm free, products free): every CM vector judged exactly 5 cycles later, op_hit/op_det only with judged for a CM vector, an unjudged CM op held; covers; mutation op_hold_drop must FAIL it",
+          "4 FIXED: keq (k-induction of the EQ miter) dropped from the gate (TIMEOUT 1200 s); abc pdr is the EQ proof",
+          "5 ACCEPTED, stated: a per-op-gate suppression increments the public ct_suppressed (0x002C), one bit per CM op. Intended: whether an op's ciphertext was released is observable anyway (ct_released 0x0028 and the CT register are public), exactly as for `both` and the closed gate before A-R3-3b; the diag masking of det_state/severity hides the graded verdict, not the release outcome",
+          "6 FIXED: sup_ts arms on op_det (a JUDGED per-op hit, new detector output) with out_open && !both, never on a fail-closed hold",
+          "7 FIXED: a CM op with |d| > 65535, or any CM op under thr > 65535, is a per-op hit (the saturated products would otherwise under-gate); reference updated",
+          "8 NO CHANGE: v_valid cannot precede aes_done for the same op: sensor_r3 closes x[13] only on the AES done event through the snapshot handshake (>= 2 clk later), so cm_last/dummies_last are the op's own",
+          "9 FIXED: a TRUSTED verdict while uncalibrated is acked REFUSED in every operational state (was DEGRADED/QUARANTINED only); output already gated",
+          "10 OPEN until POST-ROUTE: 64-bit compare in front of the history/popcount logic at cm_fin is a timing risk; judged by the prod/enrol/keyleak WNS"
+        ]
+      }
     }
   ]
 }

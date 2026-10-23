@@ -4,14 +4,14 @@
 # The RTL is COPIED into <workdir>/rtl first; a mutation edits that copy only (never the repo).
 # mutation: none | zeroize_removed | zeroize_alarm_off | third_writer | output_in_alarm | key_guard_off
 #           | diag_gate_drop | encryptor_bypass | status_ungate | diag_close_drop | diag_mask_drop | real_rnd_exposed
-#           | dummies_live
+#           | dummies_live | uncal_trusted | out_open_uncal | per_op_gate_drop | eq_cmoff_change | op_hold_drop
 # Writes <workdir>/formal_r3.json.
 set -u
 REPO=$(cd "$(dirname "$0")/../../.." && pwd)
 WD=${1:?workdir}; MUT=${2:-none}
 rm -rf "$WD"; mkdir -p "$WD/rtl" "$WD/build"
 cp "$REPO"/vlsi/r3/rtl/*.sv "$REPO"/vlsi/r3/rtl/*.svh "$WD/rtl/"
-cp "$REPO"/vlsi/r3/formal/r3_props.sv "$REPO"/vlsi/r3/formal/r3.sby "$WD/"
+cp "$REPO"/vlsi/r3/formal/r3_props.sv "$REPO"/vlsi/r3/formal/r3.sby "$REPO"/vlsi/r3/formal/detector_r3_v2.sv "$WD/"
 PKG="$REPO/vlsi/rtl"
 
 mutate () {   # file, old, new  (exactly one match or abort)
@@ -42,8 +42,8 @@ case "$MUT" in
                        "(also cleared at the last step, 17)
             end
             if (start && run) k_aes <= 256'h1;" || exit 3 ;;
-  output_in_alarm) mutate fsm_r3.sv "    assign out_open = (state == S_TRUSTED) || (state == S_DEGRADED);" \
-                          "    assign out_open = (state == S_TRUSTED) || (state == S_DEGRADED) || (state == S_ALARM);" || exit 3 ;;
+  output_in_alarm) mutate fsm_r3.sv "    assign out_open = ((state == S_TRUSTED) || (state == S_DEGRADED)) && calibrated;" \
+                          "    assign out_open = ((state == S_TRUSTED) || (state == S_DEGRADED) || (state == S_ALARM)) && calibrated;" || exit 3 ;;
   key_guard_off) mutate r3_top.sv "    parameter bit KEY_GUARD = 1'b1 " "    parameter bit KEY_GUARD = 1'b0 " || exit 3 ;;
   # P2F control: the record carries the PLAINTEXT feature block (the encryptor bypassed)
   encryptor_bypass) mutate rec_r3.sv "                               8'd4, 8'd5, enc_ct,"                            "                               8'd4, 8'd5, pt," || exit 3 ;;
@@ -58,6 +58,18 @@ case "$MUT" in
   dummies_live) mutate r3_core.sv "            16'h0020: bus_rdata = {failed_unlock, 10'h0, dummies_last};" "            16'h0020: bus_rdata = {failed_unlock, 10'h0, dummies};" || exit 3 ;;
   # P2 control (A-R3-3): the real/dummy round indicator readable next to the dummy count
   real_rnd_exposed) mutate r3_core.sv "            16'h0020: bus_rdata = {failed_unlock, 10'h0, dummies_last};" "            16'h0020: bus_rdata = {failed_unlock, 9'h0, real_rnd, dummies_last};" || exit 3 ;;
+  # P3/P8 controls (A-R3-3b fail-closed fix): the uncalibrated QUARANTINED -> TRUSTED edge re-allowed;
+  # the output gate without the calibration term
+  uncal_trusted) mutate fsm_r3.sv "                        else if (v_t && calibrated) nstate = S_TRUSTED;
+            S_ALARM:" "                        else if (v_t) nstate = S_TRUSTED;
+            S_ALARM:" || exit 3 ;;
+  out_open_uncal) mutate fsm_r3.sv "    assign out_open = ((state == S_TRUSTED) || (state == S_DEGRADED)) && calibrated;"                          "    assign out_open = (state == S_TRUSTED) || (state == S_DEGRADED);" || exit 3 ;;
+  # P6 control (A-R3-3b): the CM per-op gate dropped from the release
+  per_op_gate_drop) mutate r3_core.sv "                    if (out_open && !both && !op_hit) begin" "                    if (out_open && !both) begin" || exit 3 ;;
+  # PD control (A-R3-3b): the fail-closed hold of an unjudged CM op dropped
+  op_hold_drop) mutate detector_r3.sv "            op_hit <= cm_fin && (!cm_judge || c_hit);" "            op_hit <= cm_fin && c_hit;" || exit 3 ;;
+  # EQ control: a CM-off behaviour change in the new detector (severity band 1 edge)
+  eq_cmoff_change) mutate detector_r3.sv "                    severity <= !r1 ? 2'd0 : (dev <= (thr << 1)) ? 2'd1" "                    severity <= !r1 ? 2'd0 : (dev < (thr << 1)) ? 2'd1" || exit 3 ;;
   diag_close_drop) mutate r3_core.sv "            if (alarm_entry || state == 4'd8) diag_open <= 1'b0;" "            if (1'b0) diag_open <= 1'b0;" || exit 3 ;;
   *) echo "unknown mutation $MUT"; exit 2 ;;
 esac
@@ -69,6 +81,7 @@ CORE_SRC="$PKG/security_pkg.sv $PKG/crypto/aes_pkg.sv $WD/rtl/aes256_r3.sv $WD/r
   $WD/rtl/waster_r3.sv $WD/rtl/r3_core.sv"
 sv2v -DR3_FORMAL -I "$PKG" -I "$WD/rtl" $KEYS_SRC > "$WD/build/keys_dut.v" || exit 2
 sv2v -DR3_FORMAL -DR3_SIM -I "$PKG" -I "$WD/rtl" $CORE_SRC > "$WD/build/core_dut.v" || exit 2
+sv2v "$WD/rtl/detector_r3.sv" "$WD/detector_r3_v2.sv" > "$WD/build/eq_dut.v" || exit 2
 # P2 is on the PRODUCTION r3_top netlist (HL bridge + CDC + core: real rings, no formal ports,
 # no sim model). BUFG is the one Xilinx primitive: a formal-only pass-through stub.
 echo 'module BUFG(input I, output O); assign O = I; endmodule' > "$WD/build/bufg_stub.v"
@@ -83,8 +96,12 @@ case "$MUT" in
   diag_gate_drop|status_ungate)  TASKS="p7" ;;
   diag_close_drop|diag_mask_drop) TASKS="b7" ;;   # P7 cex by bmc3: DIAG open then ALARM is deeper than k7
   encryptor_bypass) TASKS="" ;;
+  uncal_trusted|out_open_uncal) TASKS="p3" ;;
+  per_op_gate_drop) TASKS="b6" ;;
+  eq_cmoff_change) TASKS="eq" ;;
+  op_hold_drop) TASKS="pd" ;;
   key_guard_off|real_rnd_exposed|dummies_live) TASKS="" ;;
-  *)               TASKS="p1 p1k p3 p5 p6 p4 p7 k1 k3 k5 k6 k4 k7 cover cover6" ;;
+  *)               TASKS="p1 p1k p3 p5 p6 p4 p7 k1 k3 k5 k6 k4 k7 cover cover6 eq eqcov pd pdcov" ;;   # keq: debug only (TIMEOUT at 1200 s, base case depth 21/24)
 esac
 TASKS=${R3_TASKS:-$TASKS}   # debug override: run a subset (the gate always uses the default)
 cd "$WD"
@@ -146,7 +163,9 @@ DECLASS="u_rec.frame_tag u_rec.ack_tag u_rec.status ct_reg rk_loaded key_is_zero
 # (diag_rdata, gated by diag_open: P7), the diag-masked status bits (det_pub, sev_pub), and the
 # config digest (written only by the CFG job from public data; the shared SHA also hashes the
 # features for fdig, which a structural cone cannot tell apart in time -- stated, not proved).
-SECRETS_F="u_rec.l4 u_rec.fdig u_rec.pt last4 vec cap_vec cap_x last_dev det_state severity fz_rdata"
+# A-R3-3b: a CM per-op-gate suppression increments the public ct_suppressed like a `both` suppression
+# (the release outcome is public anyway: ct_released, CT register); stated, not a declassification cut.
+SECRETS_F="u_rec.l4 u_rec.fdig u_rec.pt last4 vec cap_vec cap_x last_dev det_state severity fz_rdata sup_ts"
 DECLASS_F="$DECLASS diag_rdata det_pub sev_pub u_rec.cfg_digest"
 p2_cone () {   # name, secrets, declass
   set -f   # the w?N? secrets are yosys patterns, not shell globs
@@ -207,7 +226,7 @@ res = {"mutation": mut, "tasks": {t: ("TIMEOUT" if (runinfo(t) or {}).get("rc") 
                                      for t in tasks},
        "runs": {t: runinfo(t) for t in tasks}}
 for t in tasks:
-    if t.startswith("cover"):
+    if t.startswith("cover") or t in ("eqcov", "pdcov"):
         res.setdefault("covers", {})[t] = covers(t)
     if status(t) == "FAIL":
         res.setdefault("counterexample_traces", {})[t] = trace(t)

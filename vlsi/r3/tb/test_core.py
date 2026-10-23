@@ -1,7 +1,8 @@
 """r3_core end to end in RTL-SIM (R3_SIM ring model; PUF window 2^PUF_LOG2).
 
 Lifecycle: helper -> PUF -> KDF (key_is_zero 0) -> UNCAL (ciphertext closed,
-features captured and checked bit-exactly) -> CALIB frame (ack MAC checked) -> TRUSTED
+features captured and checked bit-exactly) -> VERDICT QUARANTINED -> VERDICT TRUSTED while
+uncalibrated (REFUSED, output stays closed) -> CALIB frame (ack MAC checked) -> VERDICT TRUSTED -> TRUSTED
 (ciphertext released; known-PT ciphertext checked against r3_ref) -> SCHR (dumped for the host verifier) -> synthetic droop (the sim
 rates drop: a MODEL of the waster) -> ALARM: output suppressed, key_is_zero 1, in-use round key 0,
 CM datapath -> replayed / bad-MAC / out-of-order control frames -> CLEAR -> re-derive ->
@@ -27,7 +28,7 @@ DEVICE_ID = sim_profile.DEVICE_ID
 RATES = sim_profile.RATES                                        # counts / clk (R3_SIM model)
 PUF_LOG2 = int(os.environ.get("R3_PUF_LOG2", str(sim_profile.PUF_LOG2)))
 RTL_HASH = bytes.fromhex(os.environ["R3_RTL_HASH"])
-PER_OP = (0x0300, 0x0340, 0x0058, 0x0098, 0x009C, 0x1000)       # per-op data: diag_open only
+PER_OP = (0x0300, 0x0340, 0x0058, 0x0098, 0x009C, 0x1000, 0x00F0, 0x00F4)       # per-op data: diag_open only
 # nonces ISSUED BY THE REAL VERIFIER in the host process that launched this sim (verify_r3);
 # a standalone run uses fixed ones (its frames then cannot pass a verifier's nonce step)
 NONCES = [bytes.fromhex(n) for n in os.environ.get("R3_NONCES", "").split(",") if n] or     [bytes(range(16)), bytes(range(16, 32)), bytes(range(32, 48))]
@@ -258,12 +259,31 @@ async def lifecycle(dut):
     assert await bus.rd(0x0028) == 0 and await bus.rd(0x002C) > 0     # released 0, suppressed > 0
     assert [await bus.rd(0x0060 + 4 * i) for i in range(4)] == [0] * 4
 
-    # ---- calibration (attack-blind: from these benign B0 only)
+    # ---- fail closed (BUGS_FIXED R3 gap): uncalibrated, no verdict opens the output.
+    # UNCAL -> VERDICT QUARANTINED -> VERDICT TRUSTED: REFUSED, stays QUARANTINED, gate shut.
+    rec = await ctl.send(r3_ref.CTL_VERDICT, bytes([r3_ref.V_QUARANTINED]))
+    assert rec["status"] == r3_ref.ACK_EXECUTED
+    await bus.wait_state(S["QUAR"])
+    rec = await ctl.send(r3_ref.CTL_VERDICT, bytes([r3_ref.V_TRUSTED]))
+    await ClockCycles(dut.clk, 3000)
+    st = await bus.status()
+    OUT["uncal_verdict_trusted"] = {"ack_status": rec["status"], "state": st & 0xF,
+                                    "out_open": st >> 30 & 1, "calibrated": st >> 29 & 1,
+                                    "released": await bus.rd(0x0028)}
+    assert (st & 0xF) == S["QUAR"] and not st >> 30 & 1 and await bus.rd(0x0028) == 0,         f"uncalibrated TRUSTED verdict left QUARANTINED or opened the output {OUT['uncal_verdict_trusted']}"
+    assert rec["status"] == r3_ref.ACK_REFUSED, OUT["uncal_verdict_trusted"]
+
+    # ---- calibration (attack-blind: from these benign B0 only; the sim rings are constant, so
+    # sigma_e^2 / sigma_real^2 are nominal 1.0 in Q8.8)
     b0s.sort()
     med = b0s[len(b0s) // 2]
     mad = max(1, sorted(abs(b - med) for b in b0s)[len(b0s) // 2])
-    cal = r3_ref.Calib(median=med, mad=mad, k1=8, w=16, n=4, q=3)
+    cal = r3_ref.Calib(median=med, mad=mad, k1=8, w=16, n=4, q=3, se2_q=256, sr2_q=256)
     rec = await ctl.send(r3_ref.CTL_CALIB, cal.arg())
+    assert rec["status"] == r3_ref.ACK_EXECUTED
+    await bus.wait_bit(29)                                            # calibrated (QUARANTINED holds)
+    assert await bus.state() == S["QUAR"]
+    rec = await ctl.send(r3_ref.CTL_VERDICT, bytes([r3_ref.V_TRUSTED]))
     assert rec["status"] == r3_ref.ACK_EXECUTED
     await bus.wait_state(S["TRUSTED"])
     for _ in range(200):                                              # CFG job runs after the ack

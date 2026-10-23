@@ -170,10 +170,17 @@ class Calib:
     w: int                 # rung-2 window (ops, u8, <= 32)
     n: int                 # rung-2 count (u8, <= w)
     q: int                 # margin-quarantine: consecutive one-rung windows (u8)
+    se2_q: int = 0         # A-R3-3b sigma_e^2, Q8.8 (u16; 0 floors to 1 LSB on chip)
+    sr2_q: int = 0         # A-R3-3b sigma_real^2, Q8.8 (u16; 0 floors to 1 LSB on chip)
 
     def arg(self) -> bytes:
-        return struct.pack(">IIBBBB", self.median, self.mad, self.k1, self.w, self.n, self.q) \
-            + b"\x00" * 20
+        return struct.pack(">IIBBBBHH", self.median, self.mad, self.k1, self.w, self.n, self.q,
+                           self.se2_q, self.sr2_q) + b"\x00" * 16
+
+    @classmethod
+    def from_json(cls, c: dict) -> "Calib":
+        return cls(**{k: int(c[k]) for k in ("median", "mad", "k1", "w", "n", "q")},
+                   se2_q=int(c.get("se2_q", 0)), sr2_q=int(c.get("sr2_q", 0)))
 
 
 def config_digest(rtl_hash: bytes, cal: Calib) -> bytes:
@@ -275,3 +282,79 @@ def freeze_record(raw: bytes) -> dict:
             "mwin": w[13] >> 16 & 0xFF, "state": w[13] >> 12 & 0xF, "det_state": w[13] >> 10 & 3,
             "severity": w[13] >> 8 & 3, "margin_q": w[13] >> 7 & 1, "both": w[13] >> 6 & 1,
             "nx": w[13] & 0x3F, "b1": s32(w[14]), "ops_done": w[15]}
+
+
+# --------------------------------------------------------------------------- #
+# detector (detector_r3.sv), per op, calibrated; both modes (A-R3-3b)
+# --------------------------------------------------------------------------- #
+N_BLK = 11
+
+
+#: E[m | T] in Q8.8, T = 0..63: the ROM in detector_r3.sv = round(256 * cm_model.em_table()) (exact
+#: schedule enumeration; T > 42 cannot occur and maps to m = 28). tests/unit/test_r3_detector_ref.py
+#: checks all three agree.
+EM_Q = [512, 805, 884, 1422, 1707, 1819, 2271, 2575, 2703, 3080, 3372, 3506, 3826, 4096, 4228, 4503,
+        4746, 4869, 5105, 5320, 5430, 5632, 5818, 5912, 6081, 6239, 6315, 6453, 6583, 6639, 6746, 6848,
+        6886, 6962, 7034, 7055, 7101, 7141, 7149] + [7168] * 25
+
+
+class DetectorRef:
+    """detector_r3.sv after a CALIB has completed, one call per judged op (timing not modelled)."""
+
+    def __init__(self, cal: Calib, em: list[int] | None = None):
+        self.median, self.mad = cal.median, max(cal.mad, 1)
+        self.w, self.n, self.q = min(cal.w, 32), cal.n, cal.q
+        self.thr = (cal.k1 * self.mad) & 0xFFFFFFFF
+        self.se2, self.sr2 = cal.se2_q or 1, cal.sr2_q or 1
+        self.var_off = self.sr2 + 2 * self.se2
+        self.thr2 = min(self.thr, 0xFFFF) ** 2
+        self.em = em or EM_Q
+        self.clear()
+
+    def clear(self):
+        self.hist, self.wpos, self.mwin, self.margin_q = 0, 0, 0, False
+        self.s, self.v, self.cnt = 0, 0, 0
+
+    def _push(self, r1: bool) -> tuple[bool, bool, int]:
+        wm = 0xFFFFFFFF if self.w >= 32 else (1 << self.w) - 1
+        nh = ((self.hist << 1) | r1) & 0xFFFFFFFF
+        pc = bin(nh & wm).count("1")
+        r2 = pc >= self.n and self.n != 0
+        self.hist = nh
+        if self.wpos + 1 >= self.w:
+            self.wpos = 0
+            if pc and not r2:
+                self.mwin += 1
+                if self.mwin >= self.q and self.q:
+                    self.margin_q = True
+            else:
+                self.mwin = 0
+        else:
+            self.wpos += 1
+        return r1 and r2, r2, pc
+
+    def op(self, b0: int, cm: bool = False, t: int = 0) -> dict:
+        d = b0 - self.median
+        dev = min(abs(d), 0xFFFFFFFF)
+        if not cm:
+            self.s = self.v = self.cnt = 0
+            r1 = dev > self.thr
+            both, _, _ = self._push(r1)
+            sev = 0 if not r1 else 1 if dev <= self.thr << 1 else 2 if dev <= self.thr << 2 else 3
+            return {"both": both, "op_hit": False, "det_state": 2 if both else int(r1), "severity": sev,
+                    "last_dev": dev, "margin_q": self.margin_q, "block": False}
+        d16 = min(dev, 0xFFFF)
+        v = self.sr2 + ((self.em[t] * self.se2) >> 8)
+        hit = d16 * d16 * self.var_off > self.thr2 * v or dev > 0xFFFF or self.thr > 0xFFFF
+        self.s += -d16 if d < 0 else d16
+        self.v += v
+        self.cnt += 1
+        if self.cnt < N_BLK:
+            return {"both": False, "op_hit": hit, "det_state": int(hit), "severity": int(hit),
+                    "last_dev": dev, "margin_q": self.margin_q, "block": False}
+        rb = self.s * self.s * self.var_off > self.thr2 * self.v
+        self.s = self.v = self.cnt = 0
+        both, _, _ = self._push(rb)
+        return {"both": both, "op_hit": hit, "det_state": 2 if both else int(rb or hit),
+                "severity": 3 if both else 2 if rb else int(hit), "last_dev": dev,
+                "margin_q": self.margin_q, "block": True, "block_hit": rb}

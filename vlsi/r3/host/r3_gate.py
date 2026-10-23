@@ -198,7 +198,8 @@ def run(argv: list[str]) -> int:
     cal_path = Path(hw_stages.lookup_calibration(hw_stages.BOARD_SERIAL, bsha, section="r3_detector"))
     c = json.loads(cal_path.read_text())
     assert c.get("rule") == "v2", f"{cal_path} is not a rule-v2 calibration"
-    cal = r3_ref.Calib(**{k: int(c[k]) for k in ("median", "mad", "k1", "w", "n", "q")})
+    assert {"se2_q", "sr2_q"} <= c.keys(), f"{cal_path} has no A-R3-3b CM scale (se2_q / sr2_q)"
+    cal = r3_ref.Calib.from_json(c)
     cfg_hex = r3_ref.config_digest(gen_r3_consts.rtl_hash(), cal).hex()
     ident = {"gate_config_sha256": hashlib.sha256(CFG_PATH.read_bytes()).hexdigest(), "bitstream_sha256": bsha,
              "calibration_sha256": hashlib.sha256(cal_path.read_bytes()).hexdigest(), "cfg_digest": cfg_hex,

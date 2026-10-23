@@ -4,7 +4,7 @@
 // CIPHERTEXT RELEASE (the output gate). A data op's ciphertext goes into a PENDING register;
 // it is released to the readable CT register only when THAT op's own feature vector has been
 // judged (detector `judged`) AND the FSM output gate is open AND the judgement is not "both
-// rungs". Otherwise it is discarded (counted as suppressed). The next data op starts only
+// rungs" AND (CM mode, A-R3-3b) the op's own per-op check did not fire (`op_hit`). Otherwise it is discarded (counted as suppressed). The next data op starts only
 // after the pending one is resolved. ALARM entry (aes_zap) clears the pending and the CT
 // registers and aborts the AES op in flight. The CT register reads 0 whenever the gate is shut.
 //
@@ -17,7 +17,7 @@
 // production bitstream (ENROL = 0) has no such read path and zeroizes the totals after the KDF.
 //
 // PER-OP SENSOR DATA (capture x/vec 0x0300/0x0340, last_dev 0x0058, the freeze ring 0x1000 and
-// its status 0x0098/0x009C) reads only while `diag_open`, which only an authenticated CTL DIAG
+// its status 0x0098/0x009C, the first per-op-gate suppression time 0x00F0/0x00F4) reads only while `diag_open`, which only an authenticated CTL DIAG
 // frame sets (CMAC under k_ctl, exactly-once seq) and reset clears; closed, they answer bus_err.
 // Unauthenticated: rule state only (thr, state/detection bits, op count, sticky event counters).
 `timescale 1ns/1ps
@@ -48,6 +48,8 @@ module r3_core #(
 `ifdef R3_FORMAL
     , output logic f_pend_valid, f_judged, f_both, f_out_open, f_aes_zap, f_data_go,
       f_run_data, f_quiet, f_keys_ready, f_zero_aes, f_data_op, f_diag_open, f_x_diag, f_x_diag_open,
+      f_calibrated, f_op_hit, f_cm_last,
+      output logic [31:0] f_ct_released,
       output logic [127:0] f_ct_reg, f_pend_ct     // formal observation only (never built)
 `endif
 );
@@ -92,6 +94,7 @@ module r3_core #(
     logic        aes_start, aes_done, aes_busy, round_tick;
     logic [3:0]  round_idx;
     logic [5:0]  dummies, dummies_last;
+    logic        op_cm, cm_last;            // the op in flight / last completed op ran with dummy rounds
     logic        rk_loaded;
     logic [127:0] aes_ct, aes_pt;
     logic [255:0] aes_key;
@@ -100,7 +103,8 @@ module r3_core #(
     // the count of the LAST COMPLETED data op only: a live count would step during an op and mark the
     // dummy rounds in time (A-R3-3)
     always_ff @(posedge clk or negedge rst_n)
-        if (!rst_n) dummies_last <= '0; else if (aes_done && data_op) dummies_last <= dummies;
+        if (!rst_n) begin dummies_last <= '0; cm_last <= 1'b0; end
+        else if (aes_done && data_op) begin dummies_last <= dummies; cm_last <= op_cm; end
     logic        x_valid;
     logic [3:0]  x_idx;
     logic [15:0] x;
@@ -125,14 +129,15 @@ module r3_core #(
     logic        x_calib;
     logic [31:0] x_cal_median, x_cal_mad;
     logic [7:0]  x_cal_k1, x_cal_w, x_cal_n, x_cal_q;
-    logic        calibrated, judged, both, margin_q;
+    logic [15:0] x_cal_se2, x_cal_sr2;
+    logic        calibrated, judged, both, op_hit, op_det, margin_q;
     logic [1:0]  det_state, severity;
     logic [31:0] thr, last_dev, dbg_hist;
     logic [7:0]  dbg_wpos, dbg_mwin;
     detector_r3 u_det (.clk, .rst_n, .cal_load(x_calib), .cal_median(x_cal_median),
         .cal_mad(x_cal_mad), .cal_k1(x_cal_k1), .cal_w(x_cal_w), .cal_n(x_cal_n),
-        .cal_q(x_cal_q), .v_valid, .b0(vec[159:128]), .clear_hist, .calibrated, .judged,
-        .both, .det_state, .severity, .margin_q, .thr, .last_dev, .dbg_hist, .dbg_wpos, .dbg_mwin);
+        .cal_q(x_cal_q), .cal_se2(x_cal_se2), .cal_sr2(x_cal_sr2), .v_valid, .b0(vec[159:128]),
+        .v_cm(cm_last), .v_t(dummies_last), .clear_hist, .calibrated, .judged, .both, .op_hit, .op_det, .det_state, .severity, .margin_q, .thr, .last_dev, .dbg_hist, .dbg_wpos, .dbg_mwin);
 
     // ---- PUF + KDF
     puf_r3 u_puf (.clk, .rst_n, .helper, .helper_ok, .cnt(puf_cnt), .start(puf_done_s),
@@ -181,7 +186,7 @@ module r3_core #(
         .aes_key(rec_key), .aes_pt(rec_pt), .aes_ct, .aes_done(aes_done && rec_gnt),
         .mbox, .doorbell, .dev_state(state), .last4, .window_seq(seq), .det_state, .severity,
         .controller_state(ctl_state), .tamper(1'b0), .x_verdict, .x_verdict_code, .x_clear,
-        .x_calib, .x_cal_median, .x_cal_mad, .x_cal_k1, .x_cal_w, .x_cal_n, .x_cal_q,
+        .x_calib, .x_cal_median, .x_cal_mad, .x_cal_k1, .x_cal_w, .x_cal_n, .x_cal_q, .x_cal_se2, .x_cal_sr2,
         .x_diag, .x_diag_open, .refuse,
         .cfg_digest, .frame_body, .frame_tag, .frame_ready, .ack_body, .ack_tag,
         .ack_ready, .counter, .failed_unlock_count(failed_unlock), .busy(rec_busy),
@@ -218,12 +223,13 @@ module r3_core #(
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             lfsr <= 128'h0123_4567_89AB_CDEF_FEDC_BA98_7654_3211; pt_lfsr <= 128'h1;
-            data_op <= 1'b0; pend_valid <= 1'b0; pend_ct <= '0; ct_reg <= '0;
+            data_op <= 1'b0; op_cm <= 1'b0; pend_valid <= 1'b0; pend_ct <= '0; ct_reg <= '0;
             ops_done <= '0; ct_released <= '0; ct_suppressed <= '0;
         end else begin
             lfsr <= {lfsr[126:0], lfsr_fb};
             if (data_go) begin
                 data_op <= 1'b1;
+                op_cm   <= cm_mode;                   // = aes_cm, latched by the core at start
                 pt_lfsr <= {pt_lfsr[126:0], pt_lfsr[127] ^ pt_lfsr[125] ^ pt_lfsr[100] ^ pt_lfsr[98]};
             end
             if (aes_zap) begin
@@ -235,7 +241,7 @@ module r3_core #(
                 end
                 if (judged && pend_valid) begin
                     pend_valid <= 1'b0; pend_ct <= '0;
-                    if (out_open && !both) begin
+                    if (out_open && !both && !op_hit) begin
                         ct_reg <= pend_ct; ct_released <= ct_released + 32'd1;
                     end else begin
                         ct_suppressed <= ct_suppressed + 32'd1;
@@ -247,6 +253,8 @@ module r3_core #(
 
     // ================================================================= stimulus + timestamps
     logic stim_on, stim_q, gate_q;
+    logic [47:0] sup_ts;                      // first CM per-op-gate suppression after the onset
+    logic        sup_arm;
     assign stim_on = stim_req && !quiet;
     logic waster_alive_raw;
     (* ASYNC_REG = "TRUE" *) logic [1:0] alive_s;
@@ -256,11 +264,17 @@ module r3_core #(
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             cyc <= '0; stim_ts <= '0; alarm_ts <= '0; gate_ts <= '0; stim_q <= 1'b0; gate_q <= 1'b0;
+            sup_ts <= '0; sup_arm <= 1'b0;
         end else begin
             cyc    <= cyc + 48'd1;
             stim_q <= stim_on;
             gate_q <= out_open;
-            if (stim_on && !stim_q) stim_ts <= cyc;
+            if (stim_on && !stim_q) begin stim_ts <= cyc; sup_ts <= '0; sup_arm <= 1'b1; end
+            // A-R3-3b observation (diag-gated): when the per-op gate first held back an op's ciphertext
+            // (a judged hit that alone held back an otherwise-released ciphertext; not a fail-closed hold)
+            else if (sup_arm && judged && pend_valid && op_det && out_open && !both && !aes_zap) begin
+                sup_ts <= cyc; sup_arm <= 1'b0;
+            end
             if (alarm_entry)        alarm_ts <= cyc;
             if (gate_q && !out_open) gate_ts <= cyc;
         end
@@ -338,6 +352,8 @@ module r3_core #(
     assign f_zero_aes = zero_aes; assign f_data_op = data_op;
     assign f_ct_reg = ct_reg; assign f_pend_ct = pend_ct;
     assign f_diag_open = diag_open; assign f_x_diag = x_diag; assign f_x_diag_open = x_diag_open;
+    assign f_calibrated = calibrated; assign f_op_hit = op_hit; assign f_cm_last = cm_last;
+    assign f_ct_released = ct_released;
 `endif
 
     // ================================================================= register file
@@ -375,6 +391,8 @@ module r3_core #(
         else if (bus_addr == 16'h0058) diag_rdata = last_dev;
         else if (bus_addr == 16'h0098) diag_rdata = fz_status;
         else if (bus_addr == 16'h009C) diag_rdata = fz_count;
+        else if (bus_addr == 16'h00F0) diag_rdata = sup_ts[31:0];
+        else if (bus_addr == 16'h00F4) diag_rdata = {16'h0, sup_ts[47:32]};
         else diag_hit = 1'b0;
         if (!diag_ok) diag_rdata = 32'h0;
     end

@@ -8,6 +8,10 @@
 #   b7         bmc (abc bmc3, depth 60) r3_core_fv -- P7 counterexample finder for diag_close_drop (DIAG open, then ALARM)
 #   cover      cover (smtbmc yices, depth 40)  r3_keys_fv vacuity (KDF output + strobe free)
 #   cover6     cover (smtbmc yices, depth 60)  r3_core_fv vacuity
+#   eq keq     prove (abc pdr / k-induction)   r3_eq_fv: A-R3-3b detector == frozen rule-v2 detector, v_cm 0
+#              (keq is not in the gate: TIMEOUT at 1200 s in its depth-24 base case; eq/pdr is the proof)
+#   eqcov      cover (smtbmc yices, depth 20)  r3_eq_fv vacuity (both / margin_q reachable)
+#   pd pdcov   prove (abc pdr) / cover         r3_pd_fv: detector alone, v_cm free: CM judgement sequencing
 # P1 tier FORMAL (abstracted source): proved unboundedly at RTL level with the key-derivation
 # output abstracted as an unconstrained input (any value, any load time); the key register,
 # zeroize logic and controller are unabstracted. Key-derivation correctness is shown by RTL
@@ -31,6 +35,11 @@ k4 core
 k7 core
 cover keys
 cover6 core
+eq eqm
+keq eqm
+eqcov eqm
+pd pdm
+pdcov pdm
 
 [options]
 p1: mode prove
@@ -62,6 +71,14 @@ cover: mode cover
 cover: depth 40
 cover6: mode cover
 cover6: depth 60
+eq: mode prove
+keq: mode prove
+keq: depth 24
+eqcov: mode cover
+eqcov: depth 20
+pd: mode prove
+pdcov: mode cover
+pdcov: depth 20
 
 [engines]
 p1: abc pdr
@@ -82,6 +99,11 @@ b6: abc bmc3
 b7: abc bmc3
 cover: smtbmc yices
 cover6: smtbmc yices
+eq: abc pdr
+keq: smtbmc yices
+eqcov: smtbmc yices
+pd: abc pdr
+pdcov: smtbmc yices
 
 [script]
 p1: read_verilog -formal -sv -DR3_KEYS -DP1 r3_props.sv
@@ -128,10 +150,31 @@ core: cutpoint w:dut.fz_rdata
 # The sensor too: its PUF window is 2^PUF_LOG2 = 2^18 cycles, so with it real no ALARM is
 # reachable inside the cover6 depth (all five covers unreached). Its outputs are free instead.
 core: cutpoint w:dut.ring_en w:dut.x_valid w:dut.x_idx w:dut.x w:dut.puf_busy w:dut.puf_done_s w:dut.puf_cnt
+# A-R3-3b: the detector's CM per-op gate output and its four product registers are free (the
+# multipliers then drive nothing): the core properties hold for ANY per-op / block verdict.
+core: cutpoint w:dut.op_hit w:dut.u_det.c_lhs w:dut.u_det.c_rhs w:dut.u_det.c_lb w:dut.u_det.c_rb
 async2sync
 opt_clean
+eq: read_verilog -formal -sv -DR3_EQ r3_props.sv
+keq: read_verilog -formal -sv -DR3_EQ r3_props.sv
+eqcov: read_verilog -formal -sv -DR3_EQ -DEQCOV r3_props.sv
+pd: read_verilog -formal -sv -DR3_PD r3_props.sv
+pdcov: read_verilog -formal -sv -DR3_PD -DPDCOV r3_props.sv
+eqm: read_verilog eq_dut.v
+eqm: prep -top r3_eq_fv
+eqm: flatten
+eqm: async2sync
+eqm: opt_clean
+pdm: read_verilog eq_dut.v
+pdm: prep -top r3_pd_fv
+pdm: flatten
+# PD (CM sequencing): the product registers are free, so pd holds for ANY arithmetic verdict
+pdm: cutpoint w:u_det.c_lhs w:u_det.c_rhs w:u_det.c_lb w:u_det.c_rb
+pdm: async2sync
+pdm: opt_clean
 
 [files]
 build/keys_dut.v
 build/core_dut.v
+build/eq_dut.v
 r3_props.sv

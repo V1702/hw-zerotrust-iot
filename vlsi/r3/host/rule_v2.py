@@ -100,6 +100,39 @@ def dependence(blk: np.ndarray, median: int, t: int) -> dict:
             "obs_m": int((m >= 0).sum()), "pred_m": pred_m}
 
 
+def round_stats(recs: list[dict]) -> dict:
+    """Exact integer per-round sums of one clean window (CM off): n, sum/sumsq of x[r] and of B0."""
+    return {"n": len(recs), "sx": [sum(e["x"][r] for e in recs) for r in range(14)],
+            "sxx": [sum(e["x"][r] ** 2 for e in recs) for r in range(14)],
+            "sb": sum(e["b0"] for e in recs), "sbb": sum(e["b0"] ** 2 for e in recs)}
+
+
+def add_stats(a: dict | None, b: dict) -> dict:
+    if a is None:
+        return b
+    return {"n": a["n"] + b["n"], "sx": [u + v for u, v in zip(a["sx"], b["sx"])],
+            "sxx": [u + v for u, v in zip(a["sxx"], b["sxx"])], "sb": a["sb"] + b["sb"], "sbb": a["sbb"] + b["sbb"]}
+
+
+def cm_scale(boots: list[dict]) -> dict:
+    """A-R3-3b (config/r3_amendments.json): sigma_e^2 = mean over the 14 rounds of the per-round
+    population variance / 2, sigma_real^2 = max(0, var(B0) - 2 sigma_e^2), each within a boot
+    (centred on that boot's mean), then op-weighted over boots. Benign CM-off data only."""
+    rows = []
+    for bt in boots:
+        st = bt["round_stats"]
+        n = st["n"]
+        var_r = [xx / n - (x / n) ** 2 for x, xx in zip(st["sx"], st["sxx"])]
+        se2 = sum(var_r) / 14 / 2
+        var_b0 = st["sbb"] / n - (st["sb"] / n) ** 2
+        rows.append({"n": n, "sigma_e2": se2, "var_b0": var_b0, "sigma_real2": max(0.0, var_b0 - 2 * se2)})
+    tot = sum(r["n"] for r in rows)
+    se2 = sum(r["n"] * r["sigma_e2"] for r in rows) / tot
+    sr2 = sum(r["n"] * r["sigma_real2"] for r in rows) / tot
+    q = lambda v: min(0xFFFF, max(1, round(v * 256)))
+    return {"per_boot": rows, "sigma_e2": se2, "sigma_real2": sr2, "se2_q": q(se2), "sr2_q": q(sr2)}
+
+
 def fit(cal: dict) -> dict:
     boots = [[w for w in bt["windows"] if w["ok"]] for bt in cal["boots"]]
     blk = np.array([w["b0"] for bt in boots for w in bt], dtype=np.int64)
@@ -135,11 +168,15 @@ def fit(cal: dict) -> dict:
             if hit >= 0.95:
                 power[kind] = {"min_shift_lsb": delta, "fraction_within_48_ops": hit}
                 break
+    calib = {"median": med, "mad": 1, "k1": thr, "w": W, "n": N, "q": Q}
+    cm = cm_scale(cal["boots"]) if all("round_stats" in bt for bt in cal["boots"]) else None
+    if cm:
+        calib |= {"se2_q": cm["se2_q"], "sr2_q": cm["sr2_q"]}
     return {"median": med, "mad_measured": mad, "sigma_hat": sh, "sample_sd": statistics.pstdev(allv),
             "boot_medians": [statistics.median_low(vs) for vs in per_boot], "n_ops": len(allv),
             "n_blocks": len(blk), "D_A": d_a, "D_M": d_m, "dependence": deps, "threshold_table": table,
             "thr": thr, "k_sigma_units": thr / sh, "detection_power": power,
-            "calib": {"median": med, "mad": 1, "k1": thr, "w": W, "n": N, "q": Q}}
+            "cm_scale": cm, "calib": calib}
 
 
 # --------------------------------------------------------------------------- board
@@ -161,17 +198,20 @@ def calibrate(boots: int, secs: float) -> int:
         b = R.board
         assert b.status().state == "UNCAL"
         b.diag(True)                            # the freeze ring reads only after an authenticated DIAG
-        wins, t0 = [], time.perf_counter()
+        wins, stats, t0 = [], None, time.perf_counter()
         while time.perf_counter() - t0 < secs:
             b.set_workload(True)
             time.sleep(0.02)
             b.set_workload(False)
             time.sleep(0.005)
             rec = frozen_window(b)["window"]
-            wins.append({"ok": window_ok(rec), "seq0": rec[0]["seq"] if rec else None, "b0": [e["b0"] for e in rec]})
+            ok = window_ok(rec)
+            wins.append({"ok": ok, "seq0": rec[0]["seq"] if rec else None, "b0": [e["b0"] for e in rec]})
+            if ok:
+                stats = add_stats(stats, round_stats(rec))
         bad = sum(not w["ok"] for w in wins)
         out["boots"].append({"boot": i, "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                             "windows": wins, "bad_windows": bad})
+                             "windows": wins, "bad_windows": bad, "round_stats": stats})
         print(f"boot {i}: {len(wins)} windows, {bad} bad", flush=True)
     R.board.close()
     out["fit"] = fit(out)
@@ -181,7 +221,9 @@ def calibrate(boots: int, secs: float) -> int:
     f = out["fit"]
     print(f"wrote {path.relative_to(hw_stages.REPO)}: median {f['median']} MAD {f['mad_measured']} "
           f"sigma_hat {f['sigma_hat']:.3f} thr {f['thr']} (k {f['k_sigma_units']:.2f}) D_A {f['D_A']:.2f} "
-          f"D_M {f['D_M']:.2f} power {f['detection_power']} boot medians {f['boot_medians']}")
+          f"D_M {f['D_M']:.2f} power {f['detection_power']} boot medians {f['boot_medians']} "
+          f"sigma_e2 {f['cm_scale']['sigma_e2']:.4f} sigma_real2 {f['cm_scale']['sigma_real2']:.4f} "
+          f"(Q8.8 {f['calib']['se2_q']} / {f['calib']['sr2_q']})")
     return 0
 
 

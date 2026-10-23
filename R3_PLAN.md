@@ -102,6 +102,20 @@ prod SHA-256) BEFORE the verify_r3 run. The 1240 benign windows of the ALARM acc
 fresh ops captured later in the verify run (disjoint). These four numbers are never re-tuned
 to pass; a miss is recorded.
 
+**CM mode (A-R3-3b, config/r3_amendments.json).** For an op that ran with dummy rounds, B0
+variance is v(T) = sigma_real^2 + E[m|T] sigma_e^2 (T = the op's public dummy total, E[m|T] a
+ROM from the exact schedule enumeration; sigma_e^2, sigma_real^2 measured by the calibration from
+benign CM-off per-round data only). var_off = sigma_real^2 + 2 sigma_e^2. Stated exactly:
+
+* **Per-operation gating stays (Claim 1).** In CM mode each operation's output is still released
+  only after that operation's own per-op verdict: `d^2 * var_off > thr^2 * v(T)` (d = B0 - median,
+  thr = rule v2's k1*MAD, so the same k1 and the same per-op false-alarm budget as CM off). If it
+  fires, that op's ciphertext is suppressed. The per-op check is a gate, not a rung.
+* **The block judgement adds sensitivity for small shifts.** Over N = 11 consecutive CM ops,
+  `S^2 * var_off > thr^2 * V` (S = sum d, V = sum v(T)) is one rung-1 judgement. Rung 2 and the
+  margin windows count these judgements in CM mode; ALARM (both rungs) only at a block end.
+* CM off is unchanged and cycle-identical to rule v2 (formal EQ).
+
 ## 5. Keys, PUF, KDF
 
 * **RO-PUF:** the same 16 ROs, read once at boot in a quiet window (AES idle, CM off), each RO

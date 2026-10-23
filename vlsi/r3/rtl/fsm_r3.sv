@@ -4,16 +4,18 @@
 //                                                              \--> DEGRADED (after a CLEAR)
 //   UNCAL     --calibrated--------------------------------> TRUSTED
 //   TRUSTED   --margin_q | verdict DEGRADED---------------> DEGRADED
-//   DEGRADED  --verdict TRUSTED---------------------------> TRUSTED
+//   DEGRADED  --verdict TRUSTED, calibrated---------------> TRUSTED
 //   TRUSTED, DEGRADED, QUARANTINED, UNCAL --both rungs----> ALARM
 //   ALARM     --authenticated CLEAR-----------------------> PUF_READ (re-read, re-derive)
 //   any operational state --verdict QUARANTINED----------> QUARANTINED (not from ALARM)
-//   QUARANTINED --verdict TRUSTED-------------------------> TRUSTED
+//   QUARANTINED --verdict TRUSTED, calibrated-------------> TRUSTED
+//   (a TRUSTED verdict while uncalibrated is acked REFUSED in every operational state: BUGS_FIXED R3)
 //   any state --verdict REVOKED---------------------------> REVOKED (terminal until power-off)
 //   An alarm (both rungs) outranks every verdict in the same cycle.
 //
 // TEETH, all registered here and asserted in formal (P1, P6):
-//   out_open   = state in {TRUSTED, DEGRADED}: the only states whose ciphertext leaves the chip
+//   out_open   = state in {TRUSTED, DEGRADED} AND calibrated: the only states whose ciphertext
+//                leaves the chip, and never without a loaded calibration (no verdict opens it)
 //   run_data   = state in {UNCAL, TRUSTED, DEGRADED, QUARANTINED}: data ops may start
 //   zero_aes   = state in {ALARM, REVOKED}: the data key is held at zero
 //   aes_zap    = 1-cycle pulse on ALARM / REVOKED entry: aborts the op in flight and clears
@@ -80,10 +82,10 @@ module fsm_r3 (
             S_DEGRADED: if (both) nstate = S_ALARM;
                         else if (v_rev) nstate = S_REVOKED;
                         else if (v_q) nstate = S_QUAR;
-                        else if (v_t) nstate = S_TRUSTED;
+                        else if (v_t && calibrated) nstate = S_TRUSTED;
             S_QUAR:     if (both) nstate = S_ALARM;
                         else if (v_rev) nstate = S_REVOKED;
-                        else if (v_t) nstate = S_TRUSTED;
+                        else if (v_t && calibrated) nstate = S_TRUSTED;
             S_ALARM:    if (v_rev) nstate = S_REVOKED;
                         else if (x_clear) nstate = S_PUF;
             S_REVOKED:  nstate = S_REVOKED;
@@ -93,6 +95,7 @@ module fsm_r3 (
         if (x_verdict && !(operational || state == S_ALARM)) refuse = 1'b1;
         if (x_verdict && state == S_ALARM && !v_rev) refuse = 1'b1;
         if (x_clear && state != S_ALARM) refuse = 1'b1;
+        if (v_t && !calibrated && operational) refuse = 1'b1;
         if (state == S_REVOKED && (x_verdict || x_clear)) refuse = 1'b1;
     end
 
@@ -113,7 +116,7 @@ module fsm_r3 (
         end
     end
 
-    assign out_open = (state == S_TRUSTED) || (state == S_DEGRADED);
+    assign out_open = ((state == S_TRUSTED) || (state == S_DEGRADED)) && calibrated;
     assign run_data = operational;
     assign zero_aes = (state == S_ALARM) || (state == S_REVOKED);
     assign cm_mode  = (state == S_DEGRADED) || (state == S_ALARM) || (state == S_QUAR)

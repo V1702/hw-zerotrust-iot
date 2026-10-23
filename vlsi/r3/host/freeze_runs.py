@@ -45,7 +45,7 @@ def main(argv: list[str]) -> int:
         return 2
     diag = hw_stages.BUILD / "r3_prod.bit"
     c = json.loads(CAL.read_text())
-    cal = r3_ref.Calib(**{k: int(c[k]) for k in ("median", "mad", "k1", "w", "n", "q")})
+    cal = r3_ref.Calib.from_json(c)
     R = hw_stages.Run(hw_stages.REPO / "vlsi" / "reports" / "r3_freeze_raw")
     R.raw.mkdir(parents=True, exist_ok=True)
     hw_stages.enrolment(R)

@@ -46,7 +46,7 @@ def main(argv: list[str]) -> int:
     sha = hashlib.sha256(prod.read_bytes()).hexdigest()
     cal_path = hw_stages.lookup_calibration(hw_stages.BOARD_SERIAL, sha, section="r3_detector")
     c = json.loads(open(cal_path).read())
-    cal = r3_ref.Calib(**{k: int(c[k]) for k in ("median", "mad", "k1", "w", "n", "q")})
+    cal = r3_ref.Calib.from_json(c)
 
     b = r3_hw.R3Board.open()                     # opens the COM port only: no program, no reset
     assert b.rd(r3_hw.R_ID) == r3_hw.ID_VAL

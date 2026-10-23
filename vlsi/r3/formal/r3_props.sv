@@ -18,12 +18,21 @@
 //    P3  FSM safety: legal encoding only; REVOKED is never left; ALARM is left only to
 //        PUF_READ (after an authenticated CLEAR) or REVOKED; ALARM is entered only with a
 //        both-rungs verdict (or from an illegal encoding); TRUSTED is entered only from
-//        UNCAL with calibration, or from DEGRADED / QUARANTINED on a TRUSTED verdict.
+//        UNCAL with calibration, or from DEGRADED / QUARANTINED on a TRUSTED verdict WITH
+//        calibration (A-R3-3b fail-closed fix: no verdict enters TRUSTED uncalibrated).
+//    P8  fail closed: out_open == (TRUSTED or DEGRADED) && calibrated, so out_open -> calibrated
+//        (here `calibrated` is a free input: true for ANY detector; r3_core_fv re-proves
+//        out_open -> calibrated on the real detector register).
 //    P5  reset-clean: out of reset the state is BOOT, the gate is shut, all keys are 0.
 //  r3_core_fv  = r3_core with ro_bank, aes256_r3, sha256_r3, hkdf_r3, waster CUT (outputs
 //                free: a sound over-approximation of the crypto/sensor values)
 //    P6  no ciphertext/data output while ALARM: no release event, the CT register reads
 //        0 on the bus, and the pending/CT registers are 0 from the cycle after entry.
+//        A-R3-3b: out_open -> calibrated (the real detector register); every ciphertext release
+//        (ct_released steps) happened with the output open, calibrated, and the op's own CM
+//        per-op gate NOT fired (op_hit is cut free in this model: true for ANY detector output).
+//  r3_eq_fv    = detector_r3 (A-R3-3b) vs detector_r3_v2 (frozen rule-v2 copy), same inputs,
+//                v_cm tied 0, v_t free: every output identical every cycle and op_hit 0 (EQ).
 //    P4  data-op gating: a data AES op starts only when run_data, !quiet, the keys are
 //        ready and the data key is not zeroized; the pending ciphertext is written only
 //        by a DATA op's completion.
@@ -97,9 +106,10 @@ module r3_keys_fv (
         if (state == 4'd6 && $past(state) != 4'd6) assert ($past(both) || $past(state) > 4'd8);
         if (state == 4'd4 && $past(state) != 4'd4)
             assert (($past(state) == 4'd3 && $past(calibrated))
-                    || (($past(state) == 4'd5 || $past(state) == 4'd7)
+                    || (($past(state) == 4'd5 || $past(state) == 4'd7) && $past(calibrated)
                         && $past(x_verdict) && $past(x_verdict_code) == 8'd0));
-        assert (out_open == (state == 4'd4 || state == 4'd5));
+        assert (out_open == ((state == 4'd4 || state == 4'd5) && calibrated));   // P8
+        if (out_open) assert (calibrated);                                        // P8
     end
 `endif
 `ifdef P5
@@ -142,8 +152,9 @@ module r3_core_fv (
     logic bus_err, alarm_o;
     logic [3:0] state_o;
     logic pend_valid, judged, both, out_open, aes_zap, data_go, run_data, quiet, keys_ready,
-          zero_aes, data_op, diag_open, x_diag, x_diag_open;
+          zero_aes, data_op, diag_open, x_diag, x_diag_open, calibrated, op_hit, cm_last;
     logic [127:0] ct_reg, pend_ct;
+    logic [31:0] ct_released;
     r3_core dut (.clk, .rst_n, .bus_req, .bus_we, .bus_addr, .bus_wdata, .bus_rdata, .bus_err,
                  .state_o, .alarm_o, .sim_rate(128'h0),
                  .f_pend_valid(pend_valid), .f_judged(judged), .f_both(both),
@@ -151,14 +162,15 @@ module r3_core_fv (
                  .f_run_data(run_data), .f_quiet(quiet), .f_keys_ready(keys_ready),
                  .f_zero_aes(zero_aes), .f_data_op(data_op), .f_ct_reg(ct_reg),
                  .f_pend_ct(pend_ct), .f_diag_open(diag_open), .f_x_diag(x_diag),
-                 .f_x_diag_open(x_diag_open));
+                 .f_x_diag_open(x_diag_open), .f_calibrated(calibrated), .f_op_hit(op_hit),
+                 .f_cm_last(cm_last), .f_ct_released(ct_released));
 
     logic f_past = 1'b0;
     always @(posedge clk) f_past <= 1'b1;
     always @(posedge clk) if (!f_past) assume (!rst_n);
 
     wire alarm   = (state_o == 4'd6);
-    wire release_ev = judged && pend_valid && !aes_zap && out_open && !both;
+    wire release_ev = judged && pend_valid && !aes_zap && out_open && !both && !op_hit;
     wire ct_addr = bus_addr >= 16'h0060 && bus_addr < 16'h0070;
     logic [3:0] state_q = 4'd0;
     always @(posedge clk) state_q <= state_o;
@@ -177,6 +189,12 @@ module r3_core_fv (
         if (alarm && !aes_zap) assert (!data_op && !pend_valid && pend_ct == 128'h0
                                        && ct_reg == 128'h0);
         if (aes_zap) assert (zero_aes);
+        if (out_open) assert (calibrated);                                         // P8 (real detector)
+        if (ct_released != $past(ct_released))                                     // per-op gate
+            assert ($past(out_open) && $past(calibrated) && $past(judged) && !$past(op_hit) && !$past(both));
+        if (ct_reg != $past(ct_reg) && ct_reg != 128'h0)                           // the CT register itself
+            assert ($past(out_open) && $past(calibrated) && $past(judged) && $past(pend_valid)
+                    && !$past(op_hit) && !$past(both) && !$past(aes_zap));
     end
 `endif
 `ifdef P4
@@ -188,7 +206,8 @@ module r3_core_fv (
 `ifdef P7
     wire per_op = (bus_addr >= 16'h0300 && bus_addr < 16'h0338) || (bus_addr >= 16'h0340 && bus_addr < 16'h0354)
                || (bus_addr >= 16'h1000 && bus_addr < 16'h2000)
-               || bus_addr == 16'h0058 || bus_addr == 16'h0098 || bus_addr == 16'h009C;
+               || bus_addr == 16'h0058 || bus_addr == 16'h0098 || bus_addr == 16'h009C
+               || bus_addr == 16'h00F0 || bus_addr == 16'h00F4;
     always @(posedge clk) if (f_past) begin
         if (!$past(rst_n)) assert (!diag_open);
         if (rst_n && !diag_open && per_op && !bus_we) assert (bus_err && bus_rdata == 32'h0);
@@ -210,10 +229,109 @@ module r3_core_fv (
         cover (alarm);
         cover (alarm && $past(pend_valid));             // a pending ct existed at entry
         cover (release_ev);                                 // ciphertext IS released (TRUSTED)
+        cover (judged && pend_valid && out_open && !both && op_hit);   // the CM per-op gate shuts one op
         cover (alarm && ct_addr);
         cover (data_go);
         cover (diag_open && bus_addr == 16'h0340 && !bus_err);   // P7 vacuity: the gate does open
         cover (a_entry && diag_open && bus_addr == 16'h0340 && !bus_we);   // P7 vacuity: entry cycle with DIAG still open
+    end
+`endif
+endmodule
+`endif
+
+`ifdef R3_EQ
+module r3_eq_fv (
+    input logic        clk,
+    input logic        rst_n,
+    input logic        cal_load, v_valid, clear_hist,
+    input logic [31:0] cal_median, cal_mad, b0,
+    input logic [7:0]  cal_k1, cal_w, cal_n, cal_q,
+    input logic [15:0] cal_se2, cal_sr2,
+    input logic [5:0]  v_t
+);
+    logic        a_cal, a_jud, a_both, a_mq, a_hit, b_cal, b_jud, b_both, b_mq;
+    logic [1:0]  a_ds, a_sev, b_ds, b_sev;
+    logic [31:0] a_thr, a_dev, a_hist, b_thr, b_dev, b_hist;
+    logic [7:0]  a_wpos, a_mwin, b_wpos, b_mwin;
+    detector_r3 u_new (.clk, .rst_n, .cal_load, .cal_median, .cal_mad, .cal_k1, .cal_w, .cal_n,
+        .cal_q, .cal_se2, .cal_sr2, .v_valid, .b0, .v_cm(1'b0), .v_t, .clear_hist,
+        .calibrated(a_cal), .judged(a_jud), .both(a_both), .op_hit(a_hit), .det_state(a_ds),
+        .severity(a_sev), .margin_q(a_mq), .thr(a_thr), .last_dev(a_dev), .dbg_hist(a_hist),
+        .dbg_wpos(a_wpos), .dbg_mwin(a_mwin));
+    detector_r3_v2 u_old (.clk, .rst_n, .cal_load, .cal_median, .cal_mad, .cal_k1, .cal_w, .cal_n,
+        .cal_q, .v_valid, .b0, .clear_hist,
+        .calibrated(b_cal), .judged(b_jud), .both(b_both), .det_state(b_ds),
+        .severity(b_sev), .margin_q(b_mq), .thr(b_thr), .last_dev(b_dev), .dbg_hist(b_hist),
+        .dbg_wpos(b_wpos), .dbg_mwin(b_mwin));
+
+    logic f_past = 1'b0;
+    always @(posedge clk) f_past <= 1'b1;
+    always @(posedge clk) if (!f_past) assume (!rst_n);
+    always @(posedge clk) if (f_past) begin
+        assert (a_cal == b_cal && a_jud == b_jud && a_both == b_both && a_ds == b_ds && a_sev == b_sev
+                && a_mq == b_mq && a_thr == b_thr && a_dev == b_dev && a_hist == b_hist
+                && a_wpos == b_wpos && a_mwin == b_mwin);
+        assert (!a_hit);
+    end
+`ifdef EQCOV
+    always @(posedge clk) if (f_past && rst_n) begin
+        cover (a_both);                                     // the compared verdict path is live
+        cover (a_mq);
+    end
+`endif
+endmodule
+`endif
+
+`ifdef R3_PD
+// r3_pd_fv: detector_r3 alone with v_cm FREE (products cut in r3.sby: any arithmetic verdict).
+// Assumes ops >= 6 cycles apart (real ops are > 120 cycles). Proves the CM sequencing:
+//   every CM vector is judged exactly 5 cycles later (no lost/duplicated `judged`: no pend_valid
+//   deadlock in r3_core); op_hit / op_det only with judged and only for a CM vector; an unjudged
+//   CM op (uncalibrated, clear_hist or cal_load when it finishes) is held: op_hit = 1, op_det = 0.
+module r3_pd_fv (
+    input logic        clk,
+    input logic        rst_n,
+    input logic        cal_load, v_valid, clear_hist, v_cm,
+    input logic [31:0] cal_median, cal_mad, b0,
+    input logic [7:0]  cal_k1, cal_w, cal_n, cal_q,
+    input logic [15:0] cal_se2, cal_sr2,
+    input logic [5:0]  v_t
+);
+    logic cal, jud, bth, hit, det, mq;
+    logic [1:0] ds, sev;
+    logic [31:0] thr, dev, hist;
+    logic [7:0] wpos, mwin;
+    detector_r3 u_det (.clk, .rst_n, .cal_load, .cal_median, .cal_mad, .cal_k1, .cal_w, .cal_n,
+        .cal_q, .cal_se2, .cal_sr2, .v_valid, .b0, .v_cm, .v_t, .clear_hist,
+        .calibrated(cal), .judged(jud), .both(bth), .op_hit(hit), .op_det(det), .det_state(ds),
+        .severity(sev), .margin_q(mq), .thr, .last_dev(dev), .dbg_hist(hist), .dbg_wpos(wpos),
+        .dbg_mwin(mwin));
+    logic [3:0] f_age = '0;                     // cycles since reset release (saturating at 15)
+    always @(posedge clk) f_age <= !rst_n ? 4'd0 : ((&f_age) ? f_age : f_age + 4'd1);
+    logic f_past = 1'b0;
+    always @(posedge clk) f_past <= 1'b1;
+    always @(posedge clk) if (!f_past) assume (!rst_n);
+    always @(posedge clk) if (f_past && v_valid)
+        assume (rst_n && !$past(v_valid) && !$past(v_valid, 2) && !$past(v_valid, 3) && !$past(v_valid, 4)
+                && !$past(v_valid, 5));
+    always @(posedge clk) if (f_past && !rst_n) assume (!v_valid);
+    logic [4:0] f_cmh = '0;                     // f_cmh[k] = a CM vector k+1 cycles ago
+    logic       f_off = 1'b0;                   // a CM-off vector 1 cycle ago
+    always @(posedge clk) begin f_cmh <= {f_cmh[3:0], v_valid && v_cm}; f_off <= v_valid && !v_cm; end
+    wire cm5  = f_cmh[4];
+    wire off1 = f_off;
+    always @(posedge clk) if (f_past && rst_n && f_age >= 4'd6) begin
+        if (cm5 || off1) assert (jud);
+        if (jud) assert (cm5 || off1);
+        if (hit || det) assert (jud && cm5);
+        if (det) assert (hit);
+        if (cm5 && (!$past(cal) || $past(clear_hist) || $past(cal_load))) assert (hit && !det);
+    end
+`ifdef PDCOV
+    always @(posedge clk) if (f_past && rst_n) begin
+        cover (det);                            // a judged CM per-op hit
+        cover (hit && !det);                    // a fail-closed hold
+        cover (jud && cm5 && !hit);             // a judged CM op released
     end
 `endif
 endmodule
