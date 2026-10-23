@@ -102,6 +102,16 @@ boards:
           0 bad, 5362624 ops; median 4629, MAD 1, sigma_hat 1.510; thr 10 LSB (k 6.62); worst-boot CP bound gives
           lambda_A 2.6e-6 and lambda_M 0.0268 per 24 h (budget 0.5 each).
           Calibration only: no held-out evaluation has used it. MEASURED-HW, loaded dev host.
+      5dc0b8f937c7f1de75b209290432ad26a9d23db9de99985f2359b36ee8dfa085:
+        bitstream: vlsi/r3/build/r3_prod.bit
+        calibration: vlsi/reports/r3_rule_v2_calibration_5dc0b8f937c7f1de.json
+        evidence: >-
+          R3 detector rule v2 + A-R3-3b (CM-mode rule, fail-closed gate), prod built at 5ffed60. Re-enrolled first on
+          r3_enrol.bit 6f60ac54 (10 boots, fractional HD 0.0). 6 boots x 600 s, UNCAL, benign CM off, 82294 windows,
+          0 bad, 5266816 ops; median 4627, MAD 1, sigma_hat 1.510; thr 9 LSB (k 5.96); worst-boot CP bound gives
+          lambda_A 3.4e-4 and lambda_M 0.185 per 24 h (budget 0.5 each). CM scale from the same CM-off data:
+          sigma_e^2 1.378, sigma_real^2 1.476 (Q8.8 353 / 378).
+          Calibration only: no held-out evaluation has used it. MEASURED-HW, loaded dev host.
   nexys-a7-50t-dev:
     alias_of: 210292B578F2A
     evidence: >-
