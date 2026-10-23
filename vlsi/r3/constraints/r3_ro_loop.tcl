@@ -57,3 +57,6 @@ lappend r3_route {{u_core/u_ro/g_ring[15].ring[2]} { { CLBLM_R_X27Y2/CLBLM_M_AMU
 lappend r3_route {{u_core/u_ro/g_ring[8].ring[2]} { { CLBLL_L_X2Y9/CLBLL_LL_B CLBLL_L_X2Y9/CLBLL_LOGIC_OUTS13  { INT_L_X2Y9/NR1BEG1 INT_L_X2Y10/NE2BEG1 INT_R_X3Y11/NN2BEG1 INT_R_X3Y13/SR1BEG1 INT_R_X3Y12/CLK0 CLBLM_R_X3Y12/CLBLM_L_CLK }  INT_L_X2Y9/IMUX_L19 CLBLL_L_X2Y9/CLBLL_L_B2 }  }}
 # A-R3-3 (a91d223 builds): ring 4 ring[2] routed differently in keyleak only; fixed to the prod route.
 lappend r3_route {{u_core/u_ro/g_ring[4].ring[2]} { { CLBLM_R_X7Y0/CLBLM_M_C CLBLM_R_X7Y0/CLBLM_LOGIC_OUTS14 INT_R_X7Y0/WW2BEG2  { INT_R_X5Y0/FAN_ALT5 INT_R_X5Y0/FAN_BOUNCE5 INT_R_X5Y0/CLK0 CLBLM_R_X5Y0/CLBLM_L_CLK }  INT_R_X5Y0/SR1BEG3 INT_R_X5Y0/IMUX24 CLBLM_R_X5Y0/CLBLM_M_B5 }  }}
+# A-R3-3 (2faa8f7 builds): ring 6 ring[0] routed differently in enrol and keyleak; fixed to the prod
+# route (the one every earlier build used).
+lappend r3_route {{u_core/u_ro/g_ring[6].ring[0]} { { CLBLL_L_X2Y1/CLBLL_L_B CLBLL_L_X2Y1/CLBLL_LOGIC_OUTS9 INT_L_X2Y1/BYP_ALT4 INT_L_X2Y1/BYP_BOUNCE4 INT_L_X2Y1/IMUX_L12 CLBLL_L_X2Y1/CLBLL_LL_B6 }  }}
