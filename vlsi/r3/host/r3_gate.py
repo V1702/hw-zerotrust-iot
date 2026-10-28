@@ -2,6 +2,7 @@
 terminal), never from a Claude Code tool call.
 
     python -m vlsi.r3.host.r3_gate run [FILE]     # new file, or resume FILE (append only)
+    python -m vlsi.r3.host.r3_gate run --resume FILE   # the same: resume FILE
     python -m vlsi.r3.host.r3_gate validate FILE  # exit 0 iff the file is a valid gate record
     python -m vlsi.r3.host.r3_gate summary FILE   # validate, then the gate on the sum
 
@@ -11,12 +12,17 @@ breaks the chain. A read is VERIFIED when the ID register answers, the 64-bit op
 hi-lo-hi consistent and the chip's config digest equals the header's. Segments (1 h) chain:
 a segment starts at the very read that ended the previous one. Interrupted: the segment counts
 up to its last verified read; a restart appends `resume`, and either continues the same boot
-(op counter, cycle counter and sticky counters all continuous, `resume_same_boot`; the bridged
-ops are NOT counted, an ALARM in them IS, through the sticky counter) or logs a `boot`.
+(op counter, cycle counter and sticky counters all continuous, `resume_same_boot`: the open
+segment continues, so the ops done while the harness was down count, and an ALARM in them counts
+through the sticky counter) or logs a `boot` and starts a new segment. A resume STOPS (writes
+nothing) if the gate config, bitstream, calibration or the chip's config digest changed.
+After every record, FILE.checkpoint.json is rewritten atomically (temp, fsync, rename): pid,
+segment, boot, op_start, last read, digest, calibration id, git sha, nonce.
 Tier: MEASURED-HW, loaded dev host.
 """
 from __future__ import annotations
 
+import calendar
 import hashlib
 import json
 import math
@@ -98,7 +104,7 @@ def validate(lines: list[bytes]) -> tuple[list[str], list[dict]]:
                 errs.append(f"{w}: second header")
             if {k: r.get(k) for k in IDENTITY} != ident:
                 errs.append(f"{w}: digest / calibration id / config changed mid-run")
-            expect_resume, open_seg = True, False
+            expect_resume = True
         elif t == "resume_same_boot":
             if not expect_resume or r.get("boot_id") != boot:
                 errs.append(f"{w}: same-boot continuation without a resume record or for another boot")
@@ -156,6 +162,11 @@ def summary(recs: list[dict], cfg: dict) -> dict:
     alarms = sum(b["alarm"] for b in boots.values())
     margins = sum(b["margin"] for b in boots.values())
     day = cfg["ops_per_24h"]
+    # check C's rule (config/r3_cm_check_c.json acceptance.margin): k <= Poisson 95% quantile of the
+    # model CM-off margin rate per W-window (fixed in the header from the committed calibration) x windows
+    from vlsi.r3.host.cm_check_c import W as W_OPS, k_max
+    rate = recs[0].get("margin_rate_per_window", 0.0) if recs else 0.0
+    m_max = k_max(rate, ops // W_OPS)
     complete = ops >= day and len(boots) >= cfg["min_boots"] and len(dates) >= cfg["min_local_dates"]
 
     def ub(k: int) -> float:                     # exact Poisson 95 % upper bound, per op
@@ -165,8 +176,8 @@ def summary(recs: list[dict], cfg: dict) -> dict:
     return {"ops": ops, "days_equiv": ops / day, "boots": len(boots), "local_dates": sorted(dates),
             "segments": len(segs), "alarms": alarms, "degraded": margins,
             "alarm_ub95_per_op": ub(alarms), "alarm_ub95_per_24h": ub(alarms) * day,
-            "degraded_ub95_per_op": ub(margins),
-            "gate": ("FAIL" if alarms else "PASS") if complete else ("FAIL" if alarms else "INCOMPLETE")}
+            "degraded_ub95_per_op": ub(margins), "margin_rate_per_window": rate, "margin_k_max": m_max,
+            "gate": "FAIL" if alarms or margins > m_max else ("PASS" if complete else "INCOMPLETE")}
 
 
 # --------------------------------------------------------------------------- board
@@ -190,6 +201,9 @@ def run(argv: list[str]) -> int:
     from vlsi.r3.host import gen_r3_consts, hw_stages, r3_hw, r3_ref
     from vlsi.r3.host.freeze_runs import frozen_window
     cfg = json.loads(CFG_PATH.read_text())
+    from vlsi.r3.host.cm_check_c import LOCK
+    if LOCK.exists() and json.loads(LOCK.read_text()).get("owner") != os.environ.get("ZT_BOARD_LOCK_OWNER"):
+        raise SystemExit(f"REFUSED: {LOCK} is held by another owner: no board access")
     git_sha, dirty = _git()
     if dirty:
         raise SystemExit("REFUSED: tracked files modified; the gate runs from a committed tree")
@@ -206,36 +220,71 @@ def run(argv: list[str]) -> int:
              "calibration_sha256": hashlib.sha256(cal_path.read_bytes()).hexdigest(), "cfg_digest": cfg_hex,
              "board_serial": hw_stages.BOARD_SERIAL}
     nonce = secrets.token_hex(16)
+    from vlsi.r3.host import cm_check_c
+    margin_rate = cm_check_c.rates(c["se2_q"] / 256, c["sr2_q"] / 256, c["k1"] * c["mad"])["off"]["margin_rate_per_window"]
     out_dir = REPO / "results" / "r3"
     out_dir.mkdir(parents=True, exist_ok=True)
     path = Path(argv[0]) if argv else out_dir / f"{bsha[:16]}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}_gate.jsonl"
     log = Log(path)
     common = {**ident, "batch_nonce": nonce, "git_sha": git_sha, "calibration": cal_path.relative_to(REPO).as_posix(),
               "bitstream": cfg["bitstream"], "tier": "MEASURED-HW, loaded dev host"}
+    stamp = {k: common[k] for k in ("cfg_digest", "calibration_sha256", "bitstream_sha256", "git_sha", "batch_nonce")}
     R = hw_stages.Run(REPO / "vlsi" / "reports" / "r3_gate_raw")
     R.raw.mkdir(parents=True, exist_ok=True)
-    state = {"boot": None, "seg": -1, "keys": False}
+    state = {"boot": None, "seg": -1, "keys": False, "op_start": None, "seg_t0": None}
+
+    def put(rec: dict) -> None:
+        """Append (stamped, fsync) and rewrite the checkpoint atomically (temp, fsync, rename)."""
+        if rec["type"] == "seg":
+            state["op_start"], state["seg_t0"] = rec["start"]["seq"], time.time()
+        if rec["type"] in ("seg", "ckpt", "seg_end", "event", "boot", "resume_same_boot"):
+            rec = {**rec, **stamp, "op_start": state["op_start"]}
+        w = log.write(rec)
+        ck = path.with_name(path.name + ".checkpoint.json")
+        tmp = ck.with_suffix(".tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump({"file": str(path), "pid": os.getpid(), "n": log.n, "prev": log.prev, "utc": w["utc"],
+                       "seg": state["seg"], "boot_id": state["boot"], "op_start": state["op_start"],
+                       "last": w.get("read") or w.get("start") or w.get("trusted"), **stamp}, f)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, ck)
+
     if log.n == 0:
-        log.write({"type": "header", **common})
+        put({"type": "header", **common, "margin_rate_per_window": margin_rate})
     else:
         recs = [json.loads(l) for l in path.read_bytes().splitlines()]
+        if {k: recs[0].get(k) for k in IDENTITY} != ident:   # STOP: never resume across a digest / calibration change
+            raise SystemExit(f"REFUSED to resume: digest / calibration / config changed since the header of {path}")
         state["seg"] = max([r["seg"] for r in recs if r["type"] == "seg"], default=-1)
         last_boot = next((r["boot_id"] for r in reversed(recs) if r["type"] == "boot"), None)
         last_rd = next((r.get("read") or r.get("start") or r.get("trusted") for r in reversed(recs)
                         if r["type"] in ("boot", "seg", "ckpt", "seg_end", "resume_same_boot")), None)
-        log.write({"type": "resume", **common})
+        seg_rec = next((r for r in reversed(recs) if r["type"] in ("seg", "seg_end", "boot")), None)
+        rd = None
         try:                                      # same boot? read only: no programming, no keys
             R.board = r3_hw.R3Board.open()
+            if R.board.rd(r3_hw.R_ID) == r3_hw.ID_VAL and R.board.rd(r3_hw.R_STATUS) & 0xF:
+                chip = R.board.rd_bytes(r3_hw.R_CFG, 32).hex()
+                if chip != cfg_hex and any(chip.strip("0")):
+                    raise SystemExit(f"REFUSED to resume: the chip's config digest {chip[:16]} is not this run's")
             rd = snap(R.board, cfg_hex)
-            same = (last_rd and rd["verified"] and rd["state"] == "TRUSTED"
-                    and all(rd[k] >= last_rd[k] for k in ("seq", "cyc", "alarm_cnt", "margin_cnt")))
+        except SystemExit:
+            raise
         except Exception:                         # noqa: BLE001 -- then it is a new boot
-            same = False
+            rd = None
+        same = bool(last_rd and rd and rd["verified"]
+                    and all(rd[k] >= last_rd[k] for k in ("seq", "cyc", "alarm_cnt", "margin_cnt")))
+        put({"type": "resume", **common})
         if same:
             state["boot"] = last_boot
-            log.write({"type": "resume_same_boot", "boot_id": last_boot, "read": rd})
-            state["seg"] += 1
-            log.write({"type": "seg", "seg": state["seg"], "boot_id": last_boot, "start": rd})
+            put({"type": "resume_same_boot", "boot_id": last_boot, "read": rd})
+            if seg_rec and seg_rec["type"] == "seg":  # the open segment continues: ops done while down count
+                state["op_start"] = seg_rec["start"]["seq"]
+                state["seg_t0"] = calendar.timegm(time.strptime(seg_rec["utc"], "%Y-%m-%dT%H:%M:%SZ"))
+            else:
+                state["seg"] += 1
+                put({"type": "seg", "seg": state["seg"], "boot_id": last_boot, "start": rd})
 
     def new_boot(reason: str) -> dict:
         if not state["keys"]:
@@ -249,15 +298,18 @@ def run(argv: list[str]) -> int:
         b.set_workload(True, stim=False)
         rd = snap(b, cfg_hex)
         state["boot"] = secrets.token_hex(8)
-        log.write({"type": "boot", "boot_id": state["boot"], "reason": reason,
-                   "program_s": info["program"]["elapsed_s"], "trusted": rd})
+        put({"type": "boot", "boot_id": state["boot"], "reason": reason,
+             "program_s": info["program"]["elapsed_s"], "trusted": rd})
         state["seg"] += 1
-        log.write({"type": "seg", "seg": state["seg"], "boot_id": state["boot"], "start": rd})
+        put({"type": "seg", "seg": state["seg"], "boot_id": state["boot"], "start": rd})
         return rd
 
     if state["boot"] is None:
         new_boot("start" if log.n <= 1 else "restart: board not continuous")
-    t_boot = t_seg = t_ck = time.time()
+    else:
+        R.board.set_workload(True, stim=False)   # the workload runs on: re-assert after the reconnect
+    t_boot = t_ck = time.time()
+    t_seg = state["seg_t0"] or t_boot
     while True:
         b = R.board
         time.sleep(cfg["poll_s"])
@@ -275,11 +327,11 @@ def run(argv: list[str]) -> int:
                     ev["trusted_end_seq"] = rd["seq"] - ((rd["seq"] - lastrec["seq"]) & 0xFFFFFFFF)
                 ev["freeze"] = {k: fz[k] for k in ("status", "frozen", "by_margin_q", "records_written")}
                 ev["window"] = fz["window"]
-            log.write(ev)
+            put(ev)
             print("EVENT", rd, flush=True)
         if left or now - t_seg >= cfg["segment_s"]:
             if not left:
-                log.write({"type": "seg_end", "seg": state["seg"], "boot_id": state["boot"], "read": rd})
+                put({"type": "seg_end", "seg": state["seg"], "boot_id": state["boot"], "read": rd})
             errs, recs = validate(path.read_bytes().splitlines())
             s = summary(recs, cfg)
             print(time.strftime("%H:%M:%S"), {k: s[k] for k in ("ops", "days_equiv", "boots", "alarms", "degraded", "gate")}, flush=True)
@@ -293,10 +345,10 @@ def run(argv: list[str]) -> int:
                 t_boot = time.time()
             else:
                 state["seg"] += 1
-                log.write({"type": "seg", "seg": state["seg"], "boot_id": state["boot"], "start": rd})
+                put({"type": "seg", "seg": state["seg"], "boot_id": state["boot"], "start": rd})
             t_seg = t_ck = time.time()
         elif now - t_ck >= cfg["checkpoint_s"]:
-            log.write({"type": "ckpt", "seg": state["seg"], "boot_id": state["boot"], "read": rd})
+            put({"type": "ckpt", "seg": state["seg"], "boot_id": state["boot"], "read": rd})
             t_ck = now
     R.board.set_workload(False)
     R.board.close()
@@ -307,7 +359,7 @@ def run(argv: list[str]) -> int:
 def main(argv: list[str]) -> int:
     cmd = argv[0] if argv else ""
     if cmd == "run":
-        return run(argv[1:])
+        return run([a for a in argv[1:] if a != "--resume"])
     if cmd in ("validate", "summary"):
         errs, recs = validate(Path(argv[1]).read_bytes().splitlines())
         out = {"valid": not errs, "errors": errs[:20]}

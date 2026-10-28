@@ -94,3 +94,28 @@ def test_exposure_stops_at_the_op_that_left_trusted(tmp_path):
     assert errs == []
     s = g.summary(recs, CFG)
     assert s["ops"] == 2 * 10**9 + 500 and s["degraded"] == 1 and s["alarms"] == 0
+
+
+def test_resume_continues_the_open_segment_and_the_downtime_ops_count(tmp_path):
+    log = make(tmp_path, segs=1)
+    log.write({"type": "seg", "seg": 2, "boot_id": "b2", "start": rd(100 + 10**9)})
+    log.write({"type": "ckpt", "seg": 2, "boot_id": "b2", "read": rd(100 + 10**9 + 400)})
+    log.write({"type": "resume", **ID, "batch_nonce": "n2"})          # killed mid-segment, restarted
+    log.write({"type": "resume_same_boot", "boot_id": "b2", "read": rd(100 + 10**9 + 900)})
+    log.write({"type": "seg_end", "seg": 2, "boot_id": "b2", "read": rd(100 + 10**9 + 1000)})
+    errs, recs = g.validate(lines(log))
+    assert errs == []
+    assert g.summary(recs, CFG)["ops"] == 2 * 10**9 + 1000              # the 500 ops while down count
+
+
+def test_margin_events_are_judged_by_the_check_c_poisson_rule(tmp_path):
+    log = g.Log(tmp_path / "gate.jsonl")
+    log.write({"type": "header", **ID, "batch_nonce": "n1", "margin_rate_per_window": 1e-9})
+    log.write({"type": "boot", "boot_id": "b1", "trusted": rd(0)})
+    log.write({"type": "seg", "seg": 0, "boot_id": "b1", "start": rd(0)})
+    log.write({"type": "event", "seg": 0, "boot_id": "b1", "read": rd(16 * 10**6, margin=1, state="DEGRADED")})
+    errs, recs = g.validate(lines(log))
+    s = g.summary(recs, CFG)
+    assert errs == [] and s["margin_k_max"] == 0 and s["gate"] == "FAIL"   # mu = 1e-3 -> k_max 0
+    log.write({"type": "header", **ID})
+    assert g.summary([json.loads(l) for l in lines(log)][:3], CFG)["gate"] == "INCOMPLETE"
