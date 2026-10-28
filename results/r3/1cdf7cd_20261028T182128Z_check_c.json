@@ -1,0 +1,138 @@
+{
+ "phase": "R3",
+ "check": "CM check C (config/r3_cm_check_c.json)",
+ "verdict": "FAIL",
+ "stopped_at": "benign (block 33 of 40, CM on): sticky ALARM counter 0 -> 1, state ALARM, DIAG closed by ALARM entry -> provenance read SLVERR; harness aborted with snapshot",
+ "tier": "MEASURED-HW, loaded dev host",
+ "git_sha": "1cdf7cd020d589d45be7cd05542d6f0c5d23c969",
+ "batch_nonce": "cc84c13d404d4bcf",
+ "bitstream_sha256": "6698a72d47d453beb88803f3a0cd15f495862d8a1f3429dba287170d982e8ad8",
+ "calibration": "C:\\Users\\rajan\\Documents\\PROJECTS\\VLSI\\Hardware Zero-Trust IoT with Side-Channel AI Defense\\vlsi\\reports\\r3_rule_v2_calibration_6698a72d47d453be.json",
+ "config_sha256": "d60d3a9ac46982b67767200ab73911c36173da217062f07e231656d83e079d2c",
+ "record": "vlsi/reports/r3_cm_check_c_6698a72d47d453be.jsonl",
+ "record_sha256": "0c26fee06b21bb0901861e2d4447f10d124499443c8549d3a0380079024a122c",
+ "fail_closed_uncal": true,
+ "fail_closed_no_con": true,
+ "direct_estimation": {
+  "n_ops": 32768,
+  "c_on": 4618.1484375,
+  "mean": 4618.63330078125,
+  "residual": 0.48486328125,
+  "ci": [
+   0.3396873474121094,
+   0.6260208129879175
+  ],
+  "half_width": 0.14316673278790404,
+  "residual_by_t_bin_reported": [
+   {
+    "t_range": [
+     1,
+     16
+    ],
+    "n": 6793,
+    "residual": 0.4908971091563217
+   },
+   {
+    "t_range": [
+     17,
+     20
+    ],
+    "n": 8332,
+    "residual": 0.49822596615467774
+   },
+   {
+    "t_range": [
+     21,
+     22
+    ],
+    "n": 4811,
+    "residual": 0.4609992075447735
+   },
+   {
+    "t_range": [
+     23,
+     26
+    ],
+    "n": 7568,
+    "residual": 0.57738173890084
+   },
+   {
+    "t_range": [
+     27,
+     41
+    ],
+    "n": 5264,
+    "residual": 0.3447235942248881
+   }
+  ],
+  "pass": true,
+  "guard": {
+   "state_after": "QUARANTINED",
+   "cm": true,
+   "calibrated": false,
+   "out_open": false,
+   "all_t_positive_frac": 1.0,
+   "never_both_or_margin": true
+  }
+ },
+ "calibration_load": "PASS",
+ "benign_partial": {
+  "blocks_done": 33,
+  "off": {
+   "blocks": 17,
+   "ops": 6998382,
+   "alarm_delta": 0,
+   "margin_k": 0,
+   "suppressed": 0
+  },
+  "on": {
+   "blocks": 16,
+   "ops": 2747363,
+   "alarm_delta": 0,
+   "margin_k": 6,
+   "suppressed": 1
+  },
+  "k_max": {
+   "off": 0,
+   "on": 0
+  },
+  "provenance_events": 233,
+  "provenance_lost_reads": 13,
+  "cm_on_block_judgements": {
+   "n": 233,
+   "S_over_11_counts": {
+    "mean": 9.462565231174406,
+    "min": 8.578835227272727,
+    "max": 11.578835227272727
+   },
+   "negative_S": 0,
+   "with_margin_q": 1,
+   "with_both": 0
+  }
+ },
+ "abort_snapshot": {
+  "utc": "2026-10-28T18:20:11Z",
+  "status": 3154378758,
+  "ops": 9849750,
+  "released": 9849748,
+  "suppressed": 2,
+  "alarm_cnt": 1,
+  "margin_cnt": 6,
+  "diag": 0,
+  "ev_cnt": "ERROR HLBusError: bus error SLVERR at 0x000000f8",
+  "events": "ERROR HLBusError: bus error SLVERR at 0x000000f8"
+ },
+ "failed_criteria": [
+  "benign: sticky ALARM +1 (must be +0)",
+  "benign: CM-on margin k 6 > k_max 0",
+  "benign: provenance events lost (ring overflow between reads)",
+  "benign: 33 of 40 blocks (aborted)"
+ ],
+ "not_run": [
+  "positive_control",
+  "STEP 3",
+  "STEP 4 dry run / kill-resume test"
+ ],
+ "observation_not_a_diagnosis": "every CM-on block judgement under the continuous benign workload sits +8.6..+11.6 counts per op above c_on (S > 0 in all 233), while the single-op QUARANTINED capture path (c_on capture and the direct estimation) sits within +0.5 of it",
+ "utc": "2026-10-28T18:21:28Z"
+}
