@@ -68,6 +68,20 @@ whole entry is DIAG-only) and are P2F secrets too (`ev_r1 ev_blk ev_mq ev_cm ev_
 The CM-on centre `c_on` (A-R3-5) is calibration, not a secret: it travels in the authenticated
 CALIB frame and is covered by the public config digest, like the median.
 
+**Verdict declassification (user ruling 2026-10-28), BOUNDED.** The detector's four 1-bit verdicts
+`u_det.judged`, `u_det.both`, `u_det.op_hit` and `u_det.margin_q` are P2F cut points. Each is a
+thresholded function of per-op leakage (B0), observable without DIAG through the FSM state and the
+public counters (alarm_cnt 0xE0, margin_cnt 0xE4, ct_suppressed 0x2C, alarm_ts). Cutting exactly
+these four closes every remaining path of every P2F secret. Until 2026-10-28 P2F was vacuous for 16
+aliased secrets (vlsi/BUGS_FIXED.md); the gate now requires every listed secret in the cone before
+the cut. Controls: `vec_exposed` and `cut_drop_direct` -> P2F FAIL.
+
+**Open item: verdict oracle (spec only, R4, not built).** An adaptive attacker who keeps hits below
+rung 2 (no ALARM) can query the verdicts indefinitely: each op leaks up to one thresholded bit
+through ct_suppressed / margin_cnt. Candidate fix: a cumulative verdict budget: more than K hits
+since the last key derivation -> ALARM -> zeroize, with K derived from a stated leakage bound per
+hit bit. R4's adaptive-evader test measures it.
+
 Stated, not proved: (1) that only an AUTHENTICATED frame opens DIAG. In `r3_core_fv` the AES
 core is cut, so P7 proves "only `x_diag && x_diag_open`" and the CMAC compare is covered by the
 bad-MAC DIAG simulation only. (2) `cfg_digest` is a P2F cut point (written by the CFG job from

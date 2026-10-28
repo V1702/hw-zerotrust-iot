@@ -385,3 +385,23 @@ current_state.md.
   completes and, on any exception, appends a snapshot of every counter, the status and the
   provenance ring before re-raising. Test: injected timeout in a dry run
   (tests/unit/test_r3_cm_check_c.py) keeps both completed blocks + the snapshot.
+- **FIXED (2026-10-28, formal script; pre-existing since A-R3-2): P2F never checked 16 of its 22
+  secrets.** The structural cone selects each secret by its r3_core name, but `u_rec.pt`, `last4`,
+  `vec`, `cap_vec`, `cap_x`, `last_dev`, `det_state`, `severity` and the detector `ev_*` outputs are
+  port aliases of sub-module registers. An alias is a module connection, not a cell, and its loads
+  hang off the canonical name, so `%ci*` from the pins never reaches it: those secrets read "not in
+  the cone" before AND after the cut. The gate only required >= 1 secret in the cone before the cut,
+  so P2F passed vacuously for them. Found when the `ev_exposed` control (ev_d in the clear STATUS
+  word) did not FAIL in verify_r3 at 4f26323. Fix (`run_r3_formal.sh`): `insbuf` turns every alias
+  into a `$_BUF_`, each secret is counted as its name plus its buffer-chain driver (`%ci*:+$_BUF_[A,Y]`,
+  on a copy; the cuts still run on the design without insbuf), and the P2F gate requires EVERY listed
+  secret in the cone before the cut (and, as before, every listed secret and cut to exist). Exposed
+  once resolved: per-op B0 (`vec`) reaches the pins through the detector's four 1-bit verdicts
+  (`judged`, `both`, `op_hit`, `margin_q` -> FSM state, alarm_cnt, margin_cnt, ct_suppressed,
+  alarm_ts). User ruling 2026-10-28: those four are declassified as named, BOUNDED cut points
+  (docs/r3_secret_inventory.md, open item "verdict oracle"). Controls, each FAILS P2F: `ev_exposed`,
+  `vec_exposed` (B0 bits in STATUS, bypassing the verdicts), `cut_drop_direct` (op_hit cut removed +
+  a direct B0 path into ct_suppressed). P2 (keys) was not affected: all its secrets already reached
+  the cone; the every-secret gate now applies to P2 as well (reviewer item). The buffer walk was
+  checked not to over-reach: `w:u_core.vec %ci*:+$_BUF_[A,Y]` selects the alias, the canonical
+  net and their per-bit `$_BUF_`s only (full `%ci*` fanin of vec: 9,213 objects).

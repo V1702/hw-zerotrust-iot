@@ -21,11 +21,14 @@ from pathlib import Path
 import numpy as np
 from scipy.stats import binom, norm, poisson
 
+from vlsi.r3.host import cm_model, cm_shift, rule_v2
+
 REPO = Path(__file__).resolve().parents[3]
 CFG_PATH = REPO / "config" / "r3_cm_check_c.json"
 MODEL = REPO / "config" / "r3_cm_model.json"
 LOCK = Path(os.environ.get("TEMP", "/tmp")) / "ztiot_board.lock"
 CLK_MHZ = 25.0
+DIRECT_SEED = 31337                          # fresh-op seed of the direct estimation (c_on uses rule_v2.CON_SEED)
 W, N_RUNG2, Q, N_BLK = 16, 4, 3, 11
 
 
@@ -114,7 +117,8 @@ def simulate(mode_rates: dict, n_win: dict, blocks: int, n_runs: int, seed: int,
 
 def power_check(cal: dict, cfg: dict, n_runs: int | None = None) -> dict:
     """>= 1000 simulated runs per variant at the planned counts. Correct design must pass with
-    p >= 0.95; no c_on, carry-over and the old rule must each fail with p >= 0.95."""
+    p >= 0.95. A variant is DISCRIMINABLE iff it fails with p >= 0.95; a non-discriminable variant
+    needs named substitute evidence (user ruling 2026-10-28), never a changed threshold."""
     P = cfg["power_check"]
     n_runs = n_runs or P["n_runs"]
     se2, sr2, thr = cal["se2_q"] / 256, cal["sr2_q"] / 256, cal["k1"] * cal["mad"]
@@ -144,14 +148,45 @@ def power_check(cal: dict, cfg: dict, n_runs: int | None = None) -> dict:
         r = rates(se2, sr2, thr, **kw)
         sens[name] = run(r["on"], 10 + len(sens)) | {"margin_rate_per_window": r["on"]["margin_rate_per_window"], **kw}
     out["sensitivity_reported_only"] = sens
+    subst = P.get("substitute_evidence", {})
+    out["discriminable"] = {v: 1 - out[v]["p_pass"] >= 0.95 for v in ("no_c_on", "carry_over", "old_rule")}
     need = {"correct_passes": out["correct"]["p_pass"] >= 0.95,
-            **{f"{v}_fails": 1 - out[v]["p_pass"] >= 0.95 for v in ("no_c_on", "carry_over", "old_rule")}}
+            **{f"{v}_fails_or_substituted": d or bool(subst.get(v)) for v, d in out["discriminable"].items()}}
     # the windows a variant would need for its expected margin rises to reach 3 (fail p ~ 0.95)
     out["windows_needed_for_power"] = {v: (3 / out[v]["margin_rate_per_window"] if out[v].get("margin_rate_per_window") else None)
                                        for v in ("no_c_on",)}
     out["requirements"] = need
     out["met"] = all(need.values())
     return out
+
+
+def direct_decide(b0: np.ndarray, ts: list[int], c_on: float, seed: int = DIRECT_SEED) -> dict:
+    """Direct estimation (user ruling 2026-10-28): residual CM-on mean shift of FRESH ops after c_on.
+    PASS iff |mean - c_on| <= 0.5 counts AND the widest block-bootstrap 95% CI half-width <= 0.15;
+    the same residual per T bin is reported, not gated."""
+    ci = cm_shift.mean_ci(np.asarray(b0, dtype=float), np.random.default_rng(seed))
+    resid = ci["mean"] - c_on
+    bins = [{"t_range": [min(ts[i] for i in idx), max(ts[i] for i in idx)], "n": len(idx),
+             "residual": float(np.mean([b0[i] for i in idx]) - c_on)}
+            for idx in cm_model.bins_by_t(ts, rule_v2.CON_BINS) if idx]
+    return {"n_ops": len(b0), "c_on": c_on, "mean": ci["mean"], "residual": resid,
+            "ci": [ci["ci95"][0] - c_on, ci["ci95"][1] - c_on], "half_width": ci["half_width"],
+            "residual_by_t_bin_reported": bins,
+            "residual_ok": abs(resid) <= rule_v2.CON_RESID_MAX, "half_width_ok": ci["half_width"] <= rule_v2.CON_HALF_MAX,
+            "pass": abs(resid) <= rule_v2.CON_RESID_MAX and ci["half_width"] <= rule_v2.CON_HALF_MAX}
+
+
+def direct_estimate(R, cal) -> dict:
+    """Fresh boot, the c_on capture path (QUARANTINED, uncalibrated, output closed) with a different
+    op seed; >= 32,768 ops, 16,384 more while the half-width bound is missed (cap 262,144)."""
+    f = rule_v2.con_capture(R, seed=DIRECT_SEED)
+    ops = [o for o in f["ops"][rule_v2.CON_WARMUP:]]
+    d = direct_decide(np.array([o["b0"] for o in ops]), [o["t"] for o in ops], cal.con_q / 256)
+    d["guard"] = f["guard"]
+    d["pass"] = bool(d["pass"] and f["guard"]["never_both_or_margin"] and f["guard"]["state_after"] == "QUARANTINED"
+                     and not f["guard"]["calibrated"] and not f["guard"]["out_open"])
+    d["ops"] = f["ops"]
+    return d
 
 
 # --------------------------------------------------------------------------- harness
@@ -366,8 +401,8 @@ def run(cfg: dict) -> int:
         print(f"REFUSED: {cal_path} has no c_on (A-R3-5)")
         return 2
     pc_pre = power_check(calj, cfg)
-    if not pc_pre["met"] and not cfg["power_check"].get("unmet_ruling"):
-        print("REFUSED: the power check is not met and no user ruling is recorded:", pc_pre["requirements"])
+    if not pc_pre["met"]:
+        print("REFUSED: the power check is not met:", pc_pre["requirements"])
         return 2
     rec = Recorder(REPO / "vlsi" / "reports" / f"r3_cm_check_c_{sha[:16]}.jsonl")
     rec.append({"kind": "start", "bitstream_sha256": sha, "calibration": str(cal_path),
@@ -380,6 +415,8 @@ def run(cfg: dict) -> int:
     rec.append({"kind": "fail_closed_uncal"} | fc1)
     fc2 = fail_closed_no_con(R, cal, P)
     rec.append({"kind": "fail_closed_no_con"} | fc2)
+    de = direct_estimate(R, cal)
+    rec.append({"kind": "direct_estimation"} | de)
     L = hw_stages.calibrate_load(R)                     # fresh boot + registered calibration -> TRUSTED
     rec.append({"kind": "calibration_load", "lines": L})
     b = R.board
@@ -398,12 +435,12 @@ def run(cfg: dict) -> int:
             raise
         pc["pass"] = (pc["alarm_cnt_delta"] == P["pc_runs"] * P["pc_n"]
                       and all(r["onset_to_alarm_us"]["n"] >= P["pc_n"] for r in pc["runs"]))
-    ok = bool(fc1["pass"] and fc2["pass"] and ben["pass"] and pc and pc["pass"])
+    ok = bool(fc1["pass"] and fc2["pass"] and de["pass"] and ben["pass"] and pc and pc["pass"])
     rec.append({"kind": "verdict", "verdict": "PASS" if ok else "FAIL", "positive_control": pc,
                 "final_snapshot": snapshot(b)})
     b.close()
     print(json.dumps({"verdict": "PASS" if ok else "FAIL", "fail_closed_uncal": fc1["pass"],
-                      "fail_closed_no_con": fc2["pass"], "benign": ben, "positive_control": pc and pc["pass"]}))
+                      "fail_closed_no_con": fc2["pass"], "direct_estimation": de["pass"], "benign": ben, "positive_control": pc and pc["pass"]}))
     return 0 if ok else 1
 
 

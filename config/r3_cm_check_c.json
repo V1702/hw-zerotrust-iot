@@ -1,0 +1,95 @@
+{
+  "check": "R3 CM check C: acceptance of amendments A-R3-4 (atomic TRUSTED clear, provenance, harness, one window = one mode) and A-R3-5 (CM-on centre c_on) on the final production bitstream",
+  "status": "PRE-REGISTERED: committed before any board run on this bitstream; never edited after any of its board data is seen. Check B's file (config/r3_cm_check_b.json) is not reused.",
+  "registered": "2026-10-28",
+  "decided_by": "user 2026-10-28 (A-R3-5 decision + check C specification, verbatim below); procedure numbers fixed here before any run",
+  "rule": "config/r3_amendments.json A-R3-3b + A-R3-4 + A-R3-5 on top of config/r3_detector_rule.json (rule v2, unchanged)",
+  "bitstream": "vlsi/r3/build/r3_prod.bit",
+  "bitstream_sha256": "6698a72d47d453beb88803f3a0cd15f495862d8a1f3429dba287170d982e8ad8",
+  "bitstream_built_at": "4f26323 (clean tree; enrol fa5452d4..., keyleak 2fcfab69...)",
+  "calibration": {
+    "order": "same session: rule-v2 CM-off calibration (python -m vlsi.r3.host.rule_v2 calibrate: 6 boots x 600 s, benign CM off, with sigma_e^2 / sigma_real^2), THEN the c_on capture on one more fresh boot: UNCAL -> VERDICT QUARANTINED (uncalibrated, output closed), >= 32,768 benign CM-on single-op ops after a 64-op warm-up (cm_model.capture), separate from the evaluation",
+    "c_on": "mean of the captured CM-on B0, stored as con_q = round(256 x c_on) (signed int32, Q.8) in CALIB arg bytes 16..19 and the config digest",
+    "c_on_ci": "moving-block bootstrap 95% CI, blocks 1/16/64/256, 4000 resamples, the WIDEST; half-width <= 0.15 counts, else capture 16,384 more ops and refit (cap 262,144); the bound is never widened",
+    "residual_bound": "after removing c_on, every T bin's residual mean shift (cm_model quantile bins, 5) within +-0.5 counts; any bin outside -> STOP and report (per-bin values are the fallback; the user decides)",
+    "commit": "the calibration (with con_q, its CI and residuals) is committed and registered in config/boards.yaml BEFORE any evaluation op"
+  },
+  "harness": "python -m vlsi.r3.host.cm_check_c run",
+  "tier": "MEASURED-HW, loaded dev host",
+  "procedure": {
+    "fail_closed_uncal": "fresh production boot after enrolment, never calibrated: UNCAL -> authenticated VERDICT QUARANTINED -> authenticated VERDICT TRUSTED with the benign workload on; hold fail_closed_hold_s",
+    "fail_closed_no_con": "fresh production boot: CALIB with the registered calibration but con_q = 0 -> TRUSTED -> authenticated VERDICT DEGRADED (CM on) with the benign workload on; hold fail_closed_hold_s",
+    "fail_closed_hold_s": 1.0,
+    "benign": "fresh production boot, registered calibration (with c_on) loaded through the proven gate -> TRUSTED; DIAG opened (provenance ring); blocks alternate CM off (VERDICT TRUSTED) and CM on (VERDICT DEGRADED), starting with CM off; each block block_s of benign workload, no stimulus; FRESH ops only (no calibration op is reused: a new boot)",
+    "blocks_per_mode": 20,
+    "block_s": 2.0,
+    "ops_per_mode_min": 10000,
+    "logging": "every block appended to vlsi/reports/r3_cm_check_c_<sha16>.jsonl with flush + fsync as it completes (verdict ack, landing state, states and CM bits seen, ops / released / suppressed / ALARM / margin counter deltas, every new provenance event: source, mode, op index, T, d, S, V); on any exception all counters, status and the ring are read and appended before exit",
+    "margin_counting": "CM off: margin counter delta (a rise leaves TRUSTED, so <= 1 per block); CM on: blocks with a margin event (margin_q is a level in DEGRADED); windows n_win_off = ops_off // 16, n_win_on = ops_on // (11 x 16)",
+    "positive_control": "from TRUSTED, VERDICT DEGRADED (CM on, c_on loaded); per trial: co-tenant stimulus on -> wait ALARM (<= pc_alarm_timeout_s), stimulus off, authenticated DIAG open, read stim_ts / alarm_ts / gate_ts / sup_ts, authenticated CLEAR -> re-derive -> DEGRADED, settle pc_settle_s; pc_runs x pc_n trials, every trial appended as it completes",
+    "pc_runs": 3,
+    "pc_n": 200,
+    "pc_alarm_timeout_s": 3.0,
+    "pc_settle_s": 0.05,
+    "latency_definitions": "onset = stim_ts; ALARM = FSM entry cycle; per-op gate reaction = sup_ts - stim_ts (a trial with none before ALARM is counted, not timed); 25 MHz cycles -> us"
+  },
+  "predicted_rates": {
+    "model": "Gaussian, vlsi.r3.host.cm_check_c.rates(sigma_e2, sigma_real2, thr) from the COMMITTED calibration and the E[m|T] model (config/r3_cm_model.json): CM off per op P(|d| > thr), d ~ N(0, var_off); CM on per op (per-op gate) and per judgement (11-op block) with d ~ N(0, v(T)); per W-window margin probability pw = P(0 < hits < 4 of 16), margin rate per window (1 - pw) pw^3",
+    "criterion_uses": "the MODEL rate (stricter than the calibration budget); the budget rate lambda_M / (N_day / W) is reported",
+    "recomputed": "by the harness from the committed calibration before the first evaluation op, and written to the JSONL start record"
+  },
+  "acceptance": {
+    "fail_closed_uncal": "TRUSTED verdict acked REFUSED (ack MAC verified), state stays QUARANTINED, out_open 0, calibrated 0, ct_released does not move while ops run",
+    "fail_closed_no_con": "CALIB and VERDICT DEGRADED acked EXECUTED, state DEGRADED, CM bit 1, calibrated 1, out_open 0, ct_released does not move while ops run (ops > 0)",
+    "benign": "all 2 x blocks_per_mode blocks complete in their own state; every executed VERDICT lands in its state (each VERDICT TRUSTED lands in TRUSTED and stays: no DEGRADED -> TRUSTED bounce); sticky ALARM counter +0; >= ops_per_mode_min ops per mode; CM bit 1 in CM-on blocks, 0 in CM-off blocks; CM-on ciphertext released > 0; no provenance event lost (ring overflow between reads)",
+    "margin": "per mode, k_mode <= the 95% upper quantile of Poisson(model margin rate per window x n_win_mode) (the check B form); every margin event's provenance saved",
+    "positive_control": "every trial ALARMs within pc_alarm_timeout_s in CM on; sticky ALARM counter advances by exactly pc_runs x pc_n; onset->ALARM and onset->per-op-gate reaction per run as p50 / p95 / p99 / max. No latency target is agreed: the SLA is DESIGNED-ONLY and the distribution is reported (it replaces the 0.52 ms CM-on estimate as a stated limit for R5 only on a PASS)",
+    "pass_iff": "fail_closed_uncal AND fail_closed_no_con AND direct_estimation AND benign (incl. margin) AND positive_control",
+    "on_fail": "stop and report; nothing tuned (no threshold, N, ROM, scale, c_on, window, block length or statistic change)",
+    "direct_estimation": "after fail_closed_no_con, on a FRESH boot through the c_on capture path (UNCAL -> VERDICT QUARANTINED, uncalibrated, output closed; op seed 31337, not the c_on seed), >= 32,768 benign CM-on single-op ops after the 64-op warm-up, none reused from the calibration: residual = mean(B0) - c_on (c_on = con_q / 256 of the registered calibration), moving-block bootstrap 95% CI (blocks 1/16/64/256, 4000 resamples, widest). PASS iff |residual| <= 0.5 counts AND CI half-width <= 0.15 counts; while the half-width is wider, capture 16,384 more ops (cap 262,144); the bounds are never widened. The residual per T bin (cm_model quantile bins, 5) is REPORTED, not gated. Guard: state stays QUARANTINED, calibrated 0, out_open 0, no both / margin_q. That c_on is applied in the logic stays with the sim/formal mutations"
+  },
+  "power_check": {
+    "requirement": ">= 1000 simulated runs under the model at the planned counts: the correct design passes with p >= 0.95. A variant is DISCRIMINABLE iff it fails with p >= 0.95 at the planned length; the Poisson event-count criterion is the board evidence for discriminable variants only. A non-discriminable variant needs named substitute evidence (below). A shortfall is never fixed by the threshold.",
+    "n_runs": 1000,
+    "planned_ops": {
+      "off": 8128000,
+      "on": 3388000,
+      "basis": "ESTIMATE: 20 blocks x 2 s x 203,235 ops/s (CM off, r3_detector_rule.json op rate) and x 84,700 ops/s (CM on, 11.8 us/op design estimate; the check B fail-closed hold measured 85,347 ops in ~1 s of QUARANTINED CM-on)"
+    },
+    "no_c_on_shift_counts": -0.983,
+    "no_c_on_basis": "a design without the c_on term centres CM-on deviations on the CM-off median: stand-in = mean(B0_on) - median(B0_off) on the 9594f021 cm_model capture (4630.017 - 4631; vlsi/reports/r3_cm_shift_9594f02138ed4b99.json). Recomputed from the committed calibration (c_on - median) by the harness",
+    "sensitivity": {
+      "worst_bin_residual_counts": 0.334,
+      "c_on_ci_half_width_counts": 0.15,
+      "basis": "stand-ins until the calibration is committed: worst T-bin residual of rule_v2.con_fit on the 9594f021 capture (0.334); the c_on CI half-width bound (0.15); top T bin +15% variance (cm_model Test B)"
+    },
+    "stand_in_calibration": {
+      "k1": 9,
+      "mad": 1,
+      "se2_q": 353,
+      "sr2_q": 378,
+      "basis": "edb7b68 (rule-v2 calibration of 5dc0b8f9); the harness re-runs the power check on the committed calibration of the new bitstream"
+    },
+    "stand_in_result": {
+      "p_pass": {
+        "correct": 1.0,
+        "no_c_on": 0.999,
+        "carry_over": 1.0,
+        "old_rule": 0.0
+      },
+      "why": "k_max 0 in both modes at the planned counts (windows off 508,000 / on 19,250); a -0.983 shift raises the per-window margin rate too little to be seen (~1.66e9 windows needed); the carry-over only touches windows that straddle a mode switch (one per VERDICT). No feasible run length fixes it: reported for the user ruling, threshold untouched",
+      "requirement_met_as_first_written": false,
+      "requirement_met_under_ruling": "yes: correct passes; old_rule discriminable; no_c_on and carry_over not discriminable, substitute evidence named"
+    },
+    "ruling": "user 2026-10-28: keep the Poisson event-count criterion and its power check for the variants it can discriminate at the planned length; for each variant state whether it is discriminable and name substitute evidence for the rest; add the pre-registered DIRECT ESTIMATION check (acceptance.direct_estimation)",
+    "discriminability_stand_in": {
+      "old_rule": "DISCRIMINABLE (p_pass 0.0): the board criterion is its evidence",
+      "no_c_on": "NOT discriminable (p_pass 0.999; ~1.66e9 windows needed)",
+      "carry_over": "NOT discriminable (p_pass 1.0)"
+    },
+    "substitute_evidence": {
+      "no_c_on": "acceptance.direct_estimation on the board (the residual CM-on shift after c_on, fresh ops, |r| <= 0.5 with half-width <= 0.15) + RTL: formal P3/P6/P8 (CM-mode output closed without c_on), det-bench mutations con_not_applied / con_in_cm_off / con_sign_flip FAIL, core sim CM on without c_on -> output closed; board line fail_closed_no_con",
+      "carry_over": "RTL: formal P10 (one window = one mode, abc pdr) + pdcov switch-over-live-history cover; mutation no_switch_clear FAILS P10 and the det + fd benches; fd bench reproduces the pre-fix carry-over on the mutant"
+    }
+  }
+}

@@ -3,6 +3,12 @@
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
 ## >>> NEXT SESSION STARTS HERE (updated 2026-10-28, branch phase-r3-fixes) <<<
+**2026-10-28 (later): P2F alias defect FIXED + user rulings applied; check C pre-registered. NEXT: board steps, only after user approval.**
+- verify_r3 at 4f26323 FAILED on one line: the `ev_exposed` control did not fail P2F. Root cause (pre-existing since A-R3-2): 16 of 22 P2F secrets were r3_core port aliases that no cone reaches, and the gate only needed >= 1 secret. Fixed in `run_r3_formal.sh` (insbuf + buffer-chain counting, every listed secret must reach the cone; now also for P2). Detail: `vlsi/BUGS_FIXED.md`.
+- Ruling 1: the detector verdicts judged/both/op_hit/margin_q are declassified as BOUNDED named cuts. Controls ev_exposed, vec_exposed and cut_drop_direct each FAIL P2F. Open item "verdict oracle" (R4 spec only): `docs/r3_secret_inventory.md`.
+- Ruling 2 (check C, `config/r3_cm_check_c.json`): the Poisson criterion stays. old_rule is discriminable; no_c_on and carry_over are not, so named substitute evidence covers them. Added a DIRECT ESTIMATION check: >= 32,768 fresh CM-on ops, PASS iff |mean - c_on| <= 0.5 counts and CI half-width <= 0.15 (per-T bins reported). Bitstream unchanged: prod 6698a72d.
+- Gate: verify_r3 formal/sim/cdc/resources is re-run at the fix commit (`results/r3/`).
+
 **2026-10-28: A-R3-4 (a)-(e) + A-R3-5 (c_on) BUILT, no board access. Check C pre-registered, awaiting user approval + ruling on the power shortfall.**
 - User chose option 1: one scalar CM-on centre c_on = mean of benign CM-on B0 (Q8.8, CALIB bytes 16..19, config digest), measured after the CM-off calibration via the QUARANTINED capture (>= 32,768 ops, block-bootstrap CI half-width <= 0.15 else capture more; every T bin residual within +-0.5 else STOP). CM mode d = B0 - c_on; no c_on -> output closed in DEGRADED. Records: `config/r3_amendments.json` A-R3-4 / A-R3-5, `vlsi/BUGS_FIXED.md`.
 - Formal (pre-commit run, tree dirty): all tasks PASS incl. new P9 (VERDICT TRUSTED lands) and P10 (one window = one mode); covers 5/5 sets reached (pdcov's P10 cover was unreachable as first written: rewritten to the real switch event, reached at step 15); P1path / P2 / P2F PASS with the provenance signals as P2F secrets. Sims (det, fd, core) and their mutants as required. Suite 1592 passed. Gate run: verify_r3 at the build commit.

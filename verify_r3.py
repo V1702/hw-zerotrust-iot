@@ -78,7 +78,8 @@ def stage_formal(raw: Path) -> list[dict]:
                                       "diag_close_drop", "diag_mask_drop", "real_rnd_exposed",
                                       "dummies_live", "uncal_trusted", "out_open_uncal", "per_op_gate_drop",
                                       "eq_cmoff_change", "op_hold_drop", "margin_late_clear",
-                                      "no_switch_clear", "out_open_no_con", "ev_exposed")}
+                                      "no_switch_clear", "out_open_no_con", "ev_exposed",
+                                      "vec_exposed", "cut_drop_direct")}
     (raw / "formal.json").write_text(json.dumps(res, indent=1))
     base, L = res["none"], []
     t = base.get("tasks", {})
@@ -115,14 +116,15 @@ def stage_formal(raw: Path) -> list[dict]:
                   bool(pp.get("pass")) and not pp.get("extra", ["missing"]), "FORMAL"))
     p2 = base.get("P2", {})
     L.append(line("formal_P2_no_key_path_to_read_port", "r3_top, every output pin (HL UART + LEDs): "
-                  "secrets in cone after declassified cuts == 0, before > 0, every cut point matched", {"before": p2.get("secrets_in_read_cone_before_cut"),
+                  "secrets in cone after declassified cuts == 0, every listed secret in cone before (aliases resolved), every cut point matched", {"before": p2.get("secrets_in_read_cone_before_cut"),
                                  "after": p2.get("secrets_in_read_cone_after_cut")},
                   bool(p2.get("pass")), "FORMAL"))
     p2f = base.get("P2F", {})
     L.append(line("formal_P2F_no_plaintext_per_op_value_to_read_port", "r3_top, every output pin: "
-                  "plaintext features / fdig / detection outputs / capture / ring in cone after the "
-                  "declassified cuts (SCHR v3 encryptor, authenticated DIAG word, masked status) == 0, "
-                  "before > 0, every cut matched", {"before": p2f.get("secrets_in_read_cone_before_cut"),
+                  "plaintext features / fdig / detection outputs / capture / ring / provenance in cone after the "
+                  "declassified cuts (SCHR v3 encryptor, authenticated DIAG word, masked status, the four 1-bit "
+                  "detector verdicts: bounded) == 0; EVERY listed secret (aliases resolved) in cone before the "
+                  "cut; every cut matched", {"before": p2f.get("secrets_in_read_cone_before_cut"),
                                                      "after": p2f.get("secrets_in_read_cone_after_cut"),
                                                      "cuts": p2f.get("declassified_cut_points")},
                   bool(p2f.get("pass")), "FORMAL"))
@@ -196,6 +198,13 @@ def stage_formal(raw: Path) -> list[dict]:
     L.append(line("formal_mutation_ev_exposed_P2F_fails", "P2F FAIL: the provenance statistic (ev_d) exposed in the "
                   "clear STATUS word reaches an r3_top output pin (A-R3-4 b)", xpost,
                   ex.get("pass") is False and xpost.get("ev_d", 0) > 0, "FORMAL"))
+    for m, sec, what in (("vec_exposed", "vec", "B0 bits in the clear STATUS word, bypassing the verdict bits"),
+                         ("cut_drop_direct", "vec", "the op_hit cut removed + a direct B0 path into the public "
+                                                    "ct_suppressed counter")):
+        mx = res[m].get("P2F", {})
+        mpost = mx.get("secrets_in_read_cone_after_cut") or {}
+        L.append(line(f"formal_mutation_{m}_P2F_fails", f"P2F FAIL: {what} reaches an r3_top output pin", mpost,
+                      mx.get("pass") is False and mpost.get(sec, 0) > 0, "FORMAL"))
     eb = res["encryptor_bypass"].get("P2F", {})
     L.append(line("formal_mutation_encryptor_bypass_P2F_fails", "P2F FAIL (plaintext features reach an "
                   "r3_top output pin)", eb.get("secrets_in_read_cone_after_cut"),

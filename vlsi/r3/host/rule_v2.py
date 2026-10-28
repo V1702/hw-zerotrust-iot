@@ -208,7 +208,7 @@ def con_fit(ops: list[dict], seed: int = CON_SEED) -> dict:
 
 
 # --------------------------------------------------------------------------- board
-def con_capture(R) -> dict:
+def con_capture(R, seed: int = CON_SEED) -> dict:
     """Fresh prod boot -> UNCAL -> VERDICT QUARANTINED (CM on, never calibrated, output closed);
     single-op benign CM-on capture until the c_on CI half-width bound is met (or the cap)."""
     R.boot(PROD, R.helper)
@@ -222,7 +222,7 @@ def con_capture(R) -> dict:
     assert st.cm and not st.calibrated and not st.out_open, st.raw
     b.set_workload(False)
     import random
-    rng, last = random.Random(CON_SEED), [None]
+    rng, last = random.Random(seed), [None]
     ops = cm_model.capture(b, CON_WARMUP + CON_MIN_OPS, rng, last)
     f = con_fit(ops[CON_WARMUP:])
     while not f["half_width_ok"] and len(ops) - CON_WARMUP < CON_MAX_OPS:

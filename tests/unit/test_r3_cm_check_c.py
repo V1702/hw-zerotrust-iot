@@ -81,3 +81,29 @@ def test_power_simulator_accepts_good_and_refuses_bad():
     assert C.simulate({"off": good, "on": good}, nw, 20, 200, 1)["p_pass"] >= 0.95
     assert C.simulate({"off": good, "on": bad}, nw, 20, 200, 2)["p_pass"] <= 0.05
     assert C.k_max(1e-11, 10**6) == 0 and C.k_max(1e-3, 10**4) >= 10
+
+
+def _ops(shift: float, n: int, sd: float = 6.0, seed: int = 5):
+    r = np.random.default_rng(seed)
+    return 4630.0 + shift + r.normal(0, sd, n), list(r.integers(3, 41, n))
+
+
+def test_direct_estimation_accepts_centred_and_refuses_shift_or_wide_ci():
+    b0, ts = _ops(0.1, 40000)
+    good = C.direct_decide(b0, ts, 4630.0)
+    assert good["pass"] and good["half_width"] <= 0.15 and len(good["residual_by_t_bin_reported"]) == 5
+    b0, ts = _ops(0.8, 40000)
+    assert not C.direct_decide(b0, ts, 4630.0)["residual_ok"]          # residual over 0.5 counts
+    b0, ts = _ops(0.0, 2000)
+    few = C.direct_decide(b0, ts, 4630.0)
+    assert not few["half_width_ok"] and not few["pass"]               # too few ops: never a wider bound
+
+
+def test_power_check_requires_substitute_evidence_for_non_discriminable_variants():
+    cfg = json.loads(C.CFG_PATH.read_text())
+    cal = cfg["power_check"]["stand_in_calibration"]
+    pc = C.power_check(cal, cfg, n_runs=200)
+    assert pc["discriminable"]["old_rule"] and not pc["discriminable"]["no_c_on"]
+    assert pc["met"]                                                   # substitutes are named in the config
+    cfg["power_check"]["substitute_evidence"] = {}
+    assert not C.power_check(cal, cfg, n_runs=200)["met"]

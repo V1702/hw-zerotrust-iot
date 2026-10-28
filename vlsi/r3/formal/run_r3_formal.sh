@@ -9,7 +9,7 @@
 # Writes <workdir>/formal_r3.json.
 set -u
 REPO=$(cd "$(dirname "$0")/../../.." && pwd)
-WD=${1:?workdir}; MUT=${2:-none}
+WD=${1:?workdir}; MUT=${2:-none}; DROP_CUT=""   # a P2F cut a control mutant removes
 rm -rf "$WD"; mkdir -p "$WD/rtl" "$WD/build"
 cp "$REPO"/vlsi/r3/rtl/*.sv "$REPO"/vlsi/r3/rtl/*.svh "$WD/rtl/"
 cp "$REPO"/vlsi/r3/formal/r3_props.sv "$REPO"/vlsi/r3/formal/r3.sby "$REPO"/vlsi/r3/formal/detector_r3_v2.sv "$WD/"
@@ -78,6 +78,12 @@ case "$MUT" in
   no_switch_clear) mutate detector_r3.sv "    wire               sw     = (j_off && win_cm) || (cm_fin && !win_cm);" "    wire               sw     = 1'b0;" || exit 3 ;;
   # P2F control (A-R3-4 b): the provenance statistic exposed in the clear STATUS word
   ev_exposed) mutate r3_core.sv "                       wl_en, stim_on, 6'h0, state};" "                       wl_en, stim_on, ev_d[13:8], state};" || exit 3 ;;
+  # P2F controls (2026-10-28 verdict-bit declassification): B0 bits straight into the clear STATUS
+  # word, bypassing the verdict bits; and the op_hit cut removed + a direct B0 path into the public
+  # ct_suppressed counter
+  vec_exposed) mutate r3_core.sv "                       wl_en, stim_on, 6'h0, state};" "                       wl_en, stim_on, vec[133:128], state};" || exit 3 ;;
+  cut_drop_direct) DROP_CUT="u_det.op_hit"
+    mutate r3_core.sv "                        ct_suppressed <= ct_suppressed + 32'd1;" "                        ct_suppressed <= ct_suppressed + 32'd1 + {31'h0, vec[128]};" || exit 3 ;;
   # P6 control (A-R3-3b): the CM per-op gate dropped from the release
   per_op_gate_drop) mutate r3_core.sv "                    if (out_open && !both && !op_hit) begin" "                    if (out_open && !both) begin" || exit 3 ;;
   # PD control (A-R3-3b): the fail-closed hold of an unjudged CM op dropped
@@ -113,7 +119,7 @@ case "$MUT" in
   uncal_trusted|out_open_uncal|out_open_no_con) TASKS="p3" ;;
   margin_late_clear) TASKS="p9" ;;
   no_switch_clear) TASKS="pd" ;;
-  ev_exposed) TASKS="" ;;
+  ev_exposed|vec_exposed|cut_drop_direct) TASKS="" ;;
   per_op_gate_drop) TASKS="b6" ;;
   eq_cmoff_change) TASKS="eq" ;;
   op_hold_drop) TASKS="pd" ;;
@@ -183,7 +189,12 @@ DECLASS="u_rec.frame_tag u_rec.ack_tag u_rec.status ct_reg rk_loaded key_is_zero
 # A-R3-3b: a CM per-op-gate suppression increments the public ct_suppressed like a `both` suppression
 # (the release outcome is public anyway: ct_released, CT register); stated, not a declassification cut.
 SECRETS_F="u_rec.l4 u_rec.fdig u_rec.pt last4 vec cap_vec cap_x last_dev det_state severity fz_rdata sup_ts ev_d ev_s ev_v ev_rdata ev_r1 ev_blk ev_mq ev_cm ev_t ev_cnt"
-DECLASS_F="$DECLASS diag_rdata det_pub sev_pub u_rec.cfg_digest"
+# 2026-10-28 (user ruling): the detector's four 1-bit verdicts are declassified, BOUNDED: each is a
+# thresholded function of per-op leakage, observable through FSM state and the public counters
+# (alarm_cnt, margin_cnt, ct_suppressed, alarm_ts). Cutting exactly these closes every remaining
+# path of every P2F secret (debug run 2026-10-28). Open item "verdict oracle": docs/r3_secret_inventory.md.
+DECLASS_F="$DECLASS diag_rdata det_pub sev_pub u_rec.cfg_digest u_det.judged u_det.both u_det.op_hit u_det.margin_q"
+for c in $DROP_CUT; do DECLASS_F=$(echo " $DECLASS_F " | sed "s| $c | |"); done
 p2_cone () {   # name, secrets, declass
   set -f   # the w?N? secrets are yosys patterns, not shell globs
   local OUTS="o:uart_rxd_out o:led %u"     # %u first: %ci* acts on the top of the select stack only
@@ -194,16 +205,24 @@ p2_cone () {   # name, secrets, declass
     # memory -nomap: the HL FIFOs become one cell from write data to read data; without it the
     # $memwr -> $memrd link is no wire and %ci* stops at the FIFO (the read path goes unseen)
     echo "flatten"; echo "proc"; echo "memory -nomap"; echo "opt -fast"
+    # A port alias (r3_core `ev_d` = u_det.ev_d) is a module connection, not a cell, and the loads
+    # hang off the canonical name: the alias is a leaf no cone reaches (P2F was vacuous for 16
+    # aliased secrets until 2026-10-28). Counting: insbuf turns each alias into a $_BUF_, and a
+    # secret is the name PLUS its buffer-chain driver (BUFS). Cuts run on the design WITHOUT
+    # insbuf (cutpoint resolves aliases itself), so the cone is taken on a copy each time.
+    local BUFS="%ci*:+\$_BUF_[A,Y]"
+    echo "design -save d0"; echo "insbuf"
     echo "select -set cone0 $OUTS %ci*"
     echo "log READPATH"; echo "select -count w:u_core.bus_rdata @cone0 %i"
     # a secret name that matches nothing would read as "not in the cone": each must exist (gated)
     for s in $2; do echo "log EXIST $s"; echo "select -count w:u_core.$s"; done
-    for s in $2; do echo "log PRE $s"; echo "select -count w:u_core.$s @cone0 %i"; done
+    for s in $2; do echo "log PRE $s"; echo "select -count w:u_core.$s $BUFS @cone0 %i"; done
+    echo "design -load d0"
     # a cut point that matches nothing hides nothing: its count is recorded and gated
     for d in $3; do echo "log CUT $d"; echo "select -count w:u_core.$d"; echo "cutpoint w:u_core.$d"; done
-    echo "opt_clean"
+    echo "opt_clean"; echo "insbuf"
     echo "select -set cone1 $OUTS %ci*"
-    for s in $2; do echo "log POST $s"; echo "select -count w:u_core.$s @cone1 %i"; done
+    for s in $2; do echo "log POST $s"; echo "select -count w:u_core.$s $BUFS @cone1 %i"; done
   } > "$WD/$1.ys"
   set +f
   yosys -q -s "$WD/$1.ys" -l "$WD/$1.log" > /dev/null 2>&1
@@ -272,11 +291,13 @@ def cone(name, ncut):
             "declassified_cut_points": cut, "secret_wires_exist": exist,
             "missing_secrets": sorted(k for k, v in exist.items() if v < 1),
             "nonvacuous": sum(pre.values()) >= 1,
+            "every_secret_in_cone_before_cut": bool(pre) and all(v >= 1 for v in pre.values()),
             "pass": bool(pre) and sum(pre.values()) >= 1 and bool(post) and sum(post.values()) == 0
+                    and all(v >= 1 for v in pre.values())
                     and len(cut) == ncut and all(cut.values())
                     and len(exist) == len(pre) and all(v >= 1 for v in exist.values())}
 res["P2"] = cone("p2", 10)
-res["P2F"] = cone("p2f", 14)
+res["P2F"] = cone("p2f", 18)
 json.dump(res, open(f"{wd}/formal_r3.json", "w"), indent=1)
 print(json.dumps(res, indent=1))
 PY
