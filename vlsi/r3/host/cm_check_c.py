@@ -299,8 +299,8 @@ def main(argv: list[str]) -> int:
     if argv[:1] != ["run"]:
         print(__doc__)
         return 2
-    if LOCK.exists():
-        print(f"REFUSED: {LOCK} exists (pilot lock): no board access")
+    if LOCK.exists() and json.loads(LOCK.read_text()).get("owner") != os.environ.get("ZT_BOARD_LOCK_OWNER"):
+        print(f"REFUSED: {LOCK} is held by another owner: no board access")
         return 2
     return run(cfg)
 
@@ -404,26 +404,51 @@ def run(cfg: dict) -> int:
     if not pc_pre["met"]:
         print("REFUSED: the power check is not met:", pc_pre["requirements"])
         return 2
+    import secrets
+    import subprocess
+    git = lambda *a: subprocess.run(["git", *a], cwd=REPO, capture_output=True, text=True).stdout.strip()
+    stamp = {"git_sha": git("rev-parse", "HEAD"), "batch_nonce": secrets.token_hex(8)}
+    if git("status", "--porcelain", "--untracked-files=no"):
+        print("REFUSED: tracked files modified; check C runs from a committed tree")
+        return 2
     rec = Recorder(REPO / "vlsi" / "reports" / f"r3_cm_check_c_{sha[:16]}.jsonl")
-    rec.append({"kind": "start", "bitstream_sha256": sha, "calibration": str(cal_path),
+    rec.append({"kind": "start", **stamp, "bitstream_sha256": sha, "calibration": str(cal_path),
                 "config_sha256": hashlib.sha256(CFG_PATH.read_bytes()).hexdigest(),
                 "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                 "power_check": {k: pc_pre[k] for k in ("k_max", "n_windows", "requirements", "met")}})
     hw_stages.enrolment(R)
     cal = r3_ref.Calib.from_json(calj)
+
+    def stop(phase: str) -> int:                       # any FAIL stops the run: saved, nothing tuned
+        rec.append({"kind": "verdict", **stamp, "verdict": "FAIL", "stopped_at": phase,
+                    "final_snapshot": snapshot(R.board) if R.board else None})
+        print(json.dumps({"verdict": "FAIL", "stopped_at": phase, **stamp}))
+        if R.board:
+            R.board.close()
+        return 1
     fc1 = fail_closed_uncal(R, P)
-    rec.append({"kind": "fail_closed_uncal"} | fc1)
+    rec.append({"kind": "fail_closed_uncal", **stamp} | fc1)
+    if not fc1["pass"]:
+        return stop("fail_closed_uncal")
     fc2 = fail_closed_no_con(R, cal, P)
-    rec.append({"kind": "fail_closed_no_con"} | fc2)
+    rec.append({"kind": "fail_closed_no_con", **stamp} | fc2)
+    if not fc2["pass"]:
+        return stop("fail_closed_no_con")
     de = direct_estimate(R, cal)
-    rec.append({"kind": "direct_estimation"} | de)
+    rec.append({"kind": "direct_estimation", **stamp} | de)
+    if not de["pass"]:
+        return stop("direct_estimation")
     L = hw_stages.calibrate_load(R)                     # fresh boot + registered calibration -> TRUSTED
-    rec.append({"kind": "calibration_load", "lines": L})
+    rec.append({"kind": "calibration_load", **stamp, "lines": L})
+    if not all(l["verdict"] == "PASS" for l in L):
+        return stop("calibration_load")
     b = R.board
     b.diag(True)
     blocks = run_blocks(b, rec, P)
     ben = evaluate_benign(blocks, pc_pre["k_max"], P)
-    rec.append({"kind": "benign"} | ben)
+    rec.append({"kind": "benign", **stamp} | ben)
+    if not ben["pass"]:
+        return stop("benign")
     pc = None
     if ben["pass"]:
         b.ctl(r3_ref.CTL_VERDICT, bytes([r3_ref.V_DEGRADED]))
@@ -436,10 +461,10 @@ def run(cfg: dict) -> int:
         pc["pass"] = (pc["alarm_cnt_delta"] == P["pc_runs"] * P["pc_n"]
                       and all(r["onset_to_alarm_us"]["n"] >= P["pc_n"] for r in pc["runs"]))
     ok = bool(fc1["pass"] and fc2["pass"] and de["pass"] and ben["pass"] and pc and pc["pass"])
-    rec.append({"kind": "verdict", "verdict": "PASS" if ok else "FAIL", "positive_control": pc,
+    rec.append({"kind": "verdict", **stamp, "verdict": "PASS" if ok else "FAIL", "positive_control": pc,
                 "final_snapshot": snapshot(b)})
     b.close()
-    print(json.dumps({"verdict": "PASS" if ok else "FAIL", "fail_closed_uncal": fc1["pass"],
+    print(json.dumps({"verdict": "PASS" if ok else "FAIL", **stamp, "fail_closed_uncal": fc1["pass"],
                       "fail_closed_no_con": fc2["pass"], "direct_estimation": de["pass"], "benign": ben, "positive_control": pc and pc["pass"]}))
     return 0 if ok else 1
 

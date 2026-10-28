@@ -112,6 +112,19 @@ boards:
           lambda_A 3.4e-4 and lambda_M 0.185 per 24 h (budget 0.5 each). CM scale from the same CM-off data:
           sigma_e^2 1.378, sigma_real^2 1.476 (Q8.8 353 / 378).
           Calibration only: no held-out evaluation has used it. MEASURED-HW, loaded dev host.
+      6698a72d47d453beb88803f3a0cd15f495862d8a1f3429dba287170d982e8ad8:
+        bitstream: vlsi/r3/build/r3_prod.bit
+        calibration: vlsi/reports/r3_rule_v2_calibration_6698a72d47d453be.json
+        evidence: >-
+          R3 detector rule v2 + A-R3-3b + A-R3-4/5 (CM-on centre c_on), prod built at 4f26323. Re-enrolled first on
+          r3_enrol.bit fa5452d4 (10 boots, fractional HD 0.0); 20/20 prod boots reconstruct the keys. 6 boots x 600 s,
+          UNCAL, benign CM off, 33576 windows, 0 bad, 2148864 ops; median 4622, MAD 2, sigma_hat 2.979; thr 12 LSB
+          (k 4.03); worst-boot CP bound gives lambda_A 2.5e-6 and lambda_M 0.0077 per 24 h (budget 0.5 each). CM scale
+          sigma_e^2 1.270, sigma_real^2 2.280 (Q8.8 325 / 584). c_on from one more fresh boot (QUARANTINED,
+          uncalibrated, output closed, seed 21299): 49152 benign CM-on ops after a 64-op warm-up, c_on 4618.148
+          (con_q 1182246), widest block-bootstrap 95% CI [4618.014, 4618.275], half-width 0.131 (<= 0.15); T-bin
+          residuals 0.009 / 0.034 / -0.005 / -0.058 / 0.025 (all within +-0.5). File SHA-256 c63998da.
+          Calibration only: no evaluation op has used it. MEASURED-HW, loaded dev host.
   nexys-a7-50t-dev:
     alias_of: 210292B578F2A
     evidence: >-
