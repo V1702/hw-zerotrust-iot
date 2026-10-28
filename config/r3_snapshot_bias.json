@@ -1,0 +1,122 @@
+{
+  "check": "R3 snapshot-interval bias: does a sampled window (and B0) depend on CM mode or on the spacing between ops? CDC bench, no board",
+  "status": "PRE-REGISTERED: committed before any run of the bench; never edited after any of its output is seen",
+  "registered": "2026-10-29",
+  "decided_by": "user 2026-10-29 (STEP 1 brief, verbatim below); bench, grid, op counts and seeds fixed here",
+  "hypothesis": "in CM mode, back-to-back ops make the snapshot start/end handshakes collide (first real round of op k+1 vs last of op k; handshake ~170 ns vs 320 ns round), so the measured interval is biased; CM-off is immune because its rounds telescope",
+  "motivation": "check C FAIL (a3cdcfa): under the continuous workload every CM-on block judgement sat +8.6..+11.6 counts/op above c_on, while the single-op QUARANTINED path (c_on capture, direct estimation) sat within +0.5 of it",
+  "tier": "SIM: Icarus multi-clock CDC bench (R3_SIM_CDC models), not hardware. It tests the LOGIC of the snapshot path only; analogue effects (supply, temperature, ring start-up) are out of its scope",
+  "bench": {
+    "file": "vlsi/r3/tb/cdc/tb_snap_bias.sv",
+    "runner": "vlsi/r3/tb/cdc/run_snap_bias.sh (ztiot-vlsi:v9-r3; aes256_r3 sv2v-normalised as vlsi/r3/tb/Makefile)",
+    "analysis": "vlsi/r3/tb/cdc/snap_bias.py",
+    "dut": "UNMODIFIED production RTL: vlsi/r3/rtl/aes256_r3.sv (HOLD 8, CM datapath, real_rnd), ro_bank_r3.sv (16 rings), sensor_r3.sv; the r3_core glue copied in the bench (count gate = real_rnd delayed 2 clks, r3_core.sv lines 85-91; op_start / round_tick && data_op / op_done && data_op, lines 113-117)",
+    "clocks": "clk 25 MHz (40 ns); ring i divided clock period 40 / ratio * (1 + 0.0142 (i - 7.5)) * 1.000731 ns (incommensurate, +-10.7 % spread); every ring->clk crossing bit skewed 0.3..3.0 ns (r3_xing)",
+    "dummies": "CM on: lfsr_seed per op from the bench RNG ($urandom, seeded per cell), so D in 0..3 per real round as on chip",
+    "rng": "xorshift32 bench state seeded from +seed (not $urandom, whose seeding semantics differ between simulators)",
+    "watchdog": "no completed vector for 20000 clks -> BIAS_TIMEOUT and $finish; such a cell has no result and the analysis stops",
+    "known_sim_artifact": "R3_SIM_CDC cnt_clk = ring clock & enable gives a spurious rising edge when enable rises with the ring clock high (ring start); the counter is gated (cq = 0) then, so no direct count error; same in every cell",
+    "review": "rtl-formal-reviewer 2026-10-29 before any run: end-clip offset, fail-closed conditioning, RNG seeding, watchdog -> all fixed here; cycle arithmetic of both schedules and the 8-clk window verified"
+  },
+  "measure": {
+    "true_interval": "the spec (r3_core.sv lines 85-87): each window counts the 8 HOLD clks of one real round; E[x] = 8 S per window, E[B0] = 112 S - C per op, S = sum_i 40 / per_i counts per clk over the 16 rings (exact in the bench). C = sum_i |dr_i - dc_i| / per_i is the static end-clip of the bench's FIXED per-ring crossing skews of snap_req (r3_xing SEED 4i) and count_en (SEED 64+i): the gate span and the snapshot span are offset by |dr - dc| at ring i and B0 telescopes, so one end of every op loses that much in every cell, mode- and spacing-independent (rtl-formal-reviewer, before any run: ~1.09 counts/op at ratio 2.58). C is computed by the bench from the r3_xing formula, not fitted; uncorrected means are reported too",
+    "per_op": "E[B0 - (112 S - C)], counts per op",
+    "per_interval": "E[x[r] - (8 S - C/14)] over all windows; per window index r = 0..13 reported uncorrected (x[r] - 8 S)",
+    "fail_closed": "ops with any 16'hFFFF window are counted per cell and excluded from the means (they are the collision path: an event that finds the previous handshake unfinished); because exclusion conditions the means on no collision, ANY fail-closed op in a criterion cell makes the verdict INCONCLUSIVE, never REFUTED, and the collision rate is reported",
+    "se": "max(plain SE, batch-means SE with batches of 50 ops); CI = mean +- 1.96 SE",
+    "diagnostics": "per cell: histogram of count-gate-high clks between successive snapshot requests, longest request->all-acks latency (clks), inter-op gaps in which the rings stopped"
+  },
+  "grid": {
+    "ratios": [
+      0.7,
+      1.5,
+      2.58,
+      4.0
+    ],
+    "ratio_note": "2.58 is the hardware ratio (B0 4622 / (14 x 8 x 16) clks x rings)",
+    "modes": "CM off and CM on in every cell",
+    "spacings": {
+      "single_op": {
+        "sched": 0,
+        "gap": 256,
+        "meaning": "256 idle clks after done: the rings have stopped (op_ring drops once the done snapshot is in) and their state is frozen, which is the state a host-driven single-op GO (ms gaps) starts from"
+      },
+      "back_to_back": {
+        "sched": 1,
+        "gap": 0,
+        "meaning": "the earliest start r3_core allows under the continuous workload: data_go needs !pend_valid, which clears only after the done window's x -> feat v_valid -> detector judged (CM off judged 1 clk after v_valid, CM on 5; r3_core.sv lines 220-252, detector_r3.sv lines 129, 241)"
+      }
+    },
+    "gap_sweep": {
+      "sched": 0,
+      "gaps": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        10,
+        12,
+        16,
+        24,
+        32,
+        64,
+        128
+      ],
+      "ops": 1000,
+      "meaning": "op k+1's start pulse `gap` idle clks after op k's done cycle, regardless of the detector (gaps below the core's own minimum are reachable only in the bench: they exercise the handshake collision path directly)"
+    },
+    "ops_main": 4000,
+    "warm": 16,
+    "seed0": 1000,
+    "seed_rule": "cell i of snap_bias.py cells() order gets seed seed0 + i"
+  },
+  "criterion": {
+    "verbatim": "Confirm = CM-on back-to-back bias >= 3 counts per op with CM-off and single-op bias within +-0.5. Refute otherwise.",
+    "ratio": 2.58,
+    "confirm_min_counts_per_op": 3.0,
+    "control_within_counts_per_op": 0.5,
+    "applied": "at the hardware ratio 2.58: CONFIRMED iff E[B0 bias] of CM-on back_to_back >= 3.0 AND each of CM-off back_to_back, CM-off single_op, CM-on single_op is within +-0.5 (point estimates, C-corrected); otherwise REFUTED, unless VOID (mutation not detected, or noskew reference out of +-0.5) or INCONCLUSIVE (fail-closed ops in a criterion cell, or CI half-width > 0.25). Order: VOID, INCONCLUSIVE, then the rule. The other ratios and the gap sweep are reported, not judged",
+    "max_ci_half_width_counts_per_op": 0.25,
+    "precision_rule": "if any of the four criterion cells has a 95% CI half-width > 0.25 counts/op the verdict is INCONCLUSIVE (not refuted); more ops would then be run under a new, separately registered count"
+  },
+  "mutation_controls": {
+    "purpose": "the no-bias outcome is a negative check: each mutation must be DETECTED by the same measure, else the run is VOID",
+    "variants": [
+      "mut_gate_active",
+      "mut_req_lag"
+    ],
+    "mut_gate_active": "+define+MUT_GATE_ACTIVE: count gate from aes busy instead of real_rnd (counts the dummy rounds, the pre-A-R3-3 gate)",
+    "mut_req_lag": "+define+MUT_REQ_LAG: one extra clk on snap_req into the rings (the request lags the count gate by one clk)",
+    "ratios": [
+      2.58
+    ],
+    "ops": 1000,
+    "detected_if": {
+      "mut_gate_active": {
+        "cm": 1,
+        "min_abs_counts_per_op": 3.0
+      },
+      "mut_req_lag": {
+        "cm": null,
+        "min_abs_counts_per_op": 3.0
+      }
+    }
+  },
+  "contingency": "if the grid has not finished 6 h after it starts, the gap sweep is cut to ratio 2.58 (recorded); the criterion cells and mutation controls are never cut",
+  "on_confirm": "STEP 2: propose (not build) amendment A-R3-6; STOP for user approval",
+  "on_refute": "report what the bench shows; propose a pre-registered board characterisation of B0 vs a fixed on-chip inter-op gap in both modes; stop",
+  "reference": {
+    "variant": "noskew",
+    "define": "+define+FORMAL: drops the r3_xing skews only (ro_bank_r3.sv line 33; no other DUT file reads FORMAL), so C = 0",
+    "ratios": [
+      2.58
+    ],
+    "ops": 4000,
+    "rule": "each noskew cell's E[B0 - 112 S] must be within +-0.5 counts/op, else the true-interval model is wrong and the run is VOID"
+  }
+}
