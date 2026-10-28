@@ -34,6 +34,7 @@ def _cls(atype, risk="CRITICAL"):
     (AttackType.COMBINED, "isolate_device"),
 ])
 @pytest.mark.wallclock
+@pytest.mark.quiet_host   # failed full-suite runs under load: pytest.ini quiet_host
 def test_handle_attack_dispatch(atype, expected):
     eng = _engine()
     res = eng.handle_attack("dev1", _cls(atype), {})

@@ -416,3 +416,8 @@ current_state.md.
   host as much as the code. They are now QUIET-HOST ONLY: skipped with the reason shown unless
   `ZT_QUIET_HOST=1` (`tests/conftest.py`, `pytest.ini`). No bar was changed; a skipped bar is
   unmeasured, not passing. Suite after both: 1575 passed, 19 skipped (the wall-clock set).
+  NARROWED 2026-10-29: only the bar with recorded load failures stays skipped, marker `quiet_host`:
+  `test_ai_response.py::test_handle_attack_dispatch` (COMBINED x3, FAULT x1 in
+  `vlsi/reports/promotion_suite_under_flag.json`; FUTURE_WORK 2.9). It is one definition but 16
+  collected items (parametrized, and star-imported by `test_ai_defense.py`); the other 3 wall-clock
+  items run by default again. Phase gates run the suite once with `ZT_QUIET_HOST=1` on a quiet host.

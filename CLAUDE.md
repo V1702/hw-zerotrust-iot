@@ -15,7 +15,7 @@ Rules only. History lives in `*_RESULT.md`, `current_state.md`, `FUTURE_WORK.md`
 - Deployment is batched at the end; "done, not promoted" is a normal terminal state.
 
 ## Tests
-- Run the full suite ALONE (`python -m pytest -q`). Wall-clock (`wallclock`) tests are skipped unless `ZT_QUIET_HOST=1` on a quiet host; the suite never inherits `ZT_ALERT_WEBHOOK_URL` unless `ZT_TEST_LIVE_WEBHOOK=1`.
+- Run the full suite ALONE (`python -m pytest -q`). `quiet_host` tests (test_ai_response::test_handle_attack_dispatch) are skipped unless `ZT_QUIET_HOST=1`; phase gates run the suite once with `ZT_QUIET_HOST=1` on a quiet host; the suite never inherits `ZT_ALERT_WEBHOOK_URL` unless `ZT_TEST_LIVE_WEBHOOK=1`.
 - Report numbers exactly; label synthetic vs real-silicon data.
 
 ## Models

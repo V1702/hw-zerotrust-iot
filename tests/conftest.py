@@ -27,14 +27,15 @@ if os.environ.get("ZT_TEST_LIVE_WEBHOOK") != "1":
 
 
 def pytest_collection_modifyitems(config, items):
-    """Wall-clock bars measure the host as much as the code: they run only on a
-    quiet host (ZT_QUIET_HOST=1, nothing else running). Skipped otherwise, with
-    the reason shown, so an unmeasured bar never reads as a passing one."""
+    """`quiet_host` tests failed full-suite runs under load (evidence in the
+    marker's pytest.ini entry): skipped with the reason shown unless
+    ZT_QUIET_HOST=1, so an unmeasured bar never reads as a passing one. Phase
+    gates run the suite once with ZT_QUIET_HOST=1 on a quiet host."""
     if os.environ.get("ZT_QUIET_HOST") == "1":
         return
-    skip = pytest.mark.skip(reason="wall-clock bar: quiet host only (set ZT_QUIET_HOST=1, run alone)")
+    skip = pytest.mark.skip(reason="load-sensitive wall-clock bar: quiet host only (ZT_QUIET_HOST=1, run alone)")
     for item in items:
-        if "wallclock" in item.keywords:
+        if "quiet_host" in item.keywords:
             item.add_marker(skip)
 
 
