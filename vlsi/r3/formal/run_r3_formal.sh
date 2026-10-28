@@ -5,6 +5,7 @@
 # mutation: none | zeroize_removed | zeroize_alarm_off | third_writer | output_in_alarm | key_guard_off
 #           | diag_gate_drop | encryptor_bypass | status_ungate | diag_close_drop | diag_mask_drop | real_rnd_exposed
 #           | dummies_live | uncal_trusted | out_open_uncal | per_op_gate_drop | eq_cmoff_change | op_hold_drop
+#           | margin_late_clear | no_switch_clear | out_open_no_con | ev_exposed
 # Writes <workdir>/formal_r3.json.
 set -u
 REPO=$(cd "$(dirname "$0")/../../.." && pwd)
@@ -42,8 +43,8 @@ case "$MUT" in
                        "(also cleared at the last step, 17)
             end
             if (start && run) k_aes <= 256'h1;" || exit 3 ;;
-  output_in_alarm) mutate fsm_r3.sv "    assign out_open = ((state == S_TRUSTED) || (state == S_DEGRADED)) && calibrated;" \
-                          "    assign out_open = ((state == S_TRUSTED) || (state == S_DEGRADED) || (state == S_ALARM)) && calibrated;" || exit 3 ;;
+  output_in_alarm) mutate fsm_r3.sv "    assign out_open = ((state == S_TRUSTED) && calibrated) || ((state == S_DEGRADED) && con_ok);" \
+                          "    assign out_open = ((state == S_TRUSTED) && calibrated) || ((state == S_DEGRADED) && con_ok) || ((state == S_ALARM) && calibrated);" || exit 3 ;;
   key_guard_off) mutate r3_top.sv "    parameter bit KEY_GUARD = 1'b1 " "    parameter bit KEY_GUARD = 1'b0 " || exit 3 ;;
   # P2F control: the record carries the PLAINTEXT feature block (the encryptor bypassed)
   encryptor_bypass) mutate rec_r3.sv "                               8'd4, 8'd5, enc_ct,"                            "                               8'd4, 8'd5, pt," || exit 3 ;;
@@ -63,7 +64,20 @@ case "$MUT" in
   uncal_trusted) mutate fsm_r3.sv "                        else if (v_t && calibrated) nstate = S_TRUSTED;
             S_ALARM:" "                        else if (v_t) nstate = S_TRUSTED;
             S_ALARM:" || exit 3 ;;
-  out_open_uncal) mutate fsm_r3.sv "    assign out_open = ((state == S_TRUSTED) || (state == S_DEGRADED)) && calibrated;"                          "    assign out_open = (state == S_TRUSTED) || (state == S_DEGRADED);" || exit 3 ;;
+  out_open_uncal) mutate fsm_r3.sv "    assign out_open = ((state == S_TRUSTED) && calibrated) || ((state == S_DEGRADED) && con_ok);"                          "    assign out_open = (state == S_TRUSTED) || ((state == S_DEGRADED) && con_ok);" || exit 3 ;;
+  # P3/P8 control (A-R3-5): the CM-on output gate without the c_on term (calibrated only)
+  out_open_no_con) mutate fsm_r3.sv "    assign out_open = ((state == S_TRUSTED) && calibrated) || ((state == S_DEGRADED) && con_ok);"                          "    assign out_open = ((state == S_TRUSTED) && calibrated) || ((state == S_DEGRADED) && calibrated);" || exit 3 ;;
+  # P9 control (A-R3-4 a): the pre-fix one-cycle-late (registered) history clear on TRUSTED entry
+  margin_late_clear) mutate fsm_r3.sv "    assign clear_hist = ((nstate == S_TRUSTED) && (state != S_TRUSTED))
+                     || ((nstate == S_PUF) && (state == S_ALARM));" "    logic clear_q;
+    always_ff @(posedge clk or negedge rst_n)
+        if (!rst_n) clear_q <= 1'b0;
+        else clear_q <= ((nstate == S_TRUSTED) && (state != S_TRUSTED)) || ((nstate == S_PUF) && (state == S_ALARM));
+    assign clear_hist = clear_q;" || exit 3 ;;
+  # P10 control (A-R3-4 e): no window clear on a mode switch (the pre-fix carry-over)
+  no_switch_clear) mutate detector_r3.sv "    wire               sw     = (j_off && win_cm) || (cm_fin && !win_cm);" "    wire               sw     = 1'b0;" || exit 3 ;;
+  # P2F control (A-R3-4 b): the provenance statistic exposed in the clear STATUS word
+  ev_exposed) mutate r3_core.sv "                       wl_en, stim_on, 6'h0, state};" "                       wl_en, stim_on, ev_d[13:8], state};" || exit 3 ;;
   # P6 control (A-R3-3b): the CM per-op gate dropped from the release
   per_op_gate_drop) mutate r3_core.sv "                    if (out_open && !both && !op_hit) begin" "                    if (out_open && !both) begin" || exit 3 ;;
   # PD control (A-R3-3b): the fail-closed hold of an unjudged CM op dropped
@@ -81,7 +95,7 @@ CORE_SRC="$PKG/security_pkg.sv $PKG/crypto/aes_pkg.sv $WD/rtl/aes256_r3.sv $WD/r
   $WD/rtl/waster_r3.sv $WD/rtl/r3_core.sv"
 sv2v -DR3_FORMAL -I "$PKG" -I "$WD/rtl" $KEYS_SRC > "$WD/build/keys_dut.v" || exit 2
 sv2v -DR3_FORMAL -DR3_SIM -I "$PKG" -I "$WD/rtl" $CORE_SRC > "$WD/build/core_dut.v" || exit 2
-sv2v "$WD/rtl/detector_r3.sv" "$WD/detector_r3_v2.sv" > "$WD/build/eq_dut.v" || exit 2
+sv2v "$WD/rtl/detector_r3.sv" "$WD/detector_r3_v2.sv" "$WD/rtl/fsm_r3.sv" > "$WD/build/eq_dut.v" || exit 2
 # P2 is on the PRODUCTION r3_top netlist (HL bridge + CDC + core: real rings, no formal ports,
 # no sim model). BUFG is the one Xilinx primitive: a formal-only pass-through stub.
 echo 'module BUFG(input I, output O); assign O = I; endmodule' > "$WD/build/bufg_stub.v"
@@ -96,12 +110,15 @@ case "$MUT" in
   diag_gate_drop|status_ungate)  TASKS="p7" ;;
   diag_close_drop|diag_mask_drop) TASKS="b7" ;;   # P7 cex by bmc3: DIAG open then ALARM is deeper than k7
   encryptor_bypass) TASKS="" ;;
-  uncal_trusted|out_open_uncal) TASKS="p3" ;;
+  uncal_trusted|out_open_uncal|out_open_no_con) TASKS="p3" ;;
+  margin_late_clear) TASKS="p9" ;;
+  no_switch_clear) TASKS="pd" ;;
+  ev_exposed) TASKS="" ;;
   per_op_gate_drop) TASKS="b6" ;;
   eq_cmoff_change) TASKS="eq" ;;
   op_hold_drop) TASKS="pd" ;;
   key_guard_off|real_rnd_exposed|dummies_live) TASKS="" ;;
-  *)               TASKS="p1 p1k p3 p5 p6 p4 p7 k1 k3 k5 k6 k4 k7 cover cover6 eq eqcov pd pdcov" ;;   # keq: debug only (TIMEOUT at 1200 s, base case depth 21/24)
+  *)               TASKS="p1 p1k p3 p5 p6 p4 p7 k1 k3 k5 k6 k4 k7 cover cover6 eq eqcov pd pdcov p9 fdcov" ;;   # keq: debug only (TIMEOUT at 1200 s, base case depth 21/24)
 esac
 TASKS=${R3_TASKS:-$TASKS}   # debug override: run a subset (the gate always uses the default)
 cd "$WD"
@@ -165,7 +182,7 @@ DECLASS="u_rec.frame_tag u_rec.ack_tag u_rec.status ct_reg rk_loaded key_is_zero
 # features for fdig, which a structural cone cannot tell apart in time -- stated, not proved).
 # A-R3-3b: a CM per-op-gate suppression increments the public ct_suppressed like a `both` suppression
 # (the release outcome is public anyway: ct_released, CT register); stated, not a declassification cut.
-SECRETS_F="u_rec.l4 u_rec.fdig u_rec.pt last4 vec cap_vec cap_x last_dev det_state severity fz_rdata sup_ts"
+SECRETS_F="u_rec.l4 u_rec.fdig u_rec.pt last4 vec cap_vec cap_x last_dev det_state severity fz_rdata sup_ts ev_d ev_s ev_v ev_rdata ev_r1 ev_blk ev_mq ev_cm ev_t ev_cnt"
 DECLASS_F="$DECLASS diag_rdata det_pub sev_pub u_rec.cfg_digest"
 p2_cone () {   # name, secrets, declass
   set -f   # the w?N? secrets are yosys patterns, not shell globs
@@ -226,7 +243,7 @@ res = {"mutation": mut, "tasks": {t: ("TIMEOUT" if (runinfo(t) or {}).get("rc") 
                                      for t in tasks},
        "runs": {t: runinfo(t) for t in tasks}}
 for t in tasks:
-    if t.startswith("cover") or t in ("eqcov", "pdcov"):
+    if t.startswith("cover") or t in ("eqcov", "pdcov", "fdcov"):
         res.setdefault("covers", {})[t] = covers(t)
     if status(t) == "FAIL":
         res.setdefault("counterexample_traces", {})[t] = trace(t)

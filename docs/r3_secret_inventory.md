@@ -58,6 +58,16 @@ Mutation controls: `encryptor_bypass` -> P2F FAIL; `diag_gate_drop` -> P7 FAIL; 
 only the in-cycle read asserts can fail) -> P7 FAIL (b7). `diag_gate_drop` is caught by the
 closed-gate asserts, not by the entry-cycle ones; cover6 reaches an entry cycle with DIAG still open.
 
+A-R3-4 (b) provenance: the detector's per-judgement statistic (`ev_d` = the op's Q.8 deviation,
+`ev_s` = the block sum S, `ev_v` = V / v(T) / var_off) and the event ring read word (`ev_rdata`,
+ring 0x0600..0x07FC, count 0x00F8) are P2F secrets: per-op functions of B0. They reach the bus only
+through `diag_rdata` (P7 lists the ring and its count as per-op addresses; the ring RAM is cut in
+the core model like the freeze ring). The flags, mode and T in an entry are the same class (the
+whole entry is DIAG-only) and are P2F secrets too (`ev_r1 ev_blk ev_mq ev_cm ev_t ev_cnt`;
+`ev_push` is not listed: it may be optimised away and fail the EXIST gate). Mutation control: `ev_exposed` (`ev_d` in the clear STATUS word) -> P2F FAIL.
+The CM-on centre `c_on` (A-R3-5) is calibration, not a secret: it travels in the authenticated
+CALIB frame and is covered by the public config digest, like the median.
+
 Stated, not proved: (1) that only an AUTHENTICATED frame opens DIAG. In `r3_core_fv` the AES
 core is cut, so P7 proves "only `x_diag && x_diag_open`" and the CMAC compare is covered by the
 bad-MAC DIAG simulation only. (2) `cfg_digest` is a P2F cut point (written by the CFG job from

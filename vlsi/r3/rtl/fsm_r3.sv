@@ -14,8 +14,13 @@
 //   An alarm (both rungs) outranks every verdict in the same cycle.
 //
 // TEETH, all registered here and asserted in formal (P1, P6):
-//   out_open   = state in {TRUSTED, DEGRADED} AND calibrated: the only states whose ciphertext
-//                leaves the chip, and never without a loaded calibration (no verdict opens it)
+//   out_open   = (TRUSTED AND calibrated) OR (DEGRADED AND con_ok): the only states whose
+//                ciphertext leaves the chip, never without a loaded calibration (no verdict opens
+//                it), and in the CM state DEGRADED never without a loaded CM-on centre c_on (A-R3-5)
+//   clear_hist = COMBINATIONAL on the transition into TRUSTED (and ALARM -> PUF_READ), so the
+//                detector forgets its history, margin_q included, at the same clock edge the
+//                state becomes TRUSTED (A-R3-4 (a): a registered clear let a latched margin_q
+//                bounce an executed VERDICT TRUSTED straight back to DEGRADED)
 //   run_data   = state in {UNCAL, TRUSTED, DEGRADED, QUARANTINED}: data ops may start
 //   zero_aes   = state in {ALARM, REVOKED}: the data key is held at zero
 //   aes_zap    = 1-cycle pulse on ALARM / REVOKED entry: aborts the op in flight and clears
@@ -31,6 +36,7 @@ module fsm_r3 (
     input  logic       puf_done,
     input  logic       kdf_done,
     input  logic       calibrated,
+    input  logic       con_ok,              // detector: calibrated AND a CM-on centre is loaded
     input  logic       both,                // detector: both rungs this op (1-cycle)
     input  logic       margin_q,            // detector: margin quarantine (level)
     input  logic       x_verdict,
@@ -102,13 +108,11 @@ module fsm_r3 (
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             state <= S_BOOT; rederive <= 1'b0; puf_start <= 1'b0; kdf_start <= 1'b0;
-            clear_hist <= 1'b0; aes_zap <= 1'b0; alarm_entry <= 1'b0;
+            aes_zap <= 1'b0; alarm_entry <= 1'b0;
         end else begin
             state       <= nstate;
             puf_start   <= (nstate == S_PUF) && (state != S_PUF);
             kdf_start   <= (nstate == S_KDF) && (state != S_KDF);
-            clear_hist  <= ((nstate == S_TRUSTED) && (state != S_TRUSTED))
-                        || ((nstate == S_PUF) && (state == S_ALARM));
             aes_zap     <= ((nstate == S_ALARM) || (nstate == S_REVOKED)) && (nstate != state);
             alarm_entry <= (nstate == S_ALARM) && (state != S_ALARM);
             if (state == S_ALARM && nstate == S_PUF) rederive <= 1'b1;
@@ -116,7 +120,9 @@ module fsm_r3 (
         end
     end
 
-    assign out_open = ((state == S_TRUSTED) || (state == S_DEGRADED)) && calibrated;
+    assign clear_hist = ((nstate == S_TRUSTED) && (state != S_TRUSTED))
+                     || ((nstate == S_PUF) && (state == S_ALARM));
+    assign out_open = ((state == S_TRUSTED) && calibrated) || ((state == S_DEGRADED) && con_ok);
     assign run_data = operational;
     assign zero_aes = (state == S_ALARM) || (state == S_REVOKED);
     assign cm_mode  = (state == S_DEGRADED) || (state == S_ALARM) || (state == S_QUAR)

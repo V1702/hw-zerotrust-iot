@@ -39,6 +39,7 @@ R_KEYLEAK = 0xA0                      # populated ONLY by the KEY_GUARD=0 mutant
 R_FZ_STATUS, R_FZ_COUNT, R_FZ = 0x98, 0x9C, 0x1000   # freeze ring: reads need diag_open
 R_ALARM_CNT, R_MARGIN_CNT, R_SEQ_HI, R_DIAG = 0xE0, 0xE4, 0xE8, 0xEC   # sticky counters, seq[63:32]
 R_SUP_TS, R_SUP_TS_HI = 0xF0, 0xF4      # A-R3-3b: first CM per-op-gate suppression after onset (diag_open)
+R_EV_CNT, R_EV = 0xF8, 0x0600          # A-R3-4 (b): provenance event count + 16 x 32-byte ring (diag_open)
 R_MBOX, R_ACK, R_FRAME, R_CAP_X, R_CAP_VEC, R_CFG, R_PUF_CNT = (
     0x100, 0x140, 0x200, 0x300, 0x340, 0x360, 0x400)
 ID_VAL = 0x5233_0001
@@ -219,3 +220,13 @@ class R3Board:
         if sup:                                    # needs diag_open
             out["sup"] = ts(R_SUP_TS, R_SUP_TS_HI)
         return out
+
+    def events(self, seen: int) -> tuple[int, list[dict]]:
+        """A-R3-4 (b) provenance (needs diag_open): the event count and every ring entry written
+        after `seen` events that the 16-entry ring still holds (oldest overwritten: `lost` counts)."""
+        n = self.rd(R_EV_CNT)
+        new = list(range(max(seen, n - 16), n))
+        out = [r3_ref.event_record(self.rd_bytes(R_EV + 32 * (i % 16), 20)) | {"index": i} for i in new]
+        if n - seen > 16:
+            out.append({"lost": n - seen - 16})
+        return n, out

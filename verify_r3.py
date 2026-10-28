@@ -77,7 +77,8 @@ def stage_formal(raw: Path) -> list[dict]:
                                       "diag_gate_drop", "status_ungate", "encryptor_bypass",
                                       "diag_close_drop", "diag_mask_drop", "real_rnd_exposed",
                                       "dummies_live", "uncal_trusted", "out_open_uncal", "per_op_gate_drop",
-                                      "eq_cmoff_change", "op_hold_drop")}
+                                      "eq_cmoff_change", "op_hold_drop", "margin_late_clear",
+                                      "no_switch_clear", "out_open_no_con", "ev_exposed")}
     (raw / "formal.json").write_text(json.dumps(res, indent=1))
     base, L = res["none"], []
     t = base.get("tasks", {})
@@ -91,9 +92,13 @@ def stage_formal(raw: Path) -> list[dict]:
                   t.get("eq"), t.get("eq") == "PASS", "FORMAL"))
     L.append(line("formal_PD_cm_judgement_sequencing", "detector alone, v_cm free, products free: every CM vector "
                   "judged exactly 5 cycles later, op_hit/op_det only with judged for a CM vector, an unjudged CM op "
-                  "held (op_hit 1, op_det 0): PASS (abc pdr)", t.get("pd"), t.get("pd") == "PASS", "FORMAL"))
+                  "held (op_hit 1, op_det 0), incl. without a loaded c_on; P10 one window = one mode (A-R3-4 e): "
+                  "PASS (abc pdr)", t.get("pd"), t.get("pd") == "PASS", "FORMAL"))
+    L.append(line("formal_P9_verdict_trusted_lands", "fsm + detector, products free: an executed VERDICT TRUSTED "
+                  "lands in TRUSTED with margin_q already 0, and TRUSTED -> DEGRADED only on a VERDICT DEGRADED or a "
+                  "margin_q that rose in TRUSTED (A-R3-4 a): PASS (abc pdr)", t.get("p9"), t.get("p9") == "PASS", "FORMAL"))
     cov = base.get("covers", {})
-    vac = all(c and c["reached"] > 0 and c["unreached"] == 0 and c["reached"] == c.get("expected") for c in cov.values()) and len(cov) == 4
+    vac = all(c and c["reached"] > 0 and c["unreached"] == 0 and c["reached"] == c.get("expected") for c in cov.values()) and len(cov) == 5
     L.append(line("formal_vacuity_covers", "all covers reached (bounded, depths 40/60/20, incl. the CM per-op gate "
                   "shutting an op and the EQ verdict path); unreached = FAIL",
                   cov, vac, "FORMAL"))
@@ -178,11 +183,19 @@ def stage_formal(raw: Path) -> list[dict]:
                           ("out_open_uncal", "p3", "P3/P8 FAIL: output gate without the calibration term"),
                           ("per_op_gate_drop", "b6", "P6 FAIL with a trace: release without the CM per-op gate (b6)"),
                           ("eq_cmoff_change", "eq", "EQ FAIL: a CM-off change in the new detector (severity edge)"),
-                          ("op_hold_drop", "pd", "PD FAIL: an unjudged CM op no longer held (fail-closed hold dropped)")):
+                          ("op_hold_drop", "pd", "PD FAIL: an unjudged CM op no longer held (fail-closed hold dropped)"),
+                          ("margin_late_clear", "p9", "P9 FAIL: the pre-fix one-cycle-late history clear (VERDICT TRUSTED bounces)"),
+                          ("no_switch_clear", "pd", "P10 FAIL: no window clear on a mode switch (carry-over)"),
+                          ("out_open_no_con", "p3", "P3/P8 FAIL: the CM-on output gate without the c_on term")):
         mr = res[m]
         L.append(line(f"formal_mutation_{m}_fails", what,
                       {task: mr.get("tasks", {}).get(task), "traces": mr.get("counterexample_traces")},
                       mr.get("tasks", {}).get(task) == "FAIL", "FORMAL"))
+    ex = res["ev_exposed"].get("P2F", {})
+    xpost = ex.get("secrets_in_read_cone_after_cut") or {}
+    L.append(line("formal_mutation_ev_exposed_P2F_fails", "P2F FAIL: the provenance statistic (ev_d) exposed in the "
+                  "clear STATUS word reaches an r3_top output pin (A-R3-4 b)", xpost,
+                  ex.get("pass") is False and xpost.get("ev_d", 0) > 0, "FORMAL"))
     eb = res["encryptor_bypass"].get("P2F", {})
     L.append(line("formal_mutation_encryptor_bypass_P2F_fails", "P2F FAIL (plaintext features reach an "
                   "r3_top output pin)", eb.get("secrets_in_read_cone_after_cut"),
@@ -210,6 +223,15 @@ def stage_sim(raw: Path) -> list[dict]:
                   "(REFUSED, output closed)->CALIB->VERDICT TRUSTED->TRUSTED->SCHR->ALARM "
                   "(suppressed, key_is_zero 1, round key 0, CM)->CLEAR->DEGRADED->TRUSTED",
                   (r.get("result") or {}).get("result"), r["pass"], "RTL-SIM"))
+    nc = (r.get("result") or {}).get("no_con_degraded")
+    L.append(line("rtl_sim_cm_on_without_c_on_output_closed", "A-R3-5: CALIB without c_on -> TRUSTED -> VERDICT "
+                  "DEGRADED: CM on, calibrated, output closed, 0 released while ops run", nc,
+                  bool(r["pass"] and nc and nc["state"] == 5 and nc["cm"] == 1 and nc["out_open"] == 0
+                       and nc["released"] == 0 and nc["ops"] > 0), "RTL-SIM"))
+    pv = (r.get("result") or {}).get("provenance_alarm")
+    L.append(line("rtl_sim_provenance_alarm_event", "A-R3-4 (b): the ALARM judgement is in the DIAG-gated provenance "
+                  "ring (both rungs, rung 1, CM off, T 0, op index, Q.8 deviation, var_off); per-op reads refused "
+                  "while DIAG is closed", pv, bool(r["pass"] and pv and pv["both"] and pv["r1"] and not pv["cm"]), "RTL-SIM"))
     hold = (r.get("result") or {}).get("cm_hold")
     L.append(line("rtl_sim_cm_degraded_holds", "A-R3-3: 64 CM ops in DEGRADED (dummy rounds seen): every "
                   "B0 == the CM-off median, state stays DEGRADED, 0 new ALARMs", hold,
@@ -230,20 +252,53 @@ def stage_sim(raw: Path) -> list[dict]:
     d = run_sims.run("det")
     out["det"] = d
     ck = (d.get("result") or {}).get("checks", {})
-    L.append(line("rtl_sim_detector_bit_exact_both_modes", "A-R3-3b detector vs r3_ref.DetectorRef bit-exact on every "
-                  "judged op (measured CM-off 4096 + CM-on 8192 replay, per-T boundary, power, random mixed modes); "
-                  "CM-on replay 0 rung-1 block hits; the CM-off rule on the same CM-on ops hits; a 10 LSB CM-on shift "
-                  "is caught by the block and not by the per-op gate",
-                  {k: (d.get("result") or {}).get(k) for k in ("on_replay", "old_rule", "power", "checks")},
+    L.append(line("rtl_sim_detector_bit_exact_both_modes", "A-R3-3b/4/5 detector vs r3_ref.DetectorRef bit-exact on every "
+                  "judged op incl. the provenance outputs (measured CM-off 4096 + CM-on 8192 replay, per-T boundary, power, "
+                  "random mixed modes, no c_on); CM-on replay centred on the IN-SAMPLE c_on: 0 rung-1 block hits; the "
+                  "CM-off rule on the same CM-on ops hits; a 10 LSB CM-on shift is caught by the block and not by the "
+                  "per-op gate; without c_on every CM op is held",
+                  {k: (d.get("result") or {}).get(k) for k in ("c_on", "on_replay", "old_rule", "median_centred_replay_ref_only",
+                                                               "power", "no_con", "checks")},
                   bool(d["pass"] and ck and all(ck.values())), "RTL-SIM"))
     for name, (a_, b_) in {"scale_drop": ("                c_v   <= 24'(sr2) + 24'(em_se >> 8);", "                c_v   <= 24'(var_off);"),
                            "n_blk_1": ("    localparam int N_BLK = 11;", "    localparam int N_BLK = 1;"),
                            "em_index_plus1": ("    wire  [28:0]        em_se = em_q(v_t) * se2;", "    wire  [28:0]        em_se = em_q(v_t + 6'd1) * se2;"),
-                           "em_index_minus1": ("    wire  [28:0]        em_se = em_q(v_t) * se2;", "    wire  [28:0]        em_se = em_q(v_t - 6'd1) * se2;")}.items():
+                           "em_index_minus1": ("    wire  [28:0]        em_se = em_q(v_t) * se2;", "    wire  [28:0]        em_se = em_q(v_t - 6'd1) * se2;"),
+                           # A-R3-5 controls: c_on not applied / applied in CM off / sign flipped
+                           "con_not_applied": ("    wire signed [40:0]  dq    = $signed({b0[31], b0, 8'h0}) - $signed({{9{con[31]}}, con});",
+                                               "    wire signed [40:0]  dq    = $signed({b0[31], b0, 8'h0}) - $signed({1'b0, median, 8'h0});"),
+                           "con_in_cm_off": ("    wire signed [32:0] d   = $signed({b0[31], b0}) - $signed({1'b0, median});",
+                                             "    wire signed [32:0] d   = $signed({b0[31], b0}) - $signed({{8{con[31]}}, con[31:8]});"),
+                           "con_sign_flip": ("    wire signed [40:0]  dq    = $signed({b0[31], b0, 8'h0}) - $signed({{9{con[31]}}, con});",
+                                             "    wire signed [40:0]  dq    = $signed({b0[31], b0, 8'h0}) + $signed({{9{con[31]}}, con});"),
+                           # A-R3-4 (e) control: no window clear on a mode switch
+                           "no_switch_clear": ("    wire               sw     = (j_off && win_cm) || (cm_fin && !win_cm);",
+                                               "    wire               sw     = 1'b0;")}.items():
         dm = run_sims.run_mutant("det", "detector_r3.sv", a_, b_)
         out[f"det_mut_{name}"] = dm
         L.append(line(f"rtl_sim_mutation_det_{name}_fails", f"detector mutation {name}: the det bench FAILS",
                       {"pass": dm.get("pass"), "error": dm.get("error")}, dm.get("pass") is False, "RTL-SIM"))
+    fd = run_sims.run("fd")
+    out["fd"] = fd
+    L.append(line("rtl_sim_mode_transitions", "fsm + detector: an executed VERDICT TRUSTED over a latched margin_q lands "
+                  "and stays in TRUSTED (A-R3-4 a); a CM-on block after a CM-off window with one hit raises no "
+                  "margin_q (A-R3-4 e)", (fd.get("result") or {}), fd["pass"], "RTL-SIM"))
+    late = ("    assign clear_hist = ((nstate == S_TRUSTED) && (state != S_TRUSTED))\n"
+            "                     || ((nstate == S_PUF) && (state == S_ALARM));",
+            "    logic clear_q;\n    always_ff @(posedge clk or negedge rst_n)\n        if (!rst_n) clear_q <= 1'b0;\n"
+            "        else clear_q <= ((nstate == S_TRUSTED) && (state != S_TRUSTED)) || ((nstate == S_PUF) && (state == S_ALARM));\n"
+            "    assign clear_hist = clear_q;")
+    for name, f_, (a_, b_), msg in (("margin_late_clear", "fsm_r3.sv", late, "bounce:"),
+                                    ("no_switch_clear", "detector_r3.sv",
+                                     ("    wire               sw     = (j_off && win_cm) || (cm_fin && !win_cm);",
+                                      "    wire               sw     = 1'b0;"), "carry-over:")):
+        fm = run_sims.run_mutant("fd", f_, a_, b_)
+        out[f"fd_mut_{name}"] = fm
+        L.append(line(f"rtl_sim_mutation_fd_{name}_reproduces_old", f"the pre-fix RTL ({name}): the fd bench FAILS on "
+                      f"its '{msg}' assertion (the old behaviour reproduced)",
+                      {"pass": fm.get("pass"), "error": fm.get("error"),
+                       "seen": [l.strip()[:400] for l in (fm.get("log_tail") or "").splitlines() if msg in l][:1]},
+                      fm.get("pass") is False and msg in (fm.get("log_tail") or ""), "RTL-SIM"))
     m = run_sims.run_mutant("core", "r3_core.sv", "cnt_gate <= rr_q || puf_busy;", "cnt_gate <= 1'b1;",
                             {"R3_NONCES": ",".join(n.hex() for n in nonces)})
     out["core_mut_count_gate_on"] = m

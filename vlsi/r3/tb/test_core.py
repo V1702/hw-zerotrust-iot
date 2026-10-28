@@ -2,10 +2,11 @@
 
 Lifecycle: helper -> PUF -> KDF (key_is_zero 0) -> UNCAL (ciphertext closed,
 features captured and checked bit-exactly) -> VERDICT QUARANTINED -> VERDICT TRUSTED while
-uncalibrated (REFUSED, output stays closed) -> CALIB frame (ack MAC checked) -> VERDICT TRUSTED -> TRUSTED
+uncalibrated (REFUSED, output stays closed) -> CALIB without c_on -> TRUSTED -> VERDICT DEGRADED: CM on,
+output closed, nothing released (A-R3-5) -> CALIB frame with c_on (ack MAC checked) -> VERDICT TRUSTED -> TRUSTED
 (ciphertext released; known-PT ciphertext checked against r3_ref) -> SCHR (dumped for the host verifier) -> synthetic droop (the sim
 rates drop: a MODEL of the waster) -> ALARM: output suppressed, key_is_zero 1, in-use round key 0,
-CM datapath -> replayed / bad-MAC / out-of-order control frames -> CLEAR -> re-derive ->
+CM datapath; the provenance ring holds the ALARM judgement (DIAG only) -> replayed / bad-MAC / out-of-order control frames -> CLEAR -> re-derive ->
 DEGRADED (known-PT ciphertext again: same data key) -> verdict TRUSTED -> TRUSTED, output open again.
 
 Tier: RTL-SIM. The rings are a model here; silicon is verify_r3's MEASURED-HW stage.
@@ -28,7 +29,7 @@ DEVICE_ID = sim_profile.DEVICE_ID
 RATES = sim_profile.RATES                                        # counts / clk (R3_SIM model)
 PUF_LOG2 = int(os.environ.get("R3_PUF_LOG2", str(sim_profile.PUF_LOG2)))
 RTL_HASH = bytes.fromhex(os.environ["R3_RTL_HASH"])
-PER_OP = (0x0300, 0x0340, 0x0058, 0x0098, 0x009C, 0x1000, 0x00F0, 0x00F4)       # per-op data: diag_open only
+PER_OP = (0x0300, 0x0340, 0x0058, 0x0098, 0x009C, 0x1000, 0x00F0, 0x00F4, 0x0600, 0x00F8)  # diag_open only
 # nonces ISSUED BY THE REAL VERIFIER in the host process that launched this sim (verify_r3);
 # a standalone run uses fixed ones (its frames then cannot pass a verifier's nonce step)
 NONCES = [bytes.fromhex(n) for n in os.environ.get("R3_NONCES", "").split(",") if n] or     [bytes(range(16)), bytes(range(16, 32)), bytes(range(32, 48))]
@@ -278,11 +279,33 @@ async def lifecycle(dut):
     b0s.sort()
     med = b0s[len(b0s) // 2]
     mad = max(1, sorted(abs(b - med) for b in b0s)[len(b0s) // 2])
-    cal = r3_ref.Calib(median=med, mad=mad, k1=8, w=16, n=4, q=3, se2_q=256, sr2_q=256)
-    rec = await ctl.send(r3_ref.CTL_CALIB, cal.arg())
+    # A-R3-5: first a calibration WITHOUT the CM-on centre: TRUSTED opens, CM-on DEGRADED stays closed
+    cal0 = r3_ref.Calib(median=med, mad=mad, k1=8, w=16, n=4, q=3, se2_q=256, sr2_q=256)
+    rec = await ctl.send(r3_ref.CTL_CALIB, cal0.arg())
     assert rec["status"] == r3_ref.ACK_EXECUTED
     await bus.wait_bit(29)                                            # calibrated (QUARANTINED holds)
     assert await bus.state() == S["QUAR"]
+    rec = await ctl.send(r3_ref.CTL_VERDICT, bytes([r3_ref.V_TRUSTED]))
+    assert rec["status"] == r3_ref.ACK_EXECUTED
+    await bus.wait_state(S["TRUSTED"])
+    await bus.wr(0x0030, 1)
+    rec = await ctl.send(r3_ref.CTL_VERDICT, bytes([r3_ref.V_DEGRADED]))
+    assert rec["status"] == r3_ref.ACK_EXECUTED
+    await bus.wait_state(S["DEGRADED"])
+    rel0, ops0 = await bus.rd(0x0028), await bus.rd(0x0024)
+    await ClockCycles(dut.clk, 6000)
+    st = await bus.status()
+    OUT["no_con_degraded"] = {"state": st & 0xF, "cm": st >> 31 & 1, "out_open": st >> 30 & 1,
+                              "calibrated": st >> 29 & 1, "released": await bus.rd(0x0028) - rel0,
+                              "ops": await bus.rd(0x0024) - ops0}
+    assert OUT["no_con_degraded"] == {**OUT["no_con_degraded"], "state": S["DEGRADED"], "cm": 1, "out_open": 0,
+                                      "calibrated": 1, "released": 0} and OUT["no_con_degraded"]["ops"] > 0,         f"CM-on output open (or vacuous) without c_on {OUT['no_con_degraded']}"
+    # then the full calibration: the sim rings are constant, so the CM-on centre is the median
+    cal = r3_ref.Calib(median=med, mad=mad, k1=8, w=16, n=4, q=3, se2_q=256, sr2_q=256, con_q=med * 256)
+    rec = await ctl.send(r3_ref.CTL_CALIB, cal.arg())
+    assert rec["status"] == r3_ref.ACK_EXECUTED
+    await bus.wait_bit(30)                                            # out_open: DEGRADED with c_on
+    assert await bus.state() == S["DEGRADED"]
     rec = await ctl.send(r3_ref.CTL_VERDICT, bytes([r3_ref.V_TRUSTED]))
     assert rec["status"] == r3_ref.ACK_EXECUTED
     await bus.wait_state(S["TRUSTED"])
@@ -363,6 +386,16 @@ async def lifecycle(dut):
     rec = await ctl.send(r3_ref.CTL_DIAG, b"\x01")
     assert rec["status"] == r3_ref.ACK_EXECUTED and await bus.rd(0x00EC) == 1
     await check_freeze(bus, cal)
+    # A-R3-4 (b): the ALARM judgement is in the provenance ring (CM off, both rungs, its op index)
+    n_ev = await bus.rd(0x00F8)
+    base = 0x0600 + 32 * ((n_ev - 1) % 16)
+    w = [await bus.rd(base + 4 * i) for i in range(5)]
+    s32 = lambda v: v - (1 << 32) if v >> 31 else v
+    ev = {"count": n_ev, "op": w[0], "op_det": w[1] >> 31 & 1, "r1": w[1] >> 30 & 1, "blk": w[1] >> 29 & 1,
+          "mq": w[1] >> 28 & 1, "both": w[1] >> 27 & 1, "cm": w[1] >> 26 & 1, "t": w[1] >> 18 & 0x3F,
+          "state": w[1] >> 14 & 0xF, "d": s32(w[2]), "s": s32(w[3]), "v": w[4]}
+    OUT["provenance_alarm"] = ev
+    assert n_ev >= 4 and ev["both"] and ev["r1"] and not ev["cm"] and ev["t"] == 0 and 0 < ev["op"] <= await bus.rd(0x0024)         and abs(ev["d"]) > (cal.k1 * cal.mad) << 8 and ev["d"] % 256 == 0 and ev["v"] == 3 * 256,         f"provenance of the ALARM judgement {ev}"
     assert await bus.rd(0x00E0) == 1, "sticky ALARM counter"
     frames.append(await schr(bus, ctl, NONCES[1]))                    # reports LOCKED + BOTH
 

@@ -67,6 +67,7 @@ module rec_r3
     output logic [31:0]   x_cal_mad,
     output logic [7:0]    x_cal_k1, x_cal_w, x_cal_n, x_cal_q,
     output logic [15:0]   x_cal_se2, x_cal_sr2,       // A-R3-3b: sigma_e^2, sigma_real^2 (Q8.8)
+    output logic [31:0]   x_cal_con,                  // A-R3-5: CM-on centre c_on, signed Q.8 (arg 16..19)
     output logic          x_diag,              // DIAG frame executed; x_diag_open = arg byte 0 bit 0
     output logic          x_diag_open,
     input  logic          refuse,              // FSM: this verdict/clear is not allowed now
@@ -193,7 +194,7 @@ module rec_r3
             sh_start <= 1'b0; sh_blk <= '0; sh_iv <= '0;
             x_verdict <= 1'b0; x_verdict_code <= '0; x_clear <= 1'b0; x_calib <= 1'b0;
             x_cal_median <= '0; x_cal_mad <= '0; x_cal_k1 <= '0; x_cal_w <= '0;
-            x_cal_n <= '0; x_cal_q <= '0; x_cal_se2 <= '0; x_cal_sr2 <= '0; x_diag <= 1'b0; x_diag_open <= 1'b0;
+            x_cal_n <= '0; x_cal_q <= '0; x_cal_se2 <= '0; x_cal_sr2 <= '0; x_cal_con <= '0; x_diag <= 1'b0; x_diag_open <= 1'b0;
             cfg_digest <= '0; frame_body <= '0; frame_tag <= '0;
             frame_ready <= 1'b0; ack_body <= '0; ack_tag <= '0; ack_ready <= 1'b0;
             counter <= '0; failed_unlock_count <= '0; ctl_ignored <= 1'b0;
@@ -277,6 +278,7 @@ module rec_r3
                             x_cal_k1 <= m_arg[191:184]; x_cal_w <= m_arg[183:176];
                             x_cal_n <= m_arg[175:168]; x_cal_q <= m_arg[167:160];
                             x_cal_se2 <= m_arg[159:144]; x_cal_sr2 <= m_arg[143:128];
+                            x_cal_con <= m_arg[127:96];
                         end
                         // a FLOOR may not race a pending record, change the high word once floored,
                         // or leave the low word at FFFFFFFF: the IV carries counter[31:0] only

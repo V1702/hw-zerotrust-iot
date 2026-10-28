@@ -203,6 +203,87 @@
           "10 OPEN until POST-ROUTE: 64-bit compare in front of the history/popcount logic at cm_fin is a timing risk; judged by the prod/enrol/keyleak WNS"
         ]
       }
+    },
+    {
+      "id": "A-R3-4",
+      "date": "2026-10-28",
+      "decided_by": "user 2026-10-27/28 (STEP 2 / STEP B of the post-check-B plan: fixes (a)-(e) approved, (e) added after the STEP 1 audit)",
+      "chosen_after_seeing_data": true,
+      "data_seen": "CM check B on 5dc0b8f9 (FAIL, d4773fd): the VERDICT TRUSTED that stayed DEGRADED, one CM-on margin event, the harness crash. No threshold, N, ROM or scale is chosen from it",
+      "landed_in": "the commit that adds this entry (see git log -- config/r3_amendments.json)",
+      "files": [
+        "vlsi/r3/rtl/fsm_r3.sv",
+        "vlsi/r3/rtl/detector_r3.sv",
+        "vlsi/r3/rtl/r3_core.sv",
+        "vlsi/r3/formal/r3_props.sv",
+        "vlsi/r3/formal/r3.sby",
+        "vlsi/r3/formal/run_r3_formal.sh",
+        "vlsi/r3/tb/test_det.py",
+        "vlsi/r3/tb/test_fd.py",
+        "vlsi/r3/tb/fd_top.sv",
+        "vlsi/r3/tb/test_core.py",
+        "vlsi/r3/tb/Makefile",
+        "vlsi/r3/host/r3_ref.py",
+        "vlsi/r3/host/r3_hw.py",
+        "vlsi/r3/host/hw_stages.py",
+        "vlsi/r3/host/cm_check_c.py",
+        "verify_r3.py",
+        "tests/unit/test_r3_detector_ref.py",
+        "tests/unit/test_r3_cm_check_c.py",
+        "docs/r3_secret_inventory.md",
+        "vlsi/BUGS_FIXED.md"
+      ],
+      "what_changed": [
+        "(a) fsm_r3: clear_hist is combinational on the transition into TRUSTED (and ALARM -> PUF_READ), so margin_q is cleared at the same edge the state becomes TRUSTED (was registered: a latched margin_q bounced an executed VERDICT TRUSTED back to DEGRADED). Formal P9 (r3_fd_fv: fsm + detector, products free); mutation margin_late_clear -> P9 FAIL; sim test_fd: pre-fix RTL [TRUSTED, DEGRADED, ...], fix stays TRUSTED",
+        "(b) provenance: the detector reports every judgement (ev_push, mode, rung-1 push, block end, margin rise, T, Q.8 deviation d, block sum S, variance); r3_core keeps a 16 x 160-bit event ring of every per-op-gate hit / rung-1 push / margin rise / ALARM (op index, flags, mode, T, state, d, S, V) + an event count, readable ONLY through the authenticated DIAG word (0x0600..0x07FC, count 0x00F8). P2F secrets + ev_d ev_s ev_v ev_rdata; P7 lists the ring and count; the core model cuts the ring read word like the freeze ring. Mutation ev_exposed (ev_d in the clear STATUS word) -> P2F FAIL",
+        "(c) harness (vlsi/r3/host/cm_check_c.py): every block / event / positive-control trial appended to a JSONL with flush + fsync as it completes; on any exception every counter, the status and the ring are appended before re-raising. Injected-timeout dry-run test",
+        "(e) detector: a judgement in the other mode than the window's judgements clears hist / wpos / mwin first (no window mixes CM-off and CM-on judgements). Formal P10 in r3_pd_fv (ghost: the mode of the pushes since the last clear); mutation no_switch_clear -> P10 FAIL and the det + fd benches FAIL; sim reproduces the old carry-over"
+      ],
+      "what_did_not_change": [
+        "CM-off behaviour: cycle-identical to rule v2 (EQ miter re-proved with the new detector, v_cm 0)",
+        "thr, W/n/Q, N_BLK, the E[m|T] ROM, the per-op gate and block rule",
+        "margin_q is still a level until clear_hist / a new calibration (the window clear on a mode switch does not clear it)"
+      ],
+      "stated_limit": "the window clear acts on the judged op's own mode (latched at data_go), so an op in flight across a verdict is judged in the mode it ran in; the clear happens at the first judgement of the new mode, not at the verdict cycle (equivalent for windows, stated). A CM op judged without a loaded c_on (held, no push) still counts as a CM-mode judgement and clears a CM-off window: intended, it is a mode switch."
+    },
+    {
+      "id": "A-R3-5",
+      "date": "2026-10-28",
+      "decided_by": "user 2026-10-28 (option 1 of the STEP A follow-up: one scalar CM-on centre; defined as the mean of benign CM-on B0, not median + offset)",
+      "chosen_after_seeing_data": true,
+      "data_seen": "STEP A analysis of the committed 9594f021 cm_model capture (2bdff34, vlsi/reports/r3_cm_shift_9594f02138ed4b99.json): CM-on minus CM-off B0 mean -0.836 counts, 95% CI [-1.13, -0.59] (block bootstrap, widest); per T bin -0.59..-1.17; at the CI bound 30x the margin budget. No threshold is chosen from it; c_on itself is measured by the calibration of the new bitstream (benign CM-on only)",
+      "landed_in": "the commit that adds this entry (see git log -- config/r3_amendments.json)",
+      "files": [
+        "vlsi/r3/rtl/detector_r3.sv",
+        "vlsi/r3/rtl/fsm_r3.sv",
+        "vlsi/r3/rtl/rec_r3.sv",
+        "vlsi/r3/rtl/r3_core.sv",
+        "vlsi/r3/host/r3_ref.py",
+        "vlsi/r3/host/rule_v2.py",
+        "vlsi/r3/host/cm_shift.py",
+        "vlsi/r3/host/hw_stages.py",
+        "vlsi/r3/host/r3_gate.py",
+        "vlsi/r3/formal/r3_props.sv",
+        "vlsi/r3/formal/run_r3_formal.sh",
+        "vlsi/r3/tb/test_det.py",
+        "vlsi/r3/tb/test_core.py",
+        "verify_r3.py",
+        "tests/unit/test_r3_detector_ref.py",
+        "tests/unit/test_r3_cm_shift.py",
+        "config/r3_cm_check_c.json"
+      ],
+      "what_changed": [
+        "calibration: c_on = mean of benign CM-on B0, con_q = round(256 c_on) (signed int32, Q.8) in CALIB arg bytes 16..19 (rec_r3 x_cal_con = m_arg[127:96]) and therefore in the config digest. Measured by rule_v2.calibrate in the same session as the CM-off calibration, after it: one fresh boot, UNCAL -> VERDICT QUARANTINED (uncalibrated, output closed), >= 32,768 single-op benign CM-on ops after a 64-op warm-up (cm_model.capture). CI: moving-block bootstrap, blocks 1/16/64/256, widest; half-width <= 0.15 counts, else 16,384 more ops (cap 262,144), never a wider bound",
+        "pre-registered residual bound: after removing c_on every T bin's residual mean shift (cm_model quantile bins, 5) within +-0.5 counts (the budget is crossed at ~0.6); any bin outside -> the calibration STOPS (no con_q; per-bin values are the fallback, the user decides)",
+        "detector CM mode: d = B0 - c_on in Q.8 for the per-op gate and the block sum (|d| saturated at 0xFFFFF = 4096 counts, beyond it a per-op hit; products carry 2^16 on the d side, the threshold side is shifted by 16). CM off unchanged (median-based; EQ re-proved)",
+        "fail closed: con_ok = calibrated && c_on loaded (cal_con != 0). Without it no CM op is judged (each held by op_hit, no rung push) and fsm_r3 keeps the output closed in DEGRADED: out_open = (TRUSTED && calibrated) || (DEGRADED && con_ok). Formal P3/P8 (keys model) and P6 (real detector: out_open in a CM state -> con_ok); mutation out_open_no_con -> P3 FAIL",
+        "mutation controls (det bench, each FAILS): con_not_applied (CM d from the median), con_in_cm_off (CM-off d from c_on; also breaks EQ), con_sign_flip (B0 + c_on). Sim: the committed 8192 CM-on ops replayed with c_on = their own mean (IN-SAMPLE) -> 0 block rung-1 hits, 0 per-op hits, 0 margin rises; the old CM-off rule on the same replay: 578 rung-1 hits, 48 ALARM judgements, a margin rise",
+        "hw_stages.calibrate_load and r3_gate refuse a calibration without con_q"
+      ],
+      "what_did_not_change": [
+        "thr procedure, W/n/Q, N_BLK, the E[m|T] ROM, sigma_e^2 / sigma_real^2 estimators, the CM-off rule"
+      ],
+      "stated_limit": "c_on is one scalar: the T-dependence of the CM-on shift (bins 17-22 vs 23-26 on 9594f021) is bounded by the +-0.5 residual check, not modelled; a c_on error is a bias in the block sum (the power check reports c_on at its CI edge)."
     }
   ]
 }

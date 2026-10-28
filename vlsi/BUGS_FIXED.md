@@ -358,3 +358,30 @@ current_state.md.
   uncal_trusted / out_open_uncal must FAIL P3. Sim: core lifecycle UNCAL -> QUAR -> VERDICT TRUSTED
   -> REFUSED, QUARANTINED, closed, 0 released; mutation re-allowing the edge FAILS it. Board line:
   config/r3_cm_check_b.json.
+  Board 2026-10-23 (5dc0b8f9): the fail-closed line PASSED but check B as a whole FAILED, so the
+  entry stays OPEN. A-R3-5 extends it: in DEGRADED the gate also needs a loaded CM-on centre
+  (`out_open = (TRUSTED && calibrated) || (DEGRADED && con_ok)`). Closes only on a check C PASS
+  (config/r3_cm_check_c.json, two board lines: uncalibrated, and calibrated without c_on).
+- **FIXED in RTL (2026-10-28, A-R3-4 a; board pending): VERDICT TRUSTED bounced back to DEGRADED.**
+  `fsm_r3` registered `clear_hist`, so the detector cleared a latched `margin_q` one cycle AFTER
+  the state became TRUSTED; in that first TRUSTED cycle the stale `margin_q` drove TRUSTED ->
+  DEGRADED. Seen on the board in check B (VERDICT TRUSTED acked EXECUTED, state stayed DEGRADED,
+  margin_q 0: inferred, not captured cycle by cycle). Fix: `clear_hist` is combinational on the
+  transition into TRUSTED (and ALARM -> PUF_READ). Formal P9 (fsm + detector, products free):
+  margin_q is 0 in the TRUSTED entry cycle and TRUSTED -> DEGRADED needs a VERDICT DEGRADED or a
+  margin_q that rose in TRUSTED; mutation margin_late_clear (the registered clear) FAILS P9. Sim
+  (vlsi/r3/tb/test_fd.py): the pre-fix RTL shows states [TRUSTED, DEGRADED, ...] after the verdict,
+  the fix stays TRUSTED.
+- **FIXED in RTL (2026-10-28, A-R3-4 e; board pending): detector windows mixed modes.** hist /
+  wpos / mwin carried across a TRUSTED <-> DEGRADED switch (clear_hist fired only on TRUSTED entry),
+  so CM-on block judgements could complete a margin window begun by CM-off per-op judgements. An
+  unverified candidate for check B's margin event (not shown to be its cause). Fix: a judgement in
+  the other mode than the window's clears hist / wpos / mwin first. Formal P10 (one window = one
+  mode, ghost-tracked); mutation no_switch_clear FAILS P10 and the det + fd benches; sim reproduces
+  the old carry-over (margin_q from one CM-off hit + one clean CM block).
+- **FIXED (2026-10-28, A-R3-4 c): check B's harness lost its data on a timeout.** cm_check_b wrote
+  its report only at the end, so the TimeoutError lost every per-block op count (the report was
+  hand-assembled). check C's harness appends each block / event / trial to a JSONL with fsync as it
+  completes and, on any exception, appends a snapshot of every counter, the status and the
+  provenance ring before re-raising. Test: injected timeout in a dry run
+  (tests/unit/test_r3_cm_check_c.py) keeps both completed blocks + the snapshot.

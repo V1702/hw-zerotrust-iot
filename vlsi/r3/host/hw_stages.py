@@ -239,6 +239,10 @@ def calibrate_load(R: Run) -> list[dict]:
         return [line("calibration_registered_for_serial_and_bitstream",
                      "the registered calibration carries sigma_e^2 / sigma_real^2 (A-R3-3b)",
                      f"REFUSED: {R.cal_path} has no se2_q / sr2_q", False)]
+    if not c.get("con_q"):                                         # A-R3-5: CM-on centre is required
+        return [line("calibration_registered_for_serial_and_bitstream",
+                     "the registered calibration carries the CM-on centre c_on (A-R3-5)",
+                     f"REFUSED: {R.cal_path} has no con_q", False)]
     R.cal = r3_ref.Calib.from_json(c)
     R.boot(R.prod, R.helper)
     b = R.board
@@ -265,7 +269,7 @@ def calibrate_load(R: Run) -> list[dict]:
 
 
 PER_OP = (r3_hw.R_CAP_X, r3_hw.R_CAP_VEC, r3_hw.R_LAST_DEV, r3_hw.R_FZ_STATUS, r3_hw.R_FZ_COUNT, r3_hw.R_FZ,
-          r3_hw.R_SUP_TS, r3_hw.R_SUP_TS_HI)
+          r3_hw.R_SUP_TS, r3_hw.R_SUP_TS_HI, r3_hw.R_EV_CNT, r3_hw.R_EV)
 
 
 def _refused(b: r3_hw.R3Board) -> list[int]:
@@ -534,7 +538,8 @@ def schr_e2e(R: Run) -> list[dict]:
                  "nonce_reuse"]                               # A-R3-2: the v3 negatives
         refused_reuse = 0
         false_acc, good_ok, reasons = 0, 0, {}
-        alt = r3_ref.Calib(R.cal.median, R.cal.mad, R.cal.k1 + 1, R.cal.w, R.cal.n, R.cal.q, R.cal.se2_q, R.cal.sr2_q)
+        alt = r3_ref.Calib(R.cal.median, R.cal.mad, R.cal.k1 + 1, R.cal.w, R.cal.n, R.cal.q, R.cal.se2_q, R.cal.sr2_q,
+                           R.cal.con_q)
         for i in range(N_SCHR_MUT):
             k = kinds[i % len(kinds)]
             if k == "bad_cmac":

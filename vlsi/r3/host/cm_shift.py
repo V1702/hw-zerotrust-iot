@@ -33,6 +33,22 @@ def block_boot(off: np.ndarray, on: np.ndarray, blk: int, rng: np.random.Generat
     return [float(x) for x in np.percentile(d, [2.5, 97.5])]
 
 
+def mean_ci(x: np.ndarray, rng: np.random.Generator, n_boot: int = BOOT_N) -> dict:
+    """Mean of x with a moving-block bootstrap 95% CI per block length; the WIDEST is the one used
+    (autocorrelation unknown). Resamples in chunks to bound memory."""
+    out = {}
+    for blk in BLOCKS:
+        nb, means = -(-len(x) // blk), []
+        idx = np.arange(blk)
+        for c in range(0, n_boot, 200):
+            st = rng.integers(0, len(x) - blk + 1, size=(min(200, n_boot - c), nb))
+            means.append(x[(st[:, :, None] + idx).reshape(st.shape[0], -1)[:, :len(x)]].mean(axis=1))
+        lo, hi = np.percentile(np.concatenate(means), [2.5, 97.5])
+        out[str(blk)] = [float(lo), float(hi)]
+    lo, hi = min(v[0] for v in out.values()), max(v[1] for v in out.values())
+    return {"mean": float(x.mean()), "ci95_by_block": out, "ci95": [lo, hi], "half_width": (hi - lo) / 2}
+
+
 def margin_per_window(shift: float, se2: float, sr2: float, thr: int, rng: np.random.Generator) -> dict:
     """Block rung-1 probability for a per-op mean shift (Gaussian, T drawn from the exact schedule
     distribution), then P(margin window) = P(0 < hits < n of W) and the rate of a new Q-run entry."""

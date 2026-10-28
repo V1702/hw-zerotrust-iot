@@ -172,15 +172,16 @@ class Calib:
     q: int                 # margin-quarantine: consecutive one-rung windows (u8)
     se2_q: int = 0         # A-R3-3b sigma_e^2, Q8.8 (u16; 0 floors to 1 LSB on chip)
     sr2_q: int = 0         # A-R3-3b sigma_real^2, Q8.8 (u16; 0 floors to 1 LSB on chip)
+    con_q: int = 0         # A-R3-5 CM-on centre c_on = round(256 x mean benign CM-on B0), i32; 0 = absent
 
     def arg(self) -> bytes:
-        return struct.pack(">IIBBBBHH", self.median, self.mad, self.k1, self.w, self.n, self.q,
-                           self.se2_q, self.sr2_q) + b"\x00" * 16
+        return struct.pack(">IIBBBBHHi", self.median, self.mad, self.k1, self.w, self.n, self.q,
+                           self.se2_q, self.sr2_q, self.con_q) + b"\x00" * 12
 
     @classmethod
     def from_json(cls, c: dict) -> "Calib":
         return cls(**{k: int(c[k]) for k in ("median", "mad", "k1", "w", "n", "q")},
-                   se2_q=int(c.get("se2_q", 0)), sr2_q=int(c.get("sr2_q", 0)))
+                   se2_q=int(c.get("se2_q", 0)), sr2_q=int(c.get("sr2_q", 0)), con_q=int(c.get("con_q", 0)))
 
 
 def config_digest(rtl_hash: bytes, cal: Calib) -> bytes:
@@ -284,6 +285,17 @@ def freeze_record(raw: bytes) -> dict:
             "nx": w[13] & 0x3F, "b1": s32(w[14]), "ops_done": w[15]}
 
 
+def event_record(raw: bytes) -> dict:
+    """Decode one provenance ring entry (r3_core.sv A-R3-4 b; first 5 words; read needs diag_open).
+    d / S in Q.8 counts, v in Q8.8."""
+    w = struct.unpack(">5I", raw[:20])
+    s32 = lambda v: v - (1 << 32) if v >> 31 else v
+    return {"op": w[0], "op_det": w[1] >> 31 & 1, "r1": w[1] >> 30 & 1, "blk": w[1] >> 29 & 1,
+            "mq": w[1] >> 28 & 1, "both": w[1] >> 27 & 1, "cm": w[1] >> 26 & 1, "t": w[1] >> 18 & 0x3F,
+            "state": w[1] >> 14 & 0xF, "d_q8": s32(w[2]), "s_q8": s32(w[3]), "v_q8": w[4],
+            "source": "block" if w[1] >> 29 & 1 else ("per_op_gate" if w[1] >> 31 & 1 else "op")}
+
+
 # --------------------------------------------------------------------------- #
 # detector (detector_r3.sv), per op, calibrated; both modes (A-R3-3b)
 # --------------------------------------------------------------------------- #
@@ -298,8 +310,12 @@ EM_Q = [512, 805, 884, 1422, 1707, 1819, 2271, 2575, 2703, 3080, 3372, 3506, 382
         6886, 6962, 7034, 7055, 7101, 7141, 7149] + [7168] * 25
 
 
+DQ_SAT = 0xFFFFF        # |d| saturation of the CM Q.8 deviation (4096 counts)
+
+
 class DetectorRef:
-    """detector_r3.sv after a CALIB has completed, one call per judged op (timing not modelled)."""
+    """detector_r3.sv after a CALIB has completed, one call per judged op (timing not modelled).
+    ``ev_*`` keys mirror the RTL provenance outputs (A-R3-4 b)."""
 
     def __init__(self, cal: Calib, em: list[int] | None = None):
         self.median, self.mad = cal.median, max(cal.mad, 1)
@@ -309,13 +325,21 @@ class DetectorRef:
         self.var_off = self.sr2 + 2 * self.se2
         self.thr2 = min(self.thr, 0xFFFF) ** 2
         self.em = em or EM_Q
+        self.con = cal.con_q
+        self.win_cm = False        # the mode of the judgements in the window history (A-R3-4 e)
         self.clear()
 
     def clear(self):
         self.hist, self.wpos, self.mwin, self.margin_q = 0, 0, 0, False
         self.s, self.v, self.cnt = 0, 0, 0
 
+    def _switch(self, cm: bool) -> None:
+        if cm != self.win_cm:                  # a window never mixes modes
+            self.hist, self.wpos, self.mwin = 0, 0, 0
+
     def _push(self, r1: bool) -> tuple[bool, bool, int]:
+        self.win_cm = self.cur_cm
+        mq0 = self.margin_q
         wm = 0xFFFFFFFF if self.w >= 32 else (1 << self.w) - 1
         nh = ((self.hist << 1) | r1) & 0xFFFFFFFF
         pc = bin(nh & wm).count("1")
@@ -331,30 +355,51 @@ class DetectorRef:
                 self.mwin = 0
         else:
             self.wpos += 1
+        self.ev_mq = self.margin_q and not mq0
         return r1 and r2, r2, pc
 
     def op(self, b0: int, cm: bool = False, t: int = 0) -> dict:
         d = b0 - self.median
         dev = min(abs(d), 0xFFFFFFFF)
+        self.cur_cm, self.ev_mq = cm, False
+        self._switch(cm)
         if not cm:
             self.s = self.v = self.cnt = 0
             r1 = dev > self.thr
             both, _, _ = self._push(r1)
             sev = 0 if not r1 else 1 if dev <= self.thr << 1 else 2 if dev <= self.thr << 2 else 3
+            dq = max(-0x7FFF, min(0x7FFF, d)) << 8
             return {"both": both, "op_hit": False, "det_state": 2 if both else int(r1), "severity": sev,
-                    "last_dev": dev, "margin_q": self.margin_q, "block": False}
-        d16 = min(dev, 0xFFFF)
+                    "last_dev": dev, "margin_q": self.margin_q, "block": False,
+                    "ev_push": True, "ev_cm": False, "ev_r1": r1, "ev_blk": False, "ev_mq": self.ev_mq,
+                    "ev_t": 0, "ev_d": dq, "ev_s": 0, "ev_v": self.var_off}
+        self.win_cm = True                     # the RTL marks the window CM at the switching CM op
+        dqf = (b0 << 8) - self.con             # A-R3-5: Q.8 deviation from the CM-on centre
+        a = min(abs(dqf), DQ_SAT)
+        sd = -a if dqf < 0 else a
         v = self.sr2 + ((self.em[t] * self.se2) >> 8)
-        hit = d16 * d16 * self.var_off > self.thr2 * v or dev > 0xFFFF or self.thr > 0xFFFF
-        self.s += -d16 if d < 0 else d16
+        con_ok = self.con != 0
+        hit = (a * a * self.var_off > (self.thr2 * v) << 16 or abs(dqf) > DQ_SAT or self.thr > 0xFFFF)
+        self.s += sd
         self.v += v
         self.cnt += 1
-        if self.cnt < N_BLK:
-            return {"both": False, "op_hit": hit, "det_state": int(hit), "severity": int(hit),
-                    "last_dev": dev, "margin_q": self.margin_q, "block": False}
-        rb = self.s * self.s * self.var_off > self.thr2 * self.v
+        ev = {"ev_cm": True, "ev_t": t, "ev_d": sd, "ev_mq": False}
+        if self.cnt < N_BLK or not con_ok:
+            blk_end = self.cnt >= N_BLK
+            s_blk, v_blk = self.s, self.v
+            if blk_end:
+                self.s = self.v = self.cnt = 0
+            h = hit and con_ok
+            return {"both": False, "op_hit": hit or not con_ok, "det_state": int(h), "severity": int(h),
+                    "last_dev": dev, "margin_q": self.margin_q, "block": False,
+                    **ev, "ev_push": False, "ev_r1": False, "ev_blk": False,
+                    "ev_s": s_blk if blk_end else 0, "ev_v": v_blk if blk_end else v}
+        rb = self.s * self.s * self.var_off > (self.thr2 * self.v) << 16
+        s_blk, v_blk = self.s, self.v
         self.s = self.v = self.cnt = 0
         both, _, _ = self._push(rb)
         return {"both": both, "op_hit": hit, "det_state": 2 if both else int(rb or hit),
                 "severity": 3 if both else 2 if rb else int(hit), "last_dev": dev,
-                "margin_q": self.margin_q, "block": True, "block_hit": rb}
+                "margin_q": self.margin_q, "block": True, "block_hit": rb,
+                **ev, "ev_push": True, "ev_r1": rb, "ev_blk": True, "ev_mq": self.ev_mq,
+                "ev_s": s_blk, "ev_v": v_blk}

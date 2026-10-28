@@ -12,6 +12,8 @@
 #              (keq is not in the gate: TIMEOUT at 1200 s in its depth-24 base case; eq/pdr is the proof)
 #   eqcov      cover (smtbmc yices, depth 20)  r3_eq_fv vacuity (both / margin_q reachable)
 #   pd pdcov   prove (abc pdr) / cover         r3_pd_fv: detector alone, v_cm free: CM judgement sequencing
+#              + P10 one window = one mode (A-R3-4 e)
+#   p9 fdcov   prove (abc pdr) / cover         r3_fd_fv: fsm + detector: VERDICT TRUSTED lands (A-R3-4 a)
 # P1 tier FORMAL (abstracted source): proved unboundedly at RTL level with the key-derivation
 # output abstracted as an unconstrained input (any value, any load time); the key register,
 # zeroize logic and controller are unabstracted. Key-derivation correctness is shown by RTL
@@ -40,6 +42,8 @@ keq eqm
 eqcov eqm
 pd pdm
 pdcov pdm
+p9 fdm
+fdcov fdm
 
 [options]
 p1: mode prove
@@ -79,6 +83,9 @@ eqcov: depth 20
 pd: mode prove
 pdcov: mode cover
 pdcov: depth 20
+p9: mode prove
+fdcov: mode cover
+fdcov: depth 40
 
 [engines]
 p1: abc pdr
@@ -104,6 +111,8 @@ keq: smtbmc yices
 eqcov: smtbmc yices
 pd: abc pdr
 pdcov: smtbmc yices
+p9: abc pdr
+fdcov: smtbmc yices
 
 [script]
 p1: read_verilog -formal -sv -DR3_KEYS -DP1 r3_props.sv
@@ -147,6 +156,8 @@ core: cutpoint w:dut.u_rec.sh_hash w:dut.u_rec.sh_done
 core: cutpoint w:dut.waster_alive_raw
 # The freeze ring (64 x 512-bit RAM) is observation data only: its read word is free.
 core: cutpoint w:dut.fz_rdata
+# A-R3-4 (b): the provenance event ring (16 x 160-bit RAM) is observation data only: its read word is free.
+core: cutpoint w:dut.ev_rdata
 # The sensor too: its PUF window is 2^PUF_LOG2 = 2^18 cycles, so with it real no ALARM is
 # reachable inside the cover6 depth (all five covers unreached). Its outputs are free instead.
 core: cutpoint w:dut.ring_en w:dut.x_valid w:dut.x_idx w:dut.x w:dut.puf_busy w:dut.puf_done_s w:dut.puf_cnt
@@ -172,6 +183,15 @@ pdm: flatten
 pdm: cutpoint w:u_det.c_lhs w:u_det.c_rhs w:u_det.c_lb w:u_det.c_rb
 pdm: async2sync
 pdm: opt_clean
+p9: read_verilog -formal -sv -DR3_FD -DP9 r3_props.sv
+fdcov: read_verilog -formal -sv -DR3_FD -DFDCOV r3_props.sv
+fdm: read_verilog eq_dut.v
+fdm: prep -top r3_fd_fv
+fdm: flatten
+# P9 holds for ANY arithmetic verdict: the detector's product registers are free
+fdm: cutpoint w:u_det.c_lhs w:u_det.c_rhs w:u_det.c_lb w:u_det.c_rb
+fdm: async2sync
+fdm: opt_clean
 
 [files]
 build/keys_dut.v

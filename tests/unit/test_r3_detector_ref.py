@@ -32,7 +32,7 @@ def test_cm_off_is_rule_v2():
 
 
 def test_cm_block_judges_every_eleventh_op_and_cm_off_cuts_the_block():
-    cal = r3_ref.Calib(median=100, mad=1, k1=10, w=16, n=4, q=3, se2_q=361, sr2_q=303)
+    cal = r3_ref.Calib(median=100, mad=1, k1=10, w=16, n=4, q=3, se2_q=361, sr2_q=303, con_q=100 * 256)
     d = r3_ref.DetectorRef(cal)
     blocks = [i for i in range(33) if d.op(100, True, 21)["block"]]
     assert blocks == [10, 21, 32]
@@ -43,7 +43,7 @@ def test_cm_block_judges_every_eleventh_op_and_cm_off_cuts_the_block():
 
 
 def test_cm_per_op_threshold_scales_with_t():
-    cal = r3_ref.Calib(median=0, mad=1, k1=10, w=16, n=4, q=3, se2_q=361, sr2_q=303)
+    cal = r3_ref.Calib(median=0, mad=1, k1=10, w=16, n=4, q=3, se2_q=361, sr2_q=303, con_q=1)
     edge = []
     for t in (0, 21, 42):
         d = r3_ref.DetectorRef(cal)
@@ -52,12 +52,47 @@ def test_cm_per_op_threshold_scales_with_t():
 
 
 def test_calib_arg_layout():
-    c = r3_ref.Calib(median=4629, mad=1, k1=10, w=16, n=4, q=3, se2_q=0x1234, sr2_q=0xABCD)
+    c = r3_ref.Calib(median=4629, mad=1, k1=10, w=16, n=4, q=3, se2_q=0x1234, sr2_q=0xABCD, con_q=-5)
     a = c.arg()
-    assert len(a) == 32 and a[16:] == b"\x00" * 16
-    assert struct.unpack(">IIBBBBHH", a[:16]) == (4629, 1, 10, 16, 4, 3, 0x1234, 0xABCD)
+    assert len(a) == 32 and a[20:] == b"\x00" * 12
+    assert struct.unpack(">IIBBBBHHi", a[:20]) == (4629, 1, 10, 16, 4, 3, 0x1234, 0xABCD, -5)
     assert r3_ref.Calib.from_json({"median": 4629, "mad": 1, "k1": 10, "w": 16, "n": 4, "q": 3,
-                                   "se2_q": 0x1234, "sr2_q": 0xABCD}) == c
+                                   "se2_q": 0x1234, "sr2_q": 0xABCD, "con_q": -5}) == c
+    # the RTL reads c_on from arg bits [127:96] = bytes 16..19
+    assert "x_cal_con <= m_arg[127:96];" in (RTL.parent / "rec_r3.sv").read_text()
+
+
+def test_cm_without_c_on_is_held_and_pushes_nothing():
+    d = r3_ref.DetectorRef(r3_ref.Calib(median=100, mad=1, k1=10, w=1, n=2, q=1, se2_q=361, sr2_q=303))
+    ev = [d.op(100, True, 21) for _ in range(33)]
+    assert all(e["op_hit"] and not e["ev_push"] and e["det_state"] == 0 for e in ev)
+    assert not d.margin_q and d.hist == 0
+
+
+def test_c_on_centres_the_cm_deviation():
+    # a CM-on mean 2 counts below the CM-off median: centred on c_on, a block of it sums to 0;
+    # centred on the median (no c_on term), the same ops shift every block sum by 22 counts
+    cal = dict(median=4630, mad=1, k1=9, w=16, n=4, q=3, se2_q=353, sr2_q=378)
+    on = r3_ref.DetectorRef(r3_ref.Calib(**cal, con_q=4628 * 256))
+    off = r3_ref.DetectorRef(r3_ref.Calib(**cal, con_q=4630 * 256))
+    a = [on.op(4628, True, 21)["ev_s"] for _ in range(11)][-1]
+    b = [off.op(4628, True, 21)["ev_s"] for _ in range(11)][-1]
+    assert a == 0 and b == -22 * 256
+
+
+def test_a_window_never_mixes_modes():
+    # w 16, n 4, q 1: one CM-off rung-1 hit opens a margin window; a clean CM-on block that
+    # completed that window would raise margin_q (the old carry-over). The mode switch clears it.
+    cal = r3_ref.Calib(median=100, mad=1, k1=9, w=16, n=4, q=1, se2_q=353, sr2_q=378, con_q=100 * 256)
+    d = r3_ref.DetectorRef(cal)
+    for i in range(15):
+        d.op(150 if i == 7 else 100)                   # 15 CM-off judgements, one hit
+    assert d.wpos == 15 and d.hist & 0xFFFF
+    for _ in range(11):
+        e = d.op(100, True, 21)
+    assert e["ev_push"] and not e["margin_q"] and d.wpos == 1 and d.hist == 0 and d.mwin == 0
+    d.op(100)                                          # and back: the CM window is dropped too
+    assert d.wpos == 1 and d.hist == 0
 
 
 def test_cm_scale_is_the_registered_estimator():

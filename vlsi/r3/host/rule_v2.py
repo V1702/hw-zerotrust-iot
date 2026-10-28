@@ -3,6 +3,12 @@
     python -m vlsi.r3.host.rule_v2 calibrate [BOOTS=6] [SECS=600]   # prod bit, UNCAL, benign
     python -m vlsi.r3.host.rule_v2 fit <calibration json>          # offline, rewrites the fit
 
+A-R3-5: after the CM-off boots, in the same session, one more fresh boot captures >= 32,768 benign
+CM-on ops through the QUARANTINED capture path (uncalibrated, output closed; cm_model.capture) and
+fits the CM-on centre c_on = mean B0 (con_fit). The CI half-width must be <= 0.15 counts (more ops
+are captured until it is, never a wider bound); every T bin's residual must be within +-0.5 counts,
+else the calibration STOPS (no con_q, nothing registrable).
+
 The held-out benign gate is vlsi/r3/host/r3_gate.py (config/r3_benign_gate.json).
 
 The procedure is the one pre-registered in config/r3_detector_rule.json; this file is its code.
@@ -22,7 +28,7 @@ from pathlib import Path
 import numpy as np
 from scipy.stats import beta
 
-from vlsi.r3.host import hw_stages, r3_hw, r3_ref
+from vlsi.r3.host import cm_model, cm_shift, hw_stages, r3_hw, r3_ref
 from vlsi.r3.host.freeze_runs import frozen_window
 
 RULE = json.loads((hw_stages.REPO / "config" / "r3_detector_rule.json").read_text())
@@ -31,6 +37,9 @@ N_DAY = RULE["requirement"]["ops_per_24h"]
 BUDGET = 0.5                                   # per 24 h, each of ALARM and DEGRADED
 REPORTS = hw_stages.REPO / "vlsi" / "reports"
 PROD = hw_stages.BUILD / "r3_prod.bit"
+# A-R3-5 (user 2026-10-28), pre-registered in config/r3_amendments.json and config/r3_cm_check_c.json
+CON_MIN_OPS, CON_STEP, CON_MAX_OPS = 32768, 16384, 262144
+CON_HALF_MAX, CON_RESID_MAX, CON_WARMUP, CON_BINS, CON_SEED = 0.15, 0.5, 64, 5, 21299
 
 
 # --------------------------------------------------------------------------- rule (pure)
@@ -179,7 +188,57 @@ def fit(cal: dict) -> dict:
             "cm_scale": cm, "calib": calib}
 
 
+def con_fit(ops: list[dict], seed: int = CON_SEED) -> dict:
+    """c_on from benign CM-on ops (after the warm-up): mean B0, its widest block-bootstrap 95% CI,
+    and the residual mean shift per T bin (cm_model quantile bins). PASS iff half-width <= 0.15
+    and every |residual| <= 0.5 counts."""
+    b0 = np.array([o["b0"] for o in ops], dtype=float)
+    ts = [o["t"] for o in ops]
+    ci = cm_shift.mean_ci(b0, np.random.default_rng(seed))
+    bins = []
+    for idx in cm_model.bins_by_t(ts, CON_BINS):
+        if idx:
+            t = [ts[i] for i in idx]
+            bins.append({"t_range": [min(t), max(t)], "n": len(idx), "residual": float(b0[idx].mean() - ci["mean"])})
+    worst = max(abs(b["residual"]) for b in bins)
+    return {"n_ops": len(b0), "c_on": ci["mean"], "con_q": round(256 * ci["mean"]), "ci": ci,
+            "residual_by_t_bin": bins, "worst_bin_residual": worst,
+            "half_width_ok": ci["half_width"] <= CON_HALF_MAX, "residual_ok": worst <= CON_RESID_MAX,
+            "bounds": {"half_width_max": CON_HALF_MAX, "residual_max": CON_RESID_MAX}}
+
+
 # --------------------------------------------------------------------------- board
+def con_capture(R) -> dict:
+    """Fresh prod boot -> UNCAL -> VERDICT QUARANTINED (CM on, never calibrated, output closed);
+    single-op benign CM-on capture until the c_on CI half-width bound is met (or the cap)."""
+    R.boot(PROD, R.helper)
+    b = R.board
+    assert b.status().state == "UNCAL"
+    b.diag(True)
+    a = b.ctl(r3_ref.CTL_VERDICT, bytes([r3_ref.V_QUARANTINED]))
+    assert a["status"] == r3_ref.ACK_EXECUTED and a["ack_mac_ok"], a
+    b.wait_state("QUARANTINED", 2.0)
+    st = b.status()
+    assert st.cm and not st.calibrated and not st.out_open, st.raw
+    b.set_workload(False)
+    import random
+    rng, last = random.Random(CON_SEED), [None]
+    ops = cm_model.capture(b, CON_WARMUP + CON_MIN_OPS, rng, last)
+    f = con_fit(ops[CON_WARMUP:])
+    while not f["half_width_ok"] and len(ops) - CON_WARMUP < CON_MAX_OPS:
+        ops += cm_model.capture(b, CON_STEP, rng, last)
+        f = con_fit(ops[CON_WARMUP:])
+    st2 = b.status()
+    f["guard"] = {"state_after": st2.state, "cm": st2.cm, "calibrated": st2.calibrated, "out_open": st2.out_open,
+                  "all_t_positive_frac": sum(o["t"] > 0 for o in ops[CON_WARMUP:]) / (len(ops) - CON_WARMUP),
+                  "never_both_or_margin": not any(o["both"] or o["margin_q"] for o in ops)}
+    f["pass"] = bool(f["half_width_ok"] and f["residual_ok"] and st2.state == "QUARANTINED"
+                     and not st2.calibrated and not st2.out_open and f["guard"]["never_both_or_margin"])
+    b.diag(False)
+    f["ops"] = [{"b0": o["b0"], "t": o["t"], "seq": o["seq"]} for o in ops]
+    return f
+
+
 def window_ok(rec: list[dict]) -> bool:
     return len(rec) == 64 and all(
         e["mask"] == 0x3FFF and e["nx"] == 14 and 0xFFFF not in e["x"] and e["b0"] == sum(e["x"]) for e in rec)
@@ -213,8 +272,15 @@ def calibrate(boots: int, secs: float) -> int:
         out["boots"].append({"boot": i, "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                              "windows": wins, "bad_windows": bad, "round_stats": stats})
         print(f"boot {i}: {len(wins)} windows, {bad} bad", flush=True)
+    out["con"] = con_capture(R)                 # A-R3-5, same session, after the CM-off boots
+    print(f"c_on {out['con']['c_on']:.4f} (n {out['con']['n_ops']}, half-width {out['con']['ci']['half_width']:.4f}, "
+          f"worst bin residual {out['con']['worst_bin_residual']:.4f}): {'PASS' if out['con']['pass'] else 'STOP'}", flush=True)
     R.board.close()
     out["fit"] = fit(out)
+    if out["con"]["pass"]:
+        out["fit"]["calib"]["con_q"] = out["con"]["con_q"]
+    else:                                       # pre-registered STOP: no c_on, nothing registrable
+        out["con_stop"] = "c_on bound not met (half-width or a T-bin residual): STOP and report, nothing tuned"
     path = REPORTS / f"r3_rule_v2_calibration_{sha[:16]}.json"
     out |= out["fit"]["calib"]                 # top-level median/mad/k1/w/n/q, as the registry loads
     path.write_text(json.dumps(out))

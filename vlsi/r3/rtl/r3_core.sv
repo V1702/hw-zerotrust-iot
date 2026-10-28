@@ -17,7 +17,8 @@
 // production bitstream (ENROL = 0) has no such read path and zeroizes the totals after the KDF.
 //
 // PER-OP SENSOR DATA (capture x/vec 0x0300/0x0340, last_dev 0x0058, the freeze ring 0x1000 and
-// its status 0x0098/0x009C, the first per-op-gate suppression time 0x00F0/0x00F4) reads only while `diag_open`, which only an authenticated CTL DIAG
+// its status 0x0098/0x009C, the first per-op-gate suppression time 0x00F0/0x00F4, and the A-R3-4
+// provenance event ring 0x0600..0x07FC + its count 0x00F8) reads only while `diag_open`, which only an authenticated CTL DIAG
 // frame sets (CMAC under k_ctl, exactly-once seq) and reset clears; closed, they answer bus_err.
 // Unauthenticated: rule state only (thr, state/detection bits, op count, sticky event counters).
 `timescale 1ns/1ps
@@ -48,7 +49,8 @@ module r3_core #(
 `ifdef R3_FORMAL
     , output logic f_pend_valid, f_judged, f_both, f_out_open, f_aes_zap, f_data_go,
       f_run_data, f_quiet, f_keys_ready, f_zero_aes, f_data_op, f_diag_open, f_x_diag, f_x_diag_open,
-      f_calibrated, f_op_hit, f_cm_last,
+      f_calibrated, f_op_hit, f_cm_last, f_con_ok, f_cm_mode,
+      output logic [3:0] f_state,
       output logic [31:0] f_ct_released,
       output logic [127:0] f_ct_reg, f_pend_ct     // formal observation only (never built)
 `endif
@@ -130,14 +132,21 @@ module r3_core #(
     logic [31:0] x_cal_median, x_cal_mad;
     logic [7:0]  x_cal_k1, x_cal_w, x_cal_n, x_cal_q;
     logic [15:0] x_cal_se2, x_cal_sr2;
-    logic        calibrated, judged, both, op_hit, op_det, margin_q;
+    logic [31:0] x_cal_con;
+    logic        calibrated, con_ok, judged, both, op_hit, op_det, margin_q;
+    logic        ev_push, ev_cm, ev_r1, ev_blk, ev_mq;
+    logic [5:0]  ev_t;
+    logic signed [23:0] ev_d;
+    logic signed [24:0] ev_s;
+    logic [25:0] ev_v;
     logic [1:0]  det_state, severity;
     logic [31:0] thr, last_dev, dbg_hist;
     logic [7:0]  dbg_wpos, dbg_mwin;
     detector_r3 u_det (.clk, .rst_n, .cal_load(x_calib), .cal_median(x_cal_median),
         .cal_mad(x_cal_mad), .cal_k1(x_cal_k1), .cal_w(x_cal_w), .cal_n(x_cal_n),
-        .cal_q(x_cal_q), .cal_se2(x_cal_se2), .cal_sr2(x_cal_sr2), .v_valid, .b0(vec[159:128]),
-        .v_cm(cm_last), .v_t(dummies_last), .clear_hist, .calibrated, .judged, .both, .op_hit, .op_det, .det_state, .severity, .margin_q, .thr, .last_dev, .dbg_hist, .dbg_wpos, .dbg_mwin);
+        .cal_q(x_cal_q), .cal_se2(x_cal_se2), .cal_sr2(x_cal_sr2), .cal_con(x_cal_con), .v_valid, .b0(vec[159:128]),
+        .v_cm(cm_last), .v_t(dummies_last), .clear_hist, .calibrated, .con_ok, .judged, .both, .op_hit, .op_det, .det_state, .severity, .margin_q, .thr, .last_dev, .dbg_hist, .dbg_wpos, .dbg_mwin,
+        .ev_push, .ev_cm, .ev_r1, .ev_blk, .ev_mq, .ev_t, .ev_d, .ev_s, .ev_v);
 
     // ---- PUF + KDF
     puf_r3 u_puf (.clk, .rst_n, .helper, .helper_ok, .cnt(puf_cnt), .start(puf_done_s),
@@ -160,7 +169,7 @@ module r3_core #(
     logic x_verdict, x_clear;
     logic [7:0] x_verdict_code;
     fsm_r3 u_fsm (.clk, .rst_n, .helper_set(helper_locked && helper_ok), .puf_done(puf_r_done),
-        .kdf_done, .calibrated, .both, .margin_q, .x_verdict, .x_verdict_code, .x_clear,
+        .kdf_done, .calibrated, .con_ok, .both, .margin_q, .x_verdict, .x_verdict_code, .x_clear,
         .state, .puf_start, .kdf_start, .clear_hist, .out_open, .run_data,
         .zero_aes, .aes_zap, .cm_mode, .quiet, .alarm_entry, .refuse);
     assign state_o = state;
@@ -186,7 +195,7 @@ module r3_core #(
         .aes_key(rec_key), .aes_pt(rec_pt), .aes_ct, .aes_done(aes_done && rec_gnt),
         .mbox, .doorbell, .dev_state(state), .last4, .window_seq(seq), .det_state, .severity,
         .controller_state(ctl_state), .tamper(1'b0), .x_verdict, .x_verdict_code, .x_clear,
-        .x_calib, .x_cal_median, .x_cal_mad, .x_cal_k1, .x_cal_w, .x_cal_n, .x_cal_q, .x_cal_se2, .x_cal_sr2,
+        .x_calib, .x_cal_median, .x_cal_mad, .x_cal_k1, .x_cal_w, .x_cal_n, .x_cal_q, .x_cal_se2, .x_cal_sr2, .x_cal_con,
         .x_diag, .x_diag_open, .refuse,
         .cfg_digest, .frame_body, .frame_tag, .frame_ready, .ack_body, .ack_tag,
         .ack_ready, .counter, .failed_unlock_count(failed_unlock), .busy(rec_busy),
@@ -345,6 +354,29 @@ module r3_core #(
     assign fz_status = {fz_frozen, fz_by_q, 24'h0, fz_wp};
     assign fz_count  = fz_cnt;              // records written (judged ops before the freeze)
 
+    // ================================================================= provenance event ring (A-R3-4 b)
+    // Every judgement that is an event -- a judged CM per-op gate hit (op_det), a rung-1 push
+    // (CM off: the op; CM on: the block), a margin_q rise, or both rungs (ALARM) -- writes one
+    // 8-word entry into a 16-entry ring (oldest overwritten; ev_cnt counts every event, so a
+    // reader sees any it missed). Read only while diag_open (per-op functions of B0: P7, P2F).
+    // Words: 0 op index (ops_done)  1 {op_det, r1, blk, mq, both, cm, 2'b0, T[5:0], state, 14'h0}
+    //        2 d (Q.8, sign-extended)  3 S (Q.8, block end else 0)  4 V / v(T) / var_off (Q8.8)  5..7 0
+    logic [159:0] ev_mem [16];
+    logic [31:0]  ev_cnt, ev_rdata;
+    wire          ev_hit = judged && (op_det || ev_r1 || ev_mq || both);
+    always_ff @(posedge clk or negedge rst_n)
+        if (!rst_n) ev_cnt <= '0;
+        else if (ev_hit && ev_cnt != '1) ev_cnt <= ev_cnt + 32'd1;
+    always_ff @(posedge clk)
+        if (ev_hit && ev_cnt != '1)
+            ev_mem[ev_cnt[3:0]] <= {ops_done, op_det, ev_r1, ev_blk, ev_mq, both, ev_cm, 2'b0, ev_t,
+                                    state, 14'h0, {{8{ev_d[23]}}, ev_d}, {{7{ev_s[24]}}, ev_s},
+                                    {6'h0, ev_v}};
+    wire [159:0] ev_ent  = ev_mem[bus_addr[8:5]];
+    // ev_mem has no reset: an entry not written since reset reads 0 (as the freeze ring)
+    wire         ev_live = (ev_cnt > 32'd15) || ({28'h0, bus_addr[8:5]} < ev_cnt);
+    assign ev_rdata = (ev_live && bus_addr[4:2] < 3'd5) ? ev_ent[159 - 32*bus_addr[4:2] -: 32] : 32'h0;
+
 `ifdef R3_FORMAL
     assign f_pend_valid = pend_valid; assign f_judged = judged; assign f_both = both;
     assign f_out_open = out_open; assign f_aes_zap = aes_zap; assign f_data_go = data_go;
@@ -353,6 +385,7 @@ module r3_core #(
     assign f_ct_reg = ct_reg; assign f_pend_ct = pend_ct;
     assign f_diag_open = diag_open; assign f_x_diag = x_diag; assign f_x_diag_open = x_diag_open;
     assign f_calibrated = calibrated; assign f_op_hit = op_hit; assign f_cm_last = cm_last;
+    assign f_con_ok = con_ok; assign f_cm_mode = cm_mode; assign f_state = state;
     assign f_ct_released = ct_released;
 `endif
 
@@ -393,6 +426,8 @@ module r3_core #(
         else if (bus_addr == 16'h009C) diag_rdata = fz_count;
         else if (bus_addr == 16'h00F0) diag_rdata = sup_ts[31:0];
         else if (bus_addr == 16'h00F4) diag_rdata = {16'h0, sup_ts[47:32]};
+        else if (bus_addr >= 16'h0600 && bus_addr < 16'h0800) diag_rdata = ev_rdata;
+        else if (bus_addr == 16'h00F8) diag_rdata = ev_cnt;
         else diag_hit = 1'b0;
         if (!diag_ok) diag_rdata = 32'h0;
     end
