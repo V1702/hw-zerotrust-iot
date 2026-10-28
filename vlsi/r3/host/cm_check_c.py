@@ -134,10 +134,13 @@ def power_check(cal: dict, cfg: dict, n_runs: int | None = None) -> dict:
             nw["on"] = ops["on"] // W
         return simulate({"off": base["off"] | {"k_max": kmax["off"]}, "on": on | {"k_max": kmax["on"]}},
                         nw, cfg["procedure"]["blocks_per_mode"], n_runs, seed, carry)
-    noc = rates(se2, sr2, thr, shift_on=P["no_c_on_shift_counts"])
+    # spec (no_c_on_basis): recomputed from the committed calibration, c_on - median; the stand-in
+    # value only when the calibration has no c_on yet
+    shift = cal["con_q"] / 256 - cal["median"] if cal.get("con_q") else P["no_c_on_shift_counts"]
+    noc = rates(se2, sr2, thr, shift_on=shift)
     out = {"planned_ops": ops, "n_windows": n_win, "k_max": kmax, "rates_correct": base,
            "correct": run(base["on"], 1),
-           "no_c_on": run(noc["on"], 2) | {"shift_counts": P["no_c_on_shift_counts"],
+           "no_c_on": run(noc["on"], 2) | {"shift_counts": shift, "shift_source": "calibration" if cal.get("con_q") else "stand-in",
                                            "margin_rate_per_window": noc["on"]["margin_rate_per_window"]},
            "carry_over": run(base["on"], 3, carry=True),
            "old_rule": run(base["old_rule_on"], 4, old=True)}

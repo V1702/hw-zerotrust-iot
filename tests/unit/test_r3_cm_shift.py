@@ -1,5 +1,7 @@
 """cm_shift known answers: synthetic AR(1) data with a planted mean / shift; the widest block-bootstrap
 CI must cover the planted value (and is wider than the iid one under autocorrelation)."""
+import json
+
 import numpy as np
 
 from vlsi.r3.host import cm_shift, rule_v2
@@ -44,3 +46,16 @@ def test_con_fit_bounds():
     assert not rule_v2.con_fit(tilted)["residual_ok"]
     # too few ops: the 0.15-count half-width is not met
     assert not rule_v2.con_fit(flat[:4000])["half_width_ok"]
+
+
+def test_power_check_no_c_on_shift_comes_from_the_committed_calibration(monkeypatch):
+    from vlsi.r3.host import cm_check_c as C
+    seen, real = [], C.rates
+    monkeypatch.setattr(C, "rates", lambda *a, **k: (seen.append(k.get("shift_on", 0.0)), real(*a, **k, n_mc=2000))[1])
+    cfg = json.loads(C.CFG_PATH.read_text())
+    cal = dict(cfg["power_check"]["stand_in_calibration"], median=4622, con_q=1182246)   # c_on 4618.1484
+    out = C.power_check(cal, cfg, n_runs=5)
+    assert out["no_c_on"]["shift_source"] == "calibration" and abs(out["no_c_on"]["shift_counts"] + 3.8515625) < 1e-9
+    assert -3.8515625 in seen
+    out = C.power_check(cfg["power_check"]["stand_in_calibration"], cfg, n_runs=5)      # no c_on yet: stand-in
+    assert out["no_c_on"]["shift_counts"] == cfg["power_check"]["no_c_on_shift_counts"]
