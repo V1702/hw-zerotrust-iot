@@ -405,3 +405,14 @@ current_state.md.
   the cone; the every-secret gate now applies to P2 as well (reviewer item). The buffer walk was
   checked not to over-reach: `w:u_core.vec %ci*:+$_BUF_[A,Y]` selects the alias, the canonical
   net and their per-bit `$_BUF_`s only (full `%ci*` fanin of vec: 9,213 objects).
+- **FIXED 2026-10-28: the suite reached the real pager.** The deployed host arms `ZT_ALERT_WEBHOOK_URL`
+  (ntfy), and the suite inherited it: `test_ai_inference.py::test_send_alert_channels` (channel
+  `webhook`) and `test_crl_readiness.py::test_expired_crl_is_FAILED_and_readiness_is_false` (broker
+  CRL alert) POSTed to the live topic; each failed whenever the network was slow (URLError timeout).
+  Fix (`tests/conftest.py`): the variable is dropped at suite start unless `ZT_TEST_LIVE_WEBHOOK=1`;
+  tests that need a destination already set their own local `AlertReceiver`.
+- **FIXED 2026-10-28: wall-clock bars flaked under load.** The `wallclock`-marked tests (19 collected
+  items: `test_handle_attack_dispatch` x6, `test_pol_eval_speed`, the e2e latency bars) measure the
+  host as much as the code. They are now QUIET-HOST ONLY: skipped with the reason shown unless
+  `ZT_QUIET_HOST=1` (`tests/conftest.py`, `pytest.ini`). No bar was changed; a skipped bar is
+  unmeasured, not passing. Suite after both: 1575 passed, 19 skipped (the wall-clock set).

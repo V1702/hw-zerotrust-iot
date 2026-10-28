@@ -16,6 +16,28 @@ from unittest.mock import MagicMock
 # (deployment/lab_pki.py), is pointed at BEFORE any singleton is built. Skipped
 # when the environment already names a CA (the Docker harnesses do).
 # --------------------------------------------------------------------------- #
+# --------------------------------------------------------------------------- #
+# The deployed host arms ZT_ALERT_WEBHOOK_URL (a real pager). Unless a run opts
+# in with ZT_TEST_LIVE_WEBHOOK=1, the suite never inherits it: an alert built by
+# a test is delivered to the dev-fallback log, not POSTed over the network.
+# Tests that need a destination set their own (a local AlertReceiver).
+# --------------------------------------------------------------------------- #
+if os.environ.get("ZT_TEST_LIVE_WEBHOOK") != "1":
+    os.environ.pop("ZT_ALERT_WEBHOOK_URL", None)
+
+
+def pytest_collection_modifyitems(config, items):
+    """Wall-clock bars measure the host as much as the code: they run only on a
+    quiet host (ZT_QUIET_HOST=1, nothing else running). Skipped otherwise, with
+    the reason shown, so an unmeasured bar never reads as a passing one."""
+    if os.environ.get("ZT_QUIET_HOST") == "1":
+        return
+    skip = pytest.mark.skip(reason="wall-clock bar: quiet host only (set ZT_QUIET_HOST=1, run alone)")
+    for item in items:
+        if "wallclock" in item.keywords:
+            item.add_marker(skip)
+
+
 if "ZT_CA_CERT_PATH" not in os.environ:
     from deployment.lab_pki import build_hierarchy
     _LAB = Path(tempfile.mkdtemp(prefix="ztiot-test-pki-"))
