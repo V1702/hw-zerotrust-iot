@@ -2,7 +2,12 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
-## >>> NEXT SESSION STARTS HERE (updated 2026-10-28, branch phase-r3-fixes) <<<
+## >>> NEXT SESSION STARTS HERE (updated 2026-10-29, branch phase-r3-fixes) <<<
+**2026-10-29: snapshot-bias hypothesis REFUTED in the CDC bench (pre-registered af2dea5), no board. NEXT: user decides on R3_GAP_CHAR_PLAN.md (Phase A first).**
+- `results/r3/af2dea5_20261029T064359Z_snapshot_bias.json` (SIM tier, 156 cells, 0 timeouts). At ratio 2.58: CM-on back-to-back B0 bias -0.07 (CI +-0.16); CM-off b2b +0.01, CM-off single -0.02, CM-on single -0.08; 0 fail-closed. Every main cell at every ratio is within +-0.12. No-skew reference within +-0.09. Mutations detected: gate-from-busy +6298 / +6392 (CM on), request lag -40.
+- Gap sweep: below the handshake latency (max 2-6 clks for ratio 4.0-0.7), collisions FAIL CLOSED (16'hFFFF, sensor_r3.sv 78/123-127) and never give a biased valid B0. CM off collides more than CM on (100% vs ~40% at gap 0), the opposite of the hypothesis. The real core cannot reach those gaps: `data_go` (r3_core.sv 220-221) waits for pend_valid, which clears on `judged` (line 251), after the done snapshot. The rings stop and restart around every op in both spacings (sensor_r3.sv 162-163).
+- So the check C offset is not a snapshot-logic effect. Candidate: an analogue regime offset. c_on was captured single-op; the CM-off median was captured continuous.
+- `snap_bias.py analyze` crashes when PRINTING a gap cell where every op failed closed (mean None). The JSON is written first and is complete. Frozen harness, left as is.
 **2026-10-28 (night): CHECK C FAIL on prod 6698a72d, STOPPED. No retry on this bitstream; nothing tuned. Awaiting user.**
 - Calibration 7bc9b32 (before any evaluation op): median 4622 MAD 2 thr 12; c_on 4618.148 (n 49152, half-width 0.131, worst T-bin residual 0.058); 20/20 key reconstruction.
 - Check C (`results/r3/1cdf7cd_20261028T182128Z_check_c.json`, record `vlsi/reports/r3_cm_check_c_6698a72d47d453be.jsonl`): fail_closed_uncal PASS, fail_closed_no_con PASS, direct estimation PASS (32768 fresh single-op CM-on ops, residual +0.485, CI [+0.340, +0.626], half-width 0.143), calibration load PASS. **Benign FAIL**: 33/40 blocks, then ALARM in CM-on block 33 (sticky ALARM 0 -> 1; ALARM closed DIAG, provenance read SLVERR, harness aborted with snapshot). CM-on margin k 6 vs k_max 0; 13 provenance-ring overflows. CM off clean (17 blocks, 6,998,382 ops, 0 ALARM, 0 margin).
