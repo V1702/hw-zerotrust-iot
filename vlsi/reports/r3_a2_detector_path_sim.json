@@ -1,0 +1,200 @@
+{
+ "calibration_file": "vlsi/reports/r3_rule_v2_calibration_6698a72d47d453be.json",
+ "frame_hex": "0000120e000000010c1004030145024800120a26000000000000000000000000",
+ "frame_fields": {
+  "median": 4622,
+  "mad": 1,
+  "k1": 12,
+  "w": 16,
+  "n": 4,
+  "q": 3,
+  "se2_q": 325,
+  "sr2_q": 584,
+  "con_q": 1182246
+ },
+ "c_on_counts": 4618.1484375,
+ "internal_reference": {
+  "rtl": {
+   "median": 4622,
+   "thr": 12,
+   "thr2": 144,
+   "se2": 325,
+   "sr2": 584,
+   "var_off": 1234,
+   "con": 1182246,
+   "con_ok": 1
+  },
+  "ref": {
+   "median": 4622,
+   "thr": 12,
+   "thr2": 144,
+   "se2": 325,
+   "sr2": 584,
+   "var_off": 1234,
+   "con": 1182246,
+   "con_ok": 1
+  }
+ },
+ "segments": {
+  "off_0": {
+   "offset": 0.0,
+   "ops": 3300,
+   "blocks": 300,
+   "mismatches": 0,
+   "ev_d_not_b0_minus_con": 0,
+   "ev_s_not_block_sum": 0,
+   "input_mean_minus_c_on": -0.01571022727272727,
+   "mean_d_counts": -0.01571022727272727,
+   "mean_S_over_11_all_blocks": -0.015710227272727268,
+   "ring_logged_blocks": 0,
+   "mean_S_over_11_ring_logged": null
+  },
+  "off_2p2": {
+   "offset": 2.2,
+   "ops": 3300,
+   "blocks": 300,
+   "mismatches": 0,
+   "ev_d_not_b0_minus_con": 0,
+   "ev_s_not_block_sum": 0,
+   "input_mean_minus_c_on": 2.3282291666666666,
+   "mean_d_counts": 2.3282291666666666,
+   "mean_S_over_11_all_blocks": 2.3282291666666666,
+   "ring_logged_blocks": 0,
+   "mean_S_over_11_ring_logged": null
+  },
+  "off_9p5": {
+   "offset": 9.5,
+   "ops": 3300,
+   "blocks": 300,
+   "mismatches": 0,
+   "ev_d_not_b0_minus_con": 0,
+   "ev_s_not_block_sum": 0,
+   "input_mean_minus_c_on": 9.515198863636364,
+   "mean_d_counts": 9.515198863636364,
+   "mean_S_over_11_all_blocks": 9.515198863636364,
+   "ring_logged_blocks": 185,
+   "mean_S_over_11_ring_logged": 10.525763974201475
+  }
+ },
+ "mutation_controls": {
+  "median_for_con": {
+   "mismatches_per_field": {
+    "both": 182,
+    "op_hit": 1,
+    "det_state": 186,
+    "severity": 186,
+    "last_dev": 0,
+    "margin_q": 309,
+    "ev_push": 0,
+    "ev_cm": 0,
+    "ev_r1": 178,
+    "ev_blk": 0,
+    "ev_mq": 1,
+    "ev_t": 0,
+    "ev_d": 9900,
+    "ev_s": 900,
+    "ev_v": 0
+   },
+   "verdict_mismatches": 547,
+   "verdict_required": true,
+   "detected": true
+  },
+  "con_sign_flip": {
+   "mismatches_per_field": {
+    "both": 709,
+    "op_hit": 9899,
+    "det_state": 9717,
+    "severity": 9717,
+    "last_dev": 0,
+    "margin_q": 0,
+    "ev_push": 0,
+    "ev_cm": 0,
+    "ev_r1": 715,
+    "ev_blk": 0,
+    "ev_mq": 0,
+    "ev_t": 0,
+    "ev_d": 9900,
+    "ev_s": 900,
+    "ev_v": 0
+   },
+   "verdict_mismatches": 21040,
+   "verdict_required": true,
+   "detected": true
+  },
+  "con_q8_16bit": {
+   "mismatches_per_field": {
+    "both": 709,
+    "op_hit": 9899,
+    "det_state": 9717,
+    "severity": 9717,
+    "last_dev": 0,
+    "margin_q": 0,
+    "ev_push": 0,
+    "ev_cm": 0,
+    "ev_r1": 715,
+    "ev_blk": 0,
+    "ev_mq": 0,
+    "ev_t": 0,
+    "ev_d": 9900,
+    "ev_s": 900,
+    "ev_v": 0
+   },
+   "verdict_mismatches": 21040,
+   "verdict_required": true,
+   "detected": true
+  },
+  "con_integer": {
+   "mismatches_per_field": {
+    "both": 709,
+    "op_hit": 9899,
+    "det_state": 9717,
+    "severity": 9717,
+    "last_dev": 0,
+    "margin_q": 0,
+    "ev_push": 0,
+    "ev_cm": 0,
+    "ev_r1": 715,
+    "ev_blk": 0,
+    "ev_mq": 0,
+    "ev_t": 0,
+    "ev_d": 9900,
+    "ev_s": 900,
+    "ev_v": 0
+   },
+   "verdict_mismatches": 21040,
+   "verdict_required": false,
+   "detected": true
+  },
+  "em_index_plus1": {
+   "mismatches_per_field": {
+    "both": 6,
+    "op_hit": 0,
+    "det_state": 6,
+    "severity": 6,
+    "last_dev": 0,
+    "margin_q": 0,
+    "ev_push": 0,
+    "ev_cm": 0,
+    "ev_r1": 6,
+    "ev_blk": 0,
+    "ev_mq": 0,
+    "ev_t": 0,
+    "ev_d": 0,
+    "ev_s": 0,
+    "ev_v": 9900
+   },
+   "verdict_mismatches": 18,
+   "verdict_required": false,
+   "detected": true
+  }
+ },
+ "checks": {
+  "frame_round_trips": true,
+  "internal_reference_equal": true,
+  "bit_exact_all_ops": true,
+  "d_is_b0_minus_c_on": true,
+  "s_is_block_sum": true,
+  "mutations_detected": true
+ },
+ "result": "pass"
+}
