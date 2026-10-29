@@ -132,10 +132,12 @@ def main():
     ts = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
     p = ROOT / "results" / "r3" / f"{sha}_{ts}_snapshot_bias.json"
     p.write_text(json.dumps(out, indent=1) + "\n", newline="\n")
+    def fmt(x, f):                            # None: every op of the cell failed closed
+        return "--" if x is None else format(x, f)
     for n, v in res.items():
         s = v["b0_bias"]
-        print(f"{n:34s} ops {v['ops']:5d} bad {v['fail_closed_ops']:5d} B0 bias {s['mean']:+9.3f} "
-              f"+-{1.96 * (s['se'] or 0):.3f}  win {v['window_bias']['mean']:+7.3f}  hs_max {v['hs_max_clks']} "
+        print(f"{n:34s} ops {v['ops']:5d} bad {v['fail_closed_ops']:5d} B0 bias {fmt(s['mean'], '+9.3f')} "
+              f"+-{1.96 * (s['se'] or 0):.3f}  win {fmt(v['window_bias']['mean'], '+7.3f')}  hs_max {v['hs_max_clks']} "
               f"stopped {v['rings_stopped_gaps']} gate {v['gate_clks_hist']}")
     print(json.dumps(out["judgement"], indent=1))
     print(p.relative_to(ROOT))
