@@ -1,0 +1,113 @@
+{
+  "check": "R3 Phase A regime characterisation: does B0 shift between single-op and continuous workload, in CM off and CM on, on the production bitstream? (R3_GAP_CHAR_PLAN.md Phase A)",
+  "status": "PRE-REGISTERED: committed before any board op of this check; never edited after any of its board data is seen",
+  "registered": "2026-10-29",
+  "decided_by": "user 2026-10-29: APPROVED Phase A (no rebuild, prod 6698a72d) with additions: 2x2 interleaved, >= 8 blocks per cell, >= 4096 ops per block; per-block covariates (die temperature + VCCINT over JTAG hw_sysmon, op rate, ring stop duration, wall time) with a sysmon A/B disturbance test; a readout-perturbation control (continuous CM-on, reads paused, on-chip record); positive control (VOID if B0 does not move); decision rules COMMON / CM-SPECIFIC / NOT REPRODUCED plus covariate regressions; uncalibrated or QUARANTINED throughout, output closed, no calibration registered from this data. Phase B NOT approved.",
+  "motivation": "check C FAIL (a3cdcfa): continuous CM-on judgements sat +8.6..+11.6 counts/op above c_on (captured single-op). The CDC bench REFUTED a snapshot-logic cause (779fade). The CM-off median was captured under the continuous workload, c_on single-op: a regime offset common to both modes would appear only on the CM-on side.",
+  "tier": "MEASURED-HW, loaded dev host",
+  "bitstream": "vlsi/r3/build/r3_prod.bit",
+  "bitstream_sha256": "6698a72d47d453beb88803f3a0cd15f495862d8a1f3429dba287170d982e8ad8",
+  "harness": "ZT_BOARD_LOCK_OWNER=<owner> python -m vlsi.r3.host.regime_char run (refuses a dirty tracked tree, a foreign board lock, or another bitstream)",
+  "lock": "vlsi/r3/host/run_regime_char.sh creates %TEMP%/ztiot_board.lock atomically (noclobber; owner = ZT_BOARD_LOCK_OWNER) before the first board op and removes it on exit (EXIT trap); a stale lock (killed shell) blocks the next run, which is the safe side",
+  "board_state": {
+    "rule": "never calibrated on any boot: CM off = UNCAL, CM on = VERDICT QUARANTINED from UNCAL (cm_mode 1, uncalibrated, output closed). No CALIB frame is ever sent; nothing from this data is registered as a calibration.",
+    "mode_switch": "uncalibrated, QUARANTINED -> UNCAL does not exist (fsm_r3.sv lines 80-92), so every round is one fresh boot (program = full reset): CM-off cells in UNCAL, then VERDICT QUARANTINED, then the CM-on cells",
+    "guards_per_block": "before and after every block: state is the expected one, calibrated = 0, out_open = 0, alarm counter and margin counter unchanged. Any guard failure: snapshot appended, run ABORTED, verdict VOID"
+  },
+  "enrolment": "hw_stages.enrolment at the start (10 boots of r3_enrol.bit, as every R3 board run); raw totals to vlsi/reports/r3_regime_char_raw/ (key material, never committed)",
+  "cells": {
+    "A": {
+      "cm": false,
+      "workload": "single",
+      "readout": "cm_model.capture: single-op GO, host-paced, B0 per op from the on-chip freeze ring, seq gap-free"
+    },
+    "B": {
+      "cm": false,
+      "workload": "continuous",
+      "readout": "workload on (wl_en); per-op capture: cap_arm (0x50) then cap_x/cap_vec (DIAG); each sample is the next completed op",
+      "sampling": "cap_arm captures the op IN PROGRESS when the arm lands (or the next one, if it lands in a gap), so an op is sampled with probability proportional to the clks it occupies, L(T) = (14 + T) x 8 + 6 + g. CM off: T = 0, L constant, no bias. CM on: SIZE-BIASED toward large T (rtl-formal-reviewer, before any run)"
+    },
+    "C": {
+      "cm": true,
+      "workload": "single",
+      "readout": "as A"
+    },
+    "D": {
+      "cm": true,
+      "workload": "continuous",
+      "readout": "as B",
+      "sampling": "cap_arm captures the op IN PROGRESS when the arm lands (or the next one, if it lands in a gap), so an op is sampled with probability proportional to the clks it occupies, L(T) = (14 + T) x 8 + 6 + g. CM off: T = 0, L constant, no bias. CM on: SIZE-BIASED toward large T (rtl-formal-reviewer, before any run)"
+    },
+    "Dp": {
+      "cm": true,
+      "workload": "continuous",
+      "readout": "READS PAUSED (readout-perturbation control): cycles of workload on, pause_s with NO host-link traffic, workload off, then the on-chip 64-op freeze ring is read; the last drop_last records (ops that may overlap the workload-off write) are dropped; ring seq must be contiguous"
+    }
+  },
+  "order": {
+    "rounds": 12,
+    "even_rounds": "A B | VERDICT QUARANTINED | C D Dp",
+    "odd_rounds": "B A | VERDICT QUARANTINED | Dp D C",
+    "why": "cells within a mode alternate order so time-since-boot (warm-up drift) cannot alias into the single-vs-continuous contrast; the CM-off cells must precede the CM-on cells in a boot (one-way transition)"
+  },
+  "ops": {
+    "per_block_kept": 4096,
+    "warmup_per_block_discarded": 64,
+    "pause_s": 0.25,
+    "drop_last": 2,
+    "bad_samples": "a sample with a 16'hFFFF window or B0 != sum x is counted and excluded; any bad sample is reported"
+  },
+  "sysmon": {
+    "how": "Vivado (F:/2026.1) in -mode tcl over JTAG: open_hw_target, hw_sysmon TEMPERATURE (deg C) and VCCINT (V) after refresh_hw_sysmon; no RTL change. One Vivado session per round, started after the boot and closed before the next program",
+    "polling": "every 1.0 s from a host thread while a block runs, plus a read at every block boundary",
+    "ab_test": "FIRST, on its own fresh boot (not a round): cell B (UNCAL, continuous) as 4 sub-blocks of 4096 kept samples, sysmon polling on / off / off / on (ABBA: a linear drift cancels). DISTURBS iff any host-link error or timeout in an 'on' sub-block, OR the sample rate with polling on is < 80% of off, OR |mean B0 on - off| >= 0.5 with its 95% CI (op-level moving-block bootstrap, widest) excluding 0. If it disturbs: in the main run sysmon is read ONLY at block boundaries (workload off). Reported either way",
+    "unavailable": "if the Vivado sysmon session cannot start or read, the run proceeds without temperature/VCCINT; those regressions are reported NOT AVAILABLE; the decision does not depend on them",
+    "init": "the session must answer one TEMPERATURE/VCCINT read at start, else it counts as unavailable for that boot; a failed read during a block is a gap, not an abort",
+    "robustness": "replies carry a per-command id (a late reply/error of a timed-out read is discarded); the Vivado process TREE is killed (taskkill /T) at every close and on a failed start, before the next program; the poll thread is joined before the block ends. `python -m vlsi.r3.host.regime_char sysmon_selftest` exercises the pipe with no hw_server/JTAG op"
+  },
+  "covariates_per_block": {
+    "temperature_c": "mean of the sysmon reads in the block (polling) or of the two boundary reads",
+    "vccint_v": "same",
+    "op_rate_hz": "delta R_OPS / wall time over the block",
+    "cycles_per_op": "delta cycle counter / delta R_OPS",
+    "ring_stop_clks_per_op": "DERIVED: cycles_per_op - ring-on clks per op, ring-on = (14 + E[T]) x 8 + 6 (op_go to the done snapshot's ack; E[T] = 0 CM off, the exact schedule mean from config/r3_cm_model.json CM on); +-2 clks",
+    "wall_time": "UTC start/end, seconds since the round's boot",
+    "cycles_per_op_ring": "cells read from the freeze ring (A, C, Dp): the median cycle-stamp difference of consecutive records (exact per-op period, reported alongside the counter-derived value)"
+  },
+  "positive_control": {
+    "how": "last round, after its CM-on cells: one block of cell D with the co-tenant stimulus on (set_workload(on, stim)), same readout as D",
+    "rule": "|mean B0 (stimulus) - mean B0 (that round's D)| >= 3 counts/op, else the run is VOID (the measure would not see a real shift). Uncalibrated, so the stimulus cannot raise a rung or ALARM",
+    "min_counts_per_op": 3.0
+  },
+  "analysis": {
+    "per_cell": "mean B0 over all kept ops of the cell; 95% CI by (i) op-level moving-block bootstrap, widest of blocks 1/16/64/256 (cm_shift.mean_ci) and (ii) round bootstrap (rounds resampled with replacement, 4000 resamples, seed 4242); the WIDER is reported as the cell CI",
+    "contrasts": "D_off = mean(B) - mean(A); D_on = mean(D_corr) - mean(C); DD = D_on - D_off; 95% CI by the round bootstrap (cells of a round resampled together; per-(cell, round) sums)",
+    "readout_control": "Rd = mean(Dp) - mean(D_corr), round-bootstrap CI. PERTURBED iff |Rd| >= 0.5 and its CI excludes 0",
+    "regressions": {
+      "model_1": "block mean B0 ~ 1 + cont + cm + cont:cm + (temperature - mean) + (VCCINT - mean), cells A B C D, OLS, coefficients with round-bootstrap 95% CIs; also D_off / D_on re-estimated from this model (covariate-adjusted)",
+      "model_2": "block mean B0 ~ cell dummies + (log op rate - its cell mean), op-rate tracking within cell",
+      "tracks": "a covariate TRACKS iff its coefficient's CI excludes 0 AND |coefficient| x (observed range of the covariate over the run) >= 1.0 count/op",
+      "fit_on": "the blocks that have the covariate (n reported); needs >= 12 blocks, else NOT AVAILABLE; bootstrap resamples whose design is rank-deficient are skipped and counted"
+    },
+    "reported_only": "mean(C) - c_on and mean(B) - median of the registered calibration (vlsi/reports/r3_rule_v2_calibration_6698a72d47d453be.json); per-cell bad-sample counts; per-block covariates",
+    "size_bias_correction": "delta = sum L(T_i) B0_i / sum L(T_i) - mean B0 over cell C's ops (C has each op's T and B0, unbiased), with g = mean cycles per op of the D blocks - ((14 + E[T]) x 8 + 6), E[T] = 21.0003. D_corr = D - delta is used for D_on, DD, Rd and D's block means in the regressions; delta is bootstrapped with the rounds; uncorrected D_on / DD / Rd are reported too. Dp (consecutive ring records) and A/B/C are unbiased"
+  },
+  "decision": {
+    "materiality_counts_per_op": 3.0,
+    "order": "VOID, INCONCLUSIVE, then the rule",
+    "VOID": "positive control fails, or any block guard failed, or the run is incomplete (12 rounds x 5 cells) or a contrast is not finite",
+    "INCONCLUSIVE": "readout PERTURBED and the rule gives a different outcome with Dp in place of D_corr; OR any cell's bad-sample fraction > max_bad_frac (exclusion could select)",
+    "NOT_REPRODUCED": "|D_on| < 3 (the continuous-vs-single CM-on shift that would explain check C is not material)",
+    "COMMON": "|D_on| >= 3 and the 95% CI of DD contains 0 (both modes shift by the same amount within CI)",
+    "CM_SPECIFIC": "|D_on| >= 3 and the 95% CI of DD excludes 0 (DD is the CM-specific part; D_off is reported as the common part)",
+    "plus": "for each covariate: TRACKS or not (model 1 / model 2), with CI",
+    "readout_min_counts_per_op": 0.5,
+    "max_bad_frac": 0.001
+  },
+  "outputs": {
+    "raw": "vlsi/reports/r3_regime_char_<sha16>_<utc>.jsonl, a NEW file per run (refused if it exists): one record per block (ops, covariates, guards), appended with flush + fsync; every record carries the run's batch_nonce and analyze refuses mixed records",
+    "result": "results/r3/<git sha>_<utc>_regime_char.json (append-only directory)"
+  },
+  "after": "report, then PROPOSE (not build) the minimal change implied: COMMON -> calibrate both modes in the same regime (which) and whether Phase B is needed for workload independence (novelty item 5); CM-SPECIFIC -> a mechanism hypothesis with its own pre-registered test; TRACKS temperature/VCCINT -> a costed covariate-aware option. STOP for user approval",
+  "review": "rtl-formal-reviewer 2026-10-29, before any board op: raw-file reuse, cap_arm size bias, Vivado process tree, tcl stdout buffering, reply mixing, partial covariates, rank-deficient bootstrap, frozen ring, bad-sample selection, incompleteness, AB order, lock atomicity -> all addressed here"
+}
