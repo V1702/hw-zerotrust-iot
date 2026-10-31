@@ -1,0 +1,544 @@
+"""R3 drift legs, A-R3-7 (config/r3_drift_legs.json, docs/prereg_A-R3-7_drift.md, registered before any leg data).
+
+    python -m vlsi.r3.host.drift_legs mutations        # no board: every planted case through the real analysis
+    python -m vlsi.r3.host.drift_legs power_off LEG    # no lock: polls until the board's USB comes back
+    python -m vlsi.r3.host.drift_legs leg LEG [LEG1_RESULT]    # board; needs the lock (run_locked.sh)
+    python -m vlsi.r3.host.drift_legs resume RAW       # board; a crashed leg, no reprogram
+    python -m vlsi.r3.host.drift_legs analyze RAW      # re-derive a leg's result from its raw record
+
+Never calibrated: leg 1 QUARANTINED (CM on), leg 2 UNCAL (CM off); output closed throughout. Tier: legs
+MEASURED-HW, loaded dev host; mutations SW-SYNTHETIC.
+"""
+from __future__ import annotations
+
+import functools
+import hashlib
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+from vlsi.r3.host import check_d_t_drift as A
+from vlsi.r3.host import cm_check_c, cm_model
+from vlsi.r3.host import drift_char as C
+from vlsi.r3.host import drift_oc as O
+
+D = C.D
+REPO, RESULTS, REPORTS = D.REPO, D.RESULTS, D.REPORTS
+CFG_PATH = REPO / "config" / "r3_drift_legs.json"
+SEED = 4242
+HOUR = 3600.0
+NOISE_FROM_H = 1.0                  # the first hour's transient is not noise
+REFIT_BLOCKS = (1, 16, 64, 256, 1024, 4096)     # plus half the window: slow noise is what moves a slope
+RESUME_TOL_S = 10.0                 # a reprogram + enrolment takes far longer than this
+OP_SD_ON, OP_SD_OFF = 5.7, 2.0      # op SDs, cm_model capture (9594f021); synthetic only
+SYN_G = 6                           # synthetic op gap, clks
+SLOW_SD = 0.4                       # counts, with a 30 min correlation time: wander that only the re-check can catch
+
+
+@functools.lru_cache(maxsize=1)
+def em_model() -> tuple[dict, dict]:
+    """(E[m|T], P(T)) from the exact schedule enumeration."""
+    m = cm_model.em_table()
+    return {k: float(v) for k, v in m["e_m_given_t"].items()}, m["p_t"]
+
+
+# --------------------------------------------------------------------------- record <-> ring window
+def compact(w: dict) -> dict:
+    """One ring window at about 800 bytes: 4 h is ~36,000 of them, so cycle stamps go as differences."""
+    return {"seq0": w["seq0"], "cyc0": w["cyc"][0], "dcyc": np.diff(w["cyc"]).tolist(), "b0": w["b0"], "t_last": w["t_last"],
+            "bad": [i for i, ok in enumerate(w["ok"]) if not ok], "both": w["both"], "margin_q": w["margin_q"]}
+
+
+def expand(c: dict) -> dict:
+    bad = set(c["bad"])
+    return {"cyc": np.concatenate([[c["cyc0"]], c["cyc0"] + np.cumsum(c["dcyc"])]).tolist(), "b0": c["b0"], "t_last": c["t_last"],
+            "ok": [i not in bad for i in range(len(c["b0"]))]}
+
+
+# --------------------------------------------------------------------------- analysis (pure)
+def series(recs: list[dict], cm: bool, drop: int) -> dict:
+    res = D.ops_of([expand(r["w"]) for r in recs], cm, drop)
+    t = np.array([r["t_s"] for r in recs], float) / HOUR
+    keep = np.array([len(k) > 0 for k in res["by_window"]])
+    y = np.array([np.mean([o["b0"] for o in k]) if k else np.nan for k in res["by_window"]])
+    return {"t_h": t[keep], "y": y[keep], "by_window": [k for k in res["by_window"] if k], "guards": {k: res[k] for k in ("g", "bad", "t_bad", "anchor_match", "bad_frac", "t_ok_frac")}}
+
+
+def rule_span_h(rule: str, window_min: int) -> float:
+    return (2 * window_min if rule == "level" else window_min) / 60
+
+
+def rule_stat(t: np.ndarray, y: np.ndarray, rule: str, window_min: int, leg_h: float) -> float:
+    """The registered statistic: counts/h over the final window, or the difference of the last two windows."""
+    w = window_min / 60
+    if rule == "level":
+        return float(y[t >= leg_h - w].mean() - y[(t >= leg_h - 2 * w) & (t < leg_h - w)].mean())
+    m = t >= leg_h - w
+    return float(np.polyfit(t[m], y[m], 1)[0])
+
+
+def noise_segments(t: np.ndarray, y: np.ndarray, rule: str, window_min: int, leg_h: float) -> list[np.ndarray]:
+    """In-leg noise: the rule's span with only its own line removed, so a real final trend is not counted as noise;
+    before it, from hour 1 on, ONE quadratic for the transient, so hour-scale wander stays in. Slower noise than
+    these spans can show remains unobserved."""
+    start = leg_h - rule_span_h(rule, window_min)
+    m = t >= start
+    segs = [y[m] - np.polyval(np.polyfit(t[m], y[m], 1), t[m])]
+    pre = y[(t >= NOISE_FROM_H) & (t < start)]
+    return ([C.detrend(pre)] if len(pre) >= 16 else []) + segs
+
+
+def delta_table(by_window: list[list[dict]], t: np.ndarray, em: dict, leg_h: float) -> dict:
+    """Per hour from hour 2 (1..2 h since programming): delta from ops within their own ring window, so the
+    window-mean noise does not enter. Stable iff max - min <= the bound and every hour's CI holds the pooled delta."""
+    hours = []
+    s_all = np.zeros(2)
+    n_all = 0
+    rss_all = 0.0
+    for a in np.arange(1.0, leg_h, 1.0):
+        sxx = sxy = syy = 0.0
+        n = wins = 0
+        for k, tt in zip(by_window, t):
+            if not a <= tt < a + 1 or len(k) < 3:
+                continue
+            x = np.array([em[str(o["t"])] for o in k], float)
+            z = np.array([o["b0"] for o in k], float)
+            x -= x.mean()
+            z -= z.mean()
+            sxx += x @ x
+            sxy += x @ z
+            syy += z @ z
+            n += len(k)
+            wins += 1
+        if not sxx:
+            hours.append({"hour": int(a) + 1, "delta": None, "hw": None, "n_ops": n})
+            continue
+        b = sxy / sxx
+        rss = syy - b * sxy
+        hours.append({"hour": int(a) + 1, "delta": float(b), "hw": float(1.96 * np.sqrt(rss / (n - wins - 1) / sxx)), "n_ops": n})
+        s_all += (sxx, sxy)
+        rss_all += syy
+        n_all += n - wins
+    good = [h for h in hours if h["delta"] is not None]
+    if len(good) != len(hours) or not good:
+        return {"hours": hours, "stable": False, "why": "an hour has no delta"}
+    b = s_all[1] / s_all[0]
+    hw = float(1.96 * np.sqrt((rss_all - b * s_all[1]) / (n_all - 1) / s_all[0]))
+    ds = [h["delta"] for h in good]
+    overlap = all(abs(h["delta"] - b) <= h["hw"] for h in good)
+    spread = float(max(ds) - min(ds))
+    return {"hours": hours, "pooled": float(b), "pooled_hw": hw, "spread": spread, "bound": C.DELTA_SPREAD_MAX, "all_overlap_pooled": bool(overlap),
+            "stable": bool(overlap and spread <= C.DELTA_SPREAD_MAX), "unit": "counts per unit E[m|T]"}
+
+
+def hour_table(recs: list[dict], s: dict, period_s: float) -> list[dict]:
+    """Per hour: slope with an AR(1)-corrected half-width, temperature, VCCINT, coverage. Reported."""
+    t, y = s["t_h"], s["y"]
+    out = []
+    ts = np.array([r["t_s"] for r in recs]) / HOUR
+    tc = np.array([np.nan if r["env"]["temp_c"] is None else r["env"]["temp_c"] for r in recs], float)
+    vc = np.array([np.nan if r["env"]["vccint_v"] is None else r["env"]["vccint_v"] for r in recs], float)
+    for a in np.arange(0.0, np.ceil(t.max() if len(t) else 0), 1.0):
+        m = (t >= a) & (t < a + 1)
+        q = (ts >= a) & (ts < a + 1)
+        row = {"hour": int(a) + 1, "n": int(m.sum()), "coverage": float(m.sum() * period_s / HOUR), "sysmon_gaps": int(np.isnan(tc[q]).sum())}
+        if m.sum() >= 16:
+            f = np.polyfit(t[m], y[m], 1)
+            r = y[m] - np.polyval(f, t[m])
+            phi = max(C.lag1([r]), 0.0)
+            row |= {"slope": float(f[0]), "hw_ar1": C.ols_slope_hw(float(r.std()), int(m.sum()), float(np.ptp(t[m]))) * float(np.sqrt((1 + phi) / (1 - phi))), "mean": float(y[m].mean())}
+        if q.sum() and not np.isnan(tc[q]).all():
+            row |= {"temp_c": float(np.nanmean(tc[q])), "vccint_v": float(np.nanmean(vc[q]))}
+        out.append(row)
+    return out
+
+
+def temp_slope(recs: list[dict], s: dict, frm_h: float) -> dict | None:
+    """Reported: B0 against die temperature, per degC."""
+    tmap = {r["t_s"] / HOUR: r["env"]["temp_c"] for r in recs if r["env"]["temp_c"] is not None}
+    a = np.array([(tmap[t], y) for t, y in zip(s["t_h"], s["y"]) if t in tmap and t >= frm_h], float)
+    if len(a) < 16 or np.ptp(a[:, 0]) == 0:
+        return None
+    return {"per_c": float(np.polyfit(a[:, 0], a[:, 1], 1)[0]), "temp_range_c": float(np.ptp(a[:, 0])), "n": len(a)}
+
+
+def analyze_records(recs: list[dict], cfg: dict, leg: str, n_sim: int = O.N_OC, seed: int = SEED, report: bool = True) -> dict:
+    """The leg's verdict from its raw records. Real and synthetic data both come through here."""
+    L, RO = cfg["legs"][leg], cfg["readout"]
+    cm, rule, w, leg_h = L["cm"], L["rule"], L["window_min"], L["duration_h"]
+    rd = [r for r in recs if r["kind"] == "readout"]
+    fails = [r["reason"] for r in recs if r["kind"] in ("abort", "stop")]
+    opened = [r["i"] for r in rd if r["out_open"]]
+    wrong = [r["i"] for r in rd if r["state"] != L["state"] or r["cm"] != cm or r["calibrated"]]
+    if opened:
+        fails.append(f"output open at {len(opened)} readouts, first {opened[0]}")
+    if wrong:
+        fails.append(f"state / CM / calibrated wrong at {len(wrong)} readouts, first {wrong[0]}")
+    cps = [r for r in recs if r["kind"] == "checkpoint"]
+    if any(c["alarm_cnt"] != cps[0]["alarm_cnt"] or c["margin_cnt"] != cps[0]["margin_cnt"] for c in cps):
+        fails.append("ALARM or margin counter moved")
+    if any(c["released"] != cps[0]["released"] for c in cps):     # status is sampled with ops stopped: this covers the bursts
+        fails.append("released counter moved: output opened during ops")
+    if not any(r["kind"] == "end" for r in recs):
+        fails.append("no end record: the leg did not complete")
+    out = {"leg": leg, "rule": rule, "window_min": w, "duration_h": leg_h, "n_readouts": len(rd), "start_temp_c": next((r["temp_c"] for r in recs if r["kind"] == "start_env"), None)}
+    if len(rd) < 64:
+        return out | {"verdict": "FAIL", "fails": fails + ["too few readouts"], "settles": None, "delta": None, "oc_refit": None}
+    s = series(rd, cm, RO["drop_last"])
+    t, y = s["t_h"], s["y"]
+    period = float(np.median(np.diff([r["t_s"] for r in rd])))
+    table = hour_table(rd, s, period)
+    low = [h["hour"] for h in table if h["coverage"] < cfg["coverage_min"] and h["hour"] <= leg_h]
+    if low:
+        fails.append(f"hours under coverage {cfg['coverage_min']}: {low} (data lost)")
+    if t.max() < leg_h - 2 * period / HOUR or t.max() > leg_h + 2 * period / HOUR:
+        fails.append(f"last readout at {t.max():.4f} h, leg {leg_h} h")
+    g = s["guards"]
+    if g["bad_frac"] > RO["max_bad_frac"]:
+        fails.append(f"bad_frac {g['bad_frac']}")
+    if cm and (g["anchor_match"] < D.ANCHOR_MIN or g["t_ok_frac"] < D.T_OK_MIN):
+        fails.append(f"T derivation: anchor {g['anchor_match']}, t_ok {g['t_ok_frac']}")
+    stat = rule_stat(t, y, rule, w, leg_h)
+    settles = bool(abs(stat) <= cfg["settle"])
+    rng = np.random.default_rng(seed)
+    refit = O.oc(noise_segments(t, y, rule, w, leg_h), REFIT_BLOCKS + (int(w * 30 / period),), rule, w, period, rng, n_sim)
+    delta = delta_table(s["by_window"], t, em_model()[0], leg_h) if L["delta"] else None
+    stable = delta["stable"] if delta else True
+    if fails:
+        verdict = "FAIL"
+    elif not refit["runnable"]:
+        verdict = "INCONCLUSIVE"
+    elif settles and stable:
+        verdict = "PASS"
+    else:
+        verdict = "FAIL"
+    tau = None
+    if report:                                      # tau from 1-min means, time since programming: reported only
+        means = [(m / 60, y[(t >= m / 60) & (t < (m + 1) / 60)].mean()) for m in range(int(leg_h * 60)) if ((t >= m / 60) & (t < (m + 1) / 60)).any()]
+        tau = A.trend_models(*np.array(means).T)
+    return out | {"verdict": verdict, "fails": fails, "statistic": stat, "settles": settles, "bound": cfg["settle"], "statistic_hw_worst_noise": 1.96 * refit["worst_stat_sd"],
+                  "oc_refit": refit, "delta": delta, "hours": table, "guards": g, "period_s_median": period,
+                  "tau_reported": tau and {k: tau[k] for k in ("exp_tau_min", "exp_tau_ci95_min", "exp_amplitude", "exp_asymptote", "linear_per_hour")},
+                  "b0_vs_temp_reported": {"whole_leg": temp_slope(rd, s, 0.0), "final_window": temp_slope(rd, s, leg_h - rule_span_h(rule, w))},
+                  "windows_out_open": len(opened)}
+
+
+# --------------------------------------------------------------------------- synthetic legs (mutation controls)
+def synth_leg(cfg: dict, leg: str, noise_gen, rng, drift_per_h: float = 0.0, delta_step: float = 0.0, noise_mult: float = 1.0, period_s: float = O.PERIOD_S,
+              delta: float = 0.102, step_at_h: float = 3.0, slow_sd: float = 0.0, slow_tau_h: float = 0.5) -> list[dict]:
+    """A leg's raw records. Each window's mean is set by the noise generator (+ drift); the ops only add T
+    dependence and op noise inside the window, so the slope sees exactly the planted series."""
+    L = cfg["legs"][leg]
+    cm = L["cm"]
+    n = int(L["duration_h"] * HOUR / period_s)
+    t_s = (np.arange(1, n + 1)) * period_s
+    win = 4620.0 + noise_mult * noise_gen(n, 1)[0] + drift_per_h * t_s / HOUR
+    if slow_sd:
+        win = win + O.ar1_series(float(np.exp(-period_s / (slow_tau_h * HOUR))), slow_sd, n, 1, rng)[0]
+    em, p_t = em_model()
+    tv = np.array(sorted(int(k) for k in em))
+    em_of_t = np.zeros(tv.max() + 1)
+    em_of_t[tv] = [em[str(k)] for k in tv]
+    pt = np.array([p_t[str(k)] for k in tv])
+    recs: list[dict] = [{"kind": "start_env", "temp_c": 36.0}, {"kind": "checkpoint", "alarm_cnt": 0, "margin_cnt": 0, "released": 0}]
+    sd = (OP_SD_ON if cm else OP_SD_OFF) * noise_mult
+    clk0 = D.PERIOD_BASE + SYN_G
+    for i in range(n):
+        tt = rng.choice(tv, 64, p=pt) if cm else np.zeros(64, int)
+        e = rng.normal(0, sd, 64)
+        if cm:
+            x = em_of_t[tt]
+            d = delta + (delta_step if t_s[i] >= step_at_h * HOUR else 0.0)
+            e = e + d * (x - x[1:-2].mean())
+        e -= e[1:-2].mean()
+        dc = clk0 + 8 * tt[1:]
+        recs.append({"kind": "readout", "i": i, "t_s": float(t_s[i]), "state": L["state"], "cm": cm, "calibrated": False, "out_open": False,
+                     "env": {"temp_c": 36.0 + t_s[i] / HOUR * 0.1, "vccint_v": 1.0, "read_s": 0.004},
+                     "w": {"seq0": i * 64, "cyc0": i * 10 ** 6, "dcyc": dc.tolist(), "b0": np.rint(win[i] + e).astype(int).tolist(), "t_last": int(tt[-1]), "bad": [], "both": 0, "margin_q": 0}})
+    recs += [{"kind": "checkpoint", "alarm_cnt": 0, "margin_cnt": 0, "released": 0}, {"kind": "end"}]
+    return recs
+
+
+def check_d_noise(rng) -> dict:
+    d = C.load_check_d()
+    on, _ = O.residuals_at(d["on_segs"], d["on_period_s"], O.PERIOD_S)
+    off, _ = O.residuals_at(d["off_segs"], d["off_period_s"], O.PERIOD_S)
+    return {"on": lambda n, b: O.mbb_series(on, C.BLOCKS["on"][-1], n, b, rng), "off": lambda n, b: O.mbb_series(off, 256, n, b, rng)}
+
+
+def stable_false_fail(runs: int = 200_000, hours: int = 3) -> float:
+    """P(DELTA STABLE fails | delta truly stable): an hourly CI missing the pooled delta sets it, the 0.03 spread does not."""
+    z = np.random.default_rng(SEED).normal(0, 1, (runs, hours))
+    return float((np.abs(z - z.mean(1, keepdims=True)) > 1.96).any(1).mean())
+
+
+def mutations(cfg: dict, n_sim: int = O.N_OC) -> dict:
+    """Every control through analyze_records. Noise: check D's residuals, moving blocks; one fixed seed."""
+    rng = np.random.default_rng(SEED)
+    g = check_d_noise(rng)
+    cases = [("flat_cm_on", "1", "on", {}, "PASS"), ("drift_0.3_cm_on", "1", "on", {"drift_per_h": 0.3}, "FAIL"), ("drift_-0.3_cm_on", "1", "on", {"drift_per_h": -0.3}, "FAIL"),
+             ("delta_step_0.06_cm_on", "1", "on", {"delta_step": 0.06}, "FAIL"), ("noise_2x_cm_on", "1", "on", {"noise_mult": 2.0}, "INCONCLUSIVE"),
+             ("slow_wander_cm_on", "1", "on", {"slow_sd": SLOW_SD}, "INCONCLUSIVE"),
+             ("flat_cm_off", "2", "off", {}, "PASS"), ("drift_0.3_cm_off", "2", "off", {"drift_per_h": 0.3}, "FAIL"), ("noise_2x_cm_off", "2", "off", {"noise_mult": 2.0}, "INCONCLUSIVE"),
+             ("slow_wander_cm_off", "2", "off", {"slow_sd": SLOW_SD}, "INCONCLUSIVE")]
+    out = {}
+    for name, leg, m, kw, want in cases:
+        recs = synth_leg(cfg, leg, g[m], rng, **kw)
+        r = analyze_records(recs, cfg, leg, n_sim, report=False)
+        out[name] = {"want": want, "got": r["verdict"], "ok": r["verdict"] == want, "statistic": r["statistic"], "settles": r["settles"], "fails": r["fails"],
+                     "oc_p0": r["oc_refit"]["worst_p_pass_true_0"], "oc_p02": r["oc_refit"]["worst_p_pass_true_0.2"],
+                     "delta_spread": r["delta"] and r["delta"]["spread"], "delta_stable": r["delta"] and r["delta"]["stable"]}
+        print(name, json.dumps(out[name]), flush=True)
+    # guards, on one flat leg: the verdict must fall on a single planted sample
+    base = synth_leg(cfg, "2", g["off"], rng)
+    for name, f, want in (("one_output_open_sample", lambda r: r[1000].__setitem__("out_open", True), "FAIL"),
+                          ("wrong_state_sample", lambda r: r[1000].__setitem__("state", "TRUSTED"), "FAIL"),
+                          ("no_end_record", lambda r: r.pop(), "FAIL"),
+                          ("alarm_counter_moved", lambda r: r[-2].__setitem__("alarm_cnt", 1), "FAIL"),
+                          ("released_counter_moved", lambda r: r[-2].__setitem__("released", 1), "FAIL"),
+                          ("hour_of_data_lost", None, "FAIL")):
+        recs = [dict(r) for r in base]
+        if f:
+            f(recs)
+        else:
+            recs = [r for r in recs if r["kind"] != "readout" or not 2 * HOUR <= r["t_s"] < 2.5 * HOUR]
+        r = analyze_records(recs, cfg, "2", 200, report=False)
+        out[name] = {"want": want, "got": r["verdict"], "ok": r["verdict"] == want, "fails": r["fails"]}
+        print(name, json.dumps(out[name]), flush=True)
+    return out
+
+
+# --------------------------------------------------------------------------- board
+def run_mark(leg: str) -> int:
+    """Measured, not attested: the USB port stays absent for the whole off time. Run with the USB cable pulled
+    (the host-link chip is bus powered: the slide switch alone leaves the port up)."""
+    from vlsi.r3.host import hw_stages
+    if hw_stages.find_port_safe() is not None:
+        print("REFUSED: the board is still enumerated; pull its USB cable (and any barrel supply) first")
+        return 2
+    t0, polls = time.time(), 0
+    while hw_stages.find_port_safe() is None:
+        polls += 1
+        time.sleep(30)
+    out = {"kind": "power_off", "tier": "MEASURED-HW", "leg": leg, "t0": t0, "t1": time.time(), "absent_s": time.time() - t0, "polls": polls, **C._stamp()}
+    p = REPORTS / f"r3_drift_power_off_leg{leg}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.json"
+    p.write_text(json.dumps(out, indent=1) + "\n", newline="\n")
+    print(D._rel(p), f"absent {out['absent_s'] / 60:.1f} min")
+    return 0
+
+
+def power_off_ok(cfg: dict, leg: str) -> str | None:
+    ms = sorted(REPORTS.glob(f"r3_drift_power_off_leg{leg}_*.json"))
+    if not ms:
+        return f"no power-off record for leg {leg}"
+    m = json.loads(ms[-1].read_text())
+    if m["absent_s"] < cfg["power_off_min_s"]:
+        return f"power off only {m['absent_s']:.0f} s"
+    if time.time() - m["t1"] > cfg["power_on_to_start_max_s"]:
+        return f"board powered for {time.time() - m['t1']:.0f} s before the leg"
+    return None
+
+
+def leg2_refusal(r1: dict | None, config_sha: str) -> str | None:
+    """Leg 2 only follows leg 1's PASS, under the same registration, with a start temperature to compare."""
+    if r1 is None:
+        return "leg 2 needs leg 1's result"
+    if r1.get("leg") != "1" or r1.get("config_sha256") != config_sha:
+        return "not leg 1's result under this config"
+    if r1.get("verdict") != "PASS":
+        return f"leg 1 verdict {r1.get('verdict')}: the run has stopped"
+    if r1.get("start_temp_c") is None:
+        return "leg 1 has no start temperature"
+    return None
+
+
+def start_temp_bad(temp: float | None, leg1_temp: float | None, tol: float) -> bool:
+    return temp is None or (leg1_temp is not None and abs(temp - leg1_temp) > tol)
+
+
+def same_boot(cycles: int, t_s: float) -> bool:
+    """The cycle counter runs from programming: a reprogram since t0 leaves it behind wall time."""
+    return abs(cycles / (cm_check_c.CLK_MHZ * 1e6) - t_s) <= RESUME_TOL_S
+
+
+def preflight(cfg: dict, leg: str) -> str | None:
+    why = D.preflight(cfg)
+    if why:
+        return why
+    if list(REPORTS.glob(f"r3_drift_leg{leg}_*.jsonl")):
+        return f"leg {leg} already has a raw record: no retries on this bitstream"
+    return power_off_ok(cfg, leg)
+
+
+def checkpoint(b, i: int, t_s: float) -> dict:
+    from vlsi.r3.host import r3_hw
+    return {"kind": "checkpoint", "i": i, "t_s": t_s, "alarm_cnt": b.rd(r3_hw.R_ALARM_CNT), "margin_cnt": b.rd(r3_hw.R_MARGIN_CNT),
+            "released": b.rd(r3_hw.R_REL), "suppressed": b.rd(r3_hw.R_SUP), "cycles": b.cycles(), "ops": b.rd(r3_hw.R_OPS)}
+
+
+def leg_loop(b, sm, rec, stamp: dict, cfg: dict, leg: str, t0: float, i: int, next_cp: float) -> None:
+    """Readouts until the fixed duration, no extension. Open output or a wrong state stops at once."""
+    L = cfg["legs"][leg]
+    end = L["duration_h"] * HOUR
+    while (now := time.time() - t0) < end:
+        x = C.readout(b, sm, cfg["readout"]["burst_s"])
+        st = b.status()
+        rec.append({"kind": "readout", "i": i, "t_s": time.time() - t0, "state": st.state, "cm": st.cm, "calibrated": st.calibrated, "out_open": st.out_open,
+                    "env": x["env"], "w": compact(x["window"])})
+        i += 1
+        if st.out_open or st.state != L["state"] or st.cm != L["cm"] or st.calibrated:
+            rec.append({"kind": "stop", **stamp, "reason": f"guard at readout {i - 1}: {st.state} cm {st.cm} open {st.out_open} cal {st.calibrated}"})
+            return
+        if now >= next_cp:
+            rec.append(checkpoint(b, i, now))
+            print(f"checkpoint {now / HOUR:.3f} h: {i} readouts, temp {x['env']['temp_c']}", flush=True)
+            next_cp += HOUR
+    rec.append(checkpoint(b, i, time.time() - t0))
+    rec.append({"kind": "end", **stamp, "t_s": time.time() - t0})
+
+
+def _cfg_sha() -> str:
+    return hashlib.sha256(CFG_PATH.read_bytes()).hexdigest()
+
+
+def run_leg(cfg: dict, leg: str, leg1_result: Path | None) -> int:
+    from vlsi.r3.host import hw_stages, r3_ref
+    from vlsi.r3.host.cm_check_c import Recorder
+    from vlsi.r3.host.regime_char import Sysmon
+    why = preflight(cfg, leg)
+    t1_start = None
+    if leg == "2":
+        r1 = json.loads(leg1_result.read_text()) if leg1_result else None
+        why = why or leg2_refusal(r1, _cfg_sha())
+        t1_start = r1 and r1.get("start_temp_c")
+    if why:
+        print("REFUSED:", why)
+        return 2
+    L = cfg["legs"][leg]
+    stamp = C._stamp()
+    raw = REPORTS / f"r3_drift_leg{leg}_{D.SHA16}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.jsonl"
+    rec = Recorder(raw)
+    rec.append({"kind": "start", "leg": leg, **stamp, "bitstream_sha256": cfg["bitstream_sha256"], "config_sha256": _cfg_sha(),
+                "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()})
+    R = hw_stages.Run(REPORTS / "r3_drift_raw")     # enrolment counts stay there: key material, never committed
+    R.raw.mkdir(parents=True, exist_ok=True)
+    sm = None
+    try:
+        hw_stages.enrolment(R)
+        R.boot(R.prod, R.helper)
+        t0 = time.time()
+        b = R.board
+        rec.append({"kind": "programmed", "t0": t0, "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t0))})
+        b.diag(True)
+        sm = Sysmon()
+        env = C.env_read(sm)
+        rec.append({"kind": "start_env", "temp_c": env["temp_c"], "vccint_v": env["vccint_v"], "t_s": time.time() - t0, "env": env})
+        if start_temp_bad(env["temp_c"], t1_start, cfg["start_temp_tol_c"]):
+            rec.append({"kind": "stop", **stamp, "reason": f"start temp {env['temp_c']} vs leg 1 {t1_start}, tolerance {cfg['start_temp_tol_c']}"})
+            return finish(raw)
+        if L["cm"]:
+            a = b.ctl(r3_ref.CTL_VERDICT, bytes([r3_ref.V_QUARANTINED]))
+            assert a["status"] == r3_ref.ACK_EXECUTED and a["ack_mac_ok"], a
+        st = b.wait_state(L["state"], 2.0)
+        assert st.cm == L["cm"] and not st.calibrated and not st.out_open, st.raw
+        leg_loop(b, sm, rec, stamp, cfg, leg, t0, 0, 0.0)
+    except BaseException as exc:
+        rec.append({"kind": "crash", **stamp, "error": f"{type(exc).__name__}: {exc}"})
+        raise
+    finally:
+        if sm:
+            sm.close()
+        if R.board:
+            try:
+                R.board.set_workload(False)
+                R.board.close()
+            except Exception as exc:              # noqa: BLE001 -- a dead link must not lose the record
+                print(f"board close failed: {type(exc).__name__}: {exc}")
+    return finish(raw)
+
+
+def resume(raw: Path, cfg: dict) -> int:
+    """After a host crash, no reprogram. The board must still be the same boot (cycle counter past the last
+    checkpoint, same state); the gap stays in the record and coverage judges it. Same commit only."""
+    from vlsi.r3.host import r3_hw
+    from vlsi.r3.host.cm_check_c import Recorder
+    from vlsi.r3.host.regime_char import Sysmon
+    rec = Recorder(raw)
+    recs = rec.records()                            # a torn line raises: lost data, the leg is a FAIL
+    start = recs[0]
+    leg = start["leg"]
+    stamp = {k: start[k] for k in ("git_sha", "batch_nonce")}
+    if D._git("rev-parse", "HEAD") != start["git_sha"] or any(r["kind"] == "end" for r in recs):
+        print("REFUSED: another commit, or the leg already ended")
+        return 2
+    t0 = next(r["t0"] for r in recs if r["kind"] == "programmed")
+    cps = [r for r in recs if r["kind"] == "checkpoint"]
+    rd = [r for r in recs if r["kind"] == "readout"]
+    b = r3_hw.R3Board.open()
+    sm = None
+    try:
+        L = cfg["legs"][leg]
+        st = b.status()
+        now = time.time() - t0
+        cyc = b.cycles()
+        if st.state != L["state"] or not same_boot(cyc, now):
+            rec.append({"kind": "abort", **stamp, "reason": f"not the same boot on resume: {st.state}, cycles {cyc} at {now:.0f} s"})
+            return finish(raw)
+        b.set_workload(False)
+        sm = Sysmon()
+        rec.append({"kind": "resumed", "t_s": time.time() - t0, "after_readout": rd[-1]["i"] if rd else None})
+        leg_loop(b, sm, rec, stamp, cfg, leg, t0, rd[-1]["i"] + 1 if rd else 0, (cps[-1]["t_s"] + HOUR) if cps else 0.0)
+    finally:
+        if sm:
+            sm.close()
+        b.set_workload(False)
+        b.close()
+    return finish(raw)
+
+
+def finish(raw: Path) -> int:
+    cfg = json.loads(CFG_PATH.read_text())
+    recs = [json.loads(ln) for ln in raw.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    start = recs[0]
+    res = analyze_records(recs, cfg, start["leg"])
+    head = D._git("rev-parse", "HEAD")
+    out = {"check": "r3_drift_leg", "tier": cfg["tier"], "config": "config/r3_drift_legs.json", "raw": D._rel(raw), "git_sha": head, "run_git_sha": start["git_sha"], "config_sha256": start["config_sha256"],
+           "batch_nonce": start["batch_nonce"], **res}
+    p = RESULTS / f"{head[:7]}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}_drift_leg{start['leg']}.json"
+    p.write_text(json.dumps(out, indent=1, default=str) + "\n", newline="\n")
+    print(D._rel(p), "verdict", res["verdict"], res.get("fails"))
+    return 0 if res["verdict"] == "PASS" else 1
+
+
+def main(argv: list[str]) -> int:
+    cmd = argv[0] if argv else ""
+    if cmd not in ("mutations", "power_off", "leg", "resume", "analyze") or not CFG_PATH.exists():
+        print(__doc__)
+        print("config:", "present" if CFG_PATH.exists() else f"MISSING {CFG_PATH}")
+        return 2
+    cfg = json.loads(CFG_PATH.read_text())
+    if cmd == "mutations":
+        if not C._clean():
+            return 2
+        m = mutations(cfg)
+        out = {"check": "r3_drift_mutations", "tier": "SW-SYNTHETIC noise resampled from check D MEASURED-HW residuals; no board", **C._stamp(), "seed": SEED, "cases": m,
+               "delta_stable_false_fail_stable_leg": stable_false_fail(), "all_ok": all(v["ok"] for v in m.values())}
+        p = RESULTS / f"{out['git_sha'][:7]}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}_drift_mutations.json"
+        p.write_text(json.dumps(out, indent=1) + "\n", newline="\n")
+        print(D._rel(p), "all_ok", out["all_ok"])
+        return 0 if out["all_ok"] else 1
+    if cmd == "power_off":
+        return run_mark(argv[1])
+    if cmd == "leg":
+        return run_leg(cfg, argv[1], Path(argv[2]) if len(argv) > 2 else None)
+    if cmd == "resume":
+        return resume(Path(argv[1]).resolve(), cfg)
+    return finish(Path(argv[1]).resolve())
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

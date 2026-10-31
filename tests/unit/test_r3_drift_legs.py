@@ -1,0 +1,143 @@
+"""drift_legs: synthetic legs through the real analysis, verdict order, and the guards."""
+import json
+import time
+
+import numpy as np
+import pytest
+
+from vlsi.r3.host import drift_legs as L
+
+CFG = {"tier": "test", "settle": 0.1, "coverage_min": 0.9, "power_off_min_s": 3600, "power_on_to_start_max_s": 1800, "start_temp_tol_c": 2.0,
+       "readout": {"burst_s": 0.25, "drop_last": 2, "max_bad_frac": 0.001},
+       "legs": {"1": {"state": "QUARANTINED", "cm": True, "duration_h": 4.0, "rule": "slope", "window_min": 60, "delta": True},
+                "2": {"state": "UNCAL", "cm": False, "duration_h": 4.0, "rule": "slope", "window_min": 90, "delta": False}}}
+
+
+def _gen(sd, r):
+    return lambda n, b: r.normal(0, sd, (b, n))
+
+
+def _an(leg="2", sd=0.8, seed=11, **kw):
+    r = np.random.default_rng(seed)
+    return L.analyze_records(L.synth_leg(CFG, leg, _gen(sd, r), r, **kw), CFG, leg, 300, report=False)
+
+
+def test_flat_leg_passes():
+    x = _an()
+    assert x["verdict"] == "PASS" and x["settles"] and x["oc_refit"]["runnable"] and not x["fails"]
+
+
+def test_planted_drift_fails_settles_only():
+    x = _an(drift_per_h=0.3)
+    assert x["verdict"] == "FAIL" and not x["settles"] and not x["fails"]
+    assert abs(x["statistic"] - 0.3) < 0.07
+    assert x["oc_refit"]["runnable"]                # the trend must not be read as noise
+
+
+def test_excess_noise_is_inconclusive_not_pass():
+    x = _an(sd=6.0)                                 # white SE at 90 min past the OC limit
+    assert x["verdict"] == "INCONCLUSIVE" and not x["oc_refit"]["runnable"]
+
+
+def test_delta_step_fails_stable_on_cm_on():
+    x = _an("1", sd=0.9, delta_step=0.06)
+    assert x["delta"]["spread"] > 0.03 and not x["delta"]["stable"] and x["verdict"] == "FAIL"
+
+
+def test_flat_cm_on_recovers_delta_and_is_stable():
+    x = _an("1", sd=0.9)
+    assert abs(x["delta"]["pooled"] - 0.102) < 0.005 and x["delta"]["stable"] and x["verdict"] == "PASS"
+    assert [h["hour"] for h in x["delta"]["hours"]] == [2, 3, 4]
+
+
+@pytest.mark.parametrize("plant", ["open", "state", "end", "alarm", "released", "gap", "dropped"])
+def test_a_single_guard_fails_the_leg(plant):
+    r = np.random.default_rng(12)
+    recs = L.synth_leg(CFG, "2", _gen(0.8, r), r)
+    if plant == "open":
+        recs[1000]["out_open"] = True
+    elif plant == "state":
+        recs[1000]["state"] = "TRUSTED"
+    elif plant == "end":
+        recs.pop()
+    elif plant == "alarm":
+        recs[-2]["alarm_cnt"] = 1
+    elif plant == "released":
+        recs[-2]["released"] = 1
+    elif plant == "dropped":                        # readouts present, but every op of half an hour bad
+        for x in recs:
+            if x["kind"] == "readout" and 2 * 3600 <= x["t_s"] < 2.5 * 3600:
+                x["w"]["bad"] = list(range(64))
+    else:
+        recs = [x for x in recs if x["kind"] != "readout" or not 2 * 3600 <= x["t_s"] < 2.5 * 3600]
+    x = L.analyze_records(recs, CFG, "2", 100, report=False)
+    assert x["verdict"] == "FAIL" and x["fails"]
+
+
+def test_slow_wander_is_inconclusive_where_a_quadratic_per_hour_would_hide_it():
+    """Mutation control: wander with a 30 min correlation time, invisible to check D's 600 s of data."""
+    x = _an("2", sd=0.8, slow_sd=L.SLOW_SD)
+    assert x["verdict"] == "INCONCLUSIVE"
+
+
+def test_leg2_refusals():
+    good = {"leg": "1", "config_sha256": "c", "verdict": "PASS", "start_temp_c": 36.0}
+    assert L.leg2_refusal(good, "c") is None
+    assert L.leg2_refusal(None, "c")
+    assert L.leg2_refusal(good, "other")
+    for k, v in (("leg", "2"), ("verdict", "INCONCLUSIVE"), ("verdict", "FAIL"), ("start_temp_c", None)):
+        assert L.leg2_refusal(good | {k: v}, "c")
+
+
+def test_start_temperature_gate():
+    assert not L.start_temp_bad(37.9, 36.0, 2.0)
+    assert L.start_temp_bad(38.1, 36.0, 2.0) and L.start_temp_bad(33.9, 36.0, 2.0)
+    assert L.start_temp_bad(None, 36.0, 2.0)
+    assert not L.start_temp_bad(40.0, None, 2.0)    # leg 1 only records its own
+
+
+def test_same_boot_catches_a_reprogram():
+    assert L.same_boot(int(25e6 * 3602), 3600.0)
+    assert not L.same_boot(int(25e6 * 1000), 3600.0)   # reprogrammed 2600 s after t0
+
+
+def test_stable_false_fail_is_near_five_percent():
+    assert 0.03 < L.stable_false_fail(50_000) < 0.07
+
+
+def test_a_failed_guard_outranks_inconclusive():
+    r = np.random.default_rng(13)
+    recs = L.synth_leg(CFG, "2", _gen(6.0, r), r)
+    recs[1000]["out_open"] = True
+    assert L.analyze_records(recs, CFG, "2", 100, report=False)["verdict"] == "FAIL"
+
+
+def test_compact_round_trips_a_window():
+    w = {"seq0": 7, "cyc": [10, 150, 310], "b0": [4620, 4621, 4619], "t_last": 2, "ok": [True, False, True], "both": 0, "margin_q": 0, "dev": [1, 2, 3]}
+    e = L.expand(json.loads(json.dumps(L.compact(w))))
+    assert e["cyc"] == w["cyc"] and e["ok"] == w["ok"] and e["b0"] == w["b0"]
+
+
+def test_level_statistic_sees_a_step_between_the_windows():
+    t = np.linspace(2, 4, 20000)
+    y = np.where(t >= 3, 0.2, 0.0)
+    assert abs(L.rule_stat(t, y, "level", 60, 4.0) - 0.2) < 1e-9
+
+
+def test_noise_segments_remove_the_final_trend():
+    r = np.random.default_rng(14)
+    t = np.linspace(0, 4, 36000)
+    y = r.normal(0, 1, 36000) + 0.5 * np.maximum(t - 3, 0)
+    s = L.noise_segments(t, y, "slope", 60, 4.0)
+    assert len(s) == 2 and all(abs(np.polyfit(np.arange(len(x)), x, 1)[0]) * len(x) < 0.2 for x in s)
+
+
+def test_power_off_gate(monkeypatch, tmp_path):
+    monkeypatch.setattr(L, "REPORTS", tmp_path)
+    assert "no power-off" in L.power_off_ok(CFG, "1")
+    (tmp_path / "r3_drift_power_off_leg1_1.json").write_text(json.dumps({"absent_s": 3599, "t1": 1e12}))
+    assert "power off only" in L.power_off_ok(CFG, "1")
+    (tmp_path / "r3_drift_power_off_leg1_2.json").write_text(json.dumps({"absent_s": 3700, "t1": 0}))
+    assert "powered for" in L.power_off_ok(CFG, "1")
+    (tmp_path / "r3_drift_power_off_leg1_3.json").write_text(json.dumps({"absent_s": 3700, "t1": time.time()}))
+    assert L.power_off_ok(CFG, "1") is None
