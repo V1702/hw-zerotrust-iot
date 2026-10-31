@@ -1,0 +1,549 @@
+{
+ "check": "r3_drift_oc_search",
+ "tier": "analysis of existing MEASURED-HW data (check D), loaded dev host; simulation, extrapolated to the window; no board",
+ "git_sha": "61d0f375831d3f474403e6b62385c8ebbe56cb64",
+ "batch_nonce": "30ae4f4c9cd6f740",
+ "rule": "    python -m vlsi.r3.host.drift_oc search        # all options, CM-on + CM-off; the choice rule is CHOICE_ORDER",
+ "period_s": 0.401,
+ "seed": 4242,
+ "decimation": {
+  "cm_on": 1,
+  "cm_off": 4
+ },
+ "limit": "Noise above 27 s (CM-on) and 600 s (CM-off) is NOT observed and each boot's quadratic is removed: every probability here is optimistic about slow noise. The in-leg re-check is what tests it.",
+ "choice_rule": "CM-off: the first RUNNABLE entry of choice_order; the window and leg length add no OC difference beyond the window itself, so the shorter leg comes first",
+ "choice_order": [
+  [
+   "slope",
+   60,
+   4.0
+  ],
+  [
+   "slope",
+   60,
+   5.0
+  ],
+  [
+   "slope",
+   90,
+   4.0
+  ],
+  [
+   "slope",
+   90,
+   5.0
+  ],
+  [
+   "slope",
+   120,
+   4.0
+  ],
+  [
+   "slope",
+   120,
+   5.0
+  ],
+  [
+   "level",
+   60,
+   4.0
+  ],
+  [
+   "level",
+   60,
+   5.0
+  ]
+ ],
+ "cm_on_60": {
+  "rule": "slope",
+  "window_min": 60,
+  "n_sim_per_model": 10000,
+  "by_noise_model": {
+   "ar1": {
+    "p_pass_true_0": 0.9969,
+    "p_pass_true_0.2": 0.0018,
+    "stat_sd": 0.03383571448181083
+   },
+   "mbb_1": {
+    "p_pass_true_0": 0.9978,
+    "p_pass_true_0.2": 0.0011,
+    "stat_sd": 0.033065595677967824
+   },
+   "mbb_4": {
+    "p_pass_true_0": 0.9964,
+    "p_pass_true_0.2": 0.0019,
+    "stat_sd": 0.033244832869370494
+   },
+   "mbb_16": {
+    "p_pass_true_0": 0.9992,
+    "p_pass_true_0.2": 0.0007,
+    "stat_sd": 0.028033813435102875
+   }
+  },
+  "models_without_data": [],
+  "worst_p_pass_true_0": 0.9964,
+  "worst_p_pass_true_0.2": 0.0019,
+  "worst_stat_sd": 0.03383571448181083,
+  "runnable": true
+ },
+ "cm_off_options": [
+  {
+   "option": "(i) slope",
+   "rule": "slope",
+   "window_min": 60,
+   "leg_h": 4.0,
+   "runnable": false,
+   "worst_p_pass_true_0": 0.7481,
+   "worst_p_pass_true_0.2": 0.1299,
+   "worst_stat_sd": 0.08712526805403238,
+   "residual_transient_reported": {
+    "tau_fit": {
+     "tau_min": 15.093870078425693,
+     "window_statistic": -1.0779757364534341e-05,
+     "p_pass_normal_approx": 0.7489375666050384
+    },
+    "tau_ci_low": {
+     "tau_min": 8.497985489779246,
+     "window_statistic": -7.930304806838655e-10,
+     "p_pass_normal_approx": 0.748937570232725
+    },
+    "tau_ci_high": {
+     "tau_min": 42.895231059575295,
+     "window_statistic": -0.022555070063659234,
+     "p_pass_normal_approx": 0.7332042951558742
+    }
+   }
+  },
+  {
+   "option": "(i) slope",
+   "rule": "slope",
+   "window_min": 60,
+   "leg_h": 5.0,
+   "runnable": false,
+   "worst_p_pass_true_0": 0.7481,
+   "worst_p_pass_true_0.2": 0.1299,
+   "worst_stat_sd": 0.08712526805403238,
+   "residual_transient_reported": {
+    "tau_fit": {
+     "tau_min": 15.093870078425693,
+     "window_statistic": -2.0241128279624413e-07,
+     "p_pass_normal_approx": 0.7489375702314459
+    },
+    "tau_ci_low": {
+     "tau_min": 8.497985489779246,
+     "window_statistic": -6.806988979090772e-13,
+     "p_pass_normal_approx": 0.7489375702327249
+    },
+    "tau_ci_high": {
+     "tau_min": 42.895231059575295,
+     "window_statistic": -0.0055689302900637635,
+     "p_pass_normal_approx": 0.7479699463669554
+    }
+   }
+  },
+  {
+   "option": "(i) slope",
+   "rule": "slope",
+   "window_min": 90,
+   "leg_h": 4.0,
+   "runnable": true,
+   "worst_p_pass_true_0": 0.9672,
+   "worst_p_pass_true_0.2": 0.0178,
+   "worst_stat_sd": 0.047418935084848464,
+   "residual_transient_reported": {
+    "tau_fit": {
+     "tau_min": 15.093870078425693,
+     "window_statistic": -4.44962041528517e-05,
+     "p_pass_normal_approx": 0.965043442457335
+    },
+    "tau_ci_low": {
+     "tau_min": 8.497985489779246,
+     "window_statistic": -1.3605691985581882e-08,
+     "p_pass_normal_approx": 0.9650435226217687
+    },
+    "tau_ci_high": {
+     "tau_min": 42.895231059575295,
+     "window_statistic": -0.033971087933070784,
+     "p_pass_normal_approx": 0.9157461692406279
+    }
+   }
+  },
+  {
+   "option": "(i) slope",
+   "rule": "slope",
+   "window_min": 90,
+   "leg_h": 5.0,
+   "runnable": true,
+   "worst_p_pass_true_0": 0.9672,
+   "worst_p_pass_true_0.2": 0.0178,
+   "worst_stat_sd": 0.047418935084848464,
+   "residual_transient_reported": {
+    "tau_fit": {
+     "tau_min": 15.093870078425693,
+     "window_statistic": -8.355043121632752e-07,
+     "p_pass_normal_approx": 0.9650435225935122
+    },
+    "tau_ci_low": {
+     "tau_min": 8.497985489779246,
+     "window_statistic": -1.1678466043183408e-11,
+     "p_pass_normal_approx": 0.9650435226217762
+    },
+    "tau_ci_high": {
+     "tau_min": 42.895231059575295,
+     "window_statistic": -0.008387587360311905,
+     "p_pass_normal_approx": 0.9621843902410289
+    }
+   }
+  },
+  {
+   "option": "(i) slope",
+   "rule": "slope",
+   "window_min": 120,
+   "leg_h": 4.0,
+   "runnable": true,
+   "worst_p_pass_true_0": 0.9988,
+   "worst_p_pass_true_0.2": 0.001,
+   "worst_stat_sd": 0.030759743070521404,
+   "residual_transient_reported": {
+    "tau_fit": {
+     "tau_min": 15.093870078425693,
+     "window_statistic": -0.00020485248155173986,
+     "p_pass_normal_approx": 0.9988497196981287
+    },
+    "tau_ci_low": {
+     "tau_min": 8.497985489779246,
+     "window_statistic": -2.766508655539477e-07,
+     "p_pass_normal_approx": 0.9988500113218913
+    },
+    "tau_ci_high": {
+     "tau_min": 42.895231059575295,
+     "window_statistic": -0.052320034897940876,
+     "p_pass_normal_approx": 0.9394380946112881
+    }
+   }
+  },
+  {
+   "option": "(i) slope",
+   "rule": "slope",
+   "window_min": 120,
+   "leg_h": 5.0,
+   "runnable": true,
+   "worst_p_pass_true_0": 0.9988,
+   "worst_p_pass_true_0.2": 0.001,
+   "worst_stat_sd": 0.030759743070521404,
+   "residual_transient_reported": {
+    "tau_fit": {
+     "tau_min": 15.093870078425693,
+     "window_statistic": -3.846510841821029e-06,
+     "p_pass_normal_approx": 0.9988500112196066
+    },
+    "tau_ci_low": {
+     "tau_min": 8.497985489779246,
+     "window_statistic": -2.3746368377388285e-10,
+     "p_pass_normal_approx": 0.9988500113224232
+    },
+    "tau_ci_high": {
+     "tau_min": 42.895231059575295,
+     "window_statistic": -0.012918010287619798,
+     "p_pass_normal_approx": 0.9975593196614962
+    }
+   }
+  },
+  {
+   "option": "(ii) level",
+   "rule": "level",
+   "window_min": 60,
+   "leg_h": 4.0,
+   "runnable": true,
+   "worst_p_pass_true_0": 0.9946,
+   "worst_p_pass_true_0.2": 0.0029,
+   "worst_stat_sd": 0.03579723108334152,
+   "residual_transient_reported": {
+    "tau_fit": {
+     "tau_min": 15.093870078425693,
+     "window_statistic": -9.735765522116751e-05,
+     "p_pass_normal_approx": 0.9947859264320231
+    },
+    "tau_ci_low": {
+     "tau_min": 8.497985489779246,
+     "window_statistic": -4.4292279236395e-08,
+     "p_pass_normal_approx": 0.9947860929837125
+    },
+    "tau_ci_high": {
+     "tau_min": 42.895231059575295,
+     "window_statistic": -0.04684978085035514,
+     "p_pass_normal_approx": 0.9311755506816569
+    }
+   }
+  },
+  {
+   "option": "(ii) level",
+   "rule": "level",
+   "window_min": 60,
+   "leg_h": 5.0,
+   "runnable": true,
+   "worst_p_pass_true_0": 0.9946,
+   "worst_p_pass_true_0.2": 0.0029,
+   "worst_stat_sd": 0.03579723108334152,
+   "residual_transient_reported": {
+    "tau_fit": {
+     "tau_min": 15.093870078425693,
+     "window_statistic": -1.8280826939746445e-06,
+     "p_pass_normal_approx": 0.9947860929250252
+    },
+    "tau_ci_low": {
+     "tau_min": 8.497985489779246,
+     "window_statistic": -3.80183440567073e-11,
+     "p_pass_normal_approx": 0.994786092983747
+    },
+    "tau_ci_high": {
+     "tau_min": 42.895231059575295,
+     "window_statistic": -0.011567384314214996,
+     "p_pass_normal_approx": 0.9923368444581432
+    }
+   }
+  }
+ ],
+ "cm_off_sims": {
+  "slope_60": {
+   "rule": "slope",
+   "window_min": 60,
+   "n_sim_per_model": 10000,
+   "by_noise_model": {
+    "ar1": {
+     "p_pass_true_0": 0.9907,
+     "p_pass_true_0.2": 0.0048,
+     "stat_sd": 0.03854853694946041
+    },
+    "mbb_1": {
+     "p_pass_true_0": 0.9993,
+     "p_pass_true_0.2": 0.0005,
+     "stat_sd": 0.029376725825126158
+    },
+    "mbb_16": {
+     "p_pass_true_0": 0.9302,
+     "p_pass_true_0.2": 0.037,
+     "stat_sd": 0.05522964959939647
+    },
+    "mbb_64": {
+     "p_pass_true_0": 0.8072,
+     "p_pass_true_0.2": 0.0986,
+     "stat_sd": 0.07745730652944163
+    },
+    "mbb_256": {
+     "p_pass_true_0": 0.7481,
+     "p_pass_true_0.2": 0.1299,
+     "stat_sd": 0.08712526805403238
+    },
+    "mbb_1024": {
+     "p_pass_true_0": 0.9961,
+     "p_pass_true_0.2": 0.0033,
+     "stat_sd": 0.032874397959150634
+    }
+   },
+   "models_without_data": [],
+   "worst_p_pass_true_0": 0.7481,
+   "worst_p_pass_true_0.2": 0.1299,
+   "worst_stat_sd": 0.08712526805403238,
+   "runnable": false
+  },
+  "slope_90": {
+   "rule": "slope",
+   "window_min": 90,
+   "n_sim_per_model": 10000,
+   "by_noise_model": {
+    "ar1": {
+     "p_pass_true_0": 1.0,
+     "p_pass_true_0.2": 0.0,
+     "stat_sd": 0.020845994663907054
+    },
+    "mbb_1": {
+     "p_pass_true_0": 1.0,
+     "p_pass_true_0.2": 0.0,
+     "stat_sd": 0.01600664774428349
+    },
+    "mbb_16": {
+     "p_pass_true_0": 0.9992,
+     "p_pass_true_0.2": 0.0004,
+     "stat_sd": 0.03001553932106842
+    },
+    "mbb_64": {
+     "p_pass_true_0": 0.9805,
+     "p_pass_true_0.2": 0.01,
+     "stat_sd": 0.04288571098828697
+    },
+    "mbb_256": {
+     "p_pass_true_0": 0.9672,
+     "p_pass_true_0.2": 0.0178,
+     "stat_sd": 0.047418935084848464
+    },
+    "mbb_1024": {
+     "p_pass_true_0": 1.0,
+     "p_pass_true_0.2": 0.0,
+     "stat_sd": 0.014552191207288656
+    }
+   },
+   "models_without_data": [],
+   "worst_p_pass_true_0": 0.9672,
+   "worst_p_pass_true_0.2": 0.0178,
+   "worst_stat_sd": 0.047418935084848464,
+   "runnable": true
+  },
+  "slope_120": {
+   "rule": "slope",
+   "window_min": 120,
+   "n_sim_per_model": 10000,
+   "by_noise_model": {
+    "ar1": {
+     "p_pass_true_0": 1.0,
+     "p_pass_true_0.2": 0.0,
+     "stat_sd": 0.013640748647068138
+    },
+    "mbb_1": {
+     "p_pass_true_0": 1.0,
+     "p_pass_true_0.2": 0.0,
+     "stat_sd": 0.010496270907144523
+    },
+    "mbb_16": {
+     "p_pass_true_0": 1.0,
+     "p_pass_true_0.2": 0.0,
+     "stat_sd": 0.019799841925240442
+    },
+    "mbb_64": {
+     "p_pass_true_0": 0.9997,
+     "p_pass_true_0.2": 0.0002,
+     "stat_sd": 0.0277631504310085
+    },
+    "mbb_256": {
+     "p_pass_true_0": 0.9988,
+     "p_pass_true_0.2": 0.001,
+     "stat_sd": 0.030759743070521404
+    },
+    "mbb_1024": {
+     "p_pass_true_0": 1.0,
+     "p_pass_true_0.2": 0.0,
+     "stat_sd": 0.010336764854532837
+    }
+   },
+   "models_without_data": [],
+   "worst_p_pass_true_0": 0.9988,
+   "worst_p_pass_true_0.2": 0.001,
+   "worst_stat_sd": 0.030759743070521404,
+   "runnable": true
+  },
+  "level_60": {
+   "rule": "level",
+   "window_min": 60,
+   "n_sim_per_model": 10000,
+   "by_noise_model": {
+    "ar1": {
+     "p_pass_true_0": 1.0,
+     "p_pass_true_0.2": 0.0,
+     "stat_sd": 0.015531433210482334
+    },
+    "mbb_1": {
+     "p_pass_true_0": 1.0,
+     "p_pass_true_0.2": 0.0,
+     "stat_sd": 0.011989221801921105
+    },
+    "mbb_16": {
+     "p_pass_true_0": 1.0,
+     "p_pass_true_0.2": 0.0,
+     "stat_sd": 0.022573653294670613
+    },
+    "mbb_64": {
+     "p_pass_true_0": 0.998,
+     "p_pass_true_0.2": 0.0012,
+     "stat_sd": 0.031879811715513975
+    },
+    "mbb_256": {
+     "p_pass_true_0": 0.9946,
+     "p_pass_true_0.2": 0.0029,
+     "stat_sd": 0.03579723108334152
+    },
+    "mbb_1024": {
+     "p_pass_true_0": 1.0,
+     "p_pass_true_0.2": 0.0,
+     "stat_sd": 0.013179587465372091
+    }
+   },
+   "models_without_data": [],
+   "worst_p_pass_true_0": 0.9946,
+   "worst_p_pass_true_0.2": 0.0029,
+   "worst_stat_sd": 0.03579723108334152,
+   "runnable": true
+  }
+ },
+ "cm_off_readout_changes_iii": {
+  "faster_cadence_0.107s": {
+   "oc": {
+    "rule": "slope",
+    "window_min": 60,
+    "n_sim_per_model": 10000,
+    "by_noise_model": {
+     "ar1": {
+      "p_pass_true_0": 1.0,
+      "p_pass_true_0.2": 0.0,
+      "stat_sd": 0.022353758042683115
+     },
+     "mbb_1": {
+      "p_pass_true_0": 1.0,
+      "p_pass_true_0.2": 0.0,
+      "stat_sd": 0.015210844322145612
+     },
+     "mbb_16": {
+      "p_pass_true_0": 0.9969,
+      "p_pass_true_0.2": 0.0018,
+      "stat_sd": 0.0341696906280378
+     },
+     "mbb_64": {
+      "p_pass_true_0": 0.9389,
+      "p_pass_true_0.2": 0.0308,
+      "stat_sd": 0.053631561341199764
+     },
+     "mbb_256": {
+      "p_pass_true_0": 0.7971,
+      "p_pass_true_0.2": 0.1051,
+      "stat_sd": 0.07832403193875652
+     },
+     "mbb_1024": {
+      "p_pass_true_0": 0.7396,
+      "p_pass_true_0.2": 0.1315,
+      "stat_sd": 0.08905186487466071
+     }
+    },
+    "models_without_data": [],
+    "worst_p_pass_true_0": 0.7396,
+    "worst_p_pass_true_0.2": 0.1315,
+    "worst_stat_sd": 0.08905186487466071,
+    "runnable": false
+   },
+   "why_it_might_help": "more readouts average the white part of the noise",
+   "eligible": false,
+   "why_not": "leg 1 and leg 2 must share one cadence, and the correlated part does not average down"
+  },
+  "longer_or_repeated_bursts": {
+   "evaluated": false,
+   "why_it_might_help": "averages within-readout noise only; the excess over white comes from noise correlated over 7-100 s, which does not change within a readout. Check D has only 20 ms CM-off bursts, so a burst-length effect cannot be estimated from it",
+   "eligible": false,
+   "why_not": "no data; only a board run could show it"
+  },
+  "regress_on_die_temperature": {
+   "evaluated": false,
+   "why_it_might_help": "if the slow noise is thermal, a temperature covariate removes it",
+   "eligible": false,
+   "why_not": "check D recorded no sysmon in the calibration session, and adjusting by temperature would change what the acceptance slope measures"
+  }
+ },
+ "cm_on_60_sensitivity_reported": {
+  "note": "CM-on's own data cannot show noise above 27 s. If it carries CM-off's measured excess over white, normal approximation:",
+  "stat_sd": 0.08872810089130154,
+  "p_pass_true_0": 0.7402738644297768,
+  "p_pass_true_0.2": 0.12950210746597857
+ },
+ "cm_off_choice": {
+  "rule": "slope",
+  "window_min": 90,
+  "leg_h": 4.0
+ }
+}

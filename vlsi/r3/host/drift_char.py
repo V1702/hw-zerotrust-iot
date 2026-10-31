@@ -23,7 +23,7 @@ from vlsi.r3.host import cm_model
 REPO = D.REPO
 RESULTS = D.RESULTS
 SEED, N_SIM = 4242, 2000
-SLOPE_HW_MAX, SETTLE, CI_LIM = 0.05, 0.1, 0.2      # counts/h: the gate and the SETTLES rule
+SLOPE_HW_MAX, SETTLE, CI_LIM = 0.05, 0.1, 0.2      # counts/h: RETIRED by RC-R3-1, kept to reproduce the committed reports; the live rule is drift_oc
 DELTA_SPREAD_MAX = 0.03                            # counts per unit E[m|T]
 WINDOW_S = 3600.0
 BLOCKS = {"on": (1, 4, 16), "off": (1, 16, 64, 256, 1024)}   # windows: the capture limits how long a block can be
@@ -200,7 +200,7 @@ def power() -> int:
         return 2
     cad = d["on_period_s"]
     out = {"check": "r3_drift_power", "tier": "analysis of existing MEASURED-HW data (check D), extrapolated to one hour; loaded dev host", **_stamp(),
-           "source": D._rel(A.RAW), "gate": {"slope_hw_max_counts_per_h": SLOPE_HW_MAX, "span_min": 60},
+           "source": D._rel(A.RAW), "gate": {"slope_hw_max_counts_per_h": SLOPE_HW_MAX, "span_min": 60, "status": "RETIRED by RC-R3-1: this file's runnable is not a live verdict; see drift_oc"},
            "cadence": {"check_d_cm_on_period_s": cad, "sysmon_read_s": read_s, "planned_period_s": cad + read_s,
                        "burst_s": 0.25, "basis": "both legs run check D's CM-on cadence (identical readout); the planned period adds one sysmon read per readout"},
            "limit": "CM-on is observed for 27 s per boot and CM-off for 600 s per boot, so noise at the ~1 h scale that an hour's slope is most sensitive to is NOT observed; a per-boot quadratic is removed. These half-widths are lower bounds on any such noise."}

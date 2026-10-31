@@ -309,6 +309,43 @@
         "RTL, the bitstream, thr procedure, W/n/Q, N_BLK, the E[m|T] ROM, sigma_e^2 / sigma_real^2 estimators, the CM-off rule, rule_v2.calibrate's own A-R3-5 path (kept)"
       ],
       "stated_limit": "c_on is a multi-boot mean: a single boot's CM-on mean sits about 0.5 counts (SD, Phase A Dp) from it. The moving-block CI over pooled ops understates between-boot uncertainty; the per-boot-means CI is reported beside it. The capture state differs from evaluation in output open / closed only (no c_on -> ops held): direct estimation measures that difference."
+    },
+    {
+      "id": "RC-R3-1",
+      "date": "2026-10-31",
+      "decided_by": "reviewer correction, user prompt 2026-10-31: reviewer design error, the proxy was too strict",
+      "chosen_after_seeing_data": true,
+      "data_seen": "drift power check a4149f4 (NOT RUNNABLE on the old rule), corrected at d851130 / b5946b1: CM-on 0.0665, CM-off 0.1715 counts/h 95% half-width. Check D MEASURED-HW data only; no leg data exists",
+      "landed_in": "the commit that adds this entry (see git log -- config/r3_amendments.json)",
+      "files": [
+        "vlsi/r3/host/drift_oc.py",
+        "vlsi/r3/host/drift_char.py",
+        "docs/prereg_A-R3-7_drift.md"
+      ],
+      "what_changed": [
+        "RETIRED, quoted from the old rule: \"95% half-width <= 0.05 counts/h\" and \"CI wholly inside +-0.2\"",
+        "REPLACED BY: a gate is RUNNABLE iff P(PASS | true slope 0) >= 0.90 AND P(PASS | |true slope| = 0.2) <= 0.05, by >= 10,000 simulations, on an AR/block-bootstrap noise model fitted to check D data; PASS = |OLS slope over the final window| <= 0.1 counts/h",
+        "UNCHANGED: the acceptance criterion |final-window slope| <= 0.1 counts/h"
+      ]
+    },
+    {
+      "id": "A-R3-7",
+      "date": "2026-10-31",
+      "decided_by": "user 2026-10-31 (drift protocol + RC-R3-1 prompt). CM-off window from the search by the choice order committed in 61d0f37 before the result existed; the harness author had anticipated about 90 min by scaling, disclosed in the pre-registration",
+      "chosen_after_seeing_data": true,
+      "data_seen": "check D CM-off and CM-on residuals, the OC search results/r3/61d0f37_20261031T160958Z_drift_oc_search.json. No leg data",
+      "landed_in": "the commit that adds this entry (see git log -- config/r3_amendments.json)",
+      "files": [
+        "docs/prereg_A-R3-7_drift.md",
+        "config/r3_drift_legs.json",
+        "vlsi/r3/host/drift_legs.py",
+        "vlsi/r3/host/drift_oc.py"
+      ],
+      "what_changed": [
+        "REGISTERED, not run: two legs on prod 6698a72d, no RTL change. Leg 1 QUARANTINED CM-on 4.0 h, final 60 min slope + DELTA STABLE. Leg 2 UNCAL CM-off 4.0 h, final 90 min slope. Each after >= 60 min power off, leg 2 start within +-2 C of leg 1",
+        "In-leg noise re-check: the OC is recomputed on each leg's own residuals; if it fails, the verdict is INCONCLUSIVE and the run stops",
+        "A-R3-7 claims nothing until both legs PASS; otherwise NOT SETTLED, STOP"
+      ]
     }
   ]
 }
