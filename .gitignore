@@ -177,3 +177,6 @@ deployment/ca/ca.env
 vlsi/r3/tb/build_*/
 vlsi/r3/tb/result_*.json
 vlsi/r3/tb/results.xml
+
+# check D's enrolment dump: raw RO counts are key material, never committed
+vlsi/reports/r3_cm_check_d_raw/

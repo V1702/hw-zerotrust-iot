@@ -244,14 +244,8 @@ def window_ok(rec: list[dict]) -> bool:
         e["mask"] == 0x3FFF and e["nx"] == 14 and 0xFFFF not in e["x"] and e["b0"] == sum(e["x"]) for e in rec)
 
 
-def calibrate(boots: int, secs: float) -> int:
-    sha = hashlib.sha256(PROD.read_bytes()).hexdigest()
-    R = hw_stages.Run(REPORTS / "r3_rule_v2_raw")
-    R.raw.mkdir(parents=True, exist_ok=True)
-    hw_stages.enrolment(R)
-    out = {"rule": "v2", "tier": "MEASURED-HW, loaded dev host", "board_serial": hw_stages.BOARD_SERIAL,
-           "bitstream": "vlsi/r3/build/r3_prod.bit", "bitstream_sha256": sha, "attack_data_used": False,
-           "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "boots": []}
+def capture_off(R, boots: int, secs: float, out: dict) -> None:
+    """The CM-off capture: fresh UNCAL boots, workload bursts with no host traffic, the freeze ring."""
     for i in range(boots):
         R.boot(PROD, R.helper)
         b = R.board
@@ -272,6 +266,17 @@ def calibrate(boots: int, secs: float) -> int:
         out["boots"].append({"boot": i, "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                              "windows": wins, "bad_windows": bad, "round_stats": stats})
         print(f"boot {i}: {len(wins)} windows, {bad} bad", flush=True)
+
+
+def calibrate(boots: int, secs: float) -> int:
+    sha = hashlib.sha256(PROD.read_bytes()).hexdigest()
+    R = hw_stages.Run(REPORTS / "r3_rule_v2_raw")
+    R.raw.mkdir(parents=True, exist_ok=True)
+    hw_stages.enrolment(R)
+    out = {"rule": "v2", "tier": "MEASURED-HW, loaded dev host", "board_serial": hw_stages.BOARD_SERIAL,
+           "bitstream": "vlsi/r3/build/r3_prod.bit", "bitstream_sha256": sha, "attack_data_used": False,
+           "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "boots": []}
+    capture_off(R, boots, secs, out)
     out["con"] = con_capture(R)                 # A-R3-5, same session, after the CM-off boots
     print(f"c_on {out['con']['c_on']:.4f} (n {out['con']['n_ops']}, half-width {out['con']['ci']['half_width']:.4f}, "
           f"worst bin residual {out['con']['worst_bin_residual']:.4f}): {'PASS' if out['con']['pass'] else 'STOP'}", flush=True)

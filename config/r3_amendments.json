@@ -284,6 +284,31 @@
         "thr procedure, W/n/Q, N_BLK, the E[m|T] ROM, sigma_e^2 / sigma_real^2 estimators, the CM-off rule"
       ],
       "stated_limit": "c_on is one scalar: the T-dependence of the CM-on shift (bins 17-22 vs 23-26 on 9594f021) is bounded by the +-0.5 residual check, not modelled; a c_on error is a bias in the block sum (the power check reports c_on at its CI edge)."
+    },
+    {
+      "id": "A-R3-6",
+      "date": "2026-10-31",
+      "decided_by": "user 2026-10-31 (check D specification: both modes calibrated in the continuous regime, reads paused; DEGRADED CM-on capture; approved). Multi-boot pooling chosen by the harness author from Phase A's boot-to-boot SD before any check D board op, flagged to the user",
+      "chosen_after_seeing_data": true,
+      "data_seen": "check C FAIL 1cdf7cd (c_on single-op, benign ALARM), Phase A a05cdaf (CM-on continuous regime effect +2.15 [+1.94, +2.36], Dp boot-to-boot SD 0.5256 counts over 12 boots), check_c_tail.py (model-based +4.4). No threshold, N, ROM, window or scale is chosen from it; c_on is re-measured by procedure",
+      "landed_in": "the commit that adds this entry (see git log -- config/r3_amendments.json)",
+      "files": [
+        "vlsi/r3/host/cm_check_d.py",
+        "vlsi/r3/host/rule_v2.py",
+        "vlsi/r3/host/run_locked.sh",
+        "config/r3_cm_check_d.json",
+        "tests/unit/test_r3_cm_check_d.py"
+      ],
+      "what_changed": [
+        "c_on capture procedure ONLY (no RTL, bitstream 6698a72d unchanged): c_on = the mean of benign CM-on B0 from freeze-ring bursts (0.25 s of ops with no host traffic, then the 64-record ring) in DEGRADED without c_on (CALIB con_q = 0, output closed, no rungs), pooled over >= 24 fresh boots of 4096 kept ops. The A-R3-5 single-op QUARANTINED capture is not used for check D's calibration",
+        "CM-off unchanged (rule v2: 6 boots x 600 s of 20 ms bursts, already continuous with paused reads)",
+        "per-op T for the T-bin residual comes from the ring's cycle stamps, anchored per burst on R_FUC (the ring has no T field); guards in config/r3_cm_check_d.json",
+        "bounds unchanged: half-width <= 0.15 (more ops, never wider), every T-bin residual within +-0.5 else STOP"
+      ],
+      "what_did_not_change": [
+        "RTL, the bitstream, thr procedure, W/n/Q, N_BLK, the E[m|T] ROM, sigma_e^2 / sigma_real^2 estimators, the CM-off rule, rule_v2.calibrate's own A-R3-5 path (kept)"
+      ],
+      "stated_limit": "c_on is a multi-boot mean: a single boot's CM-on mean sits about 0.5 counts (SD, Phase A Dp) from it. The moving-block CI over pooled ops understates between-boot uncertainty; the per-boot-means CI is reported beside it. The capture state differs from evaluation in output open / closed only (no c_on -> ops held): direct estimation measures that difference."
     }
   ]
 }

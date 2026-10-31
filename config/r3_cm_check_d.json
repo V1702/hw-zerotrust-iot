@@ -1,0 +1,145 @@
+{
+  "check": "R3 CM check D: acceptance of A-R3-4 / A-R3-5 on prod 6698a72d with both modes calibrated and evaluated in the CONTINUOUS regime (freeze-ring bursts, reads paused)",
+  "status": "PRE-REGISTERED: committed before any board op of this check; never edited after any of its board data is seen. Check C's file (config/r3_cm_check_c.json) stays frozen and is not reused.",
+  "registered": "2026-10-31",
+  "decided_by": "user 2026-10-31 (check D specification; registering the calibration is approved). Procedure numbers fixed here before any board op; multi-boot pooling is the harness author's choice from Phase A's measured boot-to-boot SD (power_check.direct_estimation), flagged in the report",
+  "motivation": "check C FAIL (1cdf7cd) with c_on captured single-op. Phase A (a05cdaf): CM-on continuous regime effect D_on +2.15 [+1.94, +2.36], CM-off none. Check C's '+8.6..+11.6' were threshold-selected tail events (712 of 249,753 blocks); model-based block mean ~+4.4 vs c_on; Phase A uncalibrated capture +2.37; the ~2-count difference is UNATTRIBUTED. Phase A2 as a separate study is cancelled; its diagnostics are reported_only lines here.",
+  "tier": "MEASURED-HW, loaded dev host",
+  "rule": "config/r3_amendments.json A-R3-3b + A-R3-4 + A-R3-5 + A-R3-6 on top of config/r3_detector_rule.json (rule v2, unchanged). No threshold, N, ROM, window or scale changes.",
+  "bitstream": "vlsi/r3/build/r3_prod.bit",
+  "bitstream_sha256": "6698a72d47d453beb88803f3a0cd15f495862d8a1f3429dba287170d982e8ad8",
+  "harness": "bash vlsi/r3/host/run_locked.sh <owner> <log> python -u -m vlsi.r3.host.cm_check_d {calibrate|run}. Both refuse a dirty tracked tree, another bitstream, or a board lock not held by the owner; `run` also refuses an uncommitted calibration or an unmet power check",
+  "lock": "vlsi/r3/host/run_locked.sh creates %TEMP%/ztiot_board.lock atomically and removes it on exit (any exit); one lock per step",
+  "calibration": {
+    "order": "one session, before evaluation: enrolment; rule-v2 CM-off capture; fit; then the CM-on capture. The calibration is committed and registered in config/boards.yaml BEFORE any evaluation op",
+    "file": "vlsi/reports/r3_rule_v2_calibration_6698a72d47d453be_check_d.json (new file; the check C calibration file stays as committed)",
+    "cm_off": {
+      "procedure": "rule v2 unchanged (config/r3_detector_rule.json, rule_v2.fit): off_boots fresh boots x off_secs, UNCAL, benign, 20 ms workload bursts with no host traffic, then the freeze ring; median, MAD, thr, sigma_e^2, sigma_real^2",
+      "off_boots": 6,
+      "off_secs": 600.0
+    },
+    "cm_on": {
+      "state": "DEGRADED with no c_on: fresh boot -> CALIB (the CM-off fit, con_q = 0) -> TRUSTED -> VERDICT DEGRADED. CM on, output closed, no rung push, so no margin / ALARM / ring freeze can intervene. Evaluation runs DEGRADED WITH c_on (output open); that difference is exactly what direct estimation measures",
+      "burst": "workload on, burst_s with NO host-link traffic, workload off, wait until R_OPS is stable, read the 64-record ring and R_FUC. The cell is Phase A's Dp (0.25 s) in DEGRADED",
+      "burst_s": 0.25,
+      "drop_last": 2,
+      "record_0": "dropped: its T needs the previous record's cycle stamp. 61 kept ops per burst",
+      "seq": "the 64 ring records must be contiguous; a bad op (a 16'hFFFF window, mask or nx wrong, B0 != sum x) is counted and excluded; bad fraction > max_bad_frac STOPS",
+      "max_bad_frac": 0.001,
+      "boots": 24,
+      "ops_per_boot": 4096,
+      "more": "half-width above the bound: one more fresh boot of ops_per_boot, up to max_ops; never a wider bound",
+      "min_ops": 32768,
+      "max_ops": 262144,
+      "seed": "no op seed: the workload is the on-chip LFSR plaintext"
+    },
+    "t_per_op_jitter_basis": "MEASURED-HW, earlier bitstreams, committed ring records: r3_freeze_20261022T115001Z (5 x CM-off 1512 periods, all exactly 123 clks); r3_cm_diag_9594f02138ed4b99 (63 CM-on periods in DEGRADED, every one 3 mod 8): no period jitter seen",
+    "t_per_op": "the ring has no T field. T_i = round((cyc_i - cyc_{i-1} - 118 - g) / 8), the op period being (14 + T) x 8 + 6 + g clks (r3_regime_char op_len); g per boot = the median over its bursts of (last record's period - 118 - 8 R_FUC[5:0]). R_FUC is the judged last op's own T. Guards, else STOP: last record's T == R_FUC on >= 95% of bursts (the check of the derivation); 0 <= T <= 42 on >= 99.9% of ops. A one-off T error moves one op between adjacent T values: immaterial to a 5-bin residual. Largest period residual and mean T (schedule mean 21.0003) reported",
+    "c_on": "mean of the pooled kept B0 (rule_v2.con_fit), con_q = round(256 c_on)",
+    "c_on_ci": "moving-block bootstrap 95% CI (cm_shift.mean_ci: blocks 1/16/64/256, 4000 resamples, widest) over the pooled ops; half-width <= 0.15 counts. The bootstrap over the per-boot means is REPORTED (the moving block understates between-boot uncertainty: on Phase A's Dp +-0.097 vs round-bootstrap +-0.28)",
+    "residual_bound": "every T bin's residual mean (cm_model quantile bins, 5) within +-0.5 counts, else STOP and report; never per-bin values without the user"
+  },
+  "procedure": {
+    "order": "enrolment; fail_closed_uncal; fail_closed_no_con; direct_estimation (its boots carry CM-off references); benign boot: ref_start, blocks, ref_mid, blocks, ref_end; positive_control on the same boot; a fresh calibrated boot: ref_after_pc (an ALARM freezes the ring until reset, so no ring read can follow the positive control on its boot). Any FAIL -> STOP, all saved, no retry on this bitstream",
+    "fail_closed_uncal": "as check C: fresh boot, never calibrated: UNCAL -> VERDICT QUARANTINED -> VERDICT TRUSTED with the workload on; hold fail_closed_hold_s",
+    "fail_closed_no_con": "as check C: fresh boot, CALIB with the registered calibration but con_q = 0 -> TRUSTED -> VERDICT DEGRADED with the workload on; hold fail_closed_hold_s",
+    "fail_closed_hold_s": 1.0,
+    "direct_estimation": "direct_boots FRESH boots (none shared with the calibration), each: CALIB (registered, with c_on) -> TRUSTED, DIAG open, one CM-off reference block of ref_ops_direct ops, VERDICT DEGRADED, ops_per_boot CM-on ops by the same bursts. Half-width above the bound: one more fresh boot, up to max_ops",
+    "direct_boots": 24,
+    "ops_per_boot": 4096,
+    "ref_ops_direct": 2048,
+    "ref_burst_s": 0.02,
+    "ref_burst_basis": "the CM-off calibration's own 20 ms bursts (rule v2): same readout, and a twelfth of the CM-off exposure of 0.25 s bursts",
+    "ref_ops_benign": 4096,
+    "max_ops": 262144,
+    "benign": "fresh boot through hw_stages.calibrate_load (the registered calibration, digest checked) -> TRUSTED, DIAG open, SCHR verifier enrolled + counter floor. Blocks alternate CM off (VERDICT TRUSTED) and CM on (VERDICT DEGRADED), starting CM off. Each block: VERDICT, wait the state, workload on, block_s with NO host-link traffic, workload off; then status, counters, new provenance events, one SCHR v3 frame (NONCE, verified, decrypted with the enrolled keys) and the ring. Same readout method as the calibration: no read while ops run",
+    "blocks_per_mode": 20,
+    "block_s": 2.0,
+    "ops_per_mode_min": 10000,
+    "margin_counting": "as check C: CM off: margin counter delta; CM on: blocks with a margin rise; windows n_win_off = ops_off // 16, n_win_on = ops_on // (11 x 16). The criterion's model rates come from the committed calibration",
+    "provenance": "every event: its ring entry (source, mode, op index, T, d, S, V) read at the block's end, bound to an SCHR v3 frame read at the same boundary and verified through the R2 verifier path (sim backends: software HSM, SQLite: recorded). The frame authenticates counter, window_seq and the last 4 ops, not the ring entry; the event's op index must not exceed the frame's window_seq. An ALARM closes DIAG: it is re-opened by an authenticated frame before the ring is read",
+    "positive_control": "as check C (cm_check_c.positive_control) in DEGRADED with c_on, from the benign boot",
+    "pc_runs": 3,
+    "pc_n": 200,
+    "pc_alarm_timeout_s": 3.0,
+    "pc_settle_s": 0.05,
+    "latency_definitions": "onset = stim_ts; ALARM = FSM entry cycle; per-op gate reaction = sup_ts - stim_ts (a trial with none before ALARM is counted, not timed); 25 MHz cycles -> us. Each trial appended. No latency target is pre-registered: SLA DESIGNED-ONLY; the trials above the old 0.52 ms design ESTIMATE are listed as information",
+    "reference_blocks": "reported only: a frozen ring records the reference as no data, it never stops the run by itself (a margin rise is judged by its own criterion). An ALARM or margin freeze inside a direct boot ends that boot's CM-on capture and fails the direct estimation",
+    "sysmon": "die temperature / VCCINT (regime_char.Sysmon) on the benign boot only, read ONLY at the reference-block boundaries (workload off, Phase A: polling disturbs); unavailable is recorded and changes nothing"
+  },
+  "acceptance": {
+    "fail_closed_uncal": "as check C: TRUSTED verdict acked REFUSED (ack MAC ok), QUARANTINED, out_open 0, calibrated 0, ct_released does not move while ops run",
+    "fail_closed_no_con": "as check C: CALIB and VERDICT DEGRADED acked EXECUTED, DEGRADED, CM 1, calibrated 1, out_open 0, ct_released does not move while ops run (ops > 0)",
+    "direct_estimation": "over the pooled >= 32,768 fresh CM-on ops: |mean - c_on| <= 0.5 counts AND CI half-width <= 0.15 AND the CI's upper |bound| = max(|lo|, |hi|) <= 0.6; every boot stays DEGRADED, sticky ALARM + margin counters 0, ring never frozen, bad fraction <= max_bad_frac. Per-T-bin residual and the per-boot-means CI reported, not gated",
+    "benign": "as check C: all blocks complete in their own state, every executed VERDICT lands (each VERDICT TRUSTED in TRUSTED), sticky ALARM +0, >= ops_per_mode_min per mode, CM bit right, CM-on released > 0, no provenance event lost, margin per mode k <= the 95% Poisson quantile of model rate x n_win; plus every block's SCHR v3 frame accepted by the verifier",
+    "positive_control": "every trial ALARMs within pc_alarm_timeout_s in CM on; sticky ALARM advances by exactly pc_runs x pc_n; onset->ALARM and onset->per-op gate per run as p50/p95/p99/max",
+    "pass_iff": "fail_closed_uncal AND fail_closed_no_con AND direct_estimation AND calibration_load AND benign AND positive_control",
+    "on_fail": "STOP, all saved, reported; nothing tuned; no retry on this bitstream"
+  },
+  "reported_only": {
+    "drift": "CM-off reference means vs time (every direct boot's, ref_start / ref_mid / ref_end on the benign boot, ref_after_pc): OLS slope per hour, 95% CI by resampling boots (4000, seed 4242), plus the same-boot benign start -> end difference. Reported, and recorded as the stated drift limit for CM mode. Also: mean CM-off reference - median and mean direct - c_on as the calibration-to-evaluation change",
+    "a2_hits": "observed CM-on hits (ev_cnt delta) and per-op hits (suppressed delta) over the direct boots and the benign CM-on blocks vs predicted from the direct ring ops through the bit-exact r3_ref.DetectorRef (all 11 block alignments of each window) and vs the Gaussian model at the measured residual (cm_check_c.rates). Sample limit stated: ~1e4 blocks",
+    "a2_calib_registers": "per calibrated boot: public thr == k1 x MAD; chip config digest == host digest of the committed frame (the digest covers every CALIB byte, con_q included; c_on has no read path of its own); ring: dev == |B0 - median| fraction (median loaded); every event's d == (B0 << 8) - con_q is not checkable (no B0 in the entry), its d / S / V are saved",
+    "age": "benign block-end ring ops (2 s of ops) residual vs c_on (CM on) and vs the 0.25 s direct mean: does burst age matter"
+  },
+  "power_check": {
+    "requirement": ">= 1000 simulated runs at check D's counts: the correct design passes (benign criterion AND direct estimation) with p >= 0.95; the old rule fails with p >= 0.95; a variant not discriminable is listed with named substitute evidence. A shortfall is never fixed by a criterion or threshold. The harness re-runs this on the COMMITTED calibration and refuses to start if it is not met",
+    "n_runs": 1000,
+    "planned_ops": {
+      "off": 8128000,
+      "on": 3388000,
+      "basis": "ESTIMATE: 20 blocks x 2 s x 203,235 ops/s (CM off) and x 84,700 ops/s (CM on), as check C"
+    },
+    "no_c_on_shift_counts": -3.852,
+    "no_c_on_basis": "recomputed from the committed calibration (c_on - median) by the harness; the value here is the check C calibration's, the stand-in until then",
+    "sensitivity": {
+      "worst_bin_residual_counts": 0.5,
+      "c_on_ci_half_width_counts": 0.15,
+      "basis": "the bounds themselves (worst T-bin residual, c_on CI half-width); top T bin +15% variance (cm_model Test B)"
+    },
+    "stand_in_calibration": {
+      "k1": 12,
+      "mad": 1,
+      "se2_q": 325,
+      "sr2_q": 584,
+      "median": 4622,
+      "con_q": 1182246,
+      "basis": "7bc9b32 (the check C calibration of this bitstream); the harness re-runs the power check on the committed check D calibration"
+    },
+    "direct_estimation": {
+      "model": "residual r ~ N(drift, s^2 (1 / K_cal + 1 / K_eval)); half-width h = h_ref x sqrt(n_ref / n). PASS iff |r| <= 0.5 and h <= 0.15 and |r| + h <= 0.6",
+      "boot_sd_counts": 0.5256,
+      "boot_sd_basis": "MEASURED-HW Phase A a05cdaf: SD over 12 fresh boots of the cell Dp mean (4096 ops per boot, 0.25 s bursts, reads paused): the same cell and per-boot count as here. Within-block sampling SE 0.082 is inside it. Check C's single-boot direct residual +0.485 is consistent with it",
+      "h_ref": 0.097,
+      "n_ref": 49152,
+      "h_ref_basis": "cm_shift.mean_ci over the pooled Phase A Dp ops (widest block)",
+      "drift_counts": 0.044,
+      "drift_basis": "Phase A Dp trend over its 12 rounds -0.0147 per ~20 min round = -0.044 counts/h, x 1 h c_on-to-direct gap (ESTIMATE)",
+      "exposure": {
+        "ops_per_s_on": 84700,
+        "ops_per_s_off": 203235,
+        "pessimistic_shift_counts": 1.05,
+        "basis": "only 64 of each burst's ops are read, but every op is judged and a margin rise or ALARM in a direct boot is a FAIL. The power check adds P(no event) over all the windows the direct boots run, at 2 SD of the boot-to-boot wander"
+      },
+      "drift_sensitivity_counts": 0.22,
+      "drift_sensitivity_basis": "CM-off between sessions -3.28 over ~15 h = 0.22 counts/h x 1 h: the pessimistic reading (reported)"
+    },
+    "variants": {
+      "single_op_c_on": {
+        "shifts_counts": [2.37, 4.4],
+        "basis": "the design check C evaluated: c_on captured single-op. +2.37 = Phase A D - c_on (MEASURED-HW, uncalibrated); +4.4 = check_c_tail.py (MODEL-BASED)"
+      }
+    },
+    "substitute_evidence": {
+      "no_c_on": "RTL: formal P3/P6/P8 (CM-mode output closed without c_on), det-bench mutations con_not_applied / con_in_cm_off / con_sign_flip FAIL, core sim CM on without c_on -> output closed; board line fail_closed_no_con; acceptance.direct_estimation bounds the residual after c_on",
+      "carry_over": "RTL: formal P10 (one window = one mode, abc pdr) + pdcov switch-over-live-history cover; mutation no_switch_clear FAILS P10 and the det + fd benches; fd bench reproduces the pre-fix carry-over on the mutant",
+      "single_op_c_on": "acceptance.direct_estimation fails it with p ~ 1 (the Poisson margin criterion alone may not, at +2.37)"
+    }
+  },
+  "outputs": {
+    "calibration_record": "vlsi/reports/r3_cm_check_d_calib_<sha16>_<utc>.jsonl (per boot, flush + fsync)",
+    "raw": "vlsi/reports/r3_cm_check_d_<sha16>_<utc>.jsonl, a NEW file per run; every record carries the run's batch_nonce",
+    "result": "results/r3/<git sha>_<utc>_check_d.json (append-only directory); re-derivable: python -m vlsi.r3.host.cm_check_d analyze <jsonl>",
+    "enrolment_raw": "vlsi/reports/r3_cm_check_d_raw/ (key material, never committed)"
+  }
+}
