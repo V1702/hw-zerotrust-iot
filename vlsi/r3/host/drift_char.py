@@ -30,7 +30,7 @@ BLOCKS = {"on": (1, 4, 16), "off": (1, 16, 64, 256, 1024)}   # windows: the capt
 
 
 def _stamp() -> dict:
-    return {"git_sha": D._git("rev-parse", "HEAD"), "batch_nonce": secrets.token_hex(8)}
+    return {"git_sha": D._git("rev-parse", "HEAD"), "batch_nonce": os.environ.get("ZT_BATCH_NONCE") or secrets.token_hex(8)}
 
 
 def _clean() -> bool:
@@ -133,17 +133,19 @@ def spread_null(hw_hour: float, step: float = 0.0, runs: int = 20000) -> float:
     return float((np.ptp(d, axis=1) > DELTA_SPREAD_MAX).mean())
 
 
-def mode_power(segs: list[np.ndarray], period_s: float, modes: tuple[int, ...], rng) -> dict:
+def mode_power(segs: list[np.ndarray], capture_s: float, period_s: float, modes: tuple[int, ...], rng, n_sim: int = N_SIM) -> dict:
+    """segs are spaced capture_s apart; a leg reads every period_s, so the noise is taken at that spacing."""
     n = int(WINDOW_S / period_s)
-    res = [detrend(s) for s in segs]
+    k = max(round(period_s / capture_s), 1)
+    res = [detrend(s)[::k] for s in segs]
     sd = float(np.concatenate(res).std())
     phi = lag1(res)
     white = ols_slope_hw(sd, n, 1.0)
     ar1 = white * np.sqrt((1 + max(phi, 0.0)) / (1 - max(phi, 0.0)))
-    mbb = {str(b): mbb_slope_hw(res, n, 1.0, b, rng) for b in modes}
+    mbb = {str(b): mbb_slope_hw(res, n, 1.0, b, rng, n_sim) for b in modes}
     hw = max([ar1, *mbb.values()])
-    return {"readouts_per_hour": n, "period_s": period_s, "window_sd": sd, "lag1": phi, "n_windows_measured": int(sum(map(len, segs))),
-            "longest_contiguous_s_measured": max(map(len, segs)) * period_s, "hw_white": white, "hw_ar1": float(ar1),
+    return {"readouts_per_hour": n, "period_s": period_s, "capture_s": capture_s, "decimation": k, "window_sd": sd, "lag1": phi, "n_windows_measured": int(sum(map(len, segs))),
+            "longest_contiguous_s_measured": max(map(len, segs)) * capture_s, "hw_white": white, "hw_ar1": float(ar1),
             "hw_mbb_by_block_windows": mbb, "hw": float(hw), "settles_prob_by_true_slope": settle_probs(hw), "runnable": bool(hw <= SLOPE_HW_MAX)}
 
 
@@ -202,9 +204,10 @@ def power() -> int:
            "cadence": {"check_d_cm_on_period_s": cad, "sysmon_read_s": read_s, "planned_period_s": cad + read_s,
                        "burst_s": 0.25, "basis": "both legs run check D's CM-on cadence (identical readout); the planned period adds one sysmon read per readout"},
            "limit": "CM-on is observed for 27 s per boot and CM-off for 600 s per boot, so noise at the ~1 h scale that an hour's slope is most sensitive to is NOT observed; a per-boot quadratic is removed. These half-widths are lower bounds on any such noise."}
-    modes = {"cm_on": (d["on_segs"], "on"), "cm_off": (d["off_segs"], "off")}
-    out["at_planned_cadence"] = {k: mode_power(s, cad + read_s, BLOCKS[b], rng) for k, (s, b) in modes.items()}
-    out["at_check_d_cadence_no_sysmon_info"] = {k: mode_power(s, cad, BLOCKS[b], rng) for k, (s, b) in modes.items()}
+    modes = {"cm_on": (d["on_segs"], d["on_period_s"], "on"), "cm_off": (d["off_segs"], d["off_period_s"], "off")}
+    out["at_planned_cadence"] = {k: mode_power(s, c, cad + read_s, BLOCKS[b], rng) for k, (s, c, b) in modes.items()}
+    out["at_check_d_cadence_no_sysmon_info"] = {k: mode_power(s, c, cad, BLOCKS[b], rng) for k, (s, c, b) in modes.items()}
+    out["cm_off_at_its_capture_cadence_info"] = mode_power(d["off_segs"], d["off_period_s"], d["off_period_s"], BLOCKS["off"], rng)
     n = out["at_planned_cadence"]["cm_on"]["readouts_per_hour"]
     out["delta"] = delta_power(d["ops"], n)
     out["runnable"] = all(v["runnable"] for v in out["at_planned_cadence"].values())

@@ -35,6 +35,22 @@ def test_detrend_removes_the_transient_only():
     assert abs(C.detrend(x).std() - noise.std()) < 0.02
 
 
+def test_mode_power_takes_noise_at_the_true_window_spacing():
+    """Regression: CM-off windows are 0.1 s apart here, read every 0.4 s. Treating them as 0.4 s apart keeps
+    the 0.1 s correlation (lag-1 0.9, not 0.9^4 = 0.66) and claims four times the contiguous span."""
+    r = np.random.default_rng(4)
+    segs = []
+    for _ in range(6):
+        e = r.normal(0, 1, 6000)
+        x = np.zeros(6000)
+        for i in range(1, 6000):
+            x[i] = 0.9 * x[i - 1] + e[i]
+        segs.append(x)
+    m = C.mode_power(segs, 0.1, 0.4, (1, 16), r, n_sim=50)
+    assert 0.6 < m["lag1"] < 0.72
+    assert abs(m["longest_contiguous_s_measured"] - 600.0) < 1e-6
+
+
 def test_settle_probabilities_separate_zero_from_point_two():
     p = C.settle_probs(0.05)
     assert p["0.0"] > 0.95 and p["0.2"] < 0.05

@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import os
 import secrets
+import time
 
 import numpy as np
 from scipy.stats import chi2
@@ -22,7 +24,6 @@ REPO = D.REPO
 RAW = REPO / "vlsi/reports/r3_cm_check_d_calib_6698a72d47d453be_20261031T065348Z.jsonl"
 CAL = D.CAL_PATH
 PHASE_A = REPO / "vlsi/reports/r3_regime_char_6698a72d47d453be_20261029T073112Z.jsonl"
-OUT = REPO / "vlsi/reports/r3_check_d_t_drift_6698a72d47d453be.json"
 SEED, N_BOOT, OFF_SECS, OFF_SUB = 4242, 4000, 600.0, 10
 MODELS = ("M0", "M1", "M2")
 
@@ -279,11 +280,13 @@ def main() -> int:
     gc = np.array([r["round"] for r in cb for _ in r["b0"]])
     a["single_op_phase_a_cell_c"] = {k: v for k, v in compare_models(yc, tc, gc, em, within=True).items()}
 
-    out = {"analysis": "check_d_t_drift", "git_sha": D._git("rev-parse", "HEAD"), "batch_nonce": secrets.token_hex(8), "tier": "analysis of existing MEASURED-HW data, loaded dev host (prod 6698a72d); nothing new measured",
+    out = {"analysis": "check_d_t_drift", "git_sha": D._git("rev-parse", "HEAD"), "batch_nonce": os.environ.get("ZT_BATCH_NONCE") or secrets.token_hex(8), "tier": "analysis of existing MEASURED-HW data, loaded dev host (prod 6698a72d); nothing new measured",
            "sources": [str(p.relative_to(REPO).as_posix()) for p in (RAW, CAL, PHASE_A)],
            "seed": SEED, "n_boot": N_BOOT, "a_t_dependence": a, "b_drift": b}
-    OUT.write_text(json.dumps(out, indent=1) + "\n", newline="\n")
-    print(OUT.relative_to(REPO))
+    # append-only: a new file per run, never over the committed report
+    p = D.RESULTS / f"{out['git_sha'][:7]}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}_check_d_t_drift.json"
+    p.write_text(json.dumps(out, indent=1) + "\n", newline="\n")
+    print(p.relative_to(REPO))
     return 0
 
 
