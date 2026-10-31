@@ -1,0 +1,179 @@
+{
+ "check": "r3_drift_mutations",
+ "tier": "SW-SYNTHETIC noise resampled from check D MEASURED-HW residuals; no board",
+ "git_sha": "bcba30492e77e44a61f1c43e17978f81b2202f66",
+ "batch_nonce": "1ebe06b3acda072e",
+ "seed": 4242,
+ "cases": {
+  "flat_cm_on": {
+   "want": "PASS",
+   "got": "PASS",
+   "ok": true,
+   "statistic": -0.013843084857220625,
+   "settles": true,
+   "fails": [],
+   "oc_p0": 0.9965,
+   "oc_p02": 0.002,
+   "delta_spread": 0.004898125871184988,
+   "delta_stable": true
+  },
+  "drift_0.3_cm_on": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "statistic": 0.3137763277397698,
+   "settles": false,
+   "fails": [],
+   "oc_p0": 0.9955,
+   "oc_p02": 0.0028,
+   "delta_spread": 0.0039184234731162865,
+   "delta_stable": true
+  },
+  "drift_-0.3_cm_on": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "statistic": -0.318425525630111,
+   "settles": false,
+   "fails": [],
+   "oc_p0": 0.9958,
+   "oc_p02": 0.0026,
+   "delta_spread": 0.0054366231227976625,
+   "delta_stable": true
+  },
+  "delta_step_0.06_cm_on": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "statistic": 0.012603264341764689,
+   "settles": true,
+   "fails": [],
+   "oc_p0": 0.996,
+   "oc_p02": 0.0024,
+   "delta_spread": 0.05817101844940724,
+   "delta_stable": false
+  },
+  "noise_2x_cm_on": {
+   "want": "INCONCLUSIVE",
+   "got": "INCONCLUSIVE",
+   "ok": true,
+   "statistic": 0.04242440357276675,
+   "settles": true,
+   "fails": [],
+   "oc_p0": 0.8461,
+   "oc_p02": 0.0791,
+   "delta_spread": 0.014158039295968233,
+   "delta_stable": false
+  },
+  "slow_wander_cm_on": {
+   "want": "INCONCLUSIVE",
+   "got": "INCONCLUSIVE",
+   "ok": true,
+   "statistic": 0.5703462545940293,
+   "settles": false,
+   "fails": [],
+   "oc_p0": 0.3875,
+   "oc_p02": 0.3218,
+   "delta_spread": 0.006840946983998758,
+   "delta_stable": true
+  },
+  "flat_cm_off": {
+   "want": "PASS",
+   "got": "PASS",
+   "ok": true,
+   "statistic": 0.022784024418402053,
+   "settles": true,
+   "fails": [],
+   "oc_p0": 0.9565,
+   "oc_p02": 0.022,
+   "delta_spread": null,
+   "delta_stable": null
+  },
+  "drift_0.3_cm_off": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "statistic": 0.31501529526913574,
+   "settles": false,
+   "fails": [],
+   "oc_p0": 0.9746,
+   "oc_p02": 0.0129,
+   "delta_spread": null,
+   "delta_stable": null
+  },
+  "noise_2x_cm_off": {
+   "want": "INCONCLUSIVE",
+   "got": "INCONCLUSIVE",
+   "ok": true,
+   "statistic": 0.09186043328792758,
+   "settles": true,
+   "fails": [],
+   "oc_p0": 0.7809,
+   "oc_p02": 0.1142,
+   "delta_spread": null,
+   "delta_stable": null
+  },
+  "slow_wander_cm_off": {
+   "want": "INCONCLUSIVE",
+   "got": "INCONCLUSIVE",
+   "ok": true,
+   "statistic": -0.4766298390200944,
+   "settles": false,
+   "fails": [],
+   "oc_p0": 0.3852,
+   "oc_p02": 0.3331,
+   "delta_spread": null,
+   "delta_stable": null
+  },
+  "one_output_open_sample": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "fails": [
+    "output open at 1 readouts, first 998"
+   ]
+  },
+  "wrong_state_sample": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "fails": [
+    "state / CM / calibrated wrong at 1 readouts, first 998"
+   ]
+  },
+  "no_end_record": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "fails": [
+    "no end record: the leg did not complete"
+   ]
+  },
+  "alarm_counter_moved": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "fails": [
+    "ALARM or margin counter moved"
+   ]
+  },
+  "released_counter_moved": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "fails": [
+    "released counter moved: output opened during ops"
+   ]
+  },
+  "hour_of_data_lost": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "fails": [
+    "hours under coverage 0.9: [3] (data lost)"
+   ]
+  }
+ },
+ "delta_stable_false_fail_stable_leg": 0.043,
+ "all_ok": true
+}
