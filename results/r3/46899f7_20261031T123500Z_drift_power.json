@@ -1,0 +1,134 @@
+{
+ "check": "r3_drift_power",
+ "tier": "analysis of existing MEASURED-HW data (check D), extrapolated to one hour; loaded dev host",
+ "git_sha": "46899f7f7694c790a610b5efb76106d8ee8e7bb8",
+ "batch_nonce": "e3f1ed0697bea96b",
+ "source": "vlsi/reports/r3_cm_check_d_calib_6698a72d47d453be_20261031T065348Z.jsonl",
+ "gate": {
+  "slope_hw_max_counts_per_h": 0.05,
+  "span_min": 60
+ },
+ "cadence": {
+  "check_d_cm_on_period_s": 0.39704105944610113,
+  "sysmon_read_s": 0.004116800002520904,
+  "planned_period_s": 0.40115785944862203,
+  "burst_s": 0.25,
+  "basis": "both legs run check D's CM-on cadence (identical readout); the planned period adds one sysmon read per readout"
+ },
+ "limit": "CM-on is observed for 27 s per boot and CM-off for 600 s per boot, so noise at the ~1 h scale that an hour's slope is most sensitive to is NOT observed; a per-boot quadratic is removed. These half-widths are lower bounds on any such noise.",
+ "at_planned_cadence": {
+  "cm_on": {
+   "readouts_per_hour": 8974,
+   "period_s": 0.40115785944862203,
+   "window_sd": 0.916464175155801,
+   "lag1": 0.011843832795885372,
+   "n_windows_measured": 1632,
+   "longest_contiguous_s_measured": 27.2787344425063,
+   "hw_white": 0.06567812712574622,
+   "hw_ar1": 0.06646066947616106,
+   "hw_mbb_by_block_windows": {
+    "1": 0.0644062978755558,
+    "4": 0.06593705568856253,
+    "16": 0.05388752405400711
+   },
+   "hw": 0.06646066947616106,
+   "settles_prob_by_true_slope": {
+    "0.0": 0.996775,
+    "0.1": 0.49919,
+    "0.2": 0.001665,
+    "0.3": 0.0
+   },
+   "runnable": false
+  },
+  "cm_off": {
+   "readouts_per_hour": 8974,
+   "period_s": 0.40115785944862203,
+   "window_sd": 0.8041545273925674,
+   "lag1": 0.34876572062778705,
+   "n_windows_measured": 33535,
+   "longest_contiguous_s_measured": 2245.2805393339377,
+   "hw_white": 0.057629490285154544,
+   "hw_ar1": 0.08293625329306947,
+   "hw_mbb_by_block_windows": {
+    "1": 0.05772082522704555,
+    "16": 0.12356345363740917,
+    "64": 0.20642663491510066,
+    "256": 0.3037431615872431,
+    "1024": 0.34189405041644516
+   },
+   "hw": 0.34189405041644516,
+   "settles_prob_by_true_slope": {
+    "0.0": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.3": 0.0
+   },
+   "runnable": false
+  }
+ },
+ "at_check_d_cadence_no_sysmon_info": {
+  "cm_on": {
+   "readouts_per_hour": 9067,
+   "period_s": 0.39704105944610113,
+   "window_sd": 0.916464175155801,
+   "lag1": 0.011843832795885372,
+   "n_windows_measured": 1632,
+   "longest_contiguous_s_measured": 26.998792042334877,
+   "hw_white": 0.06534050415477849,
+   "hw_ar1": 0.06611902379192762,
+   "hw_mbb_by_block_windows": {
+    "1": 0.06635284281888083,
+    "4": 0.06374827461183764,
+    "16": 0.056812051793178185
+   },
+   "hw": 0.06635284281888083,
+   "settles_prob_by_true_slope": {
+    "0.0": 0.996815,
+    "0.1": 0.49919,
+    "0.2": 0.00162,
+    "0.3": 0.0
+   },
+   "runnable": false
+  },
+  "cm_off": {
+   "readouts_per_hour": 9067,
+   "period_s": 0.39704105944610113,
+   "window_sd": 0.8041545273925674,
+   "lag1": 0.34876572062778705,
+   "n_windows_measured": 33535,
+   "longest_contiguous_s_measured": 2222.238809719828,
+   "hw_white": 0.057333241890492236,
+   "hw_ar1": 0.08250991372671541,
+   "hw_mbb_by_block_windows": {
+    "1": 0.059058268613897735,
+    "16": 0.12594170470204846,
+    "64": 0.20218126907372053,
+    "256": 0.296173883002551,
+    "1024": 0.33448358069806594
+   },
+   "hw": 0.33448358069806594,
+   "settles_prob_by_true_slope": {
+    "0.0": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.3": 0.0
+   },
+   "runnable": false
+  }
+ },
+ "delta": {
+  "ops_per_hour": 547414,
+  "resid_sd": 5.368880944356142,
+  "x_var": 12.380617981484773,
+  "hw_per_hour_estimate": 0.004042134247449316,
+  "hw_pooled_3h": 0.0023337272958654683,
+  "detectable_change_between_two_hours_80pct": 0.008166344390965126,
+  "unit": "counts per unit E[m|T] (M2's delta). In counts per T multiply by 0.63 (M1 slope / M2 delta, check D)",
+  "p_spread_over_bound_if_stable": 0.0,
+  "p_spread_over_bound_if_step_0.06": 1.0,
+  "bound": 0.03,
+  "bound_justified": true,
+  "boot_scatter_vs_sampling": "check D: Cochran p 0.36 over 24 boots, no excess between-boot delta scatter (r3_check_d_t_drift)"
+ },
+ "runnable": false
+}

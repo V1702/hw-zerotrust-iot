@@ -1,0 +1,29 @@
+{
+ "check": "r3_drift_power_sensitivity",
+ "tier": "read-only analysis of existing MEASURED-HW data; reported only, does not change the gate result in the power file",
+ "git_sha": "46899f7f7694c790a610b5efb76106d8ee8e7bb8",
+ "batch_nonce": "e3f1ed0697bea96b",
+ "script": "import numpy as np\nfrom vlsi.r3.host import drift_char as C\nd=C.load_check_d(); rng=np.random.default_rng(C.SEED)\nper=d[\"on_period_s\"]+0.0041; n=int(3600/per)\nprint(\"period\",per,\"n\",n,\"off capture period\",d[\"off_period_s\"],\"off boots\",[len(s) for s in d[\"off_segs\"]])\n# CM-on decomposition\nraw=[C.detrend(s) for s in d[\"on_segs\"]]\nadj=[]\nfor ops in d[\"ops\"]:\n    a=np.array(ops); y=a[:,0]-0.102*a[:,1]\n    k=len(y)//61; adj.append(np.array([y[i*61:(i+1)*61].mean() for i in range(k)]))\nadjr=[C.detrend(s) for s in adj]\nprint(\"on window SD raw\",np.concatenate(raw).std(),\"M2-adjusted\",np.concatenate(adjr).std(),\"lag1 adj\",C.lag1(adjr),\"hw_white adj\",C.ols_slope_hw(np.concatenate(adjr).std(),n,1.0))\nprint(\"on hw_white raw\",C.ols_slope_hw(np.concatenate(raw).std(),n,1.0))\nfor hw_target in (C.SLOPE_HW_MAX,):\n    sd=np.concatenate(raw).std(); print(\"on period needed for hw .05 (white, raw)\",3600/((1.96*sd/hw_target)**2*12/1.0)) \n# CM-off at the real spacing: every kth window, so a readout is ~planned period apart\nk=int(round(per/d[\"off_period_s\"])); print(\"subsample k\",k)\nsub=[C.detrend(s)[::k] for s in d[\"off_segs\"]]\nsd=np.concatenate(sub).std(); phi=C.lag1(sub); w=C.ols_slope_hw(sd,n,1.0)\nprint(\"off subsampled n\",sum(map(len,sub)),\"SD\",sd,\"lag1\",phi,\"white\",w,\"ar1\",w*np.sqrt((1+max(phi,0))/(1-max(phi,0))))\nfor b in (1,4,16,64,256,512): print(\"off mbb block\",b,\"=\",round(b*per),\"s\",C.mbb_slope_hw(sub,n,1.0,b,rng,n_sim=2000))\n# same at the original spacing, for the time-axis-only effect at one real time block\nfor b in (64,256,1024): print(\"off as-committed block\",b,C.mbb_slope_hw([C.detrend(s) for s in d[\"off_segs\"]],n,1.0,b,rng,n_sim=500))\n# would a faster cadence rescue CM-off? the as-captured 0.107 s spacing, on its true time axis\nm=int(3600/d[\"off_period_s\"]); full=[C.detrend(s) for s in d[\"off_segs\"]]\nfor b in (1,64,256,1024): print(\"off at 0.107 s cadence, n\",m,\"block\",b,\"=\",round(b*d[\"off_period_s\"]),\"s\",C.mbb_slope_hw(full,m,1.0,b,rng,n_sim=1000))\nfor hw in (0.17,): print(\"settle probs at hw\",hw,C.settle_probs(hw))\n",
+ "stdout": [
+  "period 0.4011410594461011 n 8974 off capture period 0.10735083522888363 off boots [5597, 5569, 5593, 5589, 5596, 5591]",
+  "on window SD raw 0.916464175155801 M2-adjusted 0.9159270488207951 lag1 adj 0.013881931131072655 hw_white adj 0.06563963412987203",
+  "on hw_white raw 0.06567812712574622",
+  "on period needed for hw .05 (white, raw) 0.23244388998146354",
+  "subsample k 4",
+  "off subsampled n 8387 SD 0.8051050303439732 lag1 0.25711955786966634 white 0.05769760779085543 ar1 0.07505621096671461",
+  "off mbb block 1 = 0 s 0.05662982648014944",
+  "off mbb block 4 = 2 s 0.07423241244700846",
+  "off mbb block 16 = 6 s 0.10341905915359054",
+  "off mbb block 64 = 26 s 0.15111137871348948",
+  "off mbb block 256 = 103 s 0.17191845579977055",
+  "off mbb block 512 = 205 s 0.13249657558726136",
+  "off as-committed block 64 0.20487421885426094",
+  "off as-committed block 256 0.2976193716142005",
+  "off as-committed block 1024 0.32990935653259656",
+  "off at 0.107 s cadence, n 33534 block 1 = 0 s 0.028577393486312788",
+  "off at 0.107 s cadence, n 33534 block 64 = 7 s 0.10337491162579049",
+  "off at 0.107 s cadence, n 33534 block 256 = 27 s 0.15511236341120255",
+  "off at 0.107 s cadence, n 33534 block 1024 = 110 s 0.17983826832917355",
+  "settle probs at hw 0.17 {'0.0': 0.27004, '0.1': 0.14348, '0.2': 0.02091, '0.3': 0.00083}"
+ ]
+}
