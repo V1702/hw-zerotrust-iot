@@ -1,0 +1,49 @@
+{
+ "check": "r3_drift_power_correction",
+ "tier": "correction record, analysis of existing MEASURED-HW data; loaded dev host; no board",
+ "git_sha": "d85113024590f176d3d561165cccf3956dca9c60",
+ "batch_nonce": "0cbd9a1238a5c553",
+ "corrects": "results/r3/46899f7_20261031T123500Z_drift_power.json",
+ "corrected_by": "results/r3/d851130_20261031T154218Z_drift_power.json",
+ "old_result_kept": "the committed file stays as it is (append-only); read its cm_off figures through this record",
+ "defect": "mode_power treated CM-off windows captured 0.107 s apart as 0.401 s apart: wrong correlation at the readout spacing and longest_contiguous_s_measured 2245 s, really 600 s",
+ "fix_commit": "d85113024590f176d3d561165cccf3956dca9c60",
+ "cm_off_old": {
+  "hw": 0.34189405041644516,
+  "hw_white": 0.057629490285154544,
+  "hw_ar1": 0.08293625329306947,
+  "hw_mbb_by_block_windows": {
+   "1": 0.05772082522704555,
+   "16": 0.12356345363740917,
+   "64": 0.20642663491510066,
+   "256": 0.3037431615872431,
+   "1024": 0.34189405041644516
+  },
+  "lag1": 0.34876572062778705,
+  "window_sd": 0.8041545273925674,
+  "longest_contiguous_s_measured": 2245.2805393339377
+ },
+ "cm_off_new": {
+  "hw": 0.17145003746606186,
+  "hw_white": 0.05769760779085543,
+  "hw_ar1": 0.07505621096671461,
+  "hw_mbb_by_block_windows": {
+   "1": 0.05738462813856324,
+   "16": 0.10997772786440177,
+   "64": 0.1551171529993814,
+   "256": 0.17145003746606186,
+   "1024": 0.06845949089614231
+  },
+  "lag1": 0.25711955786966634,
+  "window_sd": 0.8051050303439732,
+  "longest_contiguous_s_measured": 600.8426247760616
+ },
+ "cm_on_unchanged": {
+  "old": 0.06646066947616106,
+  "new": 0.06646066947616106
+ },
+ "verdict_under_the_old_rule_unchanged": {
+  "old": false,
+  "new": false
+ }
+}
