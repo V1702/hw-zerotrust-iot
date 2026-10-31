@@ -180,3 +180,7 @@ vlsi/r3/tb/results.xml
 
 # check D's enrolment dump: raw RO counts are key material, never committed
 vlsi/reports/r3_cm_check_d_raw/
+
+# Local Claude Code tooling (the repo carries no AI attribution)
+/CLAUDE.md
+/.claude/settings.json
