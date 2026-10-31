@@ -1,0 +1,162 @@
+{
+ "check": "r3_cm_check_d",
+ "stage": "calibration",
+ "verdict": "STOP",
+ "tier": "MEASURED-HW, loaded dev host",
+ "stop_reason": "T-bin residual -0.5342 (T 0..16) outside the pre-registered +-0.5. Every other calibration gate met. Evaluation NOT run; no threshold or criterion changed; no retry on this bitstream",
+ "git_sha": "530c0c3e5474e6d409c4b6a92c0eb41107340efc",
+ "config_sha256": "594cb5858323d4d32ff9781149095f4f8b4e15738433e9da84b9052ef3401e2e",
+ "bitstream_sha256": "6698a72d47d453beb88803f3a0cd15f495862d8a1f3429dba287170d982e8ad8",
+ "raw": "vlsi/reports/r3_cm_check_d_calib_6698a72d47d453be_20261031T065348Z.jsonl",
+ "calibration": "vlsi/reports/r3_rule_v2_calibration_6698a72d47d453be_check_d.json",
+ "cm_off": {
+  "median": 4621,
+  "mad": 1,
+  "k1": 12,
+  "se2_q": 322,
+  "sr2_q": 527,
+  "boot_medians": [
+   4622,
+   4621,
+   4621,
+   4621,
+   4620,
+   4620
+  ]
+ },
+ "c_on": 4623.085093180339,
+ "n_ops": 98304,
+ "half_width": 0.07137845357192418,
+ "residual_by_t_bin": [
+  {
+   "t_range": [
+    0,
+    16
+   ],
+   "n": 20346,
+   "residual": -0.5341740807616588
+  },
+  {
+   "t_range": [
+    17,
+    20
+   ],
+   "n": 24736,
+   "residual": -0.13768858784169424
+  },
+  {
+   "t_range": [
+    21,
+    22
+   ],
+   "n": 14456,
+   "residual": 0.1110191605575892
+  },
+  {
+   "t_range": [
+    23,
+    26
+   ],
+   "n": 22827,
+   "residual": 0.2273876537610704
+  },
+  {
+   "t_range": [
+    27,
+    42
+   ],
+   "n": 15939,
+   "residual": 0.46920759135355183
+  }
+ ],
+ "guard": {
+  "boots": 24,
+  "means": [
+   4623.8515625,
+   4623.904052734375,
+   4624.22705078125,
+   4623.20703125,
+   4623.365234375,
+   4623.425048828125,
+   4622.471923828125,
+   4623.50146484375,
+   4623.144775390625,
+   4623.361328125,
+   4623.31396484375,
+   4623.2294921875,
+   4622.5361328125,
+   4622.80810546875,
+   4623.09765625,
+   4622.44189453125,
+   4623.103271484375,
+   4622.5400390625,
+   4623.01904296875,
+   4622.7763671875,
+   4622.553466796875,
+   4622.671630859375,
+   4622.986572265625,
+   4622.505126953125
+  ],
+  "boot_sd": 0.48732962304535093,
+  "boot_ci95": [
+   4622.903408813477,
+   4623.279171244303
+  ],
+  "all_degraded_cm_closed": true,
+  "released_delta": 0,
+  "alarm_delta": 0,
+  "margin_delta": 0,
+  "anchor_match_min": 1.0,
+  "t_ok_frac_min": 1.0,
+  "bad_frac_max": 0.0,
+  "period_resid_max": 0,
+  "mean_t": 21.024261474609375
+ },
+ "c_on_not_registered": true,
+ "diagnostics_reported_only": {
+  "script": "results/r3/530c0c3_check_d_calib_stop.py",
+  "bootstrap": "over the 24 boots, 4000x, seed 1702",
+  "residual_ci95_by_bin": [
+   [
+    -0.595,
+    -0.478
+   ],
+   [
+    -0.189,
+    -0.079
+   ],
+   [
+    0.018,
+    0.192
+   ],
+   [
+    0.167,
+    0.282
+   ],
+   [
+    0.403,
+    0.543
+   ]
+  ],
+  "bin0_per_boot": {
+   "mean": -0.536,
+   "sd": 0.151,
+   "min": -0.91,
+   "max": -0.267,
+   "boots_beyond_0.5": 15
+  },
+  "slope_counts_per_T": {
+   "own": 0.0642,
+   "previous": 0.0092,
+   "next": -0.0007,
+   "n": 96288
+  },
+  "boot_mean_trend_counts_per_boot": -0.0506,
+  "first6_mean": 4623.663,
+  "last6_mean": 4622.752,
+  "check_c_comparison": {
+   "capture": "single-op QUARANTINED, 49152 ops",
+   "worst_bin_residual": 0.0579
+  }
+ }
+}
