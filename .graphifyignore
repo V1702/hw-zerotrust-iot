@@ -1,0 +1,3 @@
+# Generated gate-level netlists and PDK libraries: ~6,000 repeats of one cell per module make graph build time cubic.
+/asic/openlane/**/runs/
+/asic/pdk/
