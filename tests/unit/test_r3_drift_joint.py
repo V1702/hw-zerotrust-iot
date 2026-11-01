@@ -6,7 +6,7 @@ from vlsi.r3.host import drift_joint as J
 from vlsi.r3.host import drift_legs as L
 from vlsi.r3.host import drift_oc as O
 
-CFG = {"legs": {"1": {"cm": True, "duration_h": 4.0, "rule": "slope", "window_min": 90, "delta": True, "delta_rule": "ci_and_spread"},
+CFG = {"legs": {"1": {"cm": True, "duration_h": 4.0, "rule": "slope", "window_min": 90, "delta": True, "delta_rule": "spread_only"},
                 "2": {"cm": False, "duration_h": 4.0, "rule": "slope", "window_min": 90, "delta": False}}}
 
 
@@ -59,6 +59,7 @@ def test_delta_from_stats_matches_delta_table():
     s = np.stack([st[300 * i:300 * (i + 1)].sum(0) for i in range(3)])
     d = J.delta_from_stats(s, 300)
     assert d["ci_holds"] == tab["all_overlap_pooled"] and d["spread_ok"] == (tab["spread"] <= 0.03)
+    assert d["step_fails"] and J.delta_from_stats(s, 300, bound=0.2)["step_fails"] is False
     b = s[:, 1] / s[:, 0]
     hw = 1.96 * np.sqrt((s[:, 2] - b * s[:, 1]) / (s[:, 3] - 300 - 1) / s[:, 0])
     assert np.allclose(b, [h["delta"] for h in tab["hours"]]) and np.allclose(hw, [h["hw"] for h in tab["hours"]])
@@ -84,33 +85,38 @@ def _m(pf, pb, stable=0.99, step=1.0, ci=0.03):
     return {"runs": 10, "rule": {"ci_and_spread": row, "spread_only": {**row, "p_leg_pass_flat": pf + ci}}, "p_spread_miss_stable": 1 - stable, "p_step_0.06_caught_by_spread": step}
 
 
-def test_decide_keeps_the_ci_rule_when_it_clears():
-    d = J.decide({"a": _m(0.93, 0.01)}, {"a": _m(0.95, 0.01)}, "ci_and_spread")
-    assert d["delta_rule"] == "ci_and_spread" and d["runnable"]
-
-
-def test_decide_replaces_a_ci_rule_that_costs_the_point_nine():
-    d = J.decide({"a": _m(0.88, 0.01)}, {"a": _m(0.95, 0.01)}, "spread_only")
-    assert d["delta_rule"] == "spread_only" and d["runnable"]
+def test_decide_runs_spread_only_at_the_v3_bar():
+    d = J.decide({"a": _m(0.93, 0.01)}, {"a": _m(0.93, 0.01)}, "spread_only")       # spread_only 0.96 on both
+    assert d["delta_rule"] == "spread_only" and d["runnable"] and not d["retired_ci_rule_leg_1_reported_only"]["runnable"]
 
 
 def test_decide_refuses_a_rule_the_config_does_not_run():
-    d = J.decide({"a": _m(0.88, 0.01)}, {"a": _m(0.95, 0.01)}, "ci_and_spread")
-    assert d["delta_rule"] == "spread_only" and not d["config_matches"] and not d["runnable"]
+    d = J.decide({"a": _m(0.93, 0.01)}, {"a": _m(0.93, 0.01)}, "ci_and_spread")
+    assert not d["config_matches"] and not d["runnable"]
 
 
 def test_decide_refuses_when_fast_oc_failed_validation():
-    assert not J.decide({"a": _m(0.93, 0.01)}, {"a": _m(0.95, 0.01)}, "ci_and_spread", False)["runnable"]
+    assert not J.decide({"a": _m(0.93, 0.01)}, {"a": _m(0.93, 0.01)}, "spread_only", False)["runnable"]
 
 
-@pytest.mark.parametrize("leg1,leg2", [(_m(0.80, 0.01), _m(0.95, 0.01)),            # still under 0.90 after the swap
-                                       (_m(0.88, 0.01, stable=0.90), _m(0.95, 0.01)),   # the replacement's own OC fails
-                                       (_m(0.88, 0.01, step=0.90), _m(0.95, 0.01)),
-                                       (_m(0.93, 0.06), _m(0.95, 0.01)),            # lets a true 0.2 through
-                                       (_m(0.93, 0.01), _m(0.85, 0.01))])           # leg 2 cannot be rescued by a delta rule
-def test_decide_stops_when_nothing_is_runnable(leg1, leg2):
+@pytest.mark.parametrize("leg1,leg2", [(_m(0.91, 0.01), _m(0.93, 0.01)),            # leg 1 0.94: over the old 0.90, under the bar
+                                       (_m(0.93, 0.01), _m(0.91, 0.01)),            # leg 2 the same
+                                       (_m(0.93, 0.01, stable=0.90), _m(0.93, 0.01)),   # the spread test's own OC fails
+                                       (_m(0.93, 0.01, step=0.90), _m(0.93, 0.01)),
+                                       (_m(0.93, 0.06), _m(0.93, 0.01))])           # lets a true 0.2 through
+def test_decide_stops_on_any_missed_figure(leg1, leg2):
     assert not J.decide({"a": leg1}, {"a": leg2}, "spread_only")["runnable"]
-    assert not J.decide({"a": leg1}, {"a": leg2}, "ci_and_spread")["runnable"]
+
+
+def test_a_chunk_is_deterministic():
+    """Same seed, same counts, whichever process runs it. Float sums rely on job order: see run()."""
+    r = np.random.default_rng(40)
+    segs = [_ar(0.3, 1.0, 13466, r), _ar(0.3, 1.0, 13466, r)]
+    stats = np.column_stack([r.uniform(90, 110, 500), r.normal(10, 1, 500), r.uniform(900, 1100, 500), np.full(500, 61.0)])
+    J._init(CFG, segs, segs, stats)
+    job = ("1", "off", "mbb_16", [0, 1, 2], 123)
+    assert J._chunk(job) == J._chunk(job)
+    assert J._chunk(job) != J._chunk(("1", "off", "mbb_16", [0, 1, 2], 124))
 
 
 def test_worst_model_decides():

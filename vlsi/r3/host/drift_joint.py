@@ -1,4 +1,4 @@
-"""R3 drift joint OC, pre-reg v2: the FULL leg verdict simulated, not the slope alone. No board.
+"""R3 drift joint OC, pre-reg v3: the FULL leg verdict simulated, not the slope alone. No board.
 
     python -m vlsi.r3.host.drift_joint run
 
@@ -12,9 +12,12 @@ A leg's own 10,000-sim re-check would make this 10^9 simulations, so `fast_oc` c
 exact mean and variance + normal for a stitch of >= NORMAL_MIN_BLOCKS blocks (each a sum of independent block
 terms), and 10,000 draws of the stitched statistic for the longer blocks. `validate` compares it with the real
 analyze_records on the same legs.
+
+Same seed, same bytes: chunks are seeded alone and summed in job order, and the body holds no clock (`oc_sha256`).
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import multiprocessing as mp
 import os
@@ -29,7 +32,7 @@ from vlsi.r3.host import drift_char as C
 from vlsi.r3.host import drift_legs as L
 from vlsi.r3.host import drift_oc as O
 
-SEED = 7171                                         # not the dry runs' 4242: the stamped run is out of sample of them
+SEED = 7373                                         # never used before: not 4242 / 9001 (dry) or 7171 (v2 batches)
 VAL_TOL = 0.02                                      # real vs fast P, per validation case: under the 0.03 margin of the joint OC
 N_RUNS, N_INNER = 10_000, 10_000
 CHUNK = 250
@@ -117,9 +120,10 @@ def delta_from_stats(s: np.ndarray, wins: int, bound: float = C.DELTA_SPREAD_MAX
     hw = 1.96 * np.sqrt((s[:, 2] - b * s[:, 1]) / (s[:, 3] - wins - 1) / s[:, 0])
     pooled = s[:, 1].sum() / s[:, 0].sum()
     spread = float(np.ptp(b))
-    stepped = b.copy()
-    stepped[-1] += STEP
-    return {"ci_holds": bool((np.abs(b - pooled) <= hw).all()), "spread_ok": spread <= bound, "step_fails": float(np.ptp(stepped)) > bound}
+    from_3h, from_2h = b.copy(), b.copy()           # hours 2, 3, 4 are 1-2, 2-3, 3-4 h since programming: either reading of "at hour 3"
+    from_3h[-1] += STEP
+    from_2h[1:] += STEP
+    return {"ci_holds": bool((np.abs(b - pooled) <= hw).all()), "spread_ok": spread <= bound, "step_fails": float(min(np.ptp(from_3h), np.ptp(from_2h))) > bound}
 
 
 def prepare(cfg: dict, leg: str, period_s: float = O.PERIOD_S) -> dict:
@@ -192,7 +196,7 @@ def _table(c: dict, has_delta: bool) -> dict:
     for name, k in (("ci_and_spread", "ci"), ("spread_only", "spread")):
         p = c[f"pass_{k}"] / n
         rule[name] = {"p_leg_pass_flat": p, "p_leg_pass_slope_0.2": max(c[f"pass_{k}_bad_p"], c[f"pass_{k}_bad_m"]) / n,
-                      "false_inconclusive": c["inconclusive"] / n, "false_fail": 1 - p - c["inconclusive"] / n}
+                      "false_inconclusive": c["inconclusive"] / n, "false_fail": max(1 - p - c["inconclusive"] / n, 0.0)}
     out = {"runs": n, "stat_sd": float(np.sqrt(c["stat2"] / n)), "p_settle_miss_flat": c["settle_miss"] / n, "rule": rule}
     if has_delta:
         out |= {"p_ci_miss_stable": c["ci_miss"] / n, "p_spread_miss_stable": c["spread_miss"] / n, "p_step_0.06_caught_by_spread": c["step_caught"] / n}
@@ -204,20 +208,21 @@ def worst(models: dict, rule: str) -> dict:
     pf = min(x["p_leg_pass_flat"] for x in v)
     pb = max(x["p_leg_pass_slope_0.2"] for x in v)
     return {"p_leg_pass_flat": pf, "p_leg_pass_slope_0.2": pb, "false_inconclusive": max(x["false_inconclusive"] for x in v), "false_fail": max(x["false_fail"] for x in v),
-            "runnable": bool(pf >= O.P_PASS_MIN and pb <= O.P_FAIL_MAX)}
+            "runnable": bool(pf >= O.P_JOINT_MIN and pb <= O.P_FAIL_MAX)}
 
 
 def decide(leg1: dict, leg2: dict, config_rule: str, validation_ok: bool = True) -> dict:
-    """The rule fixed before data: keep the CI rule unless it costs the 0.90; then max - min alone, with its own OC.
-    Runnable only if the config, whose sha binds the legs, runs that same rule and fast_oc held against the real OC."""
-    c, s = worst(leg1, "ci_and_spread"), worst(leg1, "spread_only")
+    """RC-R3-3: spread only, no fallback. Any figure under its bar is a STOP. The config, whose sha binds the legs,
+    must run this rule, and fast_oc must have held against the real OC. The retired CI rule is reported only."""
+    s = worst(leg1, "spread_only")
     stable = min(1 - m["p_spread_miss_stable"] for m in leg1.values())
     step = min(m["p_step_0.06_caught_by_spread"] for m in leg1.values())
     spread_oc = {"p_stable_passes": stable, "p_step_0.06_fails": step, "ok": bool(stable >= P_STABLE_MIN and step >= P_STEP_FAIL_MIN)}
-    rule = "ci_and_spread" if c["runnable"] else "spread_only"
-    two = worst(leg2, "ci_and_spread")
-    runnable = bool(two["runnable"] and (c["runnable"] or (s["runnable"] and spread_oc["ok"])) and rule == config_rule and validation_ok)
-    return {"delta_rule": rule, "config_delta_rule": config_rule, "config_matches": rule == config_rule, "fast_oc_validation_ok": validation_ok, "ci_rule_leg_1": c, "spread_rule_leg_1": s, "spread_rule_oc": spread_oc, "leg_2": two, "runnable": runnable, "if_not_runnable": "STOP, report"}
+    rule = "spread_only"
+    two = worst(leg2, rule)
+    runnable = bool(s["runnable"] and two["runnable"] and spread_oc["ok"] and rule == config_rule and validation_ok)
+    return {"delta_rule": rule, "config_delta_rule": config_rule, "config_matches": rule == config_rule, "fast_oc_validation_ok": validation_ok, "leg_1": s, "spread_rule_oc": spread_oc, "leg_2": two,
+            "retired_ci_rule_leg_1_reported_only": worst(leg1, "ci_and_spread"), "runnable": runnable, "if_not_runnable": "STOP, report; no further window or rule change"}
 
 
 def _validate_case(job: tuple) -> dict:
@@ -257,7 +262,7 @@ def run(cfg: dict, n_runs: int = N_RUNS, val_each: int = 12, procs: int | None =
                                                                                          ("1", "off", "mbb_1024", 1.0), ("2", "off", "mbb_256", 1.0), ("2", "off", "mbb_256", 1.15), ("2", "off", "mbb_256", 1.3)]) for j in range(val_each)]
     counts: dict = {}
     with mp.Pool(procs or max((os.cpu_count() or 2) - 1, 1), _init, (cfg, on, off, stats)) as pool:
-        for r in pool.imap_unordered(_chunk, jobs):
+        for r in pool.imap(_chunk, jobs):           # job order: a float sum and the key order must not depend on which worker finished first
             k = r.pop("key")
             tot = counts.setdefault(k, dict.fromkeys(r, 0))
             for f, v in r.items():
@@ -269,11 +274,11 @@ def run(cfg: dict, n_runs: int = N_RUNS, val_each: int = 12, procs: int | None =
     agree = sum(c["real_runnable"] == c["fast_runnable"] for c in checks)
     max_p0 = max((abs(c["real_p0"] - c["fast_p0"]) for c in checks), default=None)
     max_p2 = max((abs(c["real_p2"] - c["fast_p2"]) for c in checks), default=None)
-    val_ok = bool(not checks or (max_p0 <= VAL_TOL and max_p2 <= VAL_TOL))
+    val_ok = bool(checks and max_p0 <= VAL_TOL and max_p2 <= VAL_TOL)
     return {"n_runs_per_model": n_runs, "n_inner": N_INNER, "seed": SEED, "period_s": O.PERIOD_S,
             "cm_on_single_rule_oc": {"window_min": w1, **single},
             "legs": legs, "worst": {k: {r: worst(v, r) for r in ("ci_and_spread", "spread_only")} for k, v in legs.items()},
-            "decision": decide(legs["1"], legs["2"], cfg["legs"]["1"]["delta_rule"], val_ok),
+            "decision": decide(legs["1"], legs["2"], cfg["legs"]["1"]["delta_rule"], val_ok and n_runs >= N_RUNS),      # a small n or no validation is never RUNNABLE
             "fast_oc_validation": {"cases": checks, "verdict_agreement": f"{agree}/{len(checks)}", "max_abs_p0_diff": max_p0, "max_abs_p2_diff": max_p2, "tolerance": VAL_TOL, "ok": val_ok},
             "delta_scatter": "check D: Cochran p 0.36 over 24 boots, no excess between-boot delta scatter, so hours draw windows across boots",
             "limit": "Noise above 27 s (CM-on) and 600 s (CM-off) is in no model and each boot's quadratic is removed; hour-to-hour delta change is modelled as sampling only, so a real scatter would make p_ci_miss_stable and p_spread_miss_stable optimistic",
@@ -292,7 +297,9 @@ def main(argv: list[str]) -> int:
     if not C._clean():
         return 2
     cfg = json.loads(L.CFG_PATH.read_text())
-    out = {"check": "r3_drift_joint_oc", "tier": "analysis of existing MEASURED-HW data (check D), loaded dev host; simulated, extrapolated to the leg; no board", **C._stamp(), "config": C.D._rel(L.CFG_PATH), **run(cfg)}
+    out = {"check": "r3_drift_joint_oc", "tier": "analysis of existing MEASURED-HW data (check D), loaded dev host; simulated, extrapolated to the leg; no board", **C._stamp(), "config": C.D._rel(L.CFG_PATH)}
+    body = run(cfg)
+    out |= {"oc_sha256": hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest(), **body}
     p = C.RESULTS / f"{out['git_sha'][:7]}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}_drift_joint_oc.json"
     p.write_text(json.dumps(out, indent=1) + "\n", newline="\n")
     print(C.D._rel(p), json.dumps(out["decision"]))

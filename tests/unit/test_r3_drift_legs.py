@@ -9,8 +9,8 @@ from vlsi.r3.host import drift_legs as L
 
 CFG = {"tier": "test", "settle": 0.1, "coverage_min": 0.9, "power_off_min_s": 3600, "power_on_to_start_max_s": 1800, "start_temp_tol_c": 2.0,
        "readout": {"burst_s": 0.25, "drop_last": 2, "max_bad_frac": 0.001},
-       "smoke": {"duration_s": 300, "min_readouts": 673, "b0_range": [4591, 4651]},
-       "legs": {"1": {"state": "QUARANTINED", "cm": True, "duration_h": 4.0, "rule": "slope", "window_min": 90, "delta": True, "delta_rule": "ci_and_spread"},
+       "smoke": {"duration_s": 300, "min_readouts": 673, "b0_range": [4591, 4651], "max_cadence_s": 0.446},
+       "legs": {"1": {"state": "QUARANTINED", "cm": True, "duration_h": 4.0, "rule": "slope", "window_min": 90, "delta": True, "delta_rule": "spread_only"},
                 "2": {"state": "UNCAL", "cm": False, "duration_h": 4.0, "rule": "slope", "window_min": 90, "delta": False}}}
 
 
@@ -102,10 +102,6 @@ def test_same_boot_catches_a_reprogram():
     assert not L.same_boot(int(25e6 * 1000), 3600.0)   # reprogrammed 2600 s after t0
 
 
-def test_stable_false_fail_is_near_five_percent():
-    assert 0.03 < L.stable_false_fail(50_000) < 0.07
-
-
 def test_a_failed_guard_outranks_inconclusive():
     r = np.random.default_rng(13)
     recs = L.synth_leg(CFG, "2", _gen(6.0, r), r)
@@ -155,7 +151,7 @@ def test_cm_on_stable_verdict_is_reported():
 
 
 def test_spread_only_rule_ignores_the_ci_but_still_catches_a_step():
-    cfg = {**CFG, "legs": {**CFG["legs"], "1": {**CFG["legs"]["1"], "delta_rule": "spread_only"}}}
+    cfg = CFG
     em = L.em_model()[0]
     ts = sorted(int(k) for k in em)
     g = np.random.default_rng(20)
@@ -204,6 +200,53 @@ def test_smoke_fails_on_each_guard(plant):
     else:
         r[100]["w"]["b0"] = [4652] * 64
     assert L.analyze_smoke(r, CFG)["verdict"] == "FAIL"
+
+
+def test_smoke_cadence_alone_fails_it_and_is_reported():
+    r = _smoke()
+    assert abs(L.analyze_smoke(r, CFG)["cadence_s_median"] - 0.401) < 1e-6
+    for x in r:
+        if x["kind"] == "readout":
+            x["t_s"] *= 1.25
+    a = L.analyze_smoke(r, CFG)
+    assert a["verdict"] == "FAIL" and len(a["fails"]) == 1 and "UNCAL cadence" in a["fails"][0]
+
+
+def test_smoke_cadence_at_the_limit_passes():
+    r = _smoke()
+    for x in r:
+        if x["kind"] == "readout":
+            x["t_s"] *= 0.445 / 0.401
+    assert L.analyze_smoke(r, CFG)["verdict"] == "PASS"
+
+
+def test_smoke_controls_all_hold_for_their_planted_reason():
+    g = np.random.default_rng(30)
+    c = L.smoke_mutations(CFG, _gen(0.8, g), g)
+    assert all(v["ok"] for v in c.values()), c
+    assert "smoke_uncal_cadence_too_slow" in c
+
+
+def test_a_control_rejects_a_fail_for_another_reason(monkeypatch):
+    """Mutation of the control itself: a FAIL from the wrong guard must not satisfy it."""
+    assert L.planted_ok({"verdict": "FAIL", "fails": ["output open at 1"]}, "FAIL", "output open")
+    assert not L.planted_ok({"verdict": "FAIL", "fails": ["no end record"]}, "FAIL", "output open")
+    assert not L.planted_ok({"verdict": "FAIL", "fails": []}, "FAIL", "output open")
+    assert not L.planted_ok({"verdict": "PASS", "fails": ["x"]}, "PASS", None)
+    g = np.random.default_rng(31)
+    monkeypatch.setattr(L, "analyze_smoke", lambda r, c: {"verdict": "FAIL", "fails": ["some other guard"], "cadence_s_median": 0.4})
+    c = L.smoke_mutations(CFG, _gen(0.8, g), g)
+    assert not any(v["ok"] for v in c.values())
+
+
+def test_flat_control_fails_only_when_significantly_under_the_bar():
+    assert L.wilson_upper(466 / 500, 500) >= 0.95 > L.wilson_upper(465 / 500, 500)     # 0.932 holds, 0.93 does not
+    assert L.wilson_upper(0.9586, 500) >= 0.95
+    assert L.wilson_upper(0.90, 500) < 0.95
+
+
+def test_flat_rate_control_uses_the_v3_bar():
+    assert L.O.P_JOINT_MIN == 0.95 and L.O.P_PASS_MIN == 0.90     # the joint bar moved, the in-leg re-check's did not
 
 
 def test_smoke_refusals():

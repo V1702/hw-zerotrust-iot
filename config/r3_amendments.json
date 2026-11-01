@@ -428,6 +428,36 @@
         "cause": "The statistic is the slope over the final window, so its noise does not depend on leg length (SD 0.046-0.048 at every length). Under ci_and_spread every added hour adds an hourly CI that can miss the pooled delta: CI miss 2.65%, 5.55%, 8.8%, 15.4%, 27.65% at 4, 5, 6, 8, 12 h. The warm-up does not enter the OC: the noise models are stationary",
         "reported_only_not_adopted": {"4 h, 105 min": {"leg_1": [0.961, 0.0065], "leg_2": [0.9925, 0.005]}, "4 h, 120 min": {"leg_1": [0.9615, 0.0015], "leg_2": [0.999, 0.0005]}, "4 h, 90 min, spread_only, stamped 918e72e, 10,000 runs": {"leg_1": [0.9586, 0.0192], "leg_2": [0.9604, 0.0193]}}
       }
+    },
+    {
+      "id": "RC-R3-3",
+      "date": "2026-11-01",
+      "decided_by": "reviewer via user 2026-11-01, option C",
+      "chosen_after_seeing_data": true,
+      "data_seen": "the dry length sweep committed 4bcda91 and the stamped 918e72e joint OC, which reported spread_only at 0.9586 / 0.0192 alongside the v2 rule. No leg data, board not programmed",
+      "landed_in": "the commit that adds this entry (see git log -- config/r3_amendments.json)",
+      "files": [
+        "docs/prereg_A-R3-7_drift_v3.md",
+        "config/r3_drift_legs_v3.json",
+        "vlsi/r3/host/drift_legs.py",
+        "vlsi/r3/host/drift_joint.py",
+        "vlsi/r3/host/drift_oc.py"
+      ],
+      "what_changed": [
+        "Delta rule: 'every hourly delta CI contains the pooled delta' removed. SPREAD ONLY: max-min of hourly delta, hours 2-4, <= 0.03 per unit E[m|T]. CM-on only; CM-off STABLE stays NOT-APPLICABLE. Hourly CIs reported, deciding nothing",
+        "Joint bar: P(leg PASS | flat, stable) >= 0.95 and P(PASS | slope 0.2) <= 0.05, worst noise model, both legs. Spread test alone: P(pass | stable) >= 0.95, P(fail | 0.06 step at hour 3) >= 0.95. Any miss: STOP, no further window or rule change. The v2 fallback is gone",
+        "Flat mutation controls: bar 0.95, was 0.90, fixed before any v3 rate was seen, tested as not significantly under it (Wilson 95% upper >= 0.95, at least 466 of 500). Author's choice, reviewer may reject: a 0.95 point bar on 500 legs would stop about 27% of batches by chance, the A-R3-7-v2a defect. Point rates reported, flagged if under 0.95",
+        "Seed 7373, recorded; joint OC output byte-deterministic for a seed and batch nonce on one host (chunk results summed in job order; run with ZT_BATCH_NONCE and OPENBLAS_NUM_THREADS=1). RUNNABLE also needs >= 10,000 runs and a non-empty validation",
+        "Smoke: UNCAL cadence reported, median over 0.446 s fails. Guard controls require the planted reason; statistical FAIL controls require their planted failure. New controls: cadence 0.501 s, delta step from 2 h"
+      ],
+      "reason": "The CI test is a multiple-comparison test whose false-fail rate rises with every hour tested: 2.65%, 5.55%, 8.8%, 15.4%, 27.65% at 4, 5, 6, 8, 12 h (dry sweep, vlsi/reports/r3_drift_length_sweep_dry.json)",
+      "overrides": {
+        "clause": "v2 section 3: \"The rule stays \"every hourly CI holds the pooled delta AND max - min <= 0.03\" unless that pushes the joint OC below 0.90. Then, and only then, it is replaced by one test\"",
+        "ruling": "Overridden pre-data for that defect in the test, not for a missed target. The joint OC was not below 0.90 (stamped 0.9252), so the clause did not trigger",
+        "disclosure": "Order of events: the reviewer's 0.95 condition came first, 0.9252 missed it, the sweep done to meet it exposed the defect, and spread_only's 0.9586 was seen before the ruling"
+      },
+      "reviewer": "rtl-formal-reviewer, final tree: no blocking finding; fixed or recorded in pre-reg v3 section 6",
+      "unchanged": "Window 90 min on both legs; legs fixed 4.0 h; in-leg noise re-check, its pre-span and its 0.90 / 0.05 bar; every noise model; 0.1 counts/h acceptance; 0.03 bound"
     }
   ]
 }

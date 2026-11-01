@@ -3,6 +3,7 @@
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
 ## >>> NEXT SESSION STARTS HERE (updated 2026-11-01, branch phase-r3-fixes) <<<
+**2026-11-01: RC-R3-3, reviewer ruling option C: A-R3-7 PRE-REG v3 (`docs/prereg_A-R3-7_drift_v3.md`, `config/r3_drift_legs_v3.json`), v2 kept. Delta rule SPREAD ONLY, joint bar 0.95 / 0.05, window 90 min, legs 4.0 h. Any missed figure or control: STOP, no further window or rule change. NO leg run, board not programmed, awaiting approval. Figures: the stamped `*_drift_joint_oc.json` and `*_drift_mutations.json` at the v3 commit.**
 **2026-11-01: A-R3-7-v2a ACCEPTED by the user, on condition of a v3 with worst P(PASS | flat) >= 0.95 fixed ONLY by lengthening the legs. That condition CANNOT be met: STOPPED before writing v3. Board not programmed, no leg run. Awaits the user. Ruling, reviewer open items and finding: `A-R3-7-v2a-RULING` in `config/r3_amendments.json`.**
 - Dry sweep (`vlsi/reports/r3_drift_length_sweep_dry.json`; analysis of check D MEASURED-HW data, loaded dev host; simulated; 2,000 runs per model, SE about 0.006; not stamped). Leg 1 worst P(PASS | flat) at a 90 min window: 4 h 0.9425, 5 h 0.904, 6 h 0.8725, 8 h 0.806, 12 h 0.697. Stamped figure at 4 h stays 0.9252 (10,000 runs). Leg 2 stays 0.955-0.963 at every length.
 - Cause: the slope noise depends on the window, not the leg (SD 0.046-0.048 throughout), and each added hour adds an hourly CI that can miss (CI miss 2.65% at 4 h, 27.65% at 12 h). The warm-up is not in the OC.

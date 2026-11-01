@@ -1,4 +1,4 @@
-"""R3 drift legs, A-R3-7 (config/r3_drift_legs_v2.json, docs/prereg_A-R3-7_drift_v2.md, registered before any leg data).
+"""R3 drift legs, A-R3-7 (config/r3_drift_legs_v3.json, docs/prereg_A-R3-7_drift_v3.md, registered before any leg data).
 
     python -m vlsi.r3.host.drift_legs mutations        # no board: every planted case through the real analysis
     python -m vlsi.r3.host.drift_legs power_off LEG    # no lock: polls until the board's USB comes back
@@ -30,7 +30,7 @@ from vlsi.r3.host import drift_oc as O
 
 D = C.D
 REPO, RESULTS, REPORTS = D.REPO, D.RESULTS, D.REPORTS
-CFG_PATH = REPO / "config" / "r3_drift_legs_v2.json"
+CFG_PATH = REPO / "config" / "r3_drift_legs_v3.json"
 SEED = 4242
 HOUR = 3600.0
 NOISE_FROM_H = 1.0                  # the first hour's transient is not noise
@@ -261,7 +261,10 @@ def analyze_smoke(recs: list[dict], cfg: dict) -> dict:
         fails.append(f"ran {rd[-1]['t_s'] if rd else 0:.1f} s of {S['duration_s']} s")
     if len(rd) < S["min_readouts"]:
         fails.append(f"{len(rd)} readouts, need {S['min_readouts']}")
-    return {"verdict": "FAIL" if fails else "PASS", "fails": fails, "n_readouts": len(rd), "n_ops": n_ops, "b0_range": [lo, hi],
+    cadence = float(np.median(np.diff([r["t_s"] for r in rd]))) if len(rd) > 1 else None
+    if cadence is None or cadence > S["max_cadence_s"]:
+        fails.append(f"UNCAL cadence {cadence} s, limit {S['max_cadence_s']} s")
+    return {"verdict": "FAIL" if fails else "PASS", "fails": fails, "n_readouts": len(rd), "n_ops": n_ops, "b0_range": [lo, hi], "cadence_s_median": cadence,
             "b0_seen": [min(o["b0"] for o in res["ops"]), max(o["b0"] for o in res["ops"])] if n_ops else None, "smoke_is_not_a_drift_gate": True}
 
 
@@ -312,10 +315,9 @@ def check_d_noise(rng) -> dict:
     return {"on": lambda n, b: O.mbb_series(on, C.BLOCKS["on"][-1], n, b, rng), "off": lambda n, b: O.mbb_series(off, 256, n, b, rng)}
 
 
-def stable_false_fail(runs: int = 200_000, hours: int = 3) -> float:
-    """P(DELTA STABLE fails | delta truly stable): an hourly CI missing the pooled delta sets it, the 0.03 spread does not."""
-    z = np.random.default_rng(SEED).normal(0, 1, (runs, hours))
-    return float((np.abs(z - z.mean(1, keepdims=True)) > 1.96).any(1).mean())
+def planted_ok(r: dict, want: str, reason: str | None) -> bool:
+    """The required verdict, for the planted reason: another guard's FAIL does not satisfy a control."""
+    return r["verdict"] == want and (not r["fails"] if reason is None else any(reason in f for f in r["fails"]))
 
 
 def mutations(cfg: dict, n_sim: int = O.N_OC) -> dict:
@@ -326,35 +328,42 @@ def mutations(cfg: dict, n_sim: int = O.N_OC) -> dict:
              ("delta_step_0.06_cm_on", "1", "on", {"delta_step": 0.06}, "FAIL"), ("noise_2x_cm_off_model_cm_on", "1", "off", {"noise_mult": 2.0}, "INCONCLUSIVE"),
              ("slow_wander_cm_on", "1", "on", {"slow_sd": SLOW_SD}, "INCONCLUSIVE"),
              ("drift_0.3_cm_off", "2", "off", {"drift_per_h": 0.3}, "FAIL"), ("noise_2x_cm_off", "2", "off", {"noise_mult": 2.0}, "INCONCLUSIVE"),
-             ("slow_wander_cm_off", "2", "off", {"slow_sd": SLOW_SD}, "INCONCLUSIVE")]
+             ("slow_wander_cm_off", "2", "off", {"slow_sd": SLOW_SD}, "INCONCLUSIVE"),
+             ("delta_step_0.06_from_2h_cm_on", "1", "on", {"delta_step": 0.06, "step_at_h": 2.0}, "FAIL")]   # last: the cases above keep their noise
     out = {}
     for name, leg, m, kw, want in cases:
         recs = synth_leg(cfg, leg, g[m], rng, **kw)
         r = analyze_records(recs, cfg, leg, n_sim, report=False)
-        out[name] = {"want": want, "got": r["verdict"], "ok": r["verdict"] == want, "statistic": r["statistic"], "settles": r["settles"], "fails": r["fails"],
+        planted = not r["fails"] and ("delta_step" not in name or r["delta_stable"] == "FAIL") and ("drift" not in name or not r["settles"])     # the statistic, not a guard
+        out[name] = {"want": want, "got": r["verdict"], "ok": r["verdict"] == want and planted, "statistic": r["statistic"], "settles": r["settles"], "fails": r["fails"],
                      "oc_p0": r["oc_refit"]["worst_p_pass_true_0"], "oc_p02": r["oc_refit"]["worst_p_pass_true_0.2"],
                      "delta_spread": r["delta"] and r["delta"]["spread"], "delta_stable": r["delta_stable"]}
         print(name, json.dumps(out[name]), flush=True)
     # guards, on one flat leg: the verdict must fall on a single planted sample
     base = synth_leg(cfg, "2", g["off"], rng)
-    for name, f, want in (("one_output_open_sample", lambda r: r[1000].__setitem__("out_open", True), "FAIL"),
-                          ("wrong_state_sample", lambda r: r[1000].__setitem__("state", "TRUSTED"), "FAIL"),
-                          ("no_end_record", lambda r: r.pop(), "FAIL"),
-                          ("alarm_counter_moved", lambda r: r[-2].__setitem__("alarm_cnt", 1), "FAIL"),
-                          ("released_counter_moved", lambda r: r[-2].__setitem__("released", 1), "FAIL"),
-                          ("hour_of_data_lost", None, "FAIL")):
+    for name, f, want, reason in (("one_output_open_sample", lambda r: r[1000].__setitem__("out_open", True), "FAIL", "output open"),
+                                  ("wrong_state_sample", lambda r: r[1000].__setitem__("state", "TRUSTED"), "FAIL", "state / CM"),
+                                  ("no_end_record", lambda r: r.pop(), "FAIL", "no end record"),
+                                  ("alarm_counter_moved", lambda r: r[-2].__setitem__("alarm_cnt", 1), "FAIL", "ALARM or margin"),
+                                  ("released_counter_moved", lambda r: r[-2].__setitem__("released", 1), "FAIL", "released counter"),
+                                  ("hour_of_data_lost", None, "FAIL", "under coverage")):
         recs = [dict(r) for r in base]
         if f:
             f(recs)
         else:
             recs = [r for r in recs if r["kind"] != "readout" or not 2 * HOUR <= r["t_s"] < 2.5 * HOUR]
         r = analyze_records(recs, cfg, "2", 200, report=False)
-        out[name] = {"want": want, "got": r["verdict"], "ok": r["verdict"] == want and bool(r["fails"]), "fails": r["fails"]}
+        out[name] = {"want": want, "planted_reason": reason, "got": r["verdict"], "ok": planted_ok(r, want, reason), "fails": r["fails"]}
         print(name, json.dumps(out[name]), flush=True)
     out |= smoke_mutations(cfg, g["off"], rng)
     out |= live_guard_control(cfg)
     out |= flat_rates(cfg, n_sim=n_sim)
     return out
+
+
+def wilson_upper(p: float, n: int, z: float = 1.96) -> float:
+    """Upper 95% Wilson bound of a rate."""
+    return float((p + z * z / (2 * n) + z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n))) / (1 + z * z / n))
 
 
 def _flat_one(cfg: dict, n_sim: int, job: tuple) -> tuple:
@@ -365,7 +374,8 @@ def _flat_one(cfg: dict, n_sim: int, job: tuple) -> tuple:
 
 
 def flat_rates(cfg: dict, n_runs: int = FLAT_RUNS, n_sim: int = O.N_OC, procs: int | None = None) -> dict:
-    """A flat leg's PASS is a rate, not one draw: the real analyze_records on fresh seeds, against the registered 0.90."""
+    """A flat leg's PASS is a rate, not one draw: the real analyze_records on fresh seeds, against 0.95 (RC-R3-3): fails if the rate is significantly under it.
+    A point bar on 500 legs would miss by chance in about 27% of batches with the joint OC exactly right."""
     os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
     cases = [("flat_cm_on", "1", "on"), ("flat_cm_on_at_cm_off_noise", "1", "off"), ("flat_cm_off", "2", "off")]
     jobs = [(name, leg, model, case, i) for case, (name, leg, model) in enumerate(cases) for i in range(n_runs)]
@@ -377,8 +387,9 @@ def flat_rates(cfg: dict, n_runs: int = FLAT_RUNS, n_sim: int = O.N_OC, procs: i
         rate = {v: sum(g[1] == v for g in rows) / n_runs for v in ("PASS", "INCONCLUSIVE", "FAIL")}
         stable = sorted({str(g[2]) for g in rows})
         bad_stable = stable != ["NOT-APPLICABLE"] if leg == "2" else "NOT-APPLICABLE" in stable
-        out[name] = {"want": f"PASS rate >= {O.P_PASS_MIN}", "got": rate, "runs": n_runs, "delta_stable_values": stable, "guard_fails": sum(g[3] for g in rows),
-                     "ok": bool(rate["PASS"] >= O.P_PASS_MIN and not bad_stable and not any(g[3] for g in rows))}
+        upper = wilson_upper(rate["PASS"], n_runs)
+        out[name] = {"want": f"PASS rate not significantly under {O.P_JOINT_MIN}: Wilson 95% upper >= it", "got": rate, "pass_rate_wilson_upper": upper, "point_rate_under_bar_reported": bool(rate["PASS"] < O.P_JOINT_MIN), "runs": n_runs, "delta_stable_values": stable, "guard_fails": sum(g[3] for g in rows),
+                     "ok": bool(upper >= O.P_JOINT_MIN and not bad_stable and not any(g[3] for g in rows))}
         print(name, json.dumps(out[name]), flush=True)
     return out
 
@@ -392,21 +403,27 @@ def smoke_mutations(cfg: dict, gen, rng) -> dict:
     def out_of_range(r):
         r[100]["w"] = {**r[100]["w"], "b0": [hi + 1] * 64}
 
+    def slow_cadence(r):                            # 0.501 s: the full duration and enough readouts, so only the cadence can fail it
+        for x in r:
+            if x["kind"] == "readout":
+                x["t_s"] *= 1.25
+
     out = {}
-    for name, f, want in (("smoke_clean", None, "PASS"),
-                          ("smoke_live_guard_disabled_flag", lambda r: r[0].__setitem__("live_guard", False), "FAIL"),
-                          ("smoke_open_sample_live_guard_did_not_stop", lambda r: r[100].__setitem__("out_open", True), "FAIL"),
-                          ("smoke_wrong_state_sample", lambda r: r[100].__setitem__("state", "TRUSTED"), "FAIL"),
-                          ("smoke_counts_out_of_range", out_of_range, "FAIL"),
-                          ("smoke_alarm_counter_moved", lambda r: r[-2].__setitem__("alarm_cnt", 1), "FAIL"),
-                          ("smoke_released_counter_moved", lambda r: r[-2].__setitem__("released", 1), "FAIL"),
-                          ("smoke_no_end_record", lambda r: r.pop(), "FAIL"),
-                          ("smoke_stopped_early", lambda r: r.__setitem__(slice(200, -2), []), "FAIL")):
+    for name, f, want, reason in (("smoke_clean", None, "PASS", None),
+                                  ("smoke_live_guard_disabled_flag", lambda r: r[0].__setitem__("live_guard", False), "FAIL", "live guard"),
+                                  ("smoke_open_sample_live_guard_did_not_stop", lambda r: r[100].__setitem__("out_open", True), "FAIL", "output open"),
+                                  ("smoke_wrong_state_sample", lambda r: r[100].__setitem__("state", "TRUSTED"), "FAIL", "state / CM"),
+                                  ("smoke_counts_out_of_range", out_of_range, "FAIL", "outside"),
+                                  ("smoke_alarm_counter_moved", lambda r: r[-2].__setitem__("alarm_cnt", 1), "FAIL", "ALARM or margin"),
+                                  ("smoke_released_counter_moved", lambda r: r[-2].__setitem__("released", 1), "FAIL", "released counter"),
+                                  ("smoke_no_end_record", lambda r: r.pop(), "FAIL", "no end record"),
+                                  ("smoke_stopped_early", lambda r: r.__setitem__(slice(200, -2), []), "FAIL", "ran "),
+                                  ("smoke_uncal_cadence_too_slow", slow_cadence, "FAIL", "UNCAL cadence")):
         recs = [dict(r) for r in base]
         if f:
             f(recs)
         r = analyze_smoke(recs, cfg)
-        out[name] = {"want": want, "got": r["verdict"], "ok": r["verdict"] == want, "fails": r["fails"]}
+        out[name] = {"want": want, "planted_reason": reason, "got": r["verdict"], "ok": planted_ok(r, want, reason), "cadence_s_median": r["cadence_s_median"], "fails": r["fails"]}
         print(name, json.dumps(out[name]), flush=True)
     return out
 
@@ -456,9 +473,9 @@ def live_guard_control(cfg: dict, open_at: int = 3, end_s: float = 0.3) -> dict:
     a_on, a_off = analyze_smoke(on, cfg), analyze_smoke(off, cfg)
     return {"smoke_live_guard_stub_clean_runs_to_end": {"want": "end, no stop", "got": clean[-1]["kind"], "ok": clean[-1]["kind"] == "end" and n_read(clean) > open_at},
             "smoke_live_guard_on_stops_at_open_sample": {"want": "FAIL, stopped at the open sample", "got": a_on["verdict"], "n_readouts": n_read(on), "last": on[-1]["kind"],
-                                                         "ok": a_on["verdict"] == "FAIL" and on[-1]["kind"] == "stop" and n_read(on) == open_at, "fails": a_on["fails"]},
+                                                         "ok": planted_ok(a_on, "FAIL", "guard at readout") and on[-1]["kind"] == "stop" and n_read(on) == open_at, "fails": a_on["fails"]},
             "smoke_live_guard_disabled_fails": {"want": "FAIL, ran past the open sample", "got": a_off["verdict"], "n_readouts": n_read(off), "last": off[-1]["kind"],
-                                                "ok": a_off["verdict"] == "FAIL" and off[-1]["kind"] == "end" and n_read(off) > open_at, "fails": a_off["fails"]}}
+                                                "ok": planted_ok(a_off, "FAIL", "output open") and off[-1]["kind"] == "end" and n_read(off) > open_at, "fails": a_off["fails"]}}
 
 
 # --------------------------------------------------------------------------- board
@@ -704,7 +721,7 @@ def main(argv: list[str]) -> int:
             return 2
         m = mutations(cfg)
         out = {"check": "r3_drift_mutations", "tier": "SW-SYNTHETIC noise resampled from check D MEASURED-HW residuals; no board", **C._stamp(), "seed": SEED, "cases": m,
-               "delta_stable_false_fail_stable_leg": stable_false_fail(), "all_ok": all(v["ok"] for v in m.values())}
+               "all_ok": all(v["ok"] for v in m.values())}
         p = RESULTS / f"{out['git_sha'][:7]}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}_drift_mutations.json"
         p.write_text(json.dumps(out, indent=1) + "\n", newline="\n")
         print(D._rel(p), "all_ok", out["all_ok"])
