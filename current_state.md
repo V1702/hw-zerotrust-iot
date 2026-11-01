@@ -2,7 +2,12 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
-## >>> NEXT SESSION STARTS HERE (updated 2026-10-31, branch phase-r3-fixes) <<<
+## >>> NEXT SESSION STARTS HERE (updated 2026-11-01, branch phase-r3-fixes) <<<
+**2026-11-01: A-R3-7-v2a ACCEPTED by the user, on condition of a v3 with worst P(PASS | flat) >= 0.95 fixed ONLY by lengthening the legs. That condition CANNOT be met: STOPPED before writing v3. Board not programmed, no leg run. Awaits the user. Ruling, reviewer open items and finding: `A-R3-7-v2a-RULING` in `config/r3_amendments.json`.**
+- Dry sweep (`vlsi/reports/r3_drift_length_sweep_dry.json`; analysis of check D MEASURED-HW data, loaded dev host; simulated; 2,000 runs per model, SE about 0.006; not stamped). Leg 1 worst P(PASS | flat) at a 90 min window: 4 h 0.9425, 5 h 0.904, 6 h 0.8725, 8 h 0.806, 12 h 0.697. Stamped figure at 4 h stays 0.9252 (10,000 runs). Leg 2 stays 0.955-0.963 at every length.
+- Cause: the slope noise depends on the window, not the leg (SD 0.046-0.048 throughout), and each added hour adds an hourly CI that can miss (CI miss 2.65% at 4 h, 27.65% at 12 h). The warm-up is not in the OC.
+- Reported only, not adopted: 4 h with a 105 min window 0.961 / 0.0065 (leg 2 0.9925 / 0.005); 120 min 0.9615 / 0.0015 (leg 2 0.999 / 0.0005). Stamped at 918e72e (10,000 runs), 4 h, 90 min, `spread_only`: 0.9586 / 0.0192 (leg 2 0.9604 / 0.0193).
+- Not done, all waiting on the ruling: v3 pre-registration, joint OC re-stamp, UNCAL cadence check in the smoke, planted-reason guard controls, flat + mutation batch re-run.
 **2026-10-31: A-R3-7 PRE-REG v2 (`docs/prereg_A-R3-7_drift_v2.md`, `config/r3_drift_legs_v2.json`), v1 kept. NO leg run, board not programmed, awaiting reviewer approval. Changes logged as RC-R3-2 and A-R3-7-v2 in `config/r3_amendments.json`.**
 - Amendment A-R3-7-v2a: stamped batch 6fea3a0 had mutation all_ok FALSE (two single-draw flat controls wanted PASS, got FAIL; kept, d21ed90). Flat controls are now 500-leg rates through the real analyze_records against 0.90. No threshold changed. Result of record: the batch at the commit adding pre-reg section 8.
 - RC-R3-2, clarification: delta bound is 0.03 counts per unit E[m|T]; "counts/T" was wrong; number unchanged.
