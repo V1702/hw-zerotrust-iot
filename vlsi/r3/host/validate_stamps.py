@@ -1,6 +1,8 @@
 """Stamp validator: every output of a batch carries git_sha == HEAD and one batch_nonce.
 
     python -m vlsi.r3.host.validate_stamps [--data-commits-ok] FILE...
+    python -m vlsi.r3.host.validate_stamps --manifest          # RC-R3-5: every raw present, its hash the recorded one
+    python -m vlsi.r3.host.validate_stamps --close VERIFY.json # RC-R3-5: phase close, the re-analysis of every raw at HEAD
 
 A .json file is stamped at its top level; a .jsonl file on its first record, and any record carrying a
 batch_nonce must carry the batch's. Strict by default. --data-commits-ok also accepts a stamp older than HEAD
@@ -9,13 +11,17 @@ Exit 0 only if all PASS.
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
 DATA_PATHS = ("results/", "vlsi/reports/")
+ACQUISITION = ("smoke", "leg1", "leg2")     # RC-R3-6: the order of the raw files
+MANIFEST = REPO / "results" / "r3" / "drift_raw_manifest.jsonl"
 
 
 def _git(*a: str) -> str:
@@ -61,7 +67,156 @@ def check(paths: list[Path], data_commits_ok: bool = False) -> list[dict]:
     return out
 
 
+def _git_ok(*a: str) -> str:
+    """For the manifest checks: a git failure must not read as "nothing changed"."""
+    r = subprocess.run(["git", *a], cwd=REPO, capture_output=True, text=True)
+    if r.returncode:
+        raise RuntimeError(f"git {a[0]} failed: {r.stderr.strip()[:200]}")
+    return r.stdout.strip()
+
+
+def acquisition_name(raw: Path) -> str | None:
+    with open(raw, encoding="utf-8") as f:
+        first = json.loads(f.readline() or "{}")
+    return "smoke" if first.get("smoke") else f"leg{first['leg']}" if "leg" in first else None
+
+
+def uncommitted(paths: list[Path]) -> list[str]:
+    """Untracked paths: the history check can only protect what git already holds."""
+    return [rel(p) for p in paths if not _git_ok("ls-files", "--", rel(p))]
+
+
+def sha256_of(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def rel(path: Path) -> str:
+    p = path.resolve()
+    return p.relative_to(REPO).as_posix() if p.is_relative_to(REPO) else str(p)
+
+
+def manifest_rows(manifest: Path | None = None) -> list[dict]:
+    m = manifest or MANIFEST
+    return [json.loads(ln) for ln in m.read_text(encoding="utf-8").splitlines() if ln.strip()] if m.exists() else []
+
+
+def append_manifest(raw: Path, verdict: str, manifest: Path | None = None) -> dict:
+    """Record a raw file's hash, once. Seen again, the hash and verdict must be the recorded ones: ValueError if not."""
+    m = manifest or MANIFEST
+    git_sha, nonce, why = stamp_of(raw)
+    if not git_sha or not nonce or why:
+        raise ValueError(f"{raw}: not stamped with one acquisition SHA and nonce")
+    sha = sha256_of(raw)
+    for r in manifest_rows(m):
+        if r["file"] == rel(raw):
+            if r["sha256"] != sha:
+                raise ValueError(f"{r['file']}: sha256 {sha[:12]} != recorded {r['sha256'][:12]}")
+            if r["verdict"] != verdict:
+                raise ValueError(f"{r['file']}: verdict {verdict} != recorded {r['verdict']}")
+            return r
+    row = {"file": rel(raw), "name": acquisition_name(raw), "sha256": sha, "git_sha": git_sha, "batch_nonce": nonce, "verdict": verdict}
+    with open(m, "a", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(row) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
+    return row
+
+
+def append_only_problems(versions: list[str]) -> list[str]:
+    """Each version of the manifest must start with all of the one before it."""
+    out = []
+    for a, b in zip(versions, versions[1:]):
+        x, y = a.splitlines(), b.splitlines()
+        if y[:len(x)] != x:
+            out.append("manifest rewritten: a later version does not start with the earlier one")
+    return out
+
+
+def sequence_problems(rows: list[dict], complete: bool) -> list[str]:
+    """Smoke, leg 1, leg 2, each after a PASS. Complete: all three, or stopped at a verdict that was not a PASS."""
+    names = [r.get("name") for r in rows]
+    out = [] if names == list(ACQUISITION[:len(names)]) else [f"acquisition order {names}, must follow {list(ACQUISITION)}"]
+    out += [f"{r['file']}: {r['verdict']} stops the run, but a later raw follows" for r in rows[:-1] if r["verdict"] != "PASS"]
+    if complete and rows and rows[-1]["verdict"] == "PASS" and len(rows) < len(ACQUISITION):
+        out.append(f"run incomplete: {names} PASS, no {ACQUISITION[len(rows)]}")
+    return out
+
+
+def check_manifest(manifest: Path | None = None, complete: bool = False) -> list[str]:
+    """Every raw present and listed, hash and stamp as recorded, in order, one batch, only data commits across the acquisition."""
+    m = manifest or MANIFEST
+    rows, why = manifest_rows(m), []
+    if not rows:
+        return [f"manifest {m} empty or missing"]
+    if len({r["file"] for r in rows}) != len(rows):
+        why.append("a raw file is listed twice")
+    for r in rows:
+        raw = REPO / r["file"]
+        if not raw.exists():
+            why.append(f"{r['file']}: raw file missing")
+            continue
+        if sha256_of(raw) != r["sha256"]:
+            why.append(f"{r['file']}: sha256 {sha256_of(raw)[:12]} != manifest {r['sha256'][:12]}")
+        if stamp_of(raw)[:2] != (r["git_sha"], r["batch_nonce"]) or acquisition_name(raw) != r.get("name"):
+            why.append(f"{r['file']}: its stamp is not the manifest's")
+    if len({r["batch_nonce"] for r in rows}) > 1:
+        why.append("more than one batch_nonce across the acquisition")
+    why += sequence_problems(rows, complete)
+    in_repo = m.resolve().is_relative_to(REPO)
+    raw_dir = REPO / "vlsi" / "reports" if in_repo else m.parent
+    listed = {(REPO / r["file"]).resolve() for r in rows}
+    for pat in ("r3_drift_smoke_*.jsonl", "r3_drift_leg?_*.jsonl"):
+        why += [f"{rel(p)}: raw on disk, not in the manifest" for p in sorted(raw_dir.glob(pat)) if p.resolve() not in listed]
+    shas = [r["git_sha"] for r in rows]
+    try:
+        for a, b in zip(shas, shas[1:]):
+            code = [c for c in _git_ok("diff", "--name-only", a, b).splitlines() if not c.startswith(DATA_PATHS)]
+            if code:
+                why.append(f"{len(code)} non-data paths changed between acquisitions {a[:10]} and {b[:10]}")
+        if in_repo:
+            path = rel(m)
+            commits = _git_ok("log", "--reverse", "--format=%H", "--", path).splitlines()
+            why += append_only_problems([_git_ok("show", f"{c}:{path}") for c in commits] + [m.read_text(encoding="utf-8")])
+    except RuntimeError as exc:
+        why.append(str(exc))
+    return why
+
+
+def check_close(verify: Path, manifest: Path | None = None) -> list[str]:
+    """Phase close: the re-analysis is stamped at HEAD, covers every raw once, on the recorded bytes and to the same verdict."""
+    m = manifest or MANIFEST
+    why = list(check([verify])[0]["problems"]) + check_manifest(m, complete=True)
+    v = json.loads(verify.read_text(encoding="utf-8"))
+    if m.exists() and v.get("manifest_sha256") != sha256_of(m):
+        why.append("re-analysis was not run on this manifest")
+    try:
+        if m.resolve().is_relative_to(REPO) and (not _git_ok("ls-files", "--", rel(m)) or _git_ok("status", "--porcelain", "--", rel(m))):
+            why.append("manifest not committed")
+    except RuntimeError as exc:
+        why.append(str(exc))
+    done = {e["file"]: e for e in v.get("raw", [])}
+    rows = manifest_rows(m)
+    why += [f"{f}: re-analysed but not in the manifest" for f in sorted(set(done) - {r["file"] for r in rows})]
+    for r in rows:
+        e = done.get(r["file"])
+        if e is None:
+            why.append(f"{r['file']}: not re-analysed")
+        elif e.get("sha256") != r["sha256"]:
+            why.append(f"{r['file']}: re-analysed other bytes than the manifest's")
+        elif e.get("verdict_closing") != r["verdict"]:
+            why.append(f"{r['file']}: verdict {e.get('verdict_closing')} at close, {r['verdict']} at acquisition")
+    return why
+
+
 def main(argv: list[str]) -> int:
+    if argv[:1] in (["--manifest"], ["--close"]):
+        why = check_manifest() if argv[0] == "--manifest" else check_close(Path(argv[1]))
+        for w in why:
+            print("FAIL", w)
+        for r in manifest_rows():
+            print("ROW", r["file"], r["sha256"], r["git_sha"][:10], r["batch_nonce"], r["verdict"])
+        print("VALIDATOR", "FAIL" if why else "PASS")
+        return 1 if why else 0
     ok_data = "--data-commits-ok" in argv
     res = check([Path(a) for a in argv if a != "--data-commits-ok"], ok_data)
     for r in res:

@@ -2,10 +2,12 @@
 
     python -m vlsi.r3.host.drift_legs mutations        # no board: every planted case through the real analysis
     python -m vlsi.r3.host.drift_legs power_off LEG    # no lock: polls until the board's USB comes back
-    python -m vlsi.r3.host.drift_legs smoke LEG1_RESULT        # board, lock: CM-off ring burst, before leg 2's power-off
+    python -m vlsi.r3.host.drift_legs spread_query     # no board: why the delta-step controls FAIL
+    python -m vlsi.r3.host.drift_legs smoke            # board, lock: CM-off ring burst, before leg 1's power-off (RC-R3-6)
     python -m vlsi.r3.host.drift_legs leg LEG [LEG1_RESULT]    # board; needs the lock (run_locked.sh)
     python -m vlsi.r3.host.drift_legs resume RAW       # board; a crashed leg, no reprogram
     python -m vlsi.r3.host.drift_legs analyze RAW      # re-derive a leg's result from its raw record
+    python -m vlsi.r3.host.drift_legs close_verify     # phase close: re-run every manifest raw at this HEAD (RC-R3-5)
 
 Never calibrated: leg 1 QUARANTINED (CM on), leg 2 UNCAL (CM off); output closed throughout. Tier: legs
 MEASURED-HW, loaded dev host; mutations SW-SYNTHETIC.
@@ -27,6 +29,7 @@ from vlsi.r3.host import check_d_t_drift as A
 from vlsi.r3.host import cm_check_c, cm_model
 from vlsi.r3.host import drift_char as C
 from vlsi.r3.host import drift_oc as O
+from vlsi.r3.host import validate_stamps as V
 
 D = C.D
 REPO, RESULTS, REPORTS = D.REPO, D.RESULTS, D.REPORTS
@@ -193,6 +196,18 @@ def guard_fails(recs: list[dict], L: dict) -> list[str]:
     return fails
 
 
+def verdict_reason(fails: list[str], runnable: bool, stat: float, settles: bool, bound: float, delta: dict | None) -> str:
+    """Why the verdict came out as it did, in the order the verdict is decided."""
+    if fails:
+        return "guards: " + "; ".join(fails)
+    if not runnable:
+        return "in-leg noise re-check not runnable"
+    why = [] if settles else [f"|slope {stat}| > {bound} counts/h"]
+    if delta and not delta["stable"]:
+        why.append(f"spread {delta['spread']} > {delta['bound']} per unit E[m|T]" if "spread" in delta else delta["why"])
+    return "; ".join(why) or "settles, stable, re-check runnable"
+
+
 def analyze_records(recs: list[dict], cfg: dict, leg: str, n_sim: int = O.N_OC, seed: int = SEED, report: bool = True) -> dict:
     """The leg's verdict from its raw records. Real and synthetic data both come through here."""
     L, RO = cfg["legs"][leg], cfg["readout"]
@@ -202,7 +217,7 @@ def analyze_records(recs: list[dict], cfg: dict, leg: str, n_sim: int = O.N_OC, 
     opened = [r["i"] for r in rd if r["out_open"]]
     out = {"leg": leg, "rule": rule, "window_min": w, "duration_h": leg_h, "n_readouts": len(rd), "start_temp_c": next((r["temp_c"] for r in recs if r["kind"] == "start_env"), None)}
     if len(rd) < 64:
-        return out | {"verdict": "FAIL", "fails": fails + ["too few readouts"], "settles": None, "delta": None, "delta_stable": None if L["delta"] else "NOT-APPLICABLE", "oc_refit": None}
+        return out | {"verdict": "FAIL", "verdict_reason": "too few readouts", "fails": fails + ["too few readouts"], "settles": None, "delta": None, "delta_stable": None if L["delta"] else "NOT-APPLICABLE", "oc_refit": None}
     s = series(rd, cm, RO["drop_last"])
     t, y = s["t_h"], s["y"]
     period = float(np.median(np.diff([r["t_s"] for r in rd])))
@@ -235,7 +250,7 @@ def analyze_records(recs: list[dict], cfg: dict, leg: str, n_sim: int = O.N_OC, 
     if report:                                      # tau from 1-min means, time since programming: reported only
         means = [(m / 60, y[(t >= m / 60) & (t < (m + 1) / 60)].mean()) for m in range(int(leg_h * 60)) if ((t >= m / 60) & (t < (m + 1) / 60)).any()]
         tau = A.trend_models(*np.array(means).T)
-    return out | {"verdict": verdict, "fails": fails, "statistic": stat, "settles": settles, "bound": cfg["settle"], "statistic_hw_worst_noise": 1.96 * refit["worst_stat_sd"],
+    return out | {"verdict": verdict, "verdict_reason": verdict_reason(fails, refit["runnable"], stat, settles, cfg["settle"], delta), "fails": fails, "statistic": stat, "settles": settles, "bound": cfg["settle"], "statistic_hw_worst_noise": 1.96 * refit["worst_stat_sd"],
                   "oc_refit": refit, "delta": delta, "delta_stable": ("PASS" if stable else "FAIL") if delta else "NOT-APPLICABLE", "hours": table, "guards": g, "period_s_median": period,
                   "tau_reported": tau and {k: tau[k] for k in ("exp_tau_min", "exp_tau_ci95_min", "exp_amplitude", "exp_asymptote", "linear_per_hour")},
                   "b0_vs_temp_reported": {"whole_leg": temp_slope(rd, s, 0.0), "final_window": temp_slope(rd, s, leg_h - rule_span_h(rule, w))},
@@ -320,18 +335,44 @@ def planted_ok(r: dict, want: str, reason: str | None) -> bool:
     return r["verdict"] == want and (not r["fails"] if reason is None else any(reason in f for f in r["fails"]))
 
 
-def mutations(cfg: dict, n_sim: int = O.N_OC) -> dict:
-    """Every control through analyze_records. Noise: check D's residuals, moving blocks; one fixed seed."""
-    rng = np.random.default_rng(SEED)
-    g = check_d_noise(rng)
-    cases = [("drift_0.3_cm_on", "1", "on", {"drift_per_h": 0.3}, "FAIL"), ("drift_-0.3_cm_on", "1", "on", {"drift_per_h": -0.3}, "FAIL"),
+MUT_CASES = (("drift_0.3_cm_on", "1", "on", {"drift_per_h": 0.3}, "FAIL"), ("drift_-0.3_cm_on", "1", "on", {"drift_per_h": -0.3}, "FAIL"),
              ("delta_step_0.06_cm_on", "1", "on", {"delta_step": 0.06}, "FAIL"), ("noise_2x_cm_off_model_cm_on", "1", "off", {"noise_mult": 2.0}, "INCONCLUSIVE"),
              ("slow_wander_cm_on", "1", "on", {"slow_sd": SLOW_SD}, "INCONCLUSIVE"),
              ("drift_0.3_cm_off", "2", "off", {"drift_per_h": 0.3}, "FAIL"), ("noise_2x_cm_off", "2", "off", {"noise_mult": 2.0}, "INCONCLUSIVE"),
              ("slow_wander_cm_off", "2", "off", {"slow_sd": SLOW_SD}, "INCONCLUSIVE"),
-             ("delta_step_0.06_from_2h_cm_on", "1", "on", {"delta_step": 0.06, "step_at_h": 2.0}, "FAIL")]   # last: the cases above keep their noise
+             ("delta_step_0.06_from_2h_cm_on", "1", "on", {"delta_step": 0.06, "step_at_h": 2.0}, "FAIL"))   # last: the cases above keep their noise
+
+
+def spread_query(cfg: dict, n_sim: int = O.N_OC) -> dict:
+    """The delta-step controls on their own mutation noise: hourly deltas, spread, reason. Proven by counterfactual:
+    the same records with the spread bound lifted must PASS, or something other than the spread failed them."""
+    rng = np.random.default_rng(SEED)
+    g = check_d_noise(rng)
     out = {}
-    for name, leg, m, kw, want in cases:
+    for name, leg, m, kw, _ in MUT_CASES:
+        recs = synth_leg(cfg, leg, g[m], rng, **kw)
+        if "delta_step" not in name:
+            continue
+        r = analyze_records(recs, cfg, leg, n_sim, report=False)
+        saved = C.DELTA_SPREAD_MAX
+        C.DELTA_SPREAD_MAX = float("inf")
+        try:
+            lifted = analyze_records(recs, cfg, leg, n_sim, report=False)["verdict"]
+        finally:
+            C.DELTA_SPREAD_MAX = saved
+        d = r["delta"]
+        out[name] = {"hourly_delta": {h["hour"]: h["delta"] for h in d["hours"]}, "spread": d["spread"], "bound": d["bound"], "unit": d["unit"], "rule": d["rule"], "ci_all_overlap_reported_only": d["all_overlap_pooled"],
+                     "verdict": r["verdict"], "verdict_reason": r["verdict_reason"], "fails": r["fails"], "settles": r["settles"], "statistic": r["statistic"], "recheck_runnable": r["oc_refit"]["runnable"],
+                     "verdict_with_spread_bound_lifted": lifted, "ok": bool(r["verdict"] == "FAIL" and r["verdict_reason"].startswith("spread ") and ";" not in r["verdict_reason"] and d["spread"] > d["bound"] and lifted == "PASS")}
+    return out
+
+
+def mutations(cfg: dict, n_sim: int = O.N_OC) -> dict:
+    """Every control through analyze_records. Noise: check D's residuals, moving blocks; one fixed seed."""
+    rng = np.random.default_rng(SEED)
+    g = check_d_noise(rng)
+    out = {}
+    for name, leg, m, kw, want in MUT_CASES:
         recs = synth_leg(cfg, leg, g[m], rng, **kw)
         r = analyze_records(recs, cfg, leg, n_sim, report=False)
         planted = not r["fails"] and ("delta_step" not in name or r["delta_stable"] == "FAIL") and ("drift" not in name or not r["settles"])     # the statistic, not a guard
@@ -522,19 +563,27 @@ def leg2_refusal(r1: dict | None, config_sha: str) -> str | None:
     return None
 
 
-def smoke_refusal(results: list[dict], config_sha: str, off_t0: float | None) -> str | None:
-    """Leg 2 needs the smoke's PASS under this config, and a power-off that began after the smoke ended.
-    Every result under this config counts: file names sort by commit, and one FAIL stops leg 2."""
+def smoke_refusal(results: list[dict], config_sha: str, off_t0: float | None, what: str = "smoke") -> str | None:
+    """A leg needs what came before it (RC-R3-6: smoke, leg 1, leg 2) PASSED under this config, and a power-off
+    that began after it ended. Every result under this config counts: file names sort by commit, and one FAIL stops the run."""
     mine = [r for r in results if r.get("config_sha256") == config_sha]
     if not mine:
-        return "leg 2 needs the smoke's result under this config"
+        return f"the leg needs the {what}'s result under this config"
     failed = [r.get("verdict") for r in mine if r.get("verdict") != "PASS"]
     if failed:
-        return f"smoke verdict {failed[0]}: no leg 2"
+        return f"{what} verdict {failed[0]}: the run has stopped"
     ends = [r.get("end_wall") for r in mine]
     if off_t0 is None or None in ends or off_t0 < max(ends):
-        return "the power-off must start after the smoke ends: it resets the warm-up"
+        return f"the power-off must start after the {what} ends: it resets the warm-up"
     return None
+
+
+def nonce_refusal(env_nonce: str | None, rows: list[dict]) -> str | None:
+    """One nonce for the whole acquisition: raw data cannot be re-stamped, so a wrong one is refused before it exists."""
+    if not env_nonce:
+        return "ZT_BATCH_NONCE must be set: one nonce for the whole acquisition"
+    other = sorted({r["batch_nonce"] for r in rows} - {env_nonce})
+    return f"ZT_BATCH_NONCE {env_nonce} is not the acquisition's {other}" if other else None
 
 
 def start_temp_bad(temp: float | None, leg1_temp: float | None, tol: float) -> bool:
@@ -593,15 +642,21 @@ def run_leg(cfg: dict, leg: str, leg1_result: Path | None, smoke: bool = False) 
     from vlsi.r3.host.cm_check_c import Recorder
     from vlsi.r3.host.regime_char import Sysmon
     why = preflight(cfg, "smoke" if smoke else leg)
+    rows = V.manifest_rows()
+    why = why or nonce_refusal(os.environ.get("ZT_BATCH_NONCE"), rows)
     t1_start = None
-    if leg == "2":
-        r1 = json.loads(leg1_result.read_text()) if leg1_result else None
-        why = why or leg2_refusal(r1, _cfg_sha())
-        t1_start = r1 and r1.get("start_temp_c")
-    if leg == "2" and not smoke:
+    if not smoke:
         res = sorted(RESULTS.glob("*_drift_smoke.json"))
-        marks = sorted(REPORTS.glob("r3_drift_power_off_leg2_*.json"))
-        why = why or smoke_refusal([json.loads(r.read_text()) for r in res], _cfg_sha(), json.loads(marks[-1].read_text())["t0"] if marks else None)
+        marks = sorted(REPORTS.glob(f"r3_drift_power_off_leg{leg}_*.json"))
+        off_t0 = json.loads(marks[-1].read_text())["t0"] if marks else None
+        why = why or smoke_refusal([json.loads(r.read_text()) for r in res], _cfg_sha(), off_t0)
+        if leg == "2":
+            r1 = json.loads(leg1_result.read_text()) if leg1_result else None
+            why = why or leg2_refusal(r1, _cfg_sha()) or smoke_refusal([r1], _cfg_sha(), off_t0, "leg 1")
+            t1_start = r1 and r1.get("start_temp_c")
+        held = [V.MANIFEST, *res, *(V.REPO / r["file"] for r in rows), *([leg1_result] if leg1_result else [])]
+        missing = None if why else V.uncommitted(held)
+        why = why or (f"not committed, so not protected: {missing}" if missing else None)
     if why:
         print("REFUSED:", why)
         return 2
@@ -655,6 +710,9 @@ def resume(raw: Path, cfg: dict) -> int:
     from vlsi.r3.host.cm_check_c import Recorder
     from vlsi.r3.host.regime_char import Sysmon
     rec = Recorder(raw)
+    if any(r["file"] == V.rel(raw) for r in V.manifest_rows()):
+        print("REFUSED: already analysed and in the manifest; appending would break its hash")
+        return 2
     recs = rec.records()                            # a torn line raises: lost data, the leg is a FAIL
     start = recs[0]
     leg = start["leg"]
@@ -696,22 +754,41 @@ def finish(raw: Path) -> int:
     start = recs[0]
     smoke = start.get("smoke")
     res = analyze_smoke(recs, cfg) if smoke else analyze_records(recs, cfg, start["leg"])
+    try:
+        V.append_manifest(raw, res["verdict"])
+    except ValueError as exc:                       # a raw that changed after its hash was recorded: nothing more is written
+        print("MANIFEST FAIL:", exc)
+        return 1
     head = D._git("rev-parse", "HEAD")
     out = {"check": "r3_drift_leg", "tier": cfg["tier"], "config": D._rel(CFG_PATH), "raw": D._rel(raw), "git_sha": head, "run_git_sha": start["git_sha"], "config_sha256": start["config_sha256"],
            "batch_nonce": start["batch_nonce"], **res}
-    if smoke:
-        t0 = next((r["t0"] for r in recs if r["kind"] == "programmed"), None)
-        end = next((r["t_s"] for r in recs if r["kind"] == "end"), None)
-        out["end_wall"] = t0 + end if t0 is not None and end is not None else None
+    t0 = next((r["t0"] for r in recs if r["kind"] == "programmed"), None)
+    end = next((r["t_s"] for r in recs if r["kind"] == "end"), None)
+    out["end_wall"] = t0 + end if t0 is not None and end is not None else None
     p = RESULTS / f"{head[:7]}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}_drift_{'smoke' if smoke else 'leg' + start['leg']}.json"
     p.write_text(json.dumps(out, indent=1, default=str) + "\n", newline="\n")
     print(D._rel(p), "verdict", res["verdict"], res.get("fails"))
     return 0 if res["verdict"] == "PASS" else 1
 
 
+def close_verify(cfg: dict, manifest: Path | None = None, n_sim: int = O.N_OC) -> list[dict]:
+    """RC-R3-5(b): raw data cannot be re-acquired, so phase close re-runs every analysis from it at the closing HEAD."""
+    out = []
+    for row in V.manifest_rows(manifest):
+        raw = V.REPO / row["file"]
+        entry = {"file": row["file"], "acquisition_git_sha": row["git_sha"], "verdict_acquired": row["verdict"]}
+        if not raw.exists() or not raw.stat().st_size:
+            out.append(entry | {"sha256": None, "verdict_closing": None})
+            continue
+        recs = [json.loads(ln) for ln in raw.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        res = analyze_smoke(recs, cfg) if recs[0].get("smoke") else analyze_records(recs, cfg, recs[0]["leg"], n_sim)
+        out.append(entry | {"sha256": V.sha256_of(raw), "verdict_closing": res["verdict"], "result": res})
+    return out
+
+
 def main(argv: list[str]) -> int:
     cmd = argv[0] if argv else ""
-    if cmd not in ("mutations", "power_off", "smoke", "leg", "resume", "analyze") or not CFG_PATH.exists():
+    if cmd not in ("mutations", "spread_query", "close_verify", "power_off", "smoke", "leg", "resume", "analyze") or not CFG_PATH.exists():
         print(__doc__)
         print("config:", "present" if CFG_PATH.exists() else f"MISSING {CFG_PATH}")
         return 2
@@ -726,10 +803,27 @@ def main(argv: list[str]) -> int:
         p.write_text(json.dumps(out, indent=1) + "\n", newline="\n")
         print(D._rel(p), "all_ok", out["all_ok"])
         return 0 if out["all_ok"] else 1
+    if cmd in ("spread_query", "close_verify"):
+        if not C._clean():
+            return 2
+        tier = "SW-SYNTHETIC noise resampled from check D MEASURED-HW residuals; no board" if cmd == "spread_query" else "re-analysis of MEASURED-HW raw records, loaded dev host; no board"
+        out = {"check": f"r3_drift_{cmd}", "tier": tier, **C._stamp()}
+        if cmd == "spread_query":
+            out |= {"cases": spread_query(cfg)}
+            out["all_ok"] = all(v["ok"] for v in out["cases"].values())
+        else:
+            out |= {"manifest_sha256": V.sha256_of(V.MANIFEST), "raw": close_verify(cfg)}
+        p = RESULTS / f"{out['git_sha'][:7]}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}_drift_{cmd}.json"
+        p.write_text(json.dumps(out, indent=1, default=str) + "\n", newline="\n")
+        print(D._rel(p))
+        if cmd == "spread_query":
+            print(json.dumps(out["cases"], indent=1))
+            return 0 if out["all_ok"] else 1
+        return V.main(["--close", str(p)])
     if cmd == "power_off":
         return run_mark(argv[1])
     if cmd == "smoke":
-        return run_leg(cfg, "2", Path(argv[1]) if len(argv) > 1 else None, smoke=True)
+        return run_leg(cfg, "2", None, smoke=True)
     if cmd == "leg":
         return run_leg(cfg, argv[1], Path(argv[2]) if len(argv) > 2 else None)
     if cmd == "resume":

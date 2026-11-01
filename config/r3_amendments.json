@@ -458,6 +458,62 @@
       },
       "reviewer": "rtl-formal-reviewer, final tree: no blocking finding; fixed or recorded in pre-reg v3 section 6",
       "unchanged": "Window 90 min on both legs; legs fixed 4.0 h; in-leg noise re-check, its pre-span and its 0.90 / 0.05 bar; every noise model; 0.1 counts/h acceptance; 0.03 bound"
+    },
+    {
+      "id": "RC-R3-4",
+      "date": "2026-11-01",
+      "decided_by": "reviewer via user 2026-11-01",
+      "chosen_after_seeing_data": true,
+      "data_seen": "the stamped v3 batch at 8d7d78b (78a564c). The bar itself was fixed before any v3 rate was seen. No leg data",
+      "landed_in": "the commit that adds this entry",
+      "what_changed": [
+        "The flat-control test (Wilson 95% upper >= 0.95, at least 466 of 500 legs), registered in RC-R3-3 as the author's choice, is ACCEPTED by the reviewer"
+      ],
+      "scope": "The bar of record stays the 10,000-run joint OC. The 500-leg flat controls are a control on the real analysis path, not the bar",
+      "unchanged": "Every threshold, window, rule and noise model"
+    },
+{
+      "id": "RC-R3-5",
+      "date": "2026-11-01",
+      "decided_by": "reviewer via user 2026-11-01",
+      "chosen_after_seeing_data": false,
+      "data_seen": "none: recorded before any leg or smoke data exists",
+      "landed_in": "the commit that adds this entry",
+      "files": [
+        "vlsi/r3/host/validate_stamps.py",
+        "vlsi/r3/host/drift_legs.py",
+        ".gitattributes",
+        "docs/prereg_A-R3-7_drift_v3.md"
+      ],
+      "reason": "Hardware raw data cannot be re-acquired, so a raw file can never be stamped at the closing HEAD; strict stamps alone would fail it or force an exemption",
+      "what_changed": [
+        "(a) Each raw smoke and leg file stays stamped with its acquisition SHA + nonce. On analysis its sha256 goes to the append-only results/r3/drift_raw_manifest.jsonl, committed data-only",
+        "(b) Phase close: 'drift_legs close_verify' re-runs ALL analyses from the raw files at the closing HEAD; 'validate_stamps --close' requires a strict stamp, every manifest raw re-analysed once, on the recorded bytes, to the recorded verdict",
+        "(c) A raw whose hash mismatches, or a missing raw, FAILs the validator ('--manifest', '--close'). Also FAIL: a second nonce or a non-data commit across the acquisition, a rewritten manifest history, an uncommitted manifest at close",
+        "Planted tests with controls for (b) and (c) in tests/unit/test_r3_validate_stamps.py and test_r3_drift_legs.py. They are unit tests, not new cases in 'mutations': that batch must reproduce the 78a564c payload",
+        "Reviewer fixes before commit: each board run refuses an unset ZT_BATCH_NONCE or one other than the acquisition's; leg 1 and 2 refuse unless the manifest, the raws and the results before them are committed; a raw on disk without a row FAILs; rows must follow smoke, leg 1, leg 2, each after a PASS, and at close be complete or stopped at a non-PASS; a later analysis cannot record another verdict; a git failure in these checks is a problem, not a pass",
+        "Reported, decides nothing: analyze_records gains verdict_reason; 'drift_legs spread_query' prints why the delta-step controls FAIL"
+      ],
+      "limit": "Close compares verdicts, not every number: a change that moves a statistic but keeps the verdict passes, and the two results stay on record to compare. check_close trusts the verdicts in the verify file, written by close_verify: it re-hashes the raws but does not re-analyse, so a hand-written file with the right hashes and verdicts passes. resume does not check a crashed raw for edits made before its row exists. DATA_PATHS is a prefix match: code placed under results/ or vlsi/reports/ would count as data. Raw files are committed data-only (key material stays in the ignored r3_drift_raw/)",
+      "unchanged": "Every threshold, window, rule and noise model; strict stamps on results; analyze_records' verdict"
+    },
+{
+      "id": "RC-R3-6",
+      "date": "2026-11-01",
+      "decided_by": "reviewer via user 2026-11-01, step 4 of the v3 approval; logged by the author because it reverses a registered order",
+      "chosen_after_seeing_data": false,
+      "data_seen": "none: before any leg or smoke data",
+      "landed_in": "the commit that adds this entry",
+      "files": [
+        "vlsi/r3/host/drift_legs.py",
+        "docs/prereg_A-R3-7_drift_v3.md"
+      ],
+      "what_changed": [
+        "Run order: smoke, USB pull >= 60 min, leg 1, USB pull >= 60 min, leg 2. Registered order (v2 section 2, v3 limitation 14): leg 1, smoke, USB pull, leg 2",
+        "The harness required leg 1's PASS before the smoke, so it refused the reviewer's order. Now: the smoke needs no leg result; leg 1 needs the smoke's PASS and a power-off begun after the smoke ended; leg 2 needs both results' PASS and a power-off begun after leg 1 ended",
+        "'smoke' takes no LEG1_RESULT. end_wall is written for legs as well as the smoke"
+      ],
+      "unchanged": "One raw record per name, no retry; 60 min power-off gate; 30 min power-on-to-start gate; leg 2's start temperature against leg 1's; every threshold, window, rule and noise model"
     }
   ]
 }

@@ -127,3 +127,32 @@ RUNNABLE did not check the run count or an empty validation; statistical control
 a test sat on the float edge of the cadence limit. FIXED BY CHOICE: a 0.95 point bar on 500 legs would stop about 27% of
 batches by chance, section 3. RECORDED: limitations 12 and 13; the parent's reported single-rule OC runs under whatever BLAS
 threading the parent loaded unless the operator sets it, which the recipe does.
+
+## 7. Amendments after the v3 batch, before any leg or smoke data
+
+Sections 1-6 stand as written. Logged in `config/r3_amendments.json`.
+
+**RC-R3-4.** The reviewer accepted the flat-control Wilson bar. The bar of record stays the 10,000-run joint OC.
+
+**RC-R3-5, raw data at phase close.** A raw file cannot be re-acquired, so it cannot be stamped at the closing HEAD.
+(a) Each raw smoke and leg file keeps its acquisition SHA + nonce; its sha256 goes to the append-only
+`results/r3/drift_raw_manifest.jsonl`, committed data-only with the raw file and its result. (b) At phase close,
+`drift_legs close_verify` re-runs every analysis from the raw files at the closing HEAD and `validate_stamps --close` requires
+a strict stamp and every raw re-analysed once, on the recorded bytes, to the recorded verdict. (c) A hash mismatch or a missing
+raw FAILs (`validate_stamps --manifest`, `--close`), as do a second nonce or a non-data commit across the acquisition, a
+rewritten manifest history, and an uncommitted manifest at close. Close compares verdicts, not every number.
+
+Enforced at the run, because a raw file cannot be redone: a run refuses an unset `ZT_BATCH_NONCE` or one other than the
+acquisition's; leg 1 and leg 2 refuse unless the manifest, the raws and the results before them are committed. Rows must follow
+smoke, leg 1, leg 2, each after a PASS; at close they must be complete or stopped at a non-PASS; a raw on disk with no row FAILs.
+Limits: `--close` re-hashes the raws but trusts the verdicts in the file `close_verify` wrote, so a hand-written file with the
+right hashes and verdicts passes; `resume` does not check a crashed raw for edits made before its row exists; `DATA_PATHS` is a
+prefix match, so code under `results/` or `vlsi/reports/` would count as data.
+
+**RC-R3-6, run order.** Smoke (5 min, CM-off UNCAL). FAIL: STOP. PASS: USB pull >= 60 min, leg 1 (4.0 h, CM-on QUARANTINED),
+USB pull >= 60 min, leg 2 (4.0 h, CM-off UNCAL). This reverses the registered leg 1, smoke, leg 2 of v2 section 2 and limitation
+14. Any FAIL or INCONCLUSIVE: STOP, no retry. No commit from the smoke to the end of leg 2 except data-only, which
+`validate_stamps --manifest` checks. One `ZT_BATCH_NONCE` for the whole acquisition.
+
+**`verdict_reason` is reported, not decided:** `analyze_records` states why, and `drift_legs spread_query` shows on the
+delta-step controls that the spread alone fails them: with the bound lifted, the same records PASS.

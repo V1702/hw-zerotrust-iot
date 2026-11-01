@@ -1,5 +1,8 @@
 """validate_stamps: a good batch passes; stale, unstamped and mixed-batch files fail."""
 import json
+import subprocess
+
+import pytest
 
 from vlsi.r3.host import validate_stamps as V
 
@@ -44,3 +47,176 @@ def test_data_commits_ok_still_rejects_code_changes(tmp_path):
     # the first commit is far behind HEAD: code changed since, so the relaxed mode must still fail it
     assert "stale" in probs(put(tmp_path / "s.json", git_sha=ROOT, batch_nonce="n"), data_commits_ok=True)[0][0]
     assert probs(put(tmp_path / "h.json", git_sha=HEAD, batch_nonce="n"), data_commits_ok=True) == [[]]
+
+
+# --------------------------------------------------------------------------- RC-R3-5
+def raw(p, who="smoke", sha=HEAD, nonce="n"):
+    start = {"kind": "start", "git_sha": sha, "batch_nonce": nonce} | ({"smoke": True, "leg": "2"} if who == "smoke" else {"smoke": False, "leg": who[-1]})
+    p.write_text(json.dumps(start) + "\n" + json.dumps({"kind": "x"}) + "\n", newline="\n")
+    return p
+
+
+def test_manifest_clean_passes_and_a_raw_is_recorded_once(tmp_path):
+    m, a = tmp_path / "m.jsonl", raw(tmp_path / "a.jsonl")
+    r = V.append_manifest(a, "PASS", m)
+    assert r["git_sha"] == HEAD and r["batch_nonce"] == "n" and r["sha256"] == V.sha256_of(a) and r["name"] == "smoke"
+    assert V.append_manifest(a, "PASS", m) == r and len(V.manifest_rows(m)) == 1
+    assert V.check_manifest(m) == []
+
+
+def test_a_later_analysis_cannot_record_another_verdict(tmp_path):
+    m, a = tmp_path / "m.jsonl", raw(tmp_path / "a.jsonl")
+    V.append_manifest(a, "PASS", m)
+    with pytest.raises(ValueError):
+        V.append_manifest(a, "FAIL", m)
+    assert len(V.manifest_rows(m)) == 1
+
+
+def test_c_planted_hash_mismatch_fails_and_its_restore_passes(tmp_path):
+    m, a = tmp_path / "m.jsonl", raw(tmp_path / "a.jsonl")
+    V.append_manifest(a, "PASS", m)
+    good = a.read_bytes()
+    a.write_bytes(good + b'{"kind": "extra"}\n')
+    assert "sha256" in V.check_manifest(m)[0]
+    with pytest.raises(ValueError):
+        V.append_manifest(a, "PASS", m)                 # nor can it be re-recorded
+    a.write_bytes(good)
+    assert V.check_manifest(m) == []
+
+
+def test_c_planted_missing_raw_fails_and_its_restore_passes(tmp_path):
+    m, a = tmp_path / "m.jsonl", raw(tmp_path / "a.jsonl")
+    V.append_manifest(a, "PASS", m)
+    good = a.read_bytes()
+    a.unlink()
+    assert "raw file missing" in V.check_manifest(m)[0]
+    a.write_bytes(good)
+    assert V.check_manifest(m) == []
+
+
+def test_a_raw_on_disk_without_a_row_fails(tmp_path):
+    m = tmp_path / "m.jsonl"
+    V.append_manifest(raw(tmp_path / "a.jsonl"), "PASS", m)
+    assert V.check_manifest(m) == []
+    q = raw(tmp_path / "r3_drift_leg1_x.jsonl", "leg1")   # a crashed leg, never analysed
+    assert "not in the manifest" in V.check_manifest(m)[0]
+    q.unlink()
+    assert V.check_manifest(m) == []
+
+
+def test_unstamped_raw_is_refused_and_an_empty_manifest_fails(tmp_path):
+    u = tmp_path / "u.jsonl"
+    u.write_text(json.dumps({"kind": "start"}) + "\n")
+    with pytest.raises(ValueError):
+        V.append_manifest(u, "PASS", tmp_path / "m.jsonl")
+    assert "empty or missing" in V.check_manifest(tmp_path / "m.jsonl")[0]
+
+
+def test_a_second_nonce_or_a_code_commit_across_the_acquisition_fails(tmp_path):
+    m = tmp_path / "m.jsonl"
+    V.append_manifest(raw(tmp_path / "a.jsonl"), "PASS", m)
+    V.append_manifest(raw(tmp_path / "b.jsonl", "leg1"), "PASS", m)
+    assert V.check_manifest(m) == []
+    n = tmp_path / "n.jsonl"
+    V.append_manifest(raw(tmp_path / "a.jsonl"), "PASS", n)
+    V.append_manifest(raw(tmp_path / "c.jsonl", "leg1", nonce="other"), "PASS", n)
+    assert any("batch_nonce" in w for w in V.check_manifest(n))
+    c = tmp_path / "c2.jsonl"
+    V.append_manifest(raw(tmp_path / "d.jsonl", sha=ROOT), "PASS", c)
+    V.append_manifest(raw(tmp_path / "e.jsonl", "leg1"), "PASS", c)
+    assert any("non-data paths" in w for w in V.check_manifest(c))
+
+
+def test_a_git_failure_is_a_problem_not_a_pass(tmp_path):
+    m = tmp_path / "m.jsonl"
+    V.append_manifest(raw(tmp_path / "a.jsonl", sha="0" * 40), "PASS", m)
+    V.append_manifest(raw(tmp_path / "b.jsonl", "leg1"), "PASS", m)
+    assert any("git diff failed" in w for w in V.check_manifest(m))
+
+
+def test_sequence_order_stop_and_completeness():
+    def rows(*x):
+        return [{"file": n, "name": n, "verdict": v} for n, v in x]
+    good = rows(("smoke", "PASS"), ("leg1", "PASS"), ("leg2", "PASS"))
+    assert V.sequence_problems(good, True) == [] and V.sequence_problems(good[:2], False) == []
+    assert "incomplete" in V.sequence_problems(good[:2], True)[0]
+    assert V.sequence_problems(rows(("smoke", "PASS"), ("leg1", "INCONCLUSIVE")), True) == []       # a STOP is complete
+    assert "stops the run" in V.sequence_problems(rows(("smoke", "FAIL"), ("leg1", "PASS")), False)[0]
+    assert "order" in V.sequence_problems(rows(("leg1", "PASS"), ("smoke", "PASS")), False)[0]
+
+
+def test_a_rewritten_manifest_history_fails():
+    assert V.append_only_problems(["a\n", "a\nb\n", "a\nb\nc\n"]) == []
+    assert V.append_only_problems(["a\nb\n", "a\nX\nc\n"])
+    assert V.append_only_problems(["a\nb\n", "b\n"])
+
+
+def _close(tmp_path, **over):
+    m, rows = tmp_path / "m.jsonl", []
+    for f, who in (("s", "smoke"), ("l1", "leg1"), ("l2", "leg2")):
+        rows.append(V.append_manifest(raw(tmp_path / f"{f}.jsonl", who), "PASS", m))
+    done = [{"file": r["file"], "sha256": r["sha256"], "verdict_closing": "PASS"} for r in rows]
+    done[-1] |= over
+    return put(tmp_path / "v.json", git_sha=HEAD, batch_nonce="c", manifest_sha256=V.sha256_of(m), raw=done), m
+
+
+def test_b_good_close_passes_and_each_planted_fault_fails(tmp_path):
+    v, m = _close(tmp_path)
+    assert V.check_close(v, m) == []
+    d = json.loads(v.read_text())
+    for key, val, want in (("git_sha", OLD, "!= HEAD"), ("manifest_sha256", "0", "this manifest"), ("raw", [], "not re-analysed")):
+        assert any(want in w for w in V.check_close(put(tmp_path / "x.json", **(d | {key: val})), m)), key
+    extra = d["raw"] + [{"file": "other", "sha256": "0", "verdict_closing": "PASS"}]
+    assert any("not in the manifest" in w for w in V.check_close(put(tmp_path / "x.json", **(d | {"raw": extra})), m))
+
+
+@pytest.mark.parametrize("over,want", [({"sha256": "0"}, "other bytes"), ({"verdict_closing": "FAIL"}, "at close")])
+def test_b_other_bytes_or_another_verdict_at_close_fail(tmp_path, over, want):
+    v, m = _close(tmp_path, **over)
+    assert any(want in w for w in V.check_close(v, m))
+
+
+def test_cli_manifest_and_close(tmp_path, monkeypatch):
+    v, m = _close(tmp_path)
+    monkeypatch.setattr(V, "MANIFEST", m)
+    assert V.main(["--manifest"]) == 0 and V.main(["--close", str(v)]) == 0
+    (tmp_path / "s.jsonl").unlink()
+    assert V.main(["--manifest"]) == 1 and V.main(["--close", str(v)]) == 1
+
+
+def _git(*a, cwd):
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.autocrlf=false", *a], cwd=cwd, check=True, capture_output=True)
+
+
+def test_in_a_real_repo_the_history_and_commit_checks_bite(tmp_path, monkeypatch):
+    """The in-repo branch, on a throwaway repository: control first, then each planted fault."""
+    repo = tmp_path.resolve()
+    monkeypatch.setattr(V, "REPO", repo)
+    _git("init", "-q", cwd=repo)
+    _git("config", "core.autocrlf", "false", cwd=repo)
+    rep = repo / "vlsi" / "reports"
+    rep.mkdir(parents=True)
+    (repo / "results").mkdir()
+    m = repo / "results" / "m.jsonl"
+    (repo / "seed").write_text("x")
+    _git("add", "seed", cwd=repo)
+    _git("commit", "-qm", "seed", cwd=repo)
+    sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True).stdout.strip()
+    V.append_manifest(raw(rep / "r3_drift_smoke_a.jsonl", sha=sha), "PASS", m)
+    assert V.uncommitted([m, rep / "r3_drift_smoke_a.jsonl"]) == ["results/m.jsonl", "vlsi/reports/r3_drift_smoke_a.jsonl"]
+    _git("add", "-A", cwd=repo)
+    _git("commit", "-qm", "one", cwd=repo)
+    assert V.uncommitted([m, rep / "r3_drift_smoke_a.jsonl"]) == []
+    V.append_manifest(raw(rep / "r3_drift_leg1_a.jsonl", "leg1", sha=sha), "PASS", m)
+    assert V.check_manifest(m) == []                    # appended, uncommitted: still append-only
+    v = put(repo / "v.json", git_sha=sha, batch_nonce="c", manifest_sha256=V.sha256_of(m), raw=[])
+    assert any("not committed" in w for w in V.check_close(v, m))
+    _git("add", "-A", cwd=repo)
+    _git("commit", "-qm", "two", cwd=repo)
+    assert V.check_manifest(m) == []
+    good = m.read_text()
+    m.write_text(good.splitlines()[1] + "\n", newline="\n")          # planted: the first row removed
+    assert any("rewritten" in w for w in V.check_manifest(m))
+    _git("add", "-A", cwd=repo)
+    _git("commit", "-qm", "rewrite", cwd=repo)
+    assert any("rewritten" in w for w in V.check_manifest(m))           # committing it does not launder it

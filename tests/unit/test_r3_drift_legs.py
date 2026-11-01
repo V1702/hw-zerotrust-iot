@@ -318,3 +318,185 @@ def test_flat_rates_tally_the_real_verdicts():
     assert all(abs(sum(v["got"].values()) - 1) < 1e-9 and v["guard_fails"] == 0 for v in x.values())
     assert x["flat_cm_off"]["delta_stable_values"] == ["NOT-APPLICABLE"]
     assert "NOT-APPLICABLE" not in x["flat_cm_on"]["delta_stable_values"]
+
+
+# --------------------------------------------------------------------------- RC-R3-5, RC-R3-6
+def test_refusal_names_what_came_before_in_the_new_order():
+    good = {"config_sha256": "c", "verdict": "PASS", "end_wall": 100.0}
+    assert "leg 1" in L.smoke_refusal([good], "c", 99.0, "leg 1")
+    assert "leg 1 verdict FAIL" in L.smoke_refusal([good | {"verdict": "FAIL"}], "c", 101.0, "leg 1")
+    assert L.smoke_refusal([good], "c", 101.0, "leg 1") is None
+
+
+def test_run_leg_gates_leg_1_on_the_smoke_and_leg_2_on_both(monkeypatch, tmp_path):
+    """The gates of RC-R3-6, through the real run_leg up to the refusal; nothing reaches a board."""
+    res, rep = tmp_path / "res", tmp_path / "rep"
+    res.mkdir(), rep.mkdir()
+    monkeypatch.setattr(L, "RESULTS", res), monkeypatch.setattr(L, "REPORTS", rep), monkeypatch.setattr(L, "preflight", lambda c, n: None), monkeypatch.setattr(L, "_cfg_sha", lambda: "c")
+    monkeypatch.setattr(L.V, "MANIFEST", tmp_path / "m.jsonl"), monkeypatch.setattr(L.V, "uncommitted", lambda p: []), monkeypatch.setenv("ZT_BATCH_NONCE", "n")
+    said = []
+    monkeypatch.setattr("builtins.print", lambda *a, **k: said.append(" ".join(map(str, a))))
+    assert L.run_leg(CFG, "1", None) == 2 and "smoke's result" in said[-1]
+    (res / "a_drift_smoke.json").write_text(json.dumps({"config_sha256": "c", "verdict": "PASS", "end_wall": 100.0}))
+    (rep / "r3_drift_power_off_leg1_1.json").write_text(json.dumps({"t0": 99.0}))
+    assert L.run_leg(CFG, "1", None) == 2 and "after the smoke" in said[-1]
+    (rep / "r3_drift_power_off_leg2_1.json").write_text(json.dumps({"t0": 200.0}))
+    assert L.run_leg(CFG, "2", None) == 2 and "needs leg 1" in said[-1]
+    r1 = tmp_path / "r1.json"
+    r1.write_text(json.dumps({"leg": "1", "config_sha256": "c", "verdict": "PASS", "start_temp_c": 36.0, "end_wall": 300.0}))
+    assert L.run_leg(CFG, "2", r1) == 2 and "after the leg 1" in said[-1]       # powered off before leg 1 ended
+    (res / "b_drift_smoke.json").write_text(json.dumps({"config_sha256": "c", "verdict": "FAIL", "end_wall": 100.0}))
+    (rep / "r3_drift_power_off_leg2_2.json").write_text(json.dumps({"t0": 400.0}))
+    assert L.run_leg(CFG, "2", r1) == 2 and "smoke verdict FAIL" in said[-1]    # leg 1's PASS does not outweigh a failed smoke
+
+
+class _ReachedTheBoard(Exception):
+    pass
+
+
+def test_the_legitimate_sequence_reaches_the_board_and_each_gate_holds_it(monkeypatch, tmp_path):
+    """Positive control of the gates: nothing refuses the registered order; a stub stands where the board starts."""
+    cfg = CFG | {"bitstream_sha256": "x"}
+    from vlsi.r3.host import hw_stages
+    res, rep = tmp_path / "res", tmp_path / "rep"
+    res.mkdir(), rep.mkdir()
+    monkeypatch.setattr(L, "RESULTS", res), monkeypatch.setattr(L, "REPORTS", rep), monkeypatch.setattr(L, "preflight", lambda c, n: None), monkeypatch.setattr(L, "_cfg_sha", lambda: "c")
+    monkeypatch.setattr(L.V, "MANIFEST", tmp_path / "m.jsonl"), monkeypatch.setenv("ZT_BATCH_NONCE", "n")
+    monkeypatch.setattr(L.V, "uncommitted", lambda p: [])
+
+    class Stub:
+        board = None
+        def __init__(self, d):
+            self.raw = d
+
+    def stop(_):
+        raise _ReachedTheBoard
+    monkeypatch.setattr(hw_stages, "Run", Stub), monkeypatch.setattr(hw_stages, "enrolment", stop)
+    with pytest.raises(_ReachedTheBoard):
+        L.run_leg(cfg, "2", None, smoke=True)           # the smoke needs no leg result
+    for f in rep.glob("*.jsonl"):
+        f.unlink()
+    (res / "a_drift_smoke.json").write_text(json.dumps({"config_sha256": "c", "verdict": "PASS", "end_wall": 100.0}))
+    (rep / "r3_drift_power_off_leg1_1.json").write_text(json.dumps({"t0": 101.0}))
+    with pytest.raises(_ReachedTheBoard):
+        L.run_leg(cfg, "1", None)
+    r1 = tmp_path / "r1.json"
+    r1.write_text(json.dumps({"leg": "1", "config_sha256": "c", "verdict": "PASS", "start_temp_c": 36.0, "end_wall": 300.0}))
+    (rep / "r3_drift_power_off_leg2_1.json").write_text(json.dumps({"t0": 301.0}))
+    with pytest.raises(_ReachedTheBoard):
+        L.run_leg(cfg, "2", r1)
+    said = []
+    monkeypatch.setattr("builtins.print", lambda *a, **k: said.append(" ".join(map(str, a))))
+    monkeypatch.setattr(L.V, "uncommitted", lambda p: ["results/x"])    # planted: the smoke's records not committed
+    assert L.run_leg(cfg, "1", None) == 2 and "not committed" in said[-1]
+    monkeypatch.setattr(L.V, "uncommitted", lambda p: [])
+    monkeypatch.delenv("ZT_BATCH_NONCE")                # planted: no nonce
+    assert L.run_leg(cfg, "1", None) == 2 and "must be set" in said[-1]
+
+
+def test_nonce_refusal():
+    assert L.nonce_refusal("n", []) is None and L.nonce_refusal("n", [{"batch_nonce": "n"}]) is None
+    assert "must be set" in L.nonce_refusal(None, [])
+    assert "not the acquisition's" in L.nonce_refusal("m", [{"batch_nonce": "n"}])
+
+
+def test_verdict_reason_names_the_path():
+    assert L.verdict_reason(["x"], True, 0.0, True, 0.1, None) == "guards: x"
+    assert L.verdict_reason([], False, 0.0, True, 0.1, None) == "in-leg noise re-check not runnable"
+    assert L.verdict_reason([], True, 0.3, False, 0.1, None).startswith("|slope 0.3|")
+    assert L.verdict_reason([], True, 0.0, True, 0.1, {"stable": False, "spread": 0.05, "bound": 0.03}) == "spread 0.05 > 0.03 per unit E[m|T]"
+    assert L.verdict_reason([], True, 0.0, True, 0.1, {"stable": False, "why": "an hour has no delta"}) == "an hour has no delta"
+    assert L.verdict_reason([], True, 0.0, True, 0.1, {"stable": True, "spread": 0.01, "bound": 0.03}).startswith("settles")
+
+
+def test_spread_query_proves_the_spread_is_the_only_path():
+    q = L.spread_query(CFG, 200)
+    assert set(q) == {"delta_step_0.06_cm_on", "delta_step_0.06_from_2h_cm_on"}
+    assert all(v["ok"] and v["verdict_with_spread_bound_lifted"] == "PASS" and list(v["hourly_delta"]) == [2, 3, 4] for v in q.values()), q
+    assert abs(L.C.DELTA_SPREAD_MAX - 0.03) < 1e-12     # restored
+
+
+def test_spread_query_catches_a_fail_from_another_path(monkeypatch):
+    """Mutation control: a FAIL that survives lifting the bound is not the spread's."""
+    real = L.analyze_records
+    monkeypatch.setattr(L, "analyze_records", lambda *a, **k: real(*a, **k) | {"verdict": "FAIL"})
+    assert not any(v["ok"] for v in L.spread_query(CFG, 200).values())
+
+
+def _raw_smoke(tmp_path, monkeypatch):
+    """A smoke's raw record through the real finish, against the real config."""
+    monkeypatch.setattr(L, "RESULTS", tmp_path)
+    monkeypatch.setattr(L.D, "_rel", str)
+    monkeypatch.setattr(L.V, "MANIFEST", tmp_path / "m.jsonl")
+    cfg = json.loads(L.CFG_PATH.read_text())
+    r = np.random.default_rng(22)
+    short = {**cfg, "legs": {**cfg["legs"], "2": {**cfg["legs"]["2"], "duration_h": 300 / 3600}}}
+    start = {"kind": "start", "smoke": True, "leg": "2", "live_guard": True, "git_sha": L.V._git("rev-parse", "HEAD"), "batch_nonce": "n", "config_sha256": "c"}
+    recs = [start, {"kind": "programmed", "t0": 1000.0}] + L.synth_leg(short, "2", _gen(0.8, r), r)
+    recs[-1]["t_s"] = 300.0                             # the real loop's end record carries it
+    p = tmp_path / "s.jsonl"
+    p.write_text("".join(json.dumps(x) + "\n" for x in recs), newline="\n")
+    return p, cfg
+
+
+def test_finish_records_the_raw_once_and_refuses_a_changed_one(tmp_path, monkeypatch):
+    p, _ = _raw_smoke(tmp_path, monkeypatch)
+    assert L.finish(p) == 0
+    rows = L.V.manifest_rows()
+    assert len(rows) == 1 and rows[0]["sha256"] == L.V.sha256_of(p) and rows[0]["verdict"] == "PASS"
+    assert L.finish(p) == 0 and len(L.V.manifest_rows()) == 1
+    n = len(list(tmp_path.glob("*_drift_smoke.json")))
+    with open(p, "a", newline="\n") as f:
+        f.write(json.dumps({"kind": "note"}) + "\n")
+    assert L.finish(p) == 1 and len(list(tmp_path.glob("*_drift_smoke.json"))) == n     # no new result on changed bytes
+
+
+def test_a_later_analysis_with_another_verdict_writes_no_result(tmp_path, monkeypatch):
+    p, _ = _raw_smoke(tmp_path, monkeypatch)
+    assert L.finish(p) == 0
+    n = len(list(tmp_path.glob("*_drift_smoke.json")))
+    monkeypatch.setattr(L, "analyze_smoke", lambda r, c: {"verdict": "FAIL", "fails": ["x"]})
+    assert L.finish(p) == 1 and len(list(tmp_path.glob("*_drift_smoke.json"))) == n
+
+
+def test_finish_writes_end_wall_for_a_leg(tmp_path, monkeypatch):
+    p, _ = _raw_smoke(tmp_path, monkeypatch)
+    recs = [json.loads(x) for x in p.read_text().splitlines()]
+    recs[0] |= {"smoke": False, "leg": "1"}
+    p.write_text("".join(json.dumps(x) + "\n" for x in recs), newline="\n")
+    monkeypatch.setattr(L, "analyze_records", lambda r, c, leg: {"verdict": "PASS", "fails": []})
+    assert L.finish(p) == 0
+    assert json.loads(next(tmp_path.glob("*_drift_leg1.json")).read_text())["end_wall"] == 1300.0
+
+
+def test_close_verify_reanalyses_the_raw_and_the_validator_accepts_it(tmp_path, monkeypatch):
+    p, cfg = _raw_smoke(tmp_path, monkeypatch)
+    L.finish(p)
+    got = L.close_verify(cfg)
+    assert [g["verdict_closing"] for g in got] == ["PASS"] and got[0]["sha256"] == L.V.sha256_of(p)
+    v = tmp_path / "v.json"
+    head = L.V._git("rev-parse", "HEAD")
+    v.write_text(json.dumps({"git_sha": head, "batch_nonce": "c", "manifest_sha256": L.V.sha256_of(L.V.MANIFEST), "raw": got}, default=str))
+    assert [w for w in L.V.check_close(v) if "run incomplete" not in w] == []          # one row of three: only that is missing
+    assert L.V.check_manifest() == []
+    p.unlink()                                          # planted: the raw is gone, so the re-run has nothing to analyse
+    got = L.close_verify(cfg)
+    assert got[0]["verdict_closing"] is None
+    v.write_text(json.dumps({"git_sha": head, "batch_nonce": "c", "manifest_sha256": L.V.sha256_of(L.V.MANIFEST), "raw": got}, default=str))
+    assert any("raw file missing" in w for w in L.V.check_close(v))
+
+
+def test_close_verify_fails_when_the_analysis_no_longer_gives_the_recorded_verdict(tmp_path, monkeypatch):
+    p, cfg = _raw_smoke(tmp_path, monkeypatch)
+    L.finish(p)
+    monkeypatch.setattr(L, "analyze_smoke", lambda r, c: {"verdict": "FAIL"})
+    got = L.close_verify(cfg)
+    v = tmp_path / "v.json"
+    v.write_text(json.dumps({"git_sha": L.V._git("rev-parse", "HEAD"), "batch_nonce": "c", "manifest_sha256": L.V.sha256_of(L.V.MANIFEST), "raw": got}))
+    assert any("at close" in w for w in L.V.check_close(v))
+
+
+def test_resume_refuses_a_raw_already_in_the_manifest(tmp_path, monkeypatch):
+    p, _ = _raw_smoke(tmp_path, monkeypatch)
+    L.finish(p)
+    assert L.resume(p, {}) == 2
