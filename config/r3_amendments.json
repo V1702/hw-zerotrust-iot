@@ -385,6 +385,23 @@
         "Limitations added: noise slower than about 4 h unobservable here, the 24 h gate covers it; --data-commits-ok is intermediate-only, phase close runs strict",
         "rtl-formal-reviewer on the harness. FIXED: joint run could report RUNNABLE on a rule the config does not run; live guard control tested only a flag, now drives the real leg_loop with a stub board, guard on and disabled; smoke result picked by file-name order, now every result under the config counts; empty checkpoint list passed; result files named the v1 config; fast_oc validation had no tolerance, now 0.02 with near-bar cases. RECORDED as limitations: simulated verdict omits data-quality FAILs; hourly delta drawn as sampling only; smoke bound to config sha, not leg 1's nonce; UNCAL cadence not measured"
       ]
+    },
+    {
+      "id": "A-R3-7-v2a",
+      "date": "2026-11-01",
+      "decided_by": "harness author, after mutation all_ok false at 6fea3a0, before reviewer sight; disclosed in the pre-registration section 8, reviewer may reject",
+      "chosen_after_seeing_data": true,
+      "data_seen": "the SW-SYNTHETIC mutation result results/r3/6fea3a0_20261101T041642Z_drift_mutations.json and joint OC at 6fea3a0. No leg data, board not programmed",
+      "landed_in": "the commit that adds this entry (see git log -- config/r3_amendments.json)",
+      "files": [
+        "docs/prereg_A-R3-7_drift_v2.md",
+        "vlsi/r3/host/drift_legs.py"
+      ],
+      "what_changed": [
+        "Flat controls: one seeded draw wanting PASS replaced by 500 fresh-seed legs through the real analyze_records, PASS rate >= 0.90, no guard reason, delta_stable NOT-APPLICABLE on every CM-off leg and never on CM-on. flat_cm_on_at_cm_off_noise and flat_cm_off had failed as single draws, stated false-FAIL 7.1% and 3.6%",
+        "Guard controls in the leg harness also require a guard reason, so a flat leg's chance FAIL cannot satisfy them",
+        "UNCHANGED: every threshold, window, delta rule, noise model and the registered 0.90 / 0.05"
+      ]
     }
   ]
 }

@@ -4,6 +4,7 @@
 
 ## >>> NEXT SESSION STARTS HERE (updated 2026-10-31, branch phase-r3-fixes) <<<
 **2026-10-31: A-R3-7 PRE-REG v2 (`docs/prereg_A-R3-7_drift_v2.md`, `config/r3_drift_legs_v2.json`), v1 kept. NO leg run, board not programmed, awaiting reviewer approval. Changes logged as RC-R3-2 and A-R3-7-v2 in `config/r3_amendments.json`.**
+- Amendment A-R3-7-v2a: stamped batch 6fea3a0 had mutation all_ok FALSE (two single-draw flat controls wanted PASS, got FAIL; kept, d21ed90). Flat controls are now 500-leg rates through the real analyze_records against 0.90. No threshold changed. Result of record: the batch at the commit adding pre-reg section 8.
 - RC-R3-2, clarification: delta bound is 0.03 counts per unit E[m|T]; "counts/T" was wrong; number unchanged.
 - Final window 90 min on both legs, 4.0 h each. Gate is now the joint OC of the full leg verdict, >= 10,000 runs, P(PASS flat, stable) >= 0.90 and P(PASS slope 0.2) <= 0.05, worst noise model, CM-on under both models (`vlsi/r3/host/drift_joint.py`). Figures: the stamped `*_drift_joint_oc.json`.
 - Delta rule registered `ci_and_spread`; max-min-only replacement fixed before data, used only if the CI rule costs the 0.90. CM-off STABLE = NOT-APPLICABLE.

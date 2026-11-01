@@ -15,6 +15,7 @@ from __future__ import annotations
 import functools
 import hashlib
 import json
+import multiprocessing as mp
 import os
 import sys
 import time
@@ -36,6 +37,7 @@ NOISE_FROM_H = 1.0                  # the first hour's transient is not noise
 REFIT_BLOCKS = (1, 16, 64, 256, 1024, 4096)     # plus half the window: slow noise is what moves a slope
 RESUME_TOL_S = 10.0                 # a reprogram + enrolment takes far longer than this
 OP_SD_ON, OP_SD_OFF = 5.7, 2.0      # op SDs, cm_model capture (9594f021); synthetic only
+FLAT_RUNS = 500                     # flat-leg controls: runs per case
 SYN_G = 6                           # synthetic op gap, clks
 SLOW_SD = 0.4                       # counts, with a 30 min correlation time: wander that only the re-check can catch
 
@@ -299,10 +301,14 @@ def synth_leg(cfg: dict, leg: str, noise_gen, rng, drift_per_h: float = 0.0, del
     return recs
 
 
-def check_d_noise(rng) -> dict:
+@functools.lru_cache(maxsize=1)
+def _check_d_residuals() -> tuple:
     d = C.load_check_d()
-    on, _ = O.residuals_at(d["on_segs"], d["on_period_s"], O.PERIOD_S)
-    off, _ = O.residuals_at(d["off_segs"], d["off_period_s"], O.PERIOD_S)
+    return O.residuals_at(d["on_segs"], d["on_period_s"], O.PERIOD_S)[0], O.residuals_at(d["off_segs"], d["off_period_s"], O.PERIOD_S)[0]
+
+
+def check_d_noise(rng) -> dict:
+    on, off = _check_d_residuals()
     return {"on": lambda n, b: O.mbb_series(on, C.BLOCKS["on"][-1], n, b, rng), "off": lambda n, b: O.mbb_series(off, 256, n, b, rng)}
 
 
@@ -316,10 +322,10 @@ def mutations(cfg: dict, n_sim: int = O.N_OC) -> dict:
     """Every control through analyze_records. Noise: check D's residuals, moving blocks; one fixed seed."""
     rng = np.random.default_rng(SEED)
     g = check_d_noise(rng)
-    cases = [("flat_cm_on", "1", "on", {}, "PASS"), ("drift_0.3_cm_on", "1", "on", {"drift_per_h": 0.3}, "FAIL"), ("drift_-0.3_cm_on", "1", "on", {"drift_per_h": -0.3}, "FAIL"),
-             ("delta_step_0.06_cm_on", "1", "on", {"delta_step": 0.06}, "FAIL"), ("flat_cm_on_at_cm_off_noise", "1", "off", {}, "PASS"), ("noise_2x_cm_off_model_cm_on", "1", "off", {"noise_mult": 2.0}, "INCONCLUSIVE"),
+    cases = [("drift_0.3_cm_on", "1", "on", {"drift_per_h": 0.3}, "FAIL"), ("drift_-0.3_cm_on", "1", "on", {"drift_per_h": -0.3}, "FAIL"),
+             ("delta_step_0.06_cm_on", "1", "on", {"delta_step": 0.06}, "FAIL"), ("noise_2x_cm_off_model_cm_on", "1", "off", {"noise_mult": 2.0}, "INCONCLUSIVE"),
              ("slow_wander_cm_on", "1", "on", {"slow_sd": SLOW_SD}, "INCONCLUSIVE"),
-             ("flat_cm_off", "2", "off", {}, "PASS"), ("drift_0.3_cm_off", "2", "off", {"drift_per_h": 0.3}, "FAIL"), ("noise_2x_cm_off", "2", "off", {"noise_mult": 2.0}, "INCONCLUSIVE"),
+             ("drift_0.3_cm_off", "2", "off", {"drift_per_h": 0.3}, "FAIL"), ("noise_2x_cm_off", "2", "off", {"noise_mult": 2.0}, "INCONCLUSIVE"),
              ("slow_wander_cm_off", "2", "off", {"slow_sd": SLOW_SD}, "INCONCLUSIVE")]
     out = {}
     for name, leg, m, kw, want in cases:
@@ -343,10 +349,37 @@ def mutations(cfg: dict, n_sim: int = O.N_OC) -> dict:
         else:
             recs = [r for r in recs if r["kind"] != "readout" or not 2 * HOUR <= r["t_s"] < 2.5 * HOUR]
         r = analyze_records(recs, cfg, "2", 200, report=False)
-        out[name] = {"want": want, "got": r["verdict"], "ok": r["verdict"] == want, "fails": r["fails"]}
+        out[name] = {"want": want, "got": r["verdict"], "ok": r["verdict"] == want and bool(r["fails"]), "fails": r["fails"]}
         print(name, json.dumps(out[name]), flush=True)
     out |= smoke_mutations(cfg, g["off"], rng)
     out |= live_guard_control(cfg)
+    out |= flat_rates(cfg, n_sim=n_sim)
+    return out
+
+
+def _flat_one(cfg: dict, n_sim: int, job: tuple) -> tuple:
+    name, leg, model, case, i = job
+    rng = np.random.default_rng(np.random.SeedSequence((SEED, case, i)))
+    r = analyze_records(synth_leg(cfg, leg, check_d_noise(rng)[model], rng), cfg, leg, n_sim, report=False)
+    return name, r["verdict"], r["delta_stable"], bool(r["fails"])
+
+
+def flat_rates(cfg: dict, n_runs: int = FLAT_RUNS, n_sim: int = O.N_OC, procs: int | None = None) -> dict:
+    """A flat leg's PASS is a rate, not one draw: the real analyze_records on fresh seeds, against the registered 0.90."""
+    os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+    cases = [("flat_cm_on", "1", "on"), ("flat_cm_on_at_cm_off_noise", "1", "off"), ("flat_cm_off", "2", "off")]
+    jobs = [(name, leg, model, case, i) for case, (name, leg, model) in enumerate(cases) for i in range(n_runs)]
+    with mp.Pool(procs or max((os.cpu_count() or 2) - 1, 1)) as pool:
+        got = pool.map(functools.partial(_flat_one, cfg, n_sim), jobs, chunksize=5)
+    out = {}
+    for name, leg, _ in cases:
+        rows = [g for g in got if g[0] == name]
+        rate = {v: sum(g[1] == v for g in rows) / n_runs for v in ("PASS", "INCONCLUSIVE", "FAIL")}
+        stable = sorted({str(g[2]) for g in rows})
+        bad_stable = stable != ["NOT-APPLICABLE"] if leg == "2" else "NOT-APPLICABLE" in stable
+        out[name] = {"want": f"PASS rate >= {O.P_PASS_MIN}", "got": rate, "runs": n_runs, "delta_stable_values": stable, "guard_fails": sum(g[3] for g in rows),
+                     "ok": bool(rate["PASS"] >= O.P_PASS_MIN and not bad_stable and not any(g[3] for g in rows))}
+        print(name, json.dumps(out[name]), flush=True)
     return out
 
 

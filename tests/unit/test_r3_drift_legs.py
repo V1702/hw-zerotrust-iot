@@ -267,3 +267,11 @@ def test_live_guard_stops_the_loop_at_the_open_sample(monkeypatch):
     L.leg_loop(_Board(3), None, rec, {"git_sha": "x", "batch_nonce": "y"}, CFG, "2", time.time(), 0, 0.0, 60.0)
     kinds = [r["kind"] for r in rec]
     assert kinds[-1] == "stop" and "end" not in kinds and sum(k == "readout" for k in kinds) == 3
+
+
+def test_flat_rates_tally_the_real_verdicts():
+    x = L.flat_rates(CFG, n_runs=2, n_sim=200, procs=1)
+    assert set(x) == {"flat_cm_on", "flat_cm_on_at_cm_off_noise", "flat_cm_off"}
+    assert all(abs(sum(v["got"].values()) - 1) < 1e-9 and v["guard_fails"] == 0 for v in x.values())
+    assert x["flat_cm_off"]["delta_stable_values"] == ["NOT-APPLICABLE"]
+    assert "NOT-APPLICABLE" not in x["flat_cm_on"]["delta_stable_values"]

@@ -144,3 +144,34 @@ test requires NOT-APPLICABLE on a passing CM-off leg.
    rule. That is inside the registered bar and it is a real cost: leg 1 has no retry.
 6. v1 flags 6-9 still apply: CM-off residual spacing (0.428 s treated as 0.401 s), no in-leg temperature gate, residual
    transient reported only. The UNCAL ring burst is now first exercised in the smoke, not in leg 2.
+
+## 8. Amendment after the first stamped controls (A-R3-7-v2a), before any leg data
+
+The stamped batch at 6fea3a0 (committed as it came, d21ed90) had the joint OC RUNNABLE and **mutation `all_ok` false**.
+Two flat controls wanted PASS and got FAIL:
+
+| Control | Got | Cause |
+|---|---|---|
+| `flat_cm_on_at_cm_off_noise` | FAIL | Settles (0.037) but DELTA STABLE false: a CI missed the pooled delta, spread 0.007 |
+| `flat_cm_off` | FAIL | Statistic 0.139, over the 0.1 bound |
+
+Both are outcomes the joint OC prices: false-FAIL 7.1% and 3.6% on that noise model. A single seeded draw cannot be
+required to PASS when the rule fails that often, which v1 flag 11 had already noted. Both in one run is unlikely if those
+rates are right, about 0.3%, so reseeding would hide the question. The control now measures it.
+
+**The change, fixed before the rate was seen:** each flat control is 500 fresh-seed legs through the real
+`analyze_records` with its real 10,000-simulation re-check. Required: PASS rate >= 0.90, the registered bar; no guard
+reason on any leg; `delta_stable` NOT-APPLICABLE on every CM-off leg and never on CM-on. PASS, INCONCLUSIVE and FAIL rates
+are reported, and they are a check on the joint OC, which uses `fast_oc`, on the real path. If a rate misses, that is a
+finding, reported, not a re-run.
+
+No threshold, window, rule or noise model changed. The other seeded controls now draw from a different point in the
+stream. Guard controls also now require a guard reason, so a flat leg's own chance FAIL cannot satisfy them. Reviewer
+may reject this change; the 6fea3a0 batch stays in the record. The result of record is the batch stamped at the commit
+that adds this section.
+
+rtl-formal-reviewer on this change: no blocking finding, recorded not fixed. (a) Removing the flat cases shifts the shared
+stream, so the remaining single-draw controls see new noise and the two INCONCLUSIVE ones could flip by chance. (b) A
+guard control accepts any guard reason, not the planted one; the flat-rate control's zero-guard-reason check across 1,500
+legs is the evidence that a clean synthetic leg carries none. (c) Every leg's re-check shares the fixed seed, which
+correlates Monte Carlo error in the runnable threshold across legs without biasing the rate.
