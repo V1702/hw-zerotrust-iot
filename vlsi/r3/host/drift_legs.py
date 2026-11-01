@@ -1,7 +1,8 @@
-"""R3 drift legs, A-R3-7 (config/r3_drift_legs.json, docs/prereg_A-R3-7_drift.md, registered before any leg data).
+"""R3 drift legs, A-R3-7 (config/r3_drift_legs_v2.json, docs/prereg_A-R3-7_drift_v2.md, registered before any leg data).
 
     python -m vlsi.r3.host.drift_legs mutations        # no board: every planted case through the real analysis
     python -m vlsi.r3.host.drift_legs power_off LEG    # no lock: polls until the board's USB comes back
+    python -m vlsi.r3.host.drift_legs smoke LEG1_RESULT        # board, lock: CM-off ring burst, before leg 2's power-off
     python -m vlsi.r3.host.drift_legs leg LEG [LEG1_RESULT]    # board; needs the lock (run_locked.sh)
     python -m vlsi.r3.host.drift_legs resume RAW       # board; a crashed leg, no reprogram
     python -m vlsi.r3.host.drift_legs analyze RAW      # re-derive a leg's result from its raw record
@@ -28,7 +29,7 @@ from vlsi.r3.host import drift_oc as O
 
 D = C.D
 REPO, RESULTS, REPORTS = D.REPO, D.RESULTS, D.REPORTS
-CFG_PATH = REPO / "config" / "r3_drift_legs.json"
+CFG_PATH = REPO / "config" / "r3_drift_legs_v2.json"
 SEED = 4242
 HOUR = 3600.0
 NOISE_FROM_H = 1.0                  # the first hour's transient is not noise
@@ -92,9 +93,10 @@ def noise_segments(t: np.ndarray, y: np.ndarray, rule: str, window_min: int, leg
     return ([C.detrend(pre)] if len(pre) >= 16 else []) + segs
 
 
-def delta_table(by_window: list[list[dict]], t: np.ndarray, em: dict, leg_h: float) -> dict:
+def delta_table(by_window: list[list[dict]], t: np.ndarray, em: dict, leg_h: float, rule: str) -> dict:
     """Per hour from hour 2 (1..2 h since programming): delta from ops within their own ring window, so the
-    window-mean noise does not enter. Stable iff max - min <= the bound and every hour's CI holds the pooled delta."""
+    window-mean noise does not enter. Stable iff max - min <= the bound, and under ci_and_spread every hour's CI
+    holds the pooled delta too."""
     hours = []
     s_all = np.zeros(2)
     n_all = 0
@@ -132,7 +134,7 @@ def delta_table(by_window: list[list[dict]], t: np.ndarray, em: dict, leg_h: flo
     overlap = all(abs(h["delta"] - b) <= h["hw"] for h in good)
     spread = float(max(ds) - min(ds))
     return {"hours": hours, "pooled": float(b), "pooled_hw": hw, "spread": spread, "bound": C.DELTA_SPREAD_MAX, "all_overlap_pooled": bool(overlap),
-            "stable": bool(overlap and spread <= C.DELTA_SPREAD_MAX), "unit": "counts per unit E[m|T]"}
+            "rule": rule, "stable": bool(spread <= C.DELTA_SPREAD_MAX and (overlap or rule == "spread_only")), "unit": "counts per unit E[m|T]"}
 
 
 def hour_table(recs: list[dict], s: dict, period_s: float) -> list[dict]:
@@ -166,10 +168,9 @@ def temp_slope(recs: list[dict], s: dict, frm_h: float) -> dict | None:
     return {"per_c": float(np.polyfit(a[:, 0], a[:, 1], 1)[0]), "temp_range_c": float(np.ptp(a[:, 0])), "n": len(a)}
 
 
-def analyze_records(recs: list[dict], cfg: dict, leg: str, n_sim: int = O.N_OC, seed: int = SEED, report: bool = True) -> dict:
-    """The leg's verdict from its raw records. Real and synthetic data both come through here."""
-    L, RO = cfg["legs"][leg], cfg["readout"]
-    cm, rule, w, leg_h = L["cm"], L["rule"], L["window_min"], L["duration_h"]
+def guard_fails(recs: list[dict], L: dict) -> list[str]:
+    """Every sample in the right state, output closed, no counter movement, the run ended."""
+    cm = L["cm"]
     rd = [r for r in recs if r["kind"] == "readout"]
     fails = [r["reason"] for r in recs if r["kind"] in ("abort", "stop")]
     opened = [r["i"] for r in rd if r["out_open"]]
@@ -179,15 +180,27 @@ def analyze_records(recs: list[dict], cfg: dict, leg: str, n_sim: int = O.N_OC, 
     if wrong:
         fails.append(f"state / CM / calibrated wrong at {len(wrong)} readouts, first {wrong[0]}")
     cps = [r for r in recs if r["kind"] == "checkpoint"]
+    if len(cps) < 2:
+        fails.append(f"{len(cps)} checkpoints: counters not compared")
     if any(c["alarm_cnt"] != cps[0]["alarm_cnt"] or c["margin_cnt"] != cps[0]["margin_cnt"] for c in cps):
         fails.append("ALARM or margin counter moved")
     if any(c["released"] != cps[0]["released"] for c in cps):     # status is sampled with ops stopped: this covers the bursts
         fails.append("released counter moved: output opened during ops")
     if not any(r["kind"] == "end" for r in recs):
         fails.append("no end record: the leg did not complete")
+    return fails
+
+
+def analyze_records(recs: list[dict], cfg: dict, leg: str, n_sim: int = O.N_OC, seed: int = SEED, report: bool = True) -> dict:
+    """The leg's verdict from its raw records. Real and synthetic data both come through here."""
+    L, RO = cfg["legs"][leg], cfg["readout"]
+    cm, rule, w, leg_h = L["cm"], L["rule"], L["window_min"], L["duration_h"]
+    rd = [r for r in recs if r["kind"] == "readout"]
+    fails = guard_fails(recs, L)
+    opened = [r["i"] for r in rd if r["out_open"]]
     out = {"leg": leg, "rule": rule, "window_min": w, "duration_h": leg_h, "n_readouts": len(rd), "start_temp_c": next((r["temp_c"] for r in recs if r["kind"] == "start_env"), None)}
     if len(rd) < 64:
-        return out | {"verdict": "FAIL", "fails": fails + ["too few readouts"], "settles": None, "delta": None, "oc_refit": None}
+        return out | {"verdict": "FAIL", "fails": fails + ["too few readouts"], "settles": None, "delta": None, "delta_stable": None if L["delta"] else "NOT-APPLICABLE", "oc_refit": None}
     s = series(rd, cm, RO["drop_last"])
     t, y = s["t_h"], s["y"]
     period = float(np.median(np.diff([r["t_s"] for r in rd])))
@@ -206,7 +219,7 @@ def analyze_records(recs: list[dict], cfg: dict, leg: str, n_sim: int = O.N_OC, 
     settles = bool(abs(stat) <= cfg["settle"])
     rng = np.random.default_rng(seed)
     refit = O.oc(noise_segments(t, y, rule, w, leg_h), REFIT_BLOCKS + (int(w * 30 / period),), rule, w, period, rng, n_sim)
-    delta = delta_table(s["by_window"], t, em_model()[0], leg_h) if L["delta"] else None
+    delta = delta_table(s["by_window"], t, em_model()[0], leg_h, L["delta_rule"]) if L["delta"] else None
     stable = delta["stable"] if delta else True
     if fails:
         verdict = "FAIL"
@@ -221,10 +234,33 @@ def analyze_records(recs: list[dict], cfg: dict, leg: str, n_sim: int = O.N_OC, 
         means = [(m / 60, y[(t >= m / 60) & (t < (m + 1) / 60)].mean()) for m in range(int(leg_h * 60)) if ((t >= m / 60) & (t < (m + 1) / 60)).any()]
         tau = A.trend_models(*np.array(means).T)
     return out | {"verdict": verdict, "fails": fails, "statistic": stat, "settles": settles, "bound": cfg["settle"], "statistic_hw_worst_noise": 1.96 * refit["worst_stat_sd"],
-                  "oc_refit": refit, "delta": delta, "hours": table, "guards": g, "period_s_median": period,
+                  "oc_refit": refit, "delta": delta, "delta_stable": ("PASS" if stable else "FAIL") if delta else "NOT-APPLICABLE", "hours": table, "guards": g, "period_s_median": period,
                   "tau_reported": tau and {k: tau[k] for k in ("exp_tau_min", "exp_tau_ci95_min", "exp_amplitude", "exp_asymptote", "linear_per_hour")},
                   "b0_vs_temp_reported": {"whole_leg": temp_slope(rd, s, 0.0), "final_window": temp_slope(rd, s, leg_h - rule_span_h(rule, w))},
                   "windows_out_open": len(opened)}
+
+
+def analyze_smoke(recs: list[dict], cfg: dict) -> dict:
+    """The CM-off ring-burst smoke: not a drift gate. Guards, counts in range, the live guard on, full duration."""
+    S, G = cfg["smoke"], cfg["legs"]["2"]
+    rd = [r for r in recs if r["kind"] == "readout"]
+    fails = guard_fails(recs, G)
+    if not any(r["kind"] == "start" and r.get("live_guard") is True for r in recs):
+        fails.append("the live guard was disabled")
+    lo, hi = S["b0_range"]
+    res = D.ops_of([expand(r["w"]) for r in rd], False, cfg["readout"]["drop_last"]) if rd else None
+    n_ops = len(res["ops"]) if res else 0
+    outside = sum(not lo <= o["b0"] <= hi for o in res["ops"]) if res else 0
+    if outside:
+        fails.append(f"{outside} of {n_ops} kept ops outside {S['b0_range']}")
+    if res and res["bad"]:
+        fails.append(f"{res['bad']} bad ops")
+    if not rd or rd[-1]["t_s"] < S["duration_s"] - 2 * cfg["readout"]["burst_s"]:
+        fails.append(f"ran {rd[-1]['t_s'] if rd else 0:.1f} s of {S['duration_s']} s")
+    if len(rd) < S["min_readouts"]:
+        fails.append(f"{len(rd)} readouts, need {S['min_readouts']}")
+    return {"verdict": "FAIL" if fails else "PASS", "fails": fails, "n_readouts": len(rd), "n_ops": n_ops, "b0_range": [lo, hi],
+            "b0_seen": [min(o["b0"] for o in res["ops"]), max(o["b0"] for o in res["ops"])] if n_ops else None, "smoke_is_not_a_drift_gate": True}
 
 
 # --------------------------------------------------------------------------- synthetic legs (mutation controls)
@@ -281,7 +317,7 @@ def mutations(cfg: dict, n_sim: int = O.N_OC) -> dict:
     rng = np.random.default_rng(SEED)
     g = check_d_noise(rng)
     cases = [("flat_cm_on", "1", "on", {}, "PASS"), ("drift_0.3_cm_on", "1", "on", {"drift_per_h": 0.3}, "FAIL"), ("drift_-0.3_cm_on", "1", "on", {"drift_per_h": -0.3}, "FAIL"),
-             ("delta_step_0.06_cm_on", "1", "on", {"delta_step": 0.06}, "FAIL"), ("noise_2x_cm_on", "1", "on", {"noise_mult": 2.0}, "INCONCLUSIVE"),
+             ("delta_step_0.06_cm_on", "1", "on", {"delta_step": 0.06}, "FAIL"), ("flat_cm_on_at_cm_off_noise", "1", "off", {}, "PASS"), ("noise_2x_cm_off_model_cm_on", "1", "off", {"noise_mult": 2.0}, "INCONCLUSIVE"),
              ("slow_wander_cm_on", "1", "on", {"slow_sd": SLOW_SD}, "INCONCLUSIVE"),
              ("flat_cm_off", "2", "off", {}, "PASS"), ("drift_0.3_cm_off", "2", "off", {"drift_per_h": 0.3}, "FAIL"), ("noise_2x_cm_off", "2", "off", {"noise_mult": 2.0}, "INCONCLUSIVE"),
              ("slow_wander_cm_off", "2", "off", {"slow_sd": SLOW_SD}, "INCONCLUSIVE")]
@@ -291,7 +327,7 @@ def mutations(cfg: dict, n_sim: int = O.N_OC) -> dict:
         r = analyze_records(recs, cfg, leg, n_sim, report=False)
         out[name] = {"want": want, "got": r["verdict"], "ok": r["verdict"] == want, "statistic": r["statistic"], "settles": r["settles"], "fails": r["fails"],
                      "oc_p0": r["oc_refit"]["worst_p_pass_true_0"], "oc_p02": r["oc_refit"]["worst_p_pass_true_0.2"],
-                     "delta_spread": r["delta"] and r["delta"]["spread"], "delta_stable": r["delta"] and r["delta"]["stable"]}
+                     "delta_spread": r["delta"] and r["delta"]["spread"], "delta_stable": r["delta_stable"]}
         print(name, json.dumps(out[name]), flush=True)
     # guards, on one flat leg: the verdict must fall on a single planted sample
     base = synth_leg(cfg, "2", g["off"], rng)
@@ -309,7 +345,87 @@ def mutations(cfg: dict, n_sim: int = O.N_OC) -> dict:
         r = analyze_records(recs, cfg, "2", 200, report=False)
         out[name] = {"want": want, "got": r["verdict"], "ok": r["verdict"] == want, "fails": r["fails"]}
         print(name, json.dumps(out[name]), flush=True)
+    out |= smoke_mutations(cfg, g["off"], rng)
+    out |= live_guard_control(cfg)
     return out
+
+
+def smoke_mutations(cfg: dict, gen, rng) -> dict:
+    """A clean 5 min leg-2 readout, then each guard's violation through the real analysis."""
+    short = {**cfg, "legs": {**cfg["legs"], "2": {**cfg["legs"]["2"], "duration_h": cfg["smoke"]["duration_s"] / HOUR}}}
+    base = [{"kind": "start", "smoke": True, "live_guard": True}] + synth_leg(short, "2", gen, rng)
+    hi = cfg["smoke"]["b0_range"][1]
+
+    def out_of_range(r):
+        r[100]["w"] = {**r[100]["w"], "b0": [hi + 1] * 64}
+
+    out = {}
+    for name, f, want in (("smoke_clean", None, "PASS"),
+                          ("smoke_live_guard_disabled_flag", lambda r: r[0].__setitem__("live_guard", False), "FAIL"),
+                          ("smoke_open_sample_live_guard_did_not_stop", lambda r: r[100].__setitem__("out_open", True), "FAIL"),
+                          ("smoke_wrong_state_sample", lambda r: r[100].__setitem__("state", "TRUSTED"), "FAIL"),
+                          ("smoke_counts_out_of_range", out_of_range, "FAIL"),
+                          ("smoke_alarm_counter_moved", lambda r: r[-2].__setitem__("alarm_cnt", 1), "FAIL"),
+                          ("smoke_released_counter_moved", lambda r: r[-2].__setitem__("released", 1), "FAIL"),
+                          ("smoke_no_end_record", lambda r: r.pop(), "FAIL"),
+                          ("smoke_stopped_early", lambda r: r.__setitem__(slice(200, -2), []), "FAIL")):
+        recs = [dict(r) for r in base]
+        if f:
+            f(recs)
+        r = analyze_smoke(recs, cfg)
+        out[name] = {"want": want, "got": r["verdict"], "ok": r["verdict"] == want, "fails": r["fails"]}
+        print(name, json.dumps(out[name]), flush=True)
+    return out
+
+
+class _StubStatus:
+    def __init__(self, state, open_):
+        self.state, self.cm, self.calibrated, self.out_open = state, False, False, open_
+
+
+class _StubBoard:
+    """Reports UNCAL, with the output open on one sample only if open_at is set."""
+
+    def __init__(self, state, open_at):
+        self.n, self.state, self.open_at = 0, state, open_at
+
+    def status(self):
+        self.n += 1
+        return _StubStatus(self.state, self.n == self.open_at)
+
+
+def live_guard_control(cfg: dict, open_at: int = 3, end_s: float = 0.3) -> dict:
+    """The real leg_loop against a stub board, then the real analyze_smoke: the guard on, and the guard disabled."""
+    cyc = np.cumsum(np.full(64, D.PERIOD_BASE + SYN_G)).tolist()
+    window = {"seq0": 0, "cyc": cyc, "b0": [cfg["smoke"]["b0_range"][0] + 30] * 64, "t_last": 0, "ok": [True] * 64, "both": 0, "margin_q": 0}
+
+    def read(b, sm, s):
+        time.sleep(0.001)
+        return {"window": window, "env": {"temp_c": 36.0, "vccint_v": 1.0, "read_s": 0.0}}
+
+    def cp(b, i, t):
+        return {"kind": "checkpoint", "i": i, "t_s": t, "alarm_cnt": 0, "margin_cnt": 0, "released": 0}
+
+    def loop(at, guard):
+        rec = [{"kind": "start", "smoke": True, "live_guard": guard}]
+        leg_loop(_StubBoard(cfg["legs"]["2"]["state"], at), None, rec, {"git_sha": "control", "batch_nonce": "control"}, cfg, "2", time.time(), 0, 0.0, end_s, guard)
+        return rec
+
+    def n_read(rec):
+        return sum(r["kind"] == "readout" for r in rec)
+
+    saved = C.readout, globals()["checkpoint"]
+    C.readout, globals()["checkpoint"] = read, cp
+    try:
+        clean, on, off = loop(None, True), loop(open_at, True), loop(open_at, False)
+    finally:
+        C.readout, globals()["checkpoint"] = saved
+    a_on, a_off = analyze_smoke(on, cfg), analyze_smoke(off, cfg)
+    return {"smoke_live_guard_stub_clean_runs_to_end": {"want": "end, no stop", "got": clean[-1]["kind"], "ok": clean[-1]["kind"] == "end" and n_read(clean) > open_at},
+            "smoke_live_guard_on_stops_at_open_sample": {"want": "FAIL, stopped at the open sample", "got": a_on["verdict"], "n_readouts": n_read(on), "last": on[-1]["kind"],
+                                                         "ok": a_on["verdict"] == "FAIL" and on[-1]["kind"] == "stop" and n_read(on) == open_at, "fails": a_on["fails"]},
+            "smoke_live_guard_disabled_fails": {"want": "FAIL, ran past the open sample", "got": a_off["verdict"], "n_readouts": n_read(off), "last": off[-1]["kind"],
+                                                "ok": a_off["verdict"] == "FAIL" and off[-1]["kind"] == "end" and n_read(off) > open_at, "fails": a_off["fails"]}}
 
 
 # --------------------------------------------------------------------------- board
@@ -356,6 +472,21 @@ def leg2_refusal(r1: dict | None, config_sha: str) -> str | None:
     return None
 
 
+def smoke_refusal(results: list[dict], config_sha: str, off_t0: float | None) -> str | None:
+    """Leg 2 needs the smoke's PASS under this config, and a power-off that began after the smoke ended.
+    Every result under this config counts: file names sort by commit, and one FAIL stops leg 2."""
+    mine = [r for r in results if r.get("config_sha256") == config_sha]
+    if not mine:
+        return "leg 2 needs the smoke's result under this config"
+    failed = [r.get("verdict") for r in mine if r.get("verdict") != "PASS"]
+    if failed:
+        return f"smoke verdict {failed[0]}: no leg 2"
+    ends = [r.get("end_wall") for r in mine]
+    if off_t0 is None or None in ends or off_t0 < max(ends):
+        return "the power-off must start after the smoke ends: it resets the warm-up"
+    return None
+
+
 def start_temp_bad(temp: float | None, leg1_temp: float | None, tol: float) -> bool:
     return temp is None or (leg1_temp is not None and abs(temp - leg1_temp) > tol)
 
@@ -365,13 +496,14 @@ def same_boot(cycles: int, t_s: float) -> bool:
     return abs(cycles / (cm_check_c.CLK_MHZ * 1e6) - t_s) <= RESUME_TOL_S
 
 
-def preflight(cfg: dict, leg: str) -> str | None:
+def preflight(cfg: dict, name: str) -> str | None:
+    """name: "1", "2" or "smoke"."""
     why = D.preflight(cfg)
     if why:
         return why
-    if list(REPORTS.glob(f"r3_drift_leg{leg}_*.jsonl")):
-        return f"leg {leg} already has a raw record: no retries on this bitstream"
-    return power_off_ok(cfg, leg)
+    if list(REPORTS.glob("r3_drift_smoke_*.jsonl" if name == "smoke" else f"r3_drift_leg{name}_*.jsonl")):
+        return f"{name} already has a raw record: no retries on this bitstream"
+    return None if name == "smoke" else power_off_ok(cfg, name)
 
 
 def checkpoint(b, i: int, t_s: float) -> dict:
@@ -380,17 +512,18 @@ def checkpoint(b, i: int, t_s: float) -> dict:
             "released": b.rd(r3_hw.R_REL), "suppressed": b.rd(r3_hw.R_SUP), "cycles": b.cycles(), "ops": b.rd(r3_hw.R_OPS)}
 
 
-def leg_loop(b, sm, rec, stamp: dict, cfg: dict, leg: str, t0: float, i: int, next_cp: float) -> None:
-    """Readouts until the fixed duration, no extension. Open output or a wrong state stops at once."""
+def leg_loop(b, sm, rec, stamp: dict, cfg: dict, leg: str, t0: float, i: int, next_cp: float, end_s: float | None = None, guard: bool = True) -> None:
+    """Readouts until the fixed duration, no extension. Open output or a wrong state stops at once.
+    guard=False exists only for live_guard_control."""
     L = cfg["legs"][leg]
-    end = L["duration_h"] * HOUR
+    end = L["duration_h"] * HOUR if end_s is None else end_s
     while (now := time.time() - t0) < end:
         x = C.readout(b, sm, cfg["readout"]["burst_s"])
         st = b.status()
         rec.append({"kind": "readout", "i": i, "t_s": time.time() - t0, "state": st.state, "cm": st.cm, "calibrated": st.calibrated, "out_open": st.out_open,
                     "env": x["env"], "w": compact(x["window"])})
         i += 1
-        if st.out_open or st.state != L["state"] or st.cm != L["cm"] or st.calibrated:
+        if guard and (st.out_open or st.state != L["state"] or st.cm != L["cm"] or st.calibrated):
             rec.append({"kind": "stop", **stamp, "reason": f"guard at readout {i - 1}: {st.state} cm {st.cm} open {st.out_open} cal {st.calibrated}"})
             return
         if now >= next_cp:
@@ -405,24 +538,28 @@ def _cfg_sha() -> str:
     return hashlib.sha256(CFG_PATH.read_bytes()).hexdigest()
 
 
-def run_leg(cfg: dict, leg: str, leg1_result: Path | None) -> int:
+def run_leg(cfg: dict, leg: str, leg1_result: Path | None, smoke: bool = False) -> int:
     from vlsi.r3.host import hw_stages, r3_ref
     from vlsi.r3.host.cm_check_c import Recorder
     from vlsi.r3.host.regime_char import Sysmon
-    why = preflight(cfg, leg)
+    why = preflight(cfg, "smoke" if smoke else leg)
     t1_start = None
     if leg == "2":
         r1 = json.loads(leg1_result.read_text()) if leg1_result else None
         why = why or leg2_refusal(r1, _cfg_sha())
         t1_start = r1 and r1.get("start_temp_c")
+    if leg == "2" and not smoke:
+        res = sorted(RESULTS.glob("*_drift_smoke.json"))
+        marks = sorted(REPORTS.glob("r3_drift_power_off_leg2_*.json"))
+        why = why or smoke_refusal([json.loads(r.read_text()) for r in res], _cfg_sha(), json.loads(marks[-1].read_text())["t0"] if marks else None)
     if why:
         print("REFUSED:", why)
         return 2
     L = cfg["legs"][leg]
     stamp = C._stamp()
-    raw = REPORTS / f"r3_drift_leg{leg}_{D.SHA16}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.jsonl"
+    raw = REPORTS / f"r3_drift_{'smoke' if smoke else 'leg' + leg}_{D.SHA16}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.jsonl"
     rec = Recorder(raw)
-    rec.append({"kind": "start", "leg": leg, **stamp, "bitstream_sha256": cfg["bitstream_sha256"], "config_sha256": _cfg_sha(),
+    rec.append({"kind": "start", "leg": leg, "smoke": smoke, "live_guard": True, **stamp, "bitstream_sha256": cfg["bitstream_sha256"], "config_sha256": _cfg_sha(),
                 "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()})
     R = hw_stages.Run(REPORTS / "r3_drift_raw")     # enrolment counts stay there: key material, never committed
     R.raw.mkdir(parents=True, exist_ok=True)
@@ -437,7 +574,7 @@ def run_leg(cfg: dict, leg: str, leg1_result: Path | None) -> int:
         sm = Sysmon()
         env = C.env_read(sm)
         rec.append({"kind": "start_env", "temp_c": env["temp_c"], "vccint_v": env["vccint_v"], "t_s": time.time() - t0, "env": env})
-        if start_temp_bad(env["temp_c"], t1_start, cfg["start_temp_tol_c"]):
+        if not smoke and start_temp_bad(env["temp_c"], t1_start, cfg["start_temp_tol_c"]):
             rec.append({"kind": "stop", **stamp, "reason": f"start temp {env['temp_c']} vs leg 1 {t1_start}, tolerance {cfg['start_temp_tol_c']}"})
             return finish(raw)
         if L["cm"]:
@@ -445,7 +582,7 @@ def run_leg(cfg: dict, leg: str, leg1_result: Path | None) -> int:
             assert a["status"] == r3_ref.ACK_EXECUTED and a["ack_mac_ok"], a
         st = b.wait_state(L["state"], 2.0)
         assert st.cm == L["cm"] and not st.calibrated and not st.out_open, st.raw
-        leg_loop(b, sm, rec, stamp, cfg, leg, t0, 0, 0.0)
+        leg_loop(b, sm, rec, stamp, cfg, leg, t0, 0, 0.0, cfg["smoke"]["duration_s"] if smoke else None)
     except BaseException as exc:
         rec.append({"kind": "crash", **stamp, "error": f"{type(exc).__name__}: {exc}"})
         raise
@@ -472,6 +609,9 @@ def resume(raw: Path, cfg: dict) -> int:
     start = recs[0]
     leg = start["leg"]
     stamp = {k: start[k] for k in ("git_sha", "batch_nonce")}
+    if start.get("smoke"):
+        print("REFUSED: a crashed smoke is a FAIL, not resumed")
+        return 2
     if D._git("rev-parse", "HEAD") != start["git_sha"] or any(r["kind"] == "end" for r in recs):
         print("REFUSED: another commit, or the leg already ended")
         return 2
@@ -504,11 +644,16 @@ def finish(raw: Path) -> int:
     cfg = json.loads(CFG_PATH.read_text())
     recs = [json.loads(ln) for ln in raw.read_text(encoding="utf-8").splitlines() if ln.strip()]
     start = recs[0]
-    res = analyze_records(recs, cfg, start["leg"])
+    smoke = start.get("smoke")
+    res = analyze_smoke(recs, cfg) if smoke else analyze_records(recs, cfg, start["leg"])
     head = D._git("rev-parse", "HEAD")
-    out = {"check": "r3_drift_leg", "tier": cfg["tier"], "config": "config/r3_drift_legs.json", "raw": D._rel(raw), "git_sha": head, "run_git_sha": start["git_sha"], "config_sha256": start["config_sha256"],
+    out = {"check": "r3_drift_leg", "tier": cfg["tier"], "config": D._rel(CFG_PATH), "raw": D._rel(raw), "git_sha": head, "run_git_sha": start["git_sha"], "config_sha256": start["config_sha256"],
            "batch_nonce": start["batch_nonce"], **res}
-    p = RESULTS / f"{head[:7]}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}_drift_leg{start['leg']}.json"
+    if smoke:
+        t0 = next((r["t0"] for r in recs if r["kind"] == "programmed"), None)
+        end = next((r["t_s"] for r in recs if r["kind"] == "end"), None)
+        out["end_wall"] = t0 + end if t0 is not None and end is not None else None
+    p = RESULTS / f"{head[:7]}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}_drift_{'smoke' if smoke else 'leg' + start['leg']}.json"
     p.write_text(json.dumps(out, indent=1, default=str) + "\n", newline="\n")
     print(D._rel(p), "verdict", res["verdict"], res.get("fails"))
     return 0 if res["verdict"] == "PASS" else 1
@@ -516,7 +661,7 @@ def finish(raw: Path) -> int:
 
 def main(argv: list[str]) -> int:
     cmd = argv[0] if argv else ""
-    if cmd not in ("mutations", "power_off", "leg", "resume", "analyze") or not CFG_PATH.exists():
+    if cmd not in ("mutations", "power_off", "smoke", "leg", "resume", "analyze") or not CFG_PATH.exists():
         print(__doc__)
         print("config:", "present" if CFG_PATH.exists() else f"MISSING {CFG_PATH}")
         return 2
@@ -533,6 +678,8 @@ def main(argv: list[str]) -> int:
         return 0 if out["all_ok"] else 1
     if cmd == "power_off":
         return run_mark(argv[1])
+    if cmd == "smoke":
+        return run_leg(cfg, "2", Path(argv[1]) if len(argv) > 1 else None, smoke=True)
     if cmd == "leg":
         return run_leg(cfg, argv[1], Path(argv[2]) if len(argv) > 2 else None)
     if cmd == "resume":

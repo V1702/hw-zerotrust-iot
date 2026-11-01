@@ -1,0 +1,23 @@
+{
+ "check": "r3_drift_legs",
+ "version": 2,
+ "status": "REGISTERED before any leg data; legs not started, awaiting reviewer approval",
+ "supersedes": "config/r3_drift_legs.json (v1, frozen, never run)",
+ "amendment": "A-R3-7 v2, under RC-R3-1 and RC-R3-2 (config/r3_amendments.json)",
+ "prereg": "docs/prereg_A-R3-7_drift_v2.md",
+ "tier": "MEASURED-HW, loaded dev host",
+ "harness": "vlsi/r3/host/drift_legs.py",
+ "bitstream": "vlsi/r3/build/r3_prod.bit",
+ "bitstream_sha256": "6698a72d47d453beb88803f3a0cd15f495862d8a1f3429dba287170d982e8ad8",
+ "settle": 0.1,
+ "coverage_min": 0.9,
+ "power_off_min_s": 3600,
+ "power_on_to_start_max_s": 1800,
+ "start_temp_tol_c": 2.0,
+ "readout": {"burst_s": 0.25, "drop_last": 2, "max_bad_frac": 0.001},
+ "smoke": {"duration_s": 300, "min_readouts": 673, "b0_range": [4591, 4651]},
+ "legs": {
+  "1": {"state": "QUARANTINED", "cm": true, "duration_h": 4.0, "rule": "slope", "window_min": 90, "delta": true, "delta_rule": "ci_and_spread"},
+  "2": {"state": "UNCAL", "cm": false, "duration_h": 4.0, "rule": "slope", "window_min": 90, "delta": false}
+ }
+}

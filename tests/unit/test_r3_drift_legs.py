@@ -9,7 +9,8 @@ from vlsi.r3.host import drift_legs as L
 
 CFG = {"tier": "test", "settle": 0.1, "coverage_min": 0.9, "power_off_min_s": 3600, "power_on_to_start_max_s": 1800, "start_temp_tol_c": 2.0,
        "readout": {"burst_s": 0.25, "drop_last": 2, "max_bad_frac": 0.001},
-       "legs": {"1": {"state": "QUARANTINED", "cm": True, "duration_h": 4.0, "rule": "slope", "window_min": 60, "delta": True},
+       "smoke": {"duration_s": 300, "min_readouts": 673, "b0_range": [4591, 4651]},
+       "legs": {"1": {"state": "QUARANTINED", "cm": True, "duration_h": 4.0, "rule": "slope", "window_min": 90, "delta": True, "delta_rule": "ci_and_spread"},
                 "2": {"state": "UNCAL", "cm": False, "duration_h": 4.0, "rule": "slope", "window_min": 90, "delta": False}}}
 
 
@@ -141,3 +142,128 @@ def test_power_off_gate(monkeypatch, tmp_path):
     assert "powered for" in L.power_off_ok(CFG, "1")
     (tmp_path / "r3_drift_power_off_leg1_3.json").write_text(json.dumps({"absent_s": 3700, "t1": time.time()}))
     assert L.power_off_ok(CFG, "1") is None
+
+
+def test_cm_off_stable_is_not_applicable_never_pass():
+    x = _an("2")
+    assert x["verdict"] == "PASS" and x["delta_stable"] == "NOT-APPLICABLE" and x["delta"] is None
+
+
+def test_cm_on_stable_verdict_is_reported():
+    assert _an("1", sd=0.9)["delta_stable"] == "PASS"
+    assert _an("1", sd=0.9, delta_step=0.06)["delta_stable"] == "FAIL"
+
+
+def test_spread_only_rule_ignores_the_ci_but_still_catches_a_step():
+    cfg = {**CFG, "legs": {**CFG["legs"], "1": {**CFG["legs"]["1"], "delta_rule": "spread_only"}}}
+    em = L.em_model()[0]
+    ts = sorted(int(k) for k in em)
+    g = np.random.default_rng(20)
+    win, t = [], 1.0 + np.arange(90) / 30
+    for i in range(90):                             # hourly deltas 0.02 apart with tiny noise: every CI misses, the spread is inside
+        d = 0.1 + 0.02 * (i // 30 == 2)
+        tt = g.choice(ts, 61)
+        win.append([{"b0": 4620 + d * em[str(k)] + g.normal(0, 1e-4), "t": int(k)} for k in tt])
+    c = L.delta_table(win, t, em, 4.0, "ci_and_spread")
+    o = L.delta_table(win, t, em, 4.0, "spread_only")
+    assert not c["all_overlap_pooled"] and c["spread"] <= 0.03 and not c["stable"]
+    assert o["rule"] == "spread_only" and o["stable"]
+    r = np.random.default_rng(21)
+    recs = L.synth_leg(cfg, "1", _gen(0.9, r), r, delta_step=0.06)
+    assert L.analyze_records(recs, cfg, "1", 100, report=False)["delta_stable"] == "FAIL"
+
+
+def _smoke(**kw):
+    r = np.random.default_rng(22)
+    short = {**CFG, "legs": {**CFG["legs"], "2": {**CFG["legs"]["2"], "duration_h": 300 / 3600}}}
+    return [{"kind": "start", "smoke": True, "live_guard": True}] + L.synth_leg(short, "2", _gen(0.8, r), r, **kw)
+
+
+def test_smoke_clean_passes_and_says_it_is_no_drift_gate():
+    x = L.analyze_smoke(_smoke(), CFG)
+    assert x["verdict"] == "PASS" and x["smoke_is_not_a_drift_gate"] and x["n_readouts"] >= 673
+
+
+@pytest.mark.parametrize("plant", ["guard_off", "open", "state", "alarm", "released", "end", "short", "range"])
+def test_smoke_fails_on_each_guard(plant):
+    r = _smoke()
+    if plant == "guard_off":
+        r[0]["live_guard"] = False
+    elif plant == "open":
+        r[100]["out_open"] = True
+    elif plant == "state":
+        r[100]["state"] = "TRUSTED"
+    elif plant == "alarm":
+        r[-2]["alarm_cnt"] = 1
+    elif plant == "released":
+        r[-2]["released"] = 1
+    elif plant == "end":
+        r.pop()
+    elif plant == "short":
+        del r[200:-2]
+    else:
+        r[100]["w"]["b0"] = [4652] * 64
+    assert L.analyze_smoke(r, CFG)["verdict"] == "FAIL"
+
+
+def test_smoke_refusals():
+    good = {"config_sha256": "c", "verdict": "PASS", "end_wall": 100.0}
+    assert L.smoke_refusal([good], "c", 101.0) is None
+    assert L.smoke_refusal([], "c", 101.0)
+    assert L.smoke_refusal([good], "other", 101.0)
+    assert L.smoke_refusal([good | {"verdict": "FAIL"}], "c", 101.0)
+    assert "after the smoke" in L.smoke_refusal([good], "c", 99.0)        # powered off before the smoke: warm-up not reset
+    assert L.smoke_refusal([good], "c", None) and L.smoke_refusal([good | {"end_wall": None}], "c", 101.0)
+    assert L.smoke_refusal([good, good | {"verdict": "FAIL"}], "c", 101.0)  # a later PASS file cannot shadow a FAIL
+    assert L.smoke_refusal([good | {"config_sha256": "other", "verdict": "FAIL"}, good], "c", 101.0) is None
+
+
+def test_no_checkpoints_is_a_guard_failure():
+    r = [x for x in _smoke() if x["kind"] != "checkpoint"]
+    assert "checkpoints" in " ".join(L.analyze_smoke(r, CFG)["fails"])
+
+
+def test_live_guard_control_runs_the_real_loop():
+    c = L.live_guard_control(CFG)
+    assert all(v["ok"] for v in c.values()), c
+
+
+def test_live_guard_control_catches_a_loop_with_no_stop(monkeypatch):
+    real = L.leg_loop
+    monkeypatch.setattr(L, "leg_loop", lambda *a: real(*a[:-1], False))     # the stop deleted from the loop: guard on no longer stops
+    c = L.live_guard_control(CFG)
+    assert not c["smoke_live_guard_on_stops_at_open_sample"]["ok"]
+
+
+class _Status:
+    def __init__(self, open_):
+        self.state, self.cm, self.calibrated, self.out_open = "UNCAL", False, False, open_
+
+
+class _Board:
+    def __init__(self, open_at):
+        self.n, self.open_at = 0, open_at
+
+    def status(self):
+        self.n += 1
+        return _Status(self.n == self.open_at)
+
+    def rd(self, _):
+        return 0
+
+    def cycles(self):
+        return 0
+
+
+class _Rec(list):
+    append = list.append
+
+
+def test_live_guard_stops_the_loop_at_the_open_sample(monkeypatch):
+    w = {"seq0": 0, "cyc": [0, 1, 2], "b0": [4620] * 3, "t_last": 0, "ok": [True] * 3, "both": 0, "margin_q": 0}
+    monkeypatch.setattr(L.C, "readout", lambda b, sm, s: {"window": w, "env": {"temp_c": 36.0, "vccint_v": 1.0, "read_s": 0.0}})
+    monkeypatch.setitem(L.leg_loop.__globals__, "checkpoint", lambda b, i, t: {"kind": "checkpoint", "i": i, "t_s": t, "alarm_cnt": 0, "margin_cnt": 0, "released": 0})
+    rec = _Rec()
+    L.leg_loop(_Board(3), None, rec, {"git_sha": "x", "batch_nonce": "y"}, CFG, "2", time.time(), 0, 0.0, 60.0)
+    kinds = [r["kind"] for r in rec]
+    assert kinds[-1] == "stop" and "end" not in kinds and sum(k == "readout" for k in kinds) == 3

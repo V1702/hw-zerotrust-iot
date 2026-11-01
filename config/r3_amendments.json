@@ -346,6 +346,45 @@
         "In-leg noise re-check: the OC is recomputed on each leg's own residuals; if it fails, the verdict is INCONCLUSIVE and the run stops",
         "A-R3-7 claims nothing until both legs PASS; otherwise NOT SETTLED, STOP"
       ]
+    },
+    {
+      "id": "RC-R3-2",
+      "date": "2026-10-31",
+      "decided_by": "reviewer via user 2026-10-31 (pre-reg v2 prompt, item 1)",
+      "chosen_after_seeing_data": false,
+      "data_seen": "none relevant: a wording clarification. No leg data",
+      "landed_in": "the commit that adds this entry (see git log -- config/r3_amendments.json)",
+      "files": [
+        "docs/prereg_A-R3-7_drift_v2.md"
+      ],
+      "what_changed": [
+        "CLARIFICATION, number and code unchanged: the delta-stability bound is 0.03 counts per unit E[m|T], as the code does. The reviewer's \"counts/T\" wording was wrong"
+      ]
+    },
+    {
+      "id": "A-R3-7-v2",
+      "date": "2026-10-31",
+      "decided_by": "reviewer via user 2026-10-31 (pre-reg v2 prompt, items 2-8). Pre-data revision: v1 docs/prereg_A-R3-7_drift.md and config/r3_drift_legs.json kept",
+      "chosen_after_seeing_data": true,
+      "data_seen": "check D residuals and the A-R3-7 OC results; dry runs of the joint simulator at seed 4242, disclosed in the pre-registration. No leg data, board not programmed",
+      "landed_in": "the commit that adds this entry (see git log -- config/r3_amendments.json)",
+      "files": [
+        "docs/prereg_A-R3-7_drift_v2.md",
+        "config/r3_drift_legs_v2.json",
+        "vlsi/r3/host/drift_legs.py",
+        "vlsi/r3/host/drift_joint.py",
+        "vlsi/r3/host/drift_char.py"
+      ],
+      "what_changed": [
+        "Final window 90 min on BOTH legs (leg 1 was 60); duration fixed at 4.0 h each. CM-on OC under both noise models, worst decides",
+        "Joint OC gate: per leg >= 10,000 fresh-seed runs of the full verdict (SETTLES and, for CM-on, STABLE and re-check not INCONCLUSIVE); P(PASS | flat, stable) >= 0.90 and P(PASS | slope 0.2) <= 0.05, worst noise model; false-FAIL and false-INCONCLUSIVE reported separately",
+        "Delta rule fixed before data: CI-holds-pooled AND max-min stays unless it pushes the joint OC below 0.90; then max-min of hourly delta, hours 2-4, <= 0.03 per unit E[m|T], with its own OC (stable passes >= 0.95, 0.06 step fails >= 0.95). Registered: ci_and_spread. Not RUNNABLE if the joint run picks a rule the config does not run",
+        "CM-off leg: DELTA STABLE is NOT-APPLICABLE, never PASS; A-R3-7 may claim delta stability for CM-on only",
+        "CM-off ring-burst smoke added, not a drift gate, between leg 1 PASS and leg 2's power-off: 5 min, 4591..4651, guards, mutation run. FAIL = no leg 2. Leg 2's power-off must begin after the smoke ends",
+        "Mutation control changed: 2x noise on leg 1 now plants 2x the CM-off model, since 2x CM-on's own noise stays inside the OC at 90 min; flat CM-on at CM-off noise added",
+        "Limitations added: noise slower than about 4 h unobservable here, the 24 h gate covers it; --data-commits-ok is intermediate-only, phase close runs strict",
+        "rtl-formal-reviewer on the harness. FIXED: joint run could report RUNNABLE on a rule the config does not run; live guard control tested only a flag, now drives the real leg_loop with a stub board, guard on and disabled; smoke result picked by file-name order, now every result under the config counts; empty checkpoint list passed; result files named the v1 config; fast_oc validation had no tolerance, now 0.02 with near-bar cases. RECORDED as limitations: simulated verdict omits data-quality FAILs; hourly delta drawn as sampling only; smoke bound to config sha, not leg 1's nonce; UNCAL cadence not measured"
+      ]
     }
   ]
 }

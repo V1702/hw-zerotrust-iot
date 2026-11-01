@@ -3,6 +3,11 @@
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
 ## >>> NEXT SESSION STARTS HERE (updated 2026-10-31, branch phase-r3-fixes) <<<
+**2026-10-31: A-R3-7 PRE-REG v2 (`docs/prereg_A-R3-7_drift_v2.md`, `config/r3_drift_legs_v2.json`), v1 kept. NO leg run, board not programmed, awaiting reviewer approval. Changes logged as RC-R3-2 and A-R3-7-v2 in `config/r3_amendments.json`.**
+- RC-R3-2, clarification: delta bound is 0.03 counts per unit E[m|T]; "counts/T" was wrong; number unchanged.
+- Final window 90 min on both legs, 4.0 h each. Gate is now the joint OC of the full leg verdict, >= 10,000 runs, P(PASS flat, stable) >= 0.90 and P(PASS slope 0.2) <= 0.05, worst noise model, CM-on under both models (`vlsi/r3/host/drift_joint.py`). Figures: the stamped `*_drift_joint_oc.json`.
+- Delta rule registered `ci_and_spread`; max-min-only replacement fixed before data, used only if the CI rule costs the 0.90. CM-off STABLE = NOT-APPLICABLE.
+- Order: power off, leg 1 PASS, CM-off smoke PASS (5 min, not a drift gate, FAIL = no leg 2), power off >= 60 min, leg 2. `--data-commits-ok` is intermediate-only; phase close runs strict.
 **2026-10-31: A-R3-7 PRE-REGISTERED under reviewer correction RC-R3-1 (`docs/prereg_A-R3-7_drift.md`, `config/r3_drift_legs.json`). NO leg run, board not programmed, awaiting reviewer approval.**
 - **RC-R3-1:** the rules "95% half-width <= 0.05 counts/h" and "CI wholly inside +-0.2" were reviewer design errors (proxy too strict), retired. Now: a gate is RUNNABLE iff P(PASS | true slope 0) >= 0.90 and P(PASS | |true slope| = 0.2) <= 0.05, >= 10,000 simulations, AR + block-bootstrap noise from check D. Acceptance |final-window slope| <= 0.1 counts/h UNCHANGED. The NOT RUNNABLE entry below stands as what the old rule said.
 - Search (analysis of check D MEASURED-HW data, loaded dev host; simulated): CM-on 60 min 0.9964 / 0.0019 RUNNABLE. CM-off slope 60 min 0.7481 / 0.1299 no; 90 min 0.9672 / 0.0178 yes; 120 min 0.9988 / 0.0010 yes; level 0.9946 / 0.0029 yes. Registered by the committed choice order: CM-off slope, final 90 min, 4 h. All of it is optimistic about noise slower than 27 s (CM-on) / 600 s (CM-off).

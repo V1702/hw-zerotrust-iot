@@ -153,14 +153,15 @@ def load_check_d() -> dict:
     recs = [json.loads(ln) for ln in A.RAW.read_text().splitlines()]
     bs = [r for r in recs if r["kind"] == "con_boot"]
     em = {k: float(v) for k, v in cm_model.em_table()["e_m_given_t"].items()}
-    on_segs, ops = [], []
+    on_segs, ops, on_windows = [], [], []
     for z in bs:
         r = D.ops_of(z["windows"], True, 2)
         on_segs.append(np.array([np.mean([o["b0"] for o in w]) for w in r["by_window"]]))
         ops.append([(o["b0"], em[str(o["t"])]) for o in r["ops"]])
+        on_windows.extend(r["by_window"])
     cal = json.loads(A.CAL.read_text())
     off_segs = [np.array([np.mean(w["b0"][1:-2]) for w in b["windows"] if w["ok"]]) for b in cal["boots"]]
-    return {"on_segs": on_segs, "off_segs": off_segs, "ops": ops,
+    return {"on_segs": on_segs, "off_segs": off_segs, "ops": ops, "on_windows": on_windows,
             "on_period_s": float(np.mean([z["wall_s"] / len(z["windows"]) for z in bs])),
             "off_period_s": float(np.mean([600.0 / len(b["windows"]) for b in cal["boots"]]))}
 
