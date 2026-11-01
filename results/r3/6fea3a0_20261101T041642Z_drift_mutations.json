@@ -1,0 +1,295 @@
+{
+ "check": "r3_drift_mutations",
+ "tier": "SW-SYNTHETIC noise resampled from check D MEASURED-HW residuals; no board",
+ "git_sha": "6fea3a03a223f12c57d1b59a7c9cc5293394b04e",
+ "batch_nonce": "177187ab27335e92",
+ "seed": 4242,
+ "cases": {
+  "flat_cm_on": {
+   "want": "PASS",
+   "got": "PASS",
+   "ok": true,
+   "statistic": 0.009288453482872194,
+   "settles": true,
+   "fails": [],
+   "oc_p0": 1.0,
+   "oc_p02": 0.0,
+   "delta_spread": 0.004898125871184988,
+   "delta_stable": "PASS"
+  },
+  "drift_0.3_cm_on": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "statistic": 0.32264191122710956,
+   "settles": false,
+   "fails": [],
+   "oc_p0": 1.0,
+   "oc_p02": 0.0,
+   "delta_spread": 0.0039184234731162865,
+   "delta_stable": "PASS"
+  },
+  "drift_-0.3_cm_on": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "statistic": -0.32117277344622486,
+   "settles": false,
+   "fails": [],
+   "oc_p0": 1.0,
+   "oc_p02": 0.0,
+   "delta_spread": 0.0054366231227976625,
+   "delta_stable": "PASS"
+  },
+  "delta_step_0.06_cm_on": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "statistic": 0.02513143301145742,
+   "settles": true,
+   "fails": [],
+   "oc_p0": 1.0,
+   "oc_p02": 0.0,
+   "delta_spread": 0.05817101844940724,
+   "delta_stable": "FAIL"
+  },
+  "flat_cm_on_at_cm_off_noise": {
+   "want": "PASS",
+   "got": "FAIL",
+   "ok": false,
+   "statistic": 0.03718303647463215,
+   "settles": true,
+   "fails": [],
+   "oc_p0": 0.966,
+   "oc_p02": 0.0188,
+   "delta_spread": 0.00695699731394156,
+   "delta_stable": "FAIL"
+  },
+  "noise_2x_cm_off_model_cm_on": {
+   "want": "INCONCLUSIVE",
+   "got": "INCONCLUSIVE",
+   "ok": true,
+   "statistic": -0.029901433553057414,
+   "settles": true,
+   "fails": [],
+   "oc_p0": 0.7143,
+   "oc_p02": 0.145,
+   "delta_spread": 0.014943918635397888,
+   "delta_stable": "PASS"
+  },
+  "slow_wander_cm_on": {
+   "want": "INCONCLUSIVE",
+   "got": "INCONCLUSIVE",
+   "ok": true,
+   "statistic": -0.30103242085804793,
+   "settles": false,
+   "fails": [],
+   "oc_p0": 0.6926,
+   "oc_p02": 0.1597,
+   "delta_spread": 0.006987375720641106,
+   "delta_stable": "PASS"
+  },
+  "flat_cm_off": {
+   "want": "PASS",
+   "got": "FAIL",
+   "ok": false,
+   "statistic": 0.13874859959834163,
+   "settles": false,
+   "fails": [],
+   "oc_p0": 0.9622,
+   "oc_p02": 0.0189,
+   "delta_spread": null,
+   "delta_stable": "NOT-APPLICABLE"
+  },
+  "drift_0.3_cm_off": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "statistic": 0.3267570246265213,
+   "settles": false,
+   "fails": [],
+   "oc_p0": 0.9701,
+   "oc_p02": 0.016,
+   "delta_spread": null,
+   "delta_stable": "NOT-APPLICABLE"
+  },
+  "noise_2x_cm_off": {
+   "want": "INCONCLUSIVE",
+   "got": "INCONCLUSIVE",
+   "ok": true,
+   "statistic": -0.06510358735067098,
+   "settles": true,
+   "fails": [],
+   "oc_p0": 0.6992,
+   "oc_p02": 0.152,
+   "delta_spread": null,
+   "delta_stable": "NOT-APPLICABLE"
+  },
+  "slow_wander_cm_off": {
+   "want": "INCONCLUSIVE",
+   "got": "INCONCLUSIVE",
+   "ok": true,
+   "statistic": 0.7236530407452435,
+   "settles": false,
+   "fails": [],
+   "oc_p0": 0.3497,
+   "oc_p02": 0.2671,
+   "delta_spread": null,
+   "delta_stable": "NOT-APPLICABLE"
+  },
+  "one_output_open_sample": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "fails": [
+    "output open at 1 readouts, first 998"
+   ]
+  },
+  "wrong_state_sample": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "fails": [
+    "state / CM / calibrated wrong at 1 readouts, first 998"
+   ]
+  },
+  "no_end_record": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "fails": [
+    "no end record: the leg did not complete"
+   ]
+  },
+  "alarm_counter_moved": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "fails": [
+    "ALARM or margin counter moved"
+   ]
+  },
+  "released_counter_moved": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "fails": [
+    "released counter moved: output opened during ops"
+   ]
+  },
+  "hour_of_data_lost": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "fails": [
+    "hours under coverage 0.9: [3] (data lost)"
+   ]
+  },
+  "smoke_clean": {
+   "want": "PASS",
+   "got": "PASS",
+   "ok": true,
+   "fails": []
+  },
+  "smoke_live_guard_disabled_flag": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "fails": [
+    "the live guard was disabled"
+   ]
+  },
+  "smoke_open_sample_live_guard_did_not_stop": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "fails": [
+    "output open at 1 readouts, first 97"
+   ]
+  },
+  "smoke_wrong_state_sample": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "fails": [
+    "state / CM / calibrated wrong at 1 readouts, first 97"
+   ]
+  },
+  "smoke_counts_out_of_range": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "fails": [
+    "61 of 45628 kept ops outside [4591, 4651]"
+   ]
+  },
+  "smoke_alarm_counter_moved": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "fails": [
+    "ALARM or margin counter moved"
+   ]
+  },
+  "smoke_released_counter_moved": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "fails": [
+    "released counter moved: output opened during ops"
+   ]
+  },
+  "smoke_no_end_record": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "fails": [
+    "no end record: the leg did not complete"
+   ]
+  },
+  "smoke_stopped_early": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "fails": [
+    "ran 79.0 s of 300 s",
+    "197 readouts, need 673"
+   ]
+  },
+  "smoke_live_guard_stub_clean_runs_to_end": {
+   "want": "end, no stop",
+   "got": "end",
+   "ok": true
+  },
+  "smoke_live_guard_on_stops_at_open_sample": {
+   "want": "FAIL, stopped at the open sample",
+   "got": "FAIL",
+   "n_readouts": 3,
+   "last": "stop",
+   "ok": true,
+   "fails": [
+    "guard at readout 2: UNCAL cm False open True cal False",
+    "output open at 1 readouts, first 2",
+    "1 checkpoints: counters not compared",
+    "no end record: the leg did not complete",
+    "ran 0.0 s of 300 s",
+    "3 readouts, need 673"
+   ]
+  },
+  "smoke_live_guard_disabled_fails": {
+   "want": "FAIL, ran past the open sample",
+   "got": "FAIL",
+   "n_readouts": 160,
+   "last": "end",
+   "ok": true,
+   "fails": [
+    "output open at 1 readouts, first 2",
+    "the live guard was disabled",
+    "ran 0.3 s of 300 s",
+    "160 readouts, need 673"
+   ]
+  }
+ },
+ "delta_stable_false_fail_stable_leg": 0.043,
+ "all_ok": false
+}
