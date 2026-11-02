@@ -1,0 +1,11 @@
+{
+ "kind": "power_off",
+ "tier": "MEASURED-HW",
+ "leg": "1",
+ "t0": 1793627088.2253957,
+ "t1": 1793631649.672897,
+ "absent_s": 4561.4475021362305,
+ "polls": 152,
+ "git_sha": "ff148aad6323e65a5dd1c7d417f0addcf676073f",
+ "batch_nonce": "1f0ef58383e47d3c"
+}

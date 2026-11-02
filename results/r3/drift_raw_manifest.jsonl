@@ -1,1 +1,2 @@
 {"file": "vlsi/reports/r3_drift_smoke_6698a72d47d453be_20261102T132852Z.jsonl", "name": "smoke", "sha256": "2bafa87e75098f65e71d6c5732825abaa0459e7bfc7047f6cd873056fd68346d", "git_sha": "411a5c318fabd99140e7d6e3d19c012e16118e10", "batch_nonce": "1f0ef58383e47d3c", "verdict": "PASS"}
+{"file": "vlsi/reports/r3_drift_leg1_6698a72d47d453be_20261102T150113Z.jsonl", "name": "leg1", "sha256": "1aa050fc09dfdd48f541254853ce40f8563df1b82d9b0a2ef4dc43cfec75e66d", "git_sha": "ff148aad6323e65a5dd1c7d417f0addcf676073f", "batch_nonce": "1f0ef58383e47d3c", "verdict": "INCONCLUSIVE"}
