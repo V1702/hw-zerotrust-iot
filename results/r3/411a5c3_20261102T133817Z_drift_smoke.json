@@ -1,0 +1,25 @@
+{
+ "check": "r3_drift_leg",
+ "tier": "MEASURED-HW, loaded dev host",
+ "config": "config/r3_drift_legs_v3.json",
+ "raw": "vlsi/reports/r3_drift_smoke_6698a72d47d453be_20261102T132852Z.jsonl",
+ "git_sha": "411a5c318fabd99140e7d6e3d19c012e16118e10",
+ "run_git_sha": "411a5c318fabd99140e7d6e3d19c012e16118e10",
+ "config_sha256": "406bc7d9f325d139cd9a95de2e7d4f3a6ba64a5d6570e7626b113f7c95e24ff0",
+ "batch_nonce": "1f0ef58383e47d3c",
+ "verdict": "PASS",
+ "fails": [],
+ "n_readouts": 673,
+ "n_ops": 41053,
+ "b0_range": [
+  4591,
+  4651
+ ],
+ "cadence_s_median": 0.4114511013031006,
+ "b0_seen": [
+  4615,
+  4631
+ ],
+ "smoke_is_not_a_drift_gate": true,
+ "end_wall": 1793626696.3862743
+}
