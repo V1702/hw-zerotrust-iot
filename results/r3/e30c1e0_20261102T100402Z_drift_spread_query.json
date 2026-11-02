@@ -1,0 +1,49 @@
+{
+ "check": "r3_drift_spread_query",
+ "tier": "SW-SYNTHETIC noise resampled from check D MEASURED-HW residuals; no board",
+ "git_sha": "e30c1e001c3abb90f5819a98eab0c5ff22466a92",
+ "batch_nonce": "1f0ef58383e47d3c",
+ "cases": {
+  "delta_step_0.06_cm_on": {
+   "hourly_delta": {
+    "2": 0.10185339644175426,
+    "3": 0.10292023446852835,
+    "4": 0.1570950075492603
+   },
+   "spread": 0.055241611107506056,
+   "bound": 0.03,
+   "unit": "counts per unit E[m|T]",
+   "rule": "spread_only",
+   "ci_all_overlap_reported_only": false,
+   "verdict": "FAIL",
+   "verdict_reason": "spread 0.055241611107506056 > 0.03 per unit E[m|T]",
+   "fails": [],
+   "settles": true,
+   "statistic": -0.02209943531621855,
+   "recheck_runnable": true,
+   "verdict_with_spread_bound_lifted": "PASS",
+   "ok": true
+  },
+  "delta_step_0.06_from_2h_cm_on": {
+   "hourly_delta": {
+    "2": 0.10439272002735095,
+    "3": 0.16235146617623047,
+    "4": 0.16749961702874047
+   },
+   "spread": 0.06310689700138952,
+   "bound": 0.03,
+   "unit": "counts per unit E[m|T]",
+   "rule": "spread_only",
+   "ci_all_overlap_reported_only": false,
+   "verdict": "FAIL",
+   "verdict_reason": "spread 0.06310689700138952 > 0.03 per unit E[m|T]",
+   "fails": [],
+   "settles": true,
+   "statistic": -0.01127746522250336,
+   "recheck_runnable": true,
+   "verdict_with_spread_bound_lifted": "PASS",
+   "ok": true
+  }
+ },
+ "all_ok": true
+}
