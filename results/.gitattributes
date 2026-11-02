@@ -3,3 +3,4 @@
 # normalisation; a blanket rule would make every one of them read as modified.
 r1/a4e690e_*.json -text
 r2_followups/** -text
+r3/void/** -text

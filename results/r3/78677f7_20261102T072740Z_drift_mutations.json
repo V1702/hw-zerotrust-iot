@@ -1,0 +1,352 @@
+{
+ "check": "r3_drift_mutations",
+ "tier": "SW-SYNTHETIC noise resampled from check D MEASURED-HW residuals; no board",
+ "git_sha": "78677f7e254eaa6289138d38ea8af97daec938a5",
+ "batch_nonce": "1cc30a1c6bb162b8",
+ "seed": 4242,
+ "cases": {
+  "drift_0.3_cm_on": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "statistic": 0.30876798522073073,
+   "settles": false,
+   "fails": [],
+   "oc_p0": 1.0,
+   "oc_p02": 0.0,
+   "delta_spread": 0.004954192588137785,
+   "delta_stable": "PASS"
+  },
+  "drift_-0.3_cm_on": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "statistic": -0.27874697445225893,
+   "settles": false,
+   "fails": [],
+   "oc_p0": 1.0,
+   "oc_p02": 0.0,
+   "delta_spread": 0.0036587255710508054,
+   "delta_stable": "PASS"
+  },
+  "delta_step_0.06_cm_on": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "statistic": -0.02209943531621855,
+   "settles": true,
+   "fails": [],
+   "oc_p0": 1.0,
+   "oc_p02": 0.0,
+   "delta_spread": 0.055241611107506056,
+   "delta_stable": "FAIL"
+  },
+  "noise_2x_cm_off_model_cm_on": {
+   "want": "INCONCLUSIVE",
+   "got": "INCONCLUSIVE",
+   "ok": true,
+   "statistic": 0.09877932752612419,
+   "settles": true,
+   "fails": [],
+   "oc_p0": 0.72,
+   "oc_p02": 0.1412,
+   "delta_spread": 0.004554982832890422,
+   "delta_stable": "PASS"
+  },
+  "slow_wander_cm_on": {
+   "want": "INCONCLUSIVE",
+   "got": "INCONCLUSIVE",
+   "ok": true,
+   "statistic": -0.1433489231020282,
+   "settles": false,
+   "fails": [],
+   "oc_p0": 0.7224,
+   "oc_p02": 0.1627,
+   "delta_spread": 0.006911117313614726,
+   "delta_stable": "PASS"
+  },
+  "drift_0.3_cm_off": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "statistic": 0.2530372202179357,
+   "settles": false,
+   "fails": [],
+   "oc_p0": 0.9723,
+   "oc_p02": 0.0145,
+   "delta_spread": null,
+   "delta_stable": "NOT-APPLICABLE"
+  },
+  "noise_2x_cm_off": {
+   "want": "INCONCLUSIVE",
+   "got": "INCONCLUSIVE",
+   "ok": true,
+   "statistic": 0.025426891442324323,
+   "settles": true,
+   "fails": [],
+   "oc_p0": 0.6966,
+   "oc_p02": 0.1594,
+   "delta_spread": null,
+   "delta_stable": "NOT-APPLICABLE"
+  },
+  "slow_wander_cm_off": {
+   "want": "INCONCLUSIVE",
+   "got": "INCONCLUSIVE",
+   "ok": true,
+   "statistic": -0.01875907117508426,
+   "settles": true,
+   "fails": [],
+   "oc_p0": 0.6258,
+   "oc_p02": 0.236,
+   "delta_spread": null,
+   "delta_stable": "NOT-APPLICABLE"
+  },
+  "delta_step_0.06_from_2h_cm_on": {
+   "want": "FAIL",
+   "got": "FAIL",
+   "ok": true,
+   "statistic": -0.01127746522250336,
+   "settles": true,
+   "fails": [],
+   "oc_p0": 1.0,
+   "oc_p02": 0.0,
+   "delta_spread": 0.06310689700138952,
+   "delta_stable": "FAIL"
+  },
+  "one_output_open_sample": {
+   "want": "FAIL",
+   "planted_reason": "output open",
+   "got": "FAIL",
+   "ok": true,
+   "fails": [
+    "output open at 1 readouts, first 998"
+   ]
+  },
+  "wrong_state_sample": {
+   "want": "FAIL",
+   "planted_reason": "state / CM",
+   "got": "FAIL",
+   "ok": true,
+   "fails": [
+    "state / CM / calibrated wrong at 1 readouts, first 998"
+   ]
+  },
+  "no_end_record": {
+   "want": "FAIL",
+   "planted_reason": "no end record",
+   "got": "FAIL",
+   "ok": true,
+   "fails": [
+    "no end record: the leg did not complete"
+   ]
+  },
+  "alarm_counter_moved": {
+   "want": "FAIL",
+   "planted_reason": "ALARM or margin",
+   "got": "FAIL",
+   "ok": true,
+   "fails": [
+    "ALARM or margin counter moved"
+   ]
+  },
+  "released_counter_moved": {
+   "want": "FAIL",
+   "planted_reason": "released counter",
+   "got": "FAIL",
+   "ok": true,
+   "fails": [
+    "released counter moved: output opened during ops"
+   ]
+  },
+  "hour_of_data_lost": {
+   "want": "FAIL",
+   "planted_reason": "under coverage",
+   "got": "FAIL",
+   "ok": true,
+   "fails": [
+    "hours under coverage 0.9: [3] (data lost)"
+   ]
+  },
+  "smoke_clean": {
+   "want": "PASS",
+   "planted_reason": null,
+   "got": "PASS",
+   "ok": true,
+   "cadence_s_median": 0.40100000000000335,
+   "fails": []
+  },
+  "smoke_live_guard_disabled_flag": {
+   "want": "FAIL",
+   "planted_reason": "live guard",
+   "got": "FAIL",
+   "ok": true,
+   "cadence_s_median": 0.40100000000000335,
+   "fails": [
+    "the live guard was disabled"
+   ]
+  },
+  "smoke_open_sample_live_guard_did_not_stop": {
+   "want": "FAIL",
+   "planted_reason": "output open",
+   "got": "FAIL",
+   "ok": true,
+   "cadence_s_median": 0.40100000000000335,
+   "fails": [
+    "output open at 1 readouts, first 97"
+   ]
+  },
+  "smoke_wrong_state_sample": {
+   "want": "FAIL",
+   "planted_reason": "state / CM",
+   "got": "FAIL",
+   "ok": true,
+   "cadence_s_median": 0.40100000000000335,
+   "fails": [
+    "state / CM / calibrated wrong at 1 readouts, first 97"
+   ]
+  },
+  "smoke_counts_out_of_range": {
+   "want": "FAIL",
+   "planted_reason": "outside",
+   "got": "FAIL",
+   "ok": true,
+   "cadence_s_median": 0.40100000000000335,
+   "fails": [
+    "61 of 45628 kept ops outside [4591, 4651]"
+   ]
+  },
+  "smoke_alarm_counter_moved": {
+   "want": "FAIL",
+   "planted_reason": "ALARM or margin",
+   "got": "FAIL",
+   "ok": true,
+   "cadence_s_median": 0.40100000000000335,
+   "fails": [
+    "ALARM or margin counter moved"
+   ]
+  },
+  "smoke_released_counter_moved": {
+   "want": "FAIL",
+   "planted_reason": "released counter",
+   "got": "FAIL",
+   "ok": true,
+   "cadence_s_median": 0.40100000000000335,
+   "fails": [
+    "released counter moved: output opened during ops"
+   ]
+  },
+  "smoke_no_end_record": {
+   "want": "FAIL",
+   "planted_reason": "no end record",
+   "got": "FAIL",
+   "ok": true,
+   "cadence_s_median": 0.40100000000000335,
+   "fails": [
+    "no end record: the leg did not complete"
+   ]
+  },
+  "smoke_stopped_early": {
+   "want": "FAIL",
+   "planted_reason": "ran ",
+   "got": "FAIL",
+   "ok": true,
+   "cadence_s_median": 0.4009999999999998,
+   "fails": [
+    "ran 79.0 s of 300 s",
+    "197 readouts, need 673"
+   ]
+  },
+  "smoke_uncal_cadence_too_slow": {
+   "want": "FAIL",
+   "planted_reason": "UNCAL cadence",
+   "got": "FAIL",
+   "ok": true,
+   "cadence_s_median": 0.5012499999999989,
+   "fails": [
+    "UNCAL cadence 0.5012499999999989 s, limit 0.446 s"
+   ]
+  },
+  "smoke_live_guard_stub_clean_runs_to_end": {
+   "want": "end, no stop",
+   "got": "end",
+   "ok": true
+  },
+  "smoke_live_guard_on_stops_at_open_sample": {
+   "want": "FAIL, stopped at the open sample",
+   "got": "FAIL",
+   "n_readouts": 3,
+   "last": "stop",
+   "ok": true,
+   "fails": [
+    "guard at readout 2: UNCAL cm False open True cal False",
+    "output open at 1 readouts, first 2",
+    "1 checkpoints: counters not compared",
+    "no end record: the leg did not complete",
+    "ran 0.0 s of 300 s",
+    "3 readouts, need 673"
+   ]
+  },
+  "smoke_live_guard_disabled_fails": {
+   "want": "FAIL, ran past the open sample",
+   "got": "FAIL",
+   "n_readouts": 164,
+   "last": "end",
+   "ok": true,
+   "fails": [
+    "output open at 1 readouts, first 2",
+    "the live guard was disabled",
+    "ran 0.3 s of 300 s",
+    "164 readouts, need 673"
+   ]
+  },
+  "flat_cm_on": {
+   "want": "PASS rate not significantly under 0.95: Wilson 95% upper >= it",
+   "got": {
+    "PASS": 1.0,
+    "INCONCLUSIVE": 0.0,
+    "FAIL": 0.0
+   },
+   "pass_rate_wilson_upper": 0.9999999999999998,
+   "point_rate_under_bar_reported": false,
+   "runs": 500,
+   "delta_stable_values": [
+    "PASS"
+   ],
+   "guard_fails": 0,
+   "ok": true
+  },
+  "flat_cm_on_at_cm_off_noise": {
+   "want": "PASS rate not significantly under 0.95: Wilson 95% upper >= it",
+   "got": {
+    "PASS": 0.964,
+    "INCONCLUSIVE": 0.002,
+    "FAIL": 0.034
+   },
+   "pass_rate_wilson_upper": 0.9771091272648185,
+   "point_rate_under_bar_reported": false,
+   "runs": 500,
+   "delta_stable_values": [
+    "PASS"
+   ],
+   "guard_fails": 0,
+   "ok": true
+  },
+  "flat_cm_off": {
+   "want": "PASS rate not significantly under 0.95: Wilson 95% upper >= it",
+   "got": {
+    "PASS": 0.97,
+    "INCONCLUSIVE": 0.004,
+    "FAIL": 0.026
+   },
+   "pass_rate_wilson_upper": 0.9817369507659164,
+   "point_rate_under_bar_reported": false,
+   "runs": 500,
+   "delta_stable_values": [
+    "NOT-APPLICABLE"
+   ],
+   "guard_fails": 0,
+   "ok": true
+  }
+ },
+ "all_ok": true
+}
