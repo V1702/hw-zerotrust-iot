@@ -320,6 +320,77 @@ def test_flat_rates_tally_the_real_verdicts():
     assert "NOT-APPLICABLE" not in x["flat_cm_on"]["delta_stable_values"]
 
 
+# --------------------------------------------------------------------------- RC-R3-7
+def _stop_after(n):
+    def imap(fn, jobs):
+        for i, j in enumerate(jobs):
+            if i == n:
+                raise KeyboardInterrupt
+            yield fn(j)
+    return imap
+
+
+def test_checkpoint_resumes_at_the_stop_with_the_same_values(monkeypatch, tmp_path):
+    monkeypatch.setattr(L, "CKPT_DIR", tmp_path)
+    monkeypatch.setenv("ZT_BATCH_NONCE", "n1")
+    calls = []
+    fn = lambda j: calls.append(j) or {"j": j, "x": np.float64(j) / 7, "ok": np.bool_(j % 2)}
+    whole = L.checkpointed(map, fn, [0, 1, 2, 3, 4], "whole")
+    calls.clear()
+    with pytest.raises(KeyboardInterrupt):
+        L.checkpointed(_stop_after(2), fn, [0, 1, 2, 3, 4], "stopped")
+    f = next(tmp_path.glob("*stopped*"))
+    f.write_bytes(f.read_bytes() + b'{"j": 2, "x"')     # killed mid-write
+    calls.clear()
+    assert L.checkpointed(map, fn, [0, 1, 2, 3, 4], "stopped") == whole
+    assert calls == [2, 3, 4]
+
+
+def test_checkpoint_never_reuses_another_batch(monkeypatch, tmp_path):
+    monkeypatch.setattr(L, "CKPT_DIR", tmp_path)
+    monkeypatch.setenv("ZT_BATCH_NONCE", "n1")
+    calls = []
+    fn = lambda j: calls.append(j) or j
+
+    def again(jobs=(0, 1)):
+        calls.clear()
+        L.checkpointed(map, fn, list(jobs), "c")
+        return list(calls)
+    assert again() == [0, 1]
+    assert again() == []                                # the control: same batch, nothing redone
+    assert again((0, 2)) == [0, 2]                      # other jobs
+    monkeypatch.setenv("ZT_BATCH_NONCE", "n2")
+    assert again() == [0, 1]                            # other nonce
+    monkeypatch.setattr(L.D, "_git", lambda *a: "another_head")
+    assert again() == [0, 1]                            # other HEAD
+    monkeypatch.delenv("ZT_BATCH_NONCE")
+    before = sorted(p.name for p in tmp_path.iterdir())
+    assert again() == [0, 1] and again() == [0, 1]      # no nonce: no file
+    assert sorted(p.name for p in tmp_path.iterdir()) == before
+
+
+def test_checkpoint_refuses_no_head_and_too_many_rows(monkeypatch, tmp_path):
+    monkeypatch.setattr(L, "CKPT_DIR", tmp_path)
+    monkeypatch.setenv("ZT_BATCH_NONCE", "n1")
+    L.checkpointed(map, lambda j: j, [0, 1], "c")
+    f = next(tmp_path.iterdir())
+    f.write_bytes(f.read_bytes() * 2)
+    with pytest.raises(ValueError, match="two runs"):
+        L.checkpointed(map, lambda j: j, [0, 1], "c")
+    monkeypatch.setattr(L.D, "_git", lambda *a: "")
+    with pytest.raises(ValueError, match="no git HEAD"):
+        L.checkpointed(map, lambda j: j, [0, 1], "c")
+
+
+def test_flat_rates_same_unbroken_and_from_checkpoint(monkeypatch, tmp_path):
+    monkeypatch.setattr(L, "CKPT_DIR", tmp_path)
+    monkeypatch.delenv("ZT_BATCH_NONCE", raising=False)
+    plain = L.flat_rates(CFG, n_runs=1, n_sim=200, procs=1)
+    monkeypatch.setenv("ZT_BATCH_NONCE", "n1")
+    assert L.flat_rates(CFG, n_runs=1, n_sim=200, procs=1) == plain
+    assert L.flat_rates(CFG, n_runs=1, n_sim=200, procs=1) == plain
+
+
 # --------------------------------------------------------------------------- RC-R3-5, RC-R3-6
 def test_refusal_names_what_came_before_in_the_new_order():
     good = {"config_sha256": "c", "verdict": "PASS", "end_wall": 100.0}

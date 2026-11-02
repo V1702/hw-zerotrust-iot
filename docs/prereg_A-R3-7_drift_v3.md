@@ -156,3 +156,8 @@ USB pull >= 60 min, leg 2 (4.0 h, CM-off UNCAL). This reverses the registered le
 
 **`verdict_reason` is reported, not decided:** `analyze_records` states why, and `drift_legs spread_query` shows on the
 delta-step controls that the spread alone fails them: with the bound lifted, the same records PASS.
+
+**RC-R3-7, resumable batch, before any leg or smoke data.** The flat controls and the joint OC save each finished job to a
+gitignored file keyed on HEAD, nonce and job list, and a re-run of that batch resumes after the last saved job. No threshold,
+window, rule, seed or noise model changed: the batch must still reproduce `oc_sha256` ca3bbddb and the 78a564c mutation payload.
+The leg SHA moves from 1756c20 to the commit that adds this.

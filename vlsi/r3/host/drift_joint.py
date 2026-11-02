@@ -262,12 +262,12 @@ def run(cfg: dict, n_runs: int = N_RUNS, val_each: int = 12, procs: int | None =
                                                                                          ("1", "off", "mbb_1024", 1.0), ("2", "off", "mbb_256", 1.0), ("2", "off", "mbb_256", 1.15), ("2", "off", "mbb_256", 1.3)]) for j in range(val_each)]
     counts: dict = {}
     with mp.Pool(procs or max((os.cpu_count() or 2) - 1, 1), _init, (cfg, on, off, stats)) as pool:
-        for r in pool.imap(_chunk, jobs):           # job order: a float sum and the key order must not depend on which worker finished first
-            k = r.pop("key")
+        for r in L.checkpointed(pool.imap, _chunk, jobs, "joint"):           # job order: a float sum and the key order must not depend on which worker finished first
+            k = tuple(r.pop("key"))
             tot = counts.setdefault(k, dict.fromkeys(r, 0))
             for f, v in r.items():
                 tot[f] += v
-        checks = pool.map(_validate_case, val) if val else []
+        checks = L.checkpointed(pool.imap, _validate_case, val, "joint_val") if val else []
     legs = {"1": {}, "2": {}}
     for (leg, src, m), c in counts.items():
         legs[leg][f"{src}:{m}"] = _table(c, leg == "1")

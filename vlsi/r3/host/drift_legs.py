@@ -40,6 +40,7 @@ NOISE_FROM_H = 1.0                  # the first hour's transient is not noise
 REFIT_BLOCKS = (1, 16, 64, 256, 1024, 4096)     # plus half the window: slow noise is what moves a slope
 RESUME_TOL_S = 10.0                 # a reprogram + enrolment takes far longer than this
 OP_SD_ON, OP_SD_OFF = 5.7, 2.0      # op SDs, cm_model capture (9594f021); synthetic only
+CKPT_DIR = REPORTS / "r3_drift_raw" / "ckpt"     # gitignored: not evidence, the stamped result is
 FLAT_RUNS = 500                     # flat-leg controls: runs per case
 SYN_G = 6                           # synthetic op gap, clks
 SLOW_SD = 0.4                       # counts, with a 30 min correlation time: wander that only the re-check can catch
@@ -402,6 +403,37 @@ def mutations(cfg: dict, n_sim: int = O.N_OC) -> dict:
     return out
 
 
+def checkpointed(imap, fn, jobs: list, name: str) -> list:
+    """Results in job order, each saved as it lands: a re-run at the same HEAD and nonce skips those saved, so a stop loses
+    no finished job (RC-R3-7). Only for jobs that seed themselves. No nonce, no file. With a nonce every result takes the JSON round trip,
+    so a resumed run and an unbroken one are the same values."""
+    nonce = os.environ.get("ZT_BATCH_NONCE")
+    if not nonce:
+        return list(imap(fn, jobs))
+    head = D._git("rev-parse", "HEAD")
+    if not head:
+        raise ValueError("no git HEAD: a checkpoint could cross commits")
+    key = hashlib.sha256(repr((name, jobs)).encode()).hexdigest()[:12]
+    path = CKPT_DIR / f"{head[:12]}_{nonce}_{name}_{key}.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    done = []
+    if path.exists():
+        raw = path.read_bytes()
+        raw = raw[:raw.rfind(b"\n") + 1]           # a stop mid-write leaves a partial last line
+        path.write_bytes(raw)
+        done = [json.loads(x) for x in raw.splitlines()]
+        if len(done) > len(jobs):
+            raise ValueError(f"{path}: {len(done)} rows for {len(jobs)} jobs; two runs wrote to it")
+        print(f"checkpoint {name}: {len(done)} of {len(jobs)} jobs already done", flush=True)
+    with open(path, "a", newline="\n") as f:
+        for r in imap(fn, jobs[len(done):]):
+            line = json.dumps(r, default=lambda x: x.item())
+            f.write(line + "\n")
+            f.flush()
+            done.append(json.loads(line))
+    return done
+
+
 def wilson_upper(p: float, n: int, z: float = 1.96) -> float:
     """Upper 95% Wilson bound of a rate."""
     return float((p + z * z / (2 * n) + z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n))) / (1 + z * z / n))
@@ -421,7 +453,7 @@ def flat_rates(cfg: dict, n_runs: int = FLAT_RUNS, n_sim: int = O.N_OC, procs: i
     cases = [("flat_cm_on", "1", "on"), ("flat_cm_on_at_cm_off_noise", "1", "off"), ("flat_cm_off", "2", "off")]
     jobs = [(name, leg, model, case, i) for case, (name, leg, model) in enumerate(cases) for i in range(n_runs)]
     with mp.Pool(procs or max((os.cpu_count() or 2) - 1, 1)) as pool:
-        got = pool.map(functools.partial(_flat_one, cfg, n_sim), jobs, chunksize=5)
+        got = checkpointed(functools.partial(pool.imap, chunksize=5), functools.partial(_flat_one, cfg, n_sim), jobs, f"flat_{n_sim}")
     out = {}
     for name, leg, _ in cases:
         rows = [g for g in got if g[0] == name]

@@ -514,6 +514,24 @@
         "'smoke' takes no LEG1_RESULT. end_wall is written for legs as well as the smoke"
       ],
       "unchanged": "One raw record per name, no retry; 60 min power-off gate; 30 min power-on-to-start gate; leg 2's start temperature against leg 1's; every threshold, window, rule and noise model"
+    },
+    {
+      "id": "RC-R3-7",
+      "date": "2026-11-02",
+      "decided_by": "user 2026-11-02, after the mutation step at 1756c20 was paused overnight by machine sleep",
+      "chosen_after_seeing_data": false,
+      "data_seen": "none from any leg or smoke. The 1756c20 mutation run was stopped at the user's instruction with no result file, so 1756c20 is no longer the leg SHA; its spread query and joint OC stay on disk, uncommitted and superseded",
+      "landed_in": "the commit that adds this entry",
+      "files": [
+        "vlsi/r3/host/drift_legs.py",
+        "vlsi/r3/host/drift_joint.py",
+        "tests/unit/test_r3_drift_legs.py"
+      ],
+      "what_changed": [
+        "The flat controls and the joint OC save each finished job to a gitignored file keyed on HEAD, nonce, job list and name; a re-run at the same HEAD and nonce resumes after the last saved job. Not used on hardware runs"
+      ],
+      "limit": "The sequential controls before the flat controls and the single-rule OC are recomputed on resume (minutes, same seeds). Two runs of one batch at once would corrupt a checkpoint: nothing locks it, only too many rows is refused. The key binds HEAD, nonce and job list, not uncommitted or gitignored inputs: tracked files are covered by the clean-tree check, and a changed check D raw file would show as another oc_sha256",
+      "unchanged": "Every threshold, window, rule, seed and noise model; each job's own seed. The batch must still reproduce oc_sha256 ca3bbddb and the 78a564c mutation payload"
     }
   ]
 }
