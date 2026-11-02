@@ -22,10 +22,22 @@ REPO = Path(__file__).resolve().parents[3]
 DATA_PATHS = ("results/", "vlsi/reports/")
 ACQUISITION = ("smoke", "leg1", "leg2")     # RC-R3-6: the order of the raw files
 MANIFEST = REPO / "results" / "r3" / "drift_raw_manifest.jsonl"
+VOID_LOG = REPO / "results" / "r3" / "void" / "void_log.jsonl"     # RC-R3-8: append-only; a listed file always FAILs
 
 
 def _git(*a: str) -> str:
-    return subprocess.run(["git", *a], cwd=REPO, capture_output=True, text=True).stdout.strip()
+    """Fail closed (RC-R3-8): a failed git call raises, never reads as an empty answer."""
+    r = subprocess.run(["git", *a], cwd=REPO, capture_output=True, text=True)
+    if r.returncode:
+        raise RuntimeError(f"git {a[0]} failed, rc {r.returncode}: {r.stderr.strip()[:200]}")
+    return r.stdout.strip()
+
+
+def void_hashes(log: Path | None = None) -> dict:
+    """sha256 -> cause, from the void log. By content, so a copy outside void/ is still void."""
+    p = log or VOID_LOG
+    rows = [json.loads(ln) for ln in p.read_text(encoding="utf-8").splitlines() if ln.strip()]  # missing log raises
+    return {r["sha256"]: r["cause"] for r in rows}
 
 
 def stamp_of(path: Path) -> tuple[str | None, str | None, list[str]]:
@@ -42,11 +54,15 @@ def stamp_of(path: Path) -> tuple[str | None, str | None, list[str]]:
     return head.get("git_sha"), head.get("batch_nonce"), []
 
 
-def check(paths: list[Path], data_commits_ok: bool = False) -> list[dict]:
-    head, out, nonces = _git("rev-parse", "HEAD"), [], {}
+def check(paths: list[Path], data_commits_ok: bool = False, void_log: Path | None = None) -> list[dict]:
+    head, out, nonces, void = _git("rev-parse", "HEAD"), [], {}, void_hashes(void_log)
+    if len(head) != 40 or set(head) - set("0123456789abcdef"):
+        raise RuntimeError(f"git HEAD {head!r} is not a 40-hex SHA")
     for p in paths:
         sha, nonce, why = stamp_of(p)
-        why = list(why)
+        why, h = list(why), sha256_of(p)
+        if h in void:
+            why.append(f"void: {void[h]}")
         if not sha:
             why.append("no git_sha")
         elif sha != head:
@@ -67,12 +83,7 @@ def check(paths: list[Path], data_commits_ok: bool = False) -> list[dict]:
     return out
 
 
-def _git_ok(*a: str) -> str:
-    """For the manifest checks: a git failure must not read as "nothing changed"."""
-    r = subprocess.run(["git", *a], cwd=REPO, capture_output=True, text=True)
-    if r.returncode:
-        raise RuntimeError(f"git {a[0]} failed: {r.stderr.strip()[:200]}")
-    return r.stdout.strip()
+_git_ok = _git           # the manifest checks' name for it: a git failure must not read as "nothing changed"
 
 
 def acquisition_name(raw: Path) -> str | None:

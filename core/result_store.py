@@ -19,12 +19,9 @@ RESULTS = REPO / "results"
 
 
 def head_sha(short: bool = True) -> str:
-    args = ["git", "rev-parse"] + (["--short"] if short else []) + ["HEAD"]
-    try:
-        return subprocess.run(args, cwd=REPO, capture_output=True, text=True,
-                              check=True).stdout.strip()
-    except (OSError, subprocess.CalledProcessError):
-        return "nogit"
+    """HEAD, or raise (RC-R3-8: a failed git call must never name a result file)."""
+    s = _head(REPO)
+    return s[:7] if short else s
 
 
 def write_result(phase: str, result: dict, sha: str | None = None) -> Path:
@@ -62,6 +59,14 @@ def _git(*args: str, repo: Path = REPO) -> str:
     return p.stdout
 
 
+def _head(repo: Path) -> str:
+    """HEAD as 40 hex digits, or exit (RC-R3-8: a stamp is never empty or malformed)."""
+    s = _git("rev-parse", "HEAD", repo=repo).strip()
+    if len(s) != 40 or any(c not in "0123456789abcdef" for c in s):
+        raise SystemExit(f"git HEAD {s!r} is not a 40-hex SHA")
+    return s
+
+
 def require_committed_tree(script: str, repo: Path = REPO,
                            allow: tuple[str, ...] = DIRTY_ALLOWLIST) -> dict:
     """Refuse to run if ANY tracked file is modified (staged or not), except
@@ -85,7 +90,7 @@ def require_committed_tree(script: str, repo: Path = REPO,
         raise SystemExit(3)
     import hashlib
     TREE_STATE = {
-        "head": _git("rev-parse", "HEAD", repo=repo).strip(),
+        "head": _head(repo),
         "describe": _git("describe", "--always", "--dirty", repo=repo).strip(),
         "allowlist": list(allow),
         "allowlisted_diffs": {

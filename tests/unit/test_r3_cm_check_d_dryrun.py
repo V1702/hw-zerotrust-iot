@@ -197,7 +197,7 @@ def rig(tmp_path, monkeypatch):
     monkeypatch.setattr(D, "CAL_PATH", cal)
     monkeypatch.setattr(D, "DIRECT_MIN_OPS", 1000)
     monkeypatch.setattr(D, "preflight", lambda cfg: None)
-    monkeypatch.setattr(D, "_git", lambda *a: "abc123" if a[0] != "status" else "")
+    monkeypatch.setattr(D, "_git", lambda *a: "abc1234" + "0" * 33 if a[0] != "status" else "")
     monkeypatch.setattr(D, "power_check", lambda c, cfg: {"met": True, "k_max": {"off": 0, "on": 0}})
     monkeypatch.setattr(hw_stages, "Run", FakeRun)
     monkeypatch.setattr(hw_stages, "enrolment", lambda R: [])

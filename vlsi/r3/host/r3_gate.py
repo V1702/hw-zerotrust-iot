@@ -182,10 +182,9 @@ def summary(recs: list[dict], cfg: dict) -> dict:
 
 # --------------------------------------------------------------------------- board
 def _git() -> tuple[str, bool]:
-    sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True).stdout.strip()
-    dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=REPO,
-                           capture_output=True, text=True).stdout.strip() != ""
-    return sha, dirty
+    """Fail closed (RC-R3-8): a failed git call raises; it never reads as an empty SHA or a clean tree."""
+    from vlsi.r3.host import cm_check_d as D
+    return D.head_sha(), D._git("status", "--porcelain", "--untracked-files=no") != ""
 
 
 def snap(b, cfg_hex: str) -> dict:

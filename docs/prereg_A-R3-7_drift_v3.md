@@ -161,3 +161,32 @@ delta-step controls that the spread alone fails them: with the bound lifted, the
 gitignored file keyed on HEAD, nonce and job list, and a re-run of that batch resumes after the last saved job. No threshold,
 window, rule, seed or noise model changed: the batch must still reproduce `oc_sha256` ca3bbddb and the 78a564c mutation payload.
 The leg SHA moves from 1756c20 to the commit that adds this.
+
+**RC-R3-8, fail-closed stamping, before any leg or smoke data.** The 78677f7 batch reproduced 78a564c except one wall-clock
+field, which the reviewer accepted. A git call had returned an empty `git_sha` under low memory. Now every git helper
+raises on failure and a stamp is 40 hex or nothing is written. A leg's SHA and nonce are resolved once before any raw file
+or programming, with no git call during the leg, and HEAD is re-checked at its end (moved or unreadable: FAIL). The
+live-guard control runs on a simulated clock, so the mutation payload is deterministic. The void file and its cause are in
+`results/r3/void/void_log.jsonl`, and the validator FAILs it. A host pre-flight (free RAM >= 4 GB, no EDA or other repo job,
+Docker idle) refuses before the raw file exists and is logged in it. On review, the stamps of cm_check_c, regime_char and
+core/result_store also fail closed, and the validator raises on a malformed HEAD or a missing void log. No threshold, window,
+rule, seed or noise model changed.
+
+**RC-R3-9 (2026-11-02, reviewer ruling, issued in review as "RC-R3-6").** The payload-equality rule wrongly
+covered a wall-clock field: the readout count in smoke_live_guard_disabled_fails (measured 160, 169, 161, 164 in
+the committed mutation files, void 154; 168 and 173, quoted from an earlier builder report, are in no result file
+and are unsupported). Verdict, planted reason and ok were identical in every run. Superseded by RC-R3-8's
+deterministic live-guard stub; equality is now the full payload minus git_sha and batch_nonce only. Appended notes,
+with no committed entry edited: RC-R3-1 retired both the 95% half-width <= 0.05 counts/h power rule and "CI wholly
+inside +-0.2", with |slope| <= 0.1 counts/h unchanged; RC-R3-6 is cross-referenced to RC-R3-9; RC-R3-7 is classified
+as procedure only.
+
+RC-R3-8 also locks each checkpoint key (PID + start time): a second run refuses, and a stale lock is reported, never
+broken automatically.
+
+**Split legs (RC-R3-8, user addendum 2026-11-02, before any leg data).** Leg 2 may run in a new session after a host
+shutdown. Its power-off then starts at the later of the operator's reported USB pull time and leg 1's last contact
+(its end_wall). Both are required, else STOP. It ends when the USB is measured re-enumerating, and the unchanged
+60 min / 30 min / after-leg-1 gate applies. After leg 1, its raw and the manifest are committed data-only, and
+LEG1_DONE.md records the leg SHA, the data commit, start/end times, the start die temperature and the verdict.
+No code is committed between the leg SHA and the end of leg 2.

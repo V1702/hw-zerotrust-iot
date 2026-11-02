@@ -149,3 +149,12 @@ def test_no_verify_script_writes_a_root_result_copy() -> None:
     for name in ("verify_r1.py", "verify_r2.py", "verify_hl.py", "verify_r2_pretasks.py"):
         src = (REPO / name).read_text(encoding="utf-8")
         assert "latest_name" not in src and "copied to" not in src, name
+
+
+def test_head_sha_fails_closed(monkeypatch):
+    """RC-R3-8: a failed git call raises; it never names a result file 'nogit' or ''."""
+    from core import result_store as rs
+    assert len(rs.head_sha()) == 7 and len(rs.head_sha(short=False)) == 40   # control
+    monkeypatch.setattr(rs, "_git", lambda *a, **k: "")
+    with pytest.raises(SystemExit, match="40-hex"):
+        rs.head_sha()

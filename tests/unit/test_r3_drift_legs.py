@@ -140,6 +140,58 @@ def test_power_off_gate(monkeypatch, tmp_path):
     assert L.power_off_ok(CFG, "1") is None
 
 
+def test_a_lock_removed_while_held_warns_and_keeps_the_result(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(L, "CKPT_DIR", tmp_path)
+    monkeypatch.setenv("ZT_BATCH_NONCE", "n1")
+
+    def fn(j):
+        for f in tmp_path.glob("*.lock"):
+            f.unlink()
+        return j
+    assert L.checkpointed(map, fn, [0, 1], "c") == [0, 1]
+    assert "removed while this run held it" in capsys.readouterr().out
+    with pytest.raises(ZeroDivisionError):                                   # the run's own error is not masked
+        L.checkpointed(map, lambda j: (fn(j), 1 / 0), [5], "d")
+
+
+def test_reported_power_off_uses_the_later_time_and_needs_both():
+    now, last = 2_000_000_000.0, 1_999_990_000.0                           # leg 1's last contact
+    iso = lambda t: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+    leg1 = {"leg": "1", "end_wall": last}
+    assert L.reported_off_t0(iso(last + 600), leg1, now) == (last + 600, None)     # pulled after last contact
+    assert L.reported_off_t0(iso(last - 600), leg1, now) == (last, None)           # pulled "before": last contact wins
+    for pulled, l1, why in ((None, leg1, "STOP"), (iso(last), None, "STOP"), (iso(last), {"leg": "1"}, "STOP"),
+                            ("yesterday", leg1, "ISO"), ("2033-05-18T03:00:00", leg1, "time zone"), (iso(now + 60), leg1, "future")):
+        t0, msg = L.reported_off_t0(pulled, l1, now)
+        assert t0 is None and why in msg
+
+
+def test_reported_power_off_record_passes_the_leg2_gate(monkeypatch, tmp_path):
+    monkeypatch.setattr(L, "REPORTS", tmp_path)
+    monkeypatch.setattr(L.C, "_stamp", lambda: {"git_sha": "a" * 40, "batch_nonce": "n1"})
+    monkeypatch.setattr(L.time, "sleep", lambda s: None)
+    from vlsi.r3.host import hw_stages
+    end = time.time() - 7200
+    r1 = tmp_path / "leg1.json"
+    r1.write_text(json.dumps({"leg": "1", "end_wall": end}))
+    pulled = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(end + 300))
+    port = iter([None, None, None, "COM7"])                                  # pulled at start, back on the 3rd poll
+    monkeypatch.setattr(hw_stages, "find_port_safe", lambda: next(port))
+    assert L.main(["power_off_reported", str(r1), pulled]) == 0
+    rec = json.loads(next(tmp_path.glob("r3_drift_power_off_leg2_*.json")).read_text())
+    assert rec["t0"] == pytest.approx(end + 300, abs=1) and rec["absent_s"] >= 6900 and rec["evidence"] == "reported"
+    assert L.power_off_ok(CFG, "2") is None
+    assert L.smoke_refusal([json.loads(r1.read_text()) | {"verdict": "PASS", "config_sha256": "c"}], "c", rec["t0"], "leg 1") is None
+    for f in tmp_path.glob("r3_drift_power_off_leg2_*.json"):
+        f.unlink()
+    monkeypatch.setattr(hw_stages, "find_port_safe", lambda: "COM7")
+    assert L.main(["power_off_reported", str(r1)]) == 2                      # no pull time: STOP
+    assert L.main(["power_off_reported", str(r1), pulled]) == 2              # board still enumerated
+    r1.write_text(json.dumps({"leg": "1"}))
+    assert L.main(["power_off_reported", str(r1), pulled]) == 2              # no last contact: STOP
+    assert not list(tmp_path.glob("r3_drift_power_off_leg2_*.json"))         # a refusal writes nothing
+
+
 def test_cm_off_stable_is_not_applicable_never_pass():
     x = _an("2")
     assert x["verdict"] == "PASS" and x["delta_stable"] == "NOT-APPLICABLE" and x["delta"] is None
@@ -273,7 +325,7 @@ def test_live_guard_control_runs_the_real_loop():
 
 def test_live_guard_control_catches_a_loop_with_no_stop(monkeypatch):
     real = L.leg_loop
-    monkeypatch.setattr(L, "leg_loop", lambda *a: real(*a[:-1], False))     # the stop deleted from the loop: guard on no longer stops
+    monkeypatch.setattr(L, "leg_loop", lambda *a, **k: real(*a[:-1], False, **k))     # the stop deleted from the loop: guard on no longer stops
     c = L.live_guard_control(CFG)
     assert not c["smoke_live_guard_on_stops_at_open_sample"]["ok"]
 
@@ -361,7 +413,7 @@ def test_checkpoint_never_reuses_another_batch(monkeypatch, tmp_path):
     assert again((0, 2)) == [0, 2]                      # other jobs
     monkeypatch.setenv("ZT_BATCH_NONCE", "n2")
     assert again() == [0, 1]                            # other nonce
-    monkeypatch.setattr(L.D, "_git", lambda *a: "another_head")
+    monkeypatch.setattr(L.D, "_git", lambda *a: "b" * 40)
     assert again() == [0, 1]                            # other HEAD
     monkeypatch.delenv("ZT_BATCH_NONCE")
     before = sorted(p.name for p in tmp_path.iterdir())
@@ -378,8 +430,43 @@ def test_checkpoint_refuses_no_head_and_too_many_rows(monkeypatch, tmp_path):
     with pytest.raises(ValueError, match="two runs"):
         L.checkpointed(map, lambda j: j, [0, 1], "c")
     monkeypatch.setattr(L.D, "_git", lambda *a: "")
-    with pytest.raises(ValueError, match="no git HEAD"):
+    with pytest.raises(RuntimeError, match="40-hex"):
         L.checkpointed(map, lambda j: j, [0, 1], "c")
+
+
+def test_checkpoint_lock_refuses_a_second_run_and_reports_a_stale_lock(monkeypatch, tmp_path):
+    import os
+    import subprocess
+    import sys
+    monkeypatch.setattr(L, "CKPT_DIR", tmp_path)
+    monkeypatch.setenv("ZT_BATCH_NONCE", "n1")
+    calls = []
+    fn = lambda j: calls.append(j) or j
+    assert L.checkpointed(map, fn, [0, 1], "c") == [0, 1]                    # control: takes and releases the lock
+    assert not list(tmp_path.glob("*.lock"))
+    ckpt = next(tmp_path.glob("*.jsonl"))
+    lock = ckpt.with_suffix(".lock")
+    rows = ckpt.read_bytes()
+
+    def second_run(match):
+        calls.clear()
+        with pytest.raises(RuntimeError, match=match):
+            L.checkpointed(map, fn, [0, 1], "c")
+        assert calls == [] and ckpt.read_bytes() == rows and lock.exists()   # nothing run, nothing written, lock kept
+
+    holder = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    try:
+        lock.write_text(json.dumps({"pid": holder.pid, "start": L._proc_start(holder.pid), "utc": "now"}))
+        second_run("held by running PID")                                     # a live first run
+    finally:
+        holder.kill()
+        holder.wait()
+    second_run("STALE")                                                       # its PID is now dead: reported, not broken
+    lock.write_text(json.dumps({"pid": os.getpid(), "start": 1, "utc": "then"}))
+    second_run("STALE")                                                       # a reused PID (another start time) is stale too
+    lock.unlink()
+    calls.clear()
+    assert L.checkpointed(map, fn, [0, 1], "c") == [0, 1] and calls == []    # removed by hand: resumes, nothing redone
 
 
 def test_flat_rates_same_unbroken_and_from_checkpoint(monkeypatch, tmp_path):
@@ -433,7 +520,7 @@ def test_the_legitimate_sequence_reaches_the_board_and_each_gate_holds_it(monkey
     res.mkdir(), rep.mkdir()
     monkeypatch.setattr(L, "RESULTS", res), monkeypatch.setattr(L, "REPORTS", rep), monkeypatch.setattr(L, "preflight", lambda c, n: None), monkeypatch.setattr(L, "_cfg_sha", lambda: "c")
     monkeypatch.setattr(L.V, "MANIFEST", tmp_path / "m.jsonl"), monkeypatch.setenv("ZT_BATCH_NONCE", "n")
-    monkeypatch.setattr(L.V, "uncommitted", lambda p: [])
+    monkeypatch.setattr(L.V, "uncommitted", lambda p: []), monkeypatch.setattr(L, "host_facts", lambda: dict(GOOD_HOST))
 
     class Stub:
         board = None
@@ -571,3 +658,114 @@ def test_resume_refuses_a_raw_already_in_the_manifest(tmp_path, monkeypatch):
     p, _ = _raw_smoke(tmp_path, monkeypatch)
     L.finish(p)
     assert L.resume(p, {}) == 2
+
+
+# --------------------------------------------------------------------------- RC-R3-8
+GOOD_HOST = {"free_ram_bytes": 8 * 2 ** 30, "heavy": [], "docker_containers": 0, "errors": []}
+
+
+def _plant_git_failure(monkeypatch, tmp_path):
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / "no_git_here"))
+
+
+def test_git_fails_closed(monkeypatch, tmp_path):
+    good = L.D.head_sha()
+    assert len(good) == 40 and good == L.V._git("rev-parse", "HEAD")           # control: a good HEAD is accepted
+    _plant_git_failure(monkeypatch, tmp_path)
+    for f in (lambda: L.D._git("rev-parse", "HEAD"), L.D.head_sha, L.C._stamp, lambda: L.V._git("rev-parse", "HEAD")):
+        with pytest.raises(RuntimeError, match="failed"):
+            f()
+    monkeypatch.delenv("GIT_DIR")
+    for bad in ("", "abc", "G" * 40):
+        monkeypatch.setattr(L.D, "_git", lambda *a, s=bad: s)
+        with pytest.raises(RuntimeError, match="40-hex"):
+            L.D.head_sha()
+
+
+def test_stamp_controls_pass_and_fail_with_the_guard_reverted(monkeypatch):
+    c = L.stamp_controls()
+    assert all(v["ok"] for v in c.values()), c
+    assert L.stamp_controls() == c                                              # deterministic payload
+
+    def old_git(*a):                                                            # the pre-RC-R3-8 helper: "" on failure
+        import subprocess
+        return subprocess.run(["git", *a], cwd=L.D.REPO, capture_output=True, text=True).stdout.strip()
+    monkeypatch.setattr(L.D, "_git", old_git)
+    monkeypatch.setattr(L.D, "head_sha", lambda: old_git("rev-parse", "HEAD"))
+    r = L.stamp_controls()
+    assert not r["stamp_planted_git_failure_writes_nothing"]["ok"] and "1 files written" in r["stamp_planted_git_failure_writes_nothing"]["got"]
+    assert r["stamp_good_head_accepted"]["ok"]
+
+
+def test_live_guard_control_is_deterministic():
+    a, b = L.live_guard_control(CFG), L.live_guard_control(CFG)
+    assert a == b and all(v["ok"] for v in a.values()), a
+    assert a["smoke_live_guard_disabled_fails"]["n_readouts"] == 150
+
+
+def _sequence_env(monkeypatch, tmp_path, host=None):
+    from vlsi.r3.host import hw_stages
+    res, rep = tmp_path / "res", tmp_path / "rep"
+    res.mkdir(exist_ok=True), rep.mkdir(exist_ok=True)
+    monkeypatch.setattr(L, "RESULTS", res), monkeypatch.setattr(L, "REPORTS", rep), monkeypatch.setattr(L, "preflight", lambda c, n: None), monkeypatch.setattr(L, "_cfg_sha", lambda: "c")
+    monkeypatch.setattr(L.V, "MANIFEST", tmp_path / "m.jsonl"), monkeypatch.setenv("ZT_BATCH_NONCE", "n")
+    monkeypatch.setattr(L.V, "uncommitted", lambda p: []), monkeypatch.setattr(L, "host_facts", lambda: dict(host or GOOD_HOST))
+
+    class Stub:
+        board = None
+
+        def __init__(self, d):
+            self.raw = d
+
+    def stop(_):
+        raise _ReachedTheBoard
+    monkeypatch.setattr(hw_stages, "Run", Stub), monkeypatch.setattr(hw_stages, "enrolment", stop)
+    said = []
+    monkeypatch.setattr("builtins.print", lambda *a, **k: said.append(" ".join(map(str, a))))
+    return rep, said
+
+
+def test_smoke_aborts_before_anything_on_a_git_failure(monkeypatch, tmp_path):
+    cfg = CFG | {"bitstream_sha256": "x"}
+    rep, said = _sequence_env(monkeypatch, tmp_path)
+    _plant_git_failure(monkeypatch, tmp_path)
+    assert L.run_leg(cfg, "2", None, smoke=True) == 2 and "REFUSED: stamp" in said[-1]
+    assert not list(rep.glob("*.jsonl"))                                        # no raw, never reached the board
+    monkeypatch.delenv("GIT_DIR")
+    with pytest.raises(_ReachedTheBoard):                                       # control: a good stamp goes on
+        L.run_leg(cfg, "2", None, smoke=True)
+    start, host = [json.loads(x) for x in next(rep.glob("*.jsonl")).read_text().splitlines()][:2]
+    assert start["git_sha"] == L.D.head_sha() and start["batch_nonce"] == "n" and host["kind"] == "host_preflight" and host["free_ram_gb"] == 8.0
+
+
+@pytest.mark.parametrize("bad, why", [({"free_ram_bytes": 3 * 2 ** 30}, "free RAM 3.00 GB < 4 GB"), ({"heavy": [{"pid": 1, "name": "vivado.exe"}]}, "heavy jobs"),
+                                      ({"docker_containers": 2}, "Docker not idle"), ({"errors": ["process list: x"]}, "process list")])
+def test_host_preflight_refuses_before_a_raw_exists(monkeypatch, tmp_path, bad, why):
+    assert L.host_problems(GOOD_HOST) == []                                     # control
+    assert why in " ".join(L.host_problems(GOOD_HOST | bad))
+    rep, said = _sequence_env(monkeypatch, tmp_path, GOOD_HOST | bad)
+    assert L.run_leg(CFG | {"bitstream_sha256": "x"}, "2", None, smoke=True) == 2 and "host pre-flight" in said[-1] and why in said[-1]
+    assert not list(rep.glob("*.jsonl"))
+
+
+def test_host_facts_names_other_repo_jobs_not_this_one(monkeypatch):
+    import os
+    me = os.getpid()
+    procs = [{"pid": me, "ppid": 7, "name": "python.exe", "cmd": "python -m pytest"}, {"pid": 7, "ppid": 1, "name": "bash.exe", "cmd": "bash"},
+             {"pid": 9, "ppid": 1, "name": "python.exe", "cmd": "python -m vlsi.r3.host.drift_legs mutations"}, {"pid": 10, "ppid": 1, "name": "vivado.exe", "cmd": "vivado"},
+             {"pid": 11, "ppid": 1, "name": "chrome.exe", "cmd": "chrome"}]
+    monkeypatch.setattr(L, "_processes", lambda: procs), monkeypatch.setattr(L, "_free_ram", lambda: 2 ** 33), monkeypatch.setattr(L, "_docker_containers", lambda: 0)
+    assert sorted(h["pid"] for h in L.host_facts()["heavy"]) == [9, 10]
+
+
+def test_end_head_check_fails_on_a_moved_or_unreadable_head(monkeypatch, tmp_path):
+    stamp = {"git_sha": L.D.head_sha(), "batch_nonce": "n"}
+    good = L.end_head_check(stamp)
+    assert good["ok"]                                                           # control
+    assert not L.end_head_check({"git_sha": "0" * 40})["ok"]
+    _plant_git_failure(monkeypatch, tmp_path)
+    bad = L.end_head_check(stamp, tries=2, wait_s=0.0)
+    assert not bad["ok"] and "failed" in bad["error"]
+    recs = _smoke()
+    assert not [f for f in L.guard_fails(recs + [good], CFG["legs"]["2"]) if "stamped commit" in f]
+    assert [f for f in L.guard_fails(recs + [bad], CFG["legs"]["2"]) if "stamped commit" in f]

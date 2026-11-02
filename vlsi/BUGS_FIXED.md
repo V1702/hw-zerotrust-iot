@@ -421,3 +421,21 @@ current_state.md.
   `vlsi/reports/promotion_suite_under_flag.json`; FUTURE_WORK 2.9). It is one definition but 16
   collected items (parametrized, and star-imported by `test_ai_defense.py`); the other 3 wall-clock
   items run by default again. Phase gates run the suite once with `ZT_QUIET_HOST=1` on a quiet host.
+
+## P4.9 PKI renewal: the threshold equals the warn window (2026-11-02)
+- **OPEN (2026-11-02, not fixed): a one-day gap where the deployed leaf is in the warn window and
+  not renewed.** `deployment/scripts/pki_lifecycle.py` renews a certificate only when
+  `days_remaining < DEFAULT_THRESHOLD_DAYS` (30), and the warn window is
+  `PKI_EXPIRY_WARN_DAYS` (30, `gateway/startup.py`). The F8 test requires `days_remaining > 30`
+  (the gateway's own `check_pki` flags `< 30`, so the two boundaries also differ by one). On the day a
+  leaf has exactly 30 days left the test counts it inside the window and the daily
+  ZTIOT-PKI-Renewal task (09:00) does not renew it.
+  Found by the suite on 2026-11-02:
+  `test_p46_f8_leaf_rotation::test_the_live_gateway_leaf_is_outside_the_warn_window` failed with
+  the gateway leaf at notAfter 2026-12-03T06:24:45Z, `days_remaining` 30 (`assert 30 > 30`); the
+  09:00 run that day renewed nothing. Not renewed by hand and the test not edited (reviewer ruling).
+  Proposed fix, for a later item: renew at `<= 45` days, or any value strictly above the warn
+  window, with a boundary test at warn+0 and warn+1.
+  2026-11-02 09:31Z: the gateway leaf and the CRL were renewed by hand early, by user decision
+  (`docs/PKI_PRODUCTION.md`, operational event 2026-11-02). That clears today's red test but does not fix the gap.
+  The three device leaves are also at 30 days. Still OPEN.

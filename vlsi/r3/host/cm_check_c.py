@@ -408,10 +408,9 @@ def run(cfg: dict) -> int:
         print("REFUSED: the power check is not met:", pc_pre["requirements"])
         return 2
     import secrets
-    import subprocess
-    git = lambda *a: subprocess.run(["git", *a], cwd=REPO, capture_output=True, text=True).stdout.strip()
-    stamp = {"git_sha": git("rev-parse", "HEAD"), "batch_nonce": secrets.token_hex(8)}
-    if git("status", "--porcelain", "--untracked-files=no"):
+    from vlsi.r3.host import cm_check_d as D   # lazy: cm_check_d imports this module
+    stamp = {"git_sha": D.head_sha(), "batch_nonce": secrets.token_hex(8)}
+    if D._git("status", "--porcelain", "--untracked-files=no"):
         print("REFUSED: tracked files modified; check C runs from a committed tree")
         return 2
     rec = Recorder(REPO / "vlsi" / "reports" / f"r3_cm_check_c_{sha[:16]}.jsonl")

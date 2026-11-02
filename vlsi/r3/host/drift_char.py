@@ -30,7 +30,14 @@ BLOCKS = {"on": (1, 4, 16), "off": (1, 16, 64, 256, 1024)}   # windows: the capt
 
 
 def _stamp() -> dict:
-    return {"git_sha": D._git("rev-parse", "HEAD"), "batch_nonce": os.environ.get("ZT_BATCH_NONCE") or secrets.token_hex(8)}
+    return {"git_sha": D.head_sha(), "batch_nonce": os.environ.get("ZT_BATCH_NONCE") or secrets.token_hex(8)}
+
+
+def write_result(out: dict, kind: str, where=None):
+    """out already carries its stamp, so a failed stamp raised before this: nothing is written (RC-R3-8)."""
+    p = (where or RESULTS) / f"{out['git_sha'][:7]}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}_{kind}.json"
+    p.write_text(json.dumps(out, indent=1, default=str) + "\n", newline="\n")
+    return p
 
 
 def _clean() -> bool:

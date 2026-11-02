@@ -448,9 +448,9 @@ def run_block(b, cell: str, rnd, P: dict, sm, rng, boot_t: float, stim: bool = F
 def run(cfg: dict) -> int:
     from vlsi.r3.host import r3_ref
     from vlsi.r3.host.cm_check_c import Recorder, snapshot
+    from vlsi.r3.host import cm_check_d as D
     P = cfg["ops"]
-    git = lambda *a: subprocess.run(["git", *a], cwd=REPO, capture_output=True, text=True).stdout.strip()
-    if git("status", "--porcelain", "--untracked-files=no"):
+    if D._git("status", "--porcelain", "--untracked-files=no"):
         print("REFUSED: tracked files modified; the run needs a committed tree")
         return 2
     R = hw_stages.Run(REPO / "vlsi" / "reports" / "r3_regime_char_raw")
@@ -459,7 +459,7 @@ def run(cfg: dict) -> int:
     if sha != cfg["bitstream_sha256"]:
         print("REFUSED: not the registered bitstream")
         return 2
-    stamp = {"git_sha": git("rev-parse", "HEAD"), "batch_nonce": secrets.token_hex(8)}
+    stamp = {"git_sha": D.head_sha(), "batch_nonce": secrets.token_hex(8)}
     raw = REPO / "vlsi" / "reports" / f"r3_regime_char_{sha[:16]}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.jsonl"
     if raw.exists():
         print(f"REFUSED: {raw} exists")
@@ -560,7 +560,8 @@ def finish(jsonl: Path) -> int:
                                    "ring_stop_clks_per_op_derived", "ring_cycles_per_op_median", "s_since_boot",
                                    "wall_s", "utc0", "bad", "errors", "seq_repeats")} | {"mean_b0": float(np.mean(r["b0"]))}
             for r in recs if r["kind"] == "block"]
-    sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=REPO, capture_output=True, text=True).stdout.strip()
+    from vlsi.r3.host import cm_check_d as D
+    sha = D.head_sha()[:7]
     out = {"check": "r3_regime_char", "config": "config/r3_regime_char.json", "tier": cfg["tier"],
            "raw": str(jsonl.relative_to(REPO).as_posix()), "run_git_sha": recs[0]["git_sha"], "batch_nonce": nonce,
            "sysmon_unavailable_boots": sum(r["kind"] == "sysmon_unavailable" for r in recs),

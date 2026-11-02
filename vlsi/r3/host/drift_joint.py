@@ -300,8 +300,7 @@ def main(argv: list[str]) -> int:
     out = {"check": "r3_drift_joint_oc", "tier": "analysis of existing MEASURED-HW data (check D), loaded dev host; simulated, extrapolated to the leg; no board", **C._stamp(), "config": C.D._rel(L.CFG_PATH)}
     body = run(cfg)
     out |= {"oc_sha256": hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest(), **body}
-    p = C.RESULTS / f"{out['git_sha'][:7]}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}_drift_joint_oc.json"
-    p.write_text(json.dumps(out, indent=1) + "\n", newline="\n")
+    p = C.write_result(out, "drift_joint_oc", C.RESULTS)
     print(C.D._rel(p), json.dumps(out["decision"]))
     return 0 if out["decision"]["runnable"] else 1
 

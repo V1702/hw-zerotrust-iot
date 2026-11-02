@@ -532,6 +532,84 @@
       ],
       "limit": "The sequential controls before the flat controls and the single-rule OC are recomputed on resume (minutes, same seeds). Two runs of one batch at once would corrupt a checkpoint: nothing locks it, only too many rows is refused. The key binds HEAD, nonce and job list, not uncommitted or gitignored inputs: tracked files are covered by the clean-tree check, and a changed check D raw file would show as another oc_sha256",
       "unchanged": "Every threshold, window, rule, seed and noise model; each job's own seed. The batch must still reproduce oc_sha256 ca3bbddb and the 78a564c mutation payload"
+    },
+    {
+      "id": "RC-R3-8",
+      "date": "2026-11-02",
+      "decided_by": "reviewer via user 2026-11-02 (the user's text names it RC-R3-6; that ID is the run order, so the next free one is used)",
+      "chosen_after_seeing_data": true,
+      "data_seen": "the 78677f7 batch, no leg or smoke data. Ruling: it reproduced 78a564c except smoke_live_guard_disabled_fails' readout count (164 vs 161), a wall-clock field the equality rule wrongly covered; accepted",
+      "landed_in": "the commit that adds this entry",
+      "files": [
+        "vlsi/r3/host/cm_check_d.py",
+        "vlsi/r3/host/drift_char.py",
+        "vlsi/r3/host/drift_legs.py",
+        "vlsi/r3/host/drift_joint.py",
+        "vlsi/r3/host/validate_stamps.py",
+        "vlsi/r3/host/check_d_t_drift.py",
+        "vlsi/r3/host/r3_gate.py",
+        "core/result_store.py",
+        "vlsi/r3/host/cm_check_c.py",
+        "vlsi/r3/host/regime_char.py",
+        "tools/r3_payload_compare.py",
+        "vlsi/BUGS_FIXED.md",
+        "results/r3/void/void_log.jsonl",
+        "results/.gitattributes"
+      ],
+      "what_changed": [
+        "Fail-closed stamping: every git helper raises on a non-zero exit; a stamp's SHA comes only from head_sha(), which raises unless it is 40 hex. A stamped result is written after its stamp, so a failed stamp writes nothing",
+        "Legs and smoke: SHA + nonce resolved once by leg_stamp() after the clean-tree check, checked against git rev-parse HEAD and ZT_BATCH_NONCE, before any raw file or programming; refusal leaves nothing. No git call during the leg. At its end, end_head_check() records HEAD (3 tries, 5 s apart); moved or unreadable is a FAIL in guard_fails",
+        "Mutation controls (new): stamp_planted_git_failure_writes_nothing (GIT_DIR pointed nowhere: raises, no file; shown failing with the old helper restored, in a unit test), stamp_good_head_accepted, head_moved_during_leg",
+        "live_guard_control runs the real leg_loop on a simulated clock, 0.002 s per readout: the same count every run. The field-exclusion hash is dropped; equality is on the full payload minus git_sha and batch_nonce",
+        "Void list: results/r3/void/void_log.jsonl, append-only, by sha256. The empty-SHA mutation file is moved there; the validator FAILs any listed file wherever it lies. Batch runs pass their files explicitly, so nothing is skipped by directory",
+        "Host pre-flight before the smoke and each leg, logged in the raw file: free RAM >= 4 GB, no EDA tool or other repo job running, Docker idle. A failure refuses before any raw file exists, so a busy host does not use up the run",
+        "Reviewer findings fixed: cm_check_c and regime_char stamps now use head_sha() (they used a fail-open git lambda); core/result_store.head_sha raises instead of returning 'nogit'; the validator raises on a non-40-hex HEAD and on a missing void log, and hashes each file once. The result_store and validator tests are shown failing with the old code restored; cm_check_c and regime_char each have a planted-git-failure test (GIT_DIR pointed nowhere; rev-parse returning empty): raises, no raw file; shown failing with the old git lambda restored",
+        "Checkpoint lock (user 2026-11-02; RC-R3-7's limit said nothing locked it): checkpointed() takes an exclusive lockfile per checkpoint key (PID + process start time, created with O_EXCL) and releases it on exit, including on an exception. A second run refuses before running a job. A lock whose PID is dead or reused is reported as STALE and refused, never broken automatically: after a crash a human checks and deletes it, then the run resumes from the checkpoint. Tested: live holder refused, dead PID and reused PID reported stale, nothing run or written; shown failing with the lock disabled",
+        "Split legs (user addendum 2026-11-02, before any leg data): leg 2 may run in a new session after a host shutdown. Its power-off evidence may be power_off_reported LEG1_RESULT PULLED_UTC: the USB pull time the operator reports (ATTESTED) and the harness's own last contact, leg 1's end_wall (MEASURED). The off time starts at the LATER of the two, and both must be present, else STOP (REFUSED, nothing written). It ends when the USB re-enumerates (MEASURED, polled), and the record goes through the unchanged gate: power_off_min_s, power_on_to_start_max_s, and a power-off begun after leg 1 ended. The measured power_off command is unchanged and still accepted. Tested: later-of, STOP on a missing, unparseable, zone-less or future time, the record passes the leg 2 gate; shown failing with min instead of max and with one-of-two accepted",
+        "Leg 1 hand-off (procedure, user addendum): after leg 1 ends, its raw + manifest are committed data-only, the validator runs with --data-commits-ok, and vlsi/reports/r3_drift_raw/LEG1_DONE.md (gitignored) records leg SHA, data commit, leg 1 start/end wall time, start die temperature and verdict; then the operator pulls the USB and shuts down. No code commit after the leg SHA until leg 2 ends",
+        "The batch check is in the repo: tools/r3_payload_compare.py, payload = whole file minus git_sha and batch_nonce, nothing else excluded; tested to fail on one differing non-stamp field and pass when only stamp fields differ",
+        "Found on the way, not fixed here: the P4.9 renewal threshold (< 30 d) equals the warn window (30 d), a one-day gap that left the suite red on 2026-11-02 (vlsi/BUGS_FIXED.md, OPEN). This commit waits for the scheduled renewal; the leaf is not renewed by hand and the test is not edited"
+      ],
+      "limit": "The mutation payload changes from 78a564c's (new cases, the live-guard count), so its reference is the new batch. The end check's 3 tries are not a threshold on data. Heavy jobs are a name list plus other python processes running vlsi. or pytest. rtl-formal-reviewer on the lock and reported power-off: no blocking finding. Fixed: a lock removed by hand while held no longer masks the run's outcome (warns); leg 2 prints its power-off evidence and writes it in the raw start record. Recorded, all fail safe (refuse, never break a lock): a kill between lock creation and its write leaves an empty lock that refuses as unreadable; a hard kill leaves a lock that a human must remove; a PID the host cannot open reads as not running, so a live holder is reported STALE (still refused). The reported pull time is ATTESTED: an unplug-replug or a wrong pull time before the harness restarts cannot be detected",
+      "unchanged": "Every threshold, window, rule, seed and noise model; analyze_records' verdict on records without a head_check; the joint OC and spread query payloads (required: 9b671790..., a89bb5b7...)"
+    },
+    {
+      "id": "RC-R3-9",
+      "date": "2026-11-02",
+      "decided_by": "reviewer ruling 2026-11-02, issued in review as 'RC-R3-6'; that ID is the committed run-order amendment, so the ruling is logged here",
+      "chosen_after_seeing_data": true,
+      "data_seen": "the 78677f7 batch (committed in 21a5b17) against the 78a564c results of record; no leg or smoke data",
+      "landed_in": "the commit that adds this entry (with RC-R3-8)",
+      "files": [
+        "config/r3_amendments.json"
+      ],
+      "what_changed": [
+        "Ruling: the payload-equality rule wrongly covered a wall-clock field, the readout count in smoke_live_guard_disabled_fails. Verdict, planted reason and ok were identical across runs; the 78677f7 batch is accepted",
+        "Measured n_readouts in the committed mutation files: 160 (6fea3a0), 169 (918e72e), 161 (8d7d78b), 164 (78677f7); void 154. 168, 173: quoted from an earlier builder report; not found in any result file; unsupported. In every file, got FAIL, want, ok true, last 'end' and the planted reasons ('output open at 1 readouts, first 2', 'the live guard was disabled', 'ran 0.3 s of 300 s') are identical; only n_readouts and the '<n> readouts, need 673' string in fails differ",
+        "Superseded by RC-R3-8's deterministic live-guard stub (simulated clock, 0.002 s per readout, 150 readouts every run). Equality is now the full payload minus git_sha and batch_nonce only; no field is excluded"
+      ],
+      "unchanged": "Every threshold, window, rule, seed and noise model; the 0.002 s clock is a test stub, not a leg parameter"
+    },
+    {
+      "id": "RC-R3-6-note-1",
+      "date": "2026-11-02",
+      "amends": "RC-R3-6",
+      "kind": "appended note; RC-R3-6 is committed and not edited",
+      "text": "The reviewer's ruling of 2026-11-02 on the wall-clock readout count was issued in review under the name 'RC-R3-6'. It is not this run-order amendment; it is logged as RC-R3-9. RC-R3-6 (run order smoke, leg 1, leg 2) is unchanged"
+    },
+    {
+      "id": "RC-R3-1-note-1",
+      "date": "2026-11-02",
+      "amends": "RC-R3-1",
+      "kind": "appended note; RC-R3-1 is committed and not edited",
+      "text": "RC-R3-1 retired BOTH clauses of the old drift power rule: (1) the 95% half-width <= 0.05 counts/h power rule, and (2) 'CI wholly inside +-0.2'. Both were replaced by the simulation runnability test in RC-R3-1. The acceptance criterion |final-window OLS slope| <= 0.1 counts/h is unchanged"
+    },
+    {
+      "id": "RC-R3-7-note-1",
+      "date": "2026-11-02",
+      "amends": "RC-R3-7",
+      "kind": "appended note; RC-R3-7 is committed and not edited",
+      "text": "Classified PROCEDURE ONLY, not a rule change, so not marked pending reviewer approval. RC-R3-7 changes how an analysis batch executes (finished jobs are saved and a re-run at the same HEAD and nonce resumes); no threshold, window, verdict rule, seed, job definition or noise model changed, it is not used on hardware runs, and the 78677f7 batch built with it reproduced oc_sha256 ca3bbddb and the joint OC and spread query payloads exactly. If the reviewer rules otherwise, this note is superseded by a later entry"
     }
   ]
 }

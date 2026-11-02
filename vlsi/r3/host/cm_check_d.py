@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import secrets
 import struct
 import subprocess
@@ -325,7 +326,19 @@ def saved_state(b) -> dict | None:
 
 
 def _git(*a: str) -> str:
-    return subprocess.run(["git", *a], cwd=REPO, capture_output=True, text=True).stdout.strip()
+    """Fail closed (RC-R3-8): a failed git call raises. It returned "" before, and an empty git_sha stamped a result."""
+    r = subprocess.run(["git", *a], cwd=REPO, capture_output=True, text=True)
+    if r.returncode:
+        raise RuntimeError(f"git {' '.join(a)} failed, rc {r.returncode}: {r.stderr.strip()[:200]}")
+    return r.stdout.strip()
+
+
+def head_sha() -> str:
+    """HEAD as 40 hex digits, or raise: the one source of a git_sha stamp."""
+    s = _git("rev-parse", "HEAD")
+    if not re.fullmatch(r"[0-9a-f]{40}", s):
+        raise RuntimeError(f"git HEAD {s!r} is not a 40-hex SHA")
+    return s
 
 
 def preflight(cfg: dict) -> str | None:
@@ -352,7 +365,7 @@ def calibrate(cfg: dict) -> int:
     R = hw_stages.Run(REPORTS / "r3_cm_check_d_raw")
     R.raw.mkdir(parents=True, exist_ok=True)
     rec = C.Recorder(REPORTS / f"r3_cm_check_d_calib_{SHA16}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.jsonl")
-    stamp = {"git_sha": _git("rev-parse", "HEAD"), "config_sha256": hashlib.sha256(CFG_PATH.read_bytes()).hexdigest()}
+    stamp = {"git_sha": head_sha(), "config_sha256": hashlib.sha256(CFG_PATH.read_bytes()).hexdigest()}
     rec.append({"kind": "start", **stamp, "bitstream_sha256": cfg["bitstream_sha256"]})
     hw_stages.enrolment(R)
     out = {"rule": "v2", "check": "r3_cm_check_d", **stamp, "tier": cfg["tier"], "board_serial": hw_stages.BOARD_SERIAL,
@@ -534,7 +547,7 @@ def run(cfg: dict) -> int:
     cal = r3_ref.Calib.from_json(calj)
     P["_median"] = cal.median
     c_on = cal.con_q / 256
-    stamp = {"git_sha": _git("rev-parse", "HEAD"), "batch_nonce": secrets.token_hex(8)}
+    stamp = {"git_sha": head_sha(), "batch_nonce": secrets.token_hex(8)}
     R = hw_stages.Run(REPORTS / "r3_cm_check_d_raw")
     R.raw.mkdir(parents=True, exist_ok=True)
     raw = REPORTS / f"r3_cm_check_d_{SHA16}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.jsonl"
@@ -728,7 +741,7 @@ def finish(jsonl: Path) -> str:
                                  "schr": {k: x["schr"].get(k) for k in ("accepted", "reason", "counter", "window_seq", "det", "severity", "error")}}
                                 for x in blocks if x["events"]]
     out["schr_frames"] = {"blocks": len(blocks), "accepted": sum(bool(x["schr"].get("accepted")) for x in blocks)}
-    p = RESULTS / f"{_git('rev-parse', '--short', 'HEAD')}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}_check_d.json"
+    p = RESULTS / f"{head_sha()[:7]}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}_check_d.json"
     p.write_text(json.dumps(out, indent=1, default=str) + "\n", newline="\n")
     return _rel(p)
 

@@ -220,3 +220,33 @@ def test_in_a_real_repo_the_history_and_commit_checks_bite(tmp_path, monkeypatch
     _git("add", "-A", cwd=repo)
     _git("commit", "-qm", "rewrite", cwd=repo)
     assert any("rewritten" in w for w in V.check_manifest(m))           # committing it does not launder it
+
+
+# --------------------------------------------------------------------------- RC-R3-8 void list
+def test_a_void_listed_file_fails_wherever_it_is(tmp_path):
+    good = put(tmp_path / "a.json", git_sha=HEAD, batch_nonce="n1")
+    log = tmp_path / "void_log.jsonl"
+    with pytest.raises(FileNotFoundError):                                      # a missing log fails closed
+        probs(good, void_log=log)
+    log.write_text("")
+    assert probs(good, void_log=log) == [[]]                                    # control: not listed, passes
+    log.write_text(json.dumps({"sha256": V.sha256_of(good), "cause": "planted"}) + "\n")
+    assert "void: planted" in probs(good, void_log=log)[0]
+    copy = tmp_path / "elsewhere.json"
+    copy.write_bytes(good.read_bytes())
+    assert "void: planted" in probs(copy, void_log=log)[0]
+
+
+def test_the_real_void_file_fails():
+    rows = [json.loads(x) for x in V.VOID_LOG.read_text(encoding="utf-8").splitlines() if x.strip()]
+    for r in rows:
+        p = V.REPO / r["file"]
+        assert V.sha256_of(p) == r["sha256"]
+        assert V.main([str(p)]) == 1 and any("void:" in w for w in probs(p)[0])
+
+
+def test_a_malformed_head_fails_closed(monkeypatch, tmp_path):
+    good = put(tmp_path / "a.json", git_sha=HEAD, batch_nonce="n1")
+    monkeypatch.setattr(V, "_git", lambda *a: "")
+    with pytest.raises(RuntimeError, match="40-hex"):
+        V.check([good])

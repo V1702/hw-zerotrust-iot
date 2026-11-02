@@ -2,6 +2,8 @@
 
     python -m vlsi.r3.host.drift_legs mutations        # no board: every planted case through the real analysis
     python -m vlsi.r3.host.drift_legs power_off LEG    # no lock: polls until the board's USB comes back
+    python -m vlsi.r3.host.drift_legs power_off_reported LEG1_RESULT PULLED_UTC   # leg 2 after a host shutdown: off
+                                                       # from the later of the reported pull and leg 1's last contact
     python -m vlsi.r3.host.drift_legs spread_query     # no board: why the delta-step controls FAIL
     python -m vlsi.r3.host.drift_legs smoke            # board, lock: CM-off ring burst, before leg 1's power-off (RC-R3-6)
     python -m vlsi.r3.host.drift_legs leg LEG [LEG1_RESULT]    # board; needs the lock (run_locked.sh)
@@ -19,6 +21,7 @@ import hashlib
 import json
 import multiprocessing as mp
 import os
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -41,6 +44,9 @@ REFIT_BLOCKS = (1, 16, 64, 256, 1024, 4096)     # plus half the window: slow noi
 RESUME_TOL_S = 10.0                 # a reprogram + enrolment takes far longer than this
 OP_SD_ON, OP_SD_OFF = 5.7, 2.0      # op SDs, cm_model capture (9594f021); synthetic only
 CKPT_DIR = REPORTS / "r3_drift_raw" / "ckpt"     # gitignored: not evidence, the stamped result is
+HOST_RAM_MIN = 4 * 2 ** 30          # RC-R3-8 host pre-flight, bytes free
+HEAVY_TOOLS = ("vivado", "vivado_lab", "xsim", "xelab", "xvlog", "xvhdl", "vitis", "vitis_hls", "verilator", "yosys", "iverilog", "vvp")
+GUARD_STEP_S = 0.002                # live_guard_control: simulated time per readout, so every run reads the same count
 FLAT_RUNS = 500                     # flat-leg controls: runs per case
 SYN_G = 6                           # synthetic op gap, clks
 SLOW_SD = 0.4                       # counts, with a 30 min correlation time: wander that only the re-check can catch
@@ -194,6 +200,8 @@ def guard_fails(recs: list[dict], L: dict) -> list[str]:
         fails.append("released counter moved: output opened during ops")
     if not any(r["kind"] == "end" for r in recs):
         fails.append("no end record: the leg did not complete")
+    fails += [f"HEAD at the leg's end {r.get('git_sha_at_end')} is not the stamped commit" + (f" ({r['error']})" if r.get("error") else "")
+              for r in recs if r["kind"] == "head_check" and not r["ok"]]
     return fails
 
 
@@ -388,7 +396,8 @@ def mutations(cfg: dict, n_sim: int = O.N_OC) -> dict:
                                   ("no_end_record", lambda r: r.pop(), "FAIL", "no end record"),
                                   ("alarm_counter_moved", lambda r: r[-2].__setitem__("alarm_cnt", 1), "FAIL", "ALARM or margin"),
                                   ("released_counter_moved", lambda r: r[-2].__setitem__("released", 1), "FAIL", "released counter"),
-                                  ("hour_of_data_lost", None, "FAIL", "under coverage")):
+                                  ("hour_of_data_lost", None, "FAIL", "under coverage"),
+                                  ("head_moved_during_leg", lambda r: r.append({"kind": "head_check", "git_sha_at_end": "0" * 40, "ok": False}), "FAIL", "not the stamped commit")):
         recs = [dict(r) for r in base]
         if f:
             f(recs)
@@ -399,6 +408,7 @@ def mutations(cfg: dict, n_sim: int = O.N_OC) -> dict:
         print(name, json.dumps(out[name]), flush=True)
     out |= smoke_mutations(cfg, g["off"], rng)
     out |= live_guard_control(cfg)
+    out |= stamp_controls()
     out |= flat_rates(cfg, n_sim=n_sim)
     return out
 
@@ -410,12 +420,72 @@ def checkpointed(imap, fn, jobs: list, name: str) -> list:
     nonce = os.environ.get("ZT_BATCH_NONCE")
     if not nonce:
         return list(imap(fn, jobs))
-    head = D._git("rev-parse", "HEAD")
-    if not head:
-        raise ValueError("no git HEAD: a checkpoint could cross commits")
+    head = D.head_sha()
     key = hashlib.sha256(repr((name, jobs)).encode()).hexdigest()[:12]
     path = CKPT_DIR / f"{head[:12]}_{nonce}_{name}_{key}.jsonl"
     path.parent.mkdir(parents=True, exist_ok=True)
+    lock = take_lock(path.with_suffix(".lock"))
+    try:
+        return _checkpointed(imap, fn, jobs, name, path)
+    finally:
+        if not lock.exists():                     # removed by hand while held: say so, never mask the run's own outcome
+            print(f"WARNING: checkpoint lock {lock} was removed while this run held it", flush=True)
+        lock.unlink(missing_ok=True)
+
+
+def _proc_start(pid: int) -> int | None:
+    """Creation time of a running process (100 ns ticks), or None if it is not running. Never signals it: on Windows
+    os.kill(pid, 0) would terminate the process."""
+    if os.name != "nt":                                  # shortcut: no PID-reuse check off Windows; the runs are on Windows
+        try:
+            os.kill(pid, 0)
+            return 0
+        except ProcessLookupError:
+            return None
+    import ctypes
+    from ctypes import wintypes
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.OpenProcess.restype = wintypes.HANDLE
+    h = k.OpenProcess(0x1000 | 0x0400, False, pid)        # PROCESS_QUERY_LIMITED_INFORMATION | QUERY_INFORMATION
+    if not h:
+        return None
+    try:
+        code = wintypes.DWORD()
+        if not k.GetExitCodeProcess(h, ctypes.byref(code)) or code.value != 259:     # 259 = STILL_ACTIVE
+            return None
+        t = [wintypes.FILETIME() for _ in range(4)]
+        if not k.GetProcessTimes(h, *[ctypes.byref(x) for x in t]):
+            return None
+        return (t[0].dwHighDateTime << 32) | t[0].dwLowDateTime
+    finally:
+        k.CloseHandle(h)
+
+
+def take_lock(lock: Path) -> Path:
+    """Exclusive lock for one checkpoint key (user 2026-11-02): PID + process start time, created with O_EXCL. A second
+    run refuses. A lock left by a dead (or reused) PID is reported and refused too, never broken here: removing it is a
+    human decision, after checking nothing still writes the checkpoint."""
+    me = {"pid": os.getpid(), "start": _proc_start(os.getpid()), "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    if me["start"] is None:
+        raise RuntimeError("REFUSED: cannot read this process's start time for the checkpoint lock")
+    try:
+        with open(lock, "x", encoding="utf-8") as f:
+            f.write(json.dumps(me) + "\n")
+        return lock
+    except FileExistsError:
+        pass
+    try:
+        held = json.loads(lock.read_text(encoding="utf-8"))
+        live = _proc_start(int(held["pid"])) == held["start"]       # same PID and same start: not a reused PID
+    except (ValueError, KeyError, TypeError) as e:
+        raise RuntimeError(f"REFUSED: checkpoint lock {lock} is unreadable ({e}); check and remove it by hand") from e
+    if live:
+        raise RuntimeError(f"REFUSED: checkpoint {lock.stem} is held by running PID {held['pid']} since {held.get('utc')}")
+    raise RuntimeError(f"REFUSED: STALE checkpoint lock {lock}: PID {held['pid']} (started {held.get('utc')}) is not running. "
+                       "Not broken automatically; check that no run writes the checkpoint, then delete the lock by hand")
+
+
+def _checkpointed(imap, fn, jobs: list, name: str, path: Path) -> list:
     done = []
     if path.exists():
         raw = path.read_bytes()
@@ -432,6 +502,39 @@ def checkpointed(imap, fn, jobs: list, name: str) -> list:
             f.flush()
             done.append(json.loads(line))
     return done
+
+
+def stamp_controls() -> dict:
+    """RC-R3-8: a git failure at stamping raises before anything is written; a good HEAD stamps. Planted at the real
+    git call (GIT_DIR pointed nowhere), as git failed under low memory on 2026-11-02."""
+    import tempfile
+    out = {}
+    for name, plant, want in (("stamp_planted_git_failure_writes_nothing", True, "raised, nothing written"), ("stamp_good_head_accepted", False, "stamped at HEAD")):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            saved = os.environ.get("GIT_DIR")
+            if plant:
+                os.environ["GIT_DIR"] = str(d / "no_git_here")
+            try:
+                C.write_result({"check": "r3_stamp_control", **C._stamp()}, "stamp_control", d)
+                err = None
+            except Exception as exc:              # noqa: BLE001 -- the control records what was raised
+                err = type(exc).__name__
+            finally:
+                if saved is None:
+                    os.environ.pop("GIT_DIR", None)
+                else:
+                    os.environ["GIT_DIR"] = saved
+            files = list(d.glob("*.json"))
+            got = f"{err or 'no exception'}, {len(files)} files written"
+            if plant:
+                ok = err is not None and not files
+            else:
+                sha = json.loads(files[0].read_text())["git_sha"] if len(files) == 1 else None
+                ok = err is None and sha is not None and sha == D.head_sha() and files[0].name.startswith(sha[:7])
+        out[name] = {"want": want, "got": got, "ok": bool(ok)}
+        print(name, json.dumps(out[name]), flush=True)
+    return out
 
 
 def wilson_upper(p: float, n: int, z: float = 1.96) -> float:
@@ -522,8 +625,13 @@ def live_guard_control(cfg: dict, open_at: int = 3, end_s: float = 0.3) -> dict:
     cyc = np.cumsum(np.full(64, D.PERIOD_BASE + SYN_G)).tolist()
     window = {"seq0": 0, "cyc": cyc, "b0": [cfg["smoke"]["b0_range"][0] + 30] * 64, "t_last": 0, "ok": [True] * 64, "both": 0, "margin_q": 0}
 
+    t = [0.0]
+
+    def clock():
+        return t[0]
+
     def read(b, sm, s):
-        time.sleep(0.001)
+        t[0] += GUARD_STEP_S                        # simulated time: the readout count is the same on every run (RC-R3-8)
         return {"window": window, "env": {"temp_c": 36.0, "vccint_v": 1.0, "read_s": 0.0}}
 
     def cp(b, i, t):
@@ -531,7 +639,8 @@ def live_guard_control(cfg: dict, open_at: int = 3, end_s: float = 0.3) -> dict:
 
     def loop(at, guard):
         rec = [{"kind": "start", "smoke": True, "live_guard": guard}]
-        leg_loop(_StubBoard(cfg["legs"]["2"]["state"], at), None, rec, {"git_sha": "control", "batch_nonce": "control"}, cfg, "2", time.time(), 0, 0.0, end_s, guard)
+        t[0] = 0.0
+        leg_loop(_StubBoard(cfg["legs"]["2"]["state"], at), None, rec, {"git_sha": "control", "batch_nonce": "control"}, cfg, "2", clock(), 0, 0.0, end_s, guard, clock=clock)
         return rec
 
     def n_read(rec):
@@ -567,6 +676,52 @@ def run_mark(leg: str) -> int:
     p = REPORTS / f"r3_drift_power_off_leg{leg}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.json"
     p.write_text(json.dumps(out, indent=1) + "\n", newline="\n")
     print(D._rel(p), f"absent {out['absent_s'] / 60:.1f} min")
+    return 0
+
+
+def reported_off_t0(pulled_utc: str | None, leg1: dict | None, now: float) -> tuple[float | None, str | None]:
+    """Leg 2 after a host shutdown (user 2026-11-02): the off time starts at the LATER of the USB pull time the operator
+    reports and the harness's own last contact (leg 1's end_wall, its last board readout). Both must be present, else STOP."""
+    from datetime import datetime
+    last = (leg1 or {}).get("end_wall")
+    if not pulled_utc or last is None:
+        return None, f"STOP: need both the reported USB pull time ({pulled_utc!r}) and leg 1's last contact ({last!r})"
+    try:
+        pulled = datetime.fromisoformat(pulled_utc.replace("Z", "+00:00"))
+    except ValueError:
+        return None, f"STOP: reported USB pull time {pulled_utc!r} is not ISO 8601"
+    if pulled.tzinfo is None:
+        return None, f"STOP: reported USB pull time {pulled_utc!r} has no time zone"
+    if pulled.timestamp() > now:
+        return None, f"STOP: reported USB pull time {pulled_utc} is in the future"
+    return max(pulled.timestamp(), float(last)), None
+
+
+def run_mark_reported(leg1_result: Path, pulled_utc: str) -> int:
+    """Leg 2's power-off when the host was shut down overnight: run with the USB still pulled; polls until it is back.
+    Off time = USB back minus the later of the reported pull and leg 1's last contact. Same record and gate as run_mark."""
+    from vlsi.r3.host import hw_stages
+    leg1 = json.loads(leg1_result.read_text(encoding="utf-8")) if leg1_result.exists() else None
+    if leg1 is not None and leg1.get("leg") != "1":
+        leg1 = None
+    t0, why = reported_off_t0(pulled_utc, leg1, time.time())
+    if why:
+        print("REFUSED:", why)
+        return 2
+    if hw_stages.find_port_safe() is not None:
+        print("REFUSED: the board is enumerated; this needs the USB still pulled from the shutdown")
+        return 2
+    started, polls = time.time(), 0
+    while hw_stages.find_port_safe() is None:
+        polls += 1
+        time.sleep(30)
+    t1 = time.time()
+    out = {"kind": "power_off", "tier": "ATTESTED pull time + MEASURED last contact and return", "leg": "2", "t0": t0, "t1": t1, "absent_s": t1 - t0,
+           "polls": polls, "evidence": "reported", "pulled_reported_utc": pulled_utc, "leg1_last_contact_wall": leg1["end_wall"],
+           "leg1_result": D._rel(leg1_result), "measured_absent_from": started, **C._stamp()}
+    p = REPORTS / f"r3_drift_power_off_leg2_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.json"
+    p.write_text(json.dumps(out, indent=1) + "\n", newline="\n")
+    print(D._rel(p), f"absent {out['absent_s'] / 60:.1f} min from {time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(t0))}")
     return 0
 
 
@@ -643,15 +798,15 @@ def checkpoint(b, i: int, t_s: float) -> dict:
             "released": b.rd(r3_hw.R_REL), "suppressed": b.rd(r3_hw.R_SUP), "cycles": b.cycles(), "ops": b.rd(r3_hw.R_OPS)}
 
 
-def leg_loop(b, sm, rec, stamp: dict, cfg: dict, leg: str, t0: float, i: int, next_cp: float, end_s: float | None = None, guard: bool = True) -> None:
-    """Readouts until the fixed duration, no extension. Open output or a wrong state stops at once.
-    guard=False exists only for live_guard_control."""
+def leg_loop(b, sm, rec, stamp: dict, cfg: dict, leg: str, t0: float, i: int, next_cp: float, end_s: float | None = None, guard: bool = True, clock=time.time) -> None:
+    """Readouts until the fixed duration, no extension. Open output or a wrong state stops at once. No git call:
+    every record takes the stamp resolved at the start. guard=False and clock exist only for live_guard_control."""
     L = cfg["legs"][leg]
     end = L["duration_h"] * HOUR if end_s is None else end_s
-    while (now := time.time() - t0) < end:
+    while (now := clock() - t0) < end:
         x = C.readout(b, sm, cfg["readout"]["burst_s"])
         st = b.status()
-        rec.append({"kind": "readout", "i": i, "t_s": time.time() - t0, "state": st.state, "cm": st.cm, "calibrated": st.calibrated, "out_open": st.out_open,
+        rec.append({"kind": "readout", "i": i, "t_s": clock() - t0, "state": st.state, "cm": st.cm, "calibrated": st.calibrated, "out_open": st.out_open,
                     "env": x["env"], "w": compact(x["window"])})
         i += 1
         if guard and (st.out_open or st.state != L["state"] or st.cm != L["cm"] or st.calibrated):
@@ -661,8 +816,105 @@ def leg_loop(b, sm, rec, stamp: dict, cfg: dict, leg: str, t0: float, i: int, ne
             rec.append(checkpoint(b, i, now))
             print(f"checkpoint {now / HOUR:.3f} h: {i} readouts, temp {x['env']['temp_c']}", flush=True)
             next_cp += HOUR
-    rec.append(checkpoint(b, i, time.time() - t0))
-    rec.append({"kind": "end", **stamp, "t_s": time.time() - t0})
+    rec.append(checkpoint(b, i, clock() - t0))
+    rec.append({"kind": "end", **stamp, "t_s": clock() - t0})
+
+
+def leg_stamp() -> dict:
+    """RC-R3-8: SHA + nonce resolved once, after the clean-tree check and before anything is written or programmed;
+    the leg makes no git call after this. Raises on any doubt."""
+    stamp = C._stamp()
+    if D.head_sha() != stamp["git_sha"]:
+        raise RuntimeError("HEAD moved while the stamp was taken")
+    if not stamp["batch_nonce"] or stamp["batch_nonce"] != os.environ.get("ZT_BATCH_NONCE"):
+        raise RuntimeError("the stamp's nonce is not ZT_BATCH_NONCE")
+    return stamp
+
+
+def end_head_check(stamp: dict, tries: int = 3, wait_s: float = 5.0) -> dict:
+    """At the leg's end, HEAD must still be the stamped commit; a git call that keeps failing counts as moved (FAIL)."""
+    err = None
+    for k in range(tries):
+        try:
+            h = D.head_sha()
+            return {"kind": "head_check", "git_sha_at_end": h, "ok": h == stamp["git_sha"]}
+        except Exception as exc:                  # noqa: BLE001 -- recorded, and it fails the leg
+            err = f"{type(exc).__name__}: {exc}"
+            if k + 1 < tries:
+                time.sleep(wait_s)
+    return {"kind": "head_check", "git_sha_at_end": None, "ok": False, "error": err}
+
+
+def _free_ram() -> int:
+    if sys.platform == "win32":
+        import ctypes
+
+        class _M(ctypes.Structure):
+            _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong)] + [(f, ctypes.c_ulonglong) for f in
+                        ("total", "avail", "total_page", "avail_page", "total_virtual", "avail_virtual", "avail_ext")]
+        m = _M()
+        m.dwLength = ctypes.sizeof(_M)
+        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)):
+            raise OSError("GlobalMemoryStatusEx failed")
+        return int(m.avail)
+    return os.sysconf("SC_AVPHYS_PAGES") * os.sysconf("SC_PAGE_SIZE")
+
+
+def _processes() -> list[dict]:
+    if sys.platform == "win32":
+        r = subprocess.run(["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,CommandLine | ConvertTo-Json -Compress"],
+                           capture_output=True, text=True, timeout=60)
+        if r.returncode:
+            raise RuntimeError(f"process list failed: {r.stderr.strip()[:200]}")
+        return [{"pid": p["ProcessId"], "ppid": p["ParentProcessId"], "name": p["Name"] or "", "cmd": p["CommandLine"] or ""} for p in json.loads(r.stdout)]
+    r = subprocess.run(["ps", "-eo", "pid=,ppid=,comm=,args="], capture_output=True, text=True, check=True)
+    return [{"pid": int(a[0]), "ppid": int(a[1]), "name": a[2], "cmd": a[3] if len(a) > 3 else ""} for a in (ln.split(None, 3) for ln in r.stdout.splitlines() if ln.strip())]
+
+
+def _docker_containers() -> int:
+    """Running containers; 0 if Docker is not running (idle either way)."""
+    try:
+        r = subprocess.run(["docker", "ps", "-q"], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return 0
+    return len(r.stdout.split()) if r.returncode == 0 else 0
+
+
+def host_facts() -> dict:
+    """What host_problems judges. A failure to look is itself a problem: fail closed."""
+    out = {"free_ram_bytes": None, "heavy": [], "docker_containers": None, "errors": []}
+    try:
+        out["free_ram_bytes"] = _free_ram()
+    except Exception as exc:                      # noqa: BLE001
+        out["errors"].append(f"free RAM: {exc}")
+    try:
+        procs = _processes()
+        mine, by = {os.getpid()}, {p["pid"]: p for p in procs}
+        q = os.getpid()
+        while q in by and by[q]["ppid"] not in mine:       # this run and the shells that started it
+            q = by[q]["ppid"]
+            mine.add(q)
+        for p in procs:
+            stem = p["name"].lower().removesuffix(".exe")
+            repo_job = stem.startswith("python") and any(k in p["cmd"] for k in ("vlsi.", "pytest"))
+            if p["pid"] not in mine and (stem in HEAVY_TOOLS or repo_job):
+                out["heavy"].append({"pid": p["pid"], "name": p["name"]})      # names only: a command line can hold a secret
+    except Exception as exc:                      # noqa: BLE001
+        out["errors"].append(f"process list: {exc}")
+    out["docker_containers"] = _docker_containers()
+    return out
+
+
+def host_problems(f: dict) -> list[str]:
+    """RC-R3-8 pre-flight, before the smoke and each leg: free RAM >= 4 GB, no EDA tool or other repo job, Docker idle."""
+    why = list(f["errors"])
+    if f["free_ram_bytes"] is not None and f["free_ram_bytes"] < HOST_RAM_MIN:
+        why.append(f"free RAM {f['free_ram_bytes'] / 2 ** 30:.2f} GB < {HOST_RAM_MIN / 2 ** 30:.0f} GB")
+    if f["heavy"]:
+        why.append(f"heavy jobs running: {sorted({h['name'] for h in f['heavy']})}")
+    if f["docker_containers"]:
+        why.append(f"Docker not idle: {f['docker_containers']} containers running")
+    return why
 
 
 def _cfg_sha() -> str:
@@ -676,11 +928,15 @@ def run_leg(cfg: dict, leg: str, leg1_result: Path | None, smoke: bool = False) 
     why = preflight(cfg, "smoke" if smoke else leg)
     rows = V.manifest_rows()
     why = why or nonce_refusal(os.environ.get("ZT_BATCH_NONCE"), rows)
-    t1_start = None
+    t1_start, off_evidence = None, None
     if not smoke:
         res = sorted(RESULTS.glob("*_drift_smoke.json"))
         marks = sorted(REPORTS.glob(f"r3_drift_power_off_leg{leg}_*.json"))
-        off_t0 = json.loads(marks[-1].read_text())["t0"] if marks else None
+        off_rec = json.loads(marks[-1].read_text()) if marks else {}
+        off_t0 = off_rec.get("t0")
+        off_evidence = {"file": D._rel(marks[-1]), "evidence": off_rec.get("evidence", "measured"), "tier": off_rec.get("tier")} if marks else None
+        if off_evidence:
+            print("power-off evidence:", json.dumps(off_evidence))
         why = why or smoke_refusal([json.loads(r.read_text()) for r in res], _cfg_sha(), off_t0)
         if leg == "2":
             r1 = json.loads(leg1_result.read_text()) if leg1_result else None
@@ -692,12 +948,22 @@ def run_leg(cfg: dict, leg: str, leg1_result: Path | None, smoke: bool = False) 
     if why:
         print("REFUSED:", why)
         return 2
+    host = host_facts()
+    problems = host_problems(host)
+    if problems:                                    # before any raw file exists: a busy host is not a used-up leg
+        print("REFUSED: host pre-flight:", "; ".join(problems))
+        return 2
+    try:
+        stamp = leg_stamp()
+    except Exception as exc:                        # noqa: BLE001 -- nothing written, nothing programmed
+        print(f"REFUSED: stamp: {type(exc).__name__}: {exc}")
+        return 2
     L = cfg["legs"][leg]
-    stamp = C._stamp()
     raw = REPORTS / f"r3_drift_{'smoke' if smoke else 'leg' + leg}_{D.SHA16}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.jsonl"
     rec = Recorder(raw)
     rec.append({"kind": "start", "leg": leg, "smoke": smoke, "live_guard": True, **stamp, "bitstream_sha256": cfg["bitstream_sha256"], "config_sha256": _cfg_sha(),
-                "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()})
+                "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), "power_off": off_evidence})
+    rec.append({"kind": "host_preflight", "free_ram_gb": round(host["free_ram_bytes"] / 2 ** 30, 2), "heavy": host["heavy"], "docker_containers": host["docker_containers"], "ok": True})
     R = hw_stages.Run(REPORTS / "r3_drift_raw")     # enrolment counts stay there: key material, never committed
     R.raw.mkdir(parents=True, exist_ok=True)
     sm = None
@@ -720,6 +986,7 @@ def run_leg(cfg: dict, leg: str, leg1_result: Path | None, smoke: bool = False) 
         st = b.wait_state(L["state"], 2.0)
         assert st.cm == L["cm"] and not st.calibrated and not st.out_open, st.raw
         leg_loop(b, sm, rec, stamp, cfg, leg, t0, 0, 0.0, cfg["smoke"]["duration_s"] if smoke else None)
+        rec.append(end_head_check(stamp))
     except BaseException as exc:
         rec.append({"kind": "crash", **stamp, "error": f"{type(exc).__name__}: {exc}"})
         raise
@@ -752,7 +1019,7 @@ def resume(raw: Path, cfg: dict) -> int:
     if start.get("smoke"):
         print("REFUSED: a crashed smoke is a FAIL, not resumed")
         return 2
-    if D._git("rev-parse", "HEAD") != start["git_sha"] or any(r["kind"] == "end" for r in recs):
+    if D.head_sha() != start["git_sha"] or any(r["kind"] == "end" for r in recs):
         print("REFUSED: another commit, or the leg already ended")
         return 2
     t0 = next(r["t0"] for r in recs if r["kind"] == "programmed")
@@ -772,6 +1039,7 @@ def resume(raw: Path, cfg: dict) -> int:
         sm = Sysmon()
         rec.append({"kind": "resumed", "t_s": time.time() - t0, "after_readout": rd[-1]["i"] if rd else None})
         leg_loop(b, sm, rec, stamp, cfg, leg, t0, rd[-1]["i"] + 1 if rd else 0, (cps[-1]["t_s"] + HOUR) if cps else 0.0)
+        rec.append(end_head_check(stamp))
     finally:
         if sm:
             sm.close()
@@ -791,7 +1059,7 @@ def finish(raw: Path) -> int:
     except ValueError as exc:                       # a raw that changed after its hash was recorded: nothing more is written
         print("MANIFEST FAIL:", exc)
         return 1
-    head = D._git("rev-parse", "HEAD")
+    head = D.head_sha()
     out = {"check": "r3_drift_leg", "tier": cfg["tier"], "config": D._rel(CFG_PATH), "raw": D._rel(raw), "git_sha": head, "run_git_sha": start["git_sha"], "config_sha256": start["config_sha256"],
            "batch_nonce": start["batch_nonce"], **res}
     t0 = next((r["t0"] for r in recs if r["kind"] == "programmed"), None)
@@ -820,7 +1088,7 @@ def close_verify(cfg: dict, manifest: Path | None = None, n_sim: int = O.N_OC) -
 
 def main(argv: list[str]) -> int:
     cmd = argv[0] if argv else ""
-    if cmd not in ("mutations", "spread_query", "close_verify", "power_off", "smoke", "leg", "resume", "analyze") or not CFG_PATH.exists():
+    if cmd not in ("mutations", "spread_query", "close_verify", "power_off", "power_off_reported", "smoke", "leg", "resume", "analyze") or not CFG_PATH.exists():
         print(__doc__)
         print("config:", "present" if CFG_PATH.exists() else f"MISSING {CFG_PATH}")
         return 2
@@ -828,11 +1096,11 @@ def main(argv: list[str]) -> int:
     if cmd == "mutations":
         if not C._clean():
             return 2
+        stamp = C._stamp()                          # first: a failed stamp costs nothing
         m = mutations(cfg)
-        out = {"check": "r3_drift_mutations", "tier": "SW-SYNTHETIC noise resampled from check D MEASURED-HW residuals; no board", **C._stamp(), "seed": SEED, "cases": m,
+        out = {"check": "r3_drift_mutations", "tier": "SW-SYNTHETIC noise resampled from check D MEASURED-HW residuals; no board", **stamp, "seed": SEED, "cases": m,
                "all_ok": all(v["ok"] for v in m.values())}
-        p = RESULTS / f"{out['git_sha'][:7]}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}_drift_mutations.json"
-        p.write_text(json.dumps(out, indent=1) + "\n", newline="\n")
+        p = C.write_result(out, "drift_mutations", RESULTS)
         print(D._rel(p), "all_ok", out["all_ok"])
         return 0 if out["all_ok"] else 1
     if cmd in ("spread_query", "close_verify"):
@@ -845,8 +1113,7 @@ def main(argv: list[str]) -> int:
             out["all_ok"] = all(v["ok"] for v in out["cases"].values())
         else:
             out |= {"manifest_sha256": V.sha256_of(V.MANIFEST), "raw": close_verify(cfg)}
-        p = RESULTS / f"{out['git_sha'][:7]}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}_drift_{cmd}.json"
-        p.write_text(json.dumps(out, indent=1, default=str) + "\n", newline="\n")
+        p = C.write_result(out, f"drift_{cmd}", RESULTS)
         print(D._rel(p))
         if cmd == "spread_query":
             print(json.dumps(out["cases"], indent=1))
@@ -854,6 +1121,11 @@ def main(argv: list[str]) -> int:
         return V.main(["--close", str(p)])
     if cmd == "power_off":
         return run_mark(argv[1])
+    if cmd == "power_off_reported":
+        if len(argv) < 3:
+            print("REFUSED: STOP: power_off_reported LEG1_RESULT PULLED_UTC (both required)")
+            return 2
+        return run_mark_reported(Path(argv[1]), argv[2])
     if cmd == "smoke":
         return run_leg(cfg, "2", None, smoke=True)
     if cmd == "leg":

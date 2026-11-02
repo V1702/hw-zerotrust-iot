@@ -404,3 +404,22 @@ never imported by `core/` or `gateway/`), in the same layout as `certs/`.
 **Still true:** the development root and intermediate are the in-repo dev PKI;
 `ZT_PKI_STRICT` refuses them; a production anchor needs an external CA (this section
 does not change that).
+
+## Operational event 2026-11-02: manual early renewal, user decision
+
+| object | old | new | tool |
+|---|---|---|---|
+| gateway leaf `gateway.ztiot.local` | notAfter 2026-12-03T06:24:45Z, sha256 `89:99:50:61:...:31:04:BD` | notAfter 2027-01-31T09:31:56Z (90 d), serial `7B2119F3...0D11AD54`, sha256 `DF:C0:FD:C0:...:18:BE:C3`; SAN set inherited | `deployment/scripts/reissue_leaf.sh gateway`, 09:31:46Z, signed in the CA container via the HSM token |
+| CRL | lastUpdate 2026-10-16T02:09:37Z, nextUpdate 2026-11-15T02:09:37Z, crlNumber 4115 | lastUpdate 2026-11-02T09:32:39Z, nextUpdate 2026-12-02T09:32:39Z (30 d), crlNumber 4116, revoked 13 -> 13, broker copy byte-identical (sha256 `d363a841...6b36d730`) | `deployment/ca/ca.sh reissue-crl`, 09:32:38Z |
+
+- **Reason:** on 2026-11-02 the gateway leaf had exactly 30 days left. The renewal task renews only below 30
+  (`DEFAULT_THRESHOLD_DAYS`), and `test_p46_f8_leaf_rotation` requires more than 30, so the suite was red and the 09:00
+  run renewed nothing. **Manual early renewal, user decision**, to unblock the R3 RC-R3-8 commit instead of waiting
+  for the 2026-11-03 09:00 run. No threshold and no test was changed. `vlsi/BUGS_FIXED.md` (P4.9 renewal threshold
+  equals the warn window) stays OPEN.
+- **A failed first CRL call, recorded:** running `reissue_crl.sh` directly on the host exited 2. The host has no token key
+  `ztiot-intermediate-ca`, so it failed closed and nothing changed. The scheduled path (`pki_lifecycle.py`) runs it in
+  the CA container through `ca.sh reissue-crl`, which is what succeeded.
+- **Not renewed:** `device_001..003`, also at 30 days (notAfter 2026-12-03T05:15:5xZ). They are left to the scheduled
+  task, which renews them once they fall below 30. Mosquitto and the gateway were not running, so nothing reloaded.
+- **After:** `pki_lifecycle.py --check` exit 0 (gateway 89 d, CRL 29 d); `test_p46_f8_leaf_rotation.py` 8 passed.
