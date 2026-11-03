@@ -26,6 +26,8 @@ import sys
 import time
 from pathlib import Path
 
+from collections import Counter
+
 import numpy as np
 
 from vlsi.r3.host import check_d_t_drift as A
@@ -289,7 +291,9 @@ def analyze_smoke(recs: list[dict], cfg: dict) -> dict:
     if cadence is None or cadence > S["max_cadence_s"]:
         fails.append(f"UNCAL cadence {cadence} s, limit {S['max_cadence_s']} s")
     return {"verdict": "FAIL" if fails else "PASS", "fails": fails, "n_readouts": len(rd), "n_ops": n_ops, "b0_range": [lo, hi], "cadence_s_median": cadence,
-            "b0_seen": [min(o["b0"] for o in res["ops"]), max(o["b0"] for o in res["ops"])] if n_ops else None, "smoke_is_not_a_drift_gate": True}
+            "b0_seen": [min(o["b0"] for o in res["ops"]), max(o["b0"] for o in res["ops"])] if n_ops else None, "smoke_is_not_a_drift_gate": True,
+            "guards": {"n": len(rd), "states": dict(Counter(r["state"] for r in rd)), "cm_on_n": sum(bool(r["cm"]) for r in rd),
+                       "out_open_n": sum(bool(r["out_open"]) for r in rd), "calibrated_n": sum(bool(r["calibrated"]) for r in rd)}}
 
 
 # --------------------------------------------------------------------------- synthetic legs (mutation controls)

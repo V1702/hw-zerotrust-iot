@@ -423,3 +423,17 @@ does not change that).
 - **Not renewed:** `device_001..003`, also at 30 days (notAfter 2026-12-03T05:15:5xZ). They are left to the scheduled
   task, which renews them once they fall below 30. Mosquitto and the gateway were not running, so nothing reloaded.
 - **After:** `pki_lifecycle.py --check` exit 0 (gateway 89 d, CRL 29 d); `test_p46_f8_leaf_rotation.py` 8 passed.
+
+## Operational event 2026-11-03: manual early renewal, user decision
+
+| object | old | new | tool |
+|---|---|---|---|
+| device_001 leaf | notAfter 2026-12-03T05:15:51Z, serial `79FFCDC1...AEC7ADA3`, sha256 `9A:6D:CA:69:...:C9:35:25` | notAfter 2027-02-01T05:50:24Z (90 d), serial `78DA672F...CE9DC37E`, sha256 `91:82:D1:3B:...:B4:93:E2:62` | `deployment/scripts/reissue_leaf.sh device_001`, 05:50:18Z |
+| device_002 leaf | notAfter 2026-12-03T05:15:54Z, serial `19FCB3D3...8F8FBDFD90`, sha256 `D4:91:B4:26:...:A5:B3:59:45` | notAfter 2027-02-01T05:50:30Z (90 d), serial `28C2B01D...8BE17D9F`, sha256 `04:AE:57:54:...:4B:A9:EC:50` | `reissue_leaf.sh device_002`, 05:50:25Z |
+| device_003 leaf | notAfter 2026-12-03T05:15:56Z, serial `547C65EE...A7DD7A3F78`, sha256 `66:52:5A:5C:...:4A:FD:7B` | notAfter 2027-02-01T05:50:35Z (90 d), serial `4DEB2819...5AD125CD`, sha256 `E6:A2:58:96:...:14:BB:6F:46` | `reissue_leaf.sh device_003`, 05:50:30Z |
+| CRL | lastUpdate 2026-11-02T09:32:39Z, nextUpdate 2026-12-02T09:32:39Z, crlNumber 0x1014 | lastUpdate 2026-11-03T05:50:40Z, nextUpdate 2026-12-03T05:50:40Z (30 d), crlNumber 0x1015 | `deployment/ca/ca.sh reissue-crl`, 05:50:36Z; broker reload not sent (mosquitto not running) |
+
+- **Reason:** scheduled run 2026-11-03 10:42 exited 0 with renewals: [] although all 3 leaves + CRL were flagged
+  renewable; manual renewal by user decision (Sai). No threshold, test or task definition changed.
+- `logs/pki_lifecycle.log` has no lines for this event: the manual tools do not write to it (0 new lines). The
+  tool output above is the record. `vlsi/BUGS_FIXED.md` P4.9 stays OPEN.

@@ -439,3 +439,6 @@ current_state.md.
   2026-11-02 09:31Z: the gateway leaf and the CRL were renewed by hand early, by user decision
   (`docs/PKI_PRODUCTION.md`, operational event 2026-11-02). That clears today's red test but does not fix the gap.
   The three device leaves are also at 30 days. Still OPEN.
+  Second defect: the renewable flag and the renew action use different boundaries (flag set, nothing renewed).
+  Found 2026-11-03 (10:42 IST run: device_001..003 at 30 d and CRL at 29 d flagged renewable, `renewals: []`).
+  Renewed by hand 2026-11-03 05:50Z, user decision (`docs/PKI_PRODUCTION.md`). Still OPEN.

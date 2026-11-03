@@ -254,6 +254,17 @@ def test_smoke_fails_on_each_guard(plant):
     assert L.analyze_smoke(r, CFG)["verdict"] == "FAIL"
 
 
+def test_smoke_reports_a_guards_summary():
+    r = _smoke()
+    g = L.analyze_smoke(r, CFG)["guards"]
+    n = sum(x["kind"] == "readout" for x in r)
+    assert g == {"n": n, "states": {CFG["legs"]["2"]["state"]: n}, "cm_on_n": 0, "out_open_n": 0, "calibrated_n": 0}
+    rd = [x for x in r if x["kind"] == "readout"]
+    rd[5]["out_open"], rd[7]["calibrated"], rd[9]["state"] = True, True, "QUARANTINED"
+    g = L.analyze_smoke(r, CFG)["guards"]
+    assert (g["out_open_n"], g["calibrated_n"], g["states"].get("QUARANTINED")) == (1, 1, 1)
+
+
 def test_smoke_cadence_alone_fails_it_and_is_reported():
     r = _smoke()
     assert abs(L.analyze_smoke(r, CFG)["cadence_s_median"] - 0.401) < 1e-6

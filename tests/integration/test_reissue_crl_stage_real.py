@@ -141,6 +141,59 @@ def _compose(t: dict, project: str, *args: str) -> subprocess.CompletedProcess:
                            *args], capture_output=True, text=True, timeout=180)
 
 
+def _labelled(project: str) -> list[str]:
+    return subprocess.run(["docker", "ps", "-aq", "--filter",
+                           f"label=com.docker.compose.project={project}"],
+                          capture_output=True, text=True, timeout=60).stdout.split()
+
+
+def _teardown(t: dict, project: str, run=subprocess.run, fallback: bool = True) -> None:
+    """``down -v``; if it fails or times out, ``rm -f`` every container with the
+    project label. A container left behind fails the test: a leaked broker blocked
+    the R3 host pre-flight on 2026-11-02 (zt-stage-b9d956f4)."""
+    try:
+        ok = run(["docker", "compose", "-p", project, "-f", str(t["compose"]), "down", "-v"],
+                 capture_output=True, text=True, timeout=180).returncode == 0
+    except subprocess.TimeoutExpired:
+        ok = False
+    if not ok and fallback and (ids := _labelled(project)):
+        subprocess.run(["docker", "rm", "-f", "-v", *ids], capture_output=True, timeout=120)
+    left = _labelled(project)
+    assert not left, f"teardown left containers for {project} (down ok={ok}): {left}"
+
+
+def _planted(project: str) -> str:
+    """A created (not started) container carrying the compose project label."""
+    return subprocess.run(["docker", "create", "--label",
+                           f"com.docker.compose.project={project}", IMAGE],
+                          capture_output=True, text=True, timeout=120,
+                          check=True).stdout.strip()
+
+
+def _failing_down(*a, **k) -> subprocess.CompletedProcess:
+    return subprocess.CompletedProcess(a[0] if a else [], 1, "", "planted down failure")
+
+
+def test_teardown_falls_back_when_down_fails(tmp_path: Path) -> None:
+    project = f"zt-stage-{uuid.uuid4().hex[:8]}"
+    _planted(project)
+    _teardown({"compose": tmp_path / "none.yml"}, project, run=_failing_down)
+    assert _labelled(project) == []
+
+
+def test_teardown_without_fallback_reports_the_leak(tmp_path: Path) -> None:
+    """Control: the fallback disabled, the planted container stays and is reported."""
+    project = f"zt-stage-{uuid.uuid4().hex[:8]}"
+    cid = _planted(project)
+    try:
+        with pytest.raises(AssertionError, match="teardown left containers"):
+            _teardown({"compose": tmp_path / "none.yml"}, project,
+                      run=_failing_down, fallback=False)
+        assert _labelled(project) == [cid[:12]]
+    finally:
+        subprocess.run(["docker", "rm", "-f", cid], capture_output=True, timeout=120)
+
+
 @pytest.mark.parametrize("reload", ["compose", "none"])
 def test_reissue_crl_stages_atomically_and_sighups_the_broker(tmp_path: Path,
                                                                reload: str) -> None:
@@ -192,4 +245,4 @@ def test_reissue_crl_stages_atomically_and_sighups_the_broker(tmp_path: Path,
         assert post1["accepted"], (post1, logs)
         assert _started(cid) == started, "broker restarted: that is not a reload"
     finally:
-        _compose(t, project, "down", "-v")
+        _teardown(t, project)
