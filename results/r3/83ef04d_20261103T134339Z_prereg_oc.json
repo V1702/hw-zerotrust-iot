@@ -1,0 +1,206 @@
+{
+ "check": "r3_prereg_oc",
+ "label": "EXPLORATORY - not a gate; operating characteristics of DRAFT pre-regs",
+ "tier": "planted effects SW-SYNTHETIC on MEASURED-HW leg 1 readouts, offline, loaded dev host",
+ "git_sha": "83ef04d9224017e1de1b251dceaa1f95418f5896",
+ "batch_nonce": "0b2e67a1b68b77de",
+ "leg1_raw_sha256": "1aa050fc09dfdd48f541254853ce40f8563df1b82d9b0a2ef4dc43cfec75e66d",
+ "h2_verdict_oc": {
+  "rule": "on: window ALARM CP95 lower >= 0.95; off: false window ALARM CP95 upper <= 0.01; block unit, binomial 4-of-16 image (MODEL: independent blocks inside a window)",
+  "oc": {
+   "d_0": {
+    "p_on_pass": 0.0,
+    "p_off_pass": 1.0,
+    "median_on_alarm_lo": 0.0,
+    "median_off_alarm_hi": 1.965827065694316e-12,
+    "median_off_margin_hi": 0.0028979230504876385,
+    "median_blocks_per_minute": 677.8333333333334,
+    "null_second_minus_first_minute_dT_abs_median_C": 0.005486711980834731
+   },
+   "d_-3": {
+    "p_on_pass": 0.0,
+    "p_off_pass": 1.0,
+    "median_on_alarm_lo": 1.366735848554351e-12,
+    "median_off_alarm_hi": 1.9494885784698756e-12,
+    "median_off_margin_hi": 0.00289188848913835,
+    "median_blocks_per_minute": 680.0,
+    "null_second_minus_first_minute_dT_abs_median_C": 0.005193589278171847
+   },
+   "d_-8.75": {
+    "p_on_pass": 0.37333333333333335,
+    "p_off_pass": 1.0,
+    "median_on_alarm_lo": 0.9006848409145041,
+    "median_off_alarm_hi": 2.0288943775685016e-12,
+    "median_off_margin_hi": 0.0029208692581002005,
+    "median_blocks_per_minute": 672.8333333333334,
+    "null_second_minus_first_minute_dT_abs_median_C": 0.005514258917929737
+   },
+   "d_-12": {
+    "p_on_pass": 1.0,
+    "p_off_pass": 1.0,
+    "median_on_alarm_lo": 0.9999999999981871,
+    "median_off_alarm_hi": 1.939957137424067e-12,
+    "median_off_margin_hi": 0.002888350498375991,
+    "median_blocks_per_minute": 680.25,
+    "null_second_minus_first_minute_dT_abs_median_C": 0.0048452950158798325
+   },
+   "d_-164": {
+    "p_on_pass": 1.0,
+    "p_off_pass": 1.0,
+    "median_on_alarm_lo": 1.0,
+    "median_off_alarm_hi": 1.932375051650764e-12,
+    "median_off_margin_hi": 0.0028855265050465873,
+    "median_blocks_per_minute": 681.0,
+    "null_second_minus_first_minute_dT_abs_median_C": 0.0052525337184459175
+   }
+  },
+  "runnable": true,
+  "n_sim": 300,
+  "seed": 20261103,
+  "minute_unit_zero_failure_n": {
+   "on": 72,
+   "off": 368
+  },
+  "limit": "no 16-block window exists in one readout; leg 1 had no waster (no heating modelled); a minute-unit bound needs the n above, not 30"
+ },
+ "h3_temp_step_oc": {
+  "rule": "k CI95 half-width <= 0.25 k; owner hysteresis: CI95 of k_up-k_dn contains 0 and half-width <= 0.25 k; PROPOSED hysteresis: base approached from below minus from above, CI95 contains 0 and half-width <= 0.5; lag recovered within 1 min; held-out 10-min means within 2.0 counts",
+  "oc": {
+   "k_0.42": {
+    "p_k_pass": 0.445,
+    "p_hyst_pass": 0.89,
+    "p_heldout_pass": 1.0,
+    "p_approach_pass": 0.975,
+    "p_lag_within_1": 0.725,
+    "median_k_hw": 0.10786988034178617,
+    "median_k": 0.4277153511171008
+   },
+   "k_1": {
+    "p_k_pass": 1.0,
+    "p_hyst_pass": 0.98,
+    "p_heldout_pass": 1.0,
+    "p_approach_pass": 0.97,
+    "p_lag_within_1": 1.0,
+    "median_k_hw": 0.10787783541163026,
+    "median_k": 1.006369452374349
+   },
+   "k_2.24": {
+    "p_k_pass": 1.0,
+    "p_hyst_pass": 0.99,
+    "p_heldout_pass": 1.0,
+    "p_approach_pass": 0.985,
+    "p_lag_within_1": 1.0,
+    "median_k_hw": 0.11277385934201678,
+    "median_k": 2.261904980334178
+   },
+   "k_2.24_lag_3": {
+    "p_k_pass": 1.0,
+    "p_hyst_pass": 0.995,
+    "p_heldout_pass": 1.0,
+    "p_approach_pass": 0.89,
+    "p_lag_within_1": 1.0,
+    "median_k_hw": 0.11536075655537414,
+    "median_k": 2.1831702840859903
+   },
+   "ratchet_2.24_vs_1.12": {
+    "p_k_pass": 1.0,
+    "p_hyst_pass": 1.0,
+    "p_heldout_pass": 0.87,
+    "p_approach_pass": 0.25,
+    "p_lag_within_1": 1.0,
+    "median_k_hw": 0.15880725175765698,
+    "median_k": 1.6030060309726064
+   },
+   "offset_hyst_2.24_h_1": {
+    "p_k_pass": 1.0,
+    "p_hyst_pass": 1.0,
+    "p_heldout_pass": 0.345,
+    "p_approach_pass": 0.0,
+    "p_lag_within_1": 0.375,
+    "median_k_hw": 0.25068152353751294,
+    "median_k": 3.004088800314601
+   },
+   "k_0": {
+    "p_k_pass": 0.0,
+    "p_hyst_pass": 0.0,
+    "p_heldout_pass": 1.0,
+    "p_approach_pass": 0.97,
+    "p_lag_within_1": 0.035,
+    "median_k_hw": 0.10897978702416772,
+    "median_k": -0.005490427426438255
+   }
+  },
+  "oc_step_2C": {
+   "k_0.42": {
+    "p_k_pass": 0.965,
+    "p_hyst_pass": 0.995,
+    "p_heldout_pass": 1.0,
+    "p_approach_pass": 0.925,
+    "p_lag_within_1": 0.82,
+    "median_k_hw": 0.07727982939015966,
+    "median_k": 0.4184065968693726
+   },
+   "k_1": {
+    "p_k_pass": 1.0,
+    "p_hyst_pass": 0.985,
+    "p_heldout_pass": 1.0,
+    "p_approach_pass": 0.91,
+    "p_lag_within_1": 1.0,
+    "median_k_hw": 0.08165538218091514,
+    "median_k": 1.0027001249519665
+   },
+   "k_2.24": {
+    "p_k_pass": 1.0,
+    "p_hyst_pass": 0.97,
+    "p_heldout_pass": 1.0,
+    "p_approach_pass": 0.925,
+    "p_lag_within_1": 1.0,
+    "median_k_hw": 0.08182812553060015,
+    "median_k": 2.254007499850889
+   },
+   "k_2.24_lag_3": {
+    "p_k_pass": 1.0,
+    "p_hyst_pass": 0.99,
+    "p_heldout_pass": 1.0,
+    "p_approach_pass": 0.785,
+    "p_lag_within_1": 1.0,
+    "median_k_hw": 0.09060465519129035,
+    "median_k": 2.184367210022383
+   },
+   "ratchet_2.24_vs_1.12": {
+    "p_k_pass": 1.0,
+    "p_hyst_pass": 1.0,
+    "p_heldout_pass": 0.56,
+    "p_approach_pass": 0.05,
+    "p_lag_within_1": 1.0,
+    "median_k_hw": 0.13022088279614724,
+    "median_k": 1.5958137703962711
+   },
+   "offset_hyst_2.24_h_1": {
+    "p_k_pass": 1.0,
+    "p_hyst_pass": 1.0,
+    "p_heldout_pass": 0.33,
+    "p_approach_pass": 0.0,
+    "p_lag_within_1": 1.0,
+    "median_k_hw": 0.18555032651222814,
+    "median_k": 2.800842898387018
+   },
+   "k_0": {
+    "p_k_pass": 0.0,
+    "p_hyst_pass": 0.0,
+    "p_heldout_pass": 1.0,
+    "p_approach_pass": 0.915,
+    "p_lag_within_1": 0.105,
+    "median_k_hw": 0.07768047220682986,
+    "median_k": 0.0006658034203146927
+   }
+  },
+  "resid_minutes": 201,
+  "resid_sd": 0.4125590014390372,
+  "n_sim": 200,
+  "n_boot": 200,
+  "step_C": 1.5,
+  "tau_thermal_min": 5.0,
+  "limit": "leg 1 has 201 residual minutes, fewer than the 240-min schedule: used circularly"
+ }
+}
