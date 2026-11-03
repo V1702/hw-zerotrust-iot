@@ -1,7 +1,12 @@
-# DRAFT pre-registration: R3 temperature-step characterisation (NOT REGISTERED, NOT RUN)
+# Pre-registration: R3 temperature-step characterisation (REGISTERED 2026-11-03, NOT RUN)
 
-**Status: DRAFT for the reviewer. Not a pre-registration until the reviewer approves it and it is committed under a
-non-DRAFT name. No board time is authorised by this file. No gate thresholds are set here.**
+> **REGISTERED 2026-11-03. Criteria frozen.** Owner decisions D1-D4 (`config/r3_amendments.json`: RC-R3-10-note-2-D1,
+> EL-D2, RC-R3-11, SESSION-D4). Analysis code: `vlsi/r3/host/prereg_oc_r3.py` at 019098c. OC result:
+> `results/r3/019098c_20261103T154237Z_prereg_oc.json`, nonce 3b78a3c36a03c3a6 (data commit e820823). Session
+> harness: `vlsi/r3/host/r3_session.py` at 019098c. Registration commit: the last commit touching this file (the
+> harness refuses any later change). No board time is authorised by registration alone. One run on 6698a72d; a
+> STOP, FAIL or INCONCLUSIVE outcome is final, and a new attempt needs a new registration.
+
 Label of any result: EXPLORATORY characterisation, MEASURED-HW, loaded dev host. It never PASSes or FAILs.
 
 ## 1. Question
@@ -39,7 +44,7 @@ temperature, and is the relation the same going up and coming down?**
   transition are kept in the raw data but marked `transition` and excluded from the per-plateau means.
 - Step order and the change times are logged by the harness, not typed by hand.
 
-## 3b. Withheld-output recal cycles (added 2026-11-03, F7; still DRAFT)
+## 3b. Withheld-output recal cycles (added 2026-11-03, F7)
 
 Same session, same programming, same readout and sysmon cadence. The output stays closed and the board stays
 uncalibrated throughout. A "recal" here is a host-marked window whose mean B0 is computed offline as the candidate
@@ -179,4 +184,4 @@ day-to-day repeatability of k and adds another ≈ 10.7 h (≈ 7.6 h without §3
 Any gate threshold, any detection claim (the §4b criteria are measurement-validity rules, not gates), whether a temperature-compensated centre is adopted, and the k
 resolution needed. Those follow `docs/r3_calibration_route_stage1.md` and the reviewer's choice.
 
-**Status: still DRAFT, not registered; REGISTRATION-READY (§4b revised for RC-R3-11 and ±2.0 °C, 2026-11-03). Owner review pending.**
+**Status: REGISTERED 2026-11-03 (criteria frozen). Not run.**

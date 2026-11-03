@@ -696,6 +696,37 @@
         "tests/unit/test_r3_validate_stamps.py"
       ],
       "text": "Under --data-commits-ok a path under results/ or vlsi/reports/ counts as data only with a data extension (.json .jsonl .csv .bin .npz .png .svg .txt .log .rpt, case-insensitive); any other extension or none (.py .tcl .sv .sh .ps1 ...) FAILs. .jsonl is added to the owner's list because R3 raw legs and drift_raw_manifest.jsonl are .jsonl. The diff is git diff --no-renames --raw -z; any path whose old or new mode is not 000000/100644 (symlink 120000, submodule 160000, executable 100755, or a mode flip) FAILs. Tests: each refusal FAILs and passes with its guard disabled (mutation); each data extension and a plain add/modify/delete pass (accepts-good). docs/**/*.md and current_state.md unchanged"
+    },
+    {
+      "id": "RC-R3-10-note-2-D1",
+      "date": "2026-11-03",
+      "amends": "RC-R3-10-note-2",
+      "kind": "owner decision D1, appended; RC-R3-10-note-2 is not edited",
+      "decided_by": "owner/reviewer decision D1, 2026-11-03",
+      "text": ".jsonl in the data-extension list is confirmed by the owner (raw legs, drift manifest). RC-R3-10-note-2 already records it; no code change"
+    },
+    {
+      "id": "EL-D2",
+      "date": "2026-11-03",
+      "kind": "design decision before data (effect-ladder pre-reg); no data seen on this design",
+      "decided_by": "owner/reviewer decision D2, 2026-11-03",
+      "chosen_after_seeing_data": false,
+      "text": "Effect-ladder verdict check: the unit is the waster-on MINUTE, never the block (blocks share wander; not independent). On-side only: per on-minute, ALARM by offline replay of the detector rung-1 rule on the measured readouts (a minute reaches ALARM iff a readout has >= 4 block hits among its contiguous blocks, which sit in one 16-block window). PASS iff the exact two-sided Clopper-Pearson lower 95 % bound on the fraction of on-minutes reaching ALARM is >= 0.95. N_PAIRS = 72: 72/72 gives 0.95005 and 71/72 fails (the one-sided 95 % n would be 59; the larger, 72, is used). Applicability: if |primary mean-shift estimate| < 8.75 counts (MDS) the verdict check is NOT-EVALUABLE (detector limit), never PASS or FAIL. Tier: MEASURED-HW raw, offline rule replay; the on-die verdict path is untested until check E. The off-side false-ALARM <= 1 % criterion is REMOVED here and moved to the R3 24 h benign gate: with the minute as the unit it needs 368 off-minutes (12.3 h) at zero false ALARMs, which belongs in a benign-duration gate, not a 2.4 h positive control. Primary mean-shift check unchanged (d_min -3.0; PASS iff CI95 upper <= -1.5 and half-width <= 0.5); its pairs scale to 72"
+    },
+    {
+      "id": "RC-R3-11",
+      "date": "2026-11-03",
+      "kind": "reviewer design error found before data; temp-step pre-reg criterion replaced; no data seen on this design",
+      "decided_by": "owner/reviewer decision D3, 2026-11-03",
+      "chosen_after_seeing_data": false,
+      "text": "Reviewer design error found before data: the original hysteresis rule (k_up vs k_dn from adjacent plateau steps, CI95 of the difference contains 0 and half-width <= 25 % of k) could not fail: 100 % PASS under both planted hystereses (ratchet k_up 2.24 / k_dn 1.12, and offset +-1 count by approach direction). It is replaced by the base-plateau rule: residuals of the c + b t + k T fit on base plateaus approached from below minus those approached from above; PASS iff the 99 % CI contains 0 and the 95 % half-width <= 0.5 counts; if the measured B0-T lag is >= 2 min, the rule is computed on T delayed by that lag. The 99 % containment level is part of the rule: a 95 % CI test cannot pass the no-hysteresis case >= 95 % (OC at 95 %: 0.91-0.925). TEMP_SPAN = 4 degC (+-2.0 degC about base; at 3 degC C1 had power 0.445 at k 0.42). All other temp-step criteria unchanged. OC for both rules kept in the record: results/r3/83ef04d_20261103T134339Z_prereg_oc.json (H3 draft rules) and the registration OC result named in docs/prereg_r3_temp_step.md"
+    },
+    {
+      "id": "SESSION-D4",
+      "date": "2026-11-03",
+      "kind": "session timing rule (board-session pre-flight); hard STOP item",
+      "decided_by": "owner/reviewer decision D4, 2026-11-03",
+      "text": "The R3 board session starts only AFTER the \\ZTIOT-PKI-Renewal scheduled task's 2026-11-04 09:00 run has completed and logs/pki_lifecycle.log shows a clean run. The task is not disabled. No fix-p49-renewal worktree was found in this repo; the owner confirms manually that no PKI or deployed-system change is scheduled during the window"
     }
   ]
 }

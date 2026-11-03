@@ -1,11 +1,18 @@
-# DRAFT: one R3 board session on 6698a72d (temperature steps + recal cycles + waster positive control)
+# Registered plan: one R3 board session on 6698a72d (temperature steps + recal cycles + waster positive control)
 
-**Status: DRAFT plan for owner review. It authorises no board time and registers nothing.** It combines three DRAFT
+> **REGISTERED 2026-11-03. Criteria frozen.** Owner decisions D1-D4 (`config/r3_amendments.json`: RC-R3-10-note-2-D1,
+> EL-D2, RC-R3-11, SESSION-D4). Analysis code: `vlsi/r3/host/prereg_oc_r3.py` at 019098c. OC result:
+> `results/r3/019098c_20261103T154237Z_prereg_oc.json`, nonce 3b78a3c36a03c3a6 (data commit e820823). Session
+> harness: `vlsi/r3/host/r3_session.py` at 019098c. Registration commit: the last commit touching this file (the
+> harness refuses any later change). No board time is authorised by registration alone. One run on 6698a72d; a
+> STOP, FAIL or INCONCLUSIVE outcome is final, and a new attempt needs a new registration.
+
+It combines three registered
 pre-registrations into one programming of 6698a72d:
 
-- `docs/prereg_r3_temp_step_DRAFT.md` §3 (temperature steps);
-- `docs/prereg_r3_temp_step_DRAFT.md` §3b (F7 recal cycles with the output withheld);
-- `docs/prereg_r3_effect_ladder_DRAFT.md` (waster on/off positive control).
+- `docs/prereg_r3_temp_step.md` §3 (temperature steps);
+- `docs/prereg_r3_temp_step.md` §3b (F7 recal cycles with the output withheld);
+- `docs/prereg_r3_effect_ladder.md` (waster on/off positive control).
 
 Each keeps its own analysis and acceptance rules. Any result is EXPLORATORY characterisation, MEASURED-HW, loaded dev
 host.

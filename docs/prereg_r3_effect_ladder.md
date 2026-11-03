@@ -1,7 +1,12 @@
-# DRAFT pre-registration: R3 effect-size ladder (NOT REGISTERED, NOT RUN)
+# Pre-registration: R3 effect-size ladder (REGISTERED 2026-11-03, NOT RUN)
 
-**Status: DRAFT for the reviewer. It is not a pre-registration until the reviewer approves it and it is committed
-under a non-DRAFT name. This file authorises no board time and sets no gate thresholds.**
+> **REGISTERED 2026-11-03. Criteria frozen.** Owner decisions D1-D4 (`config/r3_amendments.json`: RC-R3-10-note-2-D1,
+> EL-D2, RC-R3-11, SESSION-D4). Analysis code: `vlsi/r3/host/prereg_oc_r3.py` at 019098c. OC result:
+> `results/r3/019098c_20261103T154237Z_prereg_oc.json`, nonce 3b78a3c36a03c3a6 (data commit e820823). Session
+> harness: `vlsi/r3/host/r3_session.py` at 019098c. Registration commit: the last commit touching this file (the
+> harness refuses any later change). No board time is authorised by registration alone. One run on 6698a72d; a
+> STOP, FAIL or INCONCLUSIVE outcome is final, and a new attempt needs a new registration.
+
 Any result is labelled EXPLORATORY characterisation, MEASURED-HW, loaded dev host. It never PASSes or FAILs as a gate;
 the acceptance criteria below only decide whether a measurement is valid.
 
@@ -31,7 +36,7 @@ one level. Graded options:
 - (ii) Plaintext Hamming weight. This is a data-dependent effect, not a supply attack, and its size is unknown.
 - (iii) A waster with selectable banks or a runtime N. This needs re-synthesis and is out of scope.
 
-## 2. Scope (revised 2026-11-03, G4; still DRAFT)
+## 2. Scope (revised 2026-11-03, G4)
 
 **Scope: the waster on/off positive control in CM on, nothing else.**
 
@@ -144,7 +149,7 @@ shifts on MEASURED-HW leg 1 readouts: 72 seeded pairs, 300 simulations per d.
 | transitions, checkpoints (estimate) | 0.25 |
 | **total, standalone** | **≈ 4.15 (3.15 powered)** |
 
-In the combined session (`docs/r3_board_session_plan_DRAFT.md`) it adds only the 2.4 h of pairs plus the cooldown.
+In the combined session (`docs/r3_board_session_plan.md`) it adds only the 2.4 h of pairs plus the cooldown.
 
 ## 5. Guards (STOP, record, no retry)
 
@@ -161,5 +166,4 @@ In the combined session (`docs/r3_board_session_plan_DRAFT.md`) it adds only the
 - Whether a re-synthesised graded waster (option iii) is wanted.
 - The deferred L2 and L3 levels.
 
-**Status: still DRAFT, not registered; REGISTRATION-READY (§3 scaled to 72 pairs and §3b rewritten for EL-D2, 2026-11-03). Owner review
-pending.**
+**Status: REGISTERED 2026-11-03 (criteria frozen). Not run.**
