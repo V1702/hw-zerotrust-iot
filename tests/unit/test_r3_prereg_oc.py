@@ -1,4 +1,5 @@
-"""prereg_oc_r3: the H2 verdict check and H3 temp-step checks can fail, and fail on the right inputs."""
+"""prereg_oc_r3: the D2 minute verdict check and the D3/RC-R3-11 temp-step checks can fail, and fail on the right inputs.
+Each refusal is also shown passing with its guard disabled (mutation)."""
 import numpy as np
 import pytest
 
@@ -10,54 +11,96 @@ def test_self_check():
     P._self_check()
 
 
-def test_exact_bounds_and_minute_n():
-    assert P.cp(0, 368)[1] <= 0.01 < P.cp(0, 367)[1]
-    assert P.minutes_needed(0.95, False) == 72 and P.minutes_needed(0.01, True) == 368
+def test_n_is_the_zero_miss_n():
+    assert P.minutes_needed() == P.N_PAIRS == 72
+    assert P.cp(72, 72)[0] >= 0.95 > P.cp(71, 71)[0]
 
 
-def test_h2_verdict_check_fails_on_weak_on_and_noisy_off():
-    assert P.verdict_check((20000, 20000), (0, 20000))["on_pass"]
-    assert not P.verdict_check((3000, 20000), (0, 20000))["on_pass"]       # 15 % block hits: window ALARM ~ 0.2
-    assert not P.verdict_check((20000, 20000), (2000, 20000))["off_pass"]  # 10 % false block hits
+def test_minute_check_passes_all_alarm_and_fails_one_miss():
+    assert P.minute_check([True] * 72, -164.0)["verdict"] == "PASS"
+    miss = [True] * 71 + [False]
+    assert P.minute_check(miss, -164.0)["verdict"] == "FAIL"
+    raw = lambda x, n: x / n                                     # mutation: the exact bound replaced by the raw fraction
+    assert P.minute_check(miss, -164.0, cp_lo=raw)["verdict"] == "PASS"
 
 
-def test_h2_vectorised_hits_match_judge():
+def test_minute_check_is_not_evaluable_inside_the_mds(monkeypatch):
+    assert P.minute_check([False] * 72, -3.0)["verdict"] == "NOT-EVALUABLE"
+    monkeypatch.setattr(P, "MDS", 0.0)                           # mutation: applicability guard off
+    assert P.minute_check([False] * 72, -3.0)["verdict"] == "FAIL"
+
+
+def test_minute_check_fails_short_runs(monkeypatch):
+    assert P.minute_check([True] * 71, -164.0)["verdict"] == "FAIL"
+    monkeypatch.setattr(P, "N_PAIRS", 0)                         # mutation: pair-count guard off
+    assert P.minute_check([True] * 71, -164.0, cp_lo=lambda x, n: 1.0)["verdict"] == "PASS"
+
+
+@pytest.fixture(scope="module")
+def leg1():
     g, k = S.leg1(), S.det_consts()
+    return g, k, P.flat_blocks(S.blocks_of(g["by_window"], k))
+
+
+def test_minute_replay_matches_judge(leg1):
+    g, k, _ = leg1
     blk = S.blocks_of(g["by_window"][:200], k)
     F = P.flat_blocks(blk)
     c = float(np.mean(np.concatenate([b[2] for b in blk])))
     for d in (0.0, -8.75, -164.0):
-        want = sum(int(S.judge(b, c, k, d)[0].sum()) for b in blk)
-        assert P.hits_in(F, k, 0, len(blk), c, d)[0] == want
+        want = [int(S.judge(b, c, k, d)[0].sum()) for b in blk]
+        assert P.readout_hits(F, k, 0, len(blk), c, d).tolist() == want
 
 
-@pytest.fixture(scope="module")
-def resid():
-    g = S.leg1()
-    return P.leg1_minute_resid(g["t"], g["y"])
+def test_real_pairs_at_minus_3_are_not_evaluable_and_at_minus_164_pass(leg1):
+    g, k, F = leg1
+    rng = np.random.default_rng(7)
+    for d, want in ((-3.0, "NOT-EVALUABLE"), (-164.0, "PASS")):
+        r = P.pairs_run(g["t"], g["y"], F, k, rng, d)
+        assert P.minute_check(r["alarmed"], float(r["diffs"].mean()))["verdict"] == want
+
+
+def test_plateau_rule_fails_both_hystereses_and_passes_none(monkeypatch):
+    rng = np.random.default_rng(1)
+    z = np.zeros(10)
+    off = P.temp_step_check(P.schedule(2.24, 2.24, 0.0, z, rng, h_off=1.0), rng, 50)
+    rat = P.temp_step_check(P.schedule(2.24, 0.5, 0.0, z, rng), rng, 50)
+    assert not off["approach_pass"] and not rat["approach_pass"]
+    assert off["hyst_pass"] and rat["hyst_pass"]                 # the retired rule could not fail (RC-R3-11)
+    assert P.temp_step_check(P.schedule(2.24, 2.24, 0.0, z, rng), rng, 50)["approach_pass"]
+    monkeypatch.setattr(P, "plateau_pass", lambda a, b: True)    # mutation: plateau guard off
+    assert P.temp_step_check(P.schedule(2.24, 2.24, 0.0, z, rng, h_off=1.0), rng, 50)["approach_pass"]
+
+
+def test_plateau_rule_null_pass_rate_at_least_095(leg1):
+    g, _, _ = leg1
+    r = P.leg1_minute_resid(g["t"], g["y"])
+    o = P.temp_oc(r, n_sim=60)
+    for name in ("k_0.42", "k_1", "k_2.24", "k_2.24_lag_3"):
+        assert o[name]["p_approach_pass"] >= 0.95, (name, o[name])
+    assert o["offset_hyst_2.24_h_1"]["p_approach_pass"] <= 0.05 and o["ratchet_2.24_vs_1.12"]["p_approach_pass"] <= 0.2
 
 
 def test_h3_clean_k_and_lag_recovered():
     rng = np.random.default_rng(0)
-    s = P.schedule(2.0, 2.0, 3.0, np.zeros(10), rng)
-    r = P.temp_step_check(s, rng, 20)
-    assert abs(r["k"] - 2.0) < 0.15 and r["lag_min"] == 3 and r["heldout_pass"]
+    r = P.temp_step_check(P.schedule(2.0, 2.0, 3.0, np.zeros(10), rng), rng, 20)
+    assert abs(r["k"] - 2.0) < 0.15 and r["lag_min"] == 3 and r["heldout_pass"] and r["approach_pass"]
 
 
-def test_h3_offset_hysteresis_fails_the_proposed_check_and_passes_the_owner_check():
-    rng = np.random.default_rng(1)
-    r = P.temp_step_check(P.schedule(2.24, 2.24, 0.0, np.zeros(10), rng, h_off=1.0), rng, 20)
-    assert not r["approach_pass"]
-    assert r["hyst_pass"]          # pinned defect: k_up vs k_dn is blind to offset hysteresis
-    r0 = P.temp_step_check(P.schedule(2.24, 2.24, 0.0, np.zeros(10), rng), rng, 20)
-    assert r0["approach_pass"]     # accepts-good
-
-
-def test_h3_k_bar_fails_when_noise_is_too_large(resid):
+def test_h3_k_bar_fails_when_noise_is_too_large(leg1):
+    g, _, _ = leg1
     rng = np.random.default_rng(2)
-    assert not P.temp_step_check(P.schedule(0.42, 0.42, 0.0, resid * 6, rng), rng, 50)["k_pass"]
+    r = P.leg1_minute_resid(g["t"], g["y"])
+    assert not P.temp_step_check(P.schedule(0.42, 0.42, 0.0, r * 6, rng), rng, 50)["k_pass"]
 
 
 def test_h3_heldout_fails_on_a_ratchet():
     rng = np.random.default_rng(3)
     assert not P.temp_step_check(P.schedule(2.24, 0.5, 0.0, np.zeros(10), rng), rng, 20)["heldout_pass"]
+
+
+def test_readout_with_no_complete_block_has_zero_hits():
+    import numpy as np
+    k = {"var_off": 1.0, "thr": 1.0}
+    F = {"S": np.array([100.0, 0.0, 100.0]), "Vb": np.ones(3), "b_at": np.array([0, 1, 1, 3])}   # readout 1 has no block
+    assert P.readout_hits(F, k, 0, 3, 0.0, 0.0).tolist() == [1, 0, 1]
