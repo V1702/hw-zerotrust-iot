@@ -177,3 +177,13 @@ start. Not proven either way.
 
 The board-hour figures are estimates. They exclude the ≥ 60 min measured power-off before each leg. Any board run
 needs a new pre-registration and the reviewer's go.
+
+## Record correction, 2026-11-03 (append-only; the text above is left as written)
+
+**The noise floor is 0.24-0.26 counts at 10-400 s, not "about 0.19 counts from 4 s to 7 min" (lines 94, 159 and
+176 above).** 0.19 (0.188 in the table at lines 87-88) is only the 1 h ADEV value of models (a) and (b). Between
+10 and 400 s the residual Allan deviation sits on a plateau of 0.24-0.26 counts, with a bump near 120 s.
+Evidence: `results/r3/070b92f_20261103T063850Z_drift_leg1_exploratory_adev.png` (committed in 893def7, produced by
+`vlsi/r3/host/drift_leg1_explore.py` at 070b92f), read in `docs/r3_calibration_route_stage1.md` §1 (f2d62d9). The
+893def7 commit message ("flicker floor ~0.19 counts to 1 h") carries the same error and cannot be changed. No
+verdict, threshold or OC value depended on 0.19.
