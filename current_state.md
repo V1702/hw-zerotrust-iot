@@ -2,7 +2,9 @@
 # (short: state only. Detail -> git log + vlsi/ENG_NOTES.md.
 #  Bugs -> vlsi/BUGS_FIXED.md. Verified phases -> LEDGER below.)
 
-## >>> NEXT SESSION STARTS HERE (updated 2026-11-01, branch phase-r3-fixes) <<<
+## >>> NEXT SESSION STARTS HERE (updated 2026-11-03, branch phase-r3-fixes) <<<
+**2026-11-03: A-R3-7 STOPPED: leg 1 INCONCLUSIVE (in-leg OC 0.60 < 0.95); leg 2 refused; amendment not adopted; R3 calibration design open. Leg 1 b317d73 (slope 0.604 vs bound 0.1, not evaluable; delta spread 0.0034). Reviewer ruling: STOP final, no retry, no leg 2. Record: `docs/r3_drift_leg1_record.md`. Logged as A-R3-7-STOPPED in `config/r3_amendments.json`.**
+**2026-11-03: PKI: ZTIOT-PKI-Renewal ran 10:42 IST, exit 0, but renewed NOTHING (`renewals: []`): device_001..003 at 30 days (notAfter 2026-12-03), CRL 29 days flagged renewable yet not renewed. The P4.9 threshold-equals-warn-window bug (BUGS_FIXED, OPEN). Suite expected red on that boundary; Part B (broker container leak fix) held until the leaves are renewed by hand.**
 **2026-11-02: RC-R3-8: 78677f7 batch accepted (one wall-clock field). Fail-closed stamping, leg stamp once + HEAD re-check at the end, deterministic live guard, void list, host pre-flight. The leg SHA is the commit adding this; its batch must give joint payload 9b671790..., spread a89bb5b7..., mutations all_ok. Smoke and legs only on the reviewer's go.**
 **2026-11-02: RC-R3-9 logs the reviewer's wall-clock ruling (issued in review as 'RC-R3-6'); appended notes on RC-R3-1 (both retired clauses), RC-R3-6 (cross-reference) and RC-R3-7 (procedure only). Commit waits for the 2026-11-03 09:00 PKI renewal (suite red on the 30-day leaf boundary, BUGS_FIXED OPEN).**
 **2026-11-02: RC-R3-7: the batch saves each finished job and resumes after a stop. The 1756c20 mutation run was stopped with no result, on the user's instruction; the leg SHA is now the commit adding this. Smoke and legs still only on the reviewer's go.**

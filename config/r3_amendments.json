@@ -610,6 +610,24 @@
       "amends": "RC-R3-7",
       "kind": "appended note; RC-R3-7 is committed and not edited",
       "text": "Classified PROCEDURE ONLY, not a rule change, so not marked pending reviewer approval. RC-R3-7 changes how an analysis batch executes (finished jobs are saved and a re-run at the same HEAD and nonce resumes); no threshold, window, verdict rule, seed, job definition or noise model changed, it is not used on hardware runs, and the 78677f7 batch built with it reproduced oc_sha256 ca3bbddb and the joint OC and spread query payloads exactly. If the reviewer rules otherwise, this note is superseded by a later entry"
+    },
+    {
+      "id": "A-R3-7-STOPPED",
+      "date": "2026-11-03",
+      "kind": "record of outcome; no rule, threshold or window changed",
+      "text": "A-R3-7 STOPPED: leg 1 INCONCLUSIVE (in-leg OC 0.60 < 0.95); leg 2 refused; amendment not adopted; R3 calibration design open",
+      "evidence": {
+        "leg_sha": "e30c1e001c3abb90f5819a98eab0c5ff22466a92",
+        "data_commit": "b317d73",
+        "batch_nonce": "1f0ef58383e47d3c",
+        "verdict": "INCONCLUSIVE, in-leg noise re-check not runnable (worst model mbb_256 P(PASS|flat) 0.60 vs bar 0.95)",
+        "slope_counts_per_h": 0.604,
+        "slope_bound": 0.1,
+        "delta_spread": 0.0034,
+        "delta_bound": 0.03,
+        "tier": "MEASURED-HW, loaded dev host"
+      },
+      "ruling": "Reviewer: the STOP is final. No retry, no leg 2, A-R3-7 not adopted. Leg-window code freeze lifted. Record: docs/r3_drift_leg1_record.md"
     }
   ]
 }
