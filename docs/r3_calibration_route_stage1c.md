@@ -144,3 +144,13 @@ Not done:
 
 - The rtl-formal-reviewer was not run on stage 1c (host Python only, no `vlsi/` RTL diff).
 - The F3 OC power simulation is specified, not coded.
+
+## Record correction (appended 2026-11-03; earlier text not edited)
+
+F6 is relabelled from "MODEL-PROJECTED" to **EXPLORATORY (model)**.
+
+- MODEL-PROJECTED is not one of the allowed tiers.
+- The F6 numbers are unchanged. They are an exploratory model computation from the measured 11-op block SDs and the
+  leg 1 wander floor.
+- The stamped JSON keeps its original tier string.
+- Recorded as `STAGE1C-F6-RELABEL` in `config/r3_amendments.json`.

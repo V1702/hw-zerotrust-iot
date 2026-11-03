@@ -31,72 +31,77 @@ one level. Graded options:
 - (ii) Plaintext Hamming weight. This is a data-dependent effect, not a supply attack, and its size is unknown.
 - (iii) A waster with selectable banks or a runtime N. This needs re-synthesis and is out of scope.
 
-## 2. Levels (CM on, uncalibrated / QUARANTINED, output closed, as in Phase A)
+## 2. Scope (revised 2026-11-03, G4; still DRAFT)
 
-| level | setting | what it measures |
-|---|---|---|
-| L0 | `wl_en` = 1, `stim_req` = 0 | Reference |
-| L1 | `wl_en` = 1, `stim_req` = 1 (continuous) | The one hardware amplitude: block-mean shift, block SD under stimulus, onset transient |
-| L2a / L2b | `stim_req` toggled by the host with on-fraction 0.25 / 0.5 over a 1-s period (host-timed, logged) | Whether partial windows give intermediate window-level hit rates. It is a mixture, not a graded per-block shift. Also measures the host toggle latency |
-| L3-0 / L3-64 / L3-128 | `wl_en` = 0, host ops with plaintext Hamming weight 0 / 64 / 128 (fixed keys, random bit positions per op, seeded) | Whether a data-dependent effect is visible to the detector at all, and its size |
+**Scope: the waster on/off positive control in CM on, nothing else.**
 
-## 3. Design and analysis
+- L0: `wl_en` = 1, `stim_req` = 0.
+- L1: `wl_en` = 1, `stim_req` = 1.
+- The board stays uncalibrated (QUARANTINED) with the output closed, as in Phase A.
+- The earlier L2 (host-switched mixtures) and L3 (plaintext Hamming weight) levels are out of scope. They are
+  deferred to a separate draft and are not part of this registration.
 
-- Paired, interleaved design: 1 min L0, then 1 min of the level, repeated. Order within each pair is randomised
-  (seed fixed before the run). Readouts use the leg 1 config (`config/r3_drift_legs_v3.json` `readout`), with the
-  same sysmon cadence in both halves.
-- Primary output per level: the mean of the per-pair differences of block-mean B0 (counts), with a 95 % CI (t over
-  pairs, plus a pair-bootstrap; the wider is reported).
-- Secondary outputs:
-  - block SD per level;
-  - offline-judged block hit rate at thr_b 9.13 and the offline ALARM rate per 16-block window;
-  - for L1, the onset transient from `stim_ts`;
-  - for L2, the window hit rate against the on-fraction.
-- **Validity (acceptance) criteria**, decided before the data:
-  - (a) L1 |shift| ≥ 3 counts/op, the existing positive-control floor (`config/r3_regime_char.json:79`); else VOID.
-  - (b) Each level's 95 % CI half-width ≤ 0.5 counts; else that level is INCONCLUSIVE, with no retry in the run.
-  - (c) The L0 halves are stable: the slope of L0 pair means is ≤ 0.5 counts/h; else the run is flagged
-    drift-confounded.
-  - (d) No guard trip (§5).
-- **Operating-characteristic power check, to be coded and run before registration (zero board hours).** Resample
-  leg 1 MEASURED-HW readouts into pseudo-pairs with a planted step d ∈ {0, 0.5, 1, 2, 4, 13} counts. Report:
-  - P(CI half-width ≤ 0.5);
-  - the coverage of the true d;
-  - P(CI excludes 0) for each d.
+## 3. Design, acceptance criteria and stop rules (fixed before data)
 
-  The design is runnable if P(half-width ≤ 0.5) ≥ 0.95 and coverage ≥ 0.93. A mutation (planted d with the pairing
-  removed) must widen the CI.
+- **Design.** 30 pairs. Each pair is 1 min of L0 and 1 min of L1, in random order within the pair (seed 20261103,
+  fixed now). Readouts use the leg 1 config (`config/r3_drift_legs_v3.json` `readout`).
+- **On-die temperature at every readout.** Die temperature and VCCINT come from Vivado `hw_sysmon` over JTAG
+  (`vlsi/r3/host/regime_char.py:226-285`, `drift_char.py:50-63`). They are read after each burst with the workload
+  off, at the same cadence in both halves. The bitstream has no RTL XADC path; see stage 1d G3.
+- **Primary estimate.** The mean of the 30 per-pair differences, on minus off, of block-mean B0, in counts. The CI is
+  95 %, from t over pairs and from a pair bootstrap (4000 resamples, seed 20261103). The wider of the two is used.
+- **Registered minimum effect.** d_min = -3.0 counts, the Phase A positive-control floor
+  (`config/r3_regime_char.json:79`), signed like Phase A's -164.2.
+- **PASS** (the positive control is seen): the CI upper bound is ≤ -1.5 counts (d_min / 2) **and** the half-width is
+  ≤ 0.5 counts.
+- **FAIL** (the positive control is not seen): the half-width is ≤ 0.5 and the CI upper bound is > -1.5. Every
+  detection claim that rests on this stimulus is then void.
+- **INCONCLUSIVE:** the half-width is > 0.5 counts, or fewer than 30 complete pairs.
+- **STOP** (recorded, no retry): any guard in §5 trips. The pairs completed before the stop are reported. With fewer
+  than 30, the result is INCONCLUSIVE.
+- **Temperature confound (reported, not a verdict):**
+  - the mean on-minus-off die temperature per pair, with its CI;
+  - the regression of the pair difference on the pair ΔT.
 
-  ESTIMATE until then: the leg 1 Allan floor is 0.24-0.26 counts at 10-400 s, so the SD of a 1-min pair difference
-  is about √2 · 0.25 ≈ 0.35. With 20 pairs, the half-width is about 2.09 · 0.35 / √20 ≈ 0.17 counts.
+  If |mean ΔT| > 0.3 °C, the shift is reported with the confound flagged. Leg 1's k_T of 0.42-2.24 counts/°C gives
+  ≤ 0.7 counts at 0.3 °C.
+- **No retry on this bitstream.** One run per registration on 6698a72d. A STOP, FAIL or INCONCLUSIVE outcome is
+  final for it. A new attempt needs a new registration.
+- **Operating characteristic (coded: `vlsi/r3/host/calib_route_stage1d.py`, G4; SW-SYNTHETIC steps on MEASURED-HW
+  leg 1 readouts, 2000 simulations).**
+  - The design is runnable iff P(PASS | d = -3) ≥ 0.95 and P(PASS | d = 0) ≤ 0.05. Measured values: 1.000 and 0.000.
+  - At d = -1.5, P(PASS) = 0.024.
+  - The median half-width is 0.13 counts. Coverage is 0.95 at d = -3.
+  - Mutation: with the pairing removed, the half-width is 0.26, twice as wide.
+  - The unit test `tests/unit/test_r3_calib_route_stage1d.py` fails on a design whose noise is too large.
+  - Limit: leg 1 had no waster, so heating within the on minute is not modelled. The temperature confound report
+    covers it on hardware.
 
 ## 4. Run counts and board hours
 
-| item | pairs | hours |
-|---|---|---|
-| measured power-off before programming | - | ≥ 1.0 (unpowered) |
-| hold-off after programming. Pairing cancels slow drift; leg 1 settling τ ≈ 19 min gives ≈ 0.02 counts/min at 0.5 h | - | 0.5 |
-| L0 / L1 | 30 | 1.0 |
-| L2a, L2b | 20 each | 1.33 |
-| L3-0 / 64 / 128 vs L0 | 20 each | 2.0 |
-| transitions, register writes, checkpoints (estimate) | - | 0.5 |
-| **total** | | **≈ 6.3 (5.3 powered)** |
+| item | hours |
+|---|---|
+| measured power-off before programming | ≥ 1.0 (unpowered) |
+| hold-off after programming | 0.5 |
+| 30 pairs × 2 min | 1.0 |
+| transitions, checkpoints (estimate) | 0.25 |
+| **total, standalone** | **≈ 2.75 (1.75 powered)** |
 
-L1 alone (the positive control that check B never ran) needs about 2.5 h, 1.5 of them powered. One programming per
-run. Never reprogram mid-run.
+In the combined session (`docs/r3_board_session_plan_DRAFT.md`) it adds only the 1.0 h of pairs plus the cooldown.
 
-## 5. Guards (stop, record, no retry within the run)
+## 5. Guards (STOP, record, no retry)
 
-As the temperature-step draft §5:
-
-- Any calibrated state or output open → stop. Uncalibrated, the stimulus cannot raise ALARM. An ALARM or margin_q
+- Any calibrated state or output open → STOP. Uncalibrated, the stimulus cannot raise ALARM, so an ALARM or margin_q
   means the board is not in the expected state.
-- Die temperature outside 30-50 °C → stop.
-- RC-R3-8 host pre-flight; stamped raw, sha256 in the manifest; batch nonce; append-only.
-- BTNU only, never CPU-RESET.
+- Die temperature outside 30-50 °C, or a sysmon read failing on 3 consecutive readouts → STOP.
+- RC-R3-8 host pre-flight; stamped raw with its sha256 in the manifest; batch nonce; append-only.
+- BTNU only, never CPU-RESET. Never reprogram mid-run.
 
 ## 6. Not decided here
 
-- Any gate threshold or detection claim.
+- Any gate threshold or detection claim beyond the positive control itself.
 - Which calibration route is chosen.
 - Whether a re-synthesised graded waster (option iii) is wanted.
+- The deferred L2 and L3 levels.
+
+**Status: still DRAFT, not registered. Owner review pending.**
