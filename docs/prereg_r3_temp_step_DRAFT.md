@@ -39,6 +39,31 @@ temperature, and is the relation the same going up and coming down?**
   transition are kept in the raw data but marked `transition` and excluded from the per-plateau means.
 - Step order and the change times are logged by the harness, not typed by hand.
 
+## 3b. Withheld-output recal cycles (added 2026-11-03, F7; still DRAFT)
+
+Same session, same programming, same readout and sysmon cadence. The output stays closed and the board stays
+uncalibrated throughout. A "recal" here is a host-marked window whose mean B0 is computed offline as the candidate
+centre. Nothing is written to the board.
+
+- **Recal at programming.** The first 10 min of readouts after programming are marked `recal_at_programming`. The
+  2-, 5- and 10-min means are nested from the same start. These minutes are already inside the 2 h hold-off, so this
+  adds 0 board hours. It is the trusted-anchor stand-in that the stage-1c cumulative bound assumes, measured instead
+  of taken from leg 1's first 10 min.
+- **Recal cycles.** After the last step plateau, at base conditions (no fan, no enclosure), run 3 complete cycles
+  for each recal length R ∈ {2, 5, 10} min. One cycle is R min of recal, then 15 min of serving, during which the
+  readouts are scored offline against the recal centre. The R order is interleaved (2, 5, 10, 5, 10, 2, 10, 2, 5),
+  fixed before the run. Markers are logged by the harness. That is 9 cycles, 51 min of recal plus 135 min of serving,
+  ≈ 3.1 h.
+- **Analysis (information only).** For each R:
+  - the anchor-to-anchor difference minus the drift prediction (σ_anchor out of sample; stage 1b used in-sample
+    0.50-0.58);
+  - the serving-start and end-of-serving |centre - ±5-min truth|;
+  - the offset between the at-programming anchor and the first cycle anchor.
+
+  The guard false-reject count at k = 2 and 3 is reported with its exact 95 % upper bound. With n = 3 per R it
+  cannot show ≤ 1 %: that needs 299 cycles with zero rejects (stage 1c F5). These cycles measure σ_anchor; they do
+  not establish the false-reject rate.
+
 ## 4. Analysis (fixed before data; information only)
 
 1. Per-plateau mean B0 and mean T with moving-block bootstrap CIs (10-min blocks, as in 893def7).
@@ -72,10 +97,12 @@ temperature, and is the relation the same going up and coming down?**
 | hold-off after programming | 2.0 |
 | 8 steps × 30 min | 4.0 |
 | transition overhead (est. 5 min × 7 changes) | 0.6 |
-| total per run | **≈ 7.6 (6.6 of it powered)** |
+| recal at programming (inside the hold-off, §3b) | 0 |
+| 9 withheld-output recal cycles (§3b) | 3.1 |
+| total per run | **≈ 10.7 (9.7 of it powered); F7 delta +3.1 h over the 7.6 h draft** |
 
 One run answers the question for this board. A second run on another day (same schedule) would test
-day-to-day repeatability of k and adds another ≈ 7.6 h.
+day-to-day repeatability of k and adds another ≈ 10.7 h (≈ 7.6 h without §3b).
 
 ## 7. Not decided here
 
