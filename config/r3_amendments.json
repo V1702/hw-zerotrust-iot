@@ -676,6 +676,26 @@
       "amends": "RC-R3-10",
       "kind": "appended note; RC-R3-10 is committed and not edited; still DRAFT pending owner approval",
       "text": "Review (rtl-formal-reviewer) found two blocking holes, fixed: (1) git diff rename detection listed only the new path, so code renamed to docs/x.md passed; the diff now uses --no-renames and '--'. (2) the stamp git_sha was not validated; it must now be 40-hex and an ancestor of HEAD (merge-base --is-ancestor), else FAIL; an unknown commit is a FAIL, not a crash. Tests: rename and delete outside the allowlist FAIL (rename passes with --no-renames removed: mutation), ref-like / option-like / short SHAs FAIL, a sibling-branch SHA FAILs. Non-blocking, not changed: results/** and vlsi/reports/** stay prefix-only (any file type), symlink modes are not checked"
+    },
+    {
+      "id": "RC-R3-10-ADOPTED",
+      "date": "2026-11-03",
+      "amends": "RC-R3-10",
+      "kind": "status change, appended; RC-R3-10 and RC-R3-10-note-1 are not edited",
+      "status": "ADOPTED",
+      "decided_by": "owner decision 2026-11-03: RC-R3-10 APPROVED",
+      "text": "RC-R3-10 status changes from DRAFT to ADOPTED, as amended by RC-R3-10-note-1 and hardened by RC-R3-10-note-2"
+    },
+    {
+      "id": "RC-R3-10-note-2",
+      "date": "2026-11-03",
+      "amends": "RC-R3-10",
+      "kind": "appended note; closes the two non-blocking items of RC-R3-10-note-1",
+      "files": [
+        "vlsi/r3/host/validate_stamps.py",
+        "tests/unit/test_r3_validate_stamps.py"
+      ],
+      "text": "Under --data-commits-ok a path under results/ or vlsi/reports/ counts as data only with a data extension (.json .jsonl .csv .bin .npz .png .svg .txt .log .rpt, case-insensitive); any other extension or none (.py .tcl .sv .sh .ps1 ...) FAILs. .jsonl is added to the owner's list because R3 raw legs and drift_raw_manifest.jsonl are .jsonl. The diff is git diff --no-renames --raw -z; any path whose old or new mode is not 000000/100644 (symlink 120000, submodule 160000, executable 100755, or a mode flip) FAILs. Tests: each refusal FAILs and passes with its guard disabled (mutation); each data extension and a plain add/modify/delete pass (accepts-good). docs/**/*.md and current_state.md unchanged"
     }
   ]
 }

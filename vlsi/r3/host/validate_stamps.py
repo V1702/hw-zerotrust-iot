@@ -7,7 +7,9 @@
 A .json file is stamped at its top level; a .jsonl file on its first record, and any record carrying a
 batch_nonce must carry the batch's. Strict by default. --data-commits-ok (intermediate stamps only) also accepts a
 stamp older than HEAD when every path changed since it is data or prose (RC-R3-10: results/**, vlsi/reports/**,
-docs/**/*.md, current_state.md); any code, RTL, constraint, test or config path still fails. Phase close stays strict.
+docs/**/*.md, current_state.md); any code, RTL, constraint, test or config path still fails. Under results/ and
+vlsi/reports/ only DATA_EXT files count as data (RC-R3-10-note-1: a .py/.tcl/.sv/.sh/.ps1 there fails), and any
+symlink, submodule or file-mode change (git diff --raw) fails. Phase close stays strict.
 Exit 0 only if all PASS.
 """
 from __future__ import annotations
@@ -25,9 +27,33 @@ ACQUISITION = ("smoke", "leg1", "leg2")     # RC-R3-6: the order of the raw file
 MANIFEST = REPO / "results" / "r3" / "drift_raw_manifest.jsonl"
 
 
+# RC-R3-10-note-1: under a data path only data extensions; .jsonl added because R3 raw legs and the manifest are .jsonl
+DATA_EXT = (".json", ".jsonl", ".csv", ".bin", ".npz", ".png", ".svg", ".txt", ".log", ".rpt")
+PLAIN_MODES = ("000000", "100644")    # absent, or a regular non-executable file
+
+
 def after_stamp_ok(path: str) -> bool:
     """RC-R3-10: a path that may change after an intermediate stamp under --data-commits-ok."""
-    return path.startswith(DATA_PATHS) or path == "current_state.md" or (path.startswith("docs/") and path.endswith(".md"))
+    if path.startswith(DATA_PATHS):
+        return path.lower().endswith(DATA_EXT)
+    return path == "current_state.md" or (path.startswith("docs/") and path.endswith(".md"))
+
+
+def mode_ok(old: str, new: str) -> bool:
+    """RC-R3-10-note-1: no symlink, submodule, executable bit or mode flip may ride a data commit."""
+    return old in PLAIN_MODES and new in PLAIN_MODES
+
+
+def changed_since(sha: str) -> list[tuple[str, str, str]]:
+    """(old mode, new mode, path) for every path changed sha..HEAD; --no-renames so a rename lists its source too."""
+    # -z raw is NUL tokens: ':old new a b S', path (R/C: src, dst). Walk tokens; a path may itself start with ':'
+    tok, out, i = _git("diff", "--no-renames", "--raw", "-z", sha, "HEAD", "--").strip("\0").split("\0"), [], 0
+    while i < len(tok) and tok[i]:
+        meta = tok[i].lstrip(":").split()
+        n = 2 if meta[-1][:1] in "RC" else 1
+        out.append((meta[0], meta[1], tok[i + n]))     # a detected rename would keep its target only
+        i += n + 1
+    return out
 
 
 VOID_LOG = REPO / "results" / "r3" / "void" / "void_log.jsonl"     # RC-R3-8: append-only; a listed file always FAILs
@@ -101,11 +127,13 @@ def check(paths: list[Path], data_commits_ok: bool = False, void_log: Path | Non
             if not data_commits_ok:
                 why.append(f"git_sha {sha[:10]} != HEAD {head[:10]}")
             elif _ancestor_or_problem(sha, why):
-                # --no-renames: a rename must list its deleted source path too, or code could leave as docs/x.md
-                changed = _git("diff", "--no-renames", "--name-only", sha, "HEAD", "--").splitlines()
-                code = [c for c in changed if not after_stamp_ok(c)]
+                changed = changed_since(sha)
+                code = [c for o, n, c in changed if not after_stamp_ok(c)]
+                modes = [c for o, n, c in changed if not mode_ok(o, n)]
                 if code or not changed:
                     why.append(f"git_sha {sha[:10]} is stale: {len(code)} non-data paths changed since")
+                if modes:
+                    why.append(f"git_sha {sha[:10]} is stale: {len(modes)} symlink/mode changes since: {modes[:3]}")
         if not nonce:
             why.append("no batch_nonce")
         else:

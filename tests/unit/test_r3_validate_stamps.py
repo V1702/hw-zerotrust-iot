@@ -342,3 +342,73 @@ def test_rc_r3_10_stamp_sha_must_be_a_hex_ancestor(tmp_path, monkeypatch):
     _git("checkout", "-q", "-", cwd=repo)
     assert "not an ancestor" in probs(put(repo / "results" / "s.json", git_sha=side, batch_nonce="n"), data_commits_ok=True, void_log=void)[0][0]
     assert "rc 128" in probs(put(repo / "results" / "u.json", git_sha="0" * 40, batch_nonce="n"), data_commits_ok=True, void_log=void)[0][0]
+
+
+# --------------------------------------------------------------------------- RC-R3-10-note-1
+@pytest.mark.parametrize("path", ["results/r3/x.py", "results/x.tcl", "vlsi/reports/x.sv", "results/r3/run.sh",
+                                  "vlsi/reports/a/run.ps1", "results/noext"])
+def test_note1_non_data_extension_under_a_data_path_fails_and_fails_open_with_the_guard_off(tmp_path, monkeypatch, path):
+    repo, res, void = _stamped_repo(tmp_path, monkeypatch)
+    (repo / path).parent.mkdir(parents=True, exist_ok=True)
+    _commit(repo, path)
+    assert "stale" in probs(res, data_commits_ok=True, void_log=void)[0][0]
+    monkeypatch.setattr(V, "DATA_EXT", ("",))                              # mutation: any extension is data
+    assert probs(res, data_commits_ok=True, void_log=void) == [[]]
+
+
+@pytest.mark.parametrize("path", ["results/a.json", "results/r3/b.jsonl", "results/c.csv", "results/d.bin", "results/e.npz",
+                                  "vlsi/reports/f.png", "vlsi/reports/g.svg", "vlsi/reports/h.txt", "vlsi/reports/i.log",
+                                  "vlsi/reports/j.RPT"])
+def test_note1_data_extensions_under_a_data_path_pass(tmp_path, monkeypatch, path):
+    repo, res, void = _stamped_repo(tmp_path, monkeypatch)
+    (repo / path).parent.mkdir(parents=True, exist_ok=True)
+    _commit(repo, path)
+    assert probs(res, data_commits_ok=True, void_log=void) == [[]]
+
+
+def _plant_index(repo, mode, path, text=b"target.json"):
+    blob = subprocess.run(["git", "hash-object", "-w", "--stdin"], cwd=repo, input=text, capture_output=True).stdout.decode().strip()
+    _git("update-index", "--add", "--cacheinfo", f"{mode},{blob},{path}", cwd=repo)
+    _git("commit", "-qm", f"{mode} {path}", cwd=repo)
+
+
+@pytest.mark.parametrize("how", ["symlink", "chmod", "symlink_over_file"])
+def test_note1_symlink_or_mode_change_fails_and_fails_open_with_the_guard_off(tmp_path, monkeypatch, how):
+    repo, res, void = _stamped_repo(tmp_path, monkeypatch)
+    if how == "symlink":
+        _plant_index(repo, "120000", "results/link.json")                  # a data-named symlink (no filesystem symlink needed)
+    elif how == "chmod":
+        _commit(repo, "results/run.txt")
+        _git("update-index", "--chmod=+x", "results/run.txt", cwd=repo)
+        _git("commit", "-qm", "chmod", cwd=repo)
+    else:
+        _commit(repo, "results/x.json")
+        _plant_index(repo, "120000", "results/x.json")
+    p = probs(res, data_commits_ok=True, void_log=void)[0]
+    assert any("symlink/mode" in w for w in p), p
+    monkeypatch.setattr(V, "mode_ok", lambda o, n: True)                   # mutation: modes not checked
+    assert probs(res, data_commits_ok=True, void_log=void) == [[]]
+
+
+def test_note1_plain_add_modify_delete_of_data_pass_the_mode_check(tmp_path, monkeypatch):
+    repo, res, void = _stamped_repo(tmp_path, monkeypatch)
+    _commit(repo, "results/a.json")
+    _commit(repo, "results/a.json", "z\n")
+    _git("rm", "-q", "results/a.json", cwd=repo)
+    _git("commit", "-qm", "rm", cwd=repo)
+    assert [(o, n) for o, n, _ in V.changed_since(json.loads(res.read_text())["git_sha"])] == [("000000", "100644")]
+    assert probs(res, data_commits_ok=True, void_log=void) == [[]]
+
+
+@pytest.mark.parametrize("path,ok", [(":x.py", False), ("results/:x.py", False), ("results/:x.json", True),
+                                     ("results/a b.py", False), ("results/a\tb.json", True), ("results/x.json.py", False),
+                                     ("results/x.py.json", True), ("results/n\nl.py", False)])
+def test_note2_odd_paths_parse_and_judge_correctly(tmp_path, monkeypatch, path, ok):
+    repo, res, void = _stamped_repo(tmp_path, monkeypatch)
+    _git("config", "core.protectNTFS", "false", cwd=repo)                 # throwaway repo only: allow ':' / tab / newline paths
+    _commit(repo, "results/plain.json")                                   # a record before and after the odd one
+    _plant_index(repo, "100644", path, b"y\n")                            # index-only: ':' and newlines are not valid on NTFS
+    _plant_index(repo, "100644", "results/plain2.json", b"y\n")       # not _commit: add -A would drop the index-only path
+    paths = [p for _, _, p in V.changed_since(json.loads(res.read_text())["git_sha"])]
+    assert sorted(paths) == sorted([path, "results/plain.json", "results/plain2.json", "results/r.json"]), paths
+    assert (probs(res, data_commits_ok=True, void_log=void) == [[]]) is ok
