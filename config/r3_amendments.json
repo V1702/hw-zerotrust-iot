@@ -628,6 +628,36 @@
         "tier": "MEASURED-HW, loaded dev host"
       },
       "ruling": "Reviewer: the STOP is final. No retry, no leg 2, A-R3-7 not adopted. Leg-window code freeze lifted. Record: docs/r3_drift_leg1_record.md"
+    },
+    {
+      "id": "RC-R3-10",
+      "date": "2026-11-03",
+      "status": "DRAFT, pending reviewer approval",
+      "decided_by": "user request 2026-11-03 (reviewer follow-up F1); not yet approved by the reviewer",
+      "chosen_after_seeing_data": true,
+      "data_seen": "the stage-1 stamp 0938451 failing --data-commits-ok on f2d62d9 because two docs and current_state.md were committed with its data (docs/r3_calibration_route_stage1_addendum.md section 1)",
+      "landed_in": "the commit that adds this entry",
+      "files": [
+        "vlsi/r3/host/validate_stamps.py",
+        "tests/unit/test_r3_validate_stamps.py"
+      ],
+      "what_changed": [
+        "Under --data-commits-ok (intermediate stamps only) the paths allowed to change after a stamp are results/**, vlsi/reports/** (unchanged), plus docs/**/*.md and current_state.md (new). Any other path, including .py, RTL, constraints, tests, config and non-.md files under docs/, still fails",
+        "Tests on a throwaway repo: (a) docs-only change after the stamp passes relaxed; (b) a .py, RTL, constraint, test, docs/*.py, docs/*.json, top-level .md or config change fails; (c) a planted stale git_sha fails; (d) strict fails on any later commit. Each negative test fails with its guard disabled"
+      ],
+      "unchanged": "Strict is the default. Phase close (--close) runs strict, with re-analysis from hash-manifested raw data (RC-R3-5). The acquisition manifest check (--manifest) still allows only results/** and vlsi/reports/** between acquisitions. Void list (RC-R3-8) unchanged"
+    },
+    {
+      "id": "STAGE1-0938451-WITHDRAWN",
+      "date": "2026-11-03",
+      "kind": "record of outcome; no rule, threshold or window changed",
+      "text": "stage-1 result 0938451 is unvalidatable (docs committed after data in f2d62d9) and is superseded by stage-1b b0766cd; its drag and replay numbers are withdrawn.",
+      "evidence": {
+        "result": "results/r3/0938451_20261103T074420Z_calib_route_stage1.json",
+        "batch_nonce": "75301240dce22294",
+        "data_commit": "f2d62d9",
+        "superseded_by": "results/r3/b0766cd_20261103T084000Z_calib_route_stage1b.json (nonce 6c081a916d1a5d26, data 3bb4b94)"
+      }
     }
   ]
 }

@@ -250,3 +250,67 @@ def test_a_malformed_head_fails_closed(monkeypatch, tmp_path):
     monkeypatch.setattr(V, "_git", lambda *a: "")
     with pytest.raises(RuntimeError, match="40-hex"):
         V.check([good])
+
+
+# --------------------------------------------------------------------------- RC-R3-10 data and prose after a stamp
+def _stamped_repo(tmp_path, monkeypatch):
+    """A throwaway repo: one code commit (the stamp), then the caller's later commits."""
+    repo = (tmp_path / "r").resolve()
+    repo.mkdir()
+    monkeypatch.setattr(V, "REPO", repo)
+    _git("init", "-q", cwd=repo)
+    for d in ("results", "docs/sub", "vlsi/r3/host", "vlsi/r3/rtl", "vlsi/r3/constraints", "tests"):
+        (repo / d).mkdir(parents=True)
+    (repo / "vlsi/r3/host/a.py").write_text("x = 1\n")
+    _git("add", "-A", cwd=repo)
+    _git("commit", "-qm", "code", cwd=repo)
+    sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True).stdout.strip()
+    res = put(repo / "results" / "r.json", git_sha=sha, batch_nonce="n")
+    (tmp_path / "void.jsonl").write_text("")
+    return repo, res, tmp_path / "void.jsonl"
+
+
+def _commit(repo, rel_path, text="y\n"):
+    (repo / rel_path).write_text(text)
+    _git("add", "-A", cwd=repo)
+    _git("commit", "-qm", rel_path, cwd=repo)
+
+
+def test_rc_r3_10_a_docs_after_the_stamp_pass_relaxed(tmp_path, monkeypatch):
+    repo, res, void = _stamped_repo(tmp_path, monkeypatch)
+    for p in ("results/r.json", "docs/note.md", "docs/sub/deep.md", "current_state.md"):
+        _commit(repo, p, (repo / p).read_text() + "\n" if (repo / p).exists() else "y\n")
+    assert probs(res, data_commits_ok=True, void_log=void) == [[]]
+
+
+@pytest.mark.parametrize("path", ["vlsi/r3/host/a.py", "vlsi/r3/rtl/x.sv", "vlsi/r3/constraints/c.xdc", "tests/test_x.py",
+                                  "docs/script.py", "docs/data.json", "README.md", "config.json"])
+def test_rc_r3_10_b_code_after_the_stamp_fails_and_fails_open_with_the_guard_off(tmp_path, monkeypatch, path):
+    repo, res, void = _stamped_repo(tmp_path, monkeypatch)
+    _commit(repo, "docs/note.md")
+    _commit(repo, path)
+    assert "stale" in probs(res, data_commits_ok=True, void_log=void)[0][0]
+    monkeypatch.setattr(V, "after_stamp_ok", lambda p: True)                # mutation: the path guard off
+    assert probs(res, data_commits_ok=True, void_log=void) == [[]]
+
+
+def test_rc_r3_10_c_planted_stale_sha_fails_and_fails_open_with_the_guard_off(tmp_path, monkeypatch):
+    repo, res, void = _stamped_repo(tmp_path, monkeypatch)
+    old = json.loads(res.read_text())["git_sha"]
+    _commit(repo, "vlsi/r3/host/a.py", "x = 2\n")                         # the code the planted stamp claims
+    sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True).stdout.strip()
+    _commit(repo, "docs/note.md")
+    good = put(repo / "results" / "g.json", git_sha=sha, batch_nonce="n")
+    assert probs(good, data_commits_ok=True, void_log=void) == [[]]         # control
+    planted = put(repo / "results" / "p.json", git_sha=old, batch_nonce="n")
+    assert "stale" in probs(planted, data_commits_ok=True, void_log=void)[0][0]
+    monkeypatch.setattr(V, "after_stamp_ok", lambda p: True)
+    assert probs(planted, data_commits_ok=True, void_log=void) == [[]]
+
+
+def test_rc_r3_10_d_strict_fails_on_any_later_commit(tmp_path, monkeypatch):
+    repo, res, void = _stamped_repo(tmp_path, monkeypatch)
+    assert probs(res, void_log=void) == [[]]                                # control: the stamp's own commit
+    _commit(repo, "docs/note.md")
+    assert "!= HEAD" in probs(res, void_log=void)[0][0]
+    assert probs(res, data_commits_ok=True, void_log=void) == [[]]          # guard off (relaxed mode): docs pass

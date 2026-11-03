@@ -5,8 +5,9 @@
     python -m vlsi.r3.host.validate_stamps --close VERIFY.json # RC-R3-5: phase close, the re-analysis of every raw at HEAD
 
 A .json file is stamped at its top level; a .jsonl file on its first record, and any record carrying a
-batch_nonce must carry the batch's. Strict by default. --data-commits-ok also accepts a stamp older than HEAD
-when every commit since it touched only data paths (a result cannot contain the SHA of the commit adding it).
+batch_nonce must carry the batch's. Strict by default. --data-commits-ok (intermediate stamps only) also accepts a
+stamp older than HEAD when every path changed since it is data or prose (RC-R3-10: results/**, vlsi/reports/**,
+docs/**/*.md, current_state.md); any code, RTL, constraint, test or config path still fails. Phase close stays strict.
 Exit 0 only if all PASS.
 """
 from __future__ import annotations
@@ -22,6 +23,11 @@ REPO = Path(__file__).resolve().parents[3]
 DATA_PATHS = ("results/", "vlsi/reports/")
 ACQUISITION = ("smoke", "leg1", "leg2")     # RC-R3-6: the order of the raw files
 MANIFEST = REPO / "results" / "r3" / "drift_raw_manifest.jsonl"
+def after_stamp_ok(path: str) -> bool:
+    """RC-R3-10: a path that may change after an intermediate stamp under --data-commits-ok."""
+    return path.startswith(DATA_PATHS) or path == "current_state.md" or (path.startswith("docs/") and path.endswith(".md"))
+
+
 VOID_LOG = REPO / "results" / "r3" / "void" / "void_log.jsonl"     # RC-R3-8: append-only; a listed file always FAILs
 
 
@@ -67,7 +73,7 @@ def check(paths: list[Path], data_commits_ok: bool = False, void_log: Path | Non
             why.append("no git_sha")
         elif sha != head:
             changed = _git("diff", "--name-only", sha, "HEAD").splitlines()
-            code = [c for c in changed if not c.startswith(DATA_PATHS)]
+            code = [c for c in changed if not after_stamp_ok(c)]
             if not data_commits_ok:
                 why.append(f"git_sha {sha[:10]} != HEAD {head[:10]}")
             elif code or not changed:
