@@ -658,6 +658,24 @@
         "data_commit": "f2d62d9",
         "superseded_by": "results/r3/b0766cd_20261103T084000Z_calib_route_stage1b.json (nonce 6c081a916d1a5d26, data 3bb4b94)"
       }
+    },
+    {
+      "id": "STAGE1C-F6-RELABEL",
+      "date": "2026-11-03",
+      "kind": "record correction; append-only, no rule, threshold or number changed",
+      "text": "Stage 1c F6 (block-size trade) is relabelled from MODEL-PROJECTED to EXPLORATORY (model). MODEL-PROJECTED is not an allowed tier; the numbers are an exploratory model computation from measured 11-op SDs and the leg 1 wander floor. The stamped JSON (results/r3/b3e5254_20261103T094709Z_calib_route_stage1c.json) keeps its original tier string and is not edited",
+      "evidence": {
+        "result": "results/r3/b3e5254_20261103T094709Z_calib_route_stage1c.json",
+        "batch_nonce": "402877e075e1bd55",
+        "doc": "docs/r3_calibration_route_stage1c.md (record correction appended)"
+      }
+    },
+    {
+      "id": "RC-R3-10-note-1",
+      "date": "2026-11-03",
+      "amends": "RC-R3-10",
+      "kind": "appended note; RC-R3-10 is committed and not edited; still DRAFT pending owner approval",
+      "text": "Review (rtl-formal-reviewer) found two blocking holes, fixed: (1) git diff rename detection listed only the new path, so code renamed to docs/x.md passed; the diff now uses --no-renames and '--'. (2) the stamp git_sha was not validated; it must now be 40-hex and an ancestor of HEAD (merge-base --is-ancestor), else FAIL; an unknown commit is a FAIL, not a crash. Tests: rename and delete outside the allowlist FAIL (rename passes with --no-renames removed: mutation), ref-like / option-like / short SHAs FAIL, a sibling-branch SHA FAILs. Non-blocking, not changed: results/** and vlsi/reports/** stay prefix-only (any file type), symlink modes are not checked"
     }
   ]
 }

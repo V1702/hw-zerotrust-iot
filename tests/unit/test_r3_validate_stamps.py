@@ -256,7 +256,7 @@ def test_a_malformed_head_fails_closed(monkeypatch, tmp_path):
 def _stamped_repo(tmp_path, monkeypatch):
     """A throwaway repo: one code commit (the stamp), then the caller's later commits."""
     repo = (tmp_path / "r").resolve()
-    repo.mkdir()
+    repo.mkdir(parents=True)
     monkeypatch.setattr(V, "REPO", repo)
     _git("init", "-q", cwd=repo)
     for d in ("results", "docs/sub", "vlsi/r3/host", "vlsi/r3/rtl", "vlsi/r3/constraints", "tests"):
@@ -314,3 +314,31 @@ def test_rc_r3_10_d_strict_fails_on_any_later_commit(tmp_path, monkeypatch):
     _commit(repo, "docs/note.md")
     assert "!= HEAD" in probs(res, void_log=void)[0][0]
     assert probs(res, data_commits_ok=True, void_log=void) == [[]]          # guard off (relaxed mode): docs pass
+
+
+def test_rc_r3_10_rename_or_delete_outside_the_allowlist_fails(tmp_path, monkeypatch):
+    repo, res, void = _stamped_repo(tmp_path, monkeypatch)
+    _git("mv", "vlsi/r3/host/a.py", "docs/a.md", cwd=repo)                 # code leaves the tree as prose
+    _git("commit", "-qm", "rename", cwd=repo)
+    assert "stale" in probs(res, data_commits_ok=True, void_log=void)[0][0]
+    real = V._git
+    monkeypatch.setattr(V, "_git", lambda *a: real(*[x for x in a if x != "--no-renames"]))   # mutation: renames detected
+    assert probs(res, data_commits_ok=True, void_log=void) == [[]]
+    monkeypatch.setattr(V, "_git", real)
+    repo2, res2, void2 = _stamped_repo(tmp_path / "d", monkeypatch)
+    _git("rm", "-q", "vlsi/r3/host/a.py", cwd=repo2)
+    _git("commit", "-qm", "delete", cwd=repo2)
+    assert "stale" in probs(res2, data_commits_ok=True, void_log=void2)[0][0]
+
+
+def test_rc_r3_10_stamp_sha_must_be_a_hex_ancestor(tmp_path, monkeypatch):
+    repo, res, void = _stamped_repo(tmp_path, monkeypatch)
+    _commit(repo, "docs/note.md")
+    for bad in ("HEAD~1", "--output=x", "abc"):
+        assert "not a 40-hex" in probs(put(repo / "results" / "b.json", git_sha=bad, batch_nonce="n"), data_commits_ok=True, void_log=void)[0][0]
+    _git("checkout", "-qb", "side", "HEAD~1", cwd=repo)                    # a sibling commit, docs-only apart from HEAD
+    _commit(repo, "docs/side.md")
+    side = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True).stdout.strip()
+    _git("checkout", "-q", "-", cwd=repo)
+    assert "not an ancestor" in probs(put(repo / "results" / "s.json", git_sha=side, batch_nonce="n"), data_commits_ok=True, void_log=void)[0][0]
+    assert "rc 128" in probs(put(repo / "results" / "u.json", git_sha="0" * 40, batch_nonce="n"), data_commits_ok=True, void_log=void)[0][0]

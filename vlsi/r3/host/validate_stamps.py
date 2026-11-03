@@ -23,6 +23,8 @@ REPO = Path(__file__).resolve().parents[3]
 DATA_PATHS = ("results/", "vlsi/reports/")
 ACQUISITION = ("smoke", "leg1", "leg2")     # RC-R3-6: the order of the raw files
 MANIFEST = REPO / "results" / "r3" / "drift_raw_manifest.jsonl"
+
+
 def after_stamp_ok(path: str) -> bool:
     """RC-R3-10: a path that may change after an intermediate stamp under --data-commits-ok."""
     return path.startswith(DATA_PATHS) or path == "current_state.md" or (path.startswith("docs/") and path.endswith(".md"))
@@ -60,6 +62,28 @@ def stamp_of(path: Path) -> tuple[str | None, str | None, list[str]]:
     return head.get("git_sha"), head.get("batch_nonce"), []
 
 
+def _is_sha(sha) -> bool:
+    return isinstance(sha, str) and len(sha) == 40 and not set(sha) - set("0123456789abcdef")
+
+
+def _is_ancestor(sha: str) -> bool:
+    """git merge-base --is-ancestor: rc 0 yes, 1 no; anything else (unknown commit) fails closed."""
+    r = subprocess.run(["git", "merge-base", "--is-ancestor", sha, "HEAD"], cwd=REPO, capture_output=True, text=True)
+    if r.returncode not in (0, 1):
+        raise RuntimeError(f"git merge-base failed, rc {r.returncode}: {r.stderr.strip()[:200]}")
+    return r.returncode == 0
+
+
+def _ancestor_or_problem(sha: str, why: list) -> bool:
+    try:
+        if _is_ancestor(sha):
+            return True
+        why.append(f"git_sha {sha[:10]} is not an ancestor of HEAD")
+    except RuntimeError as exc:
+        why.append(f"git_sha {sha[:10]}: {exc}")
+    return False
+
+
 def check(paths: list[Path], data_commits_ok: bool = False, void_log: Path | None = None) -> list[dict]:
     head, out, nonces, void = _git("rev-parse", "HEAD"), [], {}, void_hashes(void_log)
     if len(head) != 40 or set(head) - set("0123456789abcdef"):
@@ -71,13 +95,17 @@ def check(paths: list[Path], data_commits_ok: bool = False, void_log: Path | Non
             why.append(f"void: {void[h]}")
         if not sha:
             why.append("no git_sha")
+        elif not _is_sha(sha):
+            why.append(f"git_sha {str(sha)[:20]!r} is not a 40-hex SHA")
         elif sha != head:
-            changed = _git("diff", "--name-only", sha, "HEAD").splitlines()
-            code = [c for c in changed if not after_stamp_ok(c)]
             if not data_commits_ok:
                 why.append(f"git_sha {sha[:10]} != HEAD {head[:10]}")
-            elif code or not changed:
-                why.append(f"git_sha {sha[:10]} is stale: {len(code)} non-data paths changed since")
+            elif _ancestor_or_problem(sha, why):
+                # --no-renames: a rename must list its deleted source path too, or code could leave as docs/x.md
+                changed = _git("diff", "--no-renames", "--name-only", sha, "HEAD", "--").splitlines()
+                code = [c for c in changed if not after_stamp_ok(c)]
+                if code or not changed:
+                    why.append(f"git_sha {sha[:10]} is stale: {len(code)} non-data paths changed since")
         if not nonce:
             why.append("no batch_nonce")
         else:
