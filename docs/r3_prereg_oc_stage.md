@@ -1,0 +1,129 @@
+# R3 pre-registration hardening batch H1-H6 (EXPLORATORY; zero board hours; nothing registered)
+
+**Commits:**
+
+- 83ef04d: code. Suite 1826 passed, 16 skipped.
+- 9f93187: data, `results/r3/83ef04d_20261103T134339Z_prereg_oc.json`, nonce 0b2e67a1b68b77de.
+- This commit: docs.
+
+No board, Vivado, synthesis or reprogramming was used. All pre-regs stay DRAFT.
+
+## H1: Validator hardening (RC-R3-10-note-2), and RC-R3-10 ADOPTED
+
+**Owner decision.** RC-R3-10 was APPROVED on 2026-11-03. Two entries were appended to `config/r3_amendments.json`:
+
+- `RC-R3-10-ADOPTED`: status DRAFT to ADOPTED;
+- `RC-R3-10-note-2`.
+
+RC-R3-10 and RC-R3-10-note-1 are not edited.
+
+**Change.** In `vlsi/r3/host/validate_stamps.py`, under `--data-commits-ok`:
+
+- A path under `results/` or `vlsi/reports/` counts as data only with a data extension: `.json .jsonl .csv .bin
+  .npz .png .svg .txt .log .rpt`, case-insensitive.
+  - `.jsonl` is added to the owner's list because the R3 raw legs and `drift_raw_manifest.jsonl` are `.jsonl`.
+  - Any other extension, or none, FAILs.
+- The diff is `git diff --no-renames --raw -z`, parsed as NUL tokens. Any old or new mode outside 000000 / 100644
+  FAILs: symlink 120000, gitlink 160000, executable 100755, or a mode flip.
+
+**Tests** (`tests/unit/test_r3_validate_stamps.py`, 63 passed):
+
+- Each refusal fails with its guard disabled. The mutations are `DATA_EXT = ("",)` and `mode_ok = True`.
+- Accepts-good: each data extension; a plain add, modify and delete.
+- Odd paths, planted index-only: `:x.py`, `results/:x.py`, `results/:x.json`, a space, a tab, a newline,
+  `x.json.py`, `x.py.json`.
+
+**Review** (rtl-formal-reviewer, verbatim summary): "No BLOCKING findings. I found no bypass that lets code ride a
+data commit." Its non-blocking findings:
+
+1. `split("\0:")` mis-splits a path that begins with ':'. It fails closed or crashes. **Fixed:** NUL-token walk,
+   tested.
+2. `text=True` decoding can crash on a non-UTF-8 path. Fail-closed. Not changed.
+3. `.npz`, `.bin` and `.svg` can carry pickle or script. This is a policy limit of the owner's list, not a guard
+   bug. Not changed.
+4. Deleting a previously executable file under `results/` is a false reject. Conservative. Not changed.
+5. Test gaps: odd paths and double extensions. **Added.**
+
+## H2: Effect-ladder verdict check
+
+See `docs/prereg_r3_effect_ladder_DRAFT.md` §3b.
+
+- **The criteria are set and runnable with the block as the unit.** P(ON PASS | -164) = 1.000,
+  P(ON PASS | 0) = 0.000 and P(OFF PASS | null) = 1.000.
+- **With the minute as the unit, 30 pairs cannot reach the bounds.** That needs 72 on-minutes and 368 off-minutes.
+- Window ALARM probabilities are a binomial MODEL of block hits: a 64-op ring cannot hold a 16-block window.
+- The verdict check cannot pass at the registered d_min of -3, because the detector's minimum detectable shift is
+  8.75.
+
+## H3: Temp-step OC
+
+The OC was NOT coded before this batch. It is coded now; see `docs/prereg_r3_temp_step_DRAFT.md` §4b.
+
+- C1 has power 0.445 at k = 0.42 with ±1.5 °C steps. **Fix: ±2.0 °C, power 0.965.**
+- C2a, the owner's k_up vs k_dn check, PASSES both planted hysteresis forms 100 % of the time. It cannot fail, so it
+  is a defect. **PROPOSED replacement: C2b (approach direction).**
+
+Test names and results: 8 passed in `tests/unit/test_r3_prereg_oc.py` at 83ef04d.
+
+- `test_self_check`
+- `test_exact_bounds_and_minute_n`
+- `test_h2_verdict_check_fails_on_weak_on_and_noisy_off`
+- `test_h2_vectorised_hits_match_judge`
+- `test_h3_clean_k_and_lag_recovered`
+- `test_h3_offset_hysteresis_fails_the_proposed_check_and_passes_the_owner_check`
+- `test_h3_k_bar_fails_when_noise_is_too_large`
+- `test_h3_heldout_fails_on_a_ratchet`
+
+## H4: hw_sysmon resolution (MEASURED-HW leg 1, 32,158 readouts)
+
+| °C | n | °C | n | °C | n | °C | n |
+|---|---|---|---|---|---|---|---|
+| 34.7 | 3 | 35.3 | 134 | 35.9 | 1552 | 36.5 | 4754 |
+| 34.8 | 12 | 35.4 | 192 | 36.1 | 3164 | 36.7 | 4677 |
+| 34.9 | 26 | 35.6 | 220 | 36.2 | 5895 | 36.8 | 1635 |
+| 35.1 | 73 | 35.7 | 441 | 36.3 | 4758 | 36.9 | 168 |
+| 35.2 | 115 | 35.8 | 916 | 36.4 | 3417 | 37.0 | 6 |
+
+- 20 distinct values. 15 spacings are 0.1 °C and 4 are 0.2 °C. 35.0, 35.5, 36.0 and 36.6 never occur.
+- The reachable set of the 7-series XADC 12-bit transfer, (code × 503.975 / 4096) - 273.15 rounded to 0.1, is
+  **exactly** these 20 values. The 10-bit transfer (0.49 °C LSB) would give only 5 values.
+- **Effective resolution: 1 LSB = 0.1230 °C.**
+- The 0.1 °C logging does not hide the hardware LSB: it is finer, and the code is recoverable exactly. It does make
+  the bins non-uniform (0.1 / 0.2).
+- Readout-to-readout difference SD is 0.20 °C, so the per-readout noise is ≈ 0.14 °C (≈ 1.2 LSB).
+- **Effect on the H3 k CI:** negligible. The quantisation is in the OC, and the errors-in-variables attenuation on
+  minute means is about 1e-4.
+
+## H5, H6
+
+- `docs/r3_rebuild_scope_DRAFT.md` (DESIGNED-ONLY): ≈ 950 LUTs added, ≈ 21,900 / 24,450; the re-verification list;
+  ≈ 52 board hours.
+- `docs/r3_board_session_preflight.md`: the pre-flight checklist.
+
+## Validator output, verbatim (before this docs commit, HEAD 9f93187)
+
+```
+$ python -m vlsi.r3.host.validate_stamps results/r3/83ef04d_20261103T134339Z_prereg_oc.json
+FAIL results\r3\83ef04d_20261103T134339Z_prereg_oc.json 83ef04d922 0b2e67a1b68b77de git_sha 83ef04d922 != HEAD 9f93187ea1
+VALIDATOR FAIL
+$ validate_stamps (strict) planted_stale.json   [git_sha set to 78d8764]
+FAIL ...planted_stale.json 78d87644a9 0b2e67a1b68b77de git_sha 78d87644a9 != HEAD 9f93187ea1
+VALIDATOR FAIL
+$ validate_stamps --data-commits-ok planted_stale.json
+FAIL ...planted_stale.json 78d87644a9 0b2e67a1b68b77de git_sha 78d87644a9 is stale: 5 non-data paths changed since
+VALIDATOR FAIL
+$ validate_stamps --data-commits-ok results/r3/83ef04d_20261103T134339Z_prereg_oc.json
+PASS results\r3\83ef04d_20261103T134339Z_prereg_oc.json 83ef04d922 0b2e67a1b68b77de
+VALIDATOR PASS
+```
+
+The strict FAIL at 9f93187 is expected: strict passes only at the code commit, before the data commit. The
+relaxed run after this docs commit is pasted in the session report and in the next stage doc.
+
+## Not decided
+
+- Registration.
+- C2a vs C2b.
+- The ±2.0 °C steps.
+- The block vs minute unit for H2.
+- Whether to rebuild.

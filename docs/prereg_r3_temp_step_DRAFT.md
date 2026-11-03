@@ -31,7 +31,7 @@ temperature, and is the relation the same going up and coming down?**
 
 - Means: a USB fan aimed at the board (on/off, fixed position, logged), and a closed cardboard enclosure
   (fitted/removed). No heat gun, no clock or logic change, no change to the bitstream or op rate.
-- Target: at least **3 °C** between the coolest and warmest plateaus (leg 1 spanned 1 °C).
+- Target: at least **4 °C** between the coolest and warmest plateaus, ±2.0 °C about base (leg 1 spanned 1 °C). Revised from 3 °C on 2026-11-03 (§4b defect 1).
 - Schedule (ABA, then reversed so time and temperature are not collinear):
   `base (30 min) → warm (enclosure, 30 min) → base (30 min) → cool (fan, 30 min) → base (30 min) → warm (30 min)
   → cool (30 min) → base (30 min)`. That is 4.0 h of steps after the 2 h hold-off.
@@ -81,6 +81,83 @@ centre. Nothing is written to the board.
 7. Delta per hour (registered `delta_table`) per plateau vs T, reported only.
 8. The same analysis on VCCINT as a regressor, reported only (leg 1 VCCINT was flat to 0.3 mV).
 
+## 4b. Acceptance criteria and their operating characteristic (added 2026-11-03, H3; DRAFT, REGISTRATION-READY)
+
+The owner set the criteria. Each has an OC check, coded in `vlsi/r3/host/prereg_oc_r3.py` (`temp_step_check`,
+`temp_oc`); the result is `results/r3/83ef04d_20261103T134339Z_prereg_oc.json` (nonce 0b2e67a1b68b77de).
+
+The OC simulates the §3 schedule on a minute grid, with SW-SYNTHETIC effects on MEASURED-HW leg 1 minute residuals
+(201 minutes, used circularly; SD 0.41 counts):
+
+- first-order thermal lag, τ = 5 min;
+- the §3 plateau-keep rule;
+- logged T quantised as the XADC 12-bit code, rounded to 0.1 °C (H4).
+
+200 simulations per case, 200 moving-block bootstrap resamples, 10-min blocks.
+
+| # | criterion | rule |
+|---|---|---|
+| C1 | k identified | the 95 % CI half-width of k from the `c + b·t + k·T` fit is ≤ 25 % of \|k\| |
+| C2a | no hysteresis, as worded by the owner | the 95 % CI of k_up - k_dn (adjacent plateau steps, b-corrected) contains 0, and its half-width is ≤ 25 % of \|k\| |
+| C2b | no hysteresis, PROPOSED replacement (see the defect below) | base plateaus approached from below minus those approached from above, on the fit residuals: the 95 % CI contains 0 and its half-width is ≤ 0.5 counts |
+| C3 | lag | the B0-T cross-correlation lag is reported. Not a PASS rule; its OC is recovery within ±1 min |
+| C4 | held-out | fit on the first 4 plateaus; every 10-min mean of the last 4 plateaus is predicted within the bias tolerance of 2.0 counts |
+
+**OC at the drafted ±1.5 °C steps (3 °C span):**
+
+| case | C1 | C2a | C2b | C4 | lag ±1 min | median k half-width |
+|---|---|---|---|---|---|---|
+| k 0.42 (Phase A) | **0.445** | 0.89 | 0.975 | 1.00 | 0.725 | 0.108 |
+| k 1.0 | 1.00 | 0.98 | 0.97 | 1.00 | 1.00 | 0.108 |
+| k 2.24 (leg 1) | 1.00 | 0.99 | 0.985 | 1.00 | 1.00 | 0.113 |
+| k 2.24, lag 3 min | 1.00 | 0.995 | 0.89 | 1.00 | 1.00 | 0.115 |
+| ratchet (k_up 2.24, k_dn 1.12) | 1.00 | **1.00** | 0.25 | 0.87 | 1.00 | 0.159 |
+| offset hysteresis (k 2.24, ±1 count) | 1.00 | **1.00** | 0.00 | 0.345 | 0.375 | 0.251 |
+| k 0 | 0.00 | 0.00 | 0.97 | 1.00 | 0.035 | 0.109 |
+
+**Defect 1 (C1 cannot reliably pass at k = 0.42).**
+
+- The k half-width is about 0.11 counts/°C whatever k is. At Phase A's k = 0.42, C1 needs ≤ 0.105, and its power is
+  0.445.
+- **Fix: steps of ±2.0 °C (4 °C span).** At ±2.0 °C the power at k = 0.42 is **0.965**, with median half-width
+  0.077. The other cases (`oc_step_2C` in the result) are: k 1.0 and 2.24 at 1.00, and C2b at 0.91-0.925.
+- §3's target changes from "at least 3 °C" to **"at least 4 °C coolest to warmest (±2.0 °C about base)"**.
+- If the fan and enclosure cannot reach ±2 °C, C1 at k ≈ 0.4 is a coin toss, and the plan must say so before the
+  run.
+
+**Defect 2 (C2a cannot fail).**
+
+- On both planted hysteresis forms, C2a PASSES in 100 % of simulations: the path-dependent ratchet and the
+  approach-direction offset. The time term b absorbs the ratchet. An offset hysteresis adds the same 2h/|ΔT| to
+  both rising and falling step ratios.
+- A criterion that cannot fail on the effect it names is a defect. C2a is kept and reported as worded, but it is
+  not evidence of no hysteresis.
+- **PROPOSED: replace C2a with C2b.** C2b fails both forms: P(PASS) is 0.00 on the offset, and 0.25 (0.05 at ±2 °C)
+  on the ratchet. It passes the null at 0.97-0.985.
+- C2b's false-fail rate rises with lag: P(PASS) is 0.89 at a 3 min lag (0.785 at ±2 °C). If C3 finds a lag
+  ≥ 2 min, C2b is computed on T delayed by that lag. This fallback is registered now, not chosen after seeing data.
+
+**Relative criteria at k ≈ 0.** C1 and C2a are undefined at k = 0 (P = 0). If k's CI contains 0, report
+"k not resolved" rather than FAIL.
+
+**Unit tests** (`tests/unit/test_r3_prereg_oc.py`, 8 passed at 83ef04d):
+
+- `test_h3_clean_k_and_lag_recovered`
+- `test_h3_offset_hysteresis_fails_the_proposed_check_and_passes_the_owner_check`: pins defect 2, plus an
+  accepts-good case
+- `test_h3_k_bar_fails_when_noise_is_too_large`
+- `test_h3_heldout_fails_on_a_ratchet`
+- shared: `test_self_check`, `test_exact_bounds_and_minute_n`
+
+**Temperature resolution (H4).**
+
+- Sysmon die temperature is the XADC 12-bit code, 0.1230 °C per LSB, logged rounded to 0.1 °C. All 20 values seen
+  in leg 1 are exactly the reachable codes. Per-readout noise is ≈ 0.14 °C.
+- The 0.1 °C logging does not hide the LSB. The code is recoverable as round((T + 273.15) · 4096 / 503.975).
+- The effect on the k CI is negligible: the quantisation is modelled in the OC above, and the minute-mean error
+  variance is about 1e-4 °C², against a plateau T variance of about 1 °C².
+- The cooldown rule (±0.3 °C = 2.4 LSB; slope < 0.05 °C/min over 10 min, slope SE ≈ 0.0013 °C/min) is resolvable.
+
 ## 5. Guards (stop, record, no retry within the run)
 
 - Any ALARM, margin_q, output open, or calibrated state → stop (as leg 1 guards).
@@ -106,5 +183,7 @@ day-to-day repeatability of k and adds another ≈ 10.7 h (≈ 7.6 h without §3
 
 ## 7. Not decided here
 
-Any gate threshold, any pass bound on k, whether a temperature-compensated centre is adopted, and the k
+Any gate threshold, any detection claim (the §4b criteria are measurement-validity rules, not gates), whether a temperature-compensated centre is adopted, and the k
 resolution needed. Those follow `docs/r3_calibration_route_stage1.md` and the reviewer's choice.
+
+**Status: still DRAFT, not registered; REGISTRATION-READY (§4b added 2026-11-03). Owner review pending.**

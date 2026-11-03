@@ -1,0 +1,109 @@
+# R3 board-session pre-flight (doc only; for `docs/r3_board_session_plan_DRAFT.md`)
+
+**Status: DRAFT checklist.** It authorises no board time and registers nothing. Each item must be ticked, with the
+output pasted, before segment 0 (power-off) starts. Any unticked item means no session.
+
+## 1. Board identity
+
+- [ ] **Serial.** The FTDI serial read on the host is `210292B578F2A` and matches `boards.yaml`. Any other serial,
+  or two boards attached: STOP.
+- [ ] **Part.** xc7a50t-1csg324, read from the JTAG IDCODE.
+
+## 2. Bitstream
+
+- [ ] **Hash.** `sha256 vlsi/r3/build/r3_prod.bit` =
+  `6698a72d47d453beb88803f3a0cd15f495862d8a1f3429dba287170d982e8ad8`. This must match
+  `vlsi/r3/build/r3_prod.bit.provenance.json` (built from 4f26323).
+- [ ] **One programming.** The harness programs from this path once and logs the hash it read. Any other file, or a
+  second programming: STOP.
+
+## 3. Registered pre-registrations quoted in every segment header
+
+Every segment header record carries:
+
+- the registered pre-reg file paths and the git blob SHA-1 of each (`git rev-parse HEAD:<path>`);
+- HEAD;
+- the batch nonce.
+
+The harness refuses to start if any of the following holds:
+
+- a path still ends in `_DRAFT.md`;
+- a blob SHA differs from the one registered;
+- HEAD has moved since registration.
+
+The quoted pre-regs are:
+
+1. temperature steps + recal cycles (registered successor of `docs/prereg_r3_temp_step_DRAFT.md`);
+2. waster positive control + verdict check (registered successor of `docs/prereg_r3_effect_ladder_DRAFT.md`);
+3. the session plan itself (registered successor of `docs/r3_board_session_plan_DRAFT.md`);
+4. `config/r3_amendments.json` as of registration (it holds RC-R3-10 ADOPTED and note-2).
+
+## 4. Detached harness
+
+- [ ] The harness runs as a detached process that survives the terminal and the agent session (as for leg 1). Its
+  PID and its start time are logged.
+- [ ] The host never sleeps or hibernates: power plan set to "never" and logged. Windows Update active hours
+  cover the window.
+- [ ] The RC-R3-8 host pre-flight passes: free RAM, no heavy tools, 0 Docker containers.
+- [ ] No Vivado GUI is open. The only JTAG client is the harness's `hw_sysmon` session.
+
+## 5. Resume-from-checkpoint test (SW-MEASURED replay; never evidence for any gate)
+
+The combined-session harness does not exist yet (NOT-DONE). `vlsi/r3/host/drift_legs.py:1009` `resume()` is the
+leg-only precedent. It refuses a manifest-listed raw, a smoke, another commit or an ended leg, and it aborts on a
+different boot. It has no `abandoned_partial` marking today.
+
+Before the session, the new harness must pass this replay. It reads the RECORDED leg 1 raw
+(`vlsi/reports/r3_drift_leg1_6698a72d47d453be_20261102T150113Z.jsonl`, sha256 `1aa050fc…e75e66d`, which must be
+checked against the manifest first). A mock board stands in for the hardware.
+
+1. Copy the raw to a scratch path. Never append to the manifest-listed file: `resume()` already refuses that.
+2. Cut the copy after a checkpoint and in the middle of the next block. Run resume.
+   - The partial block's readouts are kept and marked `abandoned_partial`.
+   - The block restarts from its beginning.
+   - The pair or step seed sequence continues; it is not redrawn.
+3. Cut the copy and also change one byte before the checkpoint. Resume must refuse, because the raw sha256 no
+   longer matches the checkpoint.
+4. Cut the copy and set the mock board's cycle counter behind the checkpoint, as after a reprogramming. Resume
+   must STOP and must not reprogram.
+5. Resume the same block twice. The second resume must STOP (one retry per block).
+6. Run the analysis on the resumed copy and on the uncut copy, with the abandoned readouts excluded. The two must
+   give identical numbers for the readouts kept by both.
+
+Label the output SW-MEASURED (replay of recorded data). It is written under the scratch directory and never under
+`results/`. It is never cited as evidence for any gate.
+
+## 6. Deployed system frozen during the window
+
+- **PKI scheduled task.** The `\ZTIOT-PKI-Renewal` scheduled task (status Ready; next run 2026-11-04 09:00) must
+  not change the deployed system during the window. Either:
+  - start the session so that the window (≤ 12.95 h plus power-off) ends before the next run; or
+  - disable the task for the window and re-enable it after. Both actions are logged, with the `schtasks /query`
+    output pasted before and after.
+- **Leaf renewal.** A missed renewal must not expire the leaf inside the window. Check the leaf's notAfter first.
+- **`fix-p49-renewal` worktree.** It is not present in `git worktree list` or `git branch -a` for this repo as of
+  2026-11-03. If it exists elsewhere, nothing from it may be applied, merged, deployed or run against the deployed
+  system during the window.
+- No deploy, no flag flip, no model swap, no `setx` during the window. The deployed `.h5` / `.tflite` md5s are
+  recorded before and after and must match.
+
+## 7. STOP rules (recorded, no retry within the session)
+
+| event | action |
+|---|---|
+| board power loss (USB drop, supply) | STOP. The programming anchor and settling clock are gone. Never reprogram to recover |
+| any reprogramming, or a different boot seen on re-attach | STOP |
+| guard trip: calibrated state, output open, on-die ALARM or margin_q, die T outside 30-50 °C, 3 consecutive sysmon read failures | STOP |
+| raw sha256 differs from the checkpoint, HEAD moved, or a pre-reg blob SHA differs | STOP |
+| second resume of the same block | STOP |
+| CPU-RESET pressed | STOP (BTNU only is the stimulus rule) |
+| corrupted ILA / readback | not a STOP. Recover as before; never reprogram |
+
+After any STOP, the blocks completed so far are reported. Every unfinished pre-reg is INCONCLUSIVE, and a new
+attempt needs a new registration.
+
+## 8. Close
+
+- End HEAD check, manifest append (sha256 of the raw), stamp.
+- Run the validator in strict mode on the data commit.
+- PKI task re-enabled, if it was disabled. Model md5s re-checked.

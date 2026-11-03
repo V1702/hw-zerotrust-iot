@@ -77,6 +77,80 @@ one level. Graded options:
   - Limit: leg 1 had no waster, so heating within the on minute is not modelled. The temperature confound report
     covers it on hardware.
 
+## 3b. Secondary check: detector verdicts during the same pairs (added 2026-11-03, H2; DRAFT, REGISTRATION-READY)
+
+The primary mean-shift check in §3 is unchanged. This check uses the same 30 pairs and adds no board time.
+
+**What can be measured on 6698a72d.**
+
+- The board stays uncalibrated with the output closed (§2, §5). The on-die detector therefore raises no verdicts,
+  and an on-die ALARM or margin_q is still a STOP.
+- The verdicts are replayed offline instead. Each readout's ring holds 64 ops, of which about 61 are kept after
+  `drop_last` 2. That is 5 complete 11-op blocks per readout.
+- One ALARM window is 16 blocks (176 ops), so **no readout holds a whole window**.
+- Each kept block is judged by the detector's rung-1 rule (`calib_route_stage1.judge`, the prod calibration
+  constants, threshold ≈ 9.13 counts at 11 ops) against a fixed centre.
+- **Centre:** the op mean of the last 10 min of the hold-off, before the first pair. It is never the pair's own off
+  minute.
+- **Window verdicts are a MODEL step.** P(ALARM) = P(Bin(16, p) ≥ 4) and P(margin) = P(1 ≤ Bin(16, p) ≤ 3), where
+  p is the block hit rate. This assumes independent blocks within a 2 ms window.
+
+**Statistics.**
+
+- Per waster-on minute and per waster-off minute: block hits / blocks; the mapped window ALARM and margin_q
+  probabilities.
+- Over all on minutes and over all off minutes, pooled: the exact 95 % (Clopper-Pearson) interval of p, mapped
+  through the monotone binomial tail.
+
+**Criteria (fixed now):**
+
+- **ON PASS:** the lower 95 % bound of the waster-on window ALARM probability is ≥ 0.95.
+- **OFF PASS:** the upper 95 % bound of the waster-off false window ALARM probability is ≤ 0.01. The off-window
+  margin_q upper bound is reported, not judged.
+- **INCONCLUSIVE:** fewer than 30 complete pairs, or any §5 STOP.
+- The verdict check is reported next to the primary result. It does not change it.
+
+**Can 30 pairs reach the bounds?**
+
+- **With the block as the unit: yes.** 30 pairs give about 680 blocks per minute, about 20,000 blocks per side. OC
+  below.
+- **With the minute as the unit** (one Bernoulli trial per minute, robust to within-minute dependence): no. The
+  zero-failure exact n is **72 on-minutes** for the 0.95 lower bound and **368 off-minutes** for the 0.01 upper
+  bound, against 30 of each.
+- The registered unit is therefore the block, and its independence is stated as an assumption. If the owner wants
+  the minute unit, the design needs **368 pairs (≈ 12.3 h)**, set by the off bound. That replaces the 1.0 h in §4.
+
+**Operating characteristic** (coded: `vlsi/r3/host/prereg_oc_r3.py`; result
+`results/r3/83ef04d_20261103T134339Z_prereg_oc.json`, nonce 0b2e67a1b68b77de; SW-SYNTHETIC planted steps on
+MEASURED-HW leg 1 readouts, 300 simulations per d):
+
+| planted d (counts) | P(ON PASS) | P(OFF PASS) | median ON ALARM lower bound | median OFF ALARM upper bound |
+|---|---|---|---|---|
+| 0 | 0.000 | 1.000 | 0.0 | 2.0e-12 |
+| -3.0 (registered d_min) | 0.000 | 1.000 | 1.4e-12 | 1.9e-12 |
+| -8.75 (MDS) | 0.373 | 1.000 | 0.901 | 2.0e-12 |
+| -12 | 1.000 | 1.000 | 1.000 | 1.9e-12 |
+| -164 (Phase A) | 1.000 | 1.000 | 1.000 | 1.9e-12 |
+
+- **Runnable** (P(ON PASS | -164) ≥ 0.95, P(ON PASS | 0) ≤ 0.05, P(OFF PASS | null) ≥ 0.95): **yes**.
+- The off-window margin_q upper bound has median 0.0029.
+- The verdict check cannot pass at the registered d_min of -3.0. That is expected: the detector's minimum
+  detectable shift is 8.75. It is not a defect in this check, because the check asks whether the detector fires on
+  this stimulus, not whether a -3 shift exists.
+- Unit tests in `tests/unit/test_r3_prereg_oc.py`:
+  - `test_h2_verdict_check_fails_on_weak_on_and_noisy_off`
+  - `test_h2_vectorised_hits_match_judge`, which checks the replay against `judge` on real leg 1 blocks
+  - `test_exact_bounds_and_minute_n`
+- Limits:
+  - leg 1 had no waster, so heating within the on minute is not modelled;
+  - the replay is the float rung-1 rule, not the bit-exact `r3_ref.DetectorRef`. The harness must use DetectorRef
+    and report any disagreement.
+
+**Temperature (recorded, never used in a PASS rule).** The waster heats the die. For every pair the harness logs
+and reports the on-minus-off mean die temperature, ΔT, from `hw_sysmon` at every readout. The mean ΔT and its CI
+are reported with both checks. ΔT never adjusts, gates or re-scores either PASS rule. In the null OC (leg 1, no
+waster) the median |30-pair mean of second-minus-first-minute ΔT| is 0.005 °C.
+
 ## 4. Run counts and board hours
 
 | item | hours |
@@ -104,4 +178,5 @@ In the combined session (`docs/r3_board_session_plan_DRAFT.md`) it adds only the
 - Whether a re-synthesised graded waster (option iii) is wanted.
 - The deferred L2 and L3 levels.
 
-**Status: still DRAFT, not registered. Owner review pending.**
+**Status: still DRAFT, not registered; REGISTRATION-READY (§3 unchanged, §3b added 2026-11-03). Owner review
+pending.**
