@@ -43,12 +43,12 @@ one level. Graded options:
 
 ## 3. Design, acceptance criteria and stop rules (fixed before data)
 
-- **Design.** 30 pairs. Each pair is 1 min of L0 and 1 min of L1, in random order within the pair (seed 20261103,
+- **Design.** 72 pairs (EL-D2: scaled from 30 so that the minute-unit verdict check in §3b can pass). Each pair is 1 min of L0 and 1 min of L1, in random order within the pair (seed 20261103,
   fixed now). Readouts use the leg 1 config (`config/r3_drift_legs_v3.json` `readout`).
 - **On-die temperature at every readout.** Die temperature and VCCINT come from Vivado `hw_sysmon` over JTAG
   (`vlsi/r3/host/regime_char.py:226-285`, `drift_char.py:50-63`). They are read after each burst with the workload
   off, at the same cadence in both halves. The bitstream has no RTL XADC path; see stage 1d G3.
-- **Primary estimate.** The mean of the 30 per-pair differences, on minus off, of block-mean B0, in counts. The CI is
+- **Primary estimate.** The mean of the 72 per-pair differences, on minus off, of block-mean B0, in counts. The CI is
   95 %, from t over pairs and from a pair bootstrap (4000 resamples, seed 20261103). The wider of the two is used.
 - **Registered minimum effect.** d_min = -3.0 counts, the Phase A positive-control floor
   (`config/r3_regime_char.json:79`), signed like Phase A's -164.2.
@@ -56,9 +56,9 @@ one level. Graded options:
   ≤ 0.5 counts.
 - **FAIL** (the positive control is not seen): the half-width is ≤ 0.5 and the CI upper bound is > -1.5. Every
   detection claim that rests on this stimulus is then void.
-- **INCONCLUSIVE:** the half-width is > 0.5 counts, or fewer than 30 complete pairs.
+- **INCONCLUSIVE:** the half-width is > 0.5 counts, or fewer than 72 complete pairs.
 - **STOP** (recorded, no retry): any guard in §5 trips. The pairs completed before the stop are reported. With fewer
-  than 30, the result is INCONCLUSIVE.
+  than 72, the result is INCONCLUSIVE.
 - **Temperature confound (reported, not a verdict):**
   - the mean on-minus-off die temperature per pair, with its CI;
   - the regression of the pair difference on the pair ΔT.
@@ -77,79 +77,62 @@ one level. Graded options:
   - Limit: leg 1 had no waster, so heating within the on minute is not modelled. The temperature confound report
     covers it on hardware.
 
-## 3b. Secondary check: detector verdicts during the same pairs (added 2026-11-03, H2; DRAFT, REGISTRATION-READY)
+  - **72-pair primary OC (EL-D2 rerun, `results/r3/019098c_20261103T154237Z_prereg_oc.json`, nonce
+    3b78a3c36a03c3a6, 300 simulations):** P(PASS | d = -3) = 1.000 and P(PASS | d = 0) = 0.000. The median
+    half-width is 0.083 counts. The primary check is unchanged; only its pair count scales with D2.
 
-The primary mean-shift check in §3 is unchanged. This check uses the same 30 pairs and adds no board time.
+## 3b. Verdict check, minute unit (EL-D2, owner 2026-11-03; supersedes the H2 block-unit draft)
 
-**What can be measured on 6698a72d.**
+This check asks whether the stimulus would raise the detector's verdict. It is separate from the primary check,
+which only asks whether the stimulus shifts B0.
 
-- The board stays uncalibrated with the output closed (§2, §5). The on-die detector therefore raises no verdicts,
-  and an on-die ALARM or margin_q is still a STOP.
-- The verdicts are replayed offline instead. Each readout's ring holds 64 ops, of which about 61 are kept after
-  `drop_last` 2. That is 5 complete 11-op blocks per readout.
-- One ALARM window is 16 blocks (176 ops), so **no readout holds a whole window**.
-- Each kept block is judged by the detector's rung-1 rule (`calib_route_stage1.judge`, the prod calibration
-  constants, threshold ≈ 9.13 counts at 11 ops) against a fixed centre.
-- **Centre:** the op mean of the last 10 min of the hold-off, before the first pair. It is never the pair's own off
-  minute.
-- **Window verdicts are a MODEL step.** P(ALARM) = P(Bin(16, p) ≥ 4) and P(margin) = P(1 ≤ Bin(16, p) ≤ 3), where
-  p is the block hit rate. This assumes independent blocks within a 2 ms window.
+- **Unit.** One on-minute, the L1 half of a pair. Only the on side is evaluated.
+- **A minute reaches ALARM** if some readout in it has ≥ 4 threshold hits among its contiguous 11-op blocks.
+  - The threshold is the registered detector threshold, ≈ 9.13 counts.
+  - The blocks are readout-aligned. Each readout ring holds 64 ops, which is about 5 complete blocks.
+  - This condition is sufficient for the on-die 4-of-16 rule.
+- **PASS.** The exact Clopper-Pearson lower 95 % bound on the fraction of on-minutes that reach ALARM is ≥ 0.95,
+  over n = 72 on-minutes.
+  - The zero-miss n is 59. 72 is the larger figure, and it is used.
+  - cp(72/72) lower = 0.95005; 71/72 fails.
+- **FAIL.** The bound is < 0.95, or there are fewer than 72 complete on-minutes.
+- **NOT-EVALUABLE.** |primary mean| < MDS = 8.75 counts.
+  - Below the detector's minimum detectable shift, a miss says nothing about the stimulus.
+  - So at the Phase A floor of -3 counts the verdict check is NOT-EVALUABLE by design.
+- **Off side removed (D2).** The false-ALARM ≤ 1 % criterion on off-minutes is not tested here. It moves to the R3
+  24 h benign gate, for two reasons:
+  - 72 off-minutes cannot show ≤ 1 %; 299 minutes with zero alarms would be needed.
+  - The benign gate is the registered home of the false-alarm rate.
+- **Tier.** MEASURED-HW raw, offline rule replay. The on-die verdict path (the RTL 4-of-16 counter, ALARM, margin_q)
+  is untested until check E. The board stays uncalibrated, so it cannot raise ALARM in this session, and any on-die
+  ALARM is a STOP.
 
-**Statistics.**
+**Operating characteristic** (`vlsi/r3/host/prereg_oc_r3.py` `ladder_oc`, code at 019098c; result
+`results/r3/019098c_20261103T154237Z_prereg_oc.json`, nonce 3b78a3c36a03c3a6). The OC uses SW-SYNTHETIC planted
+shifts on MEASURED-HW leg 1 readouts: 72 seeded pairs, 300 simulations per d.
 
-- Per waster-on minute and per waster-off minute: block hits / blocks; the mapped window ALARM and margin_q
-  probabilities.
-- Over all on minutes and over all off minutes, pooled: the exact 95 % (Clopper-Pearson) interval of p, mapped
-  through the monotone binomial tail.
+| planted d (counts) | primary P(PASS) | verdict PASS | verdict FAIL | verdict NOT-EVALUABLE | median on-minutes alarmed |
+|---|---|---|---|---|---|
+| 0 | 0.000 | 0.000 | 0.000 | 1.000 | 0 |
+| -3 (Phase A floor) | 1.000 | 0.000 | 0.000 | 1.000 | 0 |
+| -8.75 (MDS) | 1.000 | 0.253 | 0.233 | 0.513 | 71 |
+| -12 | 1.000 | 1.000 | 0.000 | 0.000 | 72 |
+| -164 (Phase A measured) | 1.000 | 1.000 | 0.000 | 0.000 | 72 |
 
-**Criteria (fixed now):**
+- Runnable: true. The criterion is that the verdict PASSes at d ≤ -12 and is never PASS at d = 0.
+- At d = -8.75 the outcome is mixed by construction: the mean straddles the MDS edge.
+- The null pair ΔT has a median |mean| of 0.003-0.004 °C.
+- Limit: leg 1 had no waster, so heating within the on-minute is not modelled.
 
-- **ON PASS:** the lower 95 % bound of the waster-on window ALARM probability is ≥ 0.95.
-- **OFF PASS:** the upper 95 % bound of the waster-off false window ALARM probability is ≤ 0.01. The off-window
-  margin_q upper bound is reported, not judged.
-- **INCONCLUSIVE:** fewer than 30 complete pairs, or any §5 STOP.
-- The verdict check is reported next to the primary result. It does not change it.
+**Tests** (`tests/unit/test_r3_prereg_oc.py`), each of which can fail:
 
-**Can 30 pairs reach the bounds?**
-
-- **With the block as the unit: yes.** 30 pairs give about 680 blocks per minute, about 20,000 blocks per side. OC
-  below.
-- **With the minute as the unit** (one Bernoulli trial per minute, robust to within-minute dependence): no. The
-  zero-failure exact n is **72 on-minutes** for the 0.95 lower bound and **368 off-minutes** for the 0.01 upper
-  bound, against 30 of each.
-- The registered unit is therefore the block, and its independence is stated as an assumption. If the owner wants
-  the minute unit, the design needs **368 pairs (≈ 12.3 h)**, set by the off bound. That replaces the 1.0 h in §4.
-
-**Operating characteristic** (coded: `vlsi/r3/host/prereg_oc_r3.py`; result
-`results/r3/83ef04d_20261103T134339Z_prereg_oc.json`, nonce 0b2e67a1b68b77de; SW-SYNTHETIC planted steps on
-MEASURED-HW leg 1 readouts, 300 simulations per d):
-
-| planted d (counts) | P(ON PASS) | P(OFF PASS) | median ON ALARM lower bound | median OFF ALARM upper bound |
-|---|---|---|---|---|
-| 0 | 0.000 | 1.000 | 0.0 | 2.0e-12 |
-| -3.0 (registered d_min) | 0.000 | 1.000 | 1.4e-12 | 1.9e-12 |
-| -8.75 (MDS) | 0.373 | 1.000 | 0.901 | 2.0e-12 |
-| -12 | 1.000 | 1.000 | 1.000 | 1.9e-12 |
-| -164 (Phase A) | 1.000 | 1.000 | 1.000 | 1.9e-12 |
-
-- **Runnable** (P(ON PASS | -164) ≥ 0.95, P(ON PASS | 0) ≤ 0.05, P(OFF PASS | null) ≥ 0.95): **yes**.
-- The off-window margin_q upper bound has median 0.0029.
-- The verdict check cannot pass at the registered d_min of -3.0. That is expected: the detector's minimum
-  detectable shift is 8.75. It is not a defect in this check, because the check asks whether the detector fires on
-  this stimulus, not whether a -3 shift exists.
-- Unit tests in `tests/unit/test_r3_prereg_oc.py`:
-  - `test_h2_verdict_check_fails_on_weak_on_and_noisy_off`
-  - `test_h2_vectorised_hits_match_judge`, which checks the replay against `judge` on real leg 1 blocks
-  - `test_exact_bounds_and_minute_n`
-- Limits:
-  - leg 1 had no waster, so heating within the on minute is not modelled;
-  - the replay is the float rung-1 rule, not the bit-exact `r3_ref.DetectorRef`. The harness must use DetectorRef
-    and report any disagreement.
-
-**Temperature (recorded, never used in a PASS rule).** The waster heats the die. For every pair the harness logs
-and reports the on-minus-off mean die temperature, ΔT, from `hw_sysmon` at every readout. The mean ΔT and its CI
-are reported with both checks. ΔT never adjusts, gates or re-scores either PASS rule. In the null OC (leg 1, no
-waster) the median |30-pair mean of second-minus-first-minute ΔT| is 0.005 °C.
+- one miss in 72 FAILs, and all 72 PASS;
+- the raw-fraction mutation passes 71/72, so the test catches it;
+- an MDS mutation makes d = -3 evaluable;
+- a short run FAILs;
+- the replay matches `judge`;
+- real pairs at -3 are NOT-EVALUABLE and at -164 PASS;
+- a readout with no complete block has zero hits.
 
 ## 4. Run counts and board hours
 
@@ -157,11 +140,11 @@ waster) the median |30-pair mean of second-minus-first-minute ΔT| is 0.005 °C.
 |---|---|
 | measured power-off before programming | ≥ 1.0 (unpowered) |
 | hold-off after programming | 0.5 |
-| 30 pairs × 2 min | 1.0 |
+| 72 pairs × 2 min | 2.4 |
 | transitions, checkpoints (estimate) | 0.25 |
-| **total, standalone** | **≈ 2.75 (1.75 powered)** |
+| **total, standalone** | **≈ 4.15 (3.15 powered)** |
 
-In the combined session (`docs/r3_board_session_plan_DRAFT.md`) it adds only the 1.0 h of pairs plus the cooldown.
+In the combined session (`docs/r3_board_session_plan_DRAFT.md`) it adds only the 2.4 h of pairs plus the cooldown.
 
 ## 5. Guards (STOP, record, no retry)
 
@@ -178,5 +161,5 @@ In the combined session (`docs/r3_board_session_plan_DRAFT.md`) it adds only the
 - Whether a re-synthesised graded waster (option iii) is wanted.
 - The deferred L2 and L3 levels.
 
-**Status: still DRAFT, not registered; REGISTRATION-READY (§3 unchanged, §3b added 2026-11-03). Owner review
+**Status: still DRAFT, not registered; REGISTRATION-READY (§3 scaled to 72 pairs and §3b rewritten for EL-D2, 2026-11-03). Owner review
 pending.**

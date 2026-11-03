@@ -49,9 +49,9 @@ The quoted pre-regs are:
 
 ## 5. Resume-from-checkpoint test (SW-MEASURED replay; never evidence for any gate)
 
-The combined-session harness does not exist yet (NOT-DONE). `vlsi/r3/host/drift_legs.py:1009` `resume()` is the
-leg-only precedent. It refuses a manifest-listed raw, a smoke, another commit or an ended leg, and it aborts on a
-different boot. It has no `abandoned_partial` marking today.
+The harness is `vlsi/r3/host/r3_session.py` (`start` = detached, `resume RAW`). Its replay tests
+(`tests/unit/test_r3_session.py`) run every STOP path, a crash resume and a killed-process resume on RECORDED leg 1
+data. Before the session, re-run that file on the registered commit and paste the result.
 
 Before the session, the new harness must pass this replay. It reads the RECORDED leg 1 raw
 (`vlsi/reports/r3_drift_leg1_6698a72d47d453be_20261102T150113Z.jsonl`, sha256 `1aa050fc…e75e66d`, which must be
@@ -73,17 +73,15 @@ checked against the manifest first). A mock board stands in for the hardware.
 Label the output SW-MEASURED (replay of recorded data). It is written under the scratch directory and never under
 `results/`. It is never cited as evidence for any gate.
 
-## 6. Deployed system frozen during the window
+## 6. Deployed system frozen during the window (SESSION-D4)
 
-- **PKI scheduled task.** The `\ZTIOT-PKI-Renewal` scheduled task (status Ready; next run 2026-11-04 09:00) must
-  not change the deployed system during the window. Either:
-  - start the session so that the window (≤ 12.95 h plus power-off) ends before the next run; or
-  - disable the task for the window and re-enable it after. Both actions are logged, with the `schtasks /query`
-    output pasted before and after.
-- **Leaf renewal.** A missed renewal must not expire the leaf inside the window. Check the leaf's notAfter first.
-- **`fix-p49-renewal` worktree.** It is not present in `git worktree list` or `git branch -a` for this repo as of
-  2026-11-03. If it exists elsewhere, nothing from it may be applied, merged, deployed or run against the deployed
-  system during the window.
+- [ ] **HARD STOP ITEM: PKI run first.** The session starts only after the `\ZTIOT-PKI-Renewal` scheduled task's
+  **2026-11-04 09:00** run has completed and `logs/pki_lifecycle.log` shows a clean run: exit 0, no errors, and the
+  renewals it was due to make. Paste the log tail and the `schtasks /query /tn \ZTIOT-PKI-Renewal /v` output. If the
+  run has not happened, failed, or renewed nothing it should have, there is no session. **Do not disable the task.**
+- [ ] **Owner check (manual).** Confirm that no PKI or deployed-system change is scheduled during the window. No
+  `fix-p49-renewal` worktree was found in this repo (`git worktree list`, `git branch -a`, 2026-11-03). The owner
+  confirms that none exists elsewhere that could run against the deployed system.
 - No deploy, no flag flip, no model swap, no `setx` during the window. The deployed `.h5` / `.tflite` md5s are
   recorded before and after and must match.
 
@@ -106,4 +104,4 @@ attempt needs a new registration.
 
 - End HEAD check, manifest append (sha256 of the raw), stamp.
 - Run the validator in strict mode on the data commit.
-- PKI task re-enabled, if it was disabled. Model md5s re-checked.
+- Model md5s re-checked.

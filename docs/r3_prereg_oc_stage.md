@@ -127,3 +127,78 @@ relaxed run after this docs commit is pasted in the session report and in the ne
 - The ±2.0 °C steps.
 - The block vs minute unit for H2.
 - Whether to rebuild.
+
+---
+
+# J batch (2026-11-03): owner decisions D1-D4, harness, registration (no board)
+
+The owner decided D1-D4 on 2026-11-03. They are recorded append-only in `config/r3_amendments.json` as
+RC-R3-10-note-2-D1, EL-D2, RC-R3-11 and SESSION-D4, and committed with the registration.
+
+- **D1.** `.jsonl` is in the data-extension list.
+- **D2.** The verdict check is minute-unit and on-side only, at 72 pairs, with NOT-EVALUABLE below the MDS of 8.75.
+  The off-side criterion moves to the 24 h benign gate.
+- **D3.** TEMP_SPAN is 4 °C. RC-R3-11 replaces the hysteresis rule.
+- **D4.** The session starts only after a clean 2026-11-04 09:00 PKI run. This is a hard STOP pre-flight item.
+
+## Commits
+
+| commit | content |
+|---|---|
+| 019098c | code: `prereg_oc_r3.py` (EL-D2, RC-R3-11), `r3_session.py` harness, and both test files. Suite 1854 passed, 16 skipped |
+| e820823 | data only: `results/r3/019098c_20261103T154237Z_prereg_oc.json`, nonce 3b78a3c36a03c3a6 |
+| (this) | docs: effect-ladder §3b, temp-step §4b, session plan, pre-flight, this section |
+| (next) | registration: the three drafts renamed, plus `config/r3_amendments.json` |
+
+## OC (019098c, nonce 3b78a3c36a03c3a6)
+
+The OC tables are in `docs/prereg_r3_effect_ladder_DRAFT.md` §3b and `docs/prereg_r3_temp_step_DRAFT.md` §4b.
+Summary:
+
+- **Effect ladder, verdict check:** PASS 1.000 at d ≤ -12. It is NOT-EVALUABLE at 0 and at -3. At -8.75 the
+  split is PASS / FAIL / NOT-EVALUABLE 0.253 / 0.233 / 0.513.
+- **Effect ladder, primary:** P(PASS) = 1.000 at -3 and 0.000 at 0.
+- **Temp step C2 (RC-R3-11):** the null passes at 0.985-1.000; the ratchet at 0.015; the offset at 0.000. The
+  retired rule passes both hystereses at 1.00.
+- **C1** at k = 0.42 is 0.945.
+
+## Session plan (J2)
+
+- 15 blocks. Total 13.85 h (12.85 h powered); **14.35 h if the cooldown runs to its 1 h cap: FLAG, over 14 h.**
+- 72 seeded pairs.
+- Start ≥ 2026-11-04, after the PKI run: PKI check 09:15, power-off 09:45, programming 10:45, end ≈ 23:36
+  (00:06 at the cap).
+
+## Harness review (J4, reviewer agent, read-only)
+
+Blocking findings, all fixed with regression tests before 019098c:
+
+1. No guard ran at checkpoint time. An ALARM after the last readout of a block went unseen. Fixed:
+   `test_alarm_only_at_checkpoint_time_is_a_stop`.
+2. `head_check.ok` was ignored, so a moved HEAD ended with `end`. Fixed: it is a STOP with no `end` record
+   (`test_head_moved_at_the_end_is_a_stop_not_an_end`).
+3. The OC `readout_hits` used `np.add.reduceat`, which gave phantom hits on readouts with no complete block. Fixed
+   with a cumsum difference (`test_readout_with_no_complete_block_has_zero_hits`).
+
+Non-blocking findings fixed:
+
+- 4: 2000 bootstrap draws for the approach CI.
+- 6: dirty registered docs are refused.
+- 10: the cycle-counter offset at programming is not a reprogram (`test_cycle_counter_offset_at_programming_is_not_a_reprogram`).
+- 11: temperatures are carried across blocks.
+
+Non-blocking findings open (known limits):
+
+- 5: the lag fallback applies only to C2. Its sign is not directly tested; only the lag-3 null exercises it (0.985).
+- 7: a resumed block replays from the plateau start, so the analysis must use the last attempt of each block.
+- 8: bytes after the last checkpoint are unhashed. A torn trailing line means no resume. A crash before `programmed`
+  leaves no STOP record.
+- 9: there is no single-instance lock. Two harnesses on one board are excluded only by the pre-flight.
+- 11 (part): blocks are under 1 h, and a burst can straddle a half-boundary.
+- 12: the guard-off mutation switches off the whole guard function, not each rule.
+- 13: no error was found in the minute check.
+
+## Not decided
+
+- Board session go: not authorised by this batch.
+- Whether a rebuild follows.
