@@ -188,7 +188,7 @@ def sync(data: dict, repo: str, dry: bool, update: bool) -> None:
 
     existing_ms = {} if dry else {
         m["title"]: m["number"] for m in json.loads(
-            gh(["api", f"repos/{repo}/milestones?state=all&per_page=100"], dry))}
+            gh(["api", f"repos/{repo}/milestones?state=all&per_page=100"], dry))}  # REST only
     ms_title = {}
     for m in data["milestones"]:
         ms_title[m["key"]] = m["title"]
@@ -196,37 +196,56 @@ def sync(data: dict, repo: str, dry: bool, update: bool) -> None:
             gh(["api", f"repos/{repo}/milestones", "-f", f"title={m['title']}",
                 "-f", f"description={m['description']}"], dry)
 
-    existing = {} if dry else {
-        it["title"].split("]")[0] + "]": it["number"] for it in json.loads(
-            gh(["issue", "list", "--repo", repo, "--state", "all", "--limit", "500",
-                "--json", "number,title"], dry))
-        if it["title"].startswith("[")}
+    ms_num = {} if dry else {
+        m["title"]: m["number"] for m in json.loads(
+            gh(["api", f"repos/{repo}/milestones?state=all&per_page=100"], dry))}
+
+    existing: dict[str, int] = {}
+    if not dry:
+        page = 1
+        while True:
+            batch = json.loads(gh(["api", f"repos/{repo}/issues?state=all&per_page=100&page={page}"], dry))
+            for it in batch:
+                if "pull_request" not in it and it["title"].startswith("["):
+                    existing[it["title"].split("]")[0] + "]"] = it["number"]
+            if len(batch) < 100:
+                break
+            page += 1
+
+    def payload(issue: dict, numbers: dict[str, int], with_title: bool) -> str:
+        body = {"body": issue_body(issue, numbers), "labels": issue_labels(issue)}
+        if not dry:
+            body["milestone"] = ms_num[ms_title[issue["ms"]]]
+        if with_title:
+            body["title"] = issue_title(issue)
+        return json.dumps(body)
+
+    def api_json(method: str, path: str, doc: str) -> str:
+        if dry:
+            print(f"DRY gh api -X {method} {path}")
+            return '{"number": 0}'
+        res = subprocess.run(["gh", "api", "-X", method, path, "--input", "-"],
+                             input=doc, capture_output=True, text=True)
+        if res.returncode != 0:
+            raise SystemExit(f"gh api {method} {path} failed:\n{res.stderr}")
+        return res.stdout
 
     numbers: dict[str, int] = {k[1:-1]: v for k, v in existing.items()}
-    # Pass 1: create missing issues (bodies without resolved dependency numbers).
+    # Pass 1: create missing issues (dependency numbers resolved in pass 2).
     for issue in data["issues"]:
-        key = f"[{issue['id']}]"
-        if key in existing:
+        if f"[{issue['id']}]" in existing:
             continue
-        args = ["issue", "create", "--repo", repo, "--title", issue_title(issue),
-                "--body", issue_body(issue, numbers), "--milestone", ms_title[issue["ms"]]]
-        for lab in issue_labels(issue):
-            args += ["--label", lab]
-        out = gh(args, dry)
+        out = api_json("POST", f"repos/{repo}/issues", payload(issue, numbers, True))
         if not dry:
-            numbers[issue["id"]] = int(out.strip().rsplit("/", 1)[-1])
+            numbers[issue["id"]] = json.loads(out)["number"]
             print(f"created {issue['id']} -> #{numbers[issue['id']]}")
     # Pass 2: rewrite bodies so dependencies link to real issue numbers.
     for issue in data["issues"]:
         if issue["id"] not in numbers:
             continue
-        is_new = f"[{issue['id']}]" not in existing
-        if is_new or update:
-            args = ["issue", "edit", str(numbers[issue["id"]]), "--repo", repo,
-                    "--body", issue_body(issue, numbers), "--milestone", ms_title[issue["ms"]]]
-            for lab in issue_labels(issue):
-                args += ["--add-label", lab]
-            gh(args, dry)
+        if f"[{issue['id']}]" not in existing or update:
+            api_json("PATCH", f"repos/{repo}/issues/{numbers[issue['id']]}",
+                     payload(issue, numbers, True))
     print(f"done: {len(data['issues'])} backlog items, {len(numbers)} on GitHub")
 
 
