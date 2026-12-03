@@ -437,3 +437,16 @@ does not change that).
   renewable; manual renewal by user decision (Sai). No threshold, test or task definition changed.
 - `logs/pki_lifecycle.log` has no lines for this event: the manual tools do not write to it (0 new lines). The
   tool output above is the record. `vlsi/BUGS_FIXED.md` P4.9 stays OPEN.
+
+## Operational event 2026-12-03: INCIDENT, CRL lapsed, renewed (L-01, #2)
+
+| object | old | new | tool |
+|---|---|---|---|
+| CRL (both copies) | lastUpdate 2026-11-03T05:50:40Z, nextUpdate 2026-12-03T05:50:40Z, crlNumber 0x1015 | lastUpdate 2026-12-03T17:46:44Z, nextUpdate 2027-01-02T17:46:44Z, crlNumber 0x1016, copies byte-identical | `schtasks /Run /TN ZTIOT-PKI-Renewal` (`pki_lifecycle --renew`), owner approved |
+
+- **Lapse:** read as expired at 2026-12-03T17:40:16Z, about 12 h after nextUpdate.
+- **Cause (`logs/pki_lifecycle.log`, as reported on #2):** the scheduled task failed with exit 3 (Docker Desktop not
+  running): 3/3 attempts on 12-01, a run that never finished on 12-02, and 09:49 and 10:04 IST on 12-03.
+- **Renewal run:** renewal ok; task exit 1 by design (an object was expired when the run started). Broker not
+  running, so no reload. Check-only run afterwards: rc 0.
+- **Still open:** the renewal depends on Docker and an active logon (C-07).
