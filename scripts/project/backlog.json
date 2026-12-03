@@ -1182,6 +1182,24 @@
    "depends": [
     "L-00"
    ]
+  },
+  {
+   "id": "C-30",
+   "ms": "C",
+   "labels": [
+    "phase:ops",
+    "P2"
+   ],
+   "title": "Cloud graph snapshot: download the release via REST (gh release download uses GraphQL)",
+   "goal": "In cloud sessions `gh release download` fails with 403 (GraphQL blocked), so every session falls back to a full graph build. Use REST in session_start.sh: GET repos/V1702/ztiot-agent-config/releases (latest graph-*), then download the asset with `gh api -H 'Accept: application/octet-stream' repos/V1702/ztiot-agent-config/releases/assets/<id>`.",
+   "done_when": [
+    "A cloud session logs 'graph: release download OK' and graphify-out/graph.json exists within 2 min of start",
+    "Background full build only when the download fails, and it is not restarted by the claude-mem worker restart (check the log)",
+    "ENV_SETUP_SCRIPT.sh regenerated reproducibly (same sha256 twice) and uploaded"
+   ],
+   "depends": [
+    "C-28"
+   ]
   }
  ]
 }

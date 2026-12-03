@@ -7,6 +7,7 @@ unmet item means REJECT or APPROVE WITH NOTES with a fix list; it never means me
 ## A. Always
 
 - [ ] Closes exactly one backlog issue (`Closes #n`, backlog id in the title).
+- [ ] Head branch is named `<issue-id>-<slug>`; no `claude/...` (or other tool-named) branch is pushed.
 - [ ] Branch is from the issue's phase branch; target is not `main` (except an
       owner-approved phase close).
 - [ ] The issue's execution lane was respected: no board, Vivado or deployed-host

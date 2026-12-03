@@ -29,6 +29,8 @@ results and command output pasted in the PR.
 
 ## 3. Branches and commits
 
+- Cloud sessions start on an auto-named `claude/...` working branch. Never push it. Before
+  the first commit, create `<issue-id>-<short-slug>` and push only that branch.
 - Branch from the phase branch named in the issue (R3 work: `phase-r3-fixes`), never
   from or onto `main`. Name: `<issue-id>-<short-slug>`, e.g. `C-08-rebuild-rtl`.
 - `main` changes only by an owner-approved merge from a phase branch at phase close.

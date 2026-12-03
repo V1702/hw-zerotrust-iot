@@ -71,6 +71,7 @@ flowchart LR
   C_29["C-29: Record: keys derived on 6698a72d are TEST-GRA..."]:::cloud
   C_27["C-27: R3 batch L: re-register Sessions A/B (superse..."]:::cloud
   C_28["C-28: Cloud sessions: verify the agent tooling setu..."]:::cloud
+  C_30["C-30: Cloud graph snapshot: download the release vi..."]:::cloud
   O_03 --> L_00
   C_07 --> L_02
   L_00 --> L_03
@@ -137,6 +138,7 @@ flowchart LR
   C_00 --> C_29
   C_00 --> C_27
   L_00 --> C_28
+  C_28 --> C_30
 ```
 
 ## Parallel waves
@@ -146,7 +148,7 @@ flowchart LR
 | 0 | L-01 | - | O-03, O-01, O-02 |
 | 1 | L-00 | - | - |
 | 2 | L-03, L-11, L-12 (board) | C-00, C-28 | - |
-| 3 | - | C-07, C-27, C-08, C-15, C-13, C-14, C-16, C-17, C-18, C-19, C-20, C-22, C-23, C-29, C-01, C-02, C-03, C-04, C-05, C-06, C-10, C-11, C-12, C-24, C-25 | - |
+| 3 | - | C-07, C-27, C-08, C-15, C-13, C-14, C-16, C-17, C-18, C-19, C-20, C-22, C-23, C-29, C-01, C-02, C-03, C-04, C-05, C-06, C-10, C-11, C-12, C-24, C-25, C-30 | - |
 | 4 | L-02, L-04 (board), L-17, L-18, L-19 (board) | C-09 | - |
 | 5 | L-05 (board) | - | - |
 | 6 | L-06 | - | - |
@@ -169,7 +171,7 @@ flowchart LR
 | O-03 | 0 | - | L-00 |
 | L-00 | 1 | O-03 | L-03, L-11, L-12, C-00, C-28 |
 | C-00 | 2 | L-00 | L-04, C-01, C-02, C-03, C-04, C-05, C-06, C-07, C-08, C-09, C-10, C-12, C-13, C-14, C-15, C-16, C-18, C-19, C-20, C-22, C-23, C-24, C-25, C-26, C-29, C-27 |
-| C-28 | 2 | L-00 | - |
+| C-28 | 2 | L-00 | C-30 |
 | L-03 | 2 | L-00 | L-04, C-11, C-17 |
 | L-11 | 2 | L-00 | - |
 | L-12 | 2 | L-00 | - |
@@ -198,6 +200,7 @@ flowchart LR
 | C-25 | 3 | C-00 | - |
 | C-27 | 3 | C-00 | L-04 |
 | C-29 | 3 | C-00 | L-19 |
+| C-30 | 3 | C-28 | - |
 | C-09 | 4 | C-00, C-08 | L-07 |
 | L-02 | 4 | C-07 | - |
 | L-04 | 4 | C-00, L-03, C-27 | L-05, L-06 |
