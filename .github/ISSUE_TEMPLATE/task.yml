@@ -1,0 +1,40 @@
+name: Task
+description: One unit of work for the backlog
+title: "[X-NN] "
+body:
+  - type: dropdown
+    id: lane
+    attributes:
+      label: Execution lane
+      description: Sprint L only if it needs the laptop (board, Vivado, deployed host, laptop-only files).
+      options:
+        - "Sprint L - laptop required"
+        - "Sprint C - cloud (laptop may be off)"
+        - "Owner action"
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: Checkable criteria. Include the evidence tier the result will carry.
+      value: "- [ ] "
+    validations:
+      required: true
+  - type: input
+    id: depends
+    attributes:
+      label: Depends on
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Rules
+      options:
+        - label: Needs a pre-registration before any data is taken
+        - label: Long-running (schedule overnight / nightly CI)

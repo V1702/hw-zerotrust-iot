@@ -1,0 +1,1187 @@
+{
+ "schema": 1,
+ "as_of": "2026-12-03",
+ "source_note": "Built from the reviewer ledger as of 2026-11-03 (R3 batch L). Issue C-00 reconciles it against current_state.md before any other work.",
+ "milestones": [
+  {
+   "key": "L",
+   "title": "Sprint L - Laptop required",
+   "description": "ONLY work that needs the physical laptop: the Nexys A7 board, Vivado, the Windows host, the deployed PKI/broker stack, or raw files that exist only on the laptop. Nothing else goes here."
+  },
+  {
+   "key": "C",
+   "title": "Sprint C - Cloud (laptop may be off)",
+   "description": "Work that runs with the laptop off: RTL, simulation, formal, analysis of committed data, code, docs, research. Long jobs run as nightly GitHub Actions."
+  },
+  {
+   "key": "O",
+   "title": "Owner actions",
+   "description": "Decisions and approvals only the owner can make (attorney, registrations, history rewrite). Neither the laptop nor the cloud can do these."
+  }
+ ],
+ "labels": [
+  {
+   "name": "exec:laptop",
+   "color": "b60205",
+   "description": "Needs the physical laptop / board / Vivado / deployed host"
+  },
+  {
+   "name": "exec:cloud",
+   "color": "0e8a16",
+   "description": "Runs with the laptop off"
+  },
+  {
+   "name": "exec:owner",
+   "color": "5319e7",
+   "description": "Owner decision or approval only"
+  },
+  {
+   "name": "long-running",
+   "color": "fbca04",
+   "description": "Hours of compute; schedule overnight"
+  },
+  {
+   "name": "nightly-ci",
+   "color": "c5def5",
+   "description": "Implemented as a scheduled GitHub Actions job"
+  },
+  {
+   "name": "board",
+   "color": "d93f0b",
+   "description": "Uses the Nexys A7 board (serial 210292B578F2A)"
+  },
+  {
+   "name": "vivado",
+   "color": "d93f0b",
+   "description": "Needs Vivado 2026.1 on the laptop"
+  },
+  {
+   "name": "needs-prereg",
+   "color": "e99695",
+   "description": "A pre-registration must be committed before any data is taken"
+  },
+  {
+   "name": "blocked",
+   "color": "000000",
+   "description": "Waiting on another issue"
+  },
+  {
+   "name": "P0",
+   "color": "b60205",
+   "description": "Urgent / deadline"
+  },
+  {
+   "name": "P1",
+   "color": "d93f0b",
+   "description": "Next"
+  },
+  {
+   "name": "P2",
+   "color": "fef2c0",
+   "description": "Later"
+  },
+  {
+   "name": "phase:ops",
+   "color": "bfdadc",
+   "description": "Repo, CI, PKI operations"
+  },
+  {
+   "name": "phase:R1",
+   "color": "bfd4f2",
+   "description": ""
+  },
+  {
+   "name": "phase:R3",
+   "color": "bfd4f2",
+   "description": ""
+  },
+  {
+   "name": "phase:R4",
+   "color": "bfd4f2",
+   "description": ""
+  },
+  {
+   "name": "phase:R5",
+   "color": "bfd4f2",
+   "description": ""
+  },
+  {
+   "name": "phase:R6",
+   "color": "bfd4f2",
+   "description": ""
+  },
+  {
+   "name": "phase:R7",
+   "color": "bfd4f2",
+   "description": ""
+  },
+  {
+   "name": "phase:R8",
+   "color": "bfd4f2",
+   "description": ""
+  },
+  {
+   "name": "phase:R9",
+   "color": "bfd4f2",
+   "description": ""
+  },
+  {
+   "name": "phase:R10",
+   "color": "bfd4f2",
+   "description": ""
+  },
+  {
+   "name": "phase:HL",
+   "color": "bfd4f2",
+   "description": ""
+  },
+  {
+   "name": "patent",
+   "color": "f9d0c4",
+   "description": "Feeds the patent specification (text itself is kept outside the repo)"
+  },
+  {
+   "name": "paper",
+   "color": "f9d0c4",
+   "description": "Feeds a paper"
+  },
+  {
+   "name": "novelty",
+   "color": "f9d0c4",
+   "description": "One of the 7 novelty items"
+  }
+ ],
+ "issues": [
+  {
+   "id": "L-00",
+   "ms": "L",
+   "labels": [
+    "phase:ops",
+    "P0"
+   ],
+   "title": "First private push (DONE 2026-12-03)",
+   "goal": "Put the repository on GitHub as a PRIVATE repo, with no secrets, no tool instruction files and no oversize files.",
+   "done_when": [
+    "scripts/project/push_private.ps1 ran and every pre-flight gate printed OK",
+    "Repo visibility is PRIVATE (gh repo view --json visibility)",
+    "No secret found by gitleaks across full history",
+    "CLAUDE.md and .claude/ absent from every commit pushed",
+    "No file over 95 MB outside Git LFS",
+    "All branches and tags pushed: main, phase-r3-fixes, phase-r45-prep, fix-p49-renewal"
+   ],
+   "notes": "Done 2026-12-03: 21 branches + 41 tags, PRIVATE, owner-only. Tool files removed from phase-r3 (ac8e624) and phase-r3-fixes (04c4d3d) tips; history kept (326 AI-trailer commits, O-03 = keep). gitleaks 352 findings classified as digests/handles/test vectors/identifiers; B4 waiver recorded outside the repo (see C-29).",
+   "depends": [
+    "O-03"
+   ]
+  },
+  {
+   "id": "L-01",
+   "ms": "L",
+   "labels": [
+    "phase:ops",
+    "P0"
+   ],
+   "title": "PKI: confirm the 2026-12-01 leaf / 2026-12-03 CRL boundary did not lapse",
+   "goal": "The deployed PKI on the laptop host stays valid. Device leaves were renewed by hand to 2027-02-01 and the gateway leaf on 2026-11-02 (89 d); the CRL nextUpdate was 2026-12-03 (today).",
+   "done_when": [
+    "openssl shows the current CRL nextUpdate is in the future",
+    "Gateway and device leaf expiry dates recorded",
+    "Every manual action logged to logs/pki_lifecycle.log",
+    "If anything lapsed: renewed by hand, the lapse recorded as an incident, P4.9 BUGS_FIXED entry updated"
+   ],
+   "notes": "Deployed-system change. Never during a hardware leg window."
+  },
+  {
+   "id": "L-02",
+   "ms": "L",
+   "labels": [
+    "phase:ops",
+    "P0",
+    "blocked"
+   ],
+   "title": "PKI: install the fixed renewal scheduled task on the host",
+   "goal": "After C-07 is merged, install the renewal task so renewal no longer depends on manual action.",
+   "done_when": [
+    "Task XML before/after committed under results/ (data)",
+    "Triggers: StartWhenAvailable + AtLogOn + daily 13:00",
+    "A forced boundary run on the host renews and logs to logs/pki_lifecycle.log",
+    "P4.9 BUGS_FIXED entry closed with evidence (3 defects)"
+   ],
+   "depends": [
+    "C-07"
+   ]
+  },
+  {
+   "id": "L-03",
+   "ms": "L",
+   "labels": [
+    "phase:R3",
+    "P0"
+   ],
+   "title": "Stage laptop-only raw hardware data so the cloud can re-analyse it",
+   "goal": "Move every hash-manifested raw hardware file (leg 1, check D, Phase A, TVLA campaigns, calibration, HL runs) into Git LFS so phase-close re-analysis (RC-R3-5) and all exploratory analyses can run with the laptop off.",
+   "done_when": [
+    "Every raw file listed in a manifest with sha256",
+    "Manifest hashes re-verified after LFS checkout in a clean clone",
+    "Total LFS size reported (GitHub LFS quota: 1 GB free storage / 1 GB bandwidth per month)",
+    "Files too big for the quota listed with a plan (release asset or external store)"
+   ],
+   "notes": "This single issue moves most analysis work from Sprint L to Sprint C.",
+   "depends": [
+    "L-00"
+   ]
+  },
+  {
+   "id": "L-04",
+   "ms": "L",
+   "labels": [
+    "phase:R3",
+    "board",
+    "long-running",
+    "P1"
+   ],
+   "title": "R3 Session A: temperature step + withheld-output recal cycles (registered)",
+   "goal": "Run the registered Session A plan on 6698a72d: 4 degC span (+-2.0 degC) temperature steps and withheld-output recal cycles, with recal at programming.",
+   "done_when": [
+    "Registration SHA quoted in every segment header; serial and bitstream hash checked",
+    "Session starts only after the 09:00 PKI task ran clean that day",
+    "All checkpointed 1 h segments complete or a pre-registered STOP recorded",
+    "Raw files hash-manifested at write time and pushed (LFS)",
+    "Analysis (C-11) run strictly per the registration: C1 k half-width <= 0.10 counts/degC (RC-R3-12), C2 plateau hysteresis (RC-R3-11), C4 held-out within 2.0 counts"
+   ],
+   "depends": [
+    "C-00",
+    "L-03",
+    "C-27"
+   ],
+   "notes": "~12-14 h board. Fan/enclosure must reach ~4 degC. FAIL or INCONCLUSIVE stops; no retry on this bitstream."
+  },
+  {
+   "id": "L-05",
+   "ms": "L",
+   "labels": [
+    "phase:R3",
+    "board",
+    "long-running",
+    "P1"
+   ],
+   "title": "R3 Session B: waster effect ladder / positive control (registered)",
+   "goal": "Run the registered Session B on a separate day: 72 random waster on/off pairs, minute-unit verdict replay, temperature logged.",
+   "done_when": [
+    "Starts only if Session A's raw manifest is complete and the plan SHA matches",
+    "Primary: minimum effect -3.0, PASS = CI upper <= -1.5 and half-width <= 0.5",
+    "Verdict: Clopper-Pearson lower 95% >= 0.95 per on-minute; NOT-EVALUABLE if |primary| < 8.75",
+    "Tier stated as MEASURED-HW raw, offline rule replay (on-die verdict path untested until check E)"
+   ],
+   "depends": [
+    "L-04"
+   ]
+  },
+  {
+   "id": "L-06",
+   "ms": "L",
+   "labels": [
+    "phase:R3",
+    "vivado",
+    "long-running",
+    "P1",
+    "blocked"
+   ],
+   "title": "R3 rebuild: Vivado synthesis + implementation of the new bitstream",
+   "goal": "Build the rebuild RTL from C-08 (XADC, reference ring, selectable block size, mandatory recal at programming).",
+   "done_when": [
+    "Post-route timing met (WNS >= 0) and report committed",
+    "LUTs <= 24,450 (estimate was ~21,900)",
+    "All 64+ CDC crossings timed; report committed",
+    "Bitstream hash recorded; tier POST-ROUTE"
+   ],
+   "depends": [
+    "C-08",
+    "L-04",
+    "L-05"
+   ],
+   "notes": "Decide the rebuild only after Session A/B results (reviewer ruling 2026-11-03)."
+  },
+  {
+   "id": "L-07",
+   "ms": "L",
+   "labels": [
+    "phase:R3",
+    "board",
+    "needs-prereg",
+    "P1",
+    "blocked"
+   ],
+   "title": "R3 rebuild: on-board re-verification",
+   "goal": "Re-run every R3 on-chip check on the new bitstream.",
+   "done_when": [
+    "Pre-registrations committed (C-09) before data",
+    "Ring lock, PUF 20/20 boots, calibration, Phase A, fail-closed (output closed while uncalibrated) all PASS",
+    "Checks C, D and E per their registrations",
+    "Recal-at-programming measured with output closed"
+   ],
+   "depends": [
+    "L-06",
+    "C-09"
+   ]
+  },
+  {
+   "id": "L-08",
+   "ms": "L",
+   "labels": [
+    "phase:R3",
+    "board",
+    "long-running",
+    "needs-prereg",
+    "P1",
+    "blocked"
+   ],
+   "title": "R3: drift legs on the new bitstream (temperature-conditioned)",
+   "goal": "Characterise drift with XADC temperature on-die, for the [0060]/Claim 8 measured drift figure.",
+   "done_when": [
+    "Pre-registered, OC coded",
+    "Results within the registered criteria or recorded FAIL"
+   ],
+   "depends": [
+    "L-07"
+   ]
+  },
+  {
+   "id": "L-09",
+   "ms": "L",
+   "labels": [
+    "phase:R3",
+    "board",
+    "long-running",
+    "needs-prereg",
+    "P1",
+    "blocked"
+   ],
+   "title": "R3: 24 h benign gate",
+   "goal": "24 h benign run in checkpointed 1 h segments on a detached harness, resumed from checkpoint, never restarted from zero.",
+   "done_when": [
+    "False-ALARM <= 1% per off-minute with 95% CI (moved here from Session B)",
+    "Every event listed",
+    "Raw data hash-manifested and pushed"
+   ],
+   "depends": [
+    "L-08"
+   ]
+  },
+  {
+   "id": "L-10",
+   "ms": "L",
+   "labels": [
+    "phase:R3",
+    "board",
+    "P1",
+    "blocked"
+   ],
+   "title": "R3 phase close: verify_r3 hardware lines + tag",
+   "goal": "Close R3 per the phase-done rule.",
+   "done_when": [
+    "verify batch all-PASS on a clean tree at one SHA",
+    "Strict stamp validation; planted stale file fails",
+    "Hardware raw data re-analysed at close from hash-manifested files (RC-R3-5; can run in cloud via C-11)",
+    "current_state.md updated, tag created, owner approval"
+   ],
+   "depends": [
+    "L-09"
+   ]
+  },
+  {
+   "id": "L-11",
+   "ms": "L",
+   "labels": [
+    "phase:R1",
+    "P2"
+   ],
+   "title": "R1 carried: controlled-load A/B on revocation latency",
+   "goal": "Measure the REVOKED latency gate under controlled load on the deployed broker. The 100 ms p99 gate is NOT MET and stays so unless measured.",
+   "done_when": [
+    ">= 3 runs of >= 200 events, p50/p95/p99/max per run, gate in EVERY run, every event over SLA listed",
+    "No mocks"
+   ],
+   "depends": [
+    "L-00"
+   ]
+  },
+  {
+   "id": "L-12",
+   "ms": "L",
+   "labels": [
+    "phase:HL",
+    "board",
+    "P2"
+   ],
+   "title": "HL carried: throughput over multiple windows",
+   "goal": "Throughput measurement of the 12 Mbaud host link over multiple windows.",
+   "done_when": [
+    "Pre-registered windows and criterion",
+    "Per-window results reported"
+   ],
+   "depends": [
+    "L-00"
+   ]
+  },
+  {
+   "id": "L-13",
+   "ms": "L",
+   "labels": [
+    "phase:R4",
+    "vivado",
+    "P2",
+    "blocked",
+    "novelty"
+   ],
+   "title": "R4: build attacker bitstreams (isolated Pblock / partial reconfiguration)",
+   "goal": "Implement the R4 attacker RTL from C-15 in an isolated Pblock, ideally a PR region (novelty 4).",
+   "done_when": [
+    "Post-route reports for each attacker variant",
+    "Pblock isolation verified in the routed design",
+    "Bitstream hashes recorded"
+   ],
+   "depends": [
+    "C-15",
+    "L-10"
+   ]
+  },
+  {
+   "id": "L-14",
+   "ms": "L",
+   "labels": [
+    "phase:R4",
+    "board",
+    "long-running",
+    "needs-prereg",
+    "P2",
+    "blocked",
+    "novelty"
+   ],
+   "title": "R4: real attack campaigns on the board (held-out sessions)",
+   "goal": "Per-class recall >= 0.95 and benign window FPR <= 1% with 95% CIs, on held-out sessions; workload-aware FPR (novelty 5); adaptive evasion attacker (novelty 3).",
+   "done_when": [
+    "Pre-registration from C-13 committed",
+    "Held-out sessions never used in calibration",
+    "Verdict oracle (cumulative verdict budget -> ALARM -> zeroize) tested by the adaptive evader"
+   ],
+   "depends": [
+    "L-13",
+    "C-13",
+    "C-14",
+    "C-16"
+   ]
+  },
+  {
+   "id": "L-15",
+   "ms": "L",
+   "labels": [
+    "phase:R5",
+    "board",
+    "long-running",
+    "needs-prereg",
+    "P2",
+    "blocked",
+    "novelty"
+   ],
+   "title": "R5: closed loop off vs on (incl. detection-vs-fault-window race)",
+   "goal": "Measure attack success with the loop off vs on; measure the detection-vs-fault-window race including the KDF deferral window (novelty 2); post-response TVLA (novelty 1).",
+   "done_when": [
+    "Pre-registered",
+    "TVLA per ISO/IEC 17825:2024 (C-17)"
+   ],
+   "depends": [
+    "L-14",
+    "C-17",
+    "C-18"
+   ]
+  },
+  {
+   "id": "L-16",
+   "ms": "L",
+   "labels": [
+    "phase:R6",
+    "vivado",
+    "board",
+    "P2",
+    "blocked"
+   ],
+   "title": "R6: masked/timing-hardened bitstream build and on-board TVLA",
+   "goal": "Build and measure the R6 masking/timing countermeasures.",
+   "done_when": [
+    "Post-route + utilisation",
+    "TVLA per ISO/IEC 17825:2024 on silicon"
+   ],
+   "depends": [
+    "C-19",
+    "L-15"
+   ]
+  },
+  {
+   "id": "L-17",
+   "ms": "L",
+   "labels": [
+    "phase:R7",
+    "P2",
+    "blocked"
+   ],
+   "title": "R7: deploy firmware hardening on the host stack and test live",
+   "goal": "Deploy the mTLS / certificate-bound token changes from C-20 on the laptop stack.",
+   "done_when": [
+    "Live end-to-end test on the deployed stack, no mocks",
+    "Not during a hardware leg window"
+   ],
+   "depends": [
+    "C-20"
+   ]
+  },
+  {
+   "id": "L-18",
+   "ms": "L",
+   "labels": [
+    "phase:R9",
+    "long-running",
+    "P2",
+    "blocked"
+   ],
+   "title": "R9: deploy autonomy + dashboard on the host; live soak",
+   "goal": "Run the R9 autonomy stack (C-22) on the host for a soak period.",
+   "done_when": [
+    "Health-honesty invariant holds over the soak",
+    "Watchdog restarts tested live"
+   ],
+   "depends": [
+    "C-22"
+   ]
+  },
+  {
+   "id": "L-19",
+   "ms": "L",
+   "labels": [
+    "phase:R10",
+    "board",
+    "vivado",
+    "P2",
+    "blocked"
+   ],
+   "title": "R10: encrypted bitstream via BBRAM, tamper, 2-factor unlock",
+   "goal": "Program a BBRAM key (never eFUSE), load an encrypted bitstream, test tamper response and 2-factor unlock.",
+   "done_when": [
+    "Feasibility from C-23 confirmed (BBRAM needs VBATT on the board)",
+    "Encrypted bitstream boots; plain bitstream refused",
+    "Tamper and unlock tests pass"
+   ],
+   "depends": [
+    "C-23",
+    "C-29"
+   ]
+  },
+  {
+   "id": "C-00",
+   "ms": "C",
+   "labels": [
+    "phase:ops",
+    "P0"
+   ],
+   "title": "Reconcile this backlog with current_state.md (do this first)",
+   "goal": "The backlog was built from the reviewer ledger as of 2026-11-03. Bring it up to date with the repo before anyone starts other work.",
+   "done_when": [
+    "Every issue checked against current_state.md, BUGS_FIXED, config/r3_amendments.json, results/ and git log",
+    "Done items closed with the commit/result that closes them",
+    "Missing items opened with the same template",
+    "A comment on this issue lists every change with evidence"
+   ],
+   "notes": "Read-only on the repo except for issue changes. Reports the R3 registration state (c8e4ec5 VOID, the superseding registration, Sessions A/B status).",
+   "depends": [
+    "L-00"
+   ]
+  },
+  {
+   "id": "C-01",
+   "ms": "C",
+   "labels": [
+    "phase:ops",
+    "P0"
+   ],
+   "title": "CI on every PR: unit suite, lint, stamp validator",
+   "goal": "Fast required checks for every PR.",
+   "done_when": [
+    "Workflow runs pytest (full suite), ruff, and validate_stamps --data-commits-ok on changed results",
+    "Windows-only or board-only tests are skipped with an explicit marker, never silently",
+    "Fails closed when a stamped result does not validate",
+    "Job time < 15 min"
+   ],
+   "depends": [
+    "C-00"
+   ]
+  },
+  {
+   "id": "C-02",
+   "ms": "C",
+   "labels": [
+    "phase:ops",
+    "long-running",
+    "nightly-ci",
+    "P1"
+   ],
+   "title": "Nightly: RTL lint + simulation regression",
+   "goal": "Run Verilator lint and the full RTL-SIM regression every night with the laptop off.",
+   "done_when": [
+    "Scheduled workflow 02:00 IST",
+    "Artifacts uploaded; failures open or update an issue automatically",
+    "Same commands run locally give the same result"
+   ],
+   "depends": [
+    "C-00"
+   ]
+  },
+  {
+   "id": "C-03",
+   "ms": "C",
+   "labels": [
+    "phase:ops",
+    "long-running",
+    "nightly-ci",
+    "P1"
+   ],
+   "title": "Nightly: formal proofs + mutation matrix",
+   "goal": "Re-run P1 zeroize, P1-path, P2 key cone, P2F leakage cone, P3-P7, covers and the mutation matrix every night.",
+   "done_when": [
+    "Every proof PASS and every mutant FAIL, as now",
+    "Tier FORMAL with the abstraction notes preserved",
+    "Runtime and minutes usage reported (watch the Actions minutes quota)"
+   ],
+   "depends": [
+    "C-00"
+   ]
+  },
+  {
+   "id": "C-04",
+   "ms": "C",
+   "labels": [
+    "phase:ops",
+    "long-running",
+    "nightly-ci",
+    "P1"
+   ],
+   "title": "Nightly: Docker integration (broker, SoftHSM, SCHR verifier, durability)",
+   "goal": "Re-run the SW-MEASURED integration checks in Actions containers: SCHR 1000/1000 valid and 0/1000 mutated, durability 34/34 under emulated power loss.",
+   "done_when": [
+    "Runs in GitHub Actions (this cloud agent has no Docker daemon)",
+    "No latency or rate figure from CI runners is ever quoted as evidence (different host)"
+   ],
+   "depends": [
+    "C-00"
+   ]
+  },
+  {
+   "id": "C-05",
+   "ms": "C",
+   "labels": [
+    "phase:ops",
+    "P0"
+   ],
+   "title": "Audit: secrets and AI-attribution across full history",
+   "goal": "Report, do not rewrite: secrets (gitleaks, full history) and any commit with AI attribution trailers.",
+   "done_when": [
+    "Report committed under docs/process/audits/",
+    "Each finding has a commit SHA",
+    "Rewrite decision goes to O-03"
+   ],
+   "depends": [
+    "C-00"
+   ]
+  },
+  {
+   "id": "C-06",
+   "ms": "C",
+   "labels": [
+    "phase:ops",
+    "P2"
+   ],
+   "title": "Repo-standard docs with no over-claims",
+   "goal": "README and docs per the repo standard. Every figure cites a result file and carries its evidence tier.",
+   "done_when": [
+    "README evidence table generated from results/ (not hand-typed)",
+    "No statement stronger than its tier (no 'silicon-proven', no 'sub-100 ms' unless measured)",
+    "No AI tool is mentioned"
+   ],
+   "depends": [
+    "C-00"
+   ]
+  },
+  {
+   "id": "C-07",
+   "ms": "C",
+   "labels": [
+    "phase:ops",
+    "P0"
+   ],
+   "title": "PKI fix: implement (branch fix-p49-renewal was never created)",
+   "goal": "Build the P4.9 renewal fix from scratch; the planned fix-p49-renewal branch never existed.",
+   "done_when": [
+    "One shared renewal constant; renew <= 45 d before expiry",
+    "Boundary tests (day before / of / after) shown failing with the guard disabled",
+    "CRL lifetime > warn window (today it is ~equal)",
+    "Manual tools log to logs/pki_lifecycle.log",
+    "Renewable-flag vs action mismatch fixed",
+    "Task XML generated in repo; installed on the host by L-02"
+   ],
+   "depends": [
+    "C-00"
+   ]
+  },
+  {
+   "id": "C-08",
+   "ms": "C",
+   "labels": [
+    "phase:R3",
+    "long-running",
+    "P1"
+   ],
+   "title": "R3 rebuild RTL: XADC, reference ring, selectable block size, mandatory recal",
+   "goal": "Implement the rebuild scope (docs/r3_rebuild_scope_DRAFT.md) in RTL, ready for Vivado.",
+   "done_when": [
+    "XADC die temperature readable by the secure controller",
+    "Differential reference ring",
+    "Block size 11/22/44/88 by register, covered by the configuration digest",
+    "Re-calibration mandatory at every programming; output closed until it completes",
+    "RTL-SIM + formal updated (P1-P7, P2F, mutations) and passing in nightly CI",
+    "CDC constraints written; synthesis itself is L-06"
+   ],
+   "depends": [
+    "C-00"
+   ]
+  },
+  {
+   "id": "C-09",
+   "ms": "C",
+   "labels": [
+    "phase:R3",
+    "needs-prereg",
+    "P1"
+   ],
+   "title": "R3 rebuild: pre-registrations for every re-verification check",
+   "goal": "Write and OC-test pre-registrations for every L-07/L-08/L-09 check before any board time.",
+   "done_when": [
+    "Each criterion has an operating-characteristic check coded and unit-tested",
+    "No gate that cannot fail or cannot reasonably pass",
+    "Owner approves; registration commit contains docs only"
+   ],
+   "depends": [
+    "C-00",
+    "C-08"
+   ]
+  },
+  {
+   "id": "C-10",
+   "ms": "C",
+   "labels": [
+    "phase:R3",
+    "patent",
+    "P1"
+   ],
+   "title": "R3: cumulative anchor bound + graded escalation + temperature-conditioned envelope",
+   "goal": "Implement [0037C] in the secure controller: per-recal bound, cumulative bound since the configuration-bound calibration, widened by the on-die temperature change; reject -> one withheld recal; cumulative violation or second reject -> ALARM.",
+   "done_when": [
+    "RTL-SIM tests with mutation controls and accepts-good cases",
+    "SW-SYNTHETIC replay on recorded data reproduces the stage-1d results",
+    "Tier stays DESIGNED-ONLY / RTL-SIM until measured on board"
+   ],
+   "depends": [
+    "C-00"
+   ]
+  },
+  {
+   "id": "C-11",
+   "ms": "C",
+   "labels": [
+    "phase:R3",
+    "long-running",
+    "P1"
+   ],
+   "title": "R3 analysis pipelines: Session A/B analysis + phase-close re-analysis from manifests",
+   "goal": "Have the registered analyses ready before data exists, and a re-analysis that rebuilds every R3 hardware number from hash-manifested raw files (RC-R3-5).",
+   "done_when": [
+    "Analysis code frozen at the registration SHA",
+    "Replay on recorded leg-1 data runs end to end (SW-MEASURED, never gate evidence)",
+    "Re-analysis refuses any file whose hash differs from its manifest"
+   ],
+   "depends": [
+    "L-03"
+   ]
+  },
+  {
+   "id": "C-12",
+   "ms": "C",
+   "labels": [
+    "phase:R3",
+    "P2"
+   ],
+   "title": "R3 harness: remaining review findings",
+   "goal": "Close the harness findings still open after batch L (#11 burst straddling a half-boundary, any others found by C-00).",
+   "done_when": [
+    "Each finding fixed with a test that fails with its guard disabled, or documented in the pre-reg"
+   ],
+   "depends": [
+    "C-00"
+   ]
+  },
+  {
+   "id": "C-13",
+   "ms": "C",
+   "labels": [
+    "phase:R4",
+    "needs-prereg",
+    "P1",
+    "novelty"
+   ],
+   "title": "R4 pre-registration + sample sizes (write; phase-r45-prep was never created)",
+   "goal": "Write the R4 pre-registration and sample-size justification from scratch.",
+   "done_when": [
+    "Per-class recall >= 0.95 and benign window FPR <= 1%, both with 95% CIs, sample sizes justified",
+    "Held-out session protocol",
+    "Owner approval before merge"
+   ],
+   "depends": [
+    "C-00"
+   ]
+  },
+  {
+   "id": "C-14",
+   "ms": "C",
+   "labels": [
+    "phase:R4",
+    "long-running",
+    "P1",
+    "novelty"
+   ],
+   "title": "R4 verdict-budget / adaptive-evader simulation + verdict oracle spec (write from scratch)",
+   "goal": "Simulate the adaptive evader (novelty 3) against the verdict oracle (cumulative verdict budget -> ALARM -> zeroize).",
+   "done_when": [
+    "SW-SYNTHETIC results with mutation controls",
+    "The oracle spec turned into testable RTL requirements"
+   ],
+   "depends": [
+    "C-00"
+   ]
+  },
+  {
+   "id": "C-15",
+   "ms": "C",
+   "labels": [
+    "phase:R4",
+    "P1",
+    "novelty"
+   ],
+   "title": "R4 attacker RTL in an isolated Pblock (graded amplitude)",
+   "goal": "Attacker designs for R4, including a GRADED power waster (6698a72d's waster is on/off only), placed in an isolated Pblock / PR region (novelty 4).",
+   "done_when": [
+    "RTL-SIM for each attacker",
+    "Pblock / PR constraints written (build is L-13)"
+   ],
+   "depends": [
+    "C-00"
+   ]
+  },
+  {
+   "id": "C-16",
+   "ms": "C",
+   "labels": [
+    "phase:R4",
+    "P1",
+    "novelty"
+   ],
+   "title": "R4 evaluation framework: per-class recall, window FPR, workload-aware FPR",
+   "goal": "Analysis code for R4 including workload-aware FPR (novelty 5).",
+   "done_when": [
+    "Clopper-Pearson / Wilson CIs; OC checks coded and tested",
+    "Refuses calibration/held-out leakage"
+   ],
+   "depends": [
+    "C-00"
+   ]
+  },
+  {
+   "id": "C-17",
+   "ms": "C",
+   "labels": [
+    "phase:R5",
+    "P1",
+    "novelty"
+   ],
+   "title": "TVLA per ISO/IEC 17825:2024 + post-response TVLA analysis code",
+   "goal": "TVLA toolkit following ISO/IEC 17825:2024 (novelty 6), including post-response TVLA (novelty 1).",
+   "done_when": [
+    "Reproduces the existing pooled |t| = 8.94 from raw files (needs L-03)",
+    "Unit tests with planted leakage and no-leakage controls"
+   ],
+   "depends": [
+    "L-03"
+   ]
+  },
+  {
+   "id": "C-18",
+   "ms": "C",
+   "labels": [
+    "phase:R5",
+    "P2",
+    "novelty"
+   ],
+   "title": "Detection-vs-fault-window race incl. KDF deferral window",
+   "goal": "Timing model + RTL-SIM of the race between detection and the fault window, including the KDF deferral window (novelty 2).",
+   "done_when": [
+    "Cycle-accurate RTL-SIM numbers with the tier stated",
+    "Board measurement is part of L-15"
+   ],
+   "depends": [
+    "C-00"
+   ]
+  },
+  {
+   "id": "C-19",
+   "ms": "C",
+   "labels": [
+    "phase:R6",
+    "P2"
+   ],
+   "title": "R6 masking / timing countermeasure RTL",
+   "goal": "Design and verify the R6 countermeasures in RTL.",
+   "done_when": [
+    "RTL-SIM + formal where applicable",
+    "Synthesis and board TVLA are L-16"
+   ],
+   "depends": [
+    "C-00"
+   ]
+  },
+  {
+   "id": "C-20",
+   "ms": "C",
+   "labels": [
+    "phase:R7",
+    "P2"
+   ],
+   "title": "R7 firmware hardening: mTLS + certificate-bound token",
+   "goal": "Code and tests for R7.",
+   "done_when": [
+    "Tests for every refusal with paired accepts-good",
+    "Deployment is L-17"
+   ],
+   "depends": [
+    "C-00"
+   ]
+  },
+  {
+   "id": "C-21",
+   "ms": "C",
+   "labels": [
+    "phase:R8",
+    "long-running",
+    "P2"
+   ],
+   "title": "R8 evidence package + re-extraction audit (0 CRITICAL / 0 HIGH)",
+   "goal": "Generate the evidence package from results/ and re-run the forensic re-extraction.",
+   "done_when": [
+    "0 CRITICAL / 0 HIGH findings",
+    "Every claim sourced to file/line/commit with its tier"
+   ],
+   "depends": [
+    "L-15",
+    "L-17",
+    "L-18"
+   ]
+  },
+  {
+   "id": "C-22",
+   "ms": "C",
+   "labels": [
+    "phase:R9",
+    "P2"
+   ],
+   "title": "R9 autonomy + dashboard",
+   "goal": "Health-honesty invariant, drift-bounded baselines, two-operator approval, adjudication as labels, watchdog.",
+   "done_when": [
+    "Tests for each invariant, with mutation controls",
+    "Deployment is L-18"
+   ],
+   "depends": [
+    "C-00"
+   ]
+  },
+  {
+   "id": "C-23",
+   "ms": "C",
+   "labels": [
+    "phase:R10",
+    "P2"
+   ],
+   "title": "R10 design + feasibility: BBRAM, tamper, 2-factor unlock",
+   "goal": "Design R10 and confirm feasibility on the Nexys A7 (BBRAM needs a VBATT supply; check the board schematic).",
+   "done_when": [
+    "Feasibility answer with source",
+    "Design doc; never eFUSE"
+   ],
+   "depends": [
+    "C-00"
+   ]
+  },
+  {
+   "id": "C-24",
+   "ms": "C",
+   "labels": [
+    "patent",
+    "long-running",
+    "P1"
+   ],
+   "title": "Prior-art checks for the novelty candidates and claim 4",
+   "goal": "Espacenet / Google Patents / literature checks for every DESIGNED-ONLY candidate and claim 4's spectral feature.",
+   "done_when": [
+    "Candidates covered: quiesced-tenant calibration, cumulative anchor bound, temperature-conditioned envelope, graded reject escalation, waster-as-heater self-test, adaptive block size, elapsed-since-configuration validity, calibration record with its own settledness verdict, verdict-gated rate-capped re-centring, periodic recal from Allan deviation, differential reference ring, regime-aware centre",
+    "Each with closest references and a novelty verdict",
+    "Report stays outside the public repo history if the owner decides so (see O-02)"
+   ],
+   "depends": [
+    "C-00"
+   ]
+  },
+  {
+   "id": "C-25",
+   "ms": "C",
+   "labels": [
+    "patent",
+    "P1"
+   ],
+   "title": "Patent support: Example 7 evidence map",
+   "goal": "Map each Example 7 / novelty item to the issue that will measure it. Patent TEXT stays in the patent draft, never in the repo.",
+   "done_when": [
+    "Table: claim/paragraph -> evidence issue -> tier required",
+    "Nothing in Examples unless measured"
+   ],
+   "depends": [
+    "C-00"
+   ]
+  },
+  {
+   "id": "C-26",
+   "ms": "C",
+   "labels": [
+    "paper",
+    "P2"
+   ],
+   "title": "Paper outline from measured evidence only",
+   "goal": "Outline for TCHES / HOST built only from MEASURED-HW and FORMAL results.",
+   "done_when": [
+    "Every number cites a result file",
+    "Venue deadlines verified from the official site"
+   ],
+   "depends": [
+    "C-00",
+    "L-10"
+   ]
+  },
+  {
+   "id": "O-01",
+   "ms": "O",
+   "labels": [
+    "exec:owner",
+    "patent",
+    "P0"
+   ],
+   "title": "Attorney checks before filing (now including GitHub and AI-service exposure)",
+   "goal": "Resolve: IP ownership (internship from June 2026 + MAHE/MIT), inventor conception memo, confidentiality terms of every AI service that sees the repo (the earlier audit service, and now GitHub and every AI coding service given repo access), Espacenet for claim 4, Indian filings, Section 39, Form 18A eligibility, 12-month complete-spec deadline from the provisional filing date.",
+   "done_when": [
+    "Written answers from the attorney stored outside the repo",
+    "Provisional filing date and complete-spec deadline recorded as a milestone due date"
+   ]
+  },
+  {
+   "id": "O-02",
+   "ms": "O",
+   "labels": [
+    "exec:owner",
+    "P0"
+   ],
+   "title": "Decide: which tools and people may see the private repo",
+   "goal": "Pushing to GitHub and letting AI coding services read the repo shares unfiled invention details with third-party services. Decide who gets access and under which data terms.",
+   "done_when": [
+    "Collaborator list fixed (owner only by default)",
+    "Training/data-retention settings checked for each AI service used"
+   ]
+  },
+  {
+   "id": "O-03",
+   "ms": "O",
+   "labels": [
+    "exec:owner",
+    "P1"
+   ],
+   "title": "Decide: rewrite AI-attribution trailers in old commits or keep history",
+   "goal": "Earlier commits carried AI co-author trailers (inventorship concern). Decide before or after the first push; a rewrite after pushing needs a force-push of every branch and tag.",
+   "done_when": [
+    "Decision recorded; if rewrite, done with git filter-repo on a backup clone and all stamps re-validated (rewritten SHAs break git_sha stamps)"
+   ],
+   "notes": "Decided 2026-12-03: keep history."
+  },
+  {
+   "id": "C-29",
+   "ms": "C",
+   "labels": [
+    "phase:R10",
+    "patent",
+    "P1"
+   ],
+   "title": "Record: keys derived on 6698a72d are TEST-GRADE (C_SECOND_SECRET_TEST committed)",
+   "goal": "C_SECOND_SECRET_TEST in vlsi/r3/rtl/r3_consts.svh is the second HKDF input of prod bitstream 6698a72d and is in git history (owner waiver 2026-12-03 for the private push). No doc, paper or patent example may claim secrecy of keys derived on 6698a72d.",
+   "done_when": [
+    "current_state.md and the evidence docs state the TEST-GRADE status",
+    "C-06 README and C-21 evidence package carry it",
+    "R10 design (C-23) replaces it with a BBRAM secret that is never committed; L-19 verifies the constant is gone from the prod RTL"
+   ],
+   "depends": [
+    "C-00"
+   ]
+  },
+  {
+   "id": "C-27",
+   "ms": "C",
+   "labels": [
+    "phase:R3",
+    "needs-prereg",
+    "P0"
+   ],
+   "title": "R3 batch L: re-register Sessions A/B (supersede void c8e4ec5) + harness fixes",
+   "goal": "phase-r3-fixes has no valid registration (c8e4ec5 is VOID; tip 04c4d3d only stops tracking tool config). Do batch L: K0 void record, K1 two sessions on separate days, K2 RC-R3-12 absolute k criterion (CI half-width <= 0.10 counts/degC), K3 ladder criteria unchanged; harness findings #5 #7 #8 #9 #12; commit order code+config -> OC data -> docs -> docs-only registration.",
+   "done_when": [
+    "--data-commits-ok PASSES on the new OC result at the registration HEAD",
+    "Registration commit contains docs only",
+    "Every refusal shown failing with its guard disabled (per rule)",
+    "Owner approves the registration"
+   ],
+   "depends": [
+    "C-00"
+   ],
+   "notes": "No board. Full decisions: reviewer batch L prompt of 2026-11-03."
+  },
+  {
+   "id": "C-28",
+   "ms": "C",
+   "labels": [
+    "phase:ops",
+    "P0"
+   ],
+   "title": "Cloud sessions: verify the agent tooling setup script works",
+   "goal": "A cloud session runs setup/cloud_setup.sh from the private config repo and gets the same rules, hooks, agents, skills and plugins as the laptop.",
+   "done_when": [
+    "A fresh cloud session runs the setup script with exit 0",
+    "Each tool's version/health output pasted",
+    "Tool files stay untracked (git status clean)",
+    "Memory sync with the env-var token confirmed, or the gap written down",
+    "Push guard: issue-branch push allowed, main/force blocked"
+   ],
+   "depends": [
+    "L-00"
+   ]
+  }
+ ]
+}

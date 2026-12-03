@@ -172,3 +172,7 @@ deployment/r1/out/
 
 # R2 Step 4: the CA token user PIN (never commit)
 deployment/ca/ca.env
+CLAUDE.md
+AGENTS.md
+.claude/
+.codex/

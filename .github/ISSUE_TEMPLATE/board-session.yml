@@ -1,0 +1,39 @@
+name: Board session (Sprint L)
+description: A registered hardware run on the Nexys A7
+title: "[L-NN] Board session: "
+labels: ["exec:laptop", "board", "needs-prereg"]
+body:
+  - type: input
+    id: registration
+    attributes:
+      label: Registration commit SHA
+      description: The docs-only registration commit. No data before it exists.
+    validations:
+      required: true
+  - type: input
+    id: bitstream
+    attributes:
+      label: Bitstream hash
+    validations:
+      required: true
+  - type: input
+    id: hours
+    attributes:
+      label: Planned board hours (with caps)
+    validations:
+      required: true
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Pre-flight
+      options:
+        - label: Board serial 210292B578F2A checked
+          required: true
+        - label: That day's PKI scheduled task ran clean before the window
+          required: true
+        - label: No deployed-system change scheduled during the window
+          required: true
+        - label: Detached harness with checkpoint/resume tested on recorded data
+          required: true
+        - label: Raw files hash-manifested at write time; LFS push planned right after
+          required: true
