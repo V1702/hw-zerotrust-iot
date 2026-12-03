@@ -442,3 +442,11 @@ current_state.md.
   Second defect: the renewable flag and the renew action use different boundaries (flag set, nothing renewed).
   Found 2026-11-03 (10:42 IST run: device_001..003 at 30 d and CRL at 29 d flagged renewable, `renewals: []`).
   Renewed by hand 2026-11-03 05:50Z, user decision (`docs/PKI_PRODUCTION.md`). Still OPEN.
+
+  Note 2026-12-04, CRL lapse: the CRL expired 2026-12-03T05:50:40Z because the renewal task could not run without
+  Docker Desktop (`docs/PKI_PRODUCTION.md`, operational event 2026-12-03). A host dependency, not the threshold rule.
+  Correction 2026-12-04 (owner decision; the text above is kept): P4.9 has ONE rule defect, the leaf boundary.
+  The "second defect" is not one: `renewable: true` means a renewal tool exists, not that renewal is due. On
+  2026-11-03 the leaves were at 30 d (not < 30) and the CRL at 29 d (not < 12), so `renewals: []` followed the rule.
+  No third defect: the CRL lasts 30 d, renews below 12 d and warns below 7 d. Separate operational gaps, still open:
+  manual tools do not log to `logs/pki_lifecycle.log`; the task depends on Docker and an active logon. Still OPEN.
