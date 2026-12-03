@@ -187,7 +187,7 @@ Non-blocking findings fixed:
 - 10: the cycle-counter offset at programming is not a reprogram (`test_cycle_counter_offset_at_programming_is_not_a_reprogram`).
 - 11: temperatures are carried across blocks.
 
-Non-blocking findings open (known limits):
+Non-blocking findings open at 019098c (5, 7, 8, 9, 12 closed by C-27, see the batch L section below):
 
 - 5: the lag fallback applies only to C2. Its sign is not directly tested; only the lag-3 null exercises it (0.985).
 - 7: a resumed block replays from the plateau start, so the analysis must use the last attempt of each block.
@@ -202,3 +202,24 @@ Non-blocking findings open (known limits):
 
 - Board session go: not authorised by this batch.
 - Whether a rebuild follows.
+
+## Batch L (C-27, issue #52): re-registration of Sessions A and B
+
+c8e4ec5 is VOID (`REG-VOID-c8e4ec5`): its quoted OC result fails `--data-commits-ok` ("019098c97b is stale: 9 non-data
+paths changed since") because the registration commit changed `config/r3_amendments.json` and tool files, which
+`validate_stamps.after_stamp_ok` does not accept after a stamp. New chain, in this order:
+
+| commit | content |
+|---|---|
+| e420671 | code + config: RC-R3-12, SESSION-K1, REG-VOID, Session A/B plans, findings 5/7/8/9/12, tests |
+| next | data alone: `results/r3/e420671_20261203T195854Z_prereg_oc.json` (nonce bc0e3a4d749a8960) |
+| next | docs: the three `_v2_DRAFT.md` files, pre-flight, this section, `current_state.md` |
+| (owner) | registration: docs-only rename of the three drafts to `_v2.md`; not made by the builder |
+
+Findings closed: 5 (lag sign tested directly), 7 (`final_attempt`), 8 (torn tail tolerated, STOP on failed programming and on
+resume with no `programmed` record), 9 (OS-held lock), 12 (per-rule mutation switches). A reviewer finding in this batch: a
+second resume at a later block reused `attempt = 1`; fixed (attempt is session-wide) with `test_two_crashes_in_different_blocks_get_distinct_attempts`.
+Also fixed: three `test_r3_session` resume tests picked the `.sha256.jsonl` manifest as the raw file (glob order).
+Open: finding 11 (a burst can straddle a half-boundary) stays with C-12 (#33).
+OC: C1 (RC-R3-12) runnable (k 0: 0.98, k 0.42: 0.99, noise x2: 0.00); k 2.24 with a 3-min lag passes C1 only 0.785. The ladder
+OC is identical to the voided one (K3).

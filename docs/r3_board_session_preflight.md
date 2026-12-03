@@ -1,4 +1,4 @@
-# R3 board-session pre-flight (doc only; for `docs/r3_board_session_plan_DRAFT.md`)
+# R3 board-session pre-flight (doc only; for Sessions A and B of `docs/r3_board_session_plan_v2.md`)
 
 **Status: DRAFT checklist.** It authorises no board time and registers nothing. Each item must be ticked, with the
 output pasted, before segment 0 (power-off) starts. Any unticked item means no session.
@@ -33,10 +33,10 @@ The harness refuses to start if any of the following holds:
 
 The quoted pre-regs are:
 
-1. temperature steps + recal cycles (registered successor of `docs/prereg_r3_temp_step_DRAFT.md`);
-2. waster positive control + verdict check (registered successor of `docs/prereg_r3_effect_ladder_DRAFT.md`);
-3. the session plan itself (registered successor of `docs/r3_board_session_plan_DRAFT.md`);
-4. `config/r3_amendments.json` as of registration (it holds RC-R3-10 ADOPTED and note-2).
+1. Session A: temperature steps + recal cycles (`docs/prereg_r3_temp_step_v2.md`);
+2. Session B: waster positive control + verdict check (`docs/prereg_r3_effect_ladder_v2.md`);
+3. the session plan itself (`docs/r3_board_session_plan_v2.md`);
+4. `config/r3_amendments.json` as of registration (it holds REG-VOID-c8e4ec5, RC-R3-12 and SESSION-K1). The pre-flight is repeated for each session; Session B also needs `RAW_A` (`r3_session start B RAW_A`), and runs on a different calendar day from Session A.
 
 ## 4. Detached harness
 
@@ -49,7 +49,7 @@ The quoted pre-regs are:
 
 ## 5. Resume-from-checkpoint test (SW-MEASURED replay; never evidence for any gate)
 
-The harness is `vlsi/r3/host/r3_session.py` (`start` = detached, `resume RAW`). Its replay tests
+The harness is `vlsi/r3/host/r3_session.py` (`start A|B [RAW_A]` = detached, `resume RAW`). Its replay tests
 (`tests/unit/test_r3_session.py`) run every STOP path, a crash resume and a killed-process resume on RECORDED leg 1
 data. Before the session, re-run that file on the registered commit and paste the result.
 
