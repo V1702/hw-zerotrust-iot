@@ -1,8 +1,12 @@
-# Pre-registration: R3 effect-size ladder, Session B (DRAFT v2, NOT RUN)
+# Pre-registration: R3 effect-size ladder, Session B (v2, REGISTERED, NOT RUN)
 
-> **DRAFT 2026-12-03 (batch L, C-27); NOT REGISTERED.** Supersedes the VOID registration c8e4ec5 (`REG-VOID-c8e4ec5`,
-> `config/r3_amendments.json`). Criteria below are frozen only by the registration commit, which needs reviewer review
-> and owner approval and contains docs only. Analysis code: `vlsi/r3/host/prereg_oc_r3.py` at e420671. OC result:
+> **REGISTERED 2026-12-04 (batch L, C-27).** Owner approval 2026-12-04, PR #56 owner decisions comment (https://github.com/V1702/hw-zerotrust-iot/pull/56#issuecomment-7400551866),
+> conditional on the fix list, this docs-only commit validating, and reviewer re-review. A6 (CI green) waived by the owner
+> for C-27 only; compensating control: reviewer re-ran the R3 tests (68 passed) and the stamp validator. Session window:
+> Session A on any day 2026-12-05..2026-12-13; Session B on a later calendar day, no later than 2026-12-20; missing the
+> window means an amendment, not a void. Criteria below are frozen by this registration commit. Supersedes the VOID
+> registration c8e4ec5 (`REG-VOID-c8e4ec5`,
+> `config/r3_amendments.json`). Analysis code: `vlsi/r3/host/prereg_oc_r3.py` at e420671. OC result:
 > `results/r3/e420671_20261203T195854Z_prereg_oc.json`, nonce bc0e3a4d749a8960 (data commit follows e420671). Session
 > harness: `vlsi/r3/host/r3_session.py` at e420671. Amendments: SESSION-K1. One run per session on 6698a72d; a
 > STOP, FAIL or INCONCLUSIVE outcome is final, and a new attempt needs a new registration.
@@ -166,4 +170,4 @@ This is Session B (`docs/r3_board_session_plan_v2.md`), run standalone on a sepa
 - Whether a re-synthesised graded waster (option iii) is wanted.
 - The deferred L2 and L3 levels.
 
-**Status: DRAFT v2. Criteria identical to the voided registration (K3). Not registered, not run.**
+**Status: v2. Criteria identical to the voided registration (K3). Registered 2026-12-04, not run.**

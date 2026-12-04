@@ -1,7 +1,11 @@
-# Plan: two R3 board sessions on 6698a72d (DRAFT v2, NOT REGISTERED)
+# Plan: two R3 board sessions on 6698a72d (v2, REGISTERED)
 
-> **DRAFT 2026-12-03 (batch L, C-27).** Supersedes the VOID one-session plan of c8e4ec5 (`docs/r3_board_session_plan.md`,
-> kept as the void record). Frozen only by a docs-only registration commit after reviewer review and owner approval.
+> **REGISTERED 2026-12-04 (batch L, C-27).** Owner approval 2026-12-04, PR #56 owner decisions comment (https://github.com/V1702/hw-zerotrust-iot/pull/56#issuecomment-7400551866),
+> conditional on the fix list, this docs-only commit validating, and reviewer re-review. A6 (CI green) waived by the owner
+> for C-27 only; compensating control: reviewer re-ran the R3 tests (68 passed) and the stamp validator. Session window:
+> Session A on any day 2026-12-05..2026-12-13; Session B on a later calendar day, no later than 2026-12-20; missing the
+> window means an amendment, not a void. Criteria below are frozen by this registration commit. Supersedes the VOID
+> one-session plan of c8e4ec5 (`docs/r3_board_session_plan.md`, kept as the void record).
 > Analysis code `vlsi/r3/host/prereg_oc_r3.py` and harness `vlsi/r3/host/r3_session.py` at e420671; OC
 > `results/r3/e420671_20261203T195854Z_prereg_oc.json` (nonce bc0e3a4d749a8960); amendments SESSION-K1, RC-R3-12.
 > No board time is authorised by registration alone. Any result is EXPLORATORY characterisation, MEASURED-HW, loaded dev host.
@@ -24,7 +28,7 @@ The cooldown segment is dropped: nothing follows the waster, and nothing waster-
 Session B refuses to start unless RAW_A is the raw of a complete, unstopped Session A with the same registration SHA and plan
 SHA, hash-manifested to its last byte, and was run on another local calendar day (`r3_session.A_RULES`, one tested row each).
 
-**Session dates: set by the owner before registration. Not set here.** Session A first. The earlier dates (2026-11-04/05)
+**Session dates (owner, 2026-12-04): Session A on any day 2026-12-05..2026-12-13; Session B on a later calendar day, no later than 2026-12-20. Missing the window means an amendment, not a void.** Session A first. The earlier dates (2026-11-04/05)
 have passed. Start only after the `\ZTIOT-PKI-Renewal` task's 09:00 run that day has completed clean (SESSION-D4); the task is never disabled.
 
 ## Checkpoints, resume, guards
@@ -39,4 +43,4 @@ serial, bitstream. BTNU only, never CPU-RESET. The board is never reprogrammed t
 
 ## Not decided here
 
-Session dates; any gate threshold or detection claim; whether a rebuild follows.
+Any gate threshold or detection claim; whether a rebuild follows.
