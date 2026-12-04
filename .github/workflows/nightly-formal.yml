@@ -1,0 +1,93 @@
+name: Nightly formal
+
+# C-03: P1/P1-path/P2/P2F/P3-P7, covers and the mutation matrix, judged by verify_r3.stage_formal.
+# schedule: only fires from the default branch (main), which changes at phase close; until then the
+# path-filtered pull_request run and workflow_dispatch are the only runs.
+on:
+  schedule:
+    - cron: '30 21 * * *' # 03:00 IST, after Nightly RTL (20:30 UTC)
+  workflow_dispatch:
+  pull_request:
+    branches: ['phase-**']
+    paths:
+      - '.github/workflows/nightly-formal.yml'
+      - 'scripts/ci/nightly-formal*'
+      - 'scripts/ci/nightly_formal.py'
+      - 'scripts/ci/formal-image.sh'
+      - 'tests/unit/test_nightly_formal.py'
+      - 'vlsi/r3/formal/**'
+      - 'vlsi/r3/rtl/**'
+      - 'vlsi/docker/Dockerfile.formal'
+      - 'verify_r3.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-formal-${{ github.event_name == 'schedule' && 'schedule' || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # Every job rebuilds the image (no registry): the job count is the cost multiplier, keep it small.
+  baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Collector unit tests
+        run: python -m pip install pytest==8.3.4 && python -m pytest -q tests/unit/test_nightly_formal.py
+      - name: Build formal image
+        run: bash scripts/ci/formal-image.sh
+      - name: Unmutated proofs and covers
+        run: bash scripts/ci/nightly-formal.sh formal-out none
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: formal-baseline
+          path: formal-out
+          if-no-files-found: error
+
+  mutants:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build formal image
+        run: bash scripts/ci/formal-image.sh
+      - name: Mutation matrix
+        run: bash scripts/ci/nightly-formal.sh formal-out $(python scripts/ci/nightly_formal.py --list | grep -vx none)
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: formal-mutants
+          path: formal-out
+          if-no-files-found: error
+
+  verdict:
+    needs: [baseline, mutants]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: formal-in
+          merge-multiple: true
+      - name: Judge with verify_r3.stage_formal
+        run: |
+          python scripts/ci/nightly_formal.py --dir formal-in | tee verdict.txt
+          { echo '### Nightly formal'; echo '```'; tail -1 verdict.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: formal-verdict
+          path: |
+            verdict.txt
+            formal-in/report.json
+          if-no-files-found: error
