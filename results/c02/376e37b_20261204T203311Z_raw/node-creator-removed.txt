@@ -1,0 +1,70 @@
+✖ creates a failure issue with a run link when no incident is open (3.9203ms)
+✖ comments on the existing incident and leaves other issues and PRs alone (1.2618ms)
+✔ runs on RTL-only and testbench-only pull request changes (0.7609ms)
+✔ runs on every push to phase-r3-fixes, so a merge produces a run on the base (0.4071ms)
+✔ opens the incident for a failed scheduled regression (0.3079ms)
+✔ opens the incident for a cancelled (or timed out) scheduled regression (0.1774ms)
+✔ stays quiet for skipped or successful runs and for other events (0.1628ms)
+✔ bounds both jobs with a timeout and pins github-script to a commit (0.2352ms)
+✔ captures a failing self-test in the uploaded log directory (0.2463ms)
+✔ schedules 02:00 IST, uploads logs on failure and confines write access to scheduled failures (0.3231ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 8
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 115.8923
+
+✖ failing tests:
+
+test at scripts\ci\nightly-rtl.test.cjs:39:1
+✖ creates a failure issue with a run link when no incident is open (3.9203ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'github-actions[bot]'
+  
+      at Object.paginate (F:\ztiot-c02\tmp\tmpvkqq8220\scripts\ci\nightly-rtl.test.cjs:18:14)
+      at reportFailure (F:\ztiot-c02\tmp\tmpvkqq8220\scripts\ci\nightly-rtl-issue.cjs:15:31)
+      at report (F:\ztiot-c02\tmp\tmpvkqq8220\scripts\ci\nightly-rtl.test.cjs:30:9)
+      at TestContext.<anonymous> (F:\ztiot-c02\tmp\tmpvkqq8220\scripts\ci\nightly-rtl.test.cjs:40:23)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1306:25)
+      at Test.start (node:internal/test_runner/test:1177:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'github-actions[bot]',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts\ci\nightly-rtl.test.cjs:48:1
+✖ comments on the existing incident and leaves other issues and PRs alone (1.2618ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'github-actions[bot]'
+  
+      at Object.paginate (F:\ztiot-c02\tmp\tmpvkqq8220\scripts\ci\nightly-rtl.test.cjs:18:14)
+      at reportFailure (F:\ztiot-c02\tmp\tmpvkqq8220\scripts\ci\nightly-rtl-issue.cjs:15:31)
+      at report (F:\ztiot-c02\tmp\tmpvkqq8220\scripts\ci\nightly-rtl.test.cjs:30:9)
+      at TestContext.<anonymous> (F:\ztiot-c02\tmp\tmpvkqq8220\scripts\ci\nightly-rtl.test.cjs:49:23)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1306:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:897:18)
+      at Test.postRun (node:internal/test_runner/test:1447:19)
+      at Test.run (node:internal/test_runner/test:1372:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'github-actions[bot]',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

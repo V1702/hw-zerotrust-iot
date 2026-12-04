@@ -1,0 +1,67 @@
+name: Nightly RTL
+
+on:
+  schedule:
+    - cron: '30 20 * * *' # 02:00 IST
+  push:
+    branches: [phase-r3-fixes]
+  pull_request:
+    branches: ['phase-**']
+    paths:
+      - '.github/workflows/nightly-rtl.yml'
+      - 'scripts/ci/nightly-rtl*'
+      - 'scripts/ci/check_cocotb_results.py'
+      - 'tests/unit/test_cocotb_results.py'
+      - 'vlsi/Makefile'
+      - 'vlsi/docker/Dockerfile.vlsi*'
+      - 'vlsi/requirements-vlsi.txt'
+      - 'vlsi/rtl/**'
+      - 'vlsi/tb/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-rtl-${{ github.event_name == 'schedule' && 'schedule' || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify workflow and issue reporting
+        shell: bash
+        run: |
+          mkdir -p vlsi/sim
+          node --test scripts/ci/nightly-rtl.test.cjs 2>&1 | tee vlsi/sim/nightly-rtl-self-test.log
+      - name: Verilator lint and RTL simulation
+        run: bash scripts/ci/nightly-rtl.sh
+      - name: Upload RTL logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-rtl
+          path: vlsi/sim/*.log
+          if-no-files-found: error
+
+  report-failure:
+    needs: regression
+    timeout-minutes: 5
+    if: ${{ always() && github.event_name == 'schedule' && (needs.regression.result == 'failure' || needs.regression.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const reportFailure = require('./scripts/ci/nightly-rtl-issue.cjs');
+            await reportFailure(github, context);

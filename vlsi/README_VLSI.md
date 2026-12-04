@@ -47,6 +47,31 @@ make sim-all
 make synth-vivado
 ```
 
+## Nightly RTL regression
+
+From the repository root, run the same command that GitHub Actions uses. The
+prerequisites are Docker with Linux containers and Bash (Git Bash on Windows).
+
+```bash
+bash scripts/ci/nightly-rtl.sh
+```
+
+The command builds the VLSI image, lints the Security SoC with Verilator, and
+runs the existing `sim-all` RTL-SIM target. Make checks the cocotb results
+after each simulation so a failed assertion fails the regression. The
+combined transcript and per-bench logs go to `vlsi/sim/`. The scheduled
+workflow uploads those logs. A failed or cancelled scheduled run opens one
+incident issue, and each later one adds a comment to it. The issue is closed by
+hand.
+
+The workflow also runs on every push to `phase-r3-fixes`. The image build is
+not digest-pinned: the base image tag, apt and pip packages and the latest
+Verible release can differ between two builds.
+
+GitHub schedules the job for 02:00 IST after the workflow reaches the
+repository's default branch. The command uses an isolated Docker container
+with networking disabled for lint and simulation.
+
 ## Directory Structure
 
 ```
