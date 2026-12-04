@@ -450,3 +450,21 @@ does not change that).
 - **Renewal run:** renewal ok; task exit 1 by design (an object was expired when the run started). Broker not
   running, so no reload. Check-only run afterwards: rc 0.
 - **Still open:** the renewal depends on Docker and an active logon (C-07).
+
+## Change 2026-12-04: C-07 (#28), renewal rule, logging and task definition
+
+- **Rule:** leaves (and CAs, report-only) are due at `days_remaining <= 45` (`pki_lifecycle.DEFAULT_THRESHOLD_DAYS`),
+  above the 30 d warn window (`gateway.startup.PKI_EXPIRY_WARN_DAYS`, unchanged) and below the 90 d leaf validity. CRL
+  unchanged: 30 d lifetime, renew below 12 d, warn below 7 d. `days_remaining` is whole days, floored.
+- **Logging:** `reissue_leaf.sh` and `ca.sh` append `--- ts src=manual tool=... START` / `=== ts src=... rc=N END` to
+  `logs/pki_lifecycle.log` (`pki_log.sh`; `ZT_PKI_LOG` overrides the path; best effort). Lines carry no `mode=`/`exit=`.
+- **Docker:** `ensure_docker` (once per run) starts Docker Desktop if down and waits `ZT_DOCKER_WAIT_S` (300 s); still
+  down -> exit 3 with an alert naming Docker. There is no key-file fallback.
+- **Task:** `deployment/scripts/gen_pki_task_xml.py` renders `ZTIOT-PKI-Renewal.task.xml` (daily 09:00 + logon +5 min,
+  StartWhenAvailable, runs on battery, `-File run_pki_renewal.ps1 -Mode Renew`, interactive user). Not S4U/SYSTEM:
+  Docker Desktop and Git Bash are per-user.
+- **Install (L-02, laptop, owner go):** `python deployment/scripts/gen_pki_task_xml.py --repo-root "<repo>" --user "%USERDOMAIN%\%USERNAME%" --out "%TEMP%\ztiot-pki.xml"`
+  then `schtasks /Create /TN ZTIOT-PKI-Renewal /XML "%TEMP%\ztiot-pki.xml" /F`; then `schtasks /Run` once and read the log.
+- **Heads-up:** once the host pulls this, the 09:00 run on about 2026-12-17 renews the gateway leaf (notAfter
+  2027-01-31) and device_001..003 (2027-02-01) at 45 d. That can fall in the R3 Session B window (a later day, <= 2026-12-20),
+  whose pre-flight forbids PKI changes: the owner should schedule L-02 / the pull around it.

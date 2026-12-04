@@ -450,3 +450,12 @@ current_state.md.
   2026-11-03 the leaves were at 30 d (not < 30) and the CRL at 29 d (not < 12), so `renewals: []` followed the rule.
   No third defect: the CRL lasts 30 d, renews below 12 d and warns below 7 d. Separate operational gaps, still open:
   manual tools do not log to `logs/pki_lifecycle.log`; the task depends on Docker and an active logon. Still OPEN.
+
+  FIXED 2026-12-04 (C-07, #28, code aba05ce; existing text above kept): leaves renew at `days_remaining <= 45`
+  (`DEFAULT_THRESHOLD_DAYS`, one constant; 30 < 45 < 90 pinned by test; CRL rule `< 12` unchanged). Boundary tests
+  at 30/31/44/45/46 failed before the fix (24 failed on the unfixed tree) and fail again with each guard disabled
+  (constant back to 30, exclusive compare, rule off, constant 60). Manual tools (`reissue_leaf.sh`, `ca.sh`) log
+  START and rc to `logs/pki_lifecycle.log` (`src=manual`). Renewal now states its Docker dependency
+  (`ensure_docker`: launch Docker Desktop, wait <= 300 s, else exit 3 + alert) and the task XML adds a logon trigger.
+  NOT fixed: a run that never starts at all (laptop off, no logon) leaves no trace; the task is not installed
+  until L-02.
