@@ -16,26 +16,44 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  checks:
+  suite:
+    # Three shards balanced by recorded seconds (scripts/ci/shard.py): the unsharded suite took > 15 min on a hosted runner.
     runs-on: ubuntu-latest
     timeout-minutes: 15            # the "< 15 min" requirement, enforced
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
     env:
       ZT_CI: "1"                   # skips tests marked host_only, each with its reason printed (-rs)
     steps:
       - uses: actions/checkout@v4
         with:
-          # The PR head, not refs/pull/N/merge: stamps are compared with HEAD.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          fetch-depth: 0           # validate_stamps runs `git diff <stamp_sha> HEAD`
-
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}   # the PR head, not refs/pull/N/merge
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
           cache: pip
-
       - name: Install
+        run: python -m pip install -r requirements.txt matplotlib==3.11.2
+      - name: Unit suite, shard ${{ matrix.shard }} of 3
         run: |
-          python -m pip install -r requirements.txt matplotlib==3.11.2 ruff==0.17.6
+          set -euo pipefail
+          python scripts/ci/shard.py ${{ matrix.shard }} 3 | tr '\n' '\0' | xargs -0 python -m pytest -q -rs -o log_cli=false --continue-on-collection-errors
+
+  lint-stamps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}   # stamps are compared with HEAD
+          fetch-depth: 0           # validate_stamps runs `git diff <stamp_sha> HEAD`
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: python -m pip install ruff==0.17.6
 
       - name: Lint (ruff, changed .py files only)
         # shortcut: the repo has 158 pre-existing E9/F findings, so only files a PR touches are linted; upgrade by fixing them and linting `.`
@@ -44,9 +62,6 @@ jobs:
           base=$(git merge-base "origin/${GITHUB_BASE_REF:-main}" HEAD)
           git diff --name-only -z --diff-filter=AMR "$base" HEAD -- '*.py' > /tmp/py.lst
           if [ -s /tmp/py.lst ]; then xargs -0 ruff check --isolated --select E9,F < /tmp/py.lst; else echo "no .py changed"; fi
-
-      - name: Unit suite (alone, full)
-        run: python -m pytest -q -rs -o log_cli=false --continue-on-collection-errors
 
       - name: Stamps on changed results (fails closed)
         run: |
