@@ -77,3 +77,17 @@ test-grade) needs the owner's decision.
   were not pushed: they would fail strict stamp validation.
 - `vlsi/reports/tvla_*.json` are analysis outputs, not raw captures; not listed.
 - `data/real_traces/ASCAD_*.h5` is a public third-party dataset; not pushed.
+
+## Owner rulings (2026-12-04)
+
+1. **PUF withheld files: restricted store.** The 21 files go to an encrypted archive
+   outside GitHub, on a private drive held by the owner. Git keeps only
+   `results/r3/L03_withheld_SHA256SUMS`. After restoring, check them with
+   `sha256sum -c results/r3/L03_withheld_SHA256SUMS`.
+2. **LFS quota: partial pulls.** No data pack. Fetch one set at a time, for example
+   `git lfs pull --include="vlsi/reports/r3_drift_leg1_*"` or
+   `git lfs pull --include="vlsi/reports/factor3_runs/**"`. A full `git lfs pull`
+   (435.2 MiB) is for phase close only.
+3. **CI: owner waiver for this PR.** `ci.yml` stays off; enabling CI is tracked
+   separately as C-01. Evidence for this PR is the laptop suite and the clean-clone
+   checks posted on the PR.
