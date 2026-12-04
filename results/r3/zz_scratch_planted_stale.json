@@ -1,0 +1,193 @@
+{
+ "check": "r3_drift_leg",
+ "tier": "MEASURED-HW, loaded dev host",
+ "config": "config/r3_drift_legs_v3.json",
+ "raw": "vlsi/reports/r3_drift_leg1_6698a72d47d453be_20261102T150113Z.jsonl",
+ "git_sha": "ff148aad6323e65a5dd1c7d417f0addcf676073f",
+ "run_git_sha": "ff148aad6323e65a5dd1c7d417f0addcf676073f",
+ "config_sha256": "406bc7d9f325d139cd9a95de2e7d4f3a6ba64a5d6570e7626b113f7c95e24ff0",
+ "batch_nonce": "1f0ef58383e47d3c",
+ "leg": "1",
+ "rule": "slope",
+ "window_min": 90,
+ "duration_h": 4.0,
+ "n_readouts": 32158,
+ "start_temp_c": 34.8,
+ "verdict": "INCONCLUSIVE",
+ "verdict_reason": "in-leg noise re-check not runnable",
+ "fails": [],
+ "statistic": 0.6039157020347623,
+ "settles": false,
+ "bound": 0.1,
+ "statistic_hw_worst_noise": 0.36352634711592635,
+ "oc_refit": {
+  "rule": "slope",
+  "window_min": 90,
+  "n_sim_per_model": 10000,
+  "by_noise_model": {
+   "ar1": {
+    "p_pass_true_0": 0.9998,
+    "p_pass_true_0.2": 0.0001,
+    "stat_sd": 0.027839376218473058
+   },
+   "mbb_1": {
+    "p_pass_true_0": 1.0,
+    "p_pass_true_0.2": 0.0,
+    "stat_sd": 0.021452296380104836
+   },
+   "mbb_16": {
+    "p_pass_true_0": 0.9789,
+    "p_pass_true_0.2": 0.0108,
+    "stat_sd": 0.0429686101523331
+   },
+   "mbb_64": {
+    "p_pass_true_0": 0.8373,
+    "p_pass_true_0.2": 0.0814,
+    "stat_sd": 0.07164665598773816
+   },
+   "mbb_256": {
+    "p_pass_true_0": 0.6014,
+    "p_pass_true_0.2": 0.1943,
+    "stat_sd": 0.11992479935788004
+   },
+   "mbb_1024": {
+    "p_pass_true_0": 0.419,
+    "p_pass_true_0.2": 0.2531,
+    "stat_sd": 0.1776183494901678
+   },
+   "mbb_4096": {
+    "p_pass_true_0": 0.4077,
+    "p_pass_true_0.2": 0.2577,
+    "stat_sd": 0.18547262607955425
+   },
+   "mbb_6096": {
+    "p_pass_true_0": 0.4644,
+    "p_pass_true_0.2": 0.3155,
+    "stat_sd": 0.1578410424774689
+   }
+  },
+  "models_without_data": [],
+  "worst_p_pass_true_0": 0.4077,
+  "worst_p_pass_true_0.2": 0.3155,
+  "worst_stat_sd": 0.18547262607955425,
+  "runnable": false
+ },
+ "delta": {
+  "hours": [
+   {
+    "hour": 2,
+    "delta": 0.09204512502204677,
+    "hw": 0.0041555332801147,
+    "n_ops": 510387
+   },
+   {
+    "hour": 3,
+    "delta": 0.08968310915059743,
+    "hw": 0.004249067510084724,
+    "n_ops": 487268
+   },
+   {
+    "hour": 4,
+    "delta": 0.09310606585632958,
+    "hw": 0.004477866284862909,
+    "n_ops": 447374
+   }
+  ],
+  "pooled": 0.09157569311385762,
+  "pooled_hw": 0.0024756877464090807,
+  "spread": 0.003422956705732144,
+  "bound": 0.03,
+  "all_overlap_pooled": true,
+  "rule": "spread_only",
+  "stable": true,
+  "unit": "counts per unit E[m|T]"
+ },
+ "delta_stable": "PASS",
+ "hours": [
+  {
+   "hour": 1,
+   "n": 8468,
+   "coverage": 1.0418108638127646,
+   "sysmon_gaps": 0,
+   "slope": 0.0252572981159474,
+   "hw_ar1": 0.09691774349314308,
+   "mean": 4623.3852962357805,
+   "temp_c": 36.038249881908364,
+   "vccint_v": 1.0025479452054795
+  },
+  {
+   "hour": 2,
+   "n": 8367,
+   "coverage": 1.0293849194049836,
+   "sysmon_gaps": 0,
+   "slope": 0.6880379536221018,
+   "hw_ar1": 0.09817858771293102,
+   "mean": 4623.082935106105,
+   "temp_c": 36.238233536512496,
+   "vccint_v": 1.0025637623999042
+  },
+  {
+   "hour": 3,
+   "n": 7988,
+   "coverage": 0.9827568705876668,
+   "sysmon_gaps": 0,
+   "slope": 0.5757303721898854,
+   "hw_ar1": 0.11144226841541792,
+   "mean": 4623.517715097236,
+   "temp_c": 36.46228092138207,
+   "vccint_v": 1.002552704056084
+  },
+  {
+   "hour": 4,
+   "n": 7334,
+   "coverage": 0.9022958048184713,
+   "sysmon_gaps": 0,
+   "slope": 0.6898031454865675,
+   "hw_ar1": 0.09789549995098598,
+   "mean": 4624.0706925301865,
+   "temp_c": 36.603095173166075,
+   "vccint_v": 1.0025953095173168
+  },
+  {
+   "hour": 5,
+   "n": 1,
+   "coverage": 0.00012302915255228678,
+   "sysmon_gaps": 0,
+   "temp_c": 36.4,
+   "vccint_v": 1.003
+  }
+ ],
+ "guards": {
+  "g": 9,
+  "bad": 0,
+  "t_bad": 0,
+  "anchor_match": 1.0,
+  "bad_frac": 0.0,
+  "t_ok_frac": 1.0
+ },
+ "period_s_median": 0.4429049491882324,
+ "tau_reported": {
+  "exp_tau_min": 2390.0,
+  "exp_tau_ci95_min": [
+   2390.0,
+   2390.0
+  ],
+  "exp_amplitude": -10.941718236735612,
+  "exp_asymptote": 4633.92877214766,
+  "linear_per_hour": 0.263868711047207
+ },
+ "b0_vs_temp_reported": {
+  "whole_leg": {
+   "per_c": 0.8713109037610752,
+   "temp_range_c": 2.299999999999997,
+   "n": 32158
+  },
+  "final_window": {
+   "per_c": 0.4524364219665223,
+   "temp_range_c": 1.1000000000000014,
+   "n": 11280
+  }
+ },
+ "windows_out_open": 0,
+ "end_wall": 1793646310.4464753
+}
