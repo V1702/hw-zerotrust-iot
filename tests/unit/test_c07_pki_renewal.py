@@ -164,7 +164,7 @@ def test_the_printed_marker_agrees_with_the_classification(monkeypatch, capsys):
         monkeypatch.setattr(pki_lifecycle, "inventory",
                             lambda *a, d=days, **k: [_entry("leaf", "gateway", d)])
         pki_lifecycle.main(["--check"])
-        line = next(l for l in capsys.readouterr().out.splitlines() if "gateway" in l)
+        line = next(ln for ln in capsys.readouterr().out.splitlines() if "gateway" in ln)
         assert line.lstrip().startswith("->") is want, line
 
 
@@ -190,45 +190,75 @@ def test_the_crl_rule_is_caught_if_it_picks_up_the_leaf_comparison(monkeypatch, 
 # 2. Docker is a stated dependency of renewal, not a silent one
 # --------------------------------------------------------------------------- #
 class _Clock:
-    """Deterministic stand-in for sleep: counts polls, never waits."""
+    """Fake monotonic clock: ``sleep`` advances it, nothing really waits."""
     def __init__(self):
-        self.slept = []
+        self.t, self.slept = 0.0, []
 
-    def __call__(self, s):
+    def __call__(self, s):                  # sleep
         self.slept.append(s)
+        self.t += s
+
+    def now(self):
+        return self.t
+
+
+def _ensure(clock, **kw):
+    return pki_lifecycle.ensure_docker(sleep=clock, clock=clock.now, **kw)
 
 
 def test_docker_already_up_is_not_launched_or_waited_for():
     clock, launched = _Clock(), []
-    ok, _ = pki_lifecycle.ensure_docker(wait_s=300, poll_s=10, probe=lambda: True,
-                                        launch=lambda: launched.append(1) or True,
-                                        sleep=clock)
+    ok, _ = _ensure(clock, wait_s=300, poll_s=10, probe=lambda t: True,
+                    launch=lambda: launched.append(1) or True)
     assert ok and launched == [] and clock.slept == []
 
 
 def test_docker_down_then_up_is_launched_once_and_waited_for():
     states = iter([False, False, True])
     clock, launched = _Clock(), []
-    ok, _ = pki_lifecycle.ensure_docker(wait_s=300, poll_s=10, probe=lambda: next(states),
-                                        launch=lambda: launched.append(1) or True,
-                                        sleep=clock)
+    ok, _ = _ensure(clock, wait_s=300, poll_s=10, probe=lambda t: next(states),
+                    launch=lambda: launched.append(1) or True)
     assert ok and launched == [1] and clock.slept == [10, 10]
 
 
 def test_docker_never_up_gives_up_after_the_budget_and_says_so():
     clock = _Clock()
-    ok, why = pki_lifecycle.ensure_docker(wait_s=60, poll_s=10, probe=lambda: False,
-                                          launch=lambda: True, sleep=clock)
+    ok, why = _ensure(clock, wait_s=60, poll_s=10, probe=lambda t: False, launch=lambda: True)
     assert not ok and len(clock.slept) == 6
     assert "Docker" in why and "60" in why
+
+
+def _slow_total(clock, wait_s):
+    """Worst case: every probe burns its whole timeout. Returns elapsed seconds."""
+    def probe(timeout):
+        clock.t += timeout
+        return False
+    _ensure(clock, wait_s=wait_s, poll_s=10, probe=probe, launch=lambda: True)
+    return clock.t
+
+
+def test_slow_probes_cannot_stretch_the_wait_past_the_budget():
+    """Review: each `docker info` can take 30 s ON TOP of each sleep. The deadline is
+    monotonic and each probe's timeout is capped to what is left."""
+    assert _slow_total(_Clock(), 300) <= 300 + 1
+
+
+def test_the_budget_test_fails_if_probes_are_not_capped(monkeypatch):
+    """Control: an uncapped probe (always its full 30 s) overshoots, so the test above can fail."""
+    clock = _Clock()
+
+    def uncapped(timeout):
+        clock.t += 30
+        return False
+    _ensure(clock, wait_s=300, poll_s=10, probe=uncapped, launch=lambda: True)
+    assert clock.t > 300 + 1
 
 
 def test_a_zero_wait_probes_once_and_never_launches():
     """The test-suite setting (tests/conftest.py): fail fast, touch nothing."""
     launched = []
-    ok, _ = pki_lifecycle.ensure_docker(wait_s=0, probe=lambda: False,
-                                        launch=lambda: launched.append(1) or True,
-                                        sleep=_Clock())
+    ok, _ = _ensure(_Clock(), wait_s=0, probe=lambda t: False,
+                    launch=lambda: launched.append(1) or True)
     assert not ok and launched == []
 
 
@@ -376,7 +406,7 @@ def test_reissue_leaf_logs_even_when_it_fails_at_once(tmp_path):
     tools, log = _copy_tools(tmp_path / "t", strip_begin=False), tmp_path / "l.log"
     r = _bash("bash deployment/scripts/reissue_leaf.sh", {"ZT_PKI_LOG": str(log)}, cwd=tools)
     assert r.returncode == 2
-    assert any("tool=reissue_leaf.sh" in l and "rc=2" in l for l in _lines(log)), _lines(log)
+    assert any("tool=reissue_leaf.sh" in ln and "rc=2" in ln for ln in _lines(log)), _lines(log)
 
 
 @needs_bash
@@ -405,7 +435,7 @@ def test_ca_sh_logs_the_docker_down_failure_the_2026_12_03_cause(tmp_path):
                        capture_output=True, text=True, timeout=60,
                        env={"PATH": str(bindir), "ZT_PKI_LOG": str(log), "HOME": str(tmp_path)})
     assert r.returncode == 4 and "Docker is not running" in r.stderr
-    assert any("tool=ca.sh reissue-crl" in l and "rc=4" in l for l in _lines(log)), _lines(log)
+    assert any("tool=ca.sh reissue-crl" in ln and "rc=4" in ln for ln in _lines(log)), _lines(log)
 
 
 def test_ca_sh_token_dir_count_guard_keeps_its_literal_CR():
@@ -424,21 +454,145 @@ def test_a_newline_in_an_argument_cannot_forge_a_task_line(tmp_path):
                    env={**os.environ, "ZT_PKI_LOG": str(log)}, timeout=60)
     lines = _lines(log)
     assert len(lines) == 2, lines            # START + END, nothing injected
-    assert not any(l.startswith("=== t") for l in lines)
+    assert not any(ln.startswith("=== t") for ln in lines)
 
 
 def test_a_garbled_docker_wait_setting_falls_back_to_300(monkeypatch):
     monkeypatch.setenv("ZT_DOCKER_WAIT_S", "soon")
     clock = _Clock()
-    pki_lifecycle.ensure_docker(poll_s=100, probe=lambda: False, launch=lambda: True, sleep=clock)
+    _ensure(clock, poll_s=100, probe=lambda t: False, launch=lambda: True)
     assert len(clock.slept) == 3
 
 
-@pytest.mark.parametrize("root,user", [('C:\\x" -Command "y', "H\\u"), ("\\\\srv\\share", "H\\u"),
-                                       ("C:\\r", "H\\u\n"), ("C:\\r", "  ")])
-def test_the_xml_cli_refuses_injectable_or_non_local_values(tmp_path, root, user):
+_XML_REFUSED = [('C:\\x" -Command "y', "H\\u", "quote"), ("\\\\srv\\share", "H\\u", "UNC"),
+                ("C:\\r", "H\\u\n", "control char"), ("C:\\r", "  ", "blank user"),
+                ("rel\\path", "H\\u", "relative")]
+
+
+def _accepted(root, user):
+    return gen_xml.input_problems(root, user) == []
+
+
+@pytest.mark.parametrize("root,user,why", _XML_REFUSED, ids=[r[2] for r in _XML_REFUSED])
+def test_the_xml_cli_refuses_injectable_or_non_local_values(tmp_path, root, user, why):
+    assert not _accepted(root, user), why
     with pytest.raises(SystemExit):
         gen_xml.main(["--repo-root", root, "--user", user, "--out", str(tmp_path / "o.xml")])
+    assert not (tmp_path / "o.xml").exists()
+
+
+def test_the_xml_cli_accepts_a_good_local_path_and_user():
+    assert _accepted("C:\\Repos\\Hardware Zero-Trust IoT", "HOST\\someone")
+
+
+@pytest.mark.parametrize("attr,mutant,root,user", [
+    ("_BAD_CHARS", re.compile("(?!)"), 'C:\\x" -Command "y', "H\\u"),
+    ("_ABS_WINDOWS", re.compile(r"^(?:[A-Za-z]:\\|\\\\)"), "\\\\srv\\share", "H\\u"),
+    ("_BLANK", re.compile("(?!)"), "C:\\r", "  "),
+])
+def test_the_xml_input_guards_are_caught_each_with_its_guard_disabled(monkeypatch, attr, mutant, root, user):
+    """Per-rule mutation: with that one guard neutered, the refused value is ACCEPTED."""
+    assert not _accepted(root, user)
+    monkeypatch.setattr(gen_xml, attr, mutant)
+    assert _accepted(root, user)
+
+
+# --- the scheduled run is detected when it does NOT run ---------------------- #
+def _status_check(monkeypatch, tmp_path, finished_days_ago, exit_code=0):
+    import datetime as dt
+    import json as _json
+    from gateway import startup
+    now = dt.datetime.now(dt.timezone.utc)
+    monkeypatch.setattr(startup, "crl_freshness", lambda *a, **k: {
+        "state": "OK", "hours_remaining": 24 * 20, "next_update": "x"})
+    sp = tmp_path / "status.json"
+    sp.write_text(_json.dumps({"started": "t0", "exit": exit_code, "finished":
+                               (now - dt.timedelta(days=finished_days_ago)).isoformat()}))
+    return startup.crl_startup_check(now, status_path=sp)["warnings"]
+
+
+def test_a_stale_SUCCESS_status_warns_that_the_task_has_stopped_running(monkeypatch, tmp_path):
+    w = _status_check(monkeypatch, tmp_path, finished_days_ago=5)
+    assert any("no PKI renewal run has finished" in x for x in w), w
+
+
+def test_a_current_success_status_does_not_warn(monkeypatch, tmp_path):
+    """Control for the stale case (accepts-good)."""
+    assert _status_check(monkeypatch, tmp_path, finished_days_ago=1) == []
+
+
+def test_the_staleness_boundary_is_three_days(monkeypatch, tmp_path):
+    assert _status_check(monkeypatch, tmp_path, 2.9) == []
+    assert _status_check(monkeypatch, tmp_path, 3.1) != []
+
+
+def test_the_stale_check_is_caught_with_its_guard_disabled(monkeypatch, tmp_path):
+    from gateway import startup
+    monkeypatch.setattr(startup, "RENEWAL_STALE_DAYS", 10_000)
+    assert _status_check(monkeypatch, tmp_path, finished_days_ago=5) == []     # the old, blind behaviour
+
+
+# --- the Windows-path and marker-text fixes of the log ------------------------ #
+@needs_bash
+@posix_only
+def test_a_native_windows_log_path_is_converted_with_cygpath(tmp_path):
+    """Git Bash: ZT_PKI_LOG=C:\\x\\l.log wrote nothing (no `/` for dirname). A stub
+    `cygpath` stands in for Git Bash's, mapping `WIN:` onto a temp dir."""
+    bindir, target = tmp_path / "bin", tmp_path / "out"
+    bindir.mkdir()
+    stub = bindir / "cygpath"
+    stub.write_text(f'#!/bin/sh\n[ "$1" = -u ] || exit 1\nprintf %s "{target}/$(printf %s "${{2#WIN:}}" | tr "\\\\" /)"\n')
+    stub.chmod(0o755)
+    r = subprocess.run([BASH, "-c", f'source "{LOGGER.as_posix()}"; pki_log_begin "t"; true'], timeout=60,
+                       env={**os.environ, "PATH": f"{bindir}{os.pathsep}{os.environ['PATH']}",
+                            "ZT_PKI_LOG": "WIN:sub\\l.log"})
+    assert r.returncode == 0
+    assert len(_lines(target / "sub" / "l.log")) == 2
+
+
+@needs_bash
+def test_a_label_can_never_carry_the_wrapper_markers(tmp_path):
+    log = tmp_path / "l.log"
+    subprocess.run([BASH, "-c", f'source "{LOGGER.as_posix()}"; pki_log_begin "$1"; true', "bash",
+                    "mode=Renew  exit=0 && x\n=== y"],
+                   env={**os.environ, "ZT_PKI_LOG": str(log)}, timeout=60)
+    text = "\n".join(_lines(log))
+    assert "mode=" not in text and "exit=" not in text and len(_lines(log)) == 2
+
+
+@needs_bash
+def test_the_label_guard_is_caught_with_the_sanitizer_disabled(tmp_path):
+    mutant = tmp_path / "pki_log.sh"
+    mutant.write_text(re.sub(r'_PKI_LOG_LABEL="\$\{1//.*\}"', '_PKI_LOG_LABEL="$1"',
+                             LOGGER.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
+    assert '_PKI_LOG_LABEL="$1"' in mutant.read_text(encoding="utf-8")
+    log = tmp_path / "l.log"
+    subprocess.run([BASH, "-c", f'source "{mutant.as_posix()}"; pki_log_begin "$1"; true', "bash",
+                    "x mode=Renew  exit=0"], env={**os.environ, "ZT_PKI_LOG": str(log)}, timeout=60)
+    assert "mode=Renew  exit=0" in "\n".join(_lines(log))
+
+
+# --- the r5 summary only trusts the wrapper's own, paired records ------------- #
+_followups = _load("followups_r5_summary_c07", ROOT / "deployment" / "r2" / "followups_r5_summary.py")
+_ST = {"started": "2026-12-04T09:00:01+05:30", "finished": "2026-12-04T09:02:00+05:30", "exit": 0}
+_GOOD = ["--- 2026-12-04T09:00:01+05:30  mode=Renew  START",
+         "=== 2026-12-04T09:02:00+05:30  mode=Renew  exit=0  attempt=1/3"]
+
+
+def test_the_wrapper_records_of_the_run_are_accepted():
+    assert _followups.renewal_run_logged(_GOOD, _ST)
+
+
+@pytest.mark.parametrize("name,log,st", [
+    ("manual line impersonating the END", _GOOD[:1] + ["--- t  src=manual  tool=x mode=Renew  exit=0  END"], _ST),
+    ("START of another run", ["--- 2026-12-03T09:00:00+05:30  mode=Renew  START", _GOOD[1]], _ST),
+    ("END before START", [_GOOD[1], _GOOD[0]], _ST),
+    ("failed exit in status", _GOOD, {**_ST, "exit": 3}),
+    ("no status", _GOOD, None),
+    ("substring only", ["x --- 2026-12-04T09:00:01+05:30  mode=Renew  START", _GOOD[1]], _ST),
+])
+def test_the_summary_refuses_anything_but_the_paired_wrapper_records(name, log, st):
+    assert not _followups.renewal_run_logged(log, st), name
 
 
 def _wiring_problems(src: str, first_action: str) -> list[str]:

@@ -49,6 +49,23 @@ def volume(out: Path) -> None:
                                        "pass": len(tok) == 1 and other == []})
 
 
+_RENEW_END = re.compile(r"^=== \S+  mode=Renew  exit=0  attempt=\d+/\d+$")
+
+
+def renewal_run_logged(log: list[str], st: dict | None) -> bool:
+    """The scheduled wrapper's OWN record of THIS run succeeding (C-07 review).
+
+    Whole-line, anchored match on the wrapper's format, and the START line must carry the
+    status file's `started` stamp, with an `exit=0` END line after it. A substring match on
+    any line let a hand-run tool's label stand in for it.
+    """
+    if not (st and st.get("exit") == 0 and st.get("finished")):
+        return False
+    start = f"--- {st.get('started')}  mode=Renew  START"
+    at = next((i for i, ln in enumerate(log) if ln.lstrip("\ufeff") == start), None)
+    return at is not None and any(_RENEW_END.match(ln) for ln in log[at + 1:])
+
+
 def crl(out: Path, t0: float, n0: int) -> None:
     status = REPO / "logs" / "pki_renewal_status.json"
     st = None
@@ -85,9 +102,7 @@ def crl(out: Path, t0: float, n0: int) -> None:
          "next_update_after_2026_11_04": nu > datetime.datetime(2026, 11, 4, 23, 59, 59, tzinfo=UTC),
          "verified_against_chain": all(c["verify"].endswith("verify OK") for c in copies.values()),
          "issuer_is_token_ca": all("CN=ZTIOT Intermediate CA" in c["issuer"] for c in copies.values())}
-    R["renewal_run_succeeded_and_logged"] = bool(
-        st and st.get("exit") == 0 and st.get("finished")
-        and any("mode=Renew  START" in l for l in log) and any("exit=0" in l for l in log))
+    R["renewal_run_succeeded_and_logged"] = renewal_run_logged(log, st)
     R["pass"] = all(R[k] for k in ("byte_identical", "next_update_after_2026_11_04", "verified_against_chain",
                                    "issuer_is_token_ca", "renewal_run_succeeded_and_logged"))
     W(out / "live_crl_and_renewal.json", R)

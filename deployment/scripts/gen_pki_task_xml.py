@@ -92,6 +92,25 @@ _TEMPLATE = """\
 """
 
 
+_BAD_CHARS = re.compile(r'["<>|\x00-\x1f]')    # they land in the task's command line
+_BLANK = re.compile(r"^\s*$")
+
+
+def input_problems(repo_root: str, user: str) -> list[str]:
+    """Why these CLI values must not become a task definition ([] = fine)."""
+    out = []
+    if _BAD_CHARS.search(repo_root + user):
+        out.append("--repo-root/--user contain a quote, <, >, | or a control character")
+    if _BLANK.match(user):
+        out.append("--user is blank")
+    if not _ABS_WINDOWS.match(repo_root) or REPO_PLACEHOLDER in repo_root:
+        out.append("--repo-root must be a local absolute Windows path "
+                   "(relative resolves against the task's start directory; UNC is refused)")
+    if USER_PLACEHOLDER in user:
+        out.append("--user is still the template placeholder")
+    return out
+
+
 def render(repo_root: str, user: str) -> str:
     """The task XML (no XML declaration), values XML-escaped."""
     return _TEMPLATE.format(root=escape(repo_root), user=escape(user),
@@ -109,14 +128,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--user", required=True, help="DOMAIN\\name the task runs as")
     ap.add_argument("--out", required=True, help="file to write (UTF-16, as schtasks /XML wants)")
     args = ap.parse_args(argv)
-    if re.search(r'["<>|\x00-\x1f]', args.repo_root + args.user) or not args.user.strip():
-        ap.error("--repo-root/--user contain a quote, <, >, | or a control character "
-                 "(they land in the task's command line)")
-    if not _ABS_WINDOWS.match(args.repo_root) or REPO_PLACEHOLDER in args.repo_root:
-        ap.error("--repo-root must be an absolute Windows path (a relative one resolves "
-                 "against the task's start directory, not the repo)")
-    if USER_PLACEHOLDER in args.user:
-        ap.error("--user is still the template placeholder")
+    problems = input_problems(args.repo_root, args.user)
+    if problems:
+        ap.error("; ".join(problems))
     text = '<?xml version="1.0" encoding="UTF-16"?>\n' + render(args.repo_root, args.user)
     with open(args.out, "w", encoding="utf-16", newline="\r\n") as fh:
         fh.write(text)

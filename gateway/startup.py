@@ -136,6 +136,11 @@ CRL_DEGRADED_HOURS = 24
 #: CRL inside 7 days means renewal has failed or not run for at least 5 days.
 CRL_WARN_DAYS = 7
 
+#: A daily task whose last finished run is older than this has MISSED runs (laptop off,
+#: nobody logged on, task disabled): 3 d = two missed days. Without it an old successful
+#: status was accepted forever, which is how the 2026-11-22..12-03 lapse went unseen.
+RENEWAL_STALE_DAYS = 3
+
 #: Written by deployment/scripts/run_pki_renewal.ps1 at the start and at the end
 #: of every scheduled run; read at start-up so a failed or killed renewal is seen.
 RENEWAL_STATUS = Path(__file__).resolve().parents[1] / "logs" / "pki_renewal_status.json"
@@ -744,6 +749,22 @@ def crl_startup_check(now=None, status_path: Path | None = None) -> dict:
         elif st.get("exit") == 3:
             out["warnings"].append(f"the last PKI renewal run FAILED at {st.get('finished')} "
                                    f"(exit 3; logs/pki_lifecycle.log)")
+        else:
+            try:
+                fin = datetime.datetime.fromisoformat(str(st["finished"]))
+                if fin.tzinfo is None:
+                    fin = fin.replace(tzinfo=datetime.timezone.utc)
+                age = (now - fin).total_seconds() / 86400.0
+            except (ValueError, TypeError):
+                out["warnings"].append(f"the last PKI renewal run's finish time "
+                                       f"{st.get('finished')!r} is unreadable (see {sp})")
+            else:
+                out["renewal_last_finished_days_ago"] = round(age, 2)
+                if age > RENEWAL_STALE_DAYS:
+                    out["warnings"].append(
+                        f"no PKI renewal run has finished for {age:.1f} days (> {RENEWAL_STALE_DAYS} d): "
+                        f"the daily task is not running (logged off, shut down or disabled); "
+                        f"run `schtasks /Run /TN ZTIOT-PKI-Renewal` with Docker Desktop up")
     except FileNotFoundError:
         out["renewal_status"] = None
     except Exception as exc:                                  # noqa: BLE001

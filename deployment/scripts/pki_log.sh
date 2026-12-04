@@ -38,9 +38,15 @@ _pki_log_end() {
 
 pki_log_begin() {
     _PKI_LOG_FILE="${ZT_PKI_LOG:-${_PKI_LOG_ROOT}/logs/pki_lifecycle.log}"
+    # Git Bash: a native Windows ZT_PKI_LOG (C:\x\l.log) has no `/`, so dirname/redirect
+    # wrote nothing. Convert it; fall back to the value as given.
+    if command -v cygpath >/dev/null 2>&1; then
+        _PKI_LOG_FILE="$(cygpath -u "${_PKI_LOG_FILE}" 2>/dev/null || printf '%s' "${_PKI_LOG_FILE}")"
+    fi
     _PKI_LOG_SRC="${ZT_PKI_LOG_SOURCE:-manual}"
-    # printable characters only: a newline in an argument must not forge a log line
-    _PKI_LOG_LABEL="${1//[^[:print:]]/?}"
+    # Allowlist, not "printable": no `=` and no newline, so a label can never carry the
+    # scheduled wrapper's `mode=Renew` / `exit=0` tokens or start a second log line.
+    _PKI_LOG_LABEL="${1//[^A-Za-z0-9 ._:\/-]/?}"
     _pki_log_write "--- $(date -u +%Y-%m-%dT%H:%M:%SZ)  src=${_PKI_LOG_SRC}  tool=${_PKI_LOG_LABEL}  START"
     # The handler must not call `exit`: the tool's own status is what the caller sees.
     trap '_pki_log_end $?' EXIT

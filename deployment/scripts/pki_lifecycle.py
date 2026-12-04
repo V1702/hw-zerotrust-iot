@@ -311,10 +311,10 @@ def send_alert(payload: dict) -> str:
 _IN_CA_CONTAINER = {"reissue_crl.sh": ("deployment/ca/ca.sh", "reissue-crl")}
 
 
-def _docker_up() -> bool:
+def _docker_up(timeout: float = 30) -> bool:
     try:
         return subprocess.run(["docker", "info"], capture_output=True,
-                              timeout=30).returncode == 0
+                              timeout=timeout).returncode == 0
     except (OSError, subprocess.SubprocessError):
         return False
 
@@ -334,30 +334,32 @@ def _launch_docker_desktop() -> bool:
 
 
 def ensure_docker(wait_s: int | None = None, poll_s: int = 10, *, probe=None,
-                  launch=None, sleep=None) -> tuple[bool, str]:
+                  launch=None, sleep=None, clock=None) -> tuple[bool, str]:
     """Docker is a STATED dependency of every renewal (the CA key lives only in the
     token volume; there is no key-file fallback and there must never be one).
 
-    Up -> go. Down -> try to start Docker Desktop once, poll every *poll_s* for up to
-    *wait_s* (``ZT_DOCKER_WAIT_S``, default 300). ``wait_s == 0`` probes once and
-    never launches (the test suite's setting). Still down -> ``(False, reason)``,
-    which the caller turns into a visible exit-3 failure and an alert.
+    Up -> go. Down -> try to start Docker Desktop once, poll every *poll_s* until a
+    MONOTONIC deadline *wait_s* (``ZT_DOCKER_WAIT_S``, default 300) after entry, each
+    probe's timeout capped to what is left, so a slow ``docker info`` cannot stretch the
+    total past ``wait_s`` + 1 s. ``wait_s == 0`` probes once and never launches (the test
+    suite's setting). Still down -> ``(False, reason)``: the caller exits 3 and alerts.
     """
     import time
     probe, launch = probe or _docker_up, launch or _launch_docker_desktop
-    sleep = sleep or time.sleep
+    sleep, clock = sleep or time.sleep, clock or time.monotonic
     if wait_s is None:
         try:
             wait_s = int(os.environ.get("ZT_DOCKER_WAIT_S", "300"))
         except ValueError:
             wait_s = 300
-    if probe():
+    deadline = clock() + wait_s
+    if probe(30):
         return True, "docker up"
     if wait_s > 0:
         launch()
-        for _ in range(wait_s // poll_s):
-            sleep(poll_s)
-            if probe():
+        while clock() < deadline:
+            sleep(min(poll_s, deadline - clock()))
+            if probe(max(1, min(30, deadline - clock()))):
                 return True, "docker up after waiting"
     return False, (f"Docker is not running and did not come up within {wait_s}s: "
                    "renewal needs Docker Desktop (the CA token volume); "
