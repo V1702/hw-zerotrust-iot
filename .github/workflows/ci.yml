@@ -46,7 +46,7 @@ jobs:
           if [ -s /tmp/py.lst ]; then xargs -0 ruff check --isolated --select E9,F < /tmp/py.lst; else echo "no .py changed"; fi
 
       - name: Unit suite (alone, full)
-        run: python -m pytest -q -rs -o log_cli=false
+        run: python -m pytest -q -rs -o log_cli=false --continue-on-collection-errors
 
       - name: Stamps on changed results (fails closed)
         run: |
