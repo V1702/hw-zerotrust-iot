@@ -49,5 +49,7 @@ vlsi/reports/r3_regime_char_*.jsonl -text
 vlsi/reports/r3_rule_v2_calibration_*.json -text
 vlsi/reports/r1_hlcap_calib/** filter=lfs diff=lfs merge=lfs -text
 vlsi/reports/factor3_runs/**/*.csv -text
+# R1 diag capture is manifested: unconverted bytes on a Windows autocrlf=true checkout.
+results/r1/522def7_diag_capture_raw.json -text
 # L-03 manifests: sha256sum -c cannot read CRLF paths
 results/r3/L03_*_SHA256SUMS text eol=lf
