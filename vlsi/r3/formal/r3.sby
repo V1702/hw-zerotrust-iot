@@ -14,6 +14,8 @@
 #   pd pdcov   prove (abc pdr) / cover         r3_pd_fv: detector alone, v_cm free: CM judgement sequencing
 #              + P10 one window = one mode (A-R3-4 e)
 #   p9 fdcov   prove (abc pdr) / cover         r3_fd_fv: fsm + detector: VERDICT TRUSTED lands (A-R3-4 a)
+#   p11        prove (abc pdr)                 r3_core_fv: C-08 per-programming CALIB nonce + block select
+#   b11        bmc (abc bmc3, depth 40)        r3_core_fv: P11 counterexample finder for its mutation controls
 # P1 tier FORMAL (abstracted source): proved unboundedly at RTL level with the key-derivation
 # output abstracted as an unconstrained input (any value, any load time); the key register,
 # zeroize logic and controller are unabstracted. Key-derivation correctness is shown by RTL
@@ -44,6 +46,8 @@ pd pdm
 pdcov pdm
 p9 fdm
 fdcov fdm
+p11 core
+b11 core
 
 [options]
 p1: mode prove
@@ -86,6 +90,9 @@ pdcov: depth 20
 p9: mode prove
 fdcov: mode cover
 fdcov: depth 40
+p11: mode prove
+b11: mode bmc
+b11: depth 40
 
 [engines]
 p1: abc pdr
@@ -113,6 +120,8 @@ pd: abc pdr
 pdcov: smtbmc yices
 p9: abc pdr
 fdcov: smtbmc yices
+p11: abc pdr
+b11: abc bmc3
 
 [script]
 p1: read_verilog -formal -sv -DR3_KEYS -DP1 r3_props.sv
@@ -143,13 +152,15 @@ k4: read_verilog -formal -sv -DR3_CORE -DP4 r3_props.sv
 p7: read_verilog -formal -sv -DR3_CORE -DP7 r3_props.sv
 k7: read_verilog -formal -sv -DR3_CORE -DP7 r3_props.sv
 cover6: read_verilog -formal -sv -DR3_CORE -DCOVER6 r3_props.sv
+p11: read_verilog -formal -sv -DR3_CORE -DP11 r3_props.sv
+b11: read_verilog -formal -sv -DR3_CORE -DP11 r3_props.sv
 core: read_verilog core_dut.v
 core: prep -top r3_core_fv
 core: flatten
 # Core abstraction: the ring bank, AES, KDF, the recovery SHA and the waster are cut at
 # their OUTPUT wires (free each cycle; their internals then drive nothing and are removed).
 # A c:dut.u_*.* cell cut matches nothing after flatten ($flatten\-named cells): 0 objects.
-core: cutpoint w:dut.ro_cnt
+core: cutpoint w:dut.ro_cnt w:dut.ref_cnt
 core: cutpoint w:dut.aes_ct w:dut.aes_done w:dut.aes_busy w:dut.round_tick w:dut.round_idx w:dut.dummies w:dut.rk_loaded
 core: cutpoint w:dut.k_aes w:dut.k_schr w:dut.k_ctl w:dut.k_senc w:dut.kdf_busy w:dut.kdf_done
 core: cutpoint w:dut.u_rec.sh_hash w:dut.u_rec.sh_done
@@ -161,6 +172,8 @@ core: cutpoint w:dut.ev_rdata
 # The sensor too: its PUF window is 2^PUF_LOG2 = 2^18 cycles, so with it real no ALARM is
 # reachable inside the cover6 depth (all five covers unreached). Its outputs are free instead.
 core: cutpoint w:dut.ring_en w:dut.x_valid w:dut.x_idx w:dut.x w:dut.puf_busy w:dut.puf_done_s w:dut.puf_cnt
+# C-08: the reference-ring total and the XADC model are free too
+core: cutpoint w:dut.ref_tot w:dut.xadc_temp w:dut.xadc_cnt
 # A-R3-3b: the detector's CM per-op gate output and its four product registers are free (the
 # multipliers then drive nothing): the core properties hold for ANY per-op / block verdict.
 core: cutpoint w:dut.op_hit w:dut.u_det.c_lhs w:dut.u_det.c_rhs w:dut.u_det.c_lb w:dut.u_det.c_rb

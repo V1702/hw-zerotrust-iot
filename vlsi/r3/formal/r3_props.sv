@@ -49,6 +49,15 @@
 //    P9  an executed VERDICT TRUSTED lands in TRUSTED with margin_q already 0 (cleared at the
 //        same edge, not one cycle later), and TRUSTED is left for DEGRADED only on a VERDICT
 //        DEGRADED or a margin_q that ROSE in TRUSTED (a new event), never on a stale latch.
+//    P11 (C-08 rebuild) per-programming calibration and block size, on the real record engine
+//        decision (its AES/SHA outputs free, so any frame can verify):
+//        (a) the nonce is locked only once and never changes after it; it is never 0 locked;
+//        (b) a calibration is LOADED (x_calib) only when the nonce is locked and the frame's
+//            nonce equals it, so a calibration from an earlier programming never loads; out of
+//            reset `calibrated` is 0 and the output stays shut until a CALIB is loaded since reset;
+//        (c) the detector's block size equals the block select of the last loaded calibration
+//            whenever calibrated; that select equalled the blk_sel register when the frame was
+//            decided, and the register is frozen once a calibration was loaded (blk_lock).
 //  r3_pd_fv (below) also proves P10 (A-R3-4 (e)): a window never mixes modes -- the first push
 //        of a mode after pushes of the other leaves no older history (hist[31:1] 0, mwin/wpos <= 1).
 `ifdef R3_KEYS
@@ -168,8 +177,11 @@ module r3_core_fv (
     logic [3:0] f_state;
     logic [127:0] ct_reg, pend_ct;
     logic [31:0] ct_released;
+    logic x_calib, pn_lock, blk_lock;
+    logic [1:0] blk_sel, blk_cal, x_cal_blk;
+    logic [63:0] pnonce, x_cal_pnonce;
     r3_core dut (.clk, .rst_n, .bus_req, .bus_we, .bus_addr, .bus_wdata, .bus_rdata, .bus_err,
-                 .state_o, .alarm_o, .sim_rate(128'h0),
+                 .state_o, .alarm_o, .sim_rate(136'h0),
                  .f_pend_valid(pend_valid), .f_judged(judged), .f_both(both),
                  .f_out_open(out_open), .f_aes_zap(aes_zap), .f_data_go(data_go),
                  .f_run_data(run_data), .f_quiet(quiet), .f_keys_ready(keys_ready),
@@ -177,7 +189,9 @@ module r3_core_fv (
                  .f_pend_ct(pend_ct), .f_diag_open(diag_open), .f_x_diag(x_diag),
                  .f_x_diag_open(x_diag_open), .f_calibrated(calibrated), .f_op_hit(op_hit),
                  .f_cm_last(cm_last), .f_con_ok(con_ok), .f_cm_mode(cm_mode), .f_state(f_state),
-                 .f_ct_released(ct_released));
+                 .f_ct_released(ct_released), .f_x_calib(x_calib), .f_pn_lock(pn_lock),
+                 .f_blk_lock(blk_lock), .f_blk_sel(blk_sel), .f_blk_cal(blk_cal), .f_x_cal_blk(x_cal_blk),
+                 .f_pnonce(pnonce), .f_x_cal_pnonce(x_cal_pnonce));
 
     logic f_past = 1'b0;
     always @(posedge clk) f_past <= 1'b1;
@@ -223,7 +237,8 @@ module r3_core_fv (
                || (bus_addr >= 16'h1000 && bus_addr < 16'h2000)
                || bus_addr == 16'h0058 || bus_addr == 16'h0098 || bus_addr == 16'h009C
                || bus_addr == 16'h00F0 || bus_addr == 16'h00F4
-               || (bus_addr >= 16'h0600 && bus_addr < 16'h0800) || bus_addr == 16'h00F8;
+               || (bus_addr >= 16'h0600 && bus_addr < 16'h0800) || bus_addr == 16'h00F8
+               || bus_addr == 16'h0354;                     // C-08: reference-ring count R0
     always @(posedge clk) if (f_past) begin
         if (!$past(rst_n)) assert (!diag_open);
         if (rst_n && !diag_open && per_op && !bus_we) assert (bus_err && bus_rdata == 32'h0);
@@ -240,6 +255,22 @@ module r3_core_fv (
         if (rst_n && $past(rst_n) && $past(rst_n, 2) && ($past(a_entry) || $past(state_o) == 4'd8)) assert (!diag_open);
     end
 `endif
+`ifdef P11
+    logic g_cal = 1'b0;                     // a calibration was loaded since reset
+    always @(posedge clk) if (!rst_n) g_cal <= 1'b0; else if (x_calib) g_cal <= 1'b1;
+    always @(posedge clk) if (f_past && rst_n && $past(rst_n)) begin
+        if ($past(pn_lock)) assert (pn_lock && pnonce == $past(pnonce));          // P11a
+        if (pn_lock) assert (pnonce != 64'h0);                                    // P11a
+        if (x_calib) assert ($past(pn_lock) && x_cal_pnonce == pnonce);           // P11b
+        if (calibrated || out_open) assert (g_cal);                               // P11b
+        if (calibrated && !x_calib) assert (blk_cal == x_cal_blk);                // P11c
+        if (x_calib) assert (x_cal_blk == $past(blk_sel));                        // P11c (decide cycle)
+        if ($past(blk_lock)) assert (blk_lock && blk_sel == $past(blk_sel));      // P11c
+        if (g_cal) assert (blk_lock && blk_sel == blk_cal);                       // P11c: register == detector
+        if (!pn_lock) assert (!data_op);       // P11d: nonce locked before any data op (ring counts carry no op yet)
+    end
+    always @(posedge clk) if (f_past && !$past(rst_n)) assert (!pn_lock && !blk_lock && !calibrated);
+`endif
 `ifdef COVER6
     always @(posedge clk) if (f_past && rst_n) begin
         cover (alarm);
@@ -250,6 +281,8 @@ module r3_core_fv (
         cover (data_go);
         cover (diag_open && bus_addr == 16'h0340 && !bus_err);   // P7 vacuity: the gate does open
         cover (a_entry && diag_open && bus_addr == 16'h0340 && !bus_we);   // P7 vacuity: entry cycle with DIAG still open
+        cover (x_calib && x_cal_blk == 2'd3);                // P11 vacuity: an 88-op calibration loads
+        cover (calibrated && out_open && blk_cal == 2'd2);   // ... and opens the output
     end
 `endif
 endmodule
@@ -271,7 +304,7 @@ module r3_eq_fv (
     logic [31:0] a_thr, a_dev, a_hist, b_thr, b_dev, b_hist;
     logic [7:0]  a_wpos, a_mwin, b_wpos, b_mwin;
     detector_r3 u_new (.clk, .rst_n, .cal_load, .cal_median, .cal_mad, .cal_k1, .cal_w, .cal_n,
-        .cal_q, .cal_se2, .cal_sr2, .cal_con, .v_valid, .b0, .v_cm(1'b0), .v_t, .clear_hist,
+        .cal_q, .cal_se2, .cal_sr2, .cal_con, .v_valid, .b0, .v_cm(1'b0), .v_t, .clear_hist, .blk_sel(2'd0),
         .calibrated(a_cal), .judged(a_jud), .both(a_both), .op_hit(a_hit), .det_state(a_ds),
         .severity(a_sev), .margin_q(a_mq), .thr(a_thr), .last_dev(a_dev), .dbg_hist(a_hist),
         .dbg_wpos(a_wpos), .dbg_mwin(a_mwin));
@@ -313,14 +346,15 @@ module r3_pd_fv (
     input logic [7:0]  cal_k1, cal_w, cal_n, cal_q,
     input logic [15:0] cal_se2, cal_sr2,
     input logic [31:0] cal_con,
-    input logic [5:0]  v_t
+    input logic [5:0]  v_t,
+    input logic [1:0]  blk_sel                  // C-08: free (any block size, changing any cycle)
 );
     logic cal, cok, jud, bth, hit, det, mq, epush, ecm;
     logic [1:0] ds, sev;
     logic [31:0] thr, dev, hist;
     logic [7:0] wpos, mwin;
     detector_r3 u_det (.clk, .rst_n, .cal_load, .cal_median, .cal_mad, .cal_k1, .cal_w, .cal_n,
-        .cal_q, .cal_se2, .cal_sr2, .cal_con, .v_valid, .b0, .v_cm, .v_t, .clear_hist,
+        .cal_q, .cal_se2, .cal_sr2, .cal_con, .v_valid, .b0, .v_cm, .v_t, .clear_hist, .blk_sel,
         .calibrated(cal), .con_ok(cok), .judged(jud), .both(bth), .op_hit(hit), .op_det(det), .det_state(ds),
         .severity(sev), .margin_q(mq), .thr, .last_dev(dev), .dbg_hist(hist), .dbg_wpos(wpos),
         .dbg_mwin(mwin), .ev_push(epush), .ev_cm(ecm));
@@ -377,13 +411,14 @@ module r3_fd_fv (
     input logic [31:0] cal_median, cal_mad, cal_con, b0,
     input logic [7:0]  cal_k1, cal_w, cal_n, cal_q,
     input logic [15:0] cal_se2, cal_sr2,
-    input logic [5:0]  v_t
+    input logic [5:0]  v_t,
+    input logic [1:0]  blk_sel                  // C-08: free
 );
     logic [3:0] state;
     logic calibrated, con_ok, both, margin_q, clear_hist, out_open, cm_mode;
     logic puf_start, kdf_start, run_data, zero_aes, aes_zap, quiet, alarm_entry, refuse;
     detector_r3 u_det (.clk, .rst_n, .cal_load, .cal_median, .cal_mad, .cal_k1, .cal_w, .cal_n, .cal_q,
-        .cal_se2, .cal_sr2, .cal_con, .v_valid, .b0, .v_cm, .v_t, .clear_hist, .calibrated, .con_ok,
+        .cal_se2, .cal_sr2, .cal_con, .v_valid, .b0, .v_cm, .v_t, .clear_hist, .blk_sel, .calibrated, .con_ok,
         .both, .margin_q);
     fsm_r3 u_fsm (.clk, .rst_n, .helper_set, .puf_done, .kdf_done, .calibrated, .con_ok, .both, .margin_q,
         .x_verdict, .x_verdict_code, .x_clear, .state, .puf_start, .kdf_start, .clear_hist, .out_open,

@@ -6,6 +6,7 @@
 #           | diag_gate_drop | encryptor_bypass | status_ungate | diag_close_drop | diag_mask_drop | real_rnd_exposed
 #           | dummies_live | uncal_trusted | out_open_uncal | per_op_gate_drop | eq_cmoff_change | op_hold_drop
 #           | margin_late_clear | no_switch_clear | out_open_no_con | ev_exposed
+#           | calib_nonce_drop | blk_lock_drop | blk_cmp_drop | ref_exposed   (C-08)
 # Writes <workdir>/formal_r3.json.
 set -u
 REPO=$(cd "$(dirname "$0")/../../.." && pwd)
@@ -90,6 +91,13 @@ case "$MUT" in
   op_hold_drop) mutate detector_r3.sv "            op_hit <= cm_fin && (!cm_judge || c_hit);" "            op_hit <= cm_fin && c_hit;" || exit 3 ;;
   # EQ control: a CM-off behaviour change in the new detector (severity band 1 edge)
   eq_cmoff_change) mutate detector_r3.sv "                    severity <= !r1 ? 2'd0 : (dev <= (thr << 1)) ? 2'd1" "                    severity <= !r1 ? 2'd0 : (dev < (thr << 1)) ? 2'd1" || exit 3 ;;
+  # P11 controls (C-08): the CALIB nonce check dropped; blk_sel writable after a calibration;
+  # the detector's block size taken from the live register instead of the accepted CALIB arg
+  calib_nonce_drop) mutate rec_r3.sv "if (!pn_lock || m_arg[95:32] != pnonce || m_arg[25:24] != blk_sel)" "if (m_arg[25:24] != blk_sel)" || exit 3 ;;
+  blk_lock_drop) mutate r3_core.sv "16'h00C4: if (!blk_lock && !rec_busy) blk_sel <= bus_wdata[1:0];" "16'h00C4: blk_sel <= bus_wdata[1:0];" || exit 3 ;;
+  blk_cmp_drop) mutate rec_r3.sv "if (!pn_lock || m_arg[95:32] != pnonce || m_arg[25:24] != blk_sel)" "if (!pn_lock || m_arg[95:32] != pnonce)" || exit 3 ;;
+  # P2F control (C-08): the reference-ring count R0 in the clear STATUS word
+  ref_exposed) mutate r3_core.sv "                       wl_en, stim_on, 6'h0, state};" "                       wl_en, stim_on, ref_tot[5:0], state};" || exit 3 ;;
   diag_close_drop) mutate r3_core.sv "            if (alarm_entry || state == 4'd8) diag_open <= 1'b0;" "            if (1'b0) diag_open <= 1'b0;" || exit 3 ;;
   *) echo "unknown mutation $MUT"; exit 2 ;;
 esac
@@ -98,13 +106,15 @@ KEYS_SRC="$PKG/security_pkg.sv $PKG/crypto/aes_pkg.sv $WD/rtl/aes256_r3.sv $WD/r
 CORE_SRC="$PKG/security_pkg.sv $PKG/crypto/aes_pkg.sv $WD/rtl/aes256_r3.sv $WD/rtl/sha256_r3.sv \
   $WD/rtl/hkdf_r3.sv $WD/rtl/ro_bank_r3.sv $WD/rtl/sensor_r3.sv $WD/rtl/feat_r3.sv \
   $WD/rtl/detector_r3.sv $WD/rtl/puf_r3.sv $WD/rtl/fsm_r3.sv $WD/rtl/rec_r3.sv \
-  $WD/rtl/waster_r3.sv $WD/rtl/r3_core.sv"
+  $WD/rtl/waster_r3.sv $WD/rtl/xadc_r3.sv $WD/rtl/r3_core.sv"
 sv2v -DR3_FORMAL -I "$PKG" -I "$WD/rtl" $KEYS_SRC > "$WD/build/keys_dut.v" || exit 2
 sv2v -DR3_FORMAL -DR3_SIM -I "$PKG" -I "$WD/rtl" $CORE_SRC > "$WD/build/core_dut.v" || exit 2
 sv2v "$WD/rtl/detector_r3.sv" "$WD/detector_r3_v2.sv" "$WD/rtl/fsm_r3.sv" > "$WD/build/eq_dut.v" || exit 2
 # P2 is on the PRODUCTION r3_top netlist (HL bridge + CDC + core: real rings, no formal ports,
 # no sim model). BUFG is the one Xilinx primitive: a formal-only pass-through stub.
 echo 'module BUFG(input I, output O); assign O = I; endmodule' > "$WD/build/bufg_stub.v"
+# C-08: the XADC primitive (xadc_r3, non-sim) is a tied-off stub here; its temperature is public
+sv2v "$REPO/vlsi/r3/tb/stubs/XADC.sv" >> "$WD/build/bufg_stub.v" || exit 2
 HL="$REPO/vlsi/hostlink/rtl"
 sv2v -I "$PKG" -I "$WD/rtl" $CORE_SRC "$HL/hl_uart.sv" "$HL/hl_bridge.sv" \
   "$WD/rtl/axil_cdc_r3.sv" "$WD/rtl/r3_top.sv" > "$WD/build/p2_dut.v" || exit 2
@@ -119,12 +129,13 @@ case "$MUT" in
   uncal_trusted|out_open_uncal|out_open_no_con) TASKS="p3" ;;
   margin_late_clear) TASKS="p9" ;;
   no_switch_clear) TASKS="pd" ;;
-  ev_exposed|vec_exposed|cut_drop_direct) TASKS="" ;;
+  ev_exposed|vec_exposed|cut_drop_direct|ref_exposed) TASKS="" ;;
+  calib_nonce_drop|blk_lock_drop|blk_cmp_drop) TASKS="b11" ;;
   per_op_gate_drop) TASKS="b6" ;;
   eq_cmoff_change) TASKS="eq" ;;
   op_hold_drop) TASKS="pd" ;;
   key_guard_off|real_rnd_exposed|dummies_live) TASKS="" ;;
-  *)               TASKS="p1 p1k p3 p5 p6 p4 p7 k1 k3 k5 k6 k4 k7 cover cover6 eq eqcov pd pdcov p9 fdcov" ;;   # keq: debug only (TIMEOUT at 1200 s, base case depth 21/24)
+  *)               TASKS="p1 p1k p3 p5 p6 p4 p7 k1 k3 k5 k6 k4 k7 cover cover6 eq eqcov pd pdcov p9 fdcov p11" ;;   # keq: debug only (TIMEOUT at 1200 s, base case depth 21/24)
 esac
 TASKS=${R3_TASKS:-$TASKS}   # debug override: run a subset (the gate always uses the default)
 cd "$WD"
@@ -179,7 +190,8 @@ SECRETS="u_kdf.k_aes u_kdf.k_schr u_kdf.k_ctl u_kdf.k_senc u_rec.ks u_kdf.prk u_
 # dummy-round position by design -- stated, and measured on the board (config/r3_cm_check.json).
 # The live per-op dummy counter u_aes.dummies (r3_core `dummies`, an alias the cone never selects) steps at each dummy round (a position marker): only its
 # end-of-op latch dummies_last (the public per-op total at 0x0020) is declassified.
-DECLASS="u_rec.frame_tag u_rec.ack_tag u_rec.status ct_reg rk_loaded key_is_zero u_rec.enc_ct u_ro.g_ring*.cq dummies_last"
+# C-08: the reference ring (u_ref) has the same count gate, so the same declassified sink
+DECLASS="u_rec.frame_tag u_rec.ack_tag u_rec.status ct_reg rk_loaded key_is_zero u_rec.enc_ct u_ro.g_ring*.cq u_ref.g_ring*.cq dummies_last"
 # P2F (A-R3-2): plaintext PER-OP values (features, their digest, detection outputs, the sensor
 # capture, the freeze ring) are in no HL/LED output cone except through the declassification
 # points: the SCHR v3 encryptor output (u_rec.enc_ct), the authenticated DIAG read word
@@ -188,7 +200,7 @@ DECLASS="u_rec.frame_tag u_rec.ack_tag u_rec.status ct_reg rk_loaded key_is_zero
 # features for fdig, which a structural cone cannot tell apart in time -- stated, not proved).
 # A-R3-3b: a CM per-op-gate suppression increments the public ct_suppressed like a `both` suppression
 # (the release outcome is public anyway: ct_released, CT register); stated, not a declassification cut.
-SECRETS_F="u_rec.l4 u_rec.fdig u_rec.pt last4 vec cap_vec cap_x last_dev det_state severity fz_rdata sup_ts ev_d ev_s ev_v ev_rdata ev_r1 ev_blk ev_mq ev_cm ev_t ev_cnt"
+SECRETS_F="u_rec.l4 u_rec.fdig u_rec.pt last4 vec cap_vec cap_x last_dev det_state severity fz_rdata sup_ts ev_d ev_s ev_v ev_rdata ev_r1 ev_blk ev_mq ev_cm ev_t ev_cnt ref_tot ref_last"
 # 2026-10-28 (user ruling): the detector's four 1-bit verdicts are declassified, BOUNDED: each is a
 # thresholded function of per-op leakage, observable through FSM state and the public counters
 # (alarm_cnt, margin_cnt, ct_suppressed, alarm_ts). Cutting exactly these closes every remaining
@@ -296,8 +308,8 @@ def cone(name, ncut):
                     and all(v >= 1 for v in pre.values())
                     and len(cut) == ncut and all(cut.values())
                     and len(exist) == len(pre) and all(v >= 1 for v in exist.values())}
-res["P2"] = cone("p2", 10)
-res["P2F"] = cone("p2f", 18)
+res["P2"] = cone("p2", 11)
+res["P2F"] = cone("p2f", 19)
 json.dump(res, open(f"{wd}/formal_r3.json", "w"), indent=1)
 print(json.dumps(res, indent=1))
 PY

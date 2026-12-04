@@ -9,8 +9,16 @@ rates drop: a MODEL of the waster) -> ALARM: output suppressed, key_is_zero 1, i
 CM datapath; the provenance ring holds the ALARM judgement (DIAG only) -> replayed / bad-MAC / out-of-order control frames -> CLEAR -> re-derive ->
 DEGRADED (known-PT ciphertext again: same data key) -> verdict TRUSTED -> TRUSTED, output open again.
 
+C-08 rebuild (all through the same lifecycle): the reference ring runs (REF_RATE) and the detector
+is calibrated on B0 + 2^15 - 16 R0, so a detector fed plain B0 alarms at once; the XADC register
+(sim model) reads and advances; the per-programming nonce is locked at the KDF and nonzero; a
+CALIB with another programming's nonce, with the pre-rebuild arg (nonce 0), or with a block
+select other than the register's is REFUSED and leaves the output closed; blk_sel is writable
+before the first accepted CALIB and locked after it.
+
 Tier: RTL-SIM. The rings are a model here; silicon is verify_r3's MEASURED-HW stage.
 """
+import dataclasses
 import json
 import os
 import struct
@@ -29,7 +37,10 @@ DEVICE_ID = sim_profile.DEVICE_ID
 RATES = sim_profile.RATES                                        # counts / clk (R3_SIM model)
 PUF_LOG2 = int(os.environ.get("R3_PUF_LOG2", str(sim_profile.PUF_LOG2)))
 RTL_HASH = bytes.fromhex(os.environ["R3_RTL_HASH"])
-PER_OP = (0x0300, 0x0340, 0x0058, 0x0098, 0x009C, 0x1000, 0x00F0, 0x00F4, 0x0600, 0x00F8)  # diag_open only
+PER_OP = (0x0300, 0x0340, 0x0058, 0x0098, 0x009C, 0x1000, 0x00F0, 0x00F4, 0x0600, 0x00F8,
+          0x0354)                                                        # diag_open only (0x0354: R0, C-08)
+REF_RATE = 20                                                    # reference ring (C-08 (b)), counts / clk
+R0 = {}                                                          # the (constant-rate) per-op R0 seen
 # nonces ISSUED BY THE REAL VERIFIER in the host process that launched this sim (verify_r3);
 # a standalone run uses fixed ones (its frames then cannot pass a verifier's nonce step)
 NONCES = [bytes.fromhex(n) for n in os.environ.get("R3_NONCES", "").split(",") if n] or     [bytes(range(16)), bytes(range(16, 32)), bytes(range(32, 48))]
@@ -88,11 +99,16 @@ class Bus:
         raise AssertionError(f"status bit {bit} never set")
 
 
-def set_rates(dut, rates):
-    v = 0
+def set_rates(dut, rates, ref=REF_RATE):
+    v = (ref & 0xFF) << 128                                      # ring 16 = the reference ring
     for i, r in enumerate(rates):
         v |= (r & 0xFF) << (8 * i)
     dut.sim_rate.value = v
+
+
+def b0d(b0):
+    """The detector input for an op of this run (R0 is constant: the sim rates are)."""
+    return r3_ref.b0_diff(b0, R0["r0"])
 
 
 class Ctl:
@@ -138,7 +154,7 @@ async def check_freeze(bus, cal):
             for i in range(n)]
     last = ents[-1]
     assert last["both"] and last["det_state"] == 2 and last["state"] == S["TRUSTED"], last
-    assert abs(last["b0"] - cal.median) > cal.k1 * cal.mad and last["dev"] == abs(last["b0"] - cal.median)
+    assert abs(b0d(last["b0"]) - cal.median) > cal.k1 * cal.mad and last["dev"] == abs(b0d(last["b0"]) - cal.median)
     assert [e["seq"] for e in ents] == list(range(last["seq"] - n + 1, last["seq"] + 1))
     for e in ents:
         if e["mask"] == 0x3FFF and e["nx"] == 14:
@@ -235,6 +251,18 @@ async def lifecycle(dut):
     st = await bus.status()
     assert not (st >> 30 & 1), "output gate open while UNCAL"
 
+    # ---- C-08: XADC temperature register (sim model), nonce, block select
+    t0 = await bus.rd(0x00C0)
+    await ClockCycles(dut.clk, 200)
+    t1 = await bus.rd(0x00C0)
+    assert t0 & 0xFFF == 0x9C4 and t1 >> 16 != t0 >> 16, (hex(t0), hex(t1))
+    pnonce = (await bus.rd(0x00C8)) << 32 | await bus.rd(0x00CC)
+    assert pnonce != 0, "nonce not locked / zero after the KDF"
+    await bus.wr(0x00C4, 2)
+    assert await bus.rd(0x00C4) == 2                                  # writable, unlocked
+    await bus.wr(0x00C4, 0)
+    OUT["rebuild"] = {"xadc": [t0, t1], "pnonce": f"{pnonce:016x}"}
+
     # ---- per-op data opens only on an AUTHENTICATED DIAG frame
     ctl = Ctl(bus, keys["r3_ctl"])
     ctl.keys = keys
@@ -252,11 +280,16 @@ async def lifecycle(dut):
     xs, vec = await capture_op(bus)
     OUT["uncal_capture"] = {"x": xs, "vec": vec}
     assert vec == schr_v2.round_features(xs), (xs, vec)
+    # C-08 (b): R0 (DIAG-gated) is the reference ring over the same counted clocks as B0, exactly
+    R0["r0"] = await bus.rd(0x0354)
+    assert R0["r0"] > 0 and vec[0] * REF_RATE == R0["r0"] * sum(RATES), (vec[0], R0["r0"])
     b0s = []
     for _ in range(12):
         x2, v2 = await capture_op(bus)
         assert v2 == schr_v2.round_features(x2)
-        b0s.append(v2[0])
+        assert await bus.rd(0x0354) == R0["r0"]
+        b0s.append(b0d(v2[0]))                                        # the detector's input
+    OUT["rebuild"]["r0"] = R0["r0"]
     assert await bus.rd(0x0028) == 0 and await bus.rd(0x002C) > 0     # released 0, suppressed > 0
     assert [await bus.rd(0x0060 + 4 * i) for i in range(4)] == [0] * 4
 
@@ -280,9 +313,23 @@ async def lifecycle(dut):
     med = b0s[len(b0s) // 2]
     mad = max(1, sorted(abs(b - med) for b in b0s)[len(b0s) // 2])
     # A-R3-5: first a calibration WITHOUT the CM-on centre: TRUSTED opens, CM-on DEGRADED stays closed
-    cal0 = r3_ref.Calib(median=med, mad=mad, k1=8, w=16, n=4, q=3, se2_q=256, sr2_q=256)
+    cal0 = r3_ref.Calib(median=med, mad=mad, k1=8, w=16, n=4, q=3, se2_q=256, sr2_q=256, pnonce=pnonce)
+    # C-08 (d)/(c): a calibration for another programming (nonce differs), the pre-rebuild arg
+    # (nonce 0) and a block select the register does not hold are all REFUSED; nothing loads
+    refused = {}
+    for name, bad_cal in (("other_programming", dataclasses.replace(cal0, pnonce=pnonce ^ (1 << 40))),
+                          ("pre_rebuild_arg", dataclasses.replace(cal0, pnonce=0)),
+                          ("blk_sel_mismatch", dataclasses.replace(cal0, blk_sel=1))):
+        rec = await ctl.send(r3_ref.CTL_CALIB, bad_cal.arg())
+        await ClockCycles(dut.clk, 400)
+        st = await bus.status()
+        refused[name] = {"ack": rec["status"], "calibrated": st >> 29 & 1, "out_open": st >> 30 & 1}
+        assert refused[name] == {"ack": r3_ref.ACK_REFUSED, "calibrated": 0, "out_open": 0}, (name, refused)
+    OUT["rebuild"]["refused"] = refused
     rec = await ctl.send(r3_ref.CTL_CALIB, cal0.arg())
     assert rec["status"] == r3_ref.ACK_EXECUTED
+    await bus.wr(0x00C4, 3)                                           # locked now: ignored
+    assert await bus.rd(0x00C4) == 0b100, "blk_sel writable after an accepted CALIB"
     await bus.wait_bit(29)                                            # calibrated (QUARANTINED holds)
     assert await bus.state() == S["QUAR"]
     rec = await ctl.send(r3_ref.CTL_VERDICT, bytes([r3_ref.V_TRUSTED]))
@@ -301,7 +348,8 @@ async def lifecycle(dut):
     assert OUT["no_con_degraded"] == {**OUT["no_con_degraded"], "state": S["DEGRADED"], "cm": 1, "out_open": 0,
                                       "calibrated": 1, "released": 0} and OUT["no_con_degraded"]["ops"] > 0,         f"CM-on output open (or vacuous) without c_on {OUT['no_con_degraded']}"
     # then the full calibration: the sim rings are constant, so the CM-on centre is the median
-    cal = r3_ref.Calib(median=med, mad=mad, k1=8, w=16, n=4, q=3, se2_q=256, sr2_q=256, con_q=med * 256)
+    cal = r3_ref.Calib(median=med, mad=mad, k1=8, w=16, n=4, q=3, se2_q=256, sr2_q=256, con_q=med * 256,
+                       pnonce=pnonce)
     rec = await ctl.send(r3_ref.CTL_CALIB, cal.arg())
     assert rec["status"] == r3_ref.ACK_EXECUTED
     await bus.wait_bit(30)                                            # out_open: DEGRADED with c_on
@@ -419,7 +467,7 @@ async def lifecycle(dut):
             x2, v2 = await capture_op(bus)
         except AssertionError:                                        # per-op read refused:
             break                                                     # ALARM entry closed DIAG
-        cm_b0.append(v2[0])
+        cm_b0.append(b0d(v2[0]))
         dummies += (await bus.rd(0x0020)) & 0x3F
     OUT["cm_hold"] = {"ops": len(cm_b0), "b0": sorted(set(cm_b0)), "median": cal.median,
                       "dummies_seen": dummies, "state": await bus.state(),

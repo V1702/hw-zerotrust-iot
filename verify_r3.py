@@ -79,7 +79,9 @@ def stage_formal(raw: Path) -> list[dict]:
                                       "dummies_live", "uncal_trusted", "out_open_uncal", "per_op_gate_drop",
                                       "eq_cmoff_change", "op_hold_drop", "margin_late_clear",
                                       "no_switch_clear", "out_open_no_con", "ev_exposed",
-                                      "vec_exposed", "cut_drop_direct")}
+                                      "vec_exposed", "cut_drop_direct",
+                                      # C-08 rebuild controls
+                                      "calib_nonce_drop", "blk_lock_drop", "blk_cmp_drop", "ref_exposed")}
     (raw / "formal.json").write_text(json.dumps(res, indent=1))
     base, L = res["none"], []
     t = base.get("tasks", {})
@@ -98,6 +100,25 @@ def stage_formal(raw: Path) -> list[dict]:
     L.append(line("formal_P9_verdict_trusted_lands", "fsm + detector, products free: an executed VERDICT TRUSTED "
                   "lands in TRUSTED with margin_q already 0, and TRUSTED -> DEGRADED only on a VERDICT DEGRADED or a "
                   "margin_q that rose in TRUSTED (A-R3-4 a): PASS (abc pdr)", t.get("p9"), t.get("p9") == "PASS", "FORMAL"))
+    L.append(line("formal_P11_calibration_bound_to_programming", "C-08: the nonce locks once, never changes and is "
+                  "never 0; a CALIB loads only with the locked nonce (a calibration from an earlier programming never "
+                  "loads; calibrated / out_open only after a load since reset); the detector's block size is the last "
+                  "loaded CALIB's, equal to blk_sel at its decision, and blk_sel is frozen after a load: PASS (abc pdr)",
+                  t.get("p11"), t.get("p11") == "PASS", "FORMAL"))
+    for m, what in (("calib_nonce_drop", "the CALIB nonce check dropped"),
+                    ("blk_lock_drop", "blk_sel writable after a calibration loaded"),
+                    ("blk_cmp_drop", "the CALIB block-select compare dropped")):
+        mr = res[m]
+        L.append(line(f"formal_mutation_{m}_P11_cex", f"P11 FAIL with a trace ({what}; b11, bmc3 depth 40)",
+                      {"b11": mr.get("tasks", {}).get("b11"), "traces": mr.get("counterexample_traces"),
+                       "step": (mr.get("counterexample_step") or {}).get("b11")},
+                      mr.get("tasks", {}).get("b11") == "FAIL" and bool((mr.get("counterexample_traces") or {}).get("b11")),
+                      "FORMAL"))
+    rx = res["ref_exposed"].get("P2F", {})
+    rxpost = rx.get("secrets_in_read_cone_after_cut") or {}
+    L.append(line("formal_mutation_ref_exposed_P2F_fails", "P2F FAIL: the reference-ring count R0 (C-08) in the clear "
+                  "STATUS word reaches an r3_top output pin", rxpost,
+                  rx.get("pass") is False and rxpost.get("ref_tot", 0) > 0, "FORMAL"))
     cov = base.get("covers", {})
     vac = all(c and c["reached"] > 0 and c["unreached"] == 0 and c["reached"] == c.get("expected") for c in cov.values()) and len(cov) == 5
     L.append(line("formal_vacuity_covers", "all covers reached (bounded, depths 40/60/20, incl. the CM per-op gate "
@@ -258,6 +279,31 @@ def stage_sim(raw: Path) -> list[dict]:
     L.append(line("rtl_sim_mutation_uncal_trusted_fails", "uncalibrated QUARANTINED -> TRUSTED re-allowed: the core "
                   "sim FAILS on the fail-closed assertion", {"pass": um.get("pass"), "error": um.get("error")},
                   um.get("pass") is False and "uncalibrated TRUSTED verdict" in (um.get("log_tail") or ""), "RTL-SIM"))
+    rb = (r.get("result") or {}).get("rebuild")
+    L.append(line("rtl_sim_rebuild_c08", "C-08: XADC register reads and advances (sim model); the nonce is locked "
+                  "and nonzero after the KDF; R0 (DIAG-gated) == B0 * ref_rate / sum(rates) exactly; a CALIB with another "
+                  "programming's nonce, the pre-rebuild arg (nonce 0) or a mismatched blk_sel is REFUSED, output closed; "
+                  "the lifecycle runs calibrated on B0 + 2^15 - 16 R0", rb,
+                  bool(r["pass"] and rb and len(rb.get("refused", {})) == 3
+                       and all(x == {"ack": 4, "calibrated": 0, "out_open": 0} for x in rb["refused"].values())),
+                  "RTL-SIM"))
+    for name, f_, a_, b_, msg in (
+            ("ref_drop", "r3_core.sv",
+             "wire signed [31:0] b0_diff = $signed(vec[159:128]) + REF_OFS - $signed({10'h0, ref_tot, 4'h0});",
+             "wire signed [31:0] b0_diff = $signed(vec[159:128]) + REF_OFS;", "AssertionError"),
+            ("nonce_check_drop", "rec_r3.sv", "if (!pn_lock || m_arg[95:32] != pnonce || m_arg[25:24] != blk_sel)",
+             "if (!pn_lock || m_arg[25:24] != blk_sel)", "other_programming"),
+            ("blk_check_drop", "rec_r3.sv", "if (!pn_lock || m_arg[95:32] != pnonce || m_arg[25:24] != blk_sel)",
+             "if (!pn_lock || m_arg[95:32] != pnonce)", "blk_sel_mismatch"),
+            ("blk_lock_drop", "r3_core.sv", "16'h00C4: if (!blk_lock && !rec_busy) blk_sel <= bus_wdata[1:0];",
+             "16'h00C4: blk_sel <= bus_wdata[1:0];", "blk_sel writable after an accepted CALIB"),
+            ("pnonce_unlocked", "r3_core.sv", "if (kdf_done) begin pn_lock <= 1'b1; if (pnonce == '0) pnonce <= 64'h1; end",
+             "if (kdf_done) begin pn_lock <= 1'b0; if (pnonce == '0) pnonce <= 64'h1; end", "nonce not locked")):
+        cm = run_sims.run_mutant("core", f_, a_, b_, {"R3_NONCES": ",".join(n.hex() for n in nonces)})
+        out[f"core_mut_{name}"] = cm
+        L.append(line(f"rtl_sim_mutation_core_{name}_fails", f"C-08 control {name}: the core sim FAILS ({msg})",
+                      {"pass": cm.get("pass"), "error": cm.get("error")},
+                      cm.get("pass") is False and msg in (cm.get("log_tail") or ""), "RTL-SIM"))
     d = run_sims.run("det")
     out["det"] = d
     ck = (d.get("result") or {}).get("checks", {})
@@ -271,6 +317,8 @@ def stage_sim(raw: Path) -> list[dict]:
                   bool(d["pass"] and ck and all(ck.values())), "RTL-SIM"))
     for name, (a_, b_) in {"scale_drop": ("                c_v   <= 24'(sr2) + 24'(em_se >> 8);", "                c_v   <= 24'(var_off);"),
                            "n_blk_1": ("    localparam int N_BLK = 11;", "    localparam int N_BLK = 1;"),
+                           # C-08 (c) control: blk_sel ignored (always 11-op blocks)
+                           "blk_sel_ignored": ("    wire [6:0] nblk = 7'(N_BLK) << blk_sel;", "    wire [6:0] nblk = 7'(N_BLK);"),
                            "em_index_plus1": ("    wire  [28:0]        em_se = em_q(v_t) * se2;", "    wire  [28:0]        em_se = em_q(v_t + 6'd1) * se2;"),
                            "em_index_minus1": ("    wire  [28:0]        em_se = em_q(v_t) * se2;", "    wire  [28:0]        em_se = em_q(v_t - 6'd1) * se2;"),
                            # A-R3-5 controls: c_on not applied / applied in CM off / sign flipped

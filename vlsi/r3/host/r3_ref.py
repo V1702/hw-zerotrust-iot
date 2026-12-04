@@ -173,15 +173,22 @@ class Calib:
     se2_q: int = 0         # A-R3-3b sigma_e^2, Q8.8 (u16; 0 floors to 1 LSB on chip)
     sr2_q: int = 0         # A-R3-3b sigma_real^2, Q8.8 (u16; 0 floors to 1 LSB on chip)
     con_q: int = 0         # A-R3-5 CM-on centre c_on = round(256 x mean benign CM-on B0), i32; 0 = absent
+    # C-08 rebuild (arg bytes 20..28; 0 keeps the pre-rebuild arg byte-identical): the device's
+    # per-programming nonce (read at 0x00C8/0x00CC; a CALIB without it is REFUSED) and the
+    # block-size select (block = 11 << blk_sel; must equal the device's blk_sel register)
+    pnonce: int = 0
+    blk_sel: int = 0
 
     def arg(self) -> bytes:
-        return struct.pack(">IIBBBBHHi", self.median, self.mad, self.k1, self.w, self.n, self.q,
-                           self.se2_q, self.sr2_q, self.con_q) + b"\x00" * 12
+        block_size(self.blk_sel)
+        return struct.pack(">IIBBBBHHiQB", self.median, self.mad, self.k1, self.w, self.n, self.q,
+                           self.se2_q, self.sr2_q, self.con_q, self.pnonce, self.blk_sel) + b"\x00" * 3
 
     @classmethod
     def from_json(cls, c: dict) -> "Calib":
         return cls(**{k: int(c[k]) for k in ("median", "mad", "k1", "w", "n", "q")},
-                   se2_q=int(c.get("se2_q", 0)), sr2_q=int(c.get("sr2_q", 0)), con_q=int(c.get("con_q", 0)))
+                   se2_q=int(c.get("se2_q", 0)), sr2_q=int(c.get("sr2_q", 0)), con_q=int(c.get("con_q", 0)),
+                   pnonce=int(c.get("pnonce", 0)), blk_sel=int(c.get("blk_sel", 0)))
 
 
 def config_digest(rtl_hash: bytes, cal: Calib) -> bytes:
@@ -302,6 +309,22 @@ def event_record(raw: bytes) -> dict:
 N_BLK = 11
 
 
+#: C-08 (b): the detector input is B0 + REF_OFS - REF_SCALE * R0 (r3_core b0_diff)
+REF_OFS, REF_SCALE = 1 << 15, 16
+
+
+def b0_diff(b0: int, r0: int) -> int:
+    """The differential detector input for an op with feature B0 and reference count R0."""
+    return b0 + REF_OFS - REF_SCALE * r0
+
+
+def block_size(blk_sel: int) -> int:
+    """C-08 (c): the CM block is N_BLK << blk_sel ops (11 / 22 / 44 / 88)."""
+    if not 0 <= blk_sel <= 3:
+        raise ValueError(f"blk_sel {blk_sel} not in 0..3")
+    return N_BLK << blk_sel
+
+
 #: E[m | T] in Q8.8, T = 0..63: the ROM in detector_r3.sv = round(256 * cm_model.em_table()) (exact
 #: schedule enumeration; T > 42 cannot occur and maps to m = 28). tests/unit/test_r3_detector_ref.py
 #: checks all three agree.
@@ -326,6 +349,7 @@ class DetectorRef:
         self.thr2 = min(self.thr, 0xFFFF) ** 2
         self.em = em or EM_Q
         self.con = cal.con_q
+        self.n_blk = block_size(cal.blk_sel)
         self.win_cm = False        # the mode of the judgements in the window history (A-R3-4 e)
         self.clear()
 
@@ -384,8 +408,8 @@ class DetectorRef:
         self.v += v
         self.cnt += 1
         ev = {"ev_cm": True, "ev_t": t, "ev_d": sd, "ev_mq": False}
-        if self.cnt < N_BLK or not con_ok:
-            blk_end = self.cnt >= N_BLK
+        if self.cnt < self.n_blk or not con_ok:
+            blk_end = self.cnt >= self.n_blk
             s_blk, v_blk = self.s, self.v
             if blk_end:
                 self.s = self.v = self.cnt = 0

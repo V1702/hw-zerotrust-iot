@@ -21,10 +21,16 @@
 // sub-window runs first (A-R3-3): it flushes each ring's count-gate synchroniser (ro_bank_r3 `cq`,
 // which only moves while its ring runs), so the first counted sub-window does not depend on
 // whether the last ring run was a measured op (cq = 0) or a PUF run (cq = 1).
+//
+// REFERENCE RING (C-08 (b)). Ring N_RO (the 17th) is a differential reference: it is snapshotted
+// with the sensing rings (its ack is part of `acked`), but it is NOT in x / B0 and NOT in the PUF
+// totals. Its delta over the same windows is summed per op into `ref_tot` (cleared at the op's
+// start; held at 0 once the op fails closed, so the reference can never cancel a fail-closed
+// 16'hFFFF). r3_core feeds the detector B0 - 16 * ref_tot (one ring against sixteen).
 `timescale 1ns/1ps
 
 module sensor_r3 #(
-    parameter int N_RO     = 16,
+    parameter int N_RO     = 16,             // sensing / PUF rings; NR = N_RO + 1 with the reference
     parameter int CW       = 14,
     parameter int PUF_LOG2 = 18,
     parameter int SUB_LOG2 = 10,
@@ -32,10 +38,10 @@ module sensor_r3 #(
 ) (
     input  logic               clk,
     input  logic               rst_n,
-    input  logic [N_RO*CW-1:0] cnt,          // static path (read only while stopped + settled)
+    input  logic [NR*CW-1:0]   cnt,          // static path (read only while stopped + settled)
     output logic               snap_req,
-    input  logic [N_RO*CW-1:0] snap,
-    input  logic [N_RO-1:0]    snap_ack,
+    input  logic [NR*CW-1:0]   snap,
+    input  logic [NR-1:0]      snap_ack,     // ring N_RO = the reference ring
     output logic               ring_en,
     // sensor mode
     input  logic               op_start,     // a measured op starts (aes start, measure=1)
@@ -45,6 +51,7 @@ module sensor_r3 #(
     output logic               x_valid,
     output logic [3:0]         x_idx,        // 0..13
     output logic [15:0]        x,
+    output logic [17:0]        ref_tot,      // reference-ring count over this op's windows
     // PUF mode
     input  logic               puf_start,
     input  logic               puf_clr,      // zeroize the raw totals (after the KDF)
@@ -52,6 +59,7 @@ module sensor_r3 #(
     output logic               puf_done,
     output logic [N_RO*32-1:0] puf_cnt
 );
+    localparam int NR        = N_RO + 1;
     localparam int NSUB_LOG2 = PUF_LOG2 - SUB_LOG2;
     localparam int SW        = (SETTLE < 2) ? 2 : $clog2(SETTLE + 1);
     if (SUB_LOG2 > PUF_LOG2 || SETTLE < 3) begin : g_bad_params
@@ -65,9 +73,9 @@ module sensor_r3 #(
     logic [3:0]         pend_k;
     logic               got, got_close, got_done;
     logic [3:0]         got_k;
-    logic [N_RO*CW-1:0] srd, sprev;
+    logic [NR*CW-1:0]   srd, sprev;
     logic [5:0]         age;                  // clks the outstanding request has waited
-    wire                acked = (snap_ack == {N_RO{snap_req}});
+    wire                acked = (snap_ack == {NR{snap_req}});
     wire                ev_tick = round_tick && meas;
     wire                ev_done = op_done && meas;
     wire                ev = ev_tick || ev_done;
@@ -84,6 +92,7 @@ module sensor_r3 #(
             dsum = dsum + (CW+5)'(CW'(srd[i*CW +: CW] - sprev[i*CW +: CW]));
     end
     wire [15:0] dsat = (dsum > (CW+5)'(16'hFFFF)) ? 16'hFFFF : dsum[15:0];
+    wire [CW-1:0] rdelta = CW'(srd[N_RO*CW +: CW] - sprev[N_RO*CW +: CW]);
 
     // ================================================================= PUF mode
     localparam logic [2:0] P_IDLE = 3'd0, P_S0 = 3'd1, P_RUN = 3'd2, P_STOP = 3'd3;
@@ -91,7 +100,7 @@ module sensor_r3 #(
     logic [SW-1:0]       sc;
     logic [SUB_LOG2-1:0] sw;
     logic [NSUB_LOG2:0]  sub;
-    logic [N_RO*CW-1:0]  pprev;
+    logic [NR*CW-1:0]    pprev;
     logic                pwarm;                    // the running sub-window is the warm-up
 
     assign ring_en  = op_ring | pring;
@@ -103,7 +112,7 @@ module sensor_r3 #(
             pend <= 1'b0; pend_close <= 1'b0; pend_done <= 1'b0; pend_drop <= 1'b0; pend_k <= '0;
             got <= 1'b0; got_close <= 1'b0; got_done <= 1'b0; got_k <= '0;
             srd <= '0; sprev <= '0; age <= '0;
-            x_valid <= 1'b0; x_idx <= '0; x <= '0;
+            x_valid <= 1'b0; x_idx <= '0; x <= '0; ref_tot <= '0;
             pst <= P_IDLE; pmode <= 1'b0; pring <= 1'b0; preq <= 1'b0; sc <= '0; sw <= '0;
             sub <= '0; pprev <= '0; puf_done <= 1'b0; puf_cnt <= '0; pwarm <= 1'b0;
         end else begin
@@ -116,7 +125,7 @@ module sensor_r3 #(
                 meas <= 1'b0; bad <= 1'b0; k <= '0;
                 if (pend) pend_drop <= 1'b1;            // its snapshot is still awaited, then dropped
             end else if (op_go) begin
-                meas <= 1'b1; op_ring <= 1'b1; bad <= 1'b0; k <= '0;
+                meas <= 1'b1; op_ring <= 1'b1; bad <= 1'b0; k <= '0; ref_tot <= '0;
             end else if (ev) begin
                 if (ev_done) meas <= 1'b0;
                 if (k != 4'd14 || ev_done) k <= k + 4'd1;
@@ -155,9 +164,11 @@ module sensor_r3 #(
                 sprev <= srd;
                 if (got_close) begin
                     x_valid <= 1'b1; x <= bad ? 16'hFFFF : dsat;
+                    ref_tot <= bad ? '0 : ref_tot + 18'(rdelta);
                     x_idx   <= got_done ? 4'd13 : got_k - 4'd1;
                 end
             end
+            if (bad) ref_tot <= '0;                    // last: wins over a same-clk add
             // rings stay up until the op's last snapshot is in
             if (op_ring && !meas && !pend && !op_go)
                 op_ring <= 1'b0;
