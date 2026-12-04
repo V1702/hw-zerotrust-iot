@@ -6,9 +6,9 @@ module.exports = async function reportFailure(github, context) {
   const run = `${context.serverUrl}/${repo.owner}/${repo.repo}/actions/runs/${context.runId}`;
   const body = [
     marker,
-    'The Nightly RTL workflow failed.',
+    'The Nightly RTL workflow failed or was cancelled.',
     '',
-    `Latest failing run: [logs and artifacts](${run})`,
+    `Run: [logs and artifacts](${run})`,
     `Commit: \`${context.sha}\``,
   ].join('\n');
 
@@ -23,7 +23,7 @@ module.exports = async function reportFailure(github, context) {
   );
 
   if (existing) {
-    await github.rest.issues.update({ ...repo, issue_number: existing.number, body });
+    await github.rest.issues.createComment({ ...repo, issue_number: existing.number, body });
   } else {
     await github.rest.issues.create({ ...repo, title, body });
   }

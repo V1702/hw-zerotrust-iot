@@ -22,6 +22,7 @@ async function report(openIssues) {
         listForRepo: () => {},
         create: async (options) => calls.push(['create', options]),
         update: async (options) => calls.push(['update', options]),
+        createComment: async (options) => calls.push(['comment', options]),
       },
     },
   };
@@ -43,7 +44,7 @@ test('creates a failure issue with a run link when no incident is open', async (
   assert.ok(calls[0][1].body.includes('https://github.example.com/owner/repo/actions/runs/123'));
 });
 
-test('updates the existing incident and leaves other issues and PRs alone', async () => {
+test('comments on the existing incident and leaves other issues and PRs alone', async () => {
   const calls = await report([
     { number: 22, title: 'Unrelated incident', body: marker },
     { number: 23, title, body: 'Planning issue' },
@@ -51,8 +52,10 @@ test('updates the existing incident and leaves other issues and PRs alone', asyn
     { number: 99, title, body: marker },
   ]);
   assert.equal(calls.length, 1);
-  assert.equal(calls[0][0], 'update');
+  assert.equal(calls[0][0], 'comment');
   assert.equal(calls[0][1].issue_number, 99);
+  assert.ok(calls[0][1].body.includes('https://github.example.com/owner/repo/actions/runs/123'));
+  assert.ok(calls[0][1].body.includes('abc123'));
 });
 
 test('runs on RTL-only and testbench-only pull request changes', () => {
@@ -60,6 +63,42 @@ test('runs on RTL-only and testbench-only pull request changes', () => {
   assert.ok(pullRequest);
   assert.match(pullRequest, /^      - 'vlsi\/rtl\/\*\*'$/m);
   assert.match(pullRequest, /^      - 'vlsi\/tb\/\*\*'$/m);
+});
+
+test('runs on every push to phase-r3-fixes, so a merge produces a run on the base', () => {
+  const push = workflow.match(/^  push:\n((?:    .+\n)+)/m)?.[1];
+  assert.ok(push);
+  assert.match(push, /^    branches: \[phase-r3-fixes\]$/m);
+});
+
+// Evaluate the reporter's `if` rather than match its text.
+function opensIncident(event, result) {
+  const expression = workflow.match(/^  report-failure:\n(?:    .*\n)*?    if: \$\{\{ (.+) \}\}$/m)?.[1];
+  assert.ok(expression);
+  return Function('always', 'github', 'needs', `return ${expression};`)(
+    () => true, { event_name: event }, { regression: { result } });
+}
+
+test('opens the incident for a failed scheduled regression', () => {
+  assert.equal(opensIncident('schedule', 'failure'), true);
+});
+
+test('opens the incident for a cancelled (or timed out) scheduled regression', () => {
+  assert.equal(opensIncident('schedule', 'cancelled'), true);
+});
+
+test('stays quiet for skipped or successful runs and for other events', () => {
+  assert.equal(opensIncident('schedule', 'skipped'), false);
+  assert.equal(opensIncident('schedule', 'success'), false);
+  assert.equal(opensIncident('pull_request', 'failure'), false);
+  assert.equal(opensIncident('push', 'cancelled'), false);
+});
+
+test('bounds both jobs with a timeout and pins github-script to a commit', () => {
+  const jobs = workflow.split(/^jobs:$/m)[1];
+  assert.match(jobs, /^  regression:\n(?:    .*\n)*?    timeout-minutes: 20$/m);
+  assert.match(jobs, /^  report-failure:\n(?:    .*\n)*?    timeout-minutes: 5$/m);
+  assert.match(workflow, /uses: actions\/github-script@[0-9a-f]{40} # v8$/m);
 });
 
 test('captures a failing self-test in the uploaded log directory', () => {
@@ -70,6 +109,5 @@ test('captures a failing self-test in the uploaded log directory', () => {
 test('schedules 02:00 IST, uploads logs on failure and confines write access to scheduled failures', () => {
   assert.match(workflow, /schedule:\s*\n\s+- cron: '30 20 \* \* \*'/);
   assert.match(workflow, /if: \$\{\{ always\(\) \}\}\s*\n\s*uses: actions\/upload-artifact@/);
-  assert.match(workflow, /if: \$\{\{ always\(\) && github\.event_name == 'schedule' && needs\.regression\.result == 'failure' \}\}/);
   assert.match(workflow, /permissions:\s*\n\s+contents: read\s*\n\s+issues: write/);
 });

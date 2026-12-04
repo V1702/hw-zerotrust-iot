@@ -154,7 +154,7 @@ CHECK_COCOTB := python3 $(PROJECT_ROOT)/scripts/ci/check_cocotb_results.py
 # Smoke test — heartbeat: build+run cocotb, dump VCD, write JSON result.
 sim-heartbeat:
 	@mkdir -p $(SIM_DIR) $(RPT_DIR)
-	@rm -f $(MISC_TB)/dump.vcd
+	@rm -f $(MISC_TB)/dump.vcd $(MISC_TB)/results.xml
 	@if { $(MAKE) -C $(MISC_TB) SIM=verilator VERILATOR_TRACE=1 && \
 	      $(CHECK_COCOTB) $(MISC_TB)/results.xml; } \
 	        > $(SIM_DIR)/sim_heartbeat.log 2>&1; then PASSED=true; else PASSED=false; fi; \
@@ -172,7 +172,7 @@ sim-heartbeat:
 # $(1)=block tag (json/log/wave name), $(2)=testbench dir.
 define RUN_BLOCK_SIM
 	@mkdir -p $(SIM_DIR) $(RPT_DIR)
-	@rm -f $(2)/dump.vcd
+	@rm -f $(2)/dump.vcd $(2)/results.xml
 	@if { $(MAKE) -C $(2) SIM=verilator VERILATOR_TRACE=1 && \
 	      $(CHECK_COCOTB) $(2)/results.xml; } \
 	        > $(SIM_DIR)/sim_$(1).log 2>&1; then PASSED=true; else PASSED=false; fi; \
@@ -197,7 +197,7 @@ sim-sca:
 # own sim_aes256.json / sim_sha256.json {passed, metrics}.
 sim-crypto:
 	@mkdir -p $(SIM_DIR) $(RPT_DIR)
-	@rm -f $(CRYPTO_TB)/dump.vcd
+	@rm -f $(CRYPTO_TB)/dump.vcd $(CRYPTO_TB)/results.xml
 	@echo "[sim-crypto] AES-256 (reference + masked) KAT ..."; \
 	  if { $(MAKE) -C $(CRYPTO_TB) SIM=verilator VERILATOR_TRACE=1 \
 	        MODULE=test_aes256 TOPLEVEL=aes_tb_top SIM_BUILD=sim_build_aes \
@@ -207,7 +207,7 @@ sim-crypto:
 	        $(CHECK_COCOTB) $(CRYPTO_TB)/results.xml; } \
 	        > $(SIM_DIR)/sim_crypto_aes.log 2>&1; then AES_PASS=true; else AES_PASS=false; fi; \
 	  if [ -f $(CRYPTO_TB)/dump.vcd ]; then cp $(CRYPTO_TB)/dump.vcd $(SIM_DIR)/aes256.vcd; fi; \
-	  rm -f $(CRYPTO_TB)/dump.vcd; \
+	  rm -f $(CRYPTO_TB)/dump.vcd $(CRYPTO_TB)/results.xml; \
 	  echo "[sim-crypto] SHA-256 KAT ..."; \
 	  if { $(MAKE) -C $(CRYPTO_TB) SIM=verilator VERILATOR_TRACE=1 \
 	        MODULE=test_sha256 TOPLEVEL=sha256_core SIM_BUILD=sim_build_sha \
