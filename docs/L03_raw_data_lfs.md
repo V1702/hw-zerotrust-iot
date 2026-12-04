@@ -23,7 +23,8 @@ simulation replay (VCD, Yosys logs, scripts), the PUF loop-identity route dumps
 **25 manifested files are plain git, not LFS** (round 2 rulings, see below): the R1 capture
 and the 24 files that tests read (drift smoke + leg 1, check C, check D calib, Phase A regime char,
 5 rule-v2 calibrations, 14 `factor3_runs` CSVs). They are byte-identical to `phase-r3-fixes`
-and keep `-text` in `.gitattributes`. CI checks out without LFS, and pointers for these files
+and keep `-text` in `.gitattributes` (the R1 capture got its own `-text` line in `b440a16`; without it a Windows
+`autocrlf=true` checkout converted it to CRLF and its manifest hash failed). CI checks out without LFS, and pointers for these files
 failed 56 tests, so they stay plain; the manifest still lists them with the same hashes.
 
 `results/r1/522def7_diag_capture_raw.json` (261,071 bytes) is also plain git. `results/` is append-only (PR_ACCEPTANCE E1; CI fails a modified path
