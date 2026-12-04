@@ -743,7 +743,10 @@ def crl_startup_check(now=None, status_path: Path | None = None) -> dict:
     try:
         st = _json.loads(Path(sp).read_text(encoding="utf-8-sig"))
         out["renewal_status"] = st
-        if st.get("finished") is None:
+        if st.get("mode") == "Check":                         # written before the C-07 Windows fix
+            out["warnings"].append(f"the PKI renewal status was last written by a manual Check run, "
+                                   f"not the daily Renew run: renewal health unknown (see {sp})")
+        elif st.get("finished") is None:
             out["warnings"].append(f"the last PKI renewal run (started {st.get('started')}) "
                                    f"never finished: killed or logged off (see {sp})")
         elif st.get("exit") == 3:

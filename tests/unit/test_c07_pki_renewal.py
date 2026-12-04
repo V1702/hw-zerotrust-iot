@@ -532,6 +532,45 @@ def test_the_stale_check_is_caught_with_its_guard_disabled(monkeypatch, tmp_path
     assert _status_check(monkeypatch, tmp_path, finished_days_ago=5) == []     # the old, blind behaviour
 
 
+# --- a manual -Mode Check run must not stand in for the daily Renew run -------- #
+def test_a_status_left_by_a_manual_check_run_warns(monkeypatch, tmp_path):
+    """A fresh, successful status written by `-Mode Check` says nothing about Renew;
+    accepting it hid a stopped daily task for up to RENEWAL_STALE_DAYS after each check."""
+    import datetime as dt
+    from gateway import startup
+    now = dt.datetime.now(dt.timezone.utc)
+    monkeypatch.setattr(startup, "crl_freshness", lambda *a, **k: {
+        "state": "OK", "hours_remaining": 24 * 20, "next_update": "x"})
+    sp = tmp_path / "status.json"
+    st = {"mode": "Check", "started": "t0", "exit": 0, "finished": now.isoformat()}
+    sp.write_text(json.dumps(st))
+    assert any("Check" in w for w in startup.crl_startup_check(now, status_path=sp)["warnings"])
+    sp.write_text(json.dumps({**st, "mode": "Renew"}))                      # accepts-good
+    assert startup.crl_startup_check(now, status_path=sp)["warnings"] == []
+
+
+@pytest.mark.skipif(os.name != "nt" or not shutil.which("powershell"), reason="needs Windows PowerShell")
+def test_a_manual_check_run_leaves_the_renew_status_untouched(tmp_path):
+    """Runs the real run_pki_renewal.ps1 (copied, with a stub pki_lifecycle.py that
+    exits 0): Renew, then Check. The status file must still describe the Renew run."""
+    sd = tmp_path / "deployment" / "scripts"
+    sd.mkdir(parents=True)
+    shutil.copy(SCRIPTS / "run_pki_renewal.ps1", sd)
+    (sd / "pki_lifecycle.py").write_text("import sys; sys.exit(0)\n")
+    status = tmp_path / "logs" / "pki_renewal_status.json"
+
+    def run(mode):
+        r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                            str(sd / "run_pki_renewal.ps1"), "-Mode", mode],
+                           capture_output=True, text=True, timeout=120)
+        assert r.returncode == 0, r.stdout + r.stderr
+        return json.loads(status.read_text(encoding="utf-8-sig"))
+
+    renew = run("Renew")
+    assert renew["mode"] == "Renew" and renew["finished"]
+    assert run("Check") == renew
+
+
 # --- the Windows-path and marker-text fixes of the log ------------------------ #
 @needs_bash
 @posix_only
