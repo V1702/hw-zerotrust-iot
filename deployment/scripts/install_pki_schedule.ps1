@@ -31,6 +31,8 @@
     powershell -File deployment\scripts\install_pki_schedule.ps1 -Install
 
 .NOTES
+    SUPERSEDED (C-07, #28) by gen_pki_task_xml.py + ZTIOT-PKI-Renewal.task.xml (adds a logon
+    trigger and battery settings; install with `schtasks /Create /XML`). Kept to reproduce the old task.
     The task runs as the CURRENT USER, not SYSTEM. certs/ lives in the user's
     profile and the renewal scripts need bash from Git for Windows on PATH;
     SYSTEM has neither. It therefore only runs when this account is logged on,

@@ -25,6 +25,9 @@ param(
     [ValidateSet('Check', 'Renew')] [string] $Mode = 'Renew'
 )
 
+# C-07: tag the manual tools' log lines (pki_log.sh) as coming from the task.
+$env:ZT_PKI_LOG_SOURCE = 'task'
+
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $Script   = Join-Path $RepoRoot 'deployment\scripts\pki_lifecycle.py'
 $LogDir   = Join-Path $RepoRoot 'logs'

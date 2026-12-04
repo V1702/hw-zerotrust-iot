@@ -42,6 +42,10 @@ set -euo pipefail
 export MSYS_NO_PATHCONV=1
 export MSYS2_ARG_CONV_EXCL="*"
 
+# C-07: every run is on the record in logs/pki_lifecycle.log, failures included.
+source "$(dirname "${BASH_SOURCE[0]}")/pki_log.sh"
+pki_log_begin "reissue_leaf.sh ${1:-}"
+
 NAME="${1:-}"
 if [ -z "${NAME}" ]; then
     echo "usage: $0 <leaf-name>   (e.g. gateway, device_001)" >&2

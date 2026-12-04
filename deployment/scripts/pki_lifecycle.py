@@ -91,11 +91,13 @@ CERTS = ROOT / "certs"
 #: certs/crl.pem, or the broker enforces a stale revocation list (R2 pre-task 3).
 BROKER_CRL = ROOT / "config" / "mosquitto" / "certs" / "crl.pem"
 
-#: Renew anything inside this many days of expiry. 30 matches
-#: ``gateway.startup.PKI_EXPIRY_WARN_DAYS`` on purpose: the scheduler should act
-#: on the same clock the readiness probe warns on, or an operator sees a warning
-#: for a thing already renewed (or worse, the reverse).
-DEFAULT_THRESHOLD_DAYS = 30
+#: Renew a certificate with this many days left OR FEWER (``<=``). THE one renewal
+#: constant. It must be strictly ABOVE ``gateway.startup.PKI_EXPIRY_WARN_DAYS`` (30)
+#: and strictly below the 90-day leaf validity: at 30 (the old value, with ``<``) a
+#: leaf with exactly 30 days left sat in the warn window and was not renewed
+#: (P4.9, 2026-11-02), and a value >= 90 would renew a fresh leaf on every run.
+#: ``days_remaining`` is whole days, floored.
+DEFAULT_THRESHOLD_DAYS = 45
 
 #: The CRL needs its OWN, SHORTER threshold, and this is not a nicety.
 #: ``reissue_crl.sh`` issues a 30-day CRL, so a freshly renewed CRL is ALREADY
@@ -194,19 +196,33 @@ def inventory(certs_dir: Path | None = None, now=None,
     return out
 
 
-def _threshold_for(entry: dict, threshold: int, crl_threshold: int) -> int:
-    return crl_threshold if entry["kind"] == "crl" else threshold
+def _leaf_due(days: int, limit: int) -> bool:
+    """Certificates (and CAs, which are only reported): inclusive, P4.9 fix."""
+    return days <= limit
+
+
+def _crl_due(days: int, limit: int) -> bool:
+    """The CRL rule is NOT changed: renew below 12 d (owner ruling 2026-12-04)."""
+    return days < limit
+
+
+def _is_due(entry: dict, threshold: int, crl_threshold: int) -> bool:
+    """The one place 'is this object due' is decided (classify AND the printout)."""
+    if entry["kind"] == "crl_stage":          # broker-CRL drift: always due
+        return True
+    days = entry["days_remaining"]
+    if days is None:
+        return False
+    if entry["kind"] == "crl":
+        return _crl_due(days, crl_threshold)
+    return _leaf_due(days, threshold)
 
 
 def classify(entries: list[dict], threshold: int,
              crl_threshold: int = DEFAULT_CRL_THRESHOLD_DAYS) -> dict:
     """Split an inventory into what this tool can fix and what it cannot."""
     # broker-CRL drift is always due, whatever the thresholds or the clock
-    due = [e for e in entries
-           if e["kind"] == "crl_stage"
-           or (e["days_remaining"] is not None
-               and e["days_remaining"] < _threshold_for(e, threshold,
-                                                        crl_threshold))]
+    due = [e for e in entries if _is_due(e, threshold, crl_threshold)]
     return {
         "renewable": [e for e in due if e["renewable"]],
         # An expired object is NOT quietly folded into "renewable": something
@@ -295,7 +311,74 @@ def send_alert(payload: dict) -> str:
 _IN_CA_CONTAINER = {"reissue_crl.sh": ("deployment/ca/ca.sh", "reissue-crl")}
 
 
+def _docker_up() -> bool:
+    try:
+        return subprocess.run(["docker", "info"], capture_output=True,
+                              timeout=30).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+_DOCKER_DESKTOP = r"C:\Program Files\Docker\Docker\Docker Desktop.exe"
+
+
+def _launch_docker_desktop() -> bool:
+    """Start Docker Desktop (Windows only). True if a launch was attempted."""
+    if os.name != "nt" or not os.path.isfile(_DOCKER_DESKTOP):
+        return False
+    try:
+        subprocess.Popen([_DOCKER_DESKTOP], close_fds=True)
+        return True
+    except OSError:
+        return False
+
+
+def ensure_docker(wait_s: int | None = None, poll_s: int = 10, *, probe=None,
+                  launch=None, sleep=None) -> tuple[bool, str]:
+    """Docker is a STATED dependency of every renewal (the CA key lives only in the
+    token volume; there is no key-file fallback and there must never be one).
+
+    Up -> go. Down -> try to start Docker Desktop once, poll every *poll_s* for up to
+    *wait_s* (``ZT_DOCKER_WAIT_S``, default 300). ``wait_s == 0`` probes once and
+    never launches (the test suite's setting). Still down -> ``(False, reason)``,
+    which the caller turns into a visible exit-3 failure and an alert.
+    """
+    import time
+    probe, launch = probe or _docker_up, launch or _launch_docker_desktop
+    sleep = sleep or time.sleep
+    if wait_s is None:
+        try:
+            wait_s = int(os.environ.get("ZT_DOCKER_WAIT_S", "300"))
+        except ValueError:
+            wait_s = 300
+    if probe():
+        return True, "docker up"
+    if wait_s > 0:
+        launch()
+        for _ in range(wait_s // poll_s):
+            sleep(poll_s)
+            if probe():
+                return True, "docker up after waiting"
+    return False, (f"Docker is not running and did not come up within {wait_s}s: "
+                   "renewal needs Docker Desktop (the CA token volume); "
+                   "start it and re-run `schtasks /Run /TN ZTIOT-PKI-Renewal`")
+
+
+_CA_READY: tuple[bool, str] | None = None
+
+
+def _ca_ready() -> tuple[bool, str]:
+    """Once per process, so four leaves and the CRL do not each wait out the budget."""
+    global _CA_READY
+    if _CA_READY is None:
+        _CA_READY = ensure_docker()
+    return _CA_READY
+
+
 def _run(script: str, *args: str) -> tuple[int, str]:
+    ready, why = _ca_ready()
+    if not ready:
+        return 4, why             # 4 = ca.sh's own "fail closed, Docker down"
     if script in _IN_CA_CONTAINER:
         rel, sub = _IN_CA_CONTAINER[script]
         path, args = ROOT / rel, (sub, *args)
@@ -349,7 +432,7 @@ def main(argv: list[str] | None = None) -> int:
                       help="renew everything inside the threshold that has a "
                            "safe tool")
     ap.add_argument("--threshold", type=int, default=DEFAULT_THRESHOLD_DAYS,
-                    help=f"days before expiry to act on CERTIFICATES "
+                    help=f"act on CERTIFICATES with this many days left or fewer "
                          f"(default {DEFAULT_THRESHOLD_DAYS})")
     ap.add_argument("--crl-threshold", type=int,
                     default=DEFAULT_CRL_THRESHOLD_DAYS,
@@ -385,8 +468,7 @@ def main(argv: list[str] | None = None) -> int:
               f"{args.threshold}d certs / {args.crl_threshold}d CRL")
         for e in entries:
             days = e["days_remaining"]
-            limit = _threshold_for(e, args.threshold, args.crl_threshold)
-            due = e["kind"] == "crl_stage" or (days is not None and days < limit)
+            due = _is_due(e, args.threshold, args.crl_threshold)
             flag = "->" if due else "  "
             print(f" {flag} {e['kind']:<12} {e['name']:<14} "
                   f"{days if days is not None else '??':>5}d  "
