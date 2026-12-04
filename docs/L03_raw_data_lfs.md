@@ -17,13 +17,16 @@ simulation replay (VCD, Yosys logs, scripts), the PUF loop-identity route dumps
 | Set | Files | Source |
 |---|---|---|
 | Laptop-only raw run files (`hw_*.json`, `freeze_partial.json`, `step1a_summary.json`) | 24 | new |
-| R3 raw already in plain git: drift smoke + leg 1, check C, check D calib, Phase A regime char, 5 rule-v2 calibrations | 10 | moved to LFS at the tip |
 | HL capture calibration runs (`vlsi/reports/r1_hlcap_calib/`) | 7 | moved to LFS at the tip |
-| TVLA raw campaign CSVs (`vlsi/reports/factor3_runs/`, incl. `rejected/`) | 14 | moved to LFS at the tip |
-| **Total in LFS** | **55** | 456,062,033 bytes (434.9 MiB) |
+| **Total in LFS** | **31** | 280,123,245 bytes (267.1 MiB) |
 
-`results/r1/522def7_diag_capture_raw.json` (261,071 bytes) is in the manifest but
-**not** in LFS. `results/` is append-only (PR_ACCEPTANCE E1; CI fails a modified path
+**25 manifested files are plain git, not LFS** (round 2 rulings, see below): the R1 capture
+and the 24 files that tests read (drift smoke + leg 1, check C, check D calib, Phase A regime char,
+5 rule-v2 calibrations, 14 `factor3_runs` CSVs). They are byte-identical to `phase-r3-fixes`
+and keep `-text` in `.gitattributes`. CI checks out without LFS, and pointers for these files
+failed 56 tests, so they stay plain; the manifest still lists them with the same hashes.
+
+`results/r1/522def7_diag_capture_raw.json` (261,071 bytes) is also plain git. `results/` is append-only (PR_ACCEPTANCE E1; CI fails a modified path
 there), so the file keeps its original plain blob, byte-identical to
 `origin/phase-r3-fixes`. The first revision had converted it to a pointer; that
 conversion was reverted in `af409bc` + `24e716c`. Its LFS object stays stored (see Quota).
@@ -38,7 +41,7 @@ that read them (`factor3_runs`, check D, leg 1) need `git lfs pull` first.
 ## Manifests
 
 - `results/r3/L03_raw_SHA256SUMS`: 56 lines, `sha256sum` format, one per manifested
-  file (55 in LFS, 1 plain git: the R1 diagnostic capture).
+  file (31 in LFS, 25 plain git).
   The leg 1 entry equals the registered `results/r3/drift_raw_manifest.jsonl` hash
   (`1aa050fc...`).
 - `results/r3/L03_withheld_SHA256SUMS`: 21 lines, see "Withheld". Hashes only.
@@ -49,7 +52,7 @@ Verify in a clean clone:
     git lfs pull
     sha256sum -c results/r3/L03_raw_SHA256SUMS
 
-Because every manifested file but one is in LFS (`-text`), and `results/` has its
+Because every manifested file is `-text` (LFS or plain), and `results/` has its
 own `-text` rules, checkouts no longer convert their line endings, whatever `core.autocrlf` is set to. The two manifests are
 `text eol=lf`, so `sha256sum -c` reads them on a Windows `autocrlf=true` checkout too.
 
@@ -57,10 +60,10 @@ own `-text` rules, checkouts no longer convert their line endings, whatever `cor
 
 GitHub LFS free tier: 1 GB storage, 1 GB bandwidth per month.
 
-- Storage: the tip holds 434.9 MiB. Objects pushed by earlier revisions of this PR
-  (the removed simulation files, and the reverted R1 capture) stay stored too: about
+- Storage: the tip holds 267.1 MiB. Objects pushed by earlier revisions of this PR
+  (the removed simulation files, the reverted R1 capture, and the 24 legacy files kept plain) stay stored too: about
   462 MB counted across all commits on the branch.
-- Bandwidth: one full `git lfs pull` is 434.9 MiB, so about two full pulls a month
+- Bandwidth: one full `git lfs pull` is 267.1 MiB, so about three full pulls a month
   fit. Use `git lfs pull --include=<path>` to fetch one set.
 - No single file is over quota (largest 82.1 MB,
   `vlsi/reports/r3_cm_check_raw/hw_calibration.json`). Nothing needs a release
@@ -93,7 +96,7 @@ test-grade) needs the owner's decision.
 2. **LFS quota: partial pulls.** No data pack. Fetch one set at a time, for example
    `git lfs pull --include="vlsi/reports/r3_drift_leg1_*"` or
    `git lfs pull --include="vlsi/reports/factor3_runs/**"`. A full `git lfs pull`
-   (434.9 MiB) is for phase close only.
+   (267.1 MiB) is for phase close only.
 3. **CI: owner waiver for this PR (A6 only).** The ruling was recorded on the premise
    that CI is off. It is not: see the next section. The waiver does not cover
    PR_ACCEPTANCE E1/E2, and it needs re-confirming against the facts below.
@@ -129,3 +132,14 @@ SHA sits under `evidence`, not at top level). With pointers, as in CI, it crashe
 a JSON decode error. Stamping them would change their bytes and break the manifest
 hashes; excluding them would weaken the guard. Neither was done. Their integrity record
 is `L03_raw_SHA256SUMS`. Owner decision needed.
+
+## Round 2 rulings applied (owner instruction: proceed with the best option)
+
+- **(d) Pointer-caused test failures: legacy test-read files stay plain git.** 24 files restored from
+  base (`8df40c4`), rule change in `45cfbec`. Evidence: at head with pointers 56 failed; at base and at head
+  with base bytes, 621 passed 0 failed on the 23 test files that reference those paths.
+- **(a) Stamps on archived raw captures: E2 waived for this PR only.** The 24 new `hw_*.json` captures
+  predate stamps. Integrity record: `L03_raw_SHA256SUMS`. Follow-up (separate issue, C-01 file set): the
+  validator skips paths listed in a hash manifest whose sha256 matches, with a negative test (listed file with a
+  wrong hash still fails). Until then this PR's stamp check stays red by design.
+- **(e) Branch merged with `phase-r3-fixes`** (merge commit, no rewrite) so CI shards correctly.
