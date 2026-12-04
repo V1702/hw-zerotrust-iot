@@ -1,0 +1,201 @@
+{
+ "phase": "c02",
+ "scope": "PR #63 (issue #23): evidence behind the PR text and comments",
+ "git_sha": "376e37b26fbd9e6d5aca1cb604e41b7da9c39a32",
+ "batch_nonce": "48befe1717e6475ca69ecfd6af367a6f",
+ "at_code_commit": {
+  "node_tests": {
+   "tests": 10,
+   "pass": 10,
+   "fail": 0,
+   "tier": "MOCKED"
+  },
+  "creator_filter_removed": {
+   "tests": 10,
+   "pass": 8,
+   "fail": 2,
+   "exit": 1,
+   "tier": "MOCKED"
+  },
+  "cocotb_checker_and_make_tests": {
+   "line": "14 passed in 6.40s",
+   "tier": "MOCKED"
+  },
+  "wrapper_clean_clone_cached_build": {
+   "exit": 0,
+   "seconds": 68,
+   "tier": "RTL-SIM",
+   "log": "wrapper-at-code-commit.txt"
+  },
+  "full_suite_before_commit": {
+   "line": "1836 passed, 72 skipped, 12 warnings in 1328.21s (0:22:08)",
+   "passed": 1836,
+   "failed": 0,
+   "skipped": 72,
+   "tier": "SW-MEASURED",
+   "log": "suite-run4.txt",
+   "diff_sha256": "ce61e56bc9bb054ae5c2ba8dbc12353c9dcd0ceb19d88008ed8b7b81753c7c05",
+   "diff_matches_commit": true
+  }
+ },
+ "at_2c7194b": {
+  "full_suite_venv_python_run1": {
+   "line": "1 failed, 1835 passed, 72 skipped, 12 warnings in 1486.13s (0:24:46)",
+   "passed": 1835,
+   "failed": 1,
+   "skipped": 72,
+   "tier": "SW-MEASURED",
+   "log": "suite-run1.txt"
+  },
+  "full_suite_venv_python_run2": {
+   "line": "1 failed, 1835 passed, 72 skipped, 12 warnings in 1244.31s (0:20:44)",
+   "passed": 1835,
+   "failed": 1,
+   "skipped": 72,
+   "tier": "SW-MEASURED",
+   "log": "suite-run2.txt"
+  },
+  "full_suite_system_python_run3": {
+   "line": "1836 passed, 72 skipped, 12 warnings in 1232.37s (0:20:32)",
+   "passed": 1836,
+   "failed": 0,
+   "skipped": 72,
+   "tier": "SW-MEASURED",
+   "log": "suite-run3.txt"
+  },
+  "wrapper_clean_clone_fresh_build": {
+   "tier": "RTL-SIM",
+   "log": "a2-console.txt",
+   "note": "only the FROM base layer was CACHED; exit code and duration not logged"
+  },
+  "planted_failing_bench": {
+   "base_makefile_exit": 0,
+   "pr_makefile_exit": 2,
+   "tier": "RTL-SIM",
+   "log": "b5.txt"
+  }
+ },
+ "hosted": {
+  "runs": {
+   "47368941020": {
+    "workflow": "Nightly RTL",
+    "head_sha": "c9b51547650629381058ce657ec08bce5b872938",
+    "conclusion": "success",
+    "url": "https://github.com/V1702/hw-zerotrust-iot/actions/runs/47368941020",
+    "jobs": {
+     "regression": {
+      "conclusion": "success",
+      "seconds": 229.0
+     },
+     "report-failure": {
+      "conclusion": "skipped",
+      "seconds": -1.0
+     }
+    }
+   },
+   "47401033644": {
+    "workflow": "Nightly RTL",
+    "head_sha": "5cc97445d7e9e6bab8d2492ed73f57462f08e4e2",
+    "conclusion": "success",
+    "url": "https://github.com/V1702/hw-zerotrust-iot/actions/runs/47401033644",
+    "jobs": {
+     "regression": {
+      "conclusion": "success",
+      "seconds": 299.0
+     },
+     "report-failure": {
+      "conclusion": "skipped",
+      "seconds": -1.0
+     }
+    }
+   },
+   "47401033563": {
+    "workflow": "ci (inert)",
+    "head_sha": "5cc97445d7e9e6bab8d2492ed73f57462f08e4e2",
+    "conclusion": "success",
+    "url": "https://github.com/V1702/hw-zerotrust-iot/actions/runs/47401033563",
+    "jobs": {
+     "lint-stamps": {
+      "conclusion": "success",
+      "seconds": 17.0
+     },
+     "suite (1)": {
+      "conclusion": "success",
+      "seconds": 286.0
+     },
+     "suite (0)": {
+      "conclusion": "success",
+      "seconds": 410.0
+     },
+     "suite (2)": {
+      "conclusion": "success",
+      "seconds": 413.0
+     }
+    }
+   }
+  },
+  "ci_suite_shards_at_5cc9744": {
+   "suite (1)": "606 passed, 20 skipped",
+   "suite (0)": "572 passed, 40 skipped",
+   "suite (2)": "655 passed, 15 skipped"
+  },
+  "nightly_benches_at_5cc9744": {
+   "sim_crypto_aes.log": "TESTS=1 PASS=1 FAIL=0 SKIP=0; checker PASS",
+   "sim_crypto_sha.log": "TESTS=1 PASS=1 FAIL=0 SKIP=0; checker PASS",
+   "sim_heartbeat.log": "TESTS=1 PASS=1 FAIL=0 SKIP=0; checker PASS",
+   "sim_puf.log": "TESTS=1 PASS=1 FAIL=0 SKIP=0; checker PASS",
+   "sim_sca.log": "TESTS=1 PASS=1 FAIL=0 SKIP=0; checker PASS",
+   "sim_top.log": "TESTS=1 PASS=1 FAIL=0 SKIP=0; checker PASS",
+   "sim_trng.log": "TESTS=1 PASS=1 FAIL=0 SKIP=0; checker PASS"
+  },
+  "tier_of_benches": "RTL-SIM"
+ },
+ "not_done": [
+  "first scheduled run",
+  "live issue creation or comment",
+  "hosted RTL-only PR trigger",
+  "hosted artifact for an early self-test failure",
+  "pre-commit suite transcript for 1d1bf38",
+  "board, Vivado, deployed-host work, formal proofs"
+ ],
+ "tree": {
+  "head": "376e37b26fbd9e6d5aca1cb604e41b7da9c39a32",
+  "describe": "r2-followups-140-g376e37b",
+  "allowlist": [
+   ".gitignore",
+   "current_state.md"
+  ],
+  "allowlisted_diffs": {}
+ },
+ "raw_dir": "376e37b_20261204T203311Z_raw",
+ "raw_sha256": {
+  "suite-run1.txt": "9db9bb235d2f2fa9dc18b74fc45b225ac56216d3a6e15c0e6b42623ee68adfb8",
+  "suite-run2.txt": "b6a4ca97e690640b49da8e01de667c930a47697dbeb52b9fe5edd64dccdad058",
+  "suite-run3.txt": "569135a468860882c569a383eac97aa9a930993239b664c2b5a8af78d62f22ee",
+  "suite-run4.txt": "90a8da1106a1005bedcaa1b94cb8981db759dc525dd03e0e6f6bdded83a0c779",
+  "suite-diff.sha": "e73b08a8ffd5cdbacc9c2ed1bc6d3e248437628267e075d011d78c7896811bb2",
+  "suite4-diff.sha": "a65e91d7debe2e309c0a22ba374507993343fac3364d805c41b6253f13b207e7",
+  "a2-console.txt": "a6eef65695772a6e5a98a82ada27f80af2785176ead16656ca9d432a17c07ad7",
+  "a2-compare.txt": "b6e254a15a083caf39ba0a3b0fb07402a841149e183d2d750db89f86090fe058",
+  "a2-compare-new.txt": "abd7fe1c5bcb67e9b3e27ade7cfdacb5486e51b63a97041dfb368f97686be68c",
+  "b5.txt": "de6570ff3fa3c6c76cde263e2b601bd0f6e2f5bff0423535c73defede88b1e96",
+  "red-node.txt": "06158d13b06be9ed978ac26c8b15d63e1ef0b03e2861dd0601612bd6687edc18",
+  "red-pytest.txt": "7af119c906a6fbf283e76cca68d61bd914c67ff2c07e8c531bdae5622a3f0fb0",
+  "green-node.txt": "e4bf1677cddf2216614b13cd5cd6279fdf6f65212ad4d4382a949fc24f075c8b",
+  "green-pytest.txt": "8fdbaf0ab746d13563f6d6657aae965b0aeb7c46d8c0d059301a9eaa5320a1df",
+  "linux-make-test.txt": "5a88d31210948f7341c0094d97148a11def05b7d4484885bfc42b4b65fd182a8",
+  "mutations.txt": "e2fd4a4657b51fb68a968d863cf3d440a76f8ac183bd0ec479d96f1617e3ca25",
+  "lint.txt": "119d51b7ebc96f9a65283c3bfe3e615aa776061ce595f5e62f3f07dd894d17ff",
+  "final-checks.txt": "64ff1748bd24b41cd4864e9b451dcd7d9e61f4fdac5bb5ec4e879f7bf7682c61",
+  "ci-new.txt": "e571106ba1edbc99c0006e82b524983365000141e92cc65c2872185f74aee181",
+  "rtl-new.txt": "db011bebd223a972f1cdf6e0b3b8ae94915997560252b650b9f346473df5954a",
+  "wrapper-at-code-commit.txt": "97801cb31802f980c871d474709573470bca99b14e7f1b6ba2025e08a3467042",
+  "node-at-code-commit.txt": "2aaca9ec99088972ba09fb6737d8b9cecab62c1754cb68599c6305b5c443ce62",
+  "node-creator-removed.txt": "f0227276559063712e6606d42ab58934a29c1b1e0439b2938a61c004e4fc08c1",
+  "pytest-cocotb-at-code-commit.txt": "a53dd2b8f0023961537c3b54dd9360fe96a6f55241da93e9f3689befc9c28bcc",
+  "hosted-run-47368941020.txt": "fc32d3cd70c5bb921e8e625c6b57ab03e94cb29301ec2add851d316bdccb8ee2",
+  "hosted-run-47401033644.txt": "6c093c01e4aafe41993f6b5d7b6985f977b18aa3a19a8d2a3cb00bfb47943515",
+  "hosted-run-47401033563.txt": "4a135ce3ac37a56c11af3ef67b0ac5b1c0fb832101b69d2dd31bdc3792429652"
+ },
+ "raw_sha256_of": "committed blob (LF line endings)"
+}

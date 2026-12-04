@@ -1,0 +1,105 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.vlsi
+#1 transferring dockerfile: 2.68kB 0.1s done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/ubuntu:24.04
+#2 DONE 0.1s
+
+#3 [1/7] FROM docker.io/library/ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852
+#3 resolve docker.io/library/ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 0.0s done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 72B done
+#4 DONE 0.0s
+
+#5 [3/7] RUN python3 -m venv /opt/vlsi-venv
+#5 CACHED
+
+#6 [2/7] RUN apt-get update && apt-get install -y     python3 python3-pip python3-venv python3-dev     git curl wget     make cmake autoconf automake     gcc g++ flex bison     verilator     iverilog     gtkwave     yosys     tcl tcl-dev     libreadline-dev libffi-dev     help2man     xvfb     && apt-get install -y symbiyosys 2>/dev/null || true     && rm -rf /var/lib/apt/lists/*
+#6 CACHED
+
+#7 [4/7] COPY vlsi/requirements-vlsi.txt /tmp/requirements-vlsi.txt
+#7 CACHED
+
+#8 [5/7] RUN pip install --upgrade pip &&     pip install -r /tmp/requirements-vlsi.txt ||     pip install "cocotb>=1.8,<2.0" pytest==7.4.3 numpy==1.26.2 scipy==1.11.4
+#8 CACHED
+
+#9 [6/7] RUN set -e;     url=$(curl -s https://api.github.com/repos/chipsalliance/verible/releases/latest           | grep browser_download_url | grep 'linux-static-x86_64.tar.gz'           | head -1 | cut -d '"' -f4);     if [ -n "$url" ] && curl -L --fail "$url" -o /tmp/verible.tar.gz; then         mkdir -p /opt/verible && tar -xzf /tmp/verible.tar.gz -C /opt/verible --strip-components=1 &&         ln -sf /opt/verible/bin/verible-verilog-lint   /usr/local/bin/verible-verilog-lint &&         ln -sf /opt/verible/bin/verible-verilog-format /usr/local/bin/verible-verilog-format &&         rm -f /tmp/verible.tar.gz &&         echo "Verible installed: $(verible-verilog-lint --version | head -1)";     else         echo "WARN: Verible download failed — installing no-op stub";         printf '#!/bin/bash\necho "[WARN] verible-verilog-lint stub"\nexit 0\n'           > /usr/local/bin/verible-verilog-lint && chmod +x /usr/local/bin/verible-verilog-lint;     fi
+#9 CACHED
+
+#10 [7/7] WORKDIR /work
+#10 CACHED
+
+#11 exporting to image
+#11 exporting layers done
+#11 exporting manifest sha256:7cc39e12ba4c84a53db02943610b64cca173463ea7ebf8277ac15d74fcb80cca done
+#11 exporting config sha256:9af51f659629463ef493b024903b1617e302bd79abae5d1841dbbbe04802a93e done
+#11 exporting attestation manifest sha256:df0e2e4de36dfa172ea6a89f310d2ec5e90c8cdcd9dd6bfffc488c2db7ab645a 0.0s done
+#11 exporting manifest list sha256:68f7a17f50972c245e7d40b0949acbfad6fdd2d020a02e983aa8335cc62f2123 0.0s done
+#11 naming to docker.io/library/ztiot-vlsi:nightly-rtl
+#11 naming to docker.io/library/ztiot-vlsi:nightly-rtl done
+#11 unpacking to docker.io/library/ztiot-vlsi:nightly-rtl 0.0s done
+#11 DONE 0.2s
+make: Entering directory '/work/vlsi'
+verilator --lint-only --timescale 1ns/1ps --top-module security_soc_top -I/work/vlsi/rtl /work/vlsi/rtl/security_pkg.sv /work/vlsi/rtl/crypto/aes_pkg.sv /work/vlsi/rtl/puf/ro_puf.sv /work/vlsi/rtl/trng/trng_ring_osc.sv /work/vlsi/rtl/crypto/aes256_masked.sv /work/vlsi/rtl/crypto/sha256_core.sv /work/vlsi/rtl/sca_monitor/power_proxy_sensor.sv /work/vlsi/rtl/sca_monitor/timing_counter.sv /work/vlsi/rtl/sca_monitor/feature_extractor_hw.sv /work/vlsi/rtl/sca_monitor/sca_monitor.sv /work/vlsi/rtl/control/secure_fsm.sv /work/vlsi/rtl/control/entropy_gate.sv /work/vlsi/rtl/bus/axi4lite_slave.sv /work/vlsi/rtl/top/security_soc_top.sv
+[sim-heartbeat] passed=true  wave=/work/vlsi/sim/heartbeat.vcd
+                                                        ********************************************************************************************************
+                                                        
+- :0: Verilog $finish
+make[2]: Leaving directory '/work/vlsi/tb/misc'
+make[1]: Leaving directory '/work/vlsi/tb/misc'
+PASS /work/vlsi/tb/misc/results.xml
+[sim-puf] passed=true  (metrics -> vlsi/reports/sim_puf.json)
+                                                        ********************************************************************************************************
+                                                        
+- :0: Verilog $finish
+make[2]: Leaving directory '/work/vlsi/tb/puf'
+make[1]: Leaving directory '/work/vlsi/tb/puf'
+PASS /work/vlsi/tb/puf/results.xml
+[sim-trng] passed=true  (metrics -> vlsi/reports/sim_trng.json)
+                                                        ****************************************************************************************
+                                                        
+- :0: Verilog $finish
+make[2]: Leaving directory '/work/vlsi/tb/trng'
+make[1]: Leaving directory '/work/vlsi/tb/trng'
+PASS /work/vlsi/tb/trng/results.xml
+[sim-crypto] AES-256 (reference + masked) KAT ...
+[sim-crypto] SHA-256 KAT ...
+[sim-crypto] aes_pass=true sha_pass=true (metrics -> vlsi/reports/sim_aes256.json, sim_sha256.json)
+                                                        *************************************************************************************************
+                                                        ** TESTS=1 PASS=1 FAIL=0 SKIP=0                          1010.00           0.18       5500.82  **
+                                                        *************************************************************************************************
+                                                        
+- :0: Verilog $finish
+make[2]: Leaving directory '/work/vlsi/tb/crypto'
+make[1]: Leaving directory '/work/vlsi/tb/crypto'
+PASS /work/vlsi/tb/crypto/results.xml
+---
+                                                        **************************************************************************************
+                                                        ** TESTS=1 PASS=1 FAIL=0 SKIP=0               2820.00           0.17      16846.33  **
+                                                        **************************************************************************************
+                                                        
+- :0: Verilog $finish
+make[2]: Leaving directory '/work/vlsi/tb/crypto'
+make[1]: Leaving directory '/work/vlsi/tb/crypto'
+PASS /work/vlsi/tb/crypto/results.xml
+[sim-sca] passed=true  (metrics -> vlsi/reports/sim_sca.json)
+                                                        ********************************************************************************************************
+                                                        
+- :0: Verilog $finish
+make[2]: Leaving directory '/work/vlsi/tb/sca_monitor'
+make[1]: Leaving directory '/work/vlsi/tb/sca_monitor'
+PASS /work/vlsi/tb/sca_monitor/results.xml
+[sim-top] passed=true  (metrics -> vlsi/reports/sim_top.json)
+                                                        **********************************************************************************************
+                                                        
+- :0: Verilog $finish
+make[2]: Leaving directory '/work/vlsi/tb/top'
+make[1]: Leaving directory '/work/vlsi/tb/top'
+PASS /work/vlsi/tb/top/results.xml
+[sim-all] complete — see vlsi/reports/sim_*.json
+make: Leaving directory '/work/vlsi'
+wrapper exit=0 seconds=68 head=376e37b26fbd9e6d5aca1cb604e41b7da9c39a32

@@ -1,0 +1,50 @@
+apt: local 391 packages, hosted 386, differing 5
+   libc-bin: local=2.39-0ubuntu8.12 hosted=None
+   libc6: local=2.39-0ubuntu8.12 hosted=None
+   libsystemd0: local=255.4-1ubuntu8.19 hosted=None
+   libudev1: local=255.4-1ubuntu8.19 hosted=None
+   perl-base: local=5.38.2-3.2ubuntu0.7 hosted=None
+   verilator: local=5.020-1 hosted=5.020-1
+   yosys: local=0.33-5build2 hosted=0.33-5build2
+   iverilog: local=12.0-2build2 hosted=12.0-2build2
+   python3: local=3.12.3-0ubuntu2.1 hosted=3.12.3-0ubuntu2.1
+   g++: local=4:13.2.0-7ubuntu1 hosted=4:13.2.0-7ubuntu1
+   make: local=4.3-4.1build2 hosted=4.3-4.1build2
+pip: local 10 packages, hosted 10, differing 0
+   cocotb: local=1.9.2 hosted=1.9.2
+   numpy: local=1.26.2 hosted=1.26.2
+   scipy: local=1.11.4 hosted=1.11.4
+   pytest: local=7.4.3 hosted=7.4.3
+verible local ['$(verible-verilog-lint --version | head -1)";     else         echo "WARN: Verible download failed — installing no-op stub";         printf \'#!/bin/bash\\necho "[WARN] verible-verilog-lint stub"\\nexit 0\\n\'           > /usr/local/bin/verible-verilog-lint && chmod +x /usr/local/bin/verible-verilog-lint;     fi', 'Version\tv0.0-4306-g230db676'] hosted ['$(verible-verilog-lint --version | head -1)";     else         echo "WARN: Verible download failed — installing no-op stub";         printf \'#!/bin/bash\\necho "[WARN] verible-verilog-lint stub"\\nexit 0\\n\'           > /usr/local/bin/verible-verilog-lint && chmod +x /usr/local/bin/verible-verilog-lint;     fi', 'Version\tv0.0-4306-g230db676']
+base local ['sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852'] hosted ['sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391']
+
+sim_crypto_aes.log: local ['TESTS=1 PASS=1 FAIL=0 SKIP=0', 'checker PASS']
+sim_crypto_aes.log: hosted ['TESTS=1 PASS=1 FAIL=0 SKIP=0', 'checker PASS']
+   lines local=55 hosted=55 differing-after-normalise=0
+
+sim_crypto_sha.log: local ['TESTS=1 PASS=1 FAIL=0 SKIP=0', 'checker PASS']
+sim_crypto_sha.log: hosted ['TESTS=1 PASS=1 FAIL=0 SKIP=0', 'checker PASS']
+   lines local=54 hosted=54 differing-after-normalise=0
+
+sim_heartbeat.log: local ['TESTS=1 PASS=1 FAIL=0 SKIP=0', 'checker PASS']
+sim_heartbeat.log: hosted ['TESTS=1 PASS=1 FAIL=0 SKIP=0', 'checker PASS']
+   lines local=58 hosted=58 differing-after-normalise=0
+
+sim_puf.log: local ['TESTS=1 PASS=1 FAIL=0 SKIP=0', 'checker PASS']
+sim_puf.log: hosted ['TESTS=1 PASS=1 FAIL=0 SKIP=0', 'checker PASS']
+   lines local=51 hosted=51 differing-after-normalise=0
+
+sim_sca.log: local ['TESTS=1 PASS=1 FAIL=0 SKIP=0', 'checker PASS']
+sim_sca.log: hosted ['TESTS=1 PASS=1 FAIL=0 SKIP=0', 'checker PASS']
+   lines local=73 hosted=73 differing-after-normalise=0
+
+sim_top.log: local ['TESTS=1 PASS=1 FAIL=0 SKIP=0', 'checker PASS']
+sim_top.log: hosted ['TESTS=1 PASS=1 FAIL=0 SKIP=0', 'checker PASS']
+   lines local=364 hosted=364 differing-after-normalise=0
+
+sim_trng.log: local ['TESTS=1 PASS=1 FAIL=0 SKIP=0', 'checker PASS']
+sim_trng.log: hosted ['TESTS=1 PASS=1 FAIL=0 SKIP=0', 'checker PASS']
+   lines local=53 hosted=53 differing-after-normalise=0
+
+local logs: ['nightly-rtl.log', 'sim_crypto_aes.log', 'sim_crypto_sha.log', 'sim_heartbeat.log', 'sim_puf.log', 'sim_sca.log', 'sim_top.log', 'sim_trng.log']
+hosted logs: ['nightly-rtl-self-test.log', 'nightly-rtl.log', 'sim_crypto_aes.log', 'sim_crypto_sha.log', 'sim_heartbeat.log', 'sim_puf.log', 'sim_sca.log', 'sim_top.log', 'sim_trng.log']

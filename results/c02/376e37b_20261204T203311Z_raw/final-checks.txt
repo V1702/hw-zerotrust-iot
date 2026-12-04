@@ -1,0 +1,10 @@
+7a113a0
+ℹ tests 10
+ℹ pass 10
+ℹ fail 0
+bash -n exit=0
+actionlint exit=0
+============================= 14 passed in 4.99s ==============================
+diff --check exit=0
+[90m12:04AM[0m [32mINF[0m [1mscanned ~16941 bytes (16.94 KB) in 355ms[0m
+[90m12:04AM[0m [32mINF[0m [1mno leaks found[0m

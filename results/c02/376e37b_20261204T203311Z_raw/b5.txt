@@ -1,0 +1,43 @@
+=== base Makefile (c8ea513d57): mingw32-make IMAGE=ztiot-vlsi:nightly-rtl sim-heartbeat
+MSYS_NO_PATHCONV=1 docker run --rm -v "F:/ztiot-c02/b5:/work" -w /work ztiot-vlsi:nightly-rtl \
+    bash -lc "cd vlsi && make sim-heartbeat"
+[sim-heartbeat] passed=true  wave=/work/vlsi/sim/heartbeat.vcd
+                                                        ** TESTS=2 PASS=1 FAIL=1 SKIP=0                                 1920.00           0.11      16882.29  **
+                                                        ********************************************************************************************************
+                                                        
+- :0: Verilog $finish
+make[2]: Leaving directory '/work/vlsi/tb/misc'
+make[1]: Leaving directory '/work/vlsi/tb/misc'
+=== base exit=0
+--- cocotb summary from sim_heartbeat.log
+ 0.00ns INFO cocotb.regression Found test test_heartbeat.planted_failure
+ 1920.00ns INFO cocotb.regression running planted_failure (2/2)
+ 1920.00ns INFO cocotb.regression planted_failure failed
+ File "/work/vlsi/tb/misc/test_heartbeat.py", line 50, in planted_failure
+ assert False, "B5 planted failure"
+ AssertionError: B5 planted failure
+ ** test_heartbeat.planted_failure FAIL 0.00 0.00 7.81 **
+ ** TESTS=2 PASS=1 FAIL=1 SKIP=0 1920.00 0.11 16882.29 **
+=== pr Makefile (40cae6bc7e): mingw32-make IMAGE=ztiot-vlsi:nightly-rtl sim-heartbeat
+MSYS_NO_PATHCONV=1 docker run --rm -v "F:/ztiot-c02/b5:/work" -w /work ztiot-vlsi:nightly-rtl \
+    bash -lc "cd vlsi && make sim-heartbeat"
+[sim-heartbeat] passed=false  wave=/work/vlsi/sim/heartbeat.vcd
+                                                        ********************************************************************************************************
+                                                        
+- :0: Verilog $finish
+make[2]: Leaving directory '/work/vlsi/tb/misc'
+make[1]: Leaving directory '/work/vlsi/tb/misc'
+FAIL /work/vlsi/tb/misc/results.xml: planted_failure
+make: *** [Makefile:158: sim-heartbeat] Error 1
+mingw32-make: *** [makefile:138: sim-heartbeat] Error 2
+=== pr exit=2
+--- cocotb summary from sim_heartbeat.log
+ 0.00ns INFO cocotb.regression Found test test_heartbeat.planted_failure
+ 1920.00ns INFO cocotb.regression running planted_failure (2/2)
+ 1920.00ns INFO cocotb.regression planted_failure failed
+ File "/work/vlsi/tb/misc/test_heartbeat.py", line 50, in planted_failure
+ assert False, "B5 planted failure"
+ AssertionError: B5 planted failure
+ ** test_heartbeat.planted_failure FAIL 0.00 0.00 6.89 **
+ ** TESTS=2 PASS=1 FAIL=1 SKIP=0 1920.00 0.10 20004.40 **
+FAIL /work/vlsi/tb/misc/results.xml: planted_failure
