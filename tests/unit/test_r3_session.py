@@ -2,6 +2,7 @@
 and resume works after a crash and after a killed process. Replay of RECORDED leg 1 data: tier SW-MEASURED, never
 evidence for any gate."""
 import json
+import os
 import subprocess
 import sys
 import time
@@ -16,55 +17,105 @@ STAMP = {"git_sha": "0" * 40, "batch_nonce": "replay"}
 REG = "1" * 40
 
 
-def run(tmp_path, faults=None, **kw):
+@pytest.fixture(autouse=True)
+def _lock(tmp_path, monkeypatch):
+    monkeypatch.setattr(R, "LOCK", tmp_path.parent / f"{tmp_path.name}.lock")      # never the real board lock
+
+
+def raw_of(d):
+    """The raw file in a directory, never its .sha256.jsonl manifest (glob order is the filesystem's)."""
+    return next(x for x in d.glob("*.jsonl") if not x.name.endswith(".sha256.jsonl"))
+
+
+def run(tmp_path, faults=None, session="A", **kw):
     io = R.ReplayIO(faults=faults, **kw)
-    rc, raw = R.start_session(io, tmp_path, SCALE, io.clock, STAMP, REG)
+    rc, raw = R.start_session(io, tmp_path, SCALE, io.clock, STAMP, REG, session=session)
     return rc, raw, [json.loads(x) for x in raw.read_text().splitlines()]
 
 
-def test_plan_blocks_hours_and_pairs():
-    b = R.plan()
-    assert len(b) == 15 and all(x["dur_s"] <= 3600 for x in b)
-    h = R.plan_hours(b)
-    assert round(h["total_h"], 2) == 13.85 and round(h["total_h_cooldown_at_cap"], 2) == 14.35
+def test_plan_two_sessions_hours_blocks_and_pairs():
+    a, b = R.plan(session="A"), R.plan(session="B")
+    assert len(a) == 11 and len(b) == 4 and all(x["dur_s"] <= 3600 for x in a + b)
+    ha, hb = R.plan_hours(a), R.plan_hours(b)
+    assert round(ha["total_h"], 2) == 10.95 and round(ha["powered_h"], 2) == 9.95       # 2.0 + 4.6 + 3.1 + 0.25 close
+    assert round(hb["total_h"], 2) == 4.15 and round(hb["powered_h"], 2) == 3.15        # the ladder pre-reg section 4 standalone row
+    assert not any(x["seg"] in ("cooldown", "waster") for x in a) and {x["seg"] for x in b} == {"holdoff", "waster"}
     halves = [p for x in b if x["seg"] == "waster" for p in x["phases"]]
     assert len(halves) == 2 * 72 and sum(p[3] for p in halves) == 72
-    assert R.plan() == b                                          # the pair order is seeded, never redrawn
+    assert R.plan(session="B") == b and R.plan_sha(a) != R.plan_sha(b)                   # the pair order is seeded, never redrawn
+    with pytest.raises(ValueError):
+        R.plan(session="C")
 
 
 def test_full_replay_ends_with_every_block_checkpointed_and_manifested(tmp_path):
     rc, raw, recs = run(tmp_path)
     assert rc == 0 and recs[-1]["kind"] == "end"
     heads = [r for r in recs if r["kind"] == "segment"]
-    assert [h["block"] for h in heads] == list(range(15))
+    assert [h["block"] for h in heads] == list(range(11))
     assert all(h["registration_sha"] == REG and h["bitstream_sha256"] == R.BITSTREAM_SHA and h["serial"] == R.SERIAL for h in heads)
-    assert len([r for r in recs if r["kind"] == "checkpoint"]) == 15
+    assert len([r for r in recs if r["kind"] == "checkpoint"]) == 11
     hl = [json.loads(x) for x in raw.with_name(raw.name + ".sha256.jsonl").read_text().splitlines()]
     assert all(R.sha_prefix(raw, h["bytes"]) == h["sha256"] for h in hl) and hl[-1]["bytes"] == raw.stat().st_size
+    assert recs[0]["session"] == "A" and recs[0]["plan_sha256"] == R.plan_sha(R.plan(SCALE, "A"))
+
+
+def test_session_b_replay_stim_follows_the_pair_half(tmp_path, monkeypatch):
+    monkeypatch.setattr(R, "session_a_problems", lambda *a, **k: [])
+    rc, raw, recs = run(tmp_path, session="B")
+    assert rc == 0 and [r["block"] for r in recs if r["kind"] == "segment"] == list(range(4))
     on = [r for r in recs if r["kind"] == "readout" and r.get("phase") == "pair"]
     assert on and all(r["stim"] == (r["half"] == "on") for r in on)
 
 
-GUARDED = ["alarm_state", "alarm_cnt", "margin", "calibrated", "open", "hot", "sysmon", "reprogram"]
+GUARD_FAULTS = {"reprogram": ["reprogram"], "alarm": ["alarm_state", "alarm_cnt"], "margin": ["margin"],
+                "state": ["calibrated", "open"], "hot": ["hot"], "sysmon": ["sysmon"]}
+OVERLAP = {"alarm_state": "state"}                                     # fault -> the second rule that also catches it
+CASES = [(rule, f) for rule, fs in GUARD_FAULTS.items() for f in fs]
 
 
-@pytest.mark.parametrize("fault", GUARDED)
-def test_each_guard_stop_fires_and_not_with_the_guard_off(tmp_path, monkeypatch, fault):
+def _without(monkeypatch, name):
+    monkeypatch.setattr(R, "RULES", tuple(r for r in R.RULES if r[0] != name))
+
+
+def test_the_rule_table_is_the_guard():
+    assert [r[0] for r in R.RULES] == list(GUARD_FAULTS) and R.guard.__doc__
+
+
+@pytest.mark.parametrize("rule,fault", CASES)
+def test_each_guard_rule_stops_and_not_with_that_rule_off(tmp_path, monkeypatch, rule, fault):
+    """Finding 12: one mutation per RULE. The fault stops the run; with only its rule off it does not (the run goes on
+    and ends, sysmon excepted: sysmon off for good leaves no recal temperature)."""
     rc, _, recs = run(tmp_path / "a", {fault: 30})
     assert rc == 3 and recs[-1]["kind"] == "stop", recs[-1]
     why = recs[-1]["reason"]
-    monkeypatch.setattr(R, "guard", lambda *a: None)              # mutation: STOP rules off
+    _without(monkeypatch, rule)
     rc, _, recs = run(tmp_path / "b", {fault: 30})
     assert not any(r["kind"] == "stop" and r["reason"] == why for r in recs)
-    assert recs[-1]["kind"] == "end" or fault == "sysmon"         # sysmon off for good: no cooldown baseline later
+    if fault in OVERLAP:                                              # an ALARM state is also not QUARANTINED: the state rule catches it
+        assert rc == 3 and recs[-1]["reason"].startswith("guard: state ALARM")
+        _without(monkeypatch, OVERLAP[fault])
+        rc, _, recs = run(tmp_path / "c", {fault: 30})
+    assert recs[-1]["kind"] == "end"
 
 
-@pytest.mark.parametrize("fault", ["serial", "bitstream"])
-def test_identity_stop_fires_at_the_next_block_and_not_with_the_guard_off(tmp_path, monkeypatch, fault):
+@pytest.mark.parametrize("rule", list(GUARD_FAULTS))
+def test_switching_one_rule_off_leaves_every_other_rule_on(tmp_path, monkeypatch, rule):
+    """The pair of the per-rule mutation: each other rule's fault still stops, and a fault-free run still ends (accepts good)."""
+    _without(monkeypatch, rule)
+    assert run(tmp_path / "ok")[0] == 0
+    for other, fs in GUARD_FAULTS.items():
+        if other != rule:
+            assert run(tmp_path / f"x_{other}", {fs[0]: 30})[0] == 3, other
+
+
+@pytest.mark.parametrize("fault,rule", [("serial", "serial"), ("bitstream", "bitstream")])
+def test_identity_stop_fires_at_the_next_block_and_not_with_that_check_off(tmp_path, monkeypatch, fault, rule):
     rc, _, recs = run(tmp_path / "a", {fault: 30})
     assert rc == 3 and "!=" in recs[-1]["reason"]
-    monkeypatch.setattr(R.Session, "identity", lambda self: None)
+    monkeypatch.setattr(R, "ID_CHECKS", tuple(c for c in R.ID_CHECKS if c[0] != rule))
     assert run(tmp_path / "b", {fault: 30})[0] == 0
+    other = "bitstream" if fault == "serial" else "serial"
+    assert run(tmp_path / "c", {other: 30})[0] == 3                  # the other identity check is still on
 
 
 def test_identity_refused_before_anything_is_written(tmp_path):
@@ -102,8 +153,7 @@ def _crashed(tmp_path, at=200):
     io.readout = readout
     with pytest.raises(KeyboardInterrupt):
         R.start_session(io, tmp_path, SCALE, io.clock, STAMP, REG)
-    raw = next(x for x in tmp_path.glob("*.jsonl") if not x.name.endswith(".sha256.jsonl"))   # glob order is not sorted on Linux
-    return raw, io.now
+    return raw_of(tmp_path), io.now
 
 
 def test_resume_after_a_crash_restarts_the_block_without_programming(tmp_path):
@@ -207,3 +257,225 @@ def test_cycle_counter_offset_at_programming_is_not_a_reprogram(tmp_path):
     real = io.cycles
     io.cycles = lambda: real() + int(30 * 25e6)                           # counter ran 30 s before t0 (config + boot)
     assert R.start_session(io, tmp_path, SCALE, io.clock, STAMP, REG)[0] == 0
+
+
+# ----------------------------------------------------------------------------- finding 7: last attempt of each block
+def test_final_attempt_drops_the_abandoned_partial_of_a_resumed_block(tmp_path):
+    raw, now = _crashed(tmp_path)
+    io = R.ReplayIO(now=now + 5)
+    assert R.resume_session(raw, io, io.clock) == 0
+    recs = R.read_records(raw)
+    nb = next(r["block"] for r in recs if r["kind"] == "abandoned_partial")
+    keep = R.final_attempt(recs)
+    rd = [r for r in keep if r["kind"] == "readout"]
+    assert {r["attempt"] for r in rd if r["block"] == nb} == {1}
+    assert all(r["attempt"] == (0 if r["block"] < nb else 1) for r in rd)          # later blocks run as attempt 1 too
+    firsts = [r["i"] for r in rd]
+    assert firsts == sorted(set(firsts))                              # no readout index twice, in order
+    assert any(r["kind"] == "readout" and r["attempt"] == 0 and r["block"] == nb for r in recs)    # the raw keeps the partial
+    assert len([r for r in recs if r["kind"] == "readout" and r["block"] == nb]) > len([r for r in rd if r["block"] == nb])
+
+
+def test_final_attempt_mutation_counts_the_replayed_block_twice(tmp_path, monkeypatch):
+    raw, now = _crashed(tmp_path)
+    io = R.ReplayIO(now=now + 5)
+    R.resume_session(raw, io, io.clock)
+    recs = R.read_records(raw)
+    mutated = [r for r in recs if r["kind"] == "readout"]            # mutation: no attempt filter
+    assert len(mutated) > len([r for r in R.final_attempt(recs) if r["kind"] == "readout"])
+
+
+# ----------------------------------------------------------------------------- finding 8: torn tail, crash before programmed
+def test_resume_survives_a_torn_trailing_line(tmp_path, monkeypatch):
+    raw, now = _crashed(tmp_path / "a")
+    with open(raw, "ab") as f:
+        f.write(b'{"kind": "readout", "i": 99999, "t_s": 12.')       # killed mid-write: no newline, not JSON
+    io = R.ReplayIO(now=now + 5)
+    assert R.resume_session(raw, io, io.clock) == 0
+    recs = R.read_records(raw)
+    assert recs[-1]["kind"] == "end" and sum(r["kind"] == "torn_line" for r in recs) == 1
+    assert not any(r.get("i") == 99999 for r in R.final_attempt(recs))
+    raw, now = _crashed(tmp_path / "b")
+    with open(raw, "ab") as f:
+        f.write(b'{"kind": "readout", "i": 99999, "t_s": 12.')
+    monkeypatch.setattr(R, "read_records", lambda path, nbytes=None: __import__("vlsi.r3.host.cm_check_c", fromlist=["x"]).Recorder(path).records())
+    with pytest.raises(json.JSONDecodeError):                        # mutation: strict reader, as before: data lost, no resume, no STOP
+        R.resume_session(raw, R.ReplayIO(now=now + 5), lambda: now + 5)
+
+
+def test_a_torn_line_inside_the_manifested_bytes_is_still_refused(tmp_path):
+    raw, now = _crashed(tmp_path)
+    hl = [json.loads(x) for x in raw.with_name(raw.name + ".sha256.jsonl").read_text().splitlines()]
+    data = raw.read_bytes()
+    raw.write_bytes(data[:hl[-1]["bytes"] - 5] + b"\n" + data[hl[-1]["bytes"] - 5:])    # inside the hashed prefix: the hash differs
+    io = R.ReplayIO(now=now + 5)
+    assert R.resume_session(raw, io, io.clock) == 3
+
+
+def test_program_failure_leaves_a_stop_record_and_a_manifest_line(tmp_path, monkeypatch):
+    io = R.ReplayIO()
+    io.program = lambda: (_ for _ in ()).throw(OSError("jtag gone"))
+    rc, raw = R.start_session(io, tmp_path / "a", SCALE, io.clock, STAMP, REG)
+    recs = R.read_records(raw)
+    assert rc == 3 and recs[-1]["kind"] == "stop" and "programming did not complete" in recs[-1]["reason"] and "jtag gone" in recs[-1]["reason"]
+    assert not any(r["kind"] == "programmed" for r in recs)
+    assert json.loads(raw.with_name(raw.name + ".sha256.jsonl").read_text().splitlines()[-1])["what"] == "stop"
+    monkeypatch.setattr(R.Session, "programme", lambda self, io: io.program())      # mutation: no handling, as before
+    with pytest.raises(OSError):
+        R.start_session(io, tmp_path / "b", SCALE, io.clock, STAMP, REG)
+    assert not any(r["kind"] == "stop" for r in R.read_records(raw_of(tmp_path / "b")))
+
+
+def test_interrupt_during_programming_is_recorded_then_reraised(tmp_path):
+    io = R.ReplayIO()
+    io.program = lambda: (_ for _ in ()).throw(KeyboardInterrupt())
+    with pytest.raises(KeyboardInterrupt):
+        R.start_session(io, tmp_path, SCALE, io.clock, STAMP, REG)
+    assert R.read_records(raw_of(tmp_path))[-1]["kind"] == "stop"
+
+
+def test_resume_with_no_programmed_record_is_a_stop_not_a_traceback(tmp_path):
+    io = R.ReplayIO()
+    io.program = lambda: (_ for _ in ()).throw(BaseException("killed"))      # a kill leaves start + its manifest line only
+    with pytest.raises(BaseException):
+        R.start_session(io, tmp_path, SCALE, io.clock, STAMP, REG)
+    raw = raw_of(tmp_path)
+    recs = R.read_records(raw)
+    raw.write_bytes("".join(json.dumps(r) + "\n" for r in recs if r["kind"] == "start").encode())    # as if killed before the stop was written
+    hl = raw.with_name(raw.name + ".sha256.jsonl")
+    hl.write_text(json.dumps({"block": None, "what": "start", "bytes": raw.stat().st_size, "sha256": R.sha_prefix(raw, raw.stat().st_size)}) + "\n")
+    io2 = R.ReplayIO(now=5.0)
+    assert R.resume_session(raw, io2, io2.clock) == 3
+    assert "programmed" in R.read_records(raw)[-1]["reason"]
+
+
+# ----------------------------------------------------------------------------- finding 9: one harness per board
+def test_second_instance_is_refused_and_a_killed_holder_does_not_block_resume(tmp_path):
+    with R.single_instance():
+        assert pytest.raises(R.Busy, R.single_instance().__enter__)
+        io = R.ReplayIO()
+        assert R.start_session(io, tmp_path, SCALE, io.clock, STAMP, REG) == (2, None) and not list(tmp_path.iterdir())
+    code = ("import sys; from vlsi.r3.host import r3_session as R; from pathlib import Path\n"
+            "R.LOCK = Path(sys.argv[1]); cm = R.single_instance(); cm.__enter__(); print('held', flush=True); sys.stdin.read()")
+    p = subprocess.Popen([sys.executable, "-c", code, str(R.LOCK)], cwd=V.REPO, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    assert p.stdout.readline().strip() == "held"
+    with pytest.raises(R.Busy):                                      # another PROCESS holds it
+        R.single_instance().__enter__()
+    p.kill()
+    p.wait()
+    with R.single_instance():                                        # the OS released it with the process: resume is allowed
+        pass
+
+
+def test_instance_lock_off_lets_two_sessions_share_the_board(tmp_path, monkeypatch):
+    import contextlib
+    monkeypatch.setattr(R, "single_instance", contextlib.nullcontext)       # mutation: no lock
+    with R.single_instance():
+        io = R.ReplayIO()
+        assert R.start_session(io, tmp_path, SCALE, io.clock, STAMP, REG)[0] == 0
+
+
+# ----------------------------------------------------------------------------- K1: Session B starts only after a complete Session A
+def _session_a(tmp_path):
+    return run(tmp_path, session="A")[1]
+
+
+def _b(tmp_path, after, reg=REG, today="2099-01-01"):
+    io = R.ReplayIO()
+    return R.start_session(io, tmp_path, SCALE, io.clock, STAMP, reg, session="B", after=after, today=today)
+
+
+def test_session_b_needs_session_a(tmp_path):
+    io = R.ReplayIO()
+    assert R.start_session(io, tmp_path / "x", SCALE, io.clock, STAMP, REG, session="B") == (2, None)
+
+
+def test_session_b_runs_after_a_complete_session_a_on_another_day(tmp_path):
+    a = _session_a(tmp_path / "a")
+    rc, raw = _b(tmp_path / "b", a)
+    recs = R.read_records(raw)
+    assert rc == 0 and recs[0]["session"] == "B" and recs[0]["session_a_raw_sha256"] == R.sha_prefix(a, a.stat().st_size)
+
+
+def _truncate_to_last_checkpoint(a):
+    hl = a.with_name(a.name + ".sha256.jsonl")
+    rows = [json.loads(x) for x in hl.read_text().splitlines()]
+    cut = next(r for r in reversed(rows) if r["what"] == "checkpoint")
+    a.write_bytes(a.read_bytes()[:cut["bytes"]])
+    hl.write_text("".join(json.dumps(r) + "\n" for r in rows[:rows.index(cut) + 1]))
+
+
+def _stopped_a(tmp_path):
+    return run(tmp_path, {"hot": 30}, session="A")[1]
+
+
+def _flip_a_byte(a):
+    b = bytearray(a.read_bytes())
+    b[len(b) // 2] ^= 1
+    a.write_bytes(bytes(b))
+
+
+B_RULES = {                       # rule name -> (how Session A is spoiled, B's other arguments)
+    "ended": (_truncate_to_last_checkpoint, {}),
+    "stopped": (None, {}),
+    "manifest": (_flip_a_byte, {}),
+    "registration": (None, {"reg": "2" * 40}),
+    "plan": (None, {}),
+    "separate_day": (None, {"today": time.strftime("%Y-%m-%d")}),
+}
+
+
+@pytest.mark.parametrize("rule", list(B_RULES))
+def test_each_session_b_start_rule_refuses_and_not_with_that_rule_off(tmp_path, monkeypatch, rule):
+    """Per rule: the spoiled Session A (or day, or registration) is refused with nothing written; with only that rule off
+    it starts; and the accepts-good case above starts with every rule on."""
+    spoil, kw = B_RULES[rule]
+    a = _stopped_a(tmp_path / "a") if rule == "stopped" else _session_a(tmp_path / "a")
+    if spoil:
+        spoil(a)
+    if rule == "plan":
+        monkeypatch.setattr(R, "RECAL_R_MIN", (2, 5, 10, 5, 10, 2, 10, 2, 6))        # the registered plan changed since A ran
+    assert _b(tmp_path / "b", a, **kw) == (2, None)
+    assert not (tmp_path / "b").exists() or not any((tmp_path / "b").iterdir())          # nothing written
+    name = "ended" if rule == "stopped" else rule                    # a STOP is a not-ended session: one rule covers both
+    monkeypatch.setattr(R, "A_RULES", tuple(r for r in R.A_RULES if r[0] != name))
+    assert _b(tmp_path / "c", a, **kw)[0] == 0, rule
+
+
+def test_session_b_refuses_a_session_b_raw_as_its_precondition(tmp_path, monkeypatch):
+    a = _session_a(tmp_path / "a")
+    with monkeypatch.context() as m:
+        m.setattr(R, "A_RULES", ())                                  # to get a Session B raw at all
+        b = _b(tmp_path / "b", a)[1]
+    assert _b(tmp_path / "c", b) == (2, None)                        # its plan SHA is B's, not A's
+
+
+def test_two_crashes_in_different_blocks_get_distinct_attempts(tmp_path):
+    """Reviewer finding: the second resume (a later block) must not reuse attempt 1, or final_attempt keeps both partials."""
+    raw, now = _crashed(tmp_path, at=100)
+    io = R.ReplayIO(now=now + 5)
+    io.n = 100
+    orig = io.readout
+
+    def readout(stim):
+        if io.n == 330:
+            raise KeyboardInterrupt
+        return orig(stim)
+    io.readout = readout
+    with pytest.raises(KeyboardInterrupt):
+        R.resume_session(raw, io, io.clock)
+    io2 = R.ReplayIO(now=io.now + 5)
+    assert R.resume_session(raw, io2, io2.clock) == 0
+    recs = R.read_records(raw)
+    ab = [r for r in recs if r["kind"] == "abandoned_partial"]
+    assert len(ab) == 2 and ab[0]["attempt"] == 0 and ab[1]["attempt"] == 1 and ab[0]["block"] < ab[1]["block"]
+    rd = [r for r in R.final_attempt(recs) if r["kind"] == "readout"]
+    assert [r["i"] for r in rd] == sorted({r["i"] for r in rd})
+    assert {r["attempt"] for r in rd if r["block"] == ab[1]["block"]} == {2}
+
+
+def test_link_loss_right_after_programming_is_a_recorded_stop(tmp_path):
+    io = R.ReplayIO()
+    io.counters = lambda: (_ for _ in ()).throw(OSError("link"))
+    rc, raw = R.start_session(io, tmp_path, SCALE, io.clock, STAMP, REG)
+    assert rc == 3 and R.read_records(raw)[-1]["kind"] == "stop"

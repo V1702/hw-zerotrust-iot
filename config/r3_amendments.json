@@ -727,6 +727,30 @@
       "kind": "session timing rule (board-session pre-flight); hard STOP item",
       "decided_by": "owner/reviewer decision D4, 2026-11-03",
       "text": "The R3 board session starts only AFTER the \\ZTIOT-PKI-Renewal scheduled task's 2026-11-04 09:00 run has completed and logs/pki_lifecycle.log shows a clean run. The task is not disabled. No fix-p49-renewal worktree was found in this repo; the owner confirms manually that no PKI or deployed-system change is scheduled during the window"
+    },
+    {
+      "id": "REG-VOID-c8e4ec5",
+      "date": "2026-12-04",
+      "kind": "registration void record (owner decision, batch L item K0); no data taken against the voided registration",
+      "decided_by": "owner, 2026-12-04, issue #52 comment; batch L item K0 of the reviewer prompt of 2026-11-03",
+      "chosen_after_seeing_data": false,
+      "text": "Registration c8e4ec5 is VOID: it quoted an OC result (results/r3/019098c_20261103T154237Z_prereg_oc.json, nonce 3b78a3c36a03c3a6) that fails validation, and no data was taken against it. Reproduced on 2026-12-03: `python -m vlsi.r3.host.validate_stamps --data-commits-ok` on that file at the C-00 HEAD fails, 'git_sha 019098c97b is stale: 9 non-data paths changed since'. The cause is the commit order: the registration commit changed config/r3_amendments.json (and tool files and vlsi/BUGS_FIXED.md), none of which validate_stamps.after_stamp_ok accepts after a stamp. c8e4ec5 is not reverted or rewritten; its docs (docs/prereg_r3_effect_ladder.md, docs/prereg_r3_temp_step.md, docs/r3_board_session_plan.md) stay in the tree as the void record and are not the registered docs of any session. THIS FILE COUNTS AS CODE FOR STAMPING (the analysis path reads it): it is committed with the code and config, before the OC data, and never in or after a registration commit, which is docs only. Superseded by the C-27 chain: code and config, then the OC data, then docs, then a docs-only registration (docs/prereg_r3_temp_step_v2.md, docs/prereg_r3_effect_ladder_v2.md, docs/r3_board_session_plan_v2.md)"
+    },
+    {
+      "id": "RC-R3-12",
+      "date": "2026-12-04",
+      "kind": "criterion correction before data; temp-step pre-reg C1 replaced; no data seen on this design",
+      "decided_by": "owner, batch L item K2 (reviewer prompt 2026-11-03), carried out in issue #52",
+      "chosen_after_seeing_data": false,
+      "text": "C1 (k identified) was 'the 95 % CI half-width of k is <= 25 % of |k|'. A relative bar is undefined at k = 0 (its OC pass rate there was 0.00) and tightens as k shrinks, so a well-measured small k failed. It is replaced by an absolute bar: the 95 % CI half-width of k from the c + b t + k T fit is <= 0.10 counts/degC (prereg_oc_r3.K_ABS_HW). When k's CI contains 0 the result is still reported, and C1 can PASS ('k resolved to +-0.10'). The retired relative rule is kept as reported-only. OC (prereg_oc_r3.temp_oc, k_runnable): C1 must pass >= 0.95 at k = 0 and at Phase A's k = 0.42 and <= 0.05 when the B0 noise is doubled (a half-width near 0.16); k = 1.0 and 2.24 (leg 1, confounded with time) are reported without a bar because their pass rates are lower (about 0.95 and 0.92-0.93 in a 300-simulation check on 2026-12-03). No other criterion changes: C2 (RC-R3-11), C3 and C4 are unchanged. The OC result is the one named in docs/prereg_r3_temp_step_v2.md"
+    },
+    {
+      "id": "SESSION-K1",
+      "date": "2026-12-04",
+      "kind": "session design before data (batch L items K1 and K3); supersedes the one-session plan of the voided c8e4ec5; no data seen on this design",
+      "decided_by": "owner, batch L items K1 and K3 (reviewer prompt 2026-11-03), carried out in issue #52",
+      "chosen_after_seeing_data": false,
+      "text": "Two board sessions on 6698a72d on separate calendar days, each with its own measured power-off >= 60 min before programming (a pre-flight procedure, not a harness check), one programming and one hold-off, instead of the single 13.85 h session. Session A: hold-off 2.0 h (first 10 min marked recal_at_programming), 8 temperature plateaus (+-2.0 degC), 9 withheld-output recal cycles; 11 blocks, 9.95 h powered, 10.95 h with the power-off. Session B: hold-off 0.5 h, 72 seeded waster on/off pairs; 4 blocks, 3.15 h powered, 4.15 h with the power-off (the standalone row of the ladder pre-reg, section 4). The cooldown segment is dropped: nothing follows the waster, and nothing waster-heated precedes the temperature data. Session B starts only from the raw file of a complete, unstopped Session A that ran under the same registration and the same Session A plan SHA, on another calendar day (r3_session.A_RULES, one row per rule). K3: the effect-ladder criteria are UNCHANGED: primary d_min -3.0, PASS iff CI95 upper <= -1.5 and half-width <= 0.5; verdict check CP95 lower >= 0.95 over 72 on-minutes, NOT-EVALUABLE below 8.75 counts; pair seed 20261103 (the same pair order as the voided plan). Harness findings closed in the same code commit: #5 (lag-fallback sign tested directly), #7 (r3_session.final_attempt: the analysis must use only the attempt of each block that reached its checkpoint; wiring it into the analysis pipelines is C-11), #8 (tolerant reader, STOP record when programming does not complete, STOP on resume without a programmed record), #9 (OS-held single-instance lock), #12 (one mutation switch per guard rule). Session dates are the owner's to set before registration and are recorded in the docs, not here"
     }
   ]
 }

@@ -104,3 +104,38 @@ def test_readout_with_no_complete_block_has_zero_hits():
     k = {"var_off": 1.0, "thr": 1.0}
     F = {"S": np.array([100.0, 0.0, 100.0]), "Vb": np.ones(3), "b_at": np.array([0, 1, 1, 3])}   # readout 1 has no block
     assert P.readout_hits(F, k, 0, 3, 0.0, 0.0).tolist() == [1, 0, 1]
+
+
+def test_c1_bar_is_absolute_rc_r3_12(leg1, monkeypatch):
+    """RC-R3-12: C1 is k CI95 half-width <= 0.10 counts/degC. Defined at k = 0 (the relative bar was 0.00 there) and
+    still FAILs a noisy design; the old relative bar and a bar mutated wide are both caught."""
+    g, _, _ = leg1
+    r = P.leg1_minute_resid(g["t"], g["y"])
+    assert P.K_ABS_HW == 0.10
+    rng = np.random.default_rng(5)
+    rate = lambda k, res, n: np.mean([P.temp_step_check(P.schedule(k, k, 0.0, res, rng), rng, 50)["k_pass"] for _ in range(n)])
+    assert rate(0.0, r, 100) >= 0.90 and rate(0.42, r, 100) >= 0.90      # 0.90: Monte-Carlo slack at n = 100; the stamped OC holds the 0.95 bar
+    assert rate(0.42, r * P.K_NOISE_X, 40) <= 0.05
+    noisy = P.schedule(0.42, 0.42, 0.0, r * P.K_NOISE_X, rng)
+    monkeypatch.setattr(P, "K_ABS_HW", 1.0)                              # mutation: bar widened
+    assert P.temp_step_check(noisy, rng, 50)["k_pass"]
+
+
+def test_c1_runnable_needs_a_gate_that_can_pass_and_fail():
+    ok = {"k_0": {"p_k_pass": 0.97}, "k_0.42": {"p_k_pass": 0.96}, "k_0.42_noise_x2": {"p_k_pass": 0.0}}
+    assert P.k_runnable(ok)
+    assert not P.k_runnable(dict(ok, **{"k_0.42_noise_x2": {"p_k_pass": 1.0}}))   # cannot fail
+    assert not P.k_runnable(dict(ok, k_0={"p_k_pass": 0.0}))                       # cannot pass (the relative bar at k = 0)
+    assert not P.k_runnable(dict(ok, **{"k_0.42": {"p_k_pass": 0.94}}))
+
+
+@pytest.mark.parametrize("lag", [3.0, -3.0])
+def test_lag_fallback_sign_is_tested_directly(lag, monkeypatch):
+    """Finding 5: B0 lagging T by +3 min (or leading by 3) is recovered only with the right sign of the delay. Noise-free,
+    so a misaligned T leaves a residual offset between the approach directions and the plateau rule FAILs."""
+    rng = np.random.default_rng(11)
+    clean = P.schedule(2.0, 2.0, lag, np.zeros(10), rng)
+    ok = P.temp_step_check(clean, rng, 20)
+    assert ok["lag_min"] == int(lag) and ok["approach_pass"]
+    monkeypatch.setattr(P, "_delayed", lambda s, L: np.interp(s["m"] + L, s["m"], s["T"]))     # mutation: sign flipped
+    assert not P.temp_step_check(clean, rng, 20)["approach_pass"]

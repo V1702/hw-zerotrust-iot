@@ -37,7 +37,9 @@ ANCHOR_MIN = 10           # centre = op mean of the last 10 min before the first
 D_GRID = (0.0, G.D_MIN, -8.75, -12.0, -164.0)
 N_SIM_V = 300
 # ---- H3 registered constants (DRAFT)
-K_REL_HW = 0.25           # k CI half-width <= 25 % of k
+K_REL_HW = 0.25           # retired C2a only (reported, not a criterion)
+K_ABS_HW = 0.10           # RC-R3-12: C1 k CI95 half-width <= 0.10 counts/degC (absolute; defined at k = 0)
+K_NOISE_X = 2.0           # RC-R3-12 OC: B0 noise scaled so the half-width roughly doubles; C1 must then FAIL
 BIAS_TOL = 2.0            # counts, held-out 10-min means
 PLATEAU_MIN, TAU_TH_MIN = 30, 5.0
 SCHEDULE = (0, +1, 0, -1, 0, +1, -1, 0)      # base warm base cool base warm cool base (draft section 3)
@@ -199,6 +201,11 @@ def plateau_pass(ci99, ci95) -> bool:
     return bool(ci99[0] <= 0 <= ci99[1] and (ci95[1] - ci95[0]) / 2 <= APPROACH_HW)
 
 
+def _delayed(s: dict, lag: int) -> np.ndarray:
+    """T(m - lag): lag > 0 means B0 lags T (the cross-correlation peak is at +lag), so T is shifted later to meet it."""
+    return np.interp(s["m"] - lag, s["m"], s["T"])
+
+
 def temp_step_check(s: dict, rng, n_boot: int = N_BOOT_T) -> dict:
     kp = s["keep"]
     m, T, y = s["m"][kp], s["T"][kp], s["y"][kp]
@@ -235,7 +242,7 @@ def temp_step_check(s: dict, rng, n_boot: int = N_BOOT_T) -> dict:
     lag = _lag(s)
     ea = e
     if abs(lag) >= LAG_FALLBACK_MIN:                                    # registered fallback: C2b on T delayed by the lag
-        Tl = np.interp(s["m"] - lag, s["m"], s["T"])[kp]
+        Tl = _delayed(s, lag)[kp]
         ea = y - (lambda q: q[0] + q[1] * m / 60 + q[2] * Tl)(_fit(m, Tl, y))
     ap = approach(ea)
     apb = [approach(np.resize(np.concatenate([ea[blocks[i]] for i in rng.integers(len(blocks), size=len(blocks))]), m.size))
@@ -245,7 +252,7 @@ def temp_step_check(s: dict, rng, n_boot: int = N_BOOT_T) -> dict:
     return {"approach_offset": ap, "approach_ci": [float(ap_ci[0]), float(ap_ci[1])],
             "approach_ci99": [float(ap_wide[0]), float(ap_wide[1])],
             "approach_pass": plateau_pass(ap_wide, ap_ci),
-            "k": float(k), "k_hw": k_hw, "k_pass": k_hw <= K_REL_HW * abs(k),
+            "k": float(k), "k_hw": k_hw, "k_pass": k_hw <= K_ABS_HW,
             "k_up": ku, "k_dn": kd, "hyst_ci": [float(d_ci[0]), float(d_ci[1])],
             "hyst_pass": bool(d_ci[0] <= 0 <= d_ci[1] and d_hw <= K_REL_HW * abs(k)),
             "lag_min": lag, "heldout_max_err": err, "heldout_pass": err <= BIAS_TOL}
@@ -257,14 +264,23 @@ def temp_oc(resid: np.ndarray, n_sim: int = N_SIM_T, seed: int = SEED, step_c: f
     cases = {n: c + (0.0,) for n, c in cases.items()}
     cases |= {"k_2.24_lag_3": (2.24, 2.24, 3.0, 0.0), "ratchet_2.24_vs_1.12": (2.24, 1.12, 0.0, 0.0),
               "offset_hyst_2.24_h_1": (2.24, 2.24, 0.0, 1.0), "k_0": (0.0, 0.0, 0.0, 0.0)}
+    cases["k_0.42_noise_x2"] = (0.42, 0.42, 0.0, 0.0)
     for name, (ku, kd, lag, h) in cases.items():
-        v = [temp_step_check(schedule(ku, kd, lag, resid, rng, step_c, h), rng) for _ in range(n_sim)]
+        rs = resid * K_NOISE_X if name.endswith("noise_x2") else resid
+        v = [temp_step_check(schedule(ku, kd, lag, rs, rng, step_c, h), rng) for _ in range(n_sim)]
         res[name] = {"p_k_pass": float(np.mean([x["k_pass"] for x in v])), "p_hyst_pass": float(np.mean([x["hyst_pass"] for x in v])),
                      "p_heldout_pass": float(np.mean([x["heldout_pass"] for x in v])),
                      "p_approach_pass": float(np.mean([x["approach_pass"] for x in v])),
                      "p_lag_within_1": float(np.mean([abs(x["lag_min"] - lag) <= 1 for x in v])),
                      "median_k_hw": float(np.median([x["k_hw"] for x in v])), "median_k": float(np.median([x["k"] for x in v]))}
     return res
+
+
+def k_runnable(oc: dict) -> bool:
+    """RC-R3-12 OC bar: C1 passes >= 0.95 at k = 0 and at Phase A's k = 0.42, and <= 0.05 when the noise is doubled.
+    k = 1 and 2.24 (leg 1, confounded with time) are reported without a bar: their pass rates are lower (~0.93)."""
+    return bool(all(oc[n]["p_k_pass"] >= 0.95 for n in ("k_0", "k_0.42"))
+                and oc["k_0.42_noise_x2"]["p_k_pass"] <= 0.05)
 
 
 def leg1_minute_resid(t, y) -> np.ndarray:
@@ -311,10 +327,10 @@ def main(argv: list[str]) -> int:
                                "off_side": "removed (D2): the false-ALARM <= 1 % criterion moves to the R3 24 h benign gate",
                                "limit": "leg 1 had no waster (no heating modelled); blocks are readout-aligned, not die-aligned"}
     resid = leg1_minute_resid(t, y)
-    res["h3_temp_step_oc"] = {"rule": f"C1 k CI95 half-width <= {K_REL_HW} k; C2 (RC-R3-11) base approached from below minus from above: CI99 contains 0 "
+    res["h3_temp_step_oc"] = {"rule": f"C1 (RC-R3-12) k CI95 half-width <= {K_ABS_HW} counts/degC; C2 (RC-R3-11) base approached from below minus from above: CI99 contains 0 "
                                       f"and CI95 half-width <= {APPROACH_HW} counts, on T delayed by the lag if |lag| >= {LAG_FALLBACK_MIN} min; "
                                       f"retired C2a (k_up vs k_dn) reported only; C3 lag reported; C4 held-out 10-min means within {BIAS_TOL} counts",
-                              "oc": temp_oc(resid),
+                              "oc": (oc3 := temp_oc(resid)), "c1_runnable": k_runnable(oc3),
                               "resid_minutes": int(resid.size), "resid_sd": float(resid.std()),
                               "n_sim": N_SIM_T, "n_boot": N_BOOT_T, "step_C": STEP_C, "span_C": 2 * STEP_C, "tau_thermal_min": TAU_TH_MIN,
                               "limit": f"leg 1 has {resid.size} residual minutes, fewer than the 240-min schedule: used circularly"}
