@@ -1,10 +1,14 @@
-"""R3 combined board session on 6698a72d (docs/r3_board_session_plan.md): hold-off, temperature steps, recal cycles,
-cooldown, waster pairs. One programming, 1 h checkpointed blocks, resume without reprogramming.
+"""R3 board sessions on 6698a72d (docs/r3_board_session_plan_v2.md, K1): two sessions on separate days, each one
+programming, 1 h checkpointed blocks, resume without reprogramming.
+  A: hold-off 2 h, temperature steps, withheld-output recal cycles.   B: hold-off 0.5 h, 72 waster on/off pairs; it
+  starts only from a complete, unstopped Session A raw of the same registration and plan, on another calendar day.
 
-    python -m vlsi.r3.host.r3_session start            # board: detached run (pid + log under vlsi/reports/)
-    python -m vlsi.r3.host.r3_session run              # board: foreground (what `start` launches)
-    python -m vlsi.r3.host.r3_session resume RAW       # board: after a host crash, no reprogram
-    python -m vlsi.r3.host.r3_session plan             # the block table, no board
+    python -m vlsi.r3.host.r3_session start A|B [RAW_A]   # board: detached run (pid + log under vlsi/reports/)
+    python -m vlsi.r3.host.r3_session run A|B [RAW_A]     # board: foreground (what `start` launches)
+    python -m vlsi.r3.host.r3_session resume RAW          # board: after a host crash, no reprogram
+    python -m vlsi.r3.host.r3_session plan A|B            # the block table, no board
+
+One harness per board: an OS lock held for the life of the process (finding 9).
 
 Every block starts with a header quoting the registration commit, the bitstream SHA-256 and the board serial. Each
 readout is checked against the STOP rules (power or link loss, reprogram, serial or bitstream mismatch, on-die ALARM
@@ -15,11 +19,13 @@ the end. The board code paths are only reached through HwIO; tests drive the sam
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -33,19 +39,117 @@ from vlsi.r3.host.cm_check_c import Recorder
 BITSTREAM = V.REPO / "vlsi" / "r3" / "build" / "r3_prod.bit"
 BITSTREAM_SHA = "6698a72d47d453beb88803f3a0cd15f495862d8a1f3429dba287170d982e8ad8"
 SERIAL = "210292B578F2A"
-REG_DOCS = ("docs/prereg_r3_effect_ladder.md", "docs/prereg_r3_temp_step.md", "docs/r3_board_session_plan.md")
+REG_DOCS = ("docs/prereg_r3_effect_ladder_v2.md", "docs/prereg_r3_temp_step_v2.md", "docs/r3_board_session_plan_v2.md")
+LOCK = Path(tempfile.gettempdir()) / "ztiot_r3_session.lock"     # outside the repo: never dirties the tree
 STATE = "QUARANTINED"
 SEED = 20261103
 T_MIN, T_MAX, SYSMON_FAILS, LINK_FAILS = 30.0, 50.0, 3, 3
 PLATEAU_S = 2070                       # 30 min plateau + 4.5 min transition share (temp-step plan 4.6 h / 8)
 RECAL_R_MIN = (2, 5, 10, 5, 10, 2, 10, 2, 5)
 SERVE_S = 15 * 60
-COOL_TOL_C, COOL_SLOPE, COOL_HOLD_S, COOL_CAP_S = 0.3, 0.05, 600, 3600
 INSTR = {1: "WARM: enclosure fitted, fan off", 0: "BASE: enclosure removed, fan off", -1: "COOL: fan on, enclosure removed"}
+PAIR_BLOCKS = 3
 
 
 class Stop(Exception):
     """A STOP rule fired: recorded, never retried in this session."""
+
+
+class Busy(Exception):
+    """Another harness holds the board lock (finding 9)."""
+
+
+ID_CHECKS = (("serial", "serial", SERIAL, "board serial"),
+             ("bitstream", "bitstream_sha", BITSTREAM_SHA, "bitstream sha256"))     # one check each, so a mutation switches off one
+
+
+@contextlib.contextmanager
+def single_instance():
+    """Finding 9: one harness per board. An OS lock on an open handle, never a pidfile: it is released when the process
+    dies, even killed, so resume after a crash is never blocked by a stale file."""
+    LOCK.parent.mkdir(parents=True, exist_ok=True)
+    f = open(LOCK, "a+b")
+    try:
+        try:
+            if sys.platform == "win32":
+                import msvcrt
+                f.seek(0)
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            raise Busy(f"another harness holds {LOCK}") from exc
+        yield
+    finally:
+        f.close()
+
+
+def read_records(path: Path) -> list[dict]:
+    """Every record of a raw file. A line that does not parse (a write torn by a kill) becomes a {"kind": "torn_line"}
+    placeholder, so a torn tail never costs the data before it (finding 8); tampering is caught by the manifest hash."""
+    out = []
+    for ln in path.read_bytes().decode("utf-8", "replace").split("\n"):
+        if ln.strip():
+            try:
+                out.append(json.loads(ln))
+            except json.JSONDecodeError:
+                out.append({"kind": "torn_line", "bytes": len(ln)})
+    return out
+
+
+def final_attempt(recs: list[dict]) -> list[dict]:
+    """Finding 7: a resumed block replays from its start, so the raw holds its abandoned partial readouts too. Analysis
+    uses only the attempt of each block that reached its checkpoint."""
+    done = {r["block"]: r["attempt"] for r in recs if r["kind"] == "checkpoint"}
+    return [r for r in recs if r["kind"] not in ("readout", "segment") or done.get(r["block"]) == r["attempt"]]
+
+
+def _loose(path: Path) -> list[dict]:
+    return [r for r in read_records(path) if r["kind"] != "torn_line"]
+
+
+def _a_ended(recs, hl, raw, reg_sha, scale, today):
+    if not recs or recs[-1]["kind"] != "end" or any(r["kind"] == "stop" for r in recs):
+        return "Session A did not end cleanly (no end record, or a STOP)"
+
+
+def _a_manifest(recs, hl, raw, reg_sha, scale, today):
+    n = raw.stat().st_size
+    if not hl or hl[-1]["bytes"] != n or sha_prefix(raw, n) != hl[-1]["sha256"]:
+        return "Session A raw does not match its hash manifest"
+
+
+def _a_registration(recs, hl, raw, reg_sha, scale, today):
+    if not recs or recs[0].get("registration_sha") != reg_sha:
+        return "Session A ran under another registration"
+
+
+def _a_plan(recs, hl, raw, reg_sha, scale, today):
+    if not recs or recs[0].get("plan_sha256") != plan_sha(plan(scale, "A")):
+        return "Session A's plan SHA is not the registered Session A plan's"
+
+
+def _a_day(recs, hl, raw, reg_sha, scale, today):
+    if not recs or recs[0].get("date_local") == today:
+        return f"Session A ran on {today}: Session B needs another calendar day"
+
+
+A_RULES = (("ended", _a_ended), ("manifest", _a_manifest), ("registration", _a_registration),
+           ("plan", _a_plan), ("separate_day", _a_day))
+
+
+def session_a_problems(raw_a: Path | None, reg_sha: str, scale: float, today: str) -> list[str]:
+    """K1: why Session B may not start from this Session A raw ([] = it may). Each rule is its own table row."""
+    if raw_a is None:
+        return ["Session B needs the raw file of a complete Session A (RAW_A)"]
+    hlp = raw_a.with_name(raw_a.name + ".sha256.jsonl")
+    try:
+        recs = _loose(raw_a)
+        hl = [json.loads(x) for x in hlp.read_text(encoding="utf-8").splitlines() if x.strip()] if hlp.exists() else []
+    except (OSError, json.JSONDecodeError) as exc:
+        return [f"Session A raw unreadable: {exc}"]
+    return [w for _, rule in A_RULES if (w := rule(recs, hl, raw_a, reg_sha, scale, today))]
 
 
 # --------------------------------------------------------------------------- plan
@@ -59,28 +163,33 @@ def _cut(seg: str, phases: list[tuple], total: float, n: int) -> list[dict]:
     return out
 
 
-def plan(scale: float = 1.0) -> list[dict]:
-    """The registered block list. scale < 1 only for replay tests (never on the board)."""
-    blocks = _cut("holdoff", [(0, 600, {"phase": "recal_at_programming"}, False, None),
-                              (600, 7200, {"phase": "holdoff"}, False, None)], 7200, 2)
-    steps = [(p * PLATEAU_S, (p + 1) * PLATEAU_S, {"phase": "step", "plateau": p, "set": sp}, False, INSTR[sp])
-             for p, sp in enumerate(P.SCHEDULE)]
-    blocks += _cut("steps", steps, PLATEAU_S * len(P.SCHEDULE), 5)
-    rc, t = [], 0.0
-    for c, R in enumerate(RECAL_R_MIN):
-        rc += [(t, t + R * 60, {"phase": "recal", "cycle": c, "R_min": R}, False, None),
-               (t + R * 60, t + R * 60 + SERVE_S, {"phase": "serve", "cycle": c, "R_min": R}, False, None)]
-        t += R * 60 + SERVE_S
-    blocks += _cut("recal", rc, t, 4)
-    blocks.append({"seg": "cooldown", "dur_s": COOL_CAP_S, "phases": [(0, COOL_CAP_S, {"phase": "cooldown"}, False, INSTR[0])]})
-    rng = np.random.default_rng(SEED)
-    pr = []
-    for j in range(P.N_PAIRS):
-        on_first = bool(rng.random() < 0.5)
-        a = j * 120
-        for h, stim in ((0, on_first), (1, not on_first)):
-            pr.append((a + 60 * h, a + 60 * (h + 1), {"phase": "pair", "pair": j, "half": "on" if stim else "off"}, stim, None))
-    blocks += _cut("waster", pr, 120 * P.N_PAIRS, 3)
+def plan(scale: float = 1.0, session: str = "A") -> list[dict]:
+    """The registered block list of Session A or B. scale < 1 only for replay tests (never on the board)."""
+    if session == "A":
+        blocks = _cut("holdoff", [(0, 600, {"phase": "recal_at_programming"}, False, None),
+                                  (600, 7200, {"phase": "holdoff"}, False, None)], 7200, 2)
+        steps = [(p * PLATEAU_S, (p + 1) * PLATEAU_S, {"phase": "step", "plateau": p, "set": sp}, False, INSTR[sp])
+                 for p, sp in enumerate(P.SCHEDULE)]
+        blocks += _cut("steps", steps, PLATEAU_S * len(P.SCHEDULE), 5)
+        rc, t = [], 0.0
+        for c, R in enumerate(RECAL_R_MIN):
+            rc += [(t, t + R * 60, {"phase": "recal", "cycle": c, "R_min": R}, False, None),
+                   (t + R * 60, t + R * 60 + SERVE_S, {"phase": "serve", "cycle": c, "R_min": R}, False, None)]
+            t += R * 60 + SERVE_S
+        blocks += _cut("recal", rc, t, 4)
+    elif session == "B":
+        blocks = _cut("holdoff", [(0, 600, {"phase": "recal_at_programming"}, False, None),
+                                  (600, 1800, {"phase": "holdoff"}, False, None)], 1800, 1)
+        rng = np.random.default_rng(SEED)
+        pr = []
+        for j in range(P.N_PAIRS):
+            on_first = bool(rng.random() < 0.5)
+            a = j * 120
+            for h, stim in ((0, on_first), (1, not on_first)):
+                pr.append((a + 60 * h, a + 60 * (h + 1), {"phase": "pair", "pair": j, "half": "on" if stim else "off"}, stim, None))
+        blocks += _cut("waster", pr, 120 * P.N_PAIRS, PAIR_BLOCKS)
+    else:
+        raise ValueError(f"session {session!r}: A or B")
     for i, b in enumerate(blocks):
         b["id"] = i
         b["dur_s"] *= scale
@@ -88,41 +197,61 @@ def plan(scale: float = 1.0) -> list[dict]:
     return blocks
 
 
-def plan_hours(blocks: list[dict], cooldown_h: float = 0.5) -> dict:
+def plan_sha(blocks: list[dict]) -> str:
+    return hashlib.sha256(json.dumps(blocks, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def plan_hours(blocks: list[dict]) -> dict:
     by = {}
     for b in blocks:
-        by[b["seg"]] = by.get(b["seg"], 0.0) + (cooldown_h * 3600 if b["seg"] == "cooldown" else b["dur_s"]) / 3600
+        by[b["seg"]] = by.get(b["seg"], 0.0) + b["dur_s"] / 3600
     powered = sum(by.values()) + 0.25             # + close
-    return {"by_segment_h": by, "blocks": len(blocks), "powered_h": powered, "total_h": powered + 1.0,
-            "total_h_cooldown_at_cap": powered + 1.0 + COOL_CAP_S / 3600 - cooldown_h}
+    return {"by_segment_h": by, "blocks": len(blocks), "powered_h": powered, "total_h": powered + 1.0}     # + 1 h measured power-off
 
 
 # --------------------------------------------------------------------------- guards
-def guard(st, base: dict, cnt: dict, cycles: int, t_prog_s: float, temps: list) -> str | None:
-    """The STOP rules on one readout or checkpoint. None = carry on. base["cyc_off_s"]: cycle-counter seconds minus
-    wall seconds at programming (the counter starts at configuration, t0 is taken after boot)."""
+def _r_reprogram(st, base, cnt, cycles, t_prog_s, temps):
     if not DL.same_boot(cycles - int(base.get("cyc_off_s", 0.0) * DL.cm_check_c.CLK_MHZ * 1e6), t_prog_s):
         return f"reprogram or power loss: cycle counter {cycles} vs {t_prog_s:.0f} s since programming"
+
+
+def _r_alarm(st, base, cnt, cycles, t_prog_s, temps):
     if st.state == "ALARM" or cnt["alarm_cnt"] > base["alarm_cnt"]:
         return f"on-die ALARM: state {st.state}, alarm_cnt {base['alarm_cnt']} -> {cnt['alarm_cnt']}"
+
+
+def _r_margin(st, base, cnt, cycles, t_prog_s, temps):
     if cnt["margin_cnt"] > base["margin_cnt"]:
         return f"on-die margin_q: margin_cnt {base['margin_cnt']} -> {cnt['margin_cnt']}"
+
+
+def _r_state(st, base, cnt, cycles, t_prog_s, temps):
     if st.calibrated or st.out_open or st.state != STATE or not st.cm:
         return f"guard: state {st.state} cm {st.cm} calibrated {st.calibrated} open {st.out_open}"
+
+
+def _r_hot(st, base, cnt, cycles, t_prog_s, temps):
     if temps and temps[-1] is not None and not T_MIN <= temps[-1] <= T_MAX:
         return f"guard: die T {temps[-1]} outside {T_MIN}-{T_MAX} degC"
+
+
+def _r_sysmon(st, base, cnt, cycles, t_prog_s, temps):
     if len(temps) >= SYSMON_FAILS and all(x is None for x in temps[-SYSMON_FAILS:]):
         return f"guard: {SYSMON_FAILS} consecutive sysmon read failures"
+
+
+RULES = (("reprogram", _r_reprogram), ("alarm", _r_alarm), ("margin", _r_margin), ("state", _r_state),
+         ("hot", _r_hot), ("sysmon", _r_sysmon))         # finding 12: one named rule each, so a mutation switches off ONE
+
+
+def guard(st, base: dict, cnt: dict, cycles: int, t_prog_s: float, temps: list) -> str | None:
+    """The STOP rules (RULES, in order) on one readout or checkpoint. None = carry on. base["cyc_off_s"]: cycle-counter
+    seconds minus wall seconds at programming (the counter starts at configuration, t0 is taken after boot)."""
+    for _, rule in RULES:
+        why = rule(st, base, cnt, cycles, t_prog_s, temps)
+        if why:
+            return why
     return None
-
-
-def cooled(ts: list[float], Ts: list[float], baseline: float) -> bool:
-    """Within +-COOL_TOL_C of baseline and |slope| < COOL_SLOPE degC/min, both held over the last COOL_HOLD_S."""
-    t, T = np.array(ts), np.array(Ts, float)
-    m = t >= t[-1] - COOL_HOLD_S if t.size else t
-    if not t.size or t[-1] - t[0] < COOL_HOLD_S or m.sum() < 3:
-        return False
-    return bool(np.all(np.abs(T[m] - baseline) <= COOL_TOL_C) and abs(np.polyfit(t[m] / 60, T[m], 1)[0]) < COOL_SLOPE)
 
 
 def sha_prefix(path: Path, n: int) -> str:
@@ -160,17 +289,26 @@ class Session:
         raise Stop(f"power or link loss: {LINK_FAILS} consecutive failures ({err})")
 
     def identity(self) -> str | None:
-        s = self._call(self.io.serial)
-        if s != SERIAL:
-            return f"board serial {s!r} != {SERIAL}"
-        h = self._call(self.io.bitstream_sha)
-        if h != BITSTREAM_SHA:
-            return f"bitstream sha256 {h} != {BITSTREAM_SHA}"
+        for _, call, want, what in ID_CHECKS:
+            got = self._call(getattr(self.io, call))
+            if got != want:
+                return f"{what} {got!r} != {want}"
         return None
+
+    def programme(self, io) -> float:
+        """Programming, once. Any failure or interrupt is recorded as a STOP first (finding 8): the board state is then
+        unknown, and reprogramming to find out is forbidden."""
+        try:
+            return io.program()
+        except BaseException as exc:                              # noqa: BLE001 -- recorded, then re-raised if not an Exception
+            self.stop(f"programming did not complete: {type(exc).__name__}: {exc} (board state unknown; never reprogram to recover)", None)
+            if not isinstance(exc, Exception):
+                raise
+            raise Stop("programming failed") from exc
 
     def run(self, t0: float, base: dict, start: int = 0, attempt: int = 0, i: int = 0) -> int:
         """base: the on-die counters read right after programming; any rise since is a STOP, crash gaps included."""
-        baseline, temps = None, []
+        temps = []
         for blk in self.blocks[start:]:
             try:
                 why = self.identity()
@@ -179,9 +317,7 @@ class Session:
                 self.rec.append({"kind": "segment", "block": blk["id"], "seg": blk["seg"], "attempt": attempt,
                                  "registration_sha": self.reg_sha, "bitstream_sha256": BITSTREAM_SHA, "serial": SERIAL,
                                  **self.stamp, "t_s": self.clock() - t0})
-                tb, said, cts, cTs = self.clock(), set(), [], []
-                if blk["seg"] == "cooldown":
-                    baseline = self.baseline()
+                tb, said = self.clock(), set()
                 while (rel := self.clock() - tb) < blk["dur_s"]:
                     ph = next((p for p in blk["phases"] if p[0] <= rel < p[1]), blk["phases"][-1])
                     if ph[4] and ph[0] not in said:
@@ -199,20 +335,13 @@ class Session:
                     why = guard(st, base, cnt, cyc, t_s, temps)
                     if why:
                         return self.stop(why, blk["id"])
-                    if blk["seg"] == "cooldown" and temps[-1] is not None:
-                        cts.append(t_s)
-                        cTs.append(temps[-1])
-                        if cooled(cts, cTs, baseline):
-                            break
                 self._call(self.io.set_stim_off)
                 st, cnt, cyc = self._call(self.io.status), self._call(self.io.counters), self._call(self.io.cycles)
                 why = guard(st, base, cnt, cyc, self.clock() - t0, temps)      # a rise after the last readout is a STOP too
                 if why:
                     return self.stop(why, blk["id"])
                 self.rec.append({"kind": "checkpoint", "block": blk["id"], "attempt": attempt, "i": i, "t_s": self.clock() - t0,
-                                 **cnt, "cycles": cyc,
-                                 **({"cooldown_reached": bool(cts) and cooled(cts, cTs, baseline), "baseline_c": baseline}
-                                    if blk["seg"] == "cooldown" else {})})
+                                 **cnt, "cycles": cyc})
                 self.manifest_line(blk["id"], "checkpoint")
             except Stop as s:
                 return self.stop(str(s), blk["id"])
@@ -230,16 +359,6 @@ class Session:
         except Exception as exc:                                  # noqa: BLE001 -- a failed git call counts as moved
             return {"kind": "head_check", "git_sha_at_end": None, "ok": False, "error": f"{type(exc).__name__}: {exc}"}
         return {"kind": "head_check", "git_sha_at_end": h, "ok": h == self.stamp["git_sha"]}
-
-    def baseline(self) -> float:
-        """Cooldown baseline: mean die T of the recal-segment readouts (last attempt of each block)."""
-        recs = self.rec.records()
-        ok = {(r["block"], r["attempt"]) for r in recs if r["kind"] == "checkpoint"}
-        T = [r["env"]["temp_c"] for r in recs if r["kind"] == "readout" and r.get("phase") in ("recal", "serve")
-             and (r["block"], r["attempt"]) in ok and r["env"].get("temp_c") is not None]
-        if not T:
-            raise Stop("no recal-segment temperature: cooldown baseline undefined")
-        return float(np.mean(T))
 
 
 # --------------------------------------------------------------------------- start / resume
@@ -265,10 +384,20 @@ def resume_point(recs: list[dict]) -> tuple[int, int, int]:
     if sum(r["kind"] == "resumed" and r["block"] == nxt for r in recs) >= 1:
         raise Stop(f"block {nxt} was resumed once already: one resume per block")
     i = max((r["i"] for r in recs if r["kind"] == "readout"), default=-1) + 1
-    return nxt, 1 + sum(r["kind"] == "resumed" and r["block"] == nxt for r in recs), i
+    attempt = 1 + max((r["attempt"] for r in recs if r["kind"] in ("segment", "readout", "checkpoint")), default=-1)   # session-wide: a later crash must not reuse an attempt
+    return nxt, attempt, i
 
 
 def resume_session(raw: Path, io, clock=time.time, blocks=None) -> int:
+    try:
+        with single_instance():
+            return _resume(raw, io, clock, blocks)
+    except Busy as exc:
+        print(f"REFUSED: {exc}", flush=True)
+        return 2
+
+
+def _resume(raw: Path, io, clock, blocks) -> int:
     rec = Recorder(raw)
     hlp = raw.with_name(raw.name + ".sha256.jsonl")
     hl = [json.loads(x) for x in hlp.read_text(encoding="utf-8").splitlines() if x.strip()] if hlp.exists() else []
@@ -276,11 +405,21 @@ def resume_session(raw: Path, io, clock=time.time, blocks=None) -> int:
         rec.append({"kind": "stop", "reason": "raw file differs from its last manifested checkpoint (or no manifest)"})
         print("STOP: raw file differs from its manifest", flush=True)
         return 3
-    recs = rec.records()                                  # a torn line raises: data lost, no resume
+    if raw.read_bytes()[-1:] not in (b"\n", b""):                           # a write torn by the crash: end its line, keep the bytes
+        with open(raw, "ab") as f:
+            f.write(b"\n")
+            f.flush()
+            os.fsync(f.fileno())
+    recs = read_records(raw)
     start = recs[0]
     stamp = {k: start[k] for k in ("git_sha", "batch_nonce")}
-    s = Session(raw, io, stamp, start["registration_sha"], blocks or plan(start.get("scale", 1.0)), clock)
-    prog = next(r for r in recs if r["kind"] == "programmed")
+    session = start.get("session", "A")
+    s = Session(raw, io, stamp, start["registration_sha"], blocks or plan(start.get("scale", 1.0), session), clock)
+    prog = next((r for r in recs if r["kind"] == "programmed"), None)
+    if prog is None:                                      # killed during programming: the board state is unknown
+        return s.stop("no programmed record: the board state is unknown, no resume (never reprogram to recover)", None)
+    if blocks is None and start.get("plan_sha256") and plan_sha(s.blocks) != start["plan_sha256"]:
+        return s.stop("the plan differs from the one this session started with", None)
     t0, base = prog["t0"], prog["counters"]
     blk = None
     try:
@@ -449,33 +588,55 @@ def _replay_dir_ok(d: Path) -> bool:
     return not any(d.is_relative_to((V.REPO / x).resolve()) for x in ("results", "vlsi/reports"))
 
 
-def start_session(io, raw_dir: Path, scale: float = 1.0, clock=time.time, stamp: dict | None = None, reg_sha: str | None = None) -> tuple[int, Path | None]:
+def start_session(io, raw_dir: Path, scale: float = 1.0, clock=time.time, stamp: dict | None = None, reg_sha: str | None = None,
+                  session: str = "A", after: Path | None = None, today: str | None = None) -> tuple[int, Path | None]:
     """Refusals (nothing written, nothing programmed) come first. Then stamp, raw header, one programming, the run."""
+    try:
+        with single_instance():
+            return _start(io, raw_dir, scale, clock, stamp, reg_sha, session, after, today or time.strftime("%Y-%m-%d"))
+    except Busy as exc:
+        print(f"REFUSED: {exc}", flush=True)
+        return 2, None
+
+
+def _start(io, raw_dir, scale, clock, stamp, reg_sha, session, after, today) -> tuple[int, Path | None]:
     try:
         reg_sha = reg_sha or registration_sha()
         stamp = stamp or DL.leg_stamp()
+        blocks = plan(scale, session)
     except Exception as exc:                                  # noqa: BLE001 -- refused before anything exists
         print(f"REFUSED: {type(exc).__name__}: {exc}")
+        return 2, None
+    if session == "B" and (why := session_a_problems(after, reg_sha, scale, today)):
+        print("REFUSED:", "; ".join(why))
         return 2, None
     if io.serial() != SERIAL or io.bitstream_sha() != BITSTREAM_SHA:
         print("REFUSED: board serial or bitstream hash mismatch")
         return 2, None
-    raw = raw_dir / f"r3_session_{BITSTREAM_SHA[:16]}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.jsonl"
-    s = Session(raw, io, stamp, reg_sha, plan(scale), clock)
+    raw = raw_dir / f"r3_session{session}_{BITSTREAM_SHA[:16]}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.jsonl"
+    s = Session(raw, io, stamp, reg_sha, blocks, clock)
     s.rec.append({"kind": "start", **stamp, "registration_sha": reg_sha, "bitstream_sha256": BITSTREAM_SHA, "serial": SERIAL,
-                  "scale": scale, "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), "pid": os.getpid()})
+                  "scale": scale, "session": session, "plan_sha256": plan_sha(blocks), "date_local": today,
+                  "session_a_raw_sha256": sha_prefix(after, after.stat().st_size) if after else None,
+                  "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), "pid": os.getpid()})
     s.manifest_line(None, "start")
-    t0 = io.program()
-    base = dict(s._call(io.counters), cyc_off_s=s._call(io.cycles) / (DL.cm_check_c.CLK_MHZ * 1e6) - (clock() - t0))
+    try:
+        t0 = s.programme(io)
+        base = dict(s._call(io.counters), cyc_off_s=s._call(io.cycles) / (DL.cm_check_c.CLK_MHZ * 1e6) - (clock() - t0))
+    except Stop as e:
+        if "programming failed" not in str(e):                # programme() already recorded its own STOP
+            s.stop(str(e), None)
+        return 3, raw
     s.rec.append({"kind": "programmed", "t0": t0, "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t0)), "counters": base})
     return s.run(t0, base), raw
 
 
 def main(argv: list[str]) -> int:
     cmd = argv[0] if argv else ""
-    if cmd == "plan":
-        b = plan()
-        print(json.dumps({"hours": plan_hours(b), "blocks": [{"id": x["id"], "seg": x["seg"], "h": round(x["dur_s"] / 3600, 3)} for x in b]}, indent=1))
+    if cmd == "plan" and len(argv) > 1 and argv[1] in ("A", "B"):
+        b = plan(session=argv[1])
+        print(json.dumps({"session": argv[1], "plan_sha256": plan_sha(b), "hours": plan_hours(b),
+                          "blocks": [{"id": x["id"], "seg": x["seg"], "h": round(x["dur_s"] / 3600, 3)} for x in b]}, indent=1))
         return 0
     if cmd in ("replay-run", "replay-resume"):                 # tests only: SW-MEASURED replay into a scratch dir
         target = Path(argv[1])
@@ -487,13 +648,13 @@ def main(argv: list[str]) -> int:
             io = ReplayIO(sleep_s=float(argv[3]) if len(argv) > 3 else 0.0)
             rc, _ = start_session(io, target, float(argv[2]), io.clock, stamp, "1" * 40)
             return rc
-        last = max(r.get("t_s", 0) for r in Recorder(target).records())
+        last = max(r.get("t_s", 0) for r in read_records(target))
         io = ReplayIO(now=last + 5.0)
         return resume_session(target, io, io.clock)
     if cmd == "start":                                        # detached: survives the terminal and the agent session
         log = DL.REPORTS / f"r3_session_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.log"
         flags = (subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP) if sys.platform == "win32" else 0
-        p = subprocess.Popen([sys.executable, "-m", "vlsi.r3.host.r3_session", "run"], cwd=V.REPO, stdout=open(log, "a"),
+        p = subprocess.Popen([sys.executable, "-m", "vlsi.r3.host.r3_session", "run", *argv[1:]], cwd=V.REPO, stdout=open(log, "a"),
                              stderr=subprocess.STDOUT, creationflags=flags, start_new_session=sys.platform != "win32")
         print(json.dumps({"pid": p.pid, "log": str(log)}))
         return 0
@@ -502,10 +663,13 @@ def main(argv: list[str]) -> int:
         if why:
             print("REFUSED: host pre-flight:", "; ".join(why))
             return 2
+        if cmd == "run" and (argv[1:2] not in (["A"], ["B"]) or (argv[1] == "B") != (len(argv) > 2)):
+            print("usage: run A | run B RAW_A")
+            return 2
         io = HwIO()
         try:
             if cmd == "run":
-                rc, raw = start_session(io, DL.REPORTS)
+                rc, raw = start_session(io, DL.REPORTS, session=argv[1], after=Path(argv[2]) if len(argv) > 2 else None)
             else:
                 io.attach()
                 rc = resume_session(Path(argv[1]), io)
