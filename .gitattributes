@@ -34,8 +34,17 @@ results/r3/drift_raw_manifest.jsonl text eol=lf
 
 # results/ keeps its own -text rules (results/.gitattributes): evidence bytes are
 # hashed and must never be EOL-converted.
-# L-03: raw hardware run directories live in Git LFS
-vlsi/reports/r3_*_raw/** filter=lfs diff=lfs merge=lfs -text
-results/r3/*_raw/** filter=lfs diff=lfs merge=lfs -text
-results/r3/*_alarm_witness/** filter=lfs diff=lfs merge=lfs -text
-results/r3/*_puf_loop_identity/** filter=lfs diff=lfs merge=lfs -text
+# L-03: raw hardware files live in Git LFS (last, so -text overrides the eol rules above).
+# Only board-measured files: simulation, formal and OC checkpoints are not raw hardware.
+vlsi/reports/r3_*_raw/hw_*.json filter=lfs diff=lfs merge=lfs -text
+vlsi/reports/r3_freeze_raw/freeze_partial.json filter=lfs diff=lfs merge=lfs -text
+vlsi/reports/r3_check_c_step1_raw/step1a_summary.json filter=lfs diff=lfs merge=lfs -text
+results/r3/*_raw/hw_*.json filter=lfs diff=lfs merge=lfs -text
+vlsi/reports/r3_drift_smoke_*.jsonl filter=lfs diff=lfs merge=lfs -text
+vlsi/reports/r3_drift_leg*.jsonl filter=lfs diff=lfs merge=lfs -text
+vlsi/reports/r3_cm_check_*.jsonl filter=lfs diff=lfs merge=lfs -text
+vlsi/reports/r3_regime_char_*.jsonl filter=lfs diff=lfs merge=lfs -text
+vlsi/reports/r3_rule_v2_calibration_*.json filter=lfs diff=lfs merge=lfs -text
+vlsi/reports/r1_hlcap_calib/** filter=lfs diff=lfs merge=lfs -text
+vlsi/reports/factor3_runs/**/*.csv filter=lfs diff=lfs merge=lfs -text
+results/r1/*_diag_capture_raw.json filter=lfs diff=lfs merge=lfs -text
