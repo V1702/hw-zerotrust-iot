@@ -79,6 +79,7 @@ def _latest_backup(backup_root):
 # --------------------------------------------------------------------------- #
 # Backup
 # --------------------------------------------------------------------------- #
+@pytest.mark.host_only("backup_restore.ps1 is a Windows deployment script; under pwsh on Linux its manifest paths gain a leading '/'")
 def test_backup_writes_a_manifest_with_an_md5_per_file(fake_repo, tmp_path):
     backups = tmp_path / "backups"
     proc = _run_in(fake_repo, ["-Action", "backup", "-BackupRoot", str(backups)])

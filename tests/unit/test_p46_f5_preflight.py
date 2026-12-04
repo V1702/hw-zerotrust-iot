@@ -154,6 +154,7 @@ def test_an_EMPTY_capture_directory_counts_as_missing(fresh_checkout):
     assert "0 CSVs" in caps["detail"]
 
 
+@pytest.mark.host_only("needs the deployed host's PKI, queue DB and the IRREPLACEABLE P2 captures, none of which are in git")
 def test_the_exit_code_is_nonzero_on_failure_and_zero_on_success(
         fresh_checkout, capsys):
     """A preflight nothing can act on is a log line."""
