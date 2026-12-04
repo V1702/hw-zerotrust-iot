@@ -1,7 +1,7 @@
 # L-03: raw hardware data staged in Git LFS
 
 Issue #4. Data only; no analysis, no gate, no verdict. Revised after review REJECT
-on PR #59 (fix list items 1-3).
+on PR #59 (round 1 fix list items 1-3; round 2 item 1 and the CI record).
 
 ## Scope: board-measured raw files only
 
@@ -19,9 +19,14 @@ simulation replay (VCD, Yosys logs, scripts), the PUF loop-identity route dumps
 | Laptop-only raw run files (`hw_*.json`, `freeze_partial.json`, `step1a_summary.json`) | 24 | new |
 | R3 raw already in plain git: drift smoke + leg 1, check C, check D calib, Phase A regime char, 5 rule-v2 calibrations | 10 | moved to LFS at the tip |
 | HL capture calibration runs (`vlsi/reports/r1_hlcap_calib/`) | 7 | moved to LFS at the tip |
-| R1 diagnostic capture (`results/r1/522def7_diag_capture_raw.json`) | 1 | moved to LFS at the tip |
 | TVLA raw campaign CSVs (`vlsi/reports/factor3_runs/`, incl. `rejected/`) | 14 | moved to LFS at the tip |
-| **Total** | **56** | 456,323,104 bytes (435.2 MiB) |
+| **Total in LFS** | **55** | 456,062,033 bytes (434.9 MiB) |
+
+`results/r1/522def7_diag_capture_raw.json` (261,071 bytes) is in the manifest but
+**not** in LFS. `results/` is append-only (PR_ACCEPTANCE E1; CI fails a modified path
+there), so the file keeps its original plain blob, byte-identical to
+`origin/phase-r3-fixes`. The first revision had converted it to a pointer; that
+conversion was reverted in `af409bc` + `24e716c`. Its LFS object stays stored (see Quota).
 
 Moved files keep their exact committed bytes: each was written from its git blob
 before being re-added through LFS. History was not rewritten: the old plain blobs
@@ -32,7 +37,8 @@ that read them (`factor3_runs`, check D, leg 1) need `git lfs pull` first.
 
 ## Manifests
 
-- `results/r3/L03_raw_SHA256SUMS`: 56 lines, `sha256sum` format, one per LFS file.
+- `results/r3/L03_raw_SHA256SUMS`: 56 lines, `sha256sum` format, one per manifested
+  file (55 in LFS, 1 plain git: the R1 diagnostic capture).
   The leg 1 entry equals the registered `results/r3/drift_raw_manifest.jsonl` hash
   (`1aa050fc...`).
 - `results/r3/L03_withheld_SHA256SUMS`: 21 lines, see "Withheld". Hashes only.
@@ -43,18 +49,18 @@ Verify in a clean clone:
     git lfs pull
     sha256sum -c results/r3/L03_raw_SHA256SUMS
 
-Because every manifested file is in LFS (`-text`), checkouts no longer convert
-their line endings, whatever `core.autocrlf` is set to. The two manifests are
+Because every manifested file but one is in LFS (`-text`), and `results/` has its
+own `-text` rules, checkouts no longer convert their line endings, whatever `core.autocrlf` is set to. The two manifests are
 `text eol=lf`, so `sha256sum -c` reads them on a Windows `autocrlf=true` checkout too.
 
 ## Quota
 
 GitHub LFS free tier: 1 GB storage, 1 GB bandwidth per month.
 
-- Storage: the tip holds 435.2 MiB. Objects pushed by the first revision of this PR
-  (the removed simulation files) stay stored too: about 462 MB counted across all
-  commits on the branch.
-- Bandwidth: one full `git lfs pull` is 435.2 MiB, so about two full pulls a month
+- Storage: the tip holds 434.9 MiB. Objects pushed by earlier revisions of this PR
+  (the removed simulation files, and the reverted R1 capture) stay stored too: about
+  462 MB counted across all commits on the branch.
+- Bandwidth: one full `git lfs pull` is 434.9 MiB, so about two full pulls a month
   fit. Use `git lfs pull --include=<path>` to fetch one set.
 - No single file is over quota (largest 82.1 MB,
   `vlsi/reports/r3_cm_check_raw/hw_calibration.json`). Nothing needs a release
@@ -87,7 +93,39 @@ test-grade) needs the owner's decision.
 2. **LFS quota: partial pulls.** No data pack. Fetch one set at a time, for example
    `git lfs pull --include="vlsi/reports/r3_drift_leg1_*"` or
    `git lfs pull --include="vlsi/reports/factor3_runs/**"`. A full `git lfs pull`
-   (435.2 MiB) is for phase close only.
-3. **CI: owner waiver for this PR.** `ci.yml` stays off; enabling CI is tracked
-   separately as C-01. Evidence for this PR is the laptop suite and the clean-clone
-   checks posted on the PR.
+   (434.9 MiB) is for phase close only.
+3. **CI: owner waiver for this PR (A6 only).** The ruling was recorded on the premise
+   that CI is off. It is not: see the next section. The waiver does not cover
+   PR_ACCEPTANCE E1/E2, and it needs re-confirming against the facts below.
+
+## What CI actually did on this PR (run 47290894183, head `6ac1af0`)
+
+The C-01 workflow (`ci.yml` on `phase-r3-fixes`) runs on every PR. It checks out with
+`lfs: false`, so every LFS path is a pointer file in CI.
+
+- `lint-stamps`: **failed** at the append-only step. `results/r1/522def7_diag_capture_raw.json`
+  was a modified path. Fixed by `24e716c`. The stamp step after it did not run, and
+  will fail: see "Stamps on archived raw files".
+- `suite` shards 0, 1, 2: all three **failed**, each with the same totals,
+  61 failed, 1757 passed, 66 skipped, 10 errors (557 s, 595 s, 587 s). Each shard
+  collected 1892 items, the whole suite, because the PR head has no
+  `scripts/ci/shard.py` (C-01 landed on `phase-r3-fixes` after this branch was cut),
+  so the shard list was empty.
+- 56 of those failures are caused by this PR. They are tests that read paths converted
+  to LFS: at head with pointers, the 23 test files that reference those paths give
+  56 failed, 562 passed, 5 skipped. At the merge-base (`8ccfc6c`) the same files give
+  621 passed, 2 skipped, 0 failed. At head with the 24 converted files replaced by
+  their base bytes (each hash-checked against `L03_raw_SHA256SUMS`): 621 passed,
+  2 skipped, 0 failed. The failure is the pointers, nothing else.
+- The remaining failures and errors (missing `config/r3_benign_gate.json`, `ca.env`,
+  deployed-host preflight) are environmental and are not caused by this PR.
+
+## Stamps on archived raw files
+
+`ci.yml` runs `validate_stamps --data-commits-ok` on every added `results/*.json(l)` and
+`vlsi/reports/*.json(l)`. The 24 newly added raw captures were written before stamps
+existed. With LFS hydrated the validator exits 1 (`no git_sha; no batch_nonce`: the
+SHA sits under `evidence`, not at top level). With pointers, as in CI, it crashes with
+a JSON decode error. Stamping them would change their bytes and break the manifest
+hashes; excluding them would weaken the guard. Neither was done. Their integrity record
+is `L03_raw_SHA256SUMS`. Owner decision needed.
