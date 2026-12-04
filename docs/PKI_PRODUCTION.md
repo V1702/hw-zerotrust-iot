@@ -460,11 +460,17 @@ does not change that).
   `logs/pki_lifecycle.log` (`pki_log.sh`; `ZT_PKI_LOG` overrides the path; best effort). Lines carry no `mode=`/`exit=`.
 - **Docker:** `ensure_docker` (once per run) starts Docker Desktop if down and waits `ZT_DOCKER_WAIT_S` (300 s); still
   down -> exit 3 with an alert naming Docker. There is no key-file fallback.
+- **Missed runs:** `gateway.startup.crl_startup_check` warns when the last finished renewal run is older than 3 days
+  (`RENEWAL_STALE_DAYS`), at gateway start-up. Detection only: it needs the gateway running and nothing external pages
+  if it is not.
 - **Task:** `deployment/scripts/gen_pki_task_xml.py` renders `ZTIOT-PKI-Renewal.task.xml` (daily 09:00 + logon +5 min,
   StartWhenAvailable, runs on battery, `-File run_pki_renewal.ps1 -Mode Renew`, interactive user). Not S4U/SYSTEM:
   Docker Desktop and Git Bash are per-user.
 - **Install (L-02, laptop, owner go):** `python deployment/scripts/gen_pki_task_xml.py --repo-root "<repo>" --user "%USERDOMAIN%\%USERNAME%" --out "%TEMP%\ztiot-pki.xml"`
   then `schtasks /Create /TN ZTIOT-PKI-Renewal /XML "%TEMP%\ztiot-pki.xml" /F`; then `schtasks /Run` once and read the log.
-- **Heads-up:** once the host pulls this, the 09:00 run on about 2026-12-17 renews the gateway leaf (notAfter
+- **Heads-up (hard rule, C-27 registration):** the R3 harness refuses to start if HEAD moved since registration
+  (`docs/r3_board_session_preflight.md` §3, §7), and the renewal task runs scripts from the laptop checkout. Do NOT pull
+  this change into the checkout Session A/B run from until Session B has ended (<= 2026-12-20); L-02 follows. The
+  registration is stamped and is not touched by this change. Once the host pulls this, the 09:00 run on about 2026-12-17 renews the gateway leaf (notAfter
   2027-01-31) and device_001..003 (2027-02-01) at 45 d. That can fall in the R3 Session B window (a later day, <= 2026-12-20),
   whose pre-flight forbids PKI changes: the owner should schedule L-02 / the pull around it.
