@@ -22,6 +22,9 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fi
 BOOT_TIMEOUT_S = 300.0
 
 
+DOCKER_STACK = pytest.mark.host_only("needs Docker and the CA token volume; covered by the C-04 nightly Docker job")
+
+
 def _free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -143,6 +146,7 @@ def test_failing_checks_includes_services_when_they_gate_readiness():
 # --check as a real subprocess
 # --------------------------------------------------------------------------- #
 @pytest.mark.integration
+@DOCKER_STACK
 @pytest.mark.slow
 def test_check_exits_zero_and_reports_ready():
     proc = subprocess.run([sys.executable, "-m", "gateway", "--check"],
@@ -164,6 +168,7 @@ def test_check_exits_zero_and_reports_ready():
 
 
 @pytest.mark.integration
+@DOCKER_STACK
 @pytest.mark.slow
 def test_bare_invocation_is_identical_to_check():
     bare = subprocess.run([sys.executable, "-m", "gateway"], cwd=REPO_ROOT,
@@ -202,6 +207,7 @@ def served_gateway(tmp_path_factory):
 
 
 @pytest.mark.integration
+@DOCKER_STACK
 @pytest.mark.slow
 def test_serve_answers_health_over_a_real_socket(served_gateway):
     """The headline D1 gate: the app answers over a REAL socket, not TestClient."""
@@ -213,6 +219,7 @@ def test_serve_answers_health_over_a_real_socket(served_gateway):
 
 
 @pytest.mark.integration
+@DOCKER_STACK
 @pytest.mark.slow
 def test_serve_reports_ready_with_the_resolved_model_config(served_gateway):
     base, _ = served_gateway
@@ -223,6 +230,7 @@ def test_serve_reports_ready_with_the_resolved_model_config(served_gateway):
 
 
 @pytest.mark.integration
+@DOCKER_STACK
 @pytest.mark.slow
 def test_serve_still_requires_a_bearer_on_a_protected_route(served_gateway):
     base, _ = served_gateway
@@ -231,6 +239,7 @@ def test_serve_still_requires_a_bearer_on_a_protected_route(served_gateway):
 
 
 @pytest.mark.integration
+@DOCKER_STACK
 @pytest.mark.slow
 def test_serve_arms_the_monitoring_pipeline(served_gateway):
     """D1's other half: the launcher must call start_monitoring() and the
@@ -260,6 +269,7 @@ def _volume_exists(name: str) -> bool:
 
 
 @pytest.mark.integration
+@DOCKER_STACK
 @pytest.mark.slow
 def test_production_startup_signs_with_the_docker_ca_token():
     assert _volume_exists("ztiot-ca-token"), "the production CA token volume is missing"
@@ -278,6 +288,7 @@ def test_production_startup_signs_with_the_docker_ca_token():
 
 
 @pytest.mark.integration
+@DOCKER_STACK
 @pytest.mark.slow
 @pytest.mark.parametrize("action", ["--check", "--serve"])
 def test_startup_fails_closed_when_the_token_volume_is_absent(action):
