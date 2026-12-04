@@ -9,3 +9,4 @@ faker==20.1.0
 # STEP 1 / Phase A.1 — offline adversarial-robustness evaluation of zerotrust_ai_v1.
 # numpy-2 / TF-2.21 compatible. Dev/eval only — NOT a production runtime dependency.
 adversarial-robustness-toolbox==1.19.1
+matplotlib==3.11.2
