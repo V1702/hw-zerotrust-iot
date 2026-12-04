@@ -266,7 +266,7 @@ BUILD   := $(PROJECT_ROOT)/vlsi/build
 YS      := $(PROJECT_ROOT)/vlsi/syn/yosys/synth_generic.ys
 
 verilator-lint:
-	verilator --lint-only --top-module security_soc_top -I$(RTL_DIR) $(SYNTH_SRCS)
+	verilator --lint-only --timescale 1ns/1ps --top-module security_soc_top -I$(RTL_DIR) $(SYNTH_SRCS)
 
 # Fetch the sv2v Verilog normaliser (one-time; needs network). Yosys 0.33's
 # Verilog frontend cannot parse this design's SystemVerilog (module-header
