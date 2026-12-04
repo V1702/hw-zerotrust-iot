@@ -30,6 +30,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}   # the PR head, not refs/pull/N/merge
+          fetch-depth: 0           # tests run `git show <sha>:...` and HEAD~1
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
