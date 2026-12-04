@@ -13,6 +13,8 @@ on:
       - 'vlsi/Makefile'
       - 'vlsi/docker/Dockerfile.vlsi*'
       - 'vlsi/requirements-vlsi.txt'
+      - 'vlsi/rtl/**'
+      - 'vlsi/tb/**'
 
 permissions:
   contents: read
@@ -29,7 +31,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Verify workflow and issue reporting
-        run: node --test scripts/ci/nightly-rtl.test.cjs
+        shell: bash
+        run: |
+          mkdir -p vlsi/sim
+          node --test scripts/ci/nightly-rtl.test.cjs 2>&1 | tee vlsi/sim/nightly-rtl-self-test.log
       - name: Verilator lint and RTL simulation
         run: bash scripts/ci/nightly-rtl.sh
       - name: Upload RTL logs
