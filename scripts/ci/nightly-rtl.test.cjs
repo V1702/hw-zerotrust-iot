@@ -15,6 +15,7 @@ async function report(openIssues) {
     paginate: async (method, options) => {
       assert.equal(method, actions.rest.issues.listForRepo);
       assert.equal(options.state, 'open');
+      assert.equal(options.creator, 'github-actions[bot]'); // only the workflow bot's incidents are reused
       return openIssues;
     },
     rest: {
