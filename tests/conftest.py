@@ -7,7 +7,6 @@ from pathlib import Path
 
 import pytest
 import numpy as np
-from unittest.mock import MagicMock
 
 # --------------------------------------------------------------------------- #
 # R2 item 0: the gateway creates no CA. Every suite that reaches the gateway
@@ -31,6 +30,11 @@ def pytest_collection_modifyitems(config, items):
     marker's pytest.ini entry): skipped with the reason shown unless
     ZT_QUIET_HOST=1, so an unmeasured bar never reads as a passing one. Phase
     gates run the suite once with ZT_QUIET_HOST=1 on a quiet host."""
+    if os.environ.get("ZT_CI") == "1":     # C-01: a cloud runner has no deployed host, Docker CA volume or board
+        for item in items:
+            m = item.get_closest_marker("host_only")
+            if m:
+                item.add_marker(pytest.mark.skip(reason=f"host_only (skipped in CI): {m.args[0]}"))
     if os.environ.get("ZT_QUIET_HOST") == "1":
         return
     skip = pytest.mark.skip(reason="load-sensitive wall-clock bar: quiet host only (ZT_QUIET_HOST=1, run alone)")
