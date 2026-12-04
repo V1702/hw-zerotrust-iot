@@ -1,60 +1,78 @@
-# L-03: laptop-only raw hardware data staged in Git LFS
+# L-03: raw hardware data staged in Git LFS
 
-Issue #4. Data only; no analysis, no gate, no verdict.
+Issue #4. Data only; no analysis, no gate, no verdict. Revised after review REJECT
+on PR #59 (fix list items 1-3).
 
-## What was moved
+## Scope: board-measured raw files only
 
-| Set | Files | Bytes | Where |
-|---|---|---|---|
-| Laptop-only raw run dirs (new) | 96 | 285,757,485 (272.5 MiB) | Git LFS |
-| Raw hardware files already in plain git | 18 | 175,699,265 (167.6 MiB) | git blobs (unchanged) |
+Only files written by a board session (MEASURED-HW) are in scope. The following were
+removed from this PR after review because they are not raw hardware files: verify_r3
+`formal.json` / `sim.json` / `cdc.json` / `resources.json`, the alarm-witness
+simulation replay (VCD, Yosys logs, scripts), the PUF loop-identity route dumps
+(Vivado post-route, scripts), and the drift OC checkpoints in `r3_drift_raw/ckpt/`
+(SW-SYNTHETIC).
 
-LFS paths (`.gitattributes`): `vlsi/reports/r3_*_raw/**`, `results/r3/*_raw/**`,
-`results/r3/*_alarm_witness/**`, `results/r3/*_puf_loop_identity/**`.
+## What is in LFS (branch tip)
 
-Already in plain git before this change and listed in the manifest: drift smoke and
-leg 1, check C, check D calibration, Phase A regime characterisation (`vlsi/reports/r3_*.jsonl`),
-rule-v2 calibrations, HL capture calibration runs (`vlsi/reports/r1_hlcap_calib/`) and
-the R1 diagnostic capture. They stay as plain blobs: moving them would rewrite history.
+| Set | Files | Source |
+|---|---|---|
+| Laptop-only raw run files (`hw_*.json`, `freeze_partial.json`, `step1a_summary.json`) | 24 | new |
+| R3 raw already in plain git: drift smoke + leg 1, check C, check D calib, Phase A regime char, 5 rule-v2 calibrations | 10 | moved to LFS at the tip |
+| HL capture calibration runs (`vlsi/reports/r1_hlcap_calib/`) | 7 | moved to LFS at the tip |
+| R1 diagnostic capture (`results/r1/522def7_diag_capture_raw.json`) | 1 | moved to LFS at the tip |
+| TVLA raw campaign CSVs (`vlsi/reports/factor3_runs/`, incl. `rejected/`) | 14 | moved to LFS at the tip |
+| **Total** | **56** | 456,323,104 bytes (435.2 MiB) |
 
-## Manifest
+Moved files keep their exact committed bytes: each was written from its git blob
+before being re-added through LFS. History was not rewritten: the old plain blobs
+stay in earlier commits; only the tip stores pointers.
 
-`results/r3/L03_raw_SHA256SUMS`, 114 lines, `sha256sum` format. Hashes are of the
-committed bytes (blob bytes for plain-git files, original bytes for LFS files).
-The leg 1 entry equals `results/r3/drift_raw_manifest.jsonl` (1aa050fc...).
+A clone without `git lfs` gets pointer files for these paths. Tests and analysis code
+that read them (`factor3_runs`, check D, leg 1) need `git lfs pull` first.
+
+## Manifests
+
+- `results/r3/L03_raw_SHA256SUMS`: 56 lines, `sha256sum` format, one per LFS file.
+  The leg 1 entry equals the registered `results/r3/drift_raw_manifest.jsonl` hash
+  (`1aa050fc...`).
+- `results/r3/L03_withheld_SHA256SUMS`: 21 lines, see "Withheld". Hashes only.
 
 Verify in a clean clone:
 
-    git -c core.autocrlf=false clone <repo> && cd <dir>
-    git checkout L-03-lfs-raw-data && git lfs pull
+    git -c core.autocrlf=false clone --branch L-03-lfs-raw-data <repo> d && cd d
+    git lfs pull
     sha256sum -c results/r3/L03_raw_SHA256SUMS
 
-On a Windows checkout with `core.autocrlf=true`, 11 older plain-git files
-(R1 HL calibration, R1 diag capture, check C, check D calib, regime char) are
-CRLF-converted on checkout and fail the check. Clone with `core.autocrlf=false`.
+Because every manifested file is in LFS (`-text`), checkouts no longer convert
+their line endings, whatever `core.autocrlf` is set to.
 
 ## Quota
 
-GitHub LFS free tier: 1 GB storage, 1 GB bandwidth per month. This change uses
-272.5 MiB of storage; each full `git lfs pull` uses 272.5 MiB of bandwidth, so about
-three full pulls a month fit. No single file is over quota (largest 82.1 MB,
-`vlsi/reports/r3_cm_check_raw/hw_calibration.json`); nothing needs a release asset
-or an external store now. If later raw sets push storage past ~800 MB, move closed
-phases' raw dirs to a release asset per phase and keep their sha256 lines here.
+GitHub LFS free tier: 1 GB storage, 1 GB bandwidth per month.
+
+- Storage: the tip holds 435.2 MiB. Objects pushed by the first revision of this PR
+  (the removed simulation files) stay stored too: about 462 MB counted across all
+  commits on the branch.
+- Bandwidth: one full `git lfs pull` is 435.2 MiB, so about two full pulls a month
+  fit. Use `git lfs pull --include=<path>` to fetch one set.
+- No single file is over quota (largest 82.1 MB,
+  `vlsi/reports/r3_cm_check_raw/hw_calibration.json`). Nothing needs a release
+  asset or an external store now. If storage passes ~800 MB, move a closed phase's
+  raw set to a release asset and keep its sha256 lines in these manifests.
 
 ## Withheld (owner ruling needed)
 
-21 files were NOT pushed: every `hw_enrolment.json` and `hw_puf_reliability.json`
-in the raw dirs. They hold raw PUF ring-oscillator counts, which are the input to
-device key derivation. PR_ACCEPTANCE A forbids adding keys; these files are not
-in the manifest. If the owner rules them test-grade and pushable, add them in a
-follow-up data commit with their own sha256 lines.
+21 files are not pushed: every `hw_enrolment.json` and `hw_puf_reliability.json` in
+the raw dirs. They hold raw per-boot PUF ring-oscillator counts. These counts are the
+device's PUF response and the input to key derivation. The production design
+deliberately exposes no raw-count interface. PR_ACCEPTANCE A forbids adding keys.
+Their sha256 hashes are in `L03_withheld_SHA256SUMS`, so the files can be checked
+later. A store for them (restricted storage, or LFS if the owner rules them
+test-grade) needs the owner's decision.
 
 ## Not done
 
-- Stamp JSONs next to the raw dirs (`results/r3/<sha>_<utc>*.json`, 18 files)
-  were not pushed: they are stale-SHA stage files and would fail strict stamp
-  validation. Their raw dirs are pushed.
-- TVLA outputs (`vlsi/reports/tvla_*.json`) are analysis results already in git,
-  not raw captures; not listed.
+- 18 stale-SHA stamp JSONs next to the raw dirs (`results/r3/<sha>_<utc>*.json`)
+  were not pushed: they would fail strict stamp validation.
+- `vlsi/reports/tvla_*.json` are analysis outputs, not raw captures; not listed.
 - `data/real_traces/ASCAD_*.h5` is a public third-party dataset; not pushed.
