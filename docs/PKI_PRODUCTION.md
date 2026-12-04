@@ -462,7 +462,11 @@ does not change that).
   down -> exit 3 with an alert naming Docker. There is no key-file fallback.
 - **Missed runs:** `gateway.startup.crl_startup_check` warns when the last finished renewal run is older than 3 days
   (`RENEWAL_STALE_DAYS`), at gateway start-up. Detection only: it needs the gateway running and nothing external pages
-  if it is not.
+  if it is not. Only `-Mode Renew` writes `logs/pki_renewal_status.json`: a manual `-Mode Check` leaves it alone, so a
+  check cannot reset the 3-day clock. A status still left by an older Check run warns until the next Renew run.
+- **Windows verification (2026-12-04, laptop, separate clone):** Git Bash native `ZT_PKI_LOG` path, PowerShell parse,
+  `schtasks /Create /XML` import (disabled, never run, deleted) and the real Docker Desktop launch in `ensure_docker`
+  were checked; evidence `results/c07/dc2c27f_20261204T115941Z.json`. The task is still not installed (L-02).
 - **Task:** `deployment/scripts/gen_pki_task_xml.py` renders `ZTIOT-PKI-Renewal.task.xml` (daily 09:00 + logon +5 min,
   StartWhenAvailable, runs on battery, `-File run_pki_renewal.ps1 -Mode Renew`, interactive user). Not S4U/SYSTEM:
   Docker Desktop and Git Bash are per-user.
