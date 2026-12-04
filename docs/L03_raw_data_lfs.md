@@ -44,7 +44,8 @@ Verify in a clean clone:
     sha256sum -c results/r3/L03_raw_SHA256SUMS
 
 Because every manifested file is in LFS (`-text`), checkouts no longer convert
-their line endings, whatever `core.autocrlf` is set to.
+their line endings, whatever `core.autocrlf` is set to. The two manifests are
+`text eol=lf`, so `sha256sum -c` reads them on a Windows `autocrlf=true` checkout too.
 
 ## Quota
 
