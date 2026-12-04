@@ -48,3 +48,5 @@ vlsi/reports/r3_rule_v2_calibration_*.json filter=lfs diff=lfs merge=lfs -text
 vlsi/reports/r1_hlcap_calib/** filter=lfs diff=lfs merge=lfs -text
 vlsi/reports/factor3_runs/**/*.csv filter=lfs diff=lfs merge=lfs -text
 results/r1/*_diag_capture_raw.json filter=lfs diff=lfs merge=lfs -text
+# L-03 manifests: sha256sum -c cannot read CRLF paths
+results/r3/L03_*_SHA256SUMS text eol=lf
