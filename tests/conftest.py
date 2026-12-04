@@ -7,7 +7,6 @@ from pathlib import Path
 
 import pytest
 import numpy as np
-from unittest.mock import MagicMock
 
 # --------------------------------------------------------------------------- #
 # R2 item 0: the gateway creates no CA. Every suite that reaches the gateway
