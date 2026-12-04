@@ -39,7 +39,7 @@ IN_DOCKER := $(wildcard /.dockerenv)
 # Targets that must run inside the Linux container (ztiot-vlsi:v0).
 # `formal` is handled by its own rule below — it needs the ztiot-vlsi:v9 image
 # (Yosys + SymbiYosys + z3 + sv2v), not the base v0 image.
-DOCKER_TARGETS := lint synth-yosys tools-sv2v clean \
+DOCKER_TARGETS := lint verilator-lint synth-yosys tools-sv2v clean \
                   sim-heartbeat sim-puf sim-trng sim-crypto sim-sca sim-top sim-all \
                   sim-power
 
@@ -51,6 +51,7 @@ help:
 	@echo "  DOCKER (auto-run in ztiot-vlsi:v0):"
 	@echo "    build         — build the Docker image"
 	@echo "    lint          — Verible lint on vlsi/rtl/**/*.sv"
+	@echo "    verilator-lint — Verilator lint of the Security SoC RTL"
 	@echo "    sim-heartbeat — smoke test (heartbeat counter over AXI4-Lite)"
 	@echo "    sim-puf/-trng/-crypto/-sca/-top — block sims (skip until RTL exists)"
 	@echo "    sim-all       — every block sim"
@@ -147,11 +148,15 @@ else
 # CONTAINER context: the real recipes.
 # ─────────────────────────────────────────────────────────────────────────
 
+# cocotb 1.x checks that XML exists without using its assertions as the exit status.
+CHECK_COCOTB := python3 $(PROJECT_ROOT)/scripts/ci/check_cocotb_results.py
+
 # Smoke test — heartbeat: build+run cocotb, dump VCD, write JSON result.
 sim-heartbeat:
 	@mkdir -p $(SIM_DIR) $(RPT_DIR)
 	@rm -f $(MISC_TB)/dump.vcd
-	@if $(MAKE) -C $(MISC_TB) SIM=verilator VERILATOR_TRACE=1 \
+	@if { $(MAKE) -C $(MISC_TB) SIM=verilator VERILATOR_TRACE=1 && \
+	      $(CHECK_COCOTB) $(MISC_TB)/results.xml; } \
 	        > $(SIM_DIR)/sim_heartbeat.log 2>&1; then PASSED=true; else PASSED=false; fi; \
 	  if [ -f $(MISC_TB)/dump.vcd ]; then cp $(MISC_TB)/dump.vcd $(SIM_DIR)/heartbeat.vcd; fi; \
 	  HB_PASS=$$PASSED python3 -c "import json,os; \
@@ -168,7 +173,8 @@ sim-heartbeat:
 define RUN_BLOCK_SIM
 	@mkdir -p $(SIM_DIR) $(RPT_DIR)
 	@rm -f $(2)/dump.vcd
-	@if $(MAKE) -C $(2) SIM=verilator VERILATOR_TRACE=1 \
+	@if { $(MAKE) -C $(2) SIM=verilator VERILATOR_TRACE=1 && \
+	      $(CHECK_COCOTB) $(2)/results.xml; } \
 	        > $(SIM_DIR)/sim_$(1).log 2>&1; then PASSED=true; else PASSED=false; fi; \
 	  if [ -f $(2)/dump.vcd ]; then cp $(2)/dump.vcd $(SIM_DIR)/$(1).vcd; fi; \
 	  echo "[sim-$(1)] passed=$$PASSED  (metrics -> vlsi/reports/sim_$(1).json)"; \
@@ -193,18 +199,20 @@ sim-crypto:
 	@mkdir -p $(SIM_DIR) $(RPT_DIR)
 	@rm -f $(CRYPTO_TB)/dump.vcd
 	@echo "[sim-crypto] AES-256 (reference + masked) KAT ..."; \
-	  if $(MAKE) -C $(CRYPTO_TB) SIM=verilator VERILATOR_TRACE=1 \
+	  if { $(MAKE) -C $(CRYPTO_TB) SIM=verilator VERILATOR_TRACE=1 \
 	        MODULE=test_aes256 TOPLEVEL=aes_tb_top SIM_BUILD=sim_build_aes \
 	        VERILOG_SOURCES="$(RTL_DIR)/security_pkg.sv $(RTL_DIR)/crypto/aes_pkg.sv \
 	          $(RTL_DIR)/crypto/aes256_core.sv $(RTL_DIR)/crypto/aes256_masked.sv \
-	          $(CRYPTO_TB)/aes_tb_top.sv" \
+	          $(CRYPTO_TB)/aes_tb_top.sv" && \
+	        $(CHECK_COCOTB) $(CRYPTO_TB)/results.xml; } \
 	        > $(SIM_DIR)/sim_crypto_aes.log 2>&1; then AES_PASS=true; else AES_PASS=false; fi; \
 	  if [ -f $(CRYPTO_TB)/dump.vcd ]; then cp $(CRYPTO_TB)/dump.vcd $(SIM_DIR)/aes256.vcd; fi; \
 	  rm -f $(CRYPTO_TB)/dump.vcd; \
 	  echo "[sim-crypto] SHA-256 KAT ..."; \
-	  if $(MAKE) -C $(CRYPTO_TB) SIM=verilator VERILATOR_TRACE=1 \
+	  if { $(MAKE) -C $(CRYPTO_TB) SIM=verilator VERILATOR_TRACE=1 \
 	        MODULE=test_sha256 TOPLEVEL=sha256_core SIM_BUILD=sim_build_sha \
-	        VERILOG_SOURCES="$(RTL_DIR)/security_pkg.sv $(RTL_DIR)/crypto/sha256_core.sv" \
+	        VERILOG_SOURCES="$(RTL_DIR)/security_pkg.sv $(RTL_DIR)/crypto/sha256_core.sv" && \
+	        $(CHECK_COCOTB) $(CRYPTO_TB)/results.xml; } \
 	        > $(SIM_DIR)/sim_crypto_sha.log 2>&1; then SHA_PASS=true; else SHA_PASS=false; fi; \
 	  if [ -f $(CRYPTO_TB)/dump.vcd ]; then cp $(CRYPTO_TB)/dump.vcd $(SIM_DIR)/sha256.vcd; fi; \
 	  echo "[sim-crypto] aes_pass=$$AES_PASS sha_pass=$$SHA_PASS (metrics -> vlsi/reports/sim_aes256.json, sim_sha256.json)"; \
@@ -256,6 +264,9 @@ SYNTH_SRCS := $(RTL_DIR)/security_pkg.sv $(RTL_DIR)/crypto/aes_pkg.sv \
 SV2V    := $(PROJECT_ROOT)/vlsi/tools/sv2v
 BUILD   := $(PROJECT_ROOT)/vlsi/build
 YS      := $(PROJECT_ROOT)/vlsi/syn/yosys/synth_generic.ys
+
+verilator-lint:
+	verilator --lint-only --top-module security_soc_top -I$(RTL_DIR) $(SYNTH_SRCS)
 
 # Fetch the sv2v Verilog normaliser (one-time; needs network). Yosys 0.33's
 # Verilog frontend cannot parse this design's SystemVerilog (module-header
