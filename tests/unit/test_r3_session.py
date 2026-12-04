@@ -102,7 +102,7 @@ def _crashed(tmp_path, at=200):
     io.readout = readout
     with pytest.raises(KeyboardInterrupt):
         R.start_session(io, tmp_path, SCALE, io.clock, STAMP, REG)
-    raw = next(tmp_path.glob("*.jsonl"))
+    raw = next(x for x in tmp_path.glob("*.jsonl") if not x.name.endswith(".sha256.jsonl"))   # glob order is not sorted on Linux
     return raw, io.now
 
 
