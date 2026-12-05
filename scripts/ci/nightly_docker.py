@@ -67,18 +67,22 @@ def feasibility() -> dict:
 
 def fuzz_mutant() -> int:
     """Run the harness's own fuzz check against a verifier with one check disabled; it must go red."""
+    import traceback
     from deployment.r2 import mutants as MU, r2_harness as R2
-    R2.init_token_once()
-    gw = R2.H.Gateway()
-    ctx = R2.Ctx(gw)
-    gw.puf.nonces._rate_max = 10 ** 9             # as the harness does for its bulk groups
-    mod = MU.load_mutant(MU.SCHR, SCHR_MUTANT_POINTS, "c04")
-    ctx.svc.verifier = mod.SchrVerifier(ctx.cfg, gw.puf, gw.r2store)
-    R, C = {}, {}
-    R2.g_fuzz(ctx, R, C)
-    out = {"points": SCHR_MUTANT_POINTS, "check": C["fuzz_1000_mutations_0_accepted"]}
+    try:
+        R2.init_token_once()
+        gw = R2.H.Gateway()
+        ctx = R2.Ctx(gw)
+        gw.puf.nonces._rate_max = 10 ** 9         # as the harness does for its bulk groups
+        mod = MU.load_mutant(MU.SCHR, SCHR_MUTANT_POINTS, "c04")
+        ctx.svc.verifier = mod.SchrVerifier(ctx.cfg, gw.puf, gw.r2store)
+        R, C = {}, {}
+        R2.g_fuzz(ctx, R, C)
+        out = {"points": SCHR_MUTANT_POINTS, "check": C["fuzz_1000_mutations_0_accepted"]}
+    except Exception:                             # noqa: BLE001 -- recorded; the judge fails on it
+        out = {"points": SCHR_MUTANT_POINTS, "error": traceback.format_exc()[-3000:]}
     (R2.OUT / "ci_schr_mutant.json").write_text(json.dumps(out, indent=1, default=str))
-    print(json.dumps({"pass": out["check"]["pass"], "accepted": out["check"]["evidence"]["accepted"]}))
+    print(json.dumps(out, default=str)[:3000])
     return 0
 
 
@@ -153,7 +157,7 @@ def _schr_mutant(d: Path) -> list[dict]:
     acc = c.get("evidence", {}).get("accepted")
     return [line("control_schr_mutant_verifier_turns_fuzz_red",
                  f"fuzz check FAILS with {SCHR_MUTANT_POINTS} disabled",
-                 f"check pass={c.get('pass')}, {acc} mutated records accepted; {m.get('_error')}",
+                 f"check pass={c.get('pass')}, {acc} mutated records accepted; {m.get('_error') or m.get('error')}",
                  c.get("pass") is False and isinstance(acc, int) and acc > 0, "SW-MEASURED (mutation control)")]
 
 

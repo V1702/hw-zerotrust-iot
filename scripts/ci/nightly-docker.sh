@@ -17,6 +17,8 @@ stage() {
   "$@" > "$out/$name.txt" 2>&1
   local rc=$?
   echo "$name rc=$rc ${SECONDS}s" | tee -a "$out/stages.txt"
+  # the artifact is the full record; the tail goes to the job log too, folded
+  echo "::group::$name (last 60 lines)"; tail -n 60 "$out/$name.txt"; echo "::endgroup::"
 }
 
 # --- TEST-GRADE CA + SoftHSM tokens, the production layout (deployment/ca), on per-run volumes
