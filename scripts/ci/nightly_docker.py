@@ -74,7 +74,11 @@ def fuzz_mutant() -> int:
         gw = R2.H.Gateway()
         ctx = R2.Ctx(gw)
         gw.puf.nonces._rate_max = 10 ** 9         # as the harness does for its bulk groups
+        from core.zerotrust import schr
         mod = MU.load_mutant(MU.SCHR, SCHR_MUTANT_POINTS, "c04")
+        # the copy defines its own SchrParseError, but schr_v2/v3 raise the production class: bind it, or
+        # the mutant crashes on a malformed frame instead of rejecting it (hosted run 47576874120)
+        mod.SchrParseError = schr.SchrParseError
         ctx.svc.verifier = mod.SchrVerifier(ctx.cfg, gw.puf, gw.r2store)
         R, C = {}, {}
         R2.g_fuzz(ctx, R, C)
@@ -187,7 +191,8 @@ def _powerloss(d: Path) -> list[dict]:
 def _crash(d: Path) -> list[dict]:
     on, mut = _load(d, "crash.json"), _load(d, "crash_mut.json")
     s, m = on.get("summary", {}), mut.get("summary", {})
-    keys = ("runs", "post_commit", "post_commit_pass", "acked_but_lost", "revocations_lost")
+    keys = ("runs", "killed", "window_kills_landed", "completed_before_kill", "post_commit", "post_commit_pass",
+            "acked_but_lost", "revocations_lost")
     return [
         line("durability_sigkill_window_all_post_commit_recover",
              "every run post-commit and recovered, 0 revocations lost",
