@@ -1,0 +1,96 @@
+name: Nightly Docker
+
+# C-04: the SW-MEASURED stack checks (launcher @DOCKER_STACK tests, SCHR fuzz + replay, power-loss and SIGKILL
+# durability, each with a mutation control), judged by scripts/ci/nightly_docker.py. Timing from this runner is
+# informational only, never evidence. Push/PR-triggered plus a manual button, no timed run (owner, 2026-12-06).
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase-r3-fixes]
+    paths:
+      - '.github/workflows/nightly-docker.yml'
+      - 'scripts/ci/nightly-docker*'
+      - 'scripts/ci/nightly_docker*'
+      - 'tests/unit/test_nightly_docker.py'
+      - 'tests/integration/test_launcher.py'
+      - 'deployment/**'
+      - 'core/zerotrust/**'
+      - 'core/hsm/**'
+      - 'gateway/**'
+  pull_request:
+    branches: ['phase-**']
+    paths:
+      - '.github/workflows/nightly-docker.yml'
+      - 'scripts/ci/nightly-docker*'
+      - 'scripts/ci/nightly_docker*'
+      - 'tests/unit/test_nightly_docker.py'
+      - 'tests/integration/test_launcher.py'
+      - 'deployment/**'
+      - 'core/zerotrust/**'
+      - 'core/hsm/**'
+      - 'gateway/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      # TEST-GRADE scratch token volumes, one pair per run
+      ZT_CA_TOKEN_VOLUME: ci-ca-token-${{ github.run_id }}
+      ZT_SESSION_TOKEN_VOLUME: ci-session-token-${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Secrets guard (fails on CA material, certs or PUF raw data in the checkout)
+        run: python3 scripts/ci/nightly_docker.py guard
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install
+        run: python -m pip install -q -r requirements.txt
+      - name: Verify workflow and the collector
+        shell: bash
+        run: |
+          mkdir -p docker-out
+          node --test scripts/ci/nightly-docker.test.cjs 2>&1 | tee docker-out/self-test.txt
+          # --noconftest: the shared conftest builds a lab PKI; these tests need none
+          python -m pytest -q -p no:cacheprovider --noconftest tests/unit/test_nightly_docker.py 2>&1 | tee -a docker-out/self-test.txt
+      - name: Replay feasibility (MEASURED-HW captures in git, before any Docker build)
+        id: feasibility
+        shell: bash
+        run: |
+          python scripts/ci/nightly_docker.py feasibility | tee docker-out/feasibility.json
+          echo "replay_n=$(python -c 'import json; print(json.load(open("docker-out/feasibility.json"))["replay_n"])')" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - name: Build ztiot-r1:dev (layers cached in the free GitHub Actions cache)
+        uses: docker/build-push-action@v6
+        with:
+          context: deployment/r1
+          file: deployment/r1/Dockerfile.r1
+          tags: ztiot-r1:dev
+          load: true
+          cache-from: type=gha,scope=ztiot-r1
+          cache-to: type=gha,mode=max,scope=ztiot-r1
+      - name: Stack checks (test-grade CA and tokens, made here)
+        run: bash scripts/ci/nightly-docker.sh docker-out "${{ steps.feasibility.outputs.replay_n }}"
+      - name: Judge with nightly_docker.py
+        shell: bash
+        run: |
+          python scripts/ci/nightly_docker.py judge --dir docker-out | tee docker-out/verdict.txt
+          { echo '### Nightly Docker'; echo '```'; cat docker-out/stages.txt; tail -1 docker-out/verdict.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload stack results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-docker
+          path: docker-out
+          if-no-files-found: error
