@@ -1,0 +1,970 @@
+{
+ "lines": [
+  {
+   "name": "formal_P1_unbounded",
+   "expected": "PASS (abc pdr) + PASS (k-induction)",
+   "actual": "PASS / PASS",
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_P3_unbounded",
+   "expected": "PASS (abc pdr) + PASS (k-induction)",
+   "actual": "PASS / PASS",
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_P5_unbounded",
+   "expected": "PASS (abc pdr) + PASS (k-induction)",
+   "actual": "PASS / PASS",
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_P6_unbounded",
+   "expected": "PASS (abc pdr) + PASS (k-induction)",
+   "actual": "PASS / PASS",
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_P4_unbounded",
+   "expected": "PASS (abc pdr) + PASS (k-induction)",
+   "actual": "PASS / PASS",
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_P7_unbounded",
+   "expected": "PASS (abc pdr) + PASS (k-induction)",
+   "actual": "PASS / PASS",
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_P1K_unbounded",
+   "expected": "PASS (abc pdr)",
+   "actual": "PASS",
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_EQ_detector_identical_cm_off",
+   "expected": "A-R3-3b detector == frozen rule-v2 detector (detector_r3_v2.sv) with v_cm = 0: every output equal every cycle, op_hit 0: PASS (abc pdr, unbounded; the k-induction cross-check keq is not run: TIMEOUT at 1200 s)",
+   "actual": "PASS",
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_PD_cm_judgement_sequencing",
+   "expected": "detector alone, v_cm free, products free: every CM vector judged exactly 5 cycles later, op_hit/op_det only with judged for a CM vector, an unjudged CM op held (op_hit 1, op_det 0), incl. without a loaded c_on; P10 one window = one mode (A-R3-4 e): PASS (abc pdr)",
+   "actual": "PASS",
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_P9_verdict_trusted_lands",
+   "expected": "fsm + detector, products free: an executed VERDICT TRUSTED lands in TRUSTED with margin_q already 0, and TRUSTED -> DEGRADED only on a VERDICT DEGRADED or a margin_q that rose in TRUSTED (A-R3-4 a): PASS (abc pdr)",
+   "actual": "PASS",
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_vacuity_covers",
+   "expected": "all covers reached (bounded, depths 40/60/20, incl. the CM per-op gate shutting an op and the EQ verdict path); unreached = FAIL",
+   "actual": {
+    "cover": {
+     "expected": 8,
+     "reached": 8,
+     "unreached": 0,
+     "step_by_line": {
+      "139": 6,
+      "138": 6,
+      "148": 6,
+      "135": 6,
+      "147": 6,
+      "140": 7,
+      "137": 7,
+      "136": 7
+     },
+     "unreached_lines": [],
+     "deepest_step": 7
+    },
+    "cover6": {
+     "expected": 8,
+     "reached": 8,
+     "unreached": 0,
+     "step_by_line": {
+      "251": 18,
+      "250": 31,
+      "245": 32,
+      "249": 32,
+      "248": 33,
+      "247": 33,
+      "246": 34,
+      "252": 41
+     },
+     "unreached_lines": [],
+     "deepest_step": 41
+    },
+    "eqcov": {
+     "expected": 2,
+     "reached": 2,
+     "unreached": 0,
+     "step_by_line": {
+      "296": 5,
+      "295": 5
+     },
+     "unreached_lines": [],
+     "deepest_step": 5
+    },
+    "pdcov": {
+     "expected": 4,
+     "reached": 4,
+     "unreached": 0,
+     "step_by_line": {
+      "358": 7,
+      "357": 7,
+      "359": 9,
+      "363": 15
+     },
+     "unreached_lines": [],
+     "deepest_step": 15
+    },
+    "fdcov": {
+     "expected": 2,
+     "reached": 2,
+     "unreached": 0,
+     "step_by_line": {
+      "408": 8,
+      "407": 8
+     },
+     "unreached_lines": [],
+     "deepest_step": 8
+    }
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_P1_covers_reached",
+   "expected": "P1 covers (i) k_aes!=0 at ALARM entry, (ii) zero_aes rises with k_aes!=0: both reached",
+   "actual": {
+    "147": 6,
+    "148": 6
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL (abstracted source)"
+  },
+  {
+   "name": "formal_P1_path_two_writers",
+   "expected": "k_aes D/enable cone reaches only the KDF load (u_sha.hash) and the zeroize clear (+ KDF control)",
+   "actual": [
+    "k_aes",
+    "rst_n",
+    "run",
+    "s2",
+    "start",
+    "step",
+    "u_sha.done",
+    "u_sha.hash",
+    "wait_sha",
+    "zeroize_aes"
+   ],
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_P2_no_key_path_to_read_port",
+   "expected": "r3_top, every output pin (HL UART + LEDs): secrets in cone after declassified cuts == 0, every listed secret in cone before (aliases resolved), every cut point matched",
+   "actual": {
+    "before": {
+     "u_kdf.k_aes": 1,
+     "u_kdf.k_schr": 1,
+     "u_kdf.k_ctl": 1,
+     "u_kdf.k_senc": 1,
+     "u_rec.ks": 1,
+     "u_kdf.prk": 1,
+     "u_kdf.ms": 1,
+     "u_kdf.tmp": 1,
+     "u_kdf.u_sha.hash": 1,
+     "u_aes.kreg": 1,
+     "u_aes.st": 1,
+     "u_rec.cm_k1": 1,
+     "u_rec.cm_k2": 1,
+     "u_rec.cm_x": 1,
+     "u_rec.cm_key": 1,
+     "u_rec.aes_key": 1,
+     "u_puf.response": 1,
+     "u_sens.puf_cnt": 1,
+     "u_kdf.u_sha.a": 1,
+     "u_kdf.u_sha.b": 1,
+     "u_kdf.u_sha.c": 1,
+     "u_kdf.u_sha.d": 1,
+     "u_kdf.u_sha.e": 1,
+     "u_kdf.u_sha.f": 1,
+     "u_kdf.u_sha.g": 1,
+     "u_kdf.u_sha.h": 1,
+     "u_kdf.u_sha.h0": 1,
+     "u_kdf.u_sha.h1": 1,
+     "u_kdf.u_sha.h2": 1,
+     "u_kdf.u_sha.h3": 1,
+     "u_kdf.u_sha.h4": 1,
+     "u_kdf.u_sha.h5": 1,
+     "u_kdf.u_sha.h6": 1,
+     "u_kdf.u_sha.h7": 1,
+     "u_kdf.u_sha.w?0?": 1,
+     "u_kdf.u_sha.w?1?": 1,
+     "u_kdf.u_sha.w?2?": 1,
+     "u_kdf.u_sha.w?3?": 1,
+     "u_kdf.u_sha.w?4?": 1,
+     "u_kdf.u_sha.w?5?": 1,
+     "u_kdf.u_sha.w?6?": 1,
+     "u_kdf.u_sha.w?7?": 1,
+     "u_kdf.u_sha.w?8?": 1,
+     "u_kdf.u_sha.w?9?": 1,
+     "u_kdf.u_sha.w?10?": 1,
+     "u_kdf.u_sha.w?11?": 1,
+     "u_kdf.u_sha.w?12?": 1,
+     "u_kdf.u_sha.w?13?": 1,
+     "u_kdf.u_sha.w?14?": 1,
+     "u_kdf.u_sha.w?15?": 1,
+     "real_rnd": 1,
+     "rr_q": 1,
+     "cnt_gate": 1,
+     "u_aes.dummies": 1
+    },
+    "after": {
+     "u_kdf.k_aes": 0,
+     "u_kdf.k_schr": 0,
+     "u_kdf.k_ctl": 0,
+     "u_kdf.k_senc": 0,
+     "u_rec.ks": 0,
+     "u_kdf.prk": 0,
+     "u_kdf.ms": 0,
+     "u_kdf.tmp": 0,
+     "u_kdf.u_sha.hash": 0,
+     "u_aes.kreg": 0,
+     "u_aes.st": 0,
+     "u_rec.cm_k1": 0,
+     "u_rec.cm_k2": 0,
+     "u_rec.cm_x": 0,
+     "u_rec.cm_key": 0,
+     "u_rec.aes_key": 0,
+     "u_puf.response": 0,
+     "u_sens.puf_cnt": 0,
+     "u_kdf.u_sha.a": 0,
+     "u_kdf.u_sha.b": 0,
+     "u_kdf.u_sha.c": 0,
+     "u_kdf.u_sha.d": 0,
+     "u_kdf.u_sha.e": 0,
+     "u_kdf.u_sha.f": 0,
+     "u_kdf.u_sha.g": 0,
+     "u_kdf.u_sha.h": 0,
+     "u_kdf.u_sha.h0": 0,
+     "u_kdf.u_sha.h1": 0,
+     "u_kdf.u_sha.h2": 0,
+     "u_kdf.u_sha.h3": 0,
+     "u_kdf.u_sha.h4": 0,
+     "u_kdf.u_sha.h5": 0,
+     "u_kdf.u_sha.h6": 0,
+     "u_kdf.u_sha.h7": 0,
+     "u_kdf.u_sha.w?0?": 0,
+     "u_kdf.u_sha.w?1?": 0,
+     "u_kdf.u_sha.w?2?": 0,
+     "u_kdf.u_sha.w?3?": 0,
+     "u_kdf.u_sha.w?4?": 0,
+     "u_kdf.u_sha.w?5?": 0,
+     "u_kdf.u_sha.w?6?": 0,
+     "u_kdf.u_sha.w?7?": 0,
+     "u_kdf.u_sha.w?8?": 0,
+     "u_kdf.u_sha.w?9?": 0,
+     "u_kdf.u_sha.w?10?": 0,
+     "u_kdf.u_sha.w?11?": 0,
+     "u_kdf.u_sha.w?12?": 0,
+     "u_kdf.u_sha.w?13?": 0,
+     "u_kdf.u_sha.w?14?": 0,
+     "u_kdf.u_sha.w?15?": 0,
+     "real_rnd": 0,
+     "rr_q": 0,
+     "cnt_gate": 0,
+     "u_aes.dummies": 0
+    }
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_P2F_no_plaintext_per_op_value_to_read_port",
+   "expected": "r3_top, every output pin: plaintext features / fdig / detection outputs / capture / ring / provenance in cone after the declassified cuts (SCHR v3 encryptor, authenticated DIAG word, masked status, the four 1-bit detector verdicts: bounded) == 0; EVERY listed secret (aliases resolved) in cone before the cut; every cut matched",
+   "actual": {
+    "before": {
+     "u_rec.l4": 1,
+     "u_rec.fdig": 1,
+     "u_rec.pt": 4,
+     "last4": 1,
+     "vec": 1,
+     "cap_vec": 1,
+     "cap_x": 1,
+     "last_dev": 1,
+     "det_state": 1,
+     "severity": 1,
+     "fz_rdata": 1,
+     "sup_ts": 1,
+     "ev_d": 1,
+     "ev_s": 1,
+     "ev_v": 1,
+     "ev_rdata": 1,
+     "ev_r1": 1,
+     "ev_blk": 1,
+     "ev_mq": 1,
+     "ev_cm": 1,
+     "ev_t": 1,
+     "ev_cnt": 1
+    },
+    "after": {
+     "u_rec.l4": 0,
+     "u_rec.fdig": 0,
+     "u_rec.pt": 0,
+     "last4": 0,
+     "vec": 0,
+     "cap_vec": 0,
+     "cap_x": 0,
+     "last_dev": 0,
+     "det_state": 0,
+     "severity": 0,
+     "fz_rdata": 0,
+     "sup_ts": 0,
+     "ev_d": 0,
+     "ev_s": 0,
+     "ev_v": 0,
+     "ev_rdata": 0,
+     "ev_r1": 0,
+     "ev_blk": 0,
+     "ev_mq": 0,
+     "ev_cm": 0,
+     "ev_t": 0,
+     "ev_cnt": 0
+    },
+    "cuts": {
+     "_bus_rdata_in_output_cone": 1,
+     "u_rec.frame_tag": 1,
+     "u_rec.ack_tag": 1,
+     "u_rec.status": 1,
+     "ct_reg": 1,
+     "rk_loaded": 1,
+     "key_is_zero": 1,
+     "u_rec.enc_ct": 1,
+     "u_ro.g_ring*.cq": 16,
+     "dummies_last": 1,
+     "diag_rdata": 1,
+     "det_pub": 1,
+     "sev_pub": 1,
+     "u_rec.cfg_digest": 1,
+     "u_det.judged": 1,
+     "u_det.both": 1,
+     "u_det.op_hit": 1,
+     "u_det.margin_q": 1
+    }
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_mutation_zeroize_removed_P1K_fails",
+   "expected": "P1K FAIL",
+   "actual": "FAIL",
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_mutation_zeroize_removed_P1_cex",
+   "expected": "P1 FAIL with a trace",
+   "actual": {
+    "b1": "FAIL",
+    "traces": {
+     "p1k": [
+      "trace.vcd"
+     ],
+     "b1": [
+      "trace.vcd"
+     ]
+    },
+    "step": 7
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_mutation_zeroize_alarm_off_P1K_fails",
+   "expected": "P1K FAIL",
+   "actual": "FAIL",
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_mutation_zeroize_alarm_off_P1_cex",
+   "expected": "P1 FAIL with a trace",
+   "actual": {
+    "b1": "FAIL",
+    "traces": {
+     "p1k": [
+      "trace.vcd"
+     ],
+     "b1": [
+      "trace.vcd"
+     ]
+    },
+    "step": 6
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_mutation_third_writer_P1path_fails",
+   "expected": "P1-path FAIL (zeroize-forced k_aes != 0 under the SAT check)",
+   "actual": {
+    "extra": [
+     "k_schr"
+    ],
+    "sat_pass": false
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_mutation_const_writer_P1path_fails",
+   "expected": "P1-path FAIL (constant writer caught by the SAT check)",
+   "actual": {
+    "extra": [],
+    "sat_pass": false
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_mutation_output_in_alarm_P6_cex",
+   "expected": "P6 FAIL with a trace (b6, bmc3 depth 40)",
+   "actual": {
+    "b6": "FAIL",
+    "traces": {
+     "b6": [
+      "trace.vcd"
+     ]
+    },
+    "step": 32
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_mutation_key_guard_off_P2_fails",
+   "expected": "P2 FAIL (a secret reaches an r3_top output pin)",
+   "actual": {
+    "u_kdf.k_aes": 1,
+    "u_kdf.k_schr": 0,
+    "u_kdf.k_ctl": 0,
+    "u_kdf.k_senc": 0,
+    "u_rec.ks": 0,
+    "u_kdf.prk": 1,
+    "u_kdf.ms": 1,
+    "u_kdf.tmp": 1,
+    "u_kdf.u_sha.hash": 1,
+    "u_aes.kreg": 0,
+    "u_aes.st": 0,
+    "u_rec.cm_k1": 0,
+    "u_rec.cm_k2": 0,
+    "u_rec.cm_x": 0,
+    "u_rec.cm_key": 0,
+    "u_rec.aes_key": 0,
+    "u_puf.response": 1,
+    "u_sens.puf_cnt": 1,
+    "u_kdf.u_sha.a": 1,
+    "u_kdf.u_sha.b": 1,
+    "u_kdf.u_sha.c": 1,
+    "u_kdf.u_sha.d": 1,
+    "u_kdf.u_sha.e": 1,
+    "u_kdf.u_sha.f": 1,
+    "u_kdf.u_sha.g": 1,
+    "u_kdf.u_sha.h": 1,
+    "u_kdf.u_sha.h0": 1,
+    "u_kdf.u_sha.h1": 1,
+    "u_kdf.u_sha.h2": 1,
+    "u_kdf.u_sha.h3": 1,
+    "u_kdf.u_sha.h4": 1,
+    "u_kdf.u_sha.h5": 1,
+    "u_kdf.u_sha.h6": 1,
+    "u_kdf.u_sha.h7": 1,
+    "u_kdf.u_sha.w?0?": 1,
+    "u_kdf.u_sha.w?1?": 1,
+    "u_kdf.u_sha.w?2?": 1,
+    "u_kdf.u_sha.w?3?": 1,
+    "u_kdf.u_sha.w?4?": 1,
+    "u_kdf.u_sha.w?5?": 1,
+    "u_kdf.u_sha.w?6?": 1,
+    "u_kdf.u_sha.w?7?": 1,
+    "u_kdf.u_sha.w?8?": 1,
+    "u_kdf.u_sha.w?9?": 1,
+    "u_kdf.u_sha.w?10?": 1,
+    "u_kdf.u_sha.w?11?": 1,
+    "u_kdf.u_sha.w?12?": 1,
+    "u_kdf.u_sha.w?13?": 1,
+    "u_kdf.u_sha.w?14?": 1,
+    "u_kdf.u_sha.w?15?": 1,
+    "real_rnd": 0,
+    "rr_q": 0,
+    "cnt_gate": 0,
+    "u_aes.dummies": 0
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_mutation_real_rnd_exposed_P2_fails",
+   "expected": "P2 FAIL: the real/dummy round indicator (A-R3-3) made readable reaches an r3_top output pin",
+   "actual": {
+    "u_kdf.k_aes": 0,
+    "u_kdf.k_schr": 0,
+    "u_kdf.k_ctl": 0,
+    "u_kdf.k_senc": 0,
+    "u_rec.ks": 0,
+    "u_kdf.prk": 0,
+    "u_kdf.ms": 0,
+    "u_kdf.tmp": 0,
+    "u_kdf.u_sha.hash": 0,
+    "u_aes.kreg": 0,
+    "u_aes.st": 0,
+    "u_rec.cm_k1": 0,
+    "u_rec.cm_k2": 0,
+    "u_rec.cm_x": 0,
+    "u_rec.cm_key": 0,
+    "u_rec.aes_key": 0,
+    "u_puf.response": 0,
+    "u_sens.puf_cnt": 0,
+    "u_kdf.u_sha.a": 0,
+    "u_kdf.u_sha.b": 0,
+    "u_kdf.u_sha.c": 0,
+    "u_kdf.u_sha.d": 0,
+    "u_kdf.u_sha.e": 0,
+    "u_kdf.u_sha.f": 0,
+    "u_kdf.u_sha.g": 0,
+    "u_kdf.u_sha.h": 0,
+    "u_kdf.u_sha.h0": 0,
+    "u_kdf.u_sha.h1": 0,
+    "u_kdf.u_sha.h2": 0,
+    "u_kdf.u_sha.h3": 0,
+    "u_kdf.u_sha.h4": 0,
+    "u_kdf.u_sha.h5": 0,
+    "u_kdf.u_sha.h6": 0,
+    "u_kdf.u_sha.h7": 0,
+    "u_kdf.u_sha.w?0?": 0,
+    "u_kdf.u_sha.w?1?": 0,
+    "u_kdf.u_sha.w?2?": 0,
+    "u_kdf.u_sha.w?3?": 0,
+    "u_kdf.u_sha.w?4?": 0,
+    "u_kdf.u_sha.w?5?": 0,
+    "u_kdf.u_sha.w?6?": 0,
+    "u_kdf.u_sha.w?7?": 0,
+    "u_kdf.u_sha.w?8?": 0,
+    "u_kdf.u_sha.w?9?": 0,
+    "u_kdf.u_sha.w?10?": 0,
+    "u_kdf.u_sha.w?11?": 0,
+    "u_kdf.u_sha.w?12?": 0,
+    "u_kdf.u_sha.w?13?": 0,
+    "u_kdf.u_sha.w?14?": 0,
+    "u_kdf.u_sha.w?15?": 0,
+    "real_rnd": 1,
+    "rr_q": 0,
+    "cnt_gate": 0,
+    "u_aes.dummies": 0
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_mutation_dummies_live_P2_fails",
+   "expected": "P2 FAIL: 0x0020 reverted to the live per-op dummy counter (steps at each dummy round) reaches an r3_top output pin",
+   "actual": {
+    "u_kdf.k_aes": 0,
+    "u_kdf.k_schr": 0,
+    "u_kdf.k_ctl": 0,
+    "u_kdf.k_senc": 0,
+    "u_rec.ks": 0,
+    "u_kdf.prk": 0,
+    "u_kdf.ms": 0,
+    "u_kdf.tmp": 0,
+    "u_kdf.u_sha.hash": 0,
+    "u_aes.kreg": 0,
+    "u_aes.st": 0,
+    "u_rec.cm_k1": 0,
+    "u_rec.cm_k2": 0,
+    "u_rec.cm_x": 0,
+    "u_rec.cm_key": 0,
+    "u_rec.aes_key": 0,
+    "u_puf.response": 0,
+    "u_sens.puf_cnt": 0,
+    "u_kdf.u_sha.a": 0,
+    "u_kdf.u_sha.b": 0,
+    "u_kdf.u_sha.c": 0,
+    "u_kdf.u_sha.d": 0,
+    "u_kdf.u_sha.e": 0,
+    "u_kdf.u_sha.f": 0,
+    "u_kdf.u_sha.g": 0,
+    "u_kdf.u_sha.h": 0,
+    "u_kdf.u_sha.h0": 0,
+    "u_kdf.u_sha.h1": 0,
+    "u_kdf.u_sha.h2": 0,
+    "u_kdf.u_sha.h3": 0,
+    "u_kdf.u_sha.h4": 0,
+    "u_kdf.u_sha.h5": 0,
+    "u_kdf.u_sha.h6": 0,
+    "u_kdf.u_sha.h7": 0,
+    "u_kdf.u_sha.w?0?": 0,
+    "u_kdf.u_sha.w?1?": 0,
+    "u_kdf.u_sha.w?2?": 0,
+    "u_kdf.u_sha.w?3?": 0,
+    "u_kdf.u_sha.w?4?": 0,
+    "u_kdf.u_sha.w?5?": 0,
+    "u_kdf.u_sha.w?6?": 0,
+    "u_kdf.u_sha.w?7?": 0,
+    "u_kdf.u_sha.w?8?": 0,
+    "u_kdf.u_sha.w?9?": 0,
+    "u_kdf.u_sha.w?10?": 0,
+    "u_kdf.u_sha.w?11?": 0,
+    "u_kdf.u_sha.w?12?": 0,
+    "u_kdf.u_sha.w?13?": 0,
+    "u_kdf.u_sha.w?14?": 0,
+    "u_kdf.u_sha.w?15?": 0,
+    "real_rnd": 0,
+    "rr_q": 0,
+    "cnt_gate": 0,
+    "u_aes.dummies": 1
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_mutation_diag_gate_drop_P7_cex",
+   "expected": "P7 FAIL with a trace (per-op data readable without the authenticated DIAG frame)",
+   "actual": {
+    "p7": "FAIL",
+    "traces": {
+     "p7": [
+      "trace.vcd"
+     ]
+    }
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_mutation_status_ungate_P7_cex",
+   "expected": "P7 FAIL with a trace (STATUS det_state readable without the authenticated DIAG frame)",
+   "actual": {
+    "p7": "FAIL",
+    "traces": {
+     "p7": [
+      "trace.vcd"
+     ]
+    }
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_mutation_diag_close_drop_P7_cex",
+   "expected": "P7 FAIL with a trace (DIAG stays open through ALARM entry / REVOKED; b7, bmc3 depth 60)",
+   "actual": {
+    "b7": "FAIL",
+    "traces": {
+     "b7": [
+      "trace.vcd"
+     ]
+    },
+    "step": 39
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_mutation_diag_mask_drop_P7_cex",
+   "expected": "P7 FAIL with a trace (gated reads open in the ALARM entry cycle / REVOKED; b7, bmc3 depth 60)",
+   "actual": {
+    "b7": "FAIL",
+    "traces": {
+     "b7": [
+      "trace.vcd"
+     ]
+    },
+    "step": 38
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_mutation_uncal_trusted_fails",
+   "expected": "P3 FAIL: uncalibrated QUARANTINED -> TRUSTED re-allowed",
+   "actual": {
+    "p3": "FAIL",
+    "traces": {
+     "p3": [
+      "trace.vcd"
+     ]
+    }
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_mutation_out_open_uncal_fails",
+   "expected": "P3/P8 FAIL: output gate without the calibration term",
+   "actual": {
+    "p3": "FAIL",
+    "traces": {
+     "p3": [
+      "trace.vcd"
+     ]
+    }
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_mutation_per_op_gate_drop_fails",
+   "expected": "P6 FAIL with a trace: release without the CM per-op gate (b6)",
+   "actual": {
+    "b6": "FAIL",
+    "traces": {
+     "b6": [
+      "trace.vcd"
+     ]
+    }
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_mutation_eq_cmoff_change_fails",
+   "expected": "EQ FAIL: a CM-off change in the new detector (severity edge)",
+   "actual": {
+    "eq": "FAIL",
+    "traces": {
+     "eq": [
+      "trace.vcd"
+     ]
+    }
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_mutation_op_hold_drop_fails",
+   "expected": "PD FAIL: an unjudged CM op no longer held (fail-closed hold dropped)",
+   "actual": {
+    "pd": "FAIL",
+    "traces": {
+     "pd": [
+      "trace.vcd"
+     ]
+    }
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_mutation_margin_late_clear_fails",
+   "expected": "P9 FAIL: the pre-fix one-cycle-late history clear (VERDICT TRUSTED bounces)",
+   "actual": {
+    "p9": "FAIL",
+    "traces": {
+     "p9": [
+      "trace.vcd"
+     ]
+    }
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_mutation_no_switch_clear_fails",
+   "expected": "P10 FAIL: no window clear on a mode switch (carry-over)",
+   "actual": {
+    "pd": "FAIL",
+    "traces": {
+     "pd": [
+      "trace.vcd"
+     ]
+    }
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_mutation_out_open_no_con_fails",
+   "expected": "P3/P8 FAIL: the CM-on output gate without the c_on term",
+   "actual": {
+    "p3": "FAIL",
+    "traces": {
+     "p3": [
+      "trace.vcd"
+     ]
+    }
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_mutation_ev_exposed_P2F_fails",
+   "expected": "P2F FAIL: the provenance statistic (ev_d) exposed in the clear STATUS word reaches an r3_top output pin (A-R3-4 b)",
+   "actual": {
+    "u_rec.l4": 0,
+    "u_rec.fdig": 0,
+    "u_rec.pt": 0,
+    "last4": 0,
+    "vec": 1,
+    "cap_vec": 0,
+    "cap_x": 0,
+    "last_dev": 0,
+    "det_state": 0,
+    "severity": 0,
+    "fz_rdata": 0,
+    "sup_ts": 0,
+    "ev_d": 1,
+    "ev_s": 0,
+    "ev_v": 0,
+    "ev_rdata": 0,
+    "ev_r1": 0,
+    "ev_blk": 0,
+    "ev_mq": 0,
+    "ev_cm": 0,
+    "ev_t": 0,
+    "ev_cnt": 0
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_mutation_vec_exposed_P2F_fails",
+   "expected": "P2F FAIL: B0 bits in the clear STATUS word, bypassing the verdict bits reaches an r3_top output pin",
+   "actual": {
+    "u_rec.l4": 0,
+    "u_rec.fdig": 0,
+    "u_rec.pt": 0,
+    "last4": 0,
+    "vec": 1,
+    "cap_vec": 0,
+    "cap_x": 0,
+    "last_dev": 0,
+    "det_state": 0,
+    "severity": 0,
+    "fz_rdata": 0,
+    "sup_ts": 0,
+    "ev_d": 0,
+    "ev_s": 0,
+    "ev_v": 0,
+    "ev_rdata": 0,
+    "ev_r1": 0,
+    "ev_blk": 0,
+    "ev_mq": 0,
+    "ev_cm": 0,
+    "ev_t": 0,
+    "ev_cnt": 0
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_mutation_cut_drop_direct_P2F_fails",
+   "expected": "P2F FAIL: the op_hit cut removed + a direct B0 path into the public ct_suppressed counter reaches an r3_top output pin",
+   "actual": {
+    "u_rec.l4": 0,
+    "u_rec.fdig": 0,
+    "u_rec.pt": 0,
+    "last4": 0,
+    "vec": 1,
+    "cap_vec": 0,
+    "cap_x": 0,
+    "last_dev": 0,
+    "det_state": 0,
+    "severity": 0,
+    "fz_rdata": 0,
+    "sup_ts": 0,
+    "ev_d": 0,
+    "ev_s": 0,
+    "ev_v": 0,
+    "ev_rdata": 0,
+    "ev_r1": 0,
+    "ev_blk": 0,
+    "ev_mq": 0,
+    "ev_cm": 0,
+    "ev_t": 0,
+    "ev_cnt": 0
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "formal_mutation_encryptor_bypass_P2F_fails",
+   "expected": "P2F FAIL (plaintext features reach an r3_top output pin)",
+   "actual": {
+    "u_rec.l4": 1,
+    "u_rec.fdig": 1,
+    "u_rec.pt": 4,
+    "last4": 1,
+    "vec": 1,
+    "cap_vec": 0,
+    "cap_x": 0,
+    "last_dev": 0,
+    "det_state": 1,
+    "severity": 1,
+    "fz_rdata": 0,
+    "sup_ts": 0,
+    "ev_d": 0,
+    "ev_s": 0,
+    "ev_v": 0,
+    "ev_rdata": 0,
+    "ev_r1": 0,
+    "ev_blk": 0,
+    "ev_mq": 0,
+    "ev_cm": 0,
+    "ev_t": 0,
+    "ev_cnt": 0
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  }
+ ],
+ "failed": [],
+ "timing": {
+  "total_secs": 4674,
+  "per_run": {
+   "const_writer": 85,
+   "cut_drop_direct": 84,
+   "diag_close_drop": 231,
+   "diag_gate_drop": 148,
+   "diag_mask_drop": 244,
+   "dummies_live": 76,
+   "encryptor_bypass": 84,
+   "eq_cmoff_change": 96,
+   "ev_exposed": 84,
+   "key_guard_off": 83,
+   "margin_late_clear": 83,
+   "no_switch_clear": 86,
+   "none": 1479,
+   "op_hold_drop": 86,
+   "out_open_no_con": 88,
+   "out_open_uncal": 89,
+   "output_in_alarm": 210,
+   "per_op_gate_drop": 188,
+   "real_rnd_exposed": 81,
+   "status_ungate": 160,
+   "third_writer": 81,
+   "uncal_trusted": 83,
+   "vec_exposed": 81,
+   "zeroize_alarm_off": 331,
+   "zeroize_removed": 333
+  }
+ },
+ "note": "GitHub-runner wall time: a cost figure, not a design figure"
+}
