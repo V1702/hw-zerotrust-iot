@@ -3,7 +3,6 @@ name: Nightly RTL
 on:
   schedule:
     - cron: '30 20 * * *' # 02:00 IST
-    - cron: '*/15 * * * *' # TEMPORARY: watch a live scheduled run, remove the same day
   # GitHub's scheduler created no schedule events here (issue #23); an external cron dispatches the nightly at 02:00 IST.
   workflow_dispatch:
   push:
