@@ -1,0 +1,17 @@
+﻿✔ creates a failure issue with a run link when no incident is open (2.1159ms)
+✔ comments on the existing incident and leaves other issues, PRs and the RTL incident alone (0.3114ms)
+✔ opens the incident for a failed or cancelled scheduled or dispatched run (0.3623ms)
+✔ stays quiet for skipped or successful runs and for PR and push runs (0.1818ms)
+✔ can be dispatched by the external cron (0.4076ms)
+✔ queues a dispatched run with scheduled runs, not with pushes (0.2978ms)
+✔ push and pull_request runs watch the same formal and RTL paths (0.3005ms)
+✔ weekly schedule (free-plan minutes), bounded jobs, pinned github-script, write access only to the reporter (0.298ms)
+✔ the whole matrix runs and the collector judges it (0.2053ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 112.9691
