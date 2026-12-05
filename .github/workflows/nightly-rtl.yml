@@ -4,6 +4,8 @@ on:
   schedule:
     - cron: '30 20 * * *' # 02:00 IST
     - cron: '*/15 * * * *' # TEMPORARY: watch a live scheduled run, remove the same day
+  # GitHub's scheduler created no schedule events here (issue #23); an external cron dispatches the nightly at 02:00 IST.
+  workflow_dispatch:
   push:
     branches: [phase-r3-fixes]
   pull_request:
@@ -23,7 +25,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: nightly-rtl-${{ github.event_name == 'schedule' && 'schedule' || github.ref }}
+  group: nightly-rtl-${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'schedule' || github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -52,7 +54,7 @@ jobs:
   report-failure:
     needs: regression
     timeout-minutes: 5
-    if: ${{ always() && github.event_name == 'schedule' && (needs.regression.result == 'failure' || needs.regression.result == 'cancelled') }}
+    if: ${{ always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && (needs.regression.result == 'failure' || needs.regression.result == 'cancelled') }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read

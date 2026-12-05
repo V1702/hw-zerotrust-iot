@@ -88,6 +88,24 @@ test('opens the incident for a cancelled (or timed out) scheduled regression', (
   assert.equal(opensIncident('schedule', 'cancelled'), true);
 });
 
+// GitHub's scheduler did not fire for this repo; an external cron dispatches the nightly instead.
+test('can be dispatched and treats a dispatched failure like a scheduled one', () => {
+  assert.match(workflow, /^on:\n(?:  .*\n)*?  workflow_dispatch:$/m);
+  assert.equal(opensIncident('workflow_dispatch', 'failure'), true);
+  assert.equal(opensIncident('workflow_dispatch', 'cancelled'), true);
+  assert.equal(opensIncident('workflow_dispatch', 'success'), false);
+});
+
+test('queues a dispatched nightly with scheduled runs, not with pushes', () => {
+  const expression = workflow.match(/^  group: nightly-rtl-\$\{\{ (.+) \}\}$/m)?.[1];
+  assert.ok(expression);
+  const group = (event) => Function('github', `return ${expression};`)(
+    { event_name: event, ref: 'refs/heads/phase-r3-fixes' });
+  assert.equal(group('schedule'), 'schedule');
+  assert.equal(group('workflow_dispatch'), 'schedule');
+  assert.equal(group('push'), 'refs/heads/phase-r3-fixes');
+});
+
 test('stays quiet for skipped or successful runs and for other events', () => {
   assert.equal(opensIncident('schedule', 'skipped'), false);
   assert.equal(opensIncident('schedule', 'success'), false);
