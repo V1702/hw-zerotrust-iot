@@ -1,12 +1,29 @@
 name: Nightly formal
 
 # C-03: P1/P1-path/P2/P2F/P3-P7, covers and the mutation matrix, judged by verify_r3.stage_formal.
-# schedule: only fires from the default branch (main), which changes at phase close; until then the
-# path-filtered pull_request run and workflow_dispatch are the only runs.
+# WEEKLY, not nightly: ~90 runner-min a run is ~2,700 min/month nightly, over the Free plan's 2,000.
 on:
   schedule:
-    - cron: '30 21 * * *' # 03:00 IST, after Nightly RTL (20:30 UTC)
+    - cron: '31 21 * * 6' # Sunday 03:01 IST
+  # GitHub's scheduler created no schedule events here (issue #23); an external cron dispatches the weekly run.
   workflow_dispatch:
+  push:
+    branches: [phase-r3-fixes]
+    paths:
+      - '.github/workflows/nightly-formal.yml'
+      - 'scripts/ci/nightly-formal*'
+      - 'scripts/ci/nightly_formal.py'
+      - 'scripts/ci/formal-image.sh'
+      - 'tests/unit/test_nightly_formal.py'
+      - 'vlsi/r3/formal/**'
+      - 'vlsi/r3/rtl/**'
+      - 'vlsi/rtl/security_pkg.sv'
+      - 'vlsi/rtl/crypto/aes_pkg.sv'
+      - 'vlsi/hostlink/rtl/**'
+      - 'vlsi/docker/Dockerfile.formal'
+      - 'vlsi/docker/Dockerfile.vlsi'
+      - 'vlsi/requirements-vlsi.txt'
+      - 'verify_r3.py'
   pull_request:
     branches: ['phase-**']
     paths:
@@ -17,77 +34,68 @@ on:
       - 'tests/unit/test_nightly_formal.py'
       - 'vlsi/r3/formal/**'
       - 'vlsi/r3/rtl/**'
+      - 'vlsi/rtl/security_pkg.sv'
+      - 'vlsi/rtl/crypto/aes_pkg.sv'
+      - 'vlsi/hostlink/rtl/**'
       - 'vlsi/docker/Dockerfile.formal'
+      - 'vlsi/docker/Dockerfile.vlsi'
+      - 'vlsi/requirements-vlsi.txt'
       - 'verify_r3.py'
 
 permissions:
   contents: read
 
 concurrency:
-  group: nightly-formal-${{ github.event_name == 'schedule' && 'schedule' || github.ref }}
+  group: nightly-formal-${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'schedule' || github.ref }}
   cancel-in-progress: false
 
 jobs:
-  # Every job rebuilds the image (no registry): the job count is the cost multiplier, keep it small.
-  baseline:
+  formal:
     runs-on: ubuntu-24.04
-    timeout-minutes: 350
+    timeout-minutes: 240 # ~90 min expected; the per-task 1200 s time-box lives in run_r3_formal.sh
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Collector unit tests
-        run: python -m pip install pytest==8.3.4 && python -m pytest -q tests/unit/test_nightly_formal.py
-      - name: Build formal image
-        run: bash scripts/ci/formal-image.sh
-      - name: Unmutated proofs and covers
-        run: bash scripts/ci/nightly-formal.sh formal-out none
-      - uses: actions/upload-artifact@v4
-        if: ${{ always() }}
-        with:
-          name: formal-baseline
-          path: formal-out
-          if-no-files-found: error
-
-  mutants:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 350
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Build formal image
-        run: bash scripts/ci/formal-image.sh
-      - name: Mutation matrix
-        run: bash scripts/ci/nightly-formal.sh formal-out $(python scripts/ci/nightly_formal.py --list | grep -vx none)
-      - uses: actions/upload-artifact@v4
-        if: ${{ always() }}
-        with:
-          name: formal-mutants
-          path: formal-out
-          if-no-files-found: error
-
-  verdict:
-    needs: [baseline, mutants]
-    if: ${{ always() }}
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          path: formal-in
-          merge-multiple: true
-      - name: Judge with verify_r3.stage_formal
+      - name: Verify workflow, issue reporting and the collector
+        shell: bash
         run: |
-          python scripts/ci/nightly_formal.py --dir formal-in | tee verdict.txt
-          { echo '### Nightly formal'; echo '```'; tail -1 verdict.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+          mkdir -p formal-out
+          node --test scripts/ci/nightly-formal.test.cjs 2>&1 | tee formal-out/self-test.log
+          python -m pip install -q pytest==8.3.4
+          python -m pytest -q -p no:cacheprovider tests/unit/test_nightly_formal.py 2>&1 | tee -a formal-out/self-test.log
+      - name: Build formal image
+        shell: bash
+        run: bash scripts/ci/formal-image.sh 2>&1 | tee formal-out/image.log
+      - name: Proofs, covers and mutation matrix
+        run: bash scripts/ci/nightly-formal.sh formal-out $(python scripts/ci/nightly_formal.py --list)
+      - name: Judge with verify_r3.stage_formal
+        shell: bash
+        run: |
+          python scripts/ci/nightly_formal.py --dir formal-out | tee formal-out/verdict.txt
+          { echo '### Nightly formal'; echo '```'; tail -1 formal-out/verdict.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload formal results
         if: ${{ always() }}
+        uses: actions/upload-artifact@v4
         with:
-          name: formal-verdict
-          path: |
-            verdict.txt
-            formal-in/report.json
+          name: nightly-formal
+          path: formal-out
           if-no-files-found: error
+
+  report-failure:
+    needs: formal
+    timeout-minutes: 5
+    if: ${{ always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && (needs.formal.result == 'failure' || needs.formal.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const reportFailure = require('./scripts/ci/nightly-formal-issue.cjs');
+            await reportFailure(github, context);
