@@ -1,0 +1,99 @@
+=== run 47573002281 at 3a58031: iteration 1: replay judged FAIL (ZT_R2_REPLAY_N not passed into the r2 lab), SCHR mutant crashed; 8/10
+ca_setup rc=0 4s
+launcher rc=0 14s
+schr rc=0 136s
+schr_mutant rc=0 11s
+crash rc=0 207s
+crash_mut rc=1 214s
+powerloss_count rc=0 15s
+powerloss_on rc=0 420s
+powerloss_mut rc=3 148s
+PASS  MEASURED-HW captures (counted)             feasibility_replay_n: {'captures': 31, 'windows': 961, 'replay_n': 961, '_error': None}
+PASS  SW-MEASURED                                launcher_docker_stack_tests: 9/9 items passed; failed/skipped []; never ran []
+PASS  SW-MEASURED                                schr_fuzz_1000_0_accepted: 1000 mutated, 0 accepted, 95% upper bound 0.002991249545095295
+FAIL  SW-MEASURED replay of MEASURED-HW captures schr_replay_n_of_n_accepted: 961/961
+PASS  SW-MEASURED                                schr_harness_correctness_checks: 39/39 pass; error None; failed []
+INFO  CI host, informational, not evidence       info_latency_schr_verify_p99_under_gate: {'n': 200, 'p50': 0.813, 'p95': 1.34, 'p99': 8.74, 'max': 21.274, 'mean': 1.121, 'gate_p99_ms': 20.0, 'backend': 'postgresql', 'hsm': 'native-pkcs11'}
+INFO  CI host, informational, not evidence       info_latency_stale_to_quarantined_within_t_stale_plus_1s: {'n': 200, 'p50': 0.279, 'p95': 1.096, 'p99': 1.351, 'max': 1.493, 'mean': 0.383, 'not_quarantined': [], 'min_lag_s': 0.035, 'gate_max_s': 1.0, 't_stale_s': 15.0, 'definition': 'wall time the device reached QUARANTINED minus (its last accepted SCHR + T_stale); every device, not a percentile'}
+FAIL  SW-MEASURED (mutation control)             control_schr_mutant_verifier_turns_fuzz_red: check pass=None, None mutated records accepted; schr_mutant.json: FileNotFoundError
+PASS  SW-MEASURED (emulated power loss)          durability_powerloss_34_of_34_post_ack: {'crash_points': 34, 'crashed': 34, 'acked_then_crash_points': 34, 'acked_then_crash_points_lost': 0, 'acked_revocations_lost': 0, 'fail': 0}
+PASS  SW-MEASURED (mutation control)             control_powerloss_norecovery_fails: {'crash_points': 5, 'acked_then_crash_points': 5, 'acked_then_crash_points_lost': 5}
+PASS  SW-MEASURED (SIGKILL)                      durability_sigkill_window_all_post_commit_recover: {'runs': 64, 'post_commit': 64, 'post_commit_pass': 64, 'acked_but_lost': 0, 'revocations_lost': 0}
+PASS  SW-MEASURED (mutation control)             control_sigkill_norecovery_fails: {'runs': 64, 'post_commit': 64, 'post_commit_pass': 0, 'acked_but_lost': 0, 'revocations_lost': 64}
+INFO  CI host, informational, not evidence       info_sigkill_ack_ms: {'n': 64, 'p50': 17.53, 'p99': 379.88, 'max': 379.88}
+8/10 correctness lines PASS
+
+=== run 47576874120 at f0de1c6: iteration 2: replay fixed 961/961; SCHR mutant crashed on SchrParseError class identity; 9/10
+ca_setup rc=0 5s
+launcher rc=0 14s
+schr rc=0 116s
+schr_mutant rc=0 11s
+crash rc=0 192s
+crash_mut rc=1 218s
+powerloss_count rc=0 13s
+powerloss_on rc=0 403s
+powerloss_mut rc=3 144s
+PASS  MEASURED-HW captures (counted)             feasibility_replay_n: {'captures': 31, 'windows': 961, 'replay_n': 961, '_error': None}
+PASS  SW-MEASURED                                launcher_docker_stack_tests: 9/9 items passed; failed/skipped []; never ran []
+PASS  SW-MEASURED                                schr_fuzz_1000_0_accepted: 1000 mutated, 0 accepted, 95% upper bound 0.002991249545095295
+PASS  SW-MEASURED replay of MEASURED-HW captures schr_replay_n_of_n_accepted: 961/961
+PASS  SW-MEASURED                                schr_harness_correctness_checks: 39/39 pass; error None; failed []
+INFO  CI host, informational, not evidence       info_latency_schr_verify_p99_under_gate: {'n': 200, 'p50': 0.916, 'p95': 1.06, 'p99': 1.216, 'max': 1.687, 'mean': 0.938, 'gate_p99_ms': 20.0, 'backend': 'postgresql', 'hsm': 'native-pkcs11'}
+INFO  CI host, informational, not evidence       info_latency_stale_to_quarantined_within_t_stale_plus_1s: {'n': 200, 'p50': 0.086, 'p95': 0.133, 'p99': 0.138, 'max': 0.143, 'mean': 0.087, 'not_quarantined': [], 'min_lag_s': 0.033, 'gate_max_s': 1.0, 't_stale_s': 15.0, 'definition': 'wall time the device reached QUARANTINED minus (its last accepted SCHR + T_stale); every device, not a percentile'}
+FAIL  SW-MEASURED (mutation control)             control_schr_mutant_verifier_turns_fuzz_red: check pass=None, None mutated records accepted; Traceback (most recent call last):
+PASS  SW-MEASURED (emulated power loss)          durability_powerloss_34_of_34_post_ack: {'crash_points': 34, 'crashed': 34, 'acked_then_crash_points': 34, 'acked_then_crash_points_lost': 0, 'acked_revocations_lost': 0, 'fail': 0}
+PASS  SW-MEASURED (mutation control)             control_powerloss_norecovery_fails: {'crash_points': 5, 'acked_then_crash_points': 5, 'acked_then_crash_points_lost': 5}
+PASS  SW-MEASURED (SIGKILL)                      durability_sigkill_window_all_post_commit_recover: {'runs': 64, 'post_commit': 64, 'post_commit_pass': 64, 'acked_but_lost': 0, 'revocations_lost': 0}
+PASS  SW-MEASURED (mutation control)             control_sigkill_norecovery_fails: {'runs': 64, 'post_commit': 64, 'post_commit_pass': 0, 'acked_but_lost': 0, 'revocations_lost': 64}
+INFO  CI host, informational, not evidence       info_sigkill_ack_ms: {'n': 64, 'p50': 8.31, 'p99': 15.64, 'max': 15.64}
+9/10 correctness lines PASS
+
+=== run 47580160964 at c73633f: iteration 3: 10/10 PASS
+ca_setup rc=0 7s
+launcher rc=0 13s
+schr rc=0 125s
+schr_mutant rc=0 13s
+crash rc=0 192s
+crash_mut rc=1 208s
+powerloss_count rc=0 14s
+powerloss_on rc=0 433s
+powerloss_mut rc=3 144s
+PASS  MEASURED-HW captures (counted)             feasibility_replay_n: {'captures': 31, 'windows': 961, 'replay_n': 961, '_error': None}
+PASS  SW-MEASURED                                launcher_docker_stack_tests: 9/9 items passed; failed/skipped []; never ran []
+PASS  SW-MEASURED                                schr_fuzz_1000_0_accepted: 1000 mutated, 0 accepted, 95% upper bound 0.002991249545095295
+PASS  SW-MEASURED replay of MEASURED-HW captures schr_replay_n_of_n_accepted: 961/961
+PASS  SW-MEASURED                                schr_harness_correctness_checks: 39/39 pass; error None; failed []
+INFO  CI host, informational, not evidence       info_latency_schr_verify_p99_under_gate: {'n': 200, 'p50': 0.792, 'p95': 0.937, 'p99': 1.42, 'max': 4.007, 'mean': 0.831, 'gate_p99_ms': 20.0, 'backend': 'postgresql', 'hsm': 'native-pkcs11'}
+INFO  CI host, informational, not evidence       info_latency_stale_to_quarantined_within_t_stale_plus_1s: {'n': 200, 'p50': 0.106, 'p95': 0.152, 'p99': 0.221, 'max': 0.293, 'mean': 0.106, 'not_quarantined': [], 'min_lag_s': 0.048, 'gate_max_s': 1.0, 't_stale_s': 15.0, 'definition': 'wall time the device reached QUARANTINED minus (its last accepted SCHR + T_stale); every device, not a percentile'}
+PASS  SW-MEASURED (mutation control)             control_schr_mutant_verifier_turns_fuzz_red: check pass=False, 77 mutated records accepted; None
+PASS  SW-MEASURED (emulated power loss)          durability_powerloss_34_of_34_post_ack: {'crash_points': 34, 'crashed': 34, 'acked_then_crash_points': 34, 'acked_then_crash_points_lost': 0, 'acked_revocations_lost': 0, 'fail': 0}
+PASS  SW-MEASURED (mutation control)             control_powerloss_norecovery_fails: {'crash_points': 5, 'acked_then_crash_points': 5, 'acked_then_crash_points_lost': 5}
+PASS  SW-MEASURED (SIGKILL)                      durability_sigkill_window_all_post_commit_recover: {'runs': 64, 'killed': 6, 'window_kills_landed': 1, 'completed_before_kill': 58, 'post_commit': 64, 'post_commit_pass': 64, 'acked_but_lost': 0, 'revocations_lost': 0}
+PASS  SW-MEASURED (mutation control)             control_sigkill_norecovery_fails: {'runs': 64, 'killed': 7, 'window_kills_landed': 3, 'completed_before_kill': 57, 'post_commit': 64, 'post_commit_pass': 0, 'acked_but_lost': 0, 'revocations_lost': 64}
+INFO  CI host, informational, not evidence       info_sigkill_ack_ms: {'n': 64, 'p50': 8.89, 'p99': 45.57, 'max': 45.57}
+10/10 correctness lines PASS
+
+=== run 47582440716 at 430e359: final head (base merged, #69/#70): 10/10 PASS
+ca_setup rc=0 5s
+launcher rc=0 14s
+schr rc=0 126s
+schr_mutant rc=0 12s
+crash rc=0 183s
+crash_mut rc=1 206s
+powerloss_count rc=0 14s
+powerloss_on rc=0 414s
+powerloss_mut rc=3 146s
+PASS  MEASURED-HW captures (counted)             feasibility_replay_n: {'captures': 31, 'windows': 961, 'replay_n': 961, '_error': None}
+PASS  SW-MEASURED                                launcher_docker_stack_tests: 9/9 items passed; failed/skipped []; never ran []
+PASS  SW-MEASURED                                schr_fuzz_1000_0_accepted: 1000 mutated, 0 accepted, 95% upper bound 0.002991249545095295
+PASS  SW-MEASURED replay of MEASURED-HW captures schr_replay_n_of_n_accepted: 961/961
+PASS  SW-MEASURED                                schr_harness_correctness_checks: 39/39 pass; error None; failed []
+INFO  CI host, informational, not evidence       info_latency_schr_verify_p99_under_gate: {'n': 200, 'p50': 0.821, 'p95': 5.055, 'p99': 18.383, 'max': 28.657, 'mean': 1.564, 'gate_p99_ms': 20.0, 'backend': 'postgresql', 'hsm': 'native-pkcs11'}
+INFO  CI host, informational, not evidence       info_latency_stale_to_quarantined_within_t_stale_plus_1s: {'n': 200, 'p50': 0.129, 'p95': 0.278, 'p99': 0.334, 'max': 0.377, 'mean': 0.139, 'not_quarantined': [], 'min_lag_s': 0.049, 'gate_max_s': 1.0, 't_stale_s': 15.0, 'definition': 'wall time the device reached QUARANTINED minus (its last accepted SCHR + T_stale); every device, not a percentile'}
+PASS  SW-MEASURED (mutation control)             control_schr_mutant_verifier_turns_fuzz_red: check pass=False, 77 mutated records accepted; None
+PASS  SW-MEASURED (emulated power loss)          durability_powerloss_34_of_34_post_ack: {'crash_points': 34, 'crashed': 34, 'acked_then_crash_points': 34, 'acked_then_crash_points_lost': 0, 'acked_revocations_lost': 0, 'fail': 0}
+PASS  SW-MEASURED (mutation control)             control_powerloss_norecovery_fails: {'crash_points': 5, 'acked_then_crash_points': 5, 'acked_then_crash_points_lost': 5}
+PASS  SW-MEASURED (SIGKILL)                      durability_sigkill_window_all_post_commit_recover: {'runs': 64, 'killed': 6, 'window_kills_landed': 2, 'completed_before_kill': 58, 'post_commit': 64, 'post_commit_pass': 64, 'acked_but_lost': 0, 'revocations_lost': 0}
+PASS  SW-MEASURED (mutation control)             control_sigkill_norecovery_fails: {'runs': 64, 'killed': 6, 'window_kills_landed': 2, 'completed_before_kill': 58, 'post_commit': 64, 'post_commit_pass': 0, 'acked_but_lost': 0, 'revocations_lost': 64}
+INFO  CI host, informational, not evidence       info_sigkill_ack_ms: {'n': 64, 'p50': 9.24, 'p99': 75.6, 'max': 75.6}
+10/10 correctness lines PASS

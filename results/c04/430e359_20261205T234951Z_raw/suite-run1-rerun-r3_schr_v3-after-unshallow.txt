@@ -1,0 +1,12 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-7.4.3, pluggy-1.7.0
+rootdir: /home/user/hw-zerotrust-iot
+configfile: pytest.ini
+plugins: anyio-3.7.1, asyncio-0.21.1, cov-4.1.0
+asyncio: mode=Mode.AUTO
+collected 43 items
+
+tests/unit/test_r3_schr_v3.py .......................................... [ 97%]
+.                                                                        [100%]
+
+============================= 43 passed in 11.44s ==============================

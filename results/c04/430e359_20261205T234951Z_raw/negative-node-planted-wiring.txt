@@ -1,0 +1,12 @@
+# planted: production volume name, hard-coded replay N 1000, upload without always(), power-loss control without --no-recovery, PINs not masked
+ok 1 - push/PR-triggered with a manual button and no timed run (owner, 2026-12-06)
+ok 2 - push and pull_request watch the same paths, and those paths cover the stack
+ok 3 - one job on the free runner: no job-level if, no alarm job, no write access
+ok 4 - bounded, and a newer push cancels the older run
+ok 5 - the secrets guard is the first step after checkout
+not ok 6 - test-grade token volumes are per run, and no secret is read from the repository
+not ok 7 - replay N comes from the feasibility step, which runs before any Docker build
+not ok 8 - the collector judges, and results upload even on failure
+not ok 9 - the stack script runs every check and its negative control
+# pass 5
+# fail 4

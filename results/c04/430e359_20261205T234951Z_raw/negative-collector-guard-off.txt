@@ -1,0 +1,25 @@
+# guard off: nightly_docker.line forced to pass
+FAILED tests/unit/test_nightly_docker.py::test_main_writes_report_and_exits_zero_only_when_every_correctness_line_passes
+FAILED tests/unit/test_nightly_docker.py::test_a_missing_output_fails_by_name[crash.json]
+FAILED tests/unit/test_nightly_docker.py::test_a_missing_output_fails_by_name[crash_mut.json]
+FAILED tests/unit/test_nightly_docker.py::test_a_missing_output_fails_by_name[feasibility.json]
+FAILED tests/unit/test_nightly_docker.py::test_a_missing_output_fails_by_name[launcher.xml]
+FAILED tests/unit/test_nightly_docker.py::test_a_missing_output_fails_by_name[powerloss_mut.json]
+FAILED tests/unit/test_nightly_docker.py::test_a_missing_output_fails_by_name[powerloss_on.json]
+FAILED tests/unit/test_nightly_docker.py::test_a_missing_output_fails_by_name[schr.json]
+FAILED tests/unit/test_nightly_docker.py::test_a_missing_output_fails_by_name[schr_mutant.json]
+FAILED tests/unit/test_nightly_docker.py::test_a_launcher_test_that_fails_errors_or_is_skipped_fails[<failure message="x"/>]
+FAILED tests/unit/test_nightly_docker.py::test_a_launcher_test_that_fails_errors_or_is_skipped_fails[<error message="x"/>]
+FAILED tests/unit/test_nightly_docker.py::test_a_launcher_test_that_fails_errors_or_is_skipped_fails[<skipped message="host_only"/>]
+FAILED tests/unit/test_nightly_docker.py::test_a_launcher_test_that_never_ran_fails
+FAILED tests/unit/test_nightly_docker.py::test_a_fuzz_false_accept_fails
+FAILED tests/unit/test_nightly_docker.py::test_fewer_fuzz_records_than_1000_fails_even_if_the_harness_says_pass
+FAILED tests/unit/test_nightly_docker.py::test_a_replay_shorter_than_the_feasible_n_fails
+FAILED tests/unit/test_nightly_docker.py::test_any_other_failed_correctness_check_or_harness_crash_fails
+FAILED tests/unit/test_nightly_docker.py::test_a_schr_mutant_that_is_not_caught_fails
+FAILED tests/unit/test_nightly_docker.py::test_a_lost_acked_write_under_power_loss_fails
+FAILED tests/unit/test_nightly_docker.py::test_fewer_than_34_post_ack_points_or_a_point_that_never_crashed_fails
+FAILED tests/unit/test_nightly_docker.py::test_a_powerloss_mutant_that_does_not_fail_fails
+FAILED tests/unit/test_nightly_docker.py::test_a_sigkill_loss_or_a_pre_commit_run_fails
+FAILED tests/unit/test_nightly_docker.py::test_a_sigkill_mutant_that_does_not_fail_fails
+======================== 23 failed, 14 passed in 0.21s =========================

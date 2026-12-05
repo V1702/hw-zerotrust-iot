@@ -1,0 +1,23 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-7.4.3, pluggy-1.7.0
+rootdir: /home/user/hw-zerotrust-iot
+configfile: pytest.ini
+plugins: anyio-3.7.1, asyncio-0.21.1, cov-4.1.0
+asyncio: mode=Mode.AUTO
+collected 0 items / 1 error
+
+==================================== ERRORS ====================================
+______________ ERROR collecting tests/unit/test_nightly_docker.py ______________
+ImportError while importing test module '/home/user/hw-zerotrust-iot/tests/unit/test_nightly_docker.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+tests/unit/test_nightly_docker.py:14: in <module>
+    import nightly_docker as nd  # noqa: E402
+E   ModuleNotFoundError: No module named 'nightly_docker'
+=========================== short test summary info ============================
+ERROR tests/unit/test_nightly_docker.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 0.06s ===============================
+rc=2

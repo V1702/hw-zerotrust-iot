@@ -1,0 +1,13 @@
+{
+ "captures": 31,
+ "rejected": 5,
+ "windows": 961,
+ "replay_n": 961,
+ "files_per_dir": {
+  "live_traffic_runs": 25,
+  "p2_fp_runs": 0,
+  "p5_live_runs": 0,
+  "factor3_runs": 11
+ },
+ "note": "build session, nightly_docker.py feasibility; the hosted step printed the same"
+}
