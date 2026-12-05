@@ -3,6 +3,7 @@ name: Nightly RTL
 on:
   schedule:
     - cron: '30 20 * * *' # 02:00 IST
+    - cron: '*/15 * * * *' # TEMPORARY: watch a live scheduled run, remove the same day
   push:
     branches: [phase-r3-fixes]
   pull_request:
