@@ -1,0 +1,44 @@
+{
+ "phase": "c02",
+ "scope": "issue #23 / PR #64: re-verification on 2026-12-05 of the committed trees of 1d1bf38 and c9b5154",
+ "git_sha": "9d58371f15f6bd2af61f42719a5ede560d53b079",
+ "batch_nonce": "5fb3434c4fbd1938d41b0a69daa0684a",
+ "runs": {
+  "c9b5154": {
+   "commit": "c9b51547650629381058ce657ec08bce5b872938",
+   "suite_ZT_CI_1": "1838 passed, 71 skipped, 12 warnings (pytest exit 0)",
+   "host_only": "11 passed, 1898 deselected (pytest exit 0)",
+   "how": "clean detached worktree on F: at the commit, run alone, ZT_CI=1, TMP/TEMP on F:, config/r3_benign_gate.json copied in (untracked, #57); host_only tests with -m host_only in the laptop checkout detached at the commit, then switched back to main"
+  },
+  "1d1bf38": {
+   "commit": "1d1bf386a323dc989e1a7cc165b15b28f8fff273",
+   "suite_ZT_CI_1": "1838 passed, 71 skipped, 12 warnings (pytest exit 0)",
+   "host_only": "11 passed, 1898 deselected (pytest exit 0)",
+   "how": "clean detached worktree on F: at the commit, run alone, ZT_CI=1, TMP/TEMP on F:, config/r3_benign_gate.json copied in (untracked, #57); host_only tests with -m host_only in the laptop checkout detached at the commit, then switched back to main"
+  }
+ },
+ "c9b5154_recorded_failures": "the 2026-12-04 pre-commit run reported 8 failed; the builder session record names 7 of them in a separate targeted run: tests/unit/test_cocotb_results.py::test_cocotb_result_checker[pass, assertion, error, all-skipped, empty, invalid, missing], each 'can't open file ...\\.worktrees\\C-02-nightly-rtl\\scripts\\ci\\check_cocotb_results.py'. The committed c9b5154 tree contains that file. The full run's 8 names are not in the record.",
+ "finding": "not reproduced: the committed code of c9b5154 and of 1d1bf38 passes the full suite and the host_only tests",
+ "limits": [
+  "a run after the commit; it does not show that a suite ran before the commit (A5 stays not verified as a process step)",
+  "ZT_CI=1 skips the host_only tests; they were run separately in the laptop checkout that holds the CA/broker state",
+  "the 8th failure of the 2026-12-04 c9b5154 run is not named in any record found",
+  "host differs from 2026-12-04: C:\\ztf (TensorFlow) is gone; system python with F:/ztiot-c02/venv site-packages"
+ ],
+ "raw_sha256": {
+  "c9b5154_suite_ZT_CI.txt": "bdb4e3a251a12b199f7a2b88b44cbe4126d739743ced3bbcc6798b14da70f67b",
+  "c9b5154_host_only.txt": "97f9946a0a195131254ec1d577314713f7628b8f16de01a1593cdd02dd6a7943",
+  "1d1bf38_suite_ZT_CI.txt": "70d531be512fa3c8921190dd514d300a9abad764ba879fe49a4d48cee8e126d4",
+  "1d1bf38_host_only.txt": "5b7c8a0aaa4dba6673c3725c61647339c754a39ae651f6d2d7beca74d972d676"
+ },
+ "raw_dir": "<result file stem>_raw",
+ "tree": {
+  "head": "9d58371f15f6bd2af61f42719a5ede560d53b079",
+  "describe": "r2-followups-146-g9d58371",
+  "allowlist": [
+   ".gitignore",
+   "current_state.md"
+  ],
+  "allowlisted_diffs": {}
+ }
+}
