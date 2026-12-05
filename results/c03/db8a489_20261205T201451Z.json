@@ -1,0 +1,227 @@
+{
+ "phase": "c03",
+ "scope": "PR #69 (issue #24): push-triggered formal proofs + mutation matrix on GitHub Actions, no skipped jobs",
+ "git_sha": "db8a489906e16c9d9cfbd1b055ace684be31beef",
+ "batch_nonce": "758282e362cf0be676406c5d5308b372",
+ "supersedes": [
+  "results/c03/7d10852_20261205T180014Z.json (withdrawn 562bc74: raw report.json read as a stamp)",
+  "results/c03/562bc74_20261205T180641Z.json (withdrawn db8a489: stale after code commit f5a955e)"
+ ],
+ "code_commit": "f5a955e (no skipped jobs: report-failure jobs, issue scripts and schedule lines removed; guard test added)",
+ "hosted_run_scope": "run 47554115085 is at 1e80d72; f5a955e changed only workflow wiring (reporter/schedule) and self-tests, not proofs, RTL, image or collector. First green run 47540977164 at a5acc43 also 41/41. The confirming run on the final head is linked in the PR body.",
+ "hosted_run": {
+  "id": "47554115085",
+  "url": "https://github.com/V1702/hw-zerotrust-iot/actions/runs/47554115085",
+  "event": "pull_request",
+  "head_sha": "1e80d725afe219699db5eb9b7331821f2813ee17",
+  "conclusion": "success",
+  "jobs": {
+   "formal": {
+    "conclusion": "success",
+    "seconds": 3685.0,
+    "steps": {
+     "Set up job": {
+      "conclusion": "success",
+      "seconds": 2.0
+     },
+     "Run actions/checkout@v4": {
+      "conclusion": "success",
+      "seconds": 9.0
+     },
+     "Verify workflow, issue reporting and the collector": {
+      "conclusion": "success",
+      "seconds": 10.0
+     },
+     "Build formal image": {
+      "conclusion": "success",
+      "seconds": 84.0
+     },
+     "Proofs, covers and mutation matrix": {
+      "conclusion": "success",
+      "seconds": 3573.0
+     },
+     "Judge with verify_r3.stage_formal": {
+      "conclusion": "success",
+      "seconds": 0.0
+     },
+     "Upload formal results": {
+      "conclusion": "success",
+      "seconds": 3.0
+     },
+     "Post Run actions/checkout@v4": {
+      "conclusion": "success",
+      "seconds": 0.0
+     },
+     "Complete job": {
+      "conclusion": "success",
+      "seconds": 0.0
+     }
+    }
+   },
+   "report-failure": {
+    "conclusion": "skipped",
+    "seconds": -1.0,
+    "steps": {}
+   }
+  },
+  "verdict_last_line": "41/41 lines PASS; timing 3573 s",
+  "lines": 41,
+  "failed": [],
+  "timing": {
+   "total_secs": 3573,
+   "per_run": {
+    "const_writer": 61,
+    "cut_drop_direct": 55,
+    "diag_close_drop": 179,
+    "diag_gate_drop": 119,
+    "diag_mask_drop": 196,
+    "dummies_live": 60,
+    "encryptor_bypass": 62,
+    "eq_cmoff_change": 69,
+    "ev_exposed": 55,
+    "key_guard_off": 62,
+    "margin_late_clear": 58,
+    "no_switch_clear": 59,
+    "none": 1157,
+    "op_hold_drop": 60,
+    "out_open_no_con": 60,
+    "out_open_uncal": 58,
+    "output_in_alarm": 149,
+    "per_op_gate_drop": 141,
+    "real_rnd_exposed": 62,
+    "status_ungate": 133,
+    "third_writer": 58,
+    "uncal_trusted": 59,
+    "vec_exposed": 55,
+    "zeroize_alarm_off": 269,
+    "zeroize_removed": 277
+   }
+  },
+  "tier": "FORMAL",
+  "abstracted": [
+   "formal_P1_covers_reached"
+  ]
+ },
+ "first_attempt": {
+  "id": "47539026208",
+  "jobs": {
+   "formal": {
+    "conclusion": "failure",
+    "seconds": 14.0,
+    "steps": {
+     "Set up job": {
+      "conclusion": "success",
+      "seconds": 1.0
+     },
+     "Run actions/checkout@v4": {
+      "conclusion": "success",
+      "seconds": 7.0
+     },
+     "Verify workflow, issue reporting and the collector": {
+      "conclusion": "failure",
+      "seconds": 2.0
+     },
+     "Build formal image": {
+      "conclusion": "skipped",
+      "seconds": 0.0
+     },
+     "Proofs, covers and mutation matrix": {
+      "conclusion": "skipped",
+      "seconds": 0.0
+     },
+     "Judge with verify_r3.stage_formal": {
+      "conclusion": "skipped",
+      "seconds": 0.0
+     },
+     "Upload formal results": {
+      "conclusion": "success",
+      "seconds": 1.0
+     },
+     "Post Run actions/checkout@v4": {
+      "conclusion": "success",
+      "seconds": 0.0
+     },
+     "Complete job": {
+      "conclusion": "success",
+      "seconds": 0.0
+     }
+    }
+   },
+   "report-failure": {
+    "conclusion": "skipped",
+    "seconds": 0.0,
+    "steps": {}
+   }
+  },
+  "cause": "collector pytest loaded tests/conftest.py (imports numpy, absent on the runner)"
+ },
+ "minutes": {
+  "formal_job_wall_min": 61.42,
+  "billed_min_per_run_rounded_up": 62.0,
+  "weekly_month_est": 269,
+  "nightly_month_est": 1885,
+  "free_plan_month": 2000,
+  "tier": "SW-MEASURED (one run; per-month figures are arithmetic on it)",
+  "billing_api": "not read: gh token lacks the user scope; minutes from job start/end times"
+ },
+ "suite": {
+  "run1": {
+   "line": "3 failed, 1847 passed, 74 skipped, 12 warnings in 1147.44s (0:19:07)",
+   "note": "3 cocotb make tests: mkdir -p not on PATH in that shell; unchanged by C-03"
+  },
+  "run2": {
+   "line": "1850 passed, 74 skipped, 12 warnings in 1133.60s (0:18:53)",
+   "note": "same tree, Git usr/bin on PATH"
+  },
+  "run3_at_a5acc43": {
+   "line": "1850 passed, 74 skipped, 12 warnings in 1129.39s (0:18:49)"
+  },
+  "run4_at_7d10852": {
+   "line": "1850 passed, 74 skipped, 12 warnings in 1230.84s (0:20:30)"
+  },
+  "run5_at_f5a955e": {
+   "line": "1852 passed, 74 skipped, 12 warnings in 1514.15s (0:25:14)"
+  },
+  "tier": "SW-MEASURED"
+ },
+ "negative_checks": {
+  "node_old_workflow": "6 of 9 fail (red-node.txt)",
+  "node_tee_guard_on_a5acc43_workflow": "1 of 9 fails (red-tee.txt)",
+  "collector_guard_off": "9 of 12 fail with failed() returning []",
+  "no_skipped_jobs_on_old_workflows": "guard fails on nightly-formal.yml:89 and nightly-rtl.yml:56; node self-tests fail 2/5 (formal), 3/5 (RTL); all pass after f5a955e",
+  "tier": "MOCKED"
+ },
+ "not_done": [
+  "no timed run by design (owner decision 2026-12-06: push-only)",
+  "no failure-issue reporter by design (owner rule 2026-12-06: no skipped jobs)",
+  "Actions billing API reading"
+ ],
+ "tree": {
+  "head": "db8a489906e16c9d9cfbd1b055ace684be31beef",
+  "describe": "r2-followups-172-gdb8a489",
+  "allowlist": [
+   ".gitignore",
+   "current_state.md"
+  ],
+  "allowlisted_diffs": {}
+ },
+ "raw_dir": "db8a489_20261205T201451Z_raw",
+ "raw_sha256": {
+  "verdict.txt": "041ed62144285d2c8220c60b9b9d1ae081c94d63c251b256c104540e9069ee79",
+  "report.json.txt": "5203f91733b28df0894260014f3a7298d2dbab9a891fb75d5fa09212c4312fcd",
+  "hosted-self-test.log.txt": "cc352e06813d0e507f774b1bb6607e7bd683dd9004578a5773b98fa1acbe02f7",
+  "red-node.txt": "668889a6dd40c0f2ecbeecb6f0a68b9800d9a6ff77af97712d100afdea23456b",
+  "green-node.txt": "8170462fac9dafc24ed4b4460702210da72bdfeaa78ed972e99ebe258ad0eccb",
+  "red-tee.txt": "793203e8e7148717979d1300370396c7d23245dc61751cd223bf241cb726cf14",
+  "green-tee.txt": "09ea5fecee47a7e8da685a708d638ee95464041039a336d664b14c83e1d6ac0d",
+  "green-pytest.txt": "5454fc3147aa39673069d497236aa690786548f4d7c9ba1b0a5f7a47faf5fbdb",
+  "suite-run1-no-posix-path.txt": "04c332fd3909077856b4413aeba607832a204c443fb81929f057bf2b132ae76c",
+  "suite-run2.txt": "e7d97fb3904fe55105117c4ad1d5929bf9459a081bb140bab9ca79df9a3fddc6",
+  "suite-run3-at-a5acc43.txt": "5035edcccf9363430d2451d628b9e33db5da2852d45cde267db40d1f8a0c55f6",
+  "suite-run4-at-7d10852.txt": "2652a826f276182de1c174340da46373141c349c0ead8fc8f2c341e56e6d3bfe",
+  "suite-run5-at-f5a955e.txt": "53e4df2592c98cfafefabf40d18ca52278298a7947d27fe8ef3c302bc3817a50",
+  "red-noskip.txt": "2f8e2a68d58a686b6a60e9151b574c2dbd9b945adad3c0ca1305fa0b7e1be97b",
+  "green-noskip.txt": "1d3749e6afad8afaa4d45ffc7fe6101c76dab63bc8fba79e04d1a7be84b2fa72"
+ },
+ "raw_sha256_of": "committed blob (LF line endings)"
+}

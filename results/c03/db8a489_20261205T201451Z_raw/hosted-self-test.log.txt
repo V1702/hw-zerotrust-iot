@@ -1,0 +1,92 @@
+TAP version 13
+# Subtest: creates a failure issue with a run link when no incident is open
+ok 1 - creates a failure issue with a run link when no incident is open
+  ---
+  duration_ms: 2.673063
+  type: 'test'
+  ...
+# Subtest: comments on the existing incident and leaves other issues, PRs and the RTL incident alone
+ok 2 - comments on the existing incident and leaves other issues, PRs and the RTL incident alone
+  ---
+  duration_ms: 0.236586
+  type: 'test'
+  ...
+# Subtest: opens the incident for a failed or cancelled scheduled or dispatched run
+ok 3 - opens the incident for a failed or cancelled scheduled or dispatched run
+  ---
+  duration_ms: 0.232205
+  type: 'test'
+  ...
+# Subtest: stays quiet for skipped or successful runs and for PR and push runs
+ok 4 - stays quiet for skipped or successful runs and for PR and push runs
+  ---
+  duration_ms: 0.094761
+  type: 'test'
+  ...
+# Subtest: can be dispatched by the external cron
+ok 5 - can be dispatched by the external cron
+  ---
+  duration_ms: 0.221849
+  type: 'test'
+  ...
+# Subtest: queues a dispatched run with scheduled runs, not with pushes
+ok 6 - queues a dispatched run with scheduled runs, not with pushes
+  ---
+  duration_ms: 0.288859
+  type: 'test'
+  ...
+# Subtest: push and pull_request runs watch the same formal and RTL paths
+ok 7 - push and pull_request runs watch the same formal and RTL paths
+  ---
+  duration_ms: 0.258086
+  type: 'test'
+  ...
+# Subtest: weekly schedule (free-plan minutes), bounded jobs, pinned github-script, write access only to the reporter
+ok 8 - weekly schedule (free-plan minutes), bounded jobs, pinned github-script, write access only to the reporter
+  ---
+  duration_ms: 0.192058
+  type: 'test'
+  ...
+# Subtest: the whole matrix runs and the collector judges it
+ok 9 - the whole matrix runs and the collector judges it
+  ---
+  duration_ms: 0.256978
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 497.594813
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-8.3.4, pluggy-1.7.0
+rootdir: /home/runner/work/hw-zerotrust-iot/hw-zerotrust-iot
+configfile: pytest.ini
+plugins: platformdirs-4.14.9
+collected 12 items
+
+tests/unit/test_nightly_formal.py::test_mutant_list_is_the_verify_batch_list PASSED [  8%]
+tests/unit/test_nightly_formal.py::test_accepts_healthy_set PASSED       [ 16%]
+tests/unit/test_nightly_formal.py::test_rejects_failed_proof_on_unmutated_rtl PASSED [ 25%]
+tests/unit/test_nightly_formal.py::test_rejects_timeout_on_unmutated_rtl PASSED [ 33%]
+tests/unit/test_nightly_formal.py::test_rejects_mutant_that_survives PASSED [ 41%]
+tests/unit/test_nightly_formal.py::test_rejects_mutant_with_no_counterexample_trace PASSED [ 50%]
+tests/unit/test_nightly_formal.py::test_rejects_vacuous_cover PASSED     [ 58%]
+tests/unit/test_nightly_formal.py::test_rejects_missing_mutant_file PASSED [ 66%]
+tests/unit/test_nightly_formal.py::test_rejects_unreadable_mutant_file PASSED [ 75%]
+tests/unit/test_nightly_formal.py::test_guard_disabled_lets_every_bad_set_through PASSED [ 83%]
+tests/unit/test_nightly_formal.py::test_cli_exit_codes_and_report PASSED [ 91%]
+tests/unit/test_nightly_formal.py::test_timing_is_reported PASSED        [100%]
+
+=============================== warnings summary ===============================
+../../../.local/lib/python3.12/site-packages/_pytest/config/__init__.py:1441
+  /home/runner/.local/lib/python3.12/site-packages/_pytest/config/__init__.py:1441: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 12 passed, 1 warning in 0.15s =========================
