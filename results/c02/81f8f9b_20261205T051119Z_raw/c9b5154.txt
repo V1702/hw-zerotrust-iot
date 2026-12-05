@@ -1,0 +1,39 @@
+source: rollout-2026-12-04T19-00-36-01a2413f-e707-76d1-8b92-2dea76d13494.jsonl, lines 1822, 2388, 2418
+
+== suite command, 2026-12-04T15:18:37.564Z
+// @exec: {"yield_time_ms": 1000}
+text(await tools.exec_command({workdir:".worktrees/C-02-nightly-rtl",cmd:"$pythonPath = (Get-ItemProperty -Path 'HKCU:/Software/Python/PythonCore/*/InstallPath' | Select-Object -First 1).ExecutablePath; $testScratch = Join-Path 'D:/' ('c02-review-pytest-' + [guid]::NewGuid().ToString('N')); New-Item -ItemType Directory -Path $testScratch | Out-Null; $env:ZT_CI='1'; $env:PYTHONDONTWRITEBYTECODE='1'; $env:TEMP=$testScratch; $env:TMP=$testScratch; & $pythonPath -m pytest -q -rs -o log_cli=false --continue-on-collection-errors 2>&1 | Tee-Object ../C-02-verification/pytest-review-precommit.log; exit $LASTEXITCODE",sandbox_permissions:"require_escalated",justification:"May I run the required full suite with temporary files on D:, where there is enough space?",yield_time_ms:1000,max_output_tokens:800}));
+
+
+== output, 2026-12-04T15:47:47.417Z
+Warning: truncated output (original token count: 3688)
+Total output lines: 181
+
+.............................                                            [ 77%]
+tests\unit\test_r3_verifier_pacing.py ..                                 [ 77%]
+tests\unit\test_r3_virtual_clock.py ...                                  [ 77%]
+tests\unit\test_raw_ingest.py ....................                       [ 78%]
+tests\unit\test_readiness_broker_crl.py ........                         [ 79%]
+tests\unit\test_redteam_remediation.py ................................. [ 81%]
+...................                                                      [ 82%]
+tests\unit\test_result_store_clean_tree.py ...............               [ 82%]
+tests\unit\test_settings.py ................................             [ 84%]
+tests\unit\test_sidechannel.py .........................                 [ 85%]
+tests\unit\test_sqlite_synchronous_extra.py ...                          [ 86%]
+tests\unit\test_start_monitoring.py ............                         [ 86%]
+tests\unit\test_token_carrie…3188 tokens truncated…92: dev PKI not generated
+SKIPPED [1] tests\unit\test_p46_f5_preflight.py:157: host_only (skipped in CI): needs the deployed host's PKI, queue DB and the IRREPLACEABLE P2 captures, none of which are in git
+SKIPPED [1] tests\unit\test_p46_f8_leaf_rotation.py:178: no local PKI; a fresh checkout has none (F5)
+SKIPPED [1] tests\unit\test_p46_f8_leaf_rotation.py:190: no local PKI; a fresh checkout has none (F5)
+SKIPPED [1] tests\unit\test_pki_lifecycle.py:161: no certs/ on this host; a fresh checkout has none
+SKIPPED [1] tests\unit\test_pki_lifecycle.py:168: no certs/ on this host; a fresh checkout has none
+SKIPPED [1] tests\unit\test_pki_lifecycle.py:175: no certs/ on this host; a fresh checkout has none
+SKIPPED [1] tests\unit\test_pki_lifecycle.py:181: no certs/ on this host; a fresh checkout has none
+SKIPPED [1] tests\unit\test_pki_lifecycle.py:188: no certs/ on this host; a fresh checkout has none
+==== 8 failed, 1821 passed, 72 skipped, 12 warnings in 1744.87s (0:29:04) =====
+
+
+== commit command, 2026-12-04T15:48:27.682Z
+// @exec: {"yield_time_ms": 1000}
+text(await tools.exec_command({workdir:".worktrees/C-02-nightly-rtl",cmd:"git diff --cached --name-only; git diff --quiet; if ($LASTEXITCODE -ne 0) { throw 'Unexpected unstaged changes' }; git commit -m 'ci: harden nightly RTL review coverage'; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; git status --short --branch; git rev-parse HEAD",sandbox_permissions:"require_escalated",justification:"May I commit the two verified workflow fixes on the existing C-02 PR branch? The pre-commit suite finished with the documented environment failures.",yield_time_ms:1000,max_output_tokens:800}));
+

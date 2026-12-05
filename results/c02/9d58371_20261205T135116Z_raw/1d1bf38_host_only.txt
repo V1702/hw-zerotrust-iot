@@ -1,0 +1,22 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-7.4.3, pluggy-1.7.0
+rootdir: C:\Users\rajan\Documents\PROJECTS\VLSI\Hardware Zero-Trust IoT with Side-Channel AI Defense
+configfile: pytest.ini
+plugins: anyio-3.7.1, asyncio-0.21.1, cov-4.1.0
+asyncio: mode=Mode.AUTO
+collected 1909 items / 1898 deselected / 11 selected
+
+tests/integration/test_launcher.py::test_check_exits_zero_and_reports_ready PASSED [  9%]
+tests/integration/test_launcher.py::test_bare_invocation_is_identical_to_check PASSED [ 18%]
+tests/integration/test_launcher.py::test_serve_answers_health_over_a_real_socket PASSED [ 27%]
+tests/integration/test_launcher.py::test_serve_reports_ready_with_the_resolved_model_config PASSED [ 36%]
+tests/integration/test_launcher.py::test_serve_still_requires_a_bearer_on_a_protected_route PASSED [ 45%]
+tests/integration/test_launcher.py::test_serve_arms_the_monitoring_pipeline PASSED [ 54%]
+tests/integration/test_launcher.py::test_production_startup_signs_with_the_docker_ca_token PASSED [ 63%]
+tests/integration/test_launcher.py::test_startup_fails_closed_when_the_token_volume_is_absent[--check] PASSED [ 72%]
+tests/integration/test_launcher.py::test_startup_fails_closed_when_the_token_volume_is_absent[--serve] PASSED [ 81%]
+tests/unit/test_backup_restore.py::test_backup_writes_a_manifest_with_an_md5_per_file PASSED [ 90%]
+tests/unit/test_p46_f5_preflight.py::test_the_exit_code_is_nonzero_on_failure_and_zero_on_success PASSED [100%]
+
+==================== 11 passed, 1898 deselected in 42.57s =====================
+pytest_exit=0
