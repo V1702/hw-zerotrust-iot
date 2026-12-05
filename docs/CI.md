@@ -30,6 +30,10 @@ Where to see it on github.com:
 
 ## Cron: what it did, and why it is going away
 
+**Why a timed run exists at all.** A push-triggered check only runs when *our* code changes. But a check can also break when nothing in the repo changed: every run rebuilds its Docker image from a fresh Ubuntu base and installs the current tool versions (Ubuntu packages, yosys/SymbiYosys, Python packages). A new upstream version can change results or break a check silently. A timed run (nightly or weekly) re-runs the same checks on a timer, so that kind of version drift shows up within a day or a week, not months later at the next push. That was the only purpose of the cron job: keep the checks running automatically over the long run and catch version changes. It never changed *what* is checked.
+
+**Deleting the cron job removes only the timer.** Every check still runs the same way: automatically on push/PR to the watched paths, and by hand with **Run workflow**.
+
 - **Problem (issue #23):** both Nightly workflows have a `schedule:` line, but GitHub never created a single `schedule` event in this repo, so nothing ran at night.
 - **Fix (C-02, PR #65):** added `workflow_dispatch`. A free cron-job.org job sends `POST https://api.github.com/repos/V1702/hw-zerotrust-iot/actions/workflows/nightly-rtl.yml/dispatches` with body `{"ref":"phase-r3-fixes"}` at 02:00 IST. Auth is a fine-grained GitHub token stored only in cron-job.org, never in the repo. GitHub answers HTTP 204 and starts the run as event `workflow_dispatch`. A temporary `*/15` test cron was removed in PR #67. Unattended run 47520001931 passed.
 - Dispatch needs the workflow file on the **default branch**, which is why the default stays `phase-r3-fixes`.
