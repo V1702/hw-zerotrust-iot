@@ -118,4 +118,5 @@ test('weekly schedule (free-plan minutes), bounded jobs, pinned github-script, w
 test('the whole matrix runs and the collector judges it', () => {
   assert.match(workflow, /nightly-formal\.sh formal-out \$\(python scripts\/ci\/nightly_formal\.py --list\)/);
   assert.match(workflow, /python scripts\/ci\/nightly_formal\.py --dir formal-out/);
+  assert.match(workflow, /^ +python -m pytest [^#\n]*test_nightly_formal\.py 2>&1 \| tee -a formal-out\/self-test\.log$/m);
 });

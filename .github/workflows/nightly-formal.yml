@@ -63,7 +63,8 @@ jobs:
           mkdir -p formal-out
           node --test scripts/ci/nightly-formal.test.cjs 2>&1 | tee formal-out/self-test.log
           python -m pip install -q pytest==8.3.4
-          python -m pytest -q -p no:cacheprovider --noconftest tests/unit/test_nightly_formal.py # the shared conftest needs numpy; these tests do not 2>&1 | tee -a formal-out/self-test.log
+          # --noconftest: the shared conftest needs numpy; these tests do not
+          python -m pytest -q -p no:cacheprovider --noconftest tests/unit/test_nightly_formal.py 2>&1 | tee -a formal-out/self-test.log
       - name: Build formal image
         shell: bash
         run: bash scripts/ci/formal-image.sh 2>&1 | tee formal-out/image.log
