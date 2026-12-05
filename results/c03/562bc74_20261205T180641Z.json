@@ -1,0 +1,218 @@
+{
+ "phase": "c03",
+ "scope": "PR #69 (issue #24): weekly formal proofs + mutation matrix on GitHub Actions",
+ "git_sha": "562bc74019c80f937ec3b798ce4d6b4a4f6d0355",
+ "batch_nonce": "be31a6c6e08be385420843ac85f57e92",
+ "supersedes": "results/c03/7d10852_20261205T180014Z.json (withdrawn in 562bc74: its raw report.json failed lint-stamps as a stamp; same evidence, code commit 7d10852)",
+ "code_commit": "7d108529c5f504f5e97934f45175540d2f12055a",
+ "cancelled_run": "47551242488 (formal on 2a8f5bc, cancelled when superseded by this restamp)",
+ "hosted_run": {
+  "id": "47540977164",
+  "url": "https://github.com/V1702/hw-zerotrust-iot/actions/runs/47540977164",
+  "event": "pull_request",
+  "head_sha": "a5acc437f824ec2d9cdf60b5590d37f840fb716c",
+  "conclusion": "success",
+  "jobs": {
+   "formal": {
+    "conclusion": "success",
+    "seconds": 4803.0,
+    "steps": {
+     "Set up job": {
+      "conclusion": "success",
+      "seconds": 1.0
+     },
+     "Run actions/checkout@v4": {
+      "conclusion": "success",
+      "seconds": 7.0
+     },
+     "Verify workflow, issue reporting and the collector": {
+      "conclusion": "success",
+      "seconds": 4.0
+     },
+     "Build formal image": {
+      "conclusion": "success",
+      "seconds": 111.0
+     },
+     "Proofs, covers and mutation matrix": {
+      "conclusion": "success",
+      "seconds": 4674.0
+     },
+     "Judge with verify_r3.stage_formal": {
+      "conclusion": "success",
+      "seconds": 0.0
+     },
+     "Upload formal results": {
+      "conclusion": "success",
+      "seconds": 3.0
+     },
+     "Post Run actions/checkout@v4": {
+      "conclusion": "success",
+      "seconds": 0.0
+     },
+     "Complete job": {
+      "conclusion": "success",
+      "seconds": 0.0
+     }
+    }
+   },
+   "report-failure": {
+    "conclusion": "skipped",
+    "seconds": 0.0,
+    "steps": {}
+   }
+  },
+  "verdict_last_line": "41/41 lines PASS; timing 4674 s",
+  "lines": 41,
+  "failed": [],
+  "timing": {
+   "total_secs": 4674,
+   "per_run": {
+    "const_writer": 85,
+    "cut_drop_direct": 84,
+    "diag_close_drop": 231,
+    "diag_gate_drop": 148,
+    "diag_mask_drop": 244,
+    "dummies_live": 76,
+    "encryptor_bypass": 84,
+    "eq_cmoff_change": 96,
+    "ev_exposed": 84,
+    "key_guard_off": 83,
+    "margin_late_clear": 83,
+    "no_switch_clear": 86,
+    "none": 1479,
+    "op_hold_drop": 86,
+    "out_open_no_con": 88,
+    "out_open_uncal": 89,
+    "output_in_alarm": 210,
+    "per_op_gate_drop": 188,
+    "real_rnd_exposed": 81,
+    "status_ungate": 160,
+    "third_writer": 81,
+    "uncal_trusted": 83,
+    "vec_exposed": 81,
+    "zeroize_alarm_off": 331,
+    "zeroize_removed": 333
+   }
+  },
+  "tier": "FORMAL",
+  "abstracted": [
+   "formal_P1_covers_reached"
+  ]
+ },
+ "first_attempt": {
+  "id": "47539026208",
+  "jobs": {
+   "formal": {
+    "conclusion": "failure",
+    "seconds": 14.0,
+    "steps": {
+     "Set up job": {
+      "conclusion": "success",
+      "seconds": 1.0
+     },
+     "Run actions/checkout@v4": {
+      "conclusion": "success",
+      "seconds": 7.0
+     },
+     "Verify workflow, issue reporting and the collector": {
+      "conclusion": "failure",
+      "seconds": 2.0
+     },
+     "Build formal image": {
+      "conclusion": "skipped",
+      "seconds": 0.0
+     },
+     "Proofs, covers and mutation matrix": {
+      "conclusion": "skipped",
+      "seconds": 0.0
+     },
+     "Judge with verify_r3.stage_formal": {
+      "conclusion": "skipped",
+      "seconds": 0.0
+     },
+     "Upload formal results": {
+      "conclusion": "success",
+      "seconds": 1.0
+     },
+     "Post Run actions/checkout@v4": {
+      "conclusion": "success",
+      "seconds": 0.0
+     },
+     "Complete job": {
+      "conclusion": "success",
+      "seconds": 0.0
+     }
+    }
+   },
+   "report-failure": {
+    "conclusion": "skipped",
+    "seconds": 0.0,
+    "steps": {}
+   }
+  },
+  "cause": "collector pytest loaded tests/conftest.py (imports numpy, absent on the runner)"
+ },
+ "minutes": {
+  "formal_job_wall_min": 80.05,
+  "billed_min_per_run_rounded_up": 81.0,
+  "weekly_month_est": 351,
+  "nightly_month_est": 2462,
+  "free_plan_month": 2000,
+  "tier": "SW-MEASURED (one run; per-month figures are arithmetic on it)",
+  "billing_api": "not read: gh token lacks the user scope; minutes from job start/end times"
+ },
+ "suite": {
+  "run1": {
+   "line": "3 failed, 1847 passed, 74 skipped, 12 warnings in 1147.44s (0:19:07)",
+   "note": "3 cocotb make tests: mkdir -p not on PATH in that shell; unchanged by C-03"
+  },
+  "run2": {
+   "line": "1850 passed, 74 skipped, 12 warnings in 1133.60s (0:18:53)",
+   "note": "same tree, Git usr/bin on PATH"
+  },
+  "run3_at_a5acc43": {
+   "line": "1850 passed, 74 skipped, 12 warnings in 1129.39s (0:18:49)"
+  },
+  "run4_at_code_commit": {
+   "line": "1850 passed, 74 skipped, 12 warnings in 1230.84s (0:20:30)"
+  },
+  "tier": "SW-MEASURED"
+ },
+ "negative_checks": {
+  "node_old_workflow": "6 of 9 fail (red-node.txt)",
+  "node_tee_guard_on_a5acc43_workflow": "1 of 9 fails (red-tee.txt)",
+  "collector_guard_off": "9 of 12 fail with failed() returning []",
+  "tier": "MOCKED"
+ },
+ "not_done": [
+  "scheduled or externally dispatched run (owner adds the cron-job.org job)",
+  "live failure-issue creation (reporter skipped on success; tested with a mock only)",
+  "nightly cadence: weekly chosen for the Free plan",
+  "Actions billing API reading"
+ ],
+ "tree": {
+  "head": "562bc74019c80f937ec3b798ce4d6b4a4f6d0355",
+  "describe": "r2-followups-166-g562bc74",
+  "allowlist": [
+   ".gitignore",
+   "current_state.md"
+  ],
+  "allowlisted_diffs": {}
+ },
+ "raw_dir": "562bc74_20261205T180641Z_raw",
+ "raw_sha256": {
+  "verdict.txt": "41a16432c1e790dcf0178056e158239ae6d4be34863781b498109452f3a4da99",
+  "report.json.txt": "4719f6012e55a96c1bd8e9ae0490555ac4af68b633612866eb36ae60e8f487ce",
+  "hosted-self-test.log.txt": "52df31835e828976af9794b29bae7a1a33666618830c3499c1c68e4029e6e470",
+  "red-node.txt": "668889a6dd40c0f2ecbeecb6f0a68b9800d9a6ff77af97712d100afdea23456b",
+  "green-node.txt": "8170462fac9dafc24ed4b4460702210da72bdfeaa78ed972e99ebe258ad0eccb",
+  "red-tee.txt": "793203e8e7148717979d1300370396c7d23245dc61751cd223bf241cb726cf14",
+  "green-tee.txt": "09ea5fecee47a7e8da685a708d638ee95464041039a336d664b14c83e1d6ac0d",
+  "green-pytest.txt": "5454fc3147aa39673069d497236aa690786548f4d7c9ba1b0a5f7a47faf5fbdb",
+  "suite-run1-no-posix-path.txt": "04c332fd3909077856b4413aeba607832a204c443fb81929f057bf2b132ae76c",
+  "suite-run2.txt": "e7d97fb3904fe55105117c4ad1d5929bf9459a081bb140bab9ca79df9a3fddc6",
+  "suite-run3-at-a5acc43.txt": "5035edcccf9363430d2451d628b9e33db5da2852d45cde267db40d1f8a0c55f6",
+  "suite-run4-at-code-commit.txt": "2652a826f276182de1c174340da46373141c349c0ead8fc8f2c341e56e6d3bfe"
+ },
+ "raw_sha256_of": "committed blob (LF line endings)"
+}

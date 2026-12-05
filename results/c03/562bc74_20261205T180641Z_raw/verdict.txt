@@ -1,0 +1,43 @@
+PASS     FORMAL                       formal_P1_unbounded
+PASS     FORMAL                       formal_P3_unbounded
+PASS     FORMAL                       formal_P5_unbounded
+PASS     FORMAL                       formal_P6_unbounded
+PASS     FORMAL                       formal_P4_unbounded
+PASS     FORMAL                       formal_P7_unbounded
+PASS     FORMAL                       formal_P1K_unbounded
+PASS     FORMAL                       formal_EQ_detector_identical_cm_off
+PASS     FORMAL                       formal_PD_cm_judgement_sequencing
+PASS     FORMAL                       formal_P9_verdict_trusted_lands
+PASS     FORMAL                       formal_vacuity_covers
+PASS     FORMAL (abstracted source)   formal_P1_covers_reached
+PASS     FORMAL                       formal_P1_path_two_writers
+PASS     FORMAL                       formal_P2_no_key_path_to_read_port
+PASS     FORMAL                       formal_P2F_no_plaintext_per_op_value_to_read_port
+PASS     FORMAL                       formal_mutation_zeroize_removed_P1K_fails
+PASS     FORMAL                       formal_mutation_zeroize_removed_P1_cex
+PASS     FORMAL                       formal_mutation_zeroize_alarm_off_P1K_fails
+PASS     FORMAL                       formal_mutation_zeroize_alarm_off_P1_cex
+PASS     FORMAL                       formal_mutation_third_writer_P1path_fails
+PASS     FORMAL                       formal_mutation_const_writer_P1path_fails
+PASS     FORMAL                       formal_mutation_output_in_alarm_P6_cex
+PASS     FORMAL                       formal_mutation_key_guard_off_P2_fails
+PASS     FORMAL                       formal_mutation_real_rnd_exposed_P2_fails
+PASS     FORMAL                       formal_mutation_dummies_live_P2_fails
+PASS     FORMAL                       formal_mutation_diag_gate_drop_P7_cex
+PASS     FORMAL                       formal_mutation_status_ungate_P7_cex
+PASS     FORMAL                       formal_mutation_diag_close_drop_P7_cex
+PASS     FORMAL                       formal_mutation_diag_mask_drop_P7_cex
+PASS     FORMAL                       formal_mutation_uncal_trusted_fails
+PASS     FORMAL                       formal_mutation_out_open_uncal_fails
+PASS     FORMAL                       formal_mutation_per_op_gate_drop_fails
+PASS     FORMAL                       formal_mutation_eq_cmoff_change_fails
+PASS     FORMAL                       formal_mutation_op_hold_drop_fails
+PASS     FORMAL                       formal_mutation_margin_late_clear_fails
+PASS     FORMAL                       formal_mutation_no_switch_clear_fails
+PASS     FORMAL                       formal_mutation_out_open_no_con_fails
+PASS     FORMAL                       formal_mutation_ev_exposed_P2F_fails
+PASS     FORMAL                       formal_mutation_vec_exposed_P2F_fails
+PASS     FORMAL                       formal_mutation_cut_drop_direct_P2F_fails
+PASS     FORMAL                       formal_mutation_encryptor_bypass_P2F_fails
+
+41/41 lines PASS; timing 4674 s
