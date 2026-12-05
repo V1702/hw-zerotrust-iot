@@ -1,9 +1,7 @@
 name: Nightly RTL
 
+# Push/PR-triggered plus a manual button (also used by the external cron until the owner removes it); see docs/CI.md.
 on:
-  schedule:
-    - cron: '30 20 * * *' # 02:00 IST
-  # GitHub's scheduler created no schedule events here (issue #23); an external cron dispatches the nightly at 02:00 IST.
   workflow_dispatch:
   push:
     branches: [phase-r3-fixes]
@@ -24,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: nightly-rtl-${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'schedule' || github.ref }}
+  group: nightly-rtl-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -35,7 +33,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Verify workflow and issue reporting
+      - name: Verify workflow
         shell: bash
         run: |
           mkdir -p vlsi/sim
@@ -49,21 +47,3 @@ jobs:
           name: nightly-rtl
           path: vlsi/sim/*.log
           if-no-files-found: error
-
-  report-failure:
-    needs: regression
-    timeout-minutes: 5
-    if: ${{ always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && (needs.regression.result == 'failure' || needs.regression.result == 'cancelled') }}
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      issues: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
-        with:
-          script: |
-            const reportFailure = require('./scripts/ci/nightly-rtl-issue.cjs');
-            await reportFailure(github, context);
