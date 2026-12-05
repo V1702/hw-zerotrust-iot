@@ -9,7 +9,7 @@ Last updated 2026-12-06.
 | workflow | file | starts on | what it checks | cost per run |
 |---|---|---|---|---|
 | ci | `.github/workflows/ci.yml` | every PR into `main` or `phase-**`; manual | `lint-stamps` (ruff on changed `.py`, `results/` append-only, stamp validator per `git_sha`) + full unit suite in 3 shards (`ZT_CI=1`) | ~20 job-min (3 shards × 5-7 min + lint) |
-| Nightly RTL | `.github/workflows/nightly-rtl.yml` | every push to `phase-r3-fixes` (any file); PRs into `phase-**` touching RTL/testbench/Docker paths; manual; external cron (until 2026-12-06) | cocotb RTL regression in Docker | ~4 job-min |
+| Nightly RTL | `.github/workflows/nightly-rtl.yml` | every push to `phase-r3-fixes` (any file); PRs into `phase-**` touching RTL/testbench/Docker paths; manual (an external cron dispatched it until 2026-12-06) | cocotb RTL regression in Docker | ~4 job-min |
 | Nightly formal | `.github/workflows/nightly-formal.yml` (C-03, PR #69) | push to `phase-r3-fixes` or PRs into `phase-**` that touch the formal, RTL or tooling paths listed in the file; manual | SymbiYosys proofs, covers and the 24-mutant matrix, judged by `verify_r3.stage_formal` | ~81 job-min |
 
 Notes:
@@ -39,7 +39,7 @@ Where to see it on github.com:
 - **Fix (C-02, PR #65):** added `workflow_dispatch`. A free cron-job.org job sends `POST https://api.github.com/repos/V1702/hw-zerotrust-iot/actions/workflows/nightly-rtl.yml/dispatches` with body `{"ref":"phase-r3-fixes"}` at 02:00 IST. Auth is a fine-grained GitHub token stored only in cron-job.org, never in the repo. GitHub answers HTTP 204 and starts the run as event `workflow_dispatch`. A temporary `*/15` test cron was removed in PR #67. Unattended run 47520001931 passed.
 - Dispatch needs the workflow file on the **default branch**, which is why the default stays `phase-r3-fixes`.
 - One cron job dispatches one workflow. The formal workflow never had a cron job.
-- **Owner decision 2026-12-06:** push-triggered only, to stay on the Free plan. The RTL cron job runs one last night (2026-12-06 02:00 IST), then the owner deletes it or lowers its frequency and deletes its token if nothing else uses it. The dead `schedule:` lines were removed from both workflows in PR #69; `workflow_dispatch` (the manual button, which the cron also uses) stays.
+- **Owner decision 2026-12-06:** push-triggered only, to stay on the Free plan. The owner deleted the RTL cron job on 2026-12-06 (about 01:50 IST, after its dispatched runs had passed); its token should be deleted too, since nothing else uses it. The dead `schedule:` lines were removed from both workflows in PR #69; `workflow_dispatch` (the manual button, which the cron also uses) stays.
 - **What is lost without a timed run:** drift from outside the code (the Docker images rebuild from a fresh Ubuntu base, so a tool update could break a check) is caught only on the next push to the watched paths or a manual run.
 - **To bring a timed run back:** create a cron-job.org job as above, pointing at the workflow file's own `.../workflows/<file>.yml/dispatches` URL. Headers: `Accept: application/vnd.github+json`, `Authorization: Bearer <token>`, `X-GitHub-Api-Version: 2022-11-28`. Check the minutes first: a nightly formal run would be ~2,460 min/month on its own.
 
