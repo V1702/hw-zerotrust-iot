@@ -16,7 +16,8 @@ Notes:
 - `ci` does **not** run on push, only on PRs (and the manual button).
 - On a PR, GitHub matches the `paths:` filter against the **whole PR diff**, not the newest commit. Once a PR touches a formal path, every later push to it (docs included) re-runs the 81-minute formal job, so batch pushes.
 - The two "Nightly" names are historical. Neither runs nightly by GitHub's own scheduler (see below).
-- A failed scheduled or dispatched Nightly run opens or comments one incident issue (`[C-02] Nightly RTL regression failed`, `[C-03] Nightly formal failed`). A failed push or PR run only shows as a red check.
+- A failed run shows as a red check on the PR or commit, and GitHub emails the person who triggered it. There are no separate alarm jobs.
+- **Rule (owner, 2026-12-06): no job may show as "skipped".** A job-level `if:` is the only way a job gets skipped, so none is allowed in any workflow. `tests/unit/test_workflows_no_skipped_jobs.py` enforces this in `ci` on every PR. The old `report-failure` jobs (which opened an issue when a timed run failed, and were skipped on every PR) were removed in PR #69 for this reason.
 
 ## Push-triggered (the normal path)
 
@@ -34,11 +35,11 @@ Where to see it on github.com:
 
 **Deleting the cron job removes only the timer.** Every check still runs the same way: automatically on push/PR to the watched paths, and by hand with **Run workflow**.
 
-- **Problem (issue #23):** both Nightly workflows have a `schedule:` line, but GitHub never created a single `schedule` event in this repo, so nothing ran at night.
+- **Problem (issue #23):** both Nightly workflows had a `schedule:` line, but GitHub never created a single `schedule` event in this repo, so nothing ran at night.
 - **Fix (C-02, PR #65):** added `workflow_dispatch`. A free cron-job.org job sends `POST https://api.github.com/repos/V1702/hw-zerotrust-iot/actions/workflows/nightly-rtl.yml/dispatches` with body `{"ref":"phase-r3-fixes"}` at 02:00 IST. Auth is a fine-grained GitHub token stored only in cron-job.org, never in the repo. GitHub answers HTTP 204 and starts the run as event `workflow_dispatch`. A temporary `*/15` test cron was removed in PR #67. Unattended run 47520001931 passed.
 - Dispatch needs the workflow file on the **default branch**, which is why the default stays `phase-r3-fixes`.
 - One cron job dispatches one workflow. The formal workflow never had a cron job.
-- **Owner decision 2026-12-06:** push-triggered only, to stay on the Free plan. The RTL cron job runs one last night (2026-12-06 02:00 IST), then the owner deletes it or lowers its frequency and deletes its token if nothing else uses it. The `schedule:` lines stay in the files; they are harmless because GitHub does not fire them here.
+- **Owner decision 2026-12-06:** push-triggered only, to stay on the Free plan. The RTL cron job runs one last night (2026-12-06 02:00 IST), then the owner deletes it or lowers its frequency and deletes its token if nothing else uses it. The dead `schedule:` lines were removed from both workflows in PR #69; `workflow_dispatch` (the manual button, which the cron also uses) stays.
 - **What is lost without a timed run:** drift from outside the code (the Docker images rebuild from a fresh Ubuntu base, so a tool update could break a check) is caught only on the next push to the watched paths or a manual run.
 - **To bring a timed run back:** create a cron-job.org job as above, pointing at the workflow file's own `.../workflows/<file>.yml/dispatches` URL. Headers: `Accept: application/vnd.github+json`, `Authorization: Bearer <token>`, `X-GitHub-Api-Version: 2022-11-28`. Check the minutes first: a nightly formal run would be ~2,460 min/month on its own.
 
