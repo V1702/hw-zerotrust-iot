@@ -2,7 +2,8 @@
 # C-04: the SW-MEASURED stack checks on a GitHub runner, in the ztiot-r1:dev image (built by the workflow).
 #   nightly-docker.sh <outdir> <replay_n>      -> <outdir>/<stage>.txt + the JSON nightly_docker.py judges
 # Every CA, token and PIN here is TEST-GRADE: generated in this job, thrown away with the runner, never secret.
-# This script never decides PASS/FAIL (a crashed stage is just a missing JSON); nightly_docker.py judge does.
+# This script never decides PASS/FAIL: it records each stage's exit code in stages.txt and nightly_docker.py judge
+# decides (a producer that failed, or never wrote its JSON, is a FAIL).
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 out=$(realpath -m "$1"); n_replay=$2; mkdir -p "$out"
@@ -49,15 +50,7 @@ ca_setup() (
 
 # --- the R2 lab drivers write their raw JSON under deployment/r1/out; copy what the judge reads
 r2() {
-  python - "$@" <<'PY'
-import json, os, sys
-from deployment.r2 import run_r2
-run_id, n, cmd = int(sys.argv[1]), sys.argv[2], sys.argv[3:]
-r = run_r2.run_main(run_id, sha=os.environ["ZT_R1_GIT_SHA"],
-                    extra_env={"ZT_R2_REPLAY_N": n}, command=cmd or None)
-print(r.get("log_tail", ""))
-print(json.dumps({k: v for k, v in r.items() if k not in ("raw", "log_tail")}, default=str)[:4000])
-PY
+  python scripts/ci/nightly_docker.py r2-stage "$@"
 }
 
 stage ca_setup ca_setup

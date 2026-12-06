@@ -47,8 +47,9 @@ def good_set():
         "powerloss_mut.json": {"no_recovery_mutation": True, "summary": {
             "crash_points": 5, "crashed": 5, "acked_then_crash_points": 5,
             "acked_then_crash_points_lost": 5, "acked_revocations_lost": 5, "fail": 5, "all_pass": False}},
-        "crash.json": {"summary": kill},
-        "crash_mut.json": {"summary": kill | {"post_commit_pass": 0, "revocations_lost": 64, "all_pass": False}},
+        "crash.json": {"no_recovery_mutation": False, "summary": kill},
+        "crash_mut.json": {"no_recovery_mutation": True,
+                           "summary": kill | {"post_commit_pass": 0, "revocations_lost": 64, "all_pass": False}},
     }
 
 
@@ -124,6 +125,8 @@ BREAKS = {
     "kill_0_revocations_lost": lambda s: _sum(s, "crash.json").update(revocations_lost=1),
     "kill_0_acked_lost": lambda s: _sum(s, "crash.json").update(acked_but_lost=1),
     "kill_counts_add_up": lambda s: _sum(s, "crash.json").update(completed_before_kill=58),
+    "kill_recovery_on": lambda s: s["crash.json"].update(no_recovery_mutation=True),
+    "kill_mut_recovery_off": lambda s: s["crash_mut.json"].update(no_recovery_mutation=False),
     "kill_mut_not_all_pass": lambda s: _sum(s, "crash_mut.json").update(all_pass=True),
     "kill_mut_same_runs": lambda s: _sum(s, "crash_mut.json").update(runs=20),
     "kill_mut_lost_some": lambda s: _sum(s, "crash_mut.json").update(revocations_lost=0),
@@ -221,6 +224,54 @@ def test_review_probe_sigkill_with_no_window_kill_is_unobserved_not_pass(tmp_pat
     assert x["status"] == "UNOBSERVED" and x["pass"] is True
     assert nd.main(["judge", "--dir", str(tmp_path)]) == 0
     assert "1 UNOBSERVED" in capsys.readouterr().out
+
+
+def test_review2_swapped_sigkill_recovery_flags_fail_both_lines(tmp_path):
+    s = good_set()
+    s["crash.json"]["no_recovery_mutation"], s["crash_mut.json"]["no_recovery_mutation"] = True, False
+    assert failed(tmp_path, s) == ["regression_sigkill_window_all_post_commit_recover",
+                                   "control_sigkill_norecovery_fails"]
+
+
+@pytest.mark.parametrize("report", ["crash.json", "crash_mut.json"])
+def test_review2_a_sigkill_report_without_its_recovery_flag_fails(tmp_path, report):
+    s = good_set()
+    del s[report]["no_recovery_mutation"]
+    assert len(failed(tmp_path, s)) == 1
+
+
+# --------------------------------------------------------------------------- r2 stage exit (review 2, finding 1)
+R2_OK = {"exit_code": 0, "raw": {"checks": {"a": {"pass": True}}}}
+
+
+@pytest.mark.parametrize("result, command, rc", [
+    (R2_OK, False, 0),
+    ({"exit_code": 23, "raw": {"checks": {}}}, False, 23),                       # nested driver crash
+    ({"error": "pki init failed", "log": "x"}, False, 1),                        # never reached the harness
+    ({"exit_code": 0}, False, 1),                                                # exit 0 but no harness JSON
+    ({"exit_code": 3, "raw": {"checks": {"latency_x": {"pass": False}}}}, False, 0),   # timing only: INFO
+    ({"exit_code": 3, "raw": {"checks": {"latency_x": {"pass": False}, "b": {"pass": False}}}}, False, 3),
+    ({"exit_code": 3, "raw": {"checks": {}, "harness_error": "boom"}}, False, 3),
+    ({"exit_code": 0}, True, 0),                                                 # the mutant command: no harness JSON
+    ({"exit_code": 3}, True, 3),
+])
+def test_r2_stage_rc_keeps_every_producer_failure(result, command, rc):
+    assert nd.r2_stage_rc(result, command) == rc
+
+
+def test_the_r2_stage_cli_returns_the_nested_driver_failure(monkeypatch, capsys):
+    """Runner level: what nightly-docker.sh's r2() runs. A driver that exits 23 must not come back as 0."""
+    seen = {}
+
+    def fake_run_main(run_id, sha, extra_env, command):
+        seen.update(run_id=run_id, extra_env=extra_env, command=command)
+        return {"exit_code": 23, "log_tail": "boom"}
+    monkeypatch.setattr(nd, "_run_main", fake_run_main)
+    monkeypatch.setenv("ZT_R1_GIT_SHA", "abc")
+    assert nd.main(["r2-stage", "1", "961"]) == 23
+    assert seen == {"run_id": 1, "extra_env": {"ZT_R2_REPLAY_N": "961"}, "command": None}
+    monkeypatch.setattr(nd, "_run_main", lambda *a, **k: R2_OK)
+    assert nd.main(["r2-stage", "1", "961"]) == 0
 
 
 def test_a_failed_timing_check_is_informational_only(tmp_path):

@@ -68,6 +68,12 @@ test('the image build writes no provenance, so the job log never carries the eve
   assert.match(build, /^\s+BUILDX_METADATA_PROVENANCE: disabled$/m);
 });
 
+test('the r2 stage hands the nested driver exit code back to stage() unchanged', () => {
+  const sh = readFileSync(path.join(__dirname, 'nightly-docker.sh'), 'utf8');
+  const body = sh.slice(sh.indexOf('r2() {'), sh.indexOf('\n}\n', sh.indexOf('r2() {')) + 3);
+  assert.match(body, /^r2\(\) \{\n  python scripts\/ci\/nightly_docker\.py r2-stage "\$@"\n\}\n$/);
+});
+
 test('the collector judges, and results upload even on failure', () => {
   assert.match(workflow, /python scripts\/ci\/nightly_docker\.py judge --dir docker-out/);
   assert.match(workflow, /if: \$\{\{ always\(\) \}\}\s*\n\s*uses: actions\/upload-artifact@/);

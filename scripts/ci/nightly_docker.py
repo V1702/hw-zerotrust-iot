@@ -4,6 +4,7 @@
     nightly_docker.py guard              fail (exit 1) on CA material, certs or PUF raw data in the checkout
     nightly_docker.py feasibility        count replayable MEASURED-HW windows -> JSON with replay_n
     nightly_docker.py fuzz-mutant        IN the r2 gateway container: g_fuzz through a mutant verifier
+    nightly_docker.py r2-stage ID N [CMD...]   run the R2 lab (run_r2.run_main); exit with the producer's outcome
     nightly_docker.py judge --dir D      judge D (written by nightly-docker.sh); exit 1 on any FAIL
 
 Every judged line is a CI stack regression check on a GitHub runner: never durability, latency or gate
@@ -91,6 +92,43 @@ def fuzz_mutant() -> int:
     (R2.OUT / "ci_schr_mutant.json").write_text(json.dumps(out, indent=1, default=str))
     print(json.dumps(out, default=str)[:3000])
     return 0
+
+
+# --------------------------------------------------------------------------- the r2 stage
+def _run_main(run_id, sha, extra_env, command):
+    from deployment.r2 import run_r2
+    return run_r2.run_main(run_id, sha=sha, extra_env=extra_env, command=command)
+
+
+def r2_stage_rc(r: dict, command: bool) -> int:
+    """The exit code of an r2 stage, so stages.txt records whether the PRODUCER completed.
+
+    The harness exits 3 when any check fails; a run whose only failed checks are latency_* (CI-host
+    timing, informational) is classified 0 here, every other failure keeps a non-zero code. A harness
+    run (no command) must also have written its JSON."""
+    if r.get("error") or not isinstance(r.get("exit_code"), int):
+        return 1
+    rc = r["exit_code"]
+    if command:
+        return rc
+    raw = r.get("raw")
+    if not isinstance(raw, dict):
+        return rc or 1
+    failed = [k for k, v in raw.get("checks", {}).items() if v.get("pass") is not True]
+    if rc == 3 and not raw.get("harness_error") and failed and all(k.startswith("latency_") for k in failed):
+        return 0
+    return rc
+
+
+def r2_stage(argv: list[str]) -> int:
+    import os
+    run_id, n, cmd = int(argv[0]), argv[1], argv[2:]
+    r = _run_main(run_id, os.environ["ZT_R1_GIT_SHA"], {"ZT_R2_REPLAY_N": n}, cmd or None)
+    print(r.get("log_tail", ""))
+    print(json.dumps({k: v for k, v in r.items() if k not in ("raw", "log_tail")}, default=str)[:4000])
+    rc = r2_stage_rc(r, bool(cmd))
+    print(f"[r2-stage] run {run_id}: driver exit {r.get('exit_code')}, error {r.get('error')} -> stage rc {rc}")
+    return rc
 
 
 # --------------------------------------------------------------------------- judging
@@ -291,7 +329,7 @@ def _crash(d: Path) -> list[dict]:
         line("regression_sigkill_window_all_post_commit_recover",
              "every run post-commit and recovered, 0 revocations lost; UNOBSERVED if no kill landed in the window",
              {k: s.get(k) for k in keys} | _err(on),
-             {"kill_all_pass": s.get("all_pass") is True,
+             {"kill_recovery_on": on.get("no_recovery_mutation") is False, "kill_all_pass": s.get("all_pass") is True,
               "kill_post_commit_eq_runs": ok_runs and s.get("post_commit") == runs,
               "kill_post_commit_pass_eq_runs": ok_runs and s.get("post_commit_pass") == runs,
               "kill_0_revocations_lost": s.get("revocations_lost") == 0, "kill_0_acked_lost": s.get("acked_but_lost") == 0,
@@ -301,7 +339,8 @@ def _crash(d: Path) -> list[dict]:
              f"SW-MEASURED, SIGKILL ({SCOPE})", unobserved=not (isinstance(landed, int) and landed > 0)),
         line("control_sigkill_norecovery_fails", "the no-recovery mutant, same run count, loses revocations",
              {k: m.get(k) for k in keys} | _err(mut),
-             {"kill_mut_not_all_pass": m.get("all_pass") is False,
+             {"kill_mut_recovery_off": mut.get("no_recovery_mutation") is True,
+              "kill_mut_not_all_pass": m.get("all_pass") is False,
               "kill_mut_same_runs": ok_runs and m.get("runs") == runs,
               "kill_mut_lost_some": isinstance(m.get("revocations_lost"), int) and m["revocations_lost"] > 0},
              "SW-MEASURED (mutation control)"),
@@ -330,6 +369,8 @@ def main(argv: list[str]) -> int:
         return 0
     if cmd == "fuzz-mutant":
         return fuzz_mutant()
+    if cmd == "r2-stage" and len(argv) >= 3:
+        return r2_stage(argv[1:])
     if cmd == "judge" and len(argv) == 3 and argv[1] == "--dir":
         d = Path(argv[2])
         lines = evaluate(d)
