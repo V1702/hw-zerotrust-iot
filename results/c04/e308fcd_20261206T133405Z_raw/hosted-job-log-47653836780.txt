@@ -1,0 +1,1508 @@
+﻿2026-12-06T13:15:07.0653457Z Current runner version: '2.338.2'
+2026-12-06T13:15:07.0671359Z ##[group]Runner Image Provisioner
+2026-12-06T13:15:07.0671964Z Hosted Compute Agent
+2026-12-06T13:15:07.0672322Z Version: 20261111.635
+2026-12-06T13:15:07.0672695Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-06T13:15:07.0673148Z Build Date: 2026-11-11T01:49:01Z
+2026-12-06T13:15:07.0673546Z Worker ID: {343fda5e-fb2b-4135-9d10-23836431448f}
+2026-12-06T13:15:07.0673970Z Region: westus3
+2026-12-06T13:15:07.0674335Z Cloud: Azure
+2026-12-06T13:15:07.0674655Z ##[endgroup]
+2026-12-06T13:15:07.0675645Z ##[group]Operating System
+2026-12-06T13:15:07.0676045Z Ubuntu
+2026-12-06T13:15:07.0676374Z 24.04.5
+2026-12-06T13:15:07.0676726Z LTS
+2026-12-06T13:15:07.0677033Z ##[endgroup]
+2026-12-06T13:15:07.0677390Z ##[group]Runner Image
+2026-12-06T13:15:07.0677748Z Image: ubuntu-24.04
+2026-12-06T13:15:07.0678111Z Version: 20261129.29.1
+2026-12-06T13:15:07.0678861Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-06T13:15:07.0679722Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-06T13:15:07.0680270Z ##[endgroup]
+2026-12-06T13:15:07.0681084Z ##[group]GITHUB_TOKEN Permissions
+2026-12-06T13:15:07.0682514Z Contents: read
+2026-12-06T13:15:07.0682887Z Metadata: read
+2026-12-06T13:15:07.0683292Z ##[endgroup]
+2026-12-06T13:15:07.0684602Z Secret source: Actions
+2026-12-06T13:15:07.0685168Z Cache mode: write
+2026-12-06T13:15:07.0685978Z Prepare workflow directory
+2026-12-06T13:15:07.1054662Z Prepare all required actions
+2026-12-06T13:15:07.1117678Z Getting action download info
+2026-12-06T13:15:07.4678125Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-06T13:15:07.6327256Z Download action repository 'actions/setup-python@v5' (SHA:a26af69be951a213d495a4c3e4e4022e16d87065)
+2026-12-06T13:15:07.7780988Z Download action repository 'docker/setup-buildx-action@v3' (SHA:8d2750c68a42422c14e847fe6c8ac0403b4cbd6f)
+2026-12-06T13:15:08.5302875Z Download action repository 'docker/build-push-action@v6' (SHA:10e90e3645eae34f1e60eeb005ba3a3d33f178e8)
+2026-12-06T13:15:09.2472533Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-06T13:15:09.5956898Z Complete job name: stack
+2026-12-06T13:15:09.6484266Z ##[group]Run actions/checkout@v4
+2026-12-06T13:15:09.6484587Z with:
+2026-12-06T13:15:09.6484742Z   persist-credentials: false
+2026-12-06T13:15:09.6484920Z   repository: V1702/hw-zerotrust-iot
+2026-12-06T13:15:09.6486578Z   token: ***
+2026-12-06T13:15:09.6486722Z   ssh-strict: true
+2026-12-06T13:15:09.6486862Z   ssh-user: git
+2026-12-06T13:15:09.6486997Z   clean: true
+2026-12-06T13:15:09.6487148Z   sparse-checkout-cone-mode: true
+2026-12-06T13:15:09.6487315Z   fetch-depth: 1
+2026-12-06T13:15:09.6487458Z   fetch-tags: false
+2026-12-06T13:15:09.6487616Z   show-progress: true
+2026-12-06T13:15:09.6487771Z   lfs: false
+2026-12-06T13:15:09.6487906Z   submodules: false
+2026-12-06T13:15:09.6488069Z   set-safe-directory: true
+2026-12-06T13:15:09.6488234Z   allow-unsafe-pr-checkout: false
+2026-12-06T13:15:09.6488494Z env:
+2026-12-06T13:15:09.6488641Z   ZT_CA_TOKEN_VOLUME: ci-ca-token-47653836780
+2026-12-06T13:15:09.6488854Z   ZT_SESSION_TOKEN_VOLUME: ci-session-token-47653836780
+2026-12-06T13:15:09.6489083Z ##[endgroup]
+2026-12-06T13:15:09.8787265Z Syncing repository: V1702/hw-zerotrust-iot
+2026-12-06T13:15:09.8788917Z ##[group]Getting Git version info
+2026-12-06T13:15:09.8792125Z Working directory is '/home/runner/work/hw-zerotrust-iot/hw-zerotrust-iot'
+2026-12-06T13:15:09.8792766Z [command]/usr/bin/git version
+2026-12-06T13:15:09.8894966Z git version 2.56.1
+2026-12-06T13:15:09.8899706Z ##[endgroup]
+2026-12-06T13:15:09.8906405Z Temporarily overriding HOME='/home/runner/work/_temp/771a472e-968f-485d-a5dc-3ea94b29e113' before making global git config changes
+2026-12-06T13:15:09.8907582Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-06T13:15:09.8921550Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hw-zerotrust-iot/hw-zerotrust-iot
+2026-12-06T13:15:09.9003843Z Deleting the contents of '/home/runner/work/hw-zerotrust-iot/hw-zerotrust-iot'
+2026-12-06T13:15:09.9005098Z ##[group]Initializing the repository
+2026-12-06T13:15:09.9017807Z [command]/usr/bin/git init /home/runner/work/hw-zerotrust-iot/hw-zerotrust-iot
+2026-12-06T13:15:09.9177172Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-06T13:15:09.9178210Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-06T13:15:09.9179315Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-06T13:15:09.9179885Z hint: call:
+2026-12-06T13:15:09.9180490Z hint:
+2026-12-06T13:15:09.9181050Z hint: 	git config --global init.defaultBranch <name>
+2026-12-06T13:15:09.9182487Z hint:
+2026-12-06T13:15:09.9183055Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-06T13:15:09.9184406Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-06T13:15:09.9185013Z hint:
+2026-12-06T13:15:09.9185951Z hint: 	git branch -m <name>
+2026-12-06T13:15:09.9186404Z hint:
+2026-12-06T13:15:09.9187143Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-06T13:15:09.9188009Z Initialized empty Git repository in /home/runner/work/hw-zerotrust-iot/hw-zerotrust-iot/.git/
+2026-12-06T13:15:09.9197607Z [command]/usr/bin/git remote add origin https://github.com/V1702/hw-zerotrust-iot
+2026-12-06T13:15:09.9293988Z ##[endgroup]
+2026-12-06T13:15:09.9294661Z ##[group]Disabling automatic garbage collection
+2026-12-06T13:15:09.9306215Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-06T13:15:09.9352880Z ##[endgroup]
+2026-12-06T13:15:09.9353563Z ##[group]Setting up auth
+2026-12-06T13:15:09.9354381Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-06T13:15:09.9414170Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-06T13:15:09.9804770Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-06T13:15:09.9828760Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-06T13:15:10.0021423Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-06T13:15:10.0057260Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-06T13:15:10.0299978Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-06T13:15:10.0395974Z ##[endgroup]
+2026-12-06T13:15:10.0396920Z ##[group]Fetching the repository
+2026-12-06T13:15:10.0416369Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +cbce82c8e09465ed3535cf3c0ff7589ff9c6de69:refs/remotes/pull/71/merge
+2026-12-06T13:15:15.4011098Z From https://github.com/V1702/hw-zerotrust-iot
+2026-12-06T13:15:15.4023811Z  * [new ref]         cbce82c8e09465ed3535cf3c0ff7589ff9c6de69 -> pull/71/merge
+2026-12-06T13:15:15.4029676Z ##[endgroup]
+2026-12-06T13:15:15.4035111Z ##[group]Determining the checkout info
+2026-12-06T13:15:15.4035818Z ##[endgroup]
+2026-12-06T13:15:15.4040127Z [command]/usr/bin/git sparse-checkout disable
+2026-12-06T13:15:15.4149607Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-06T13:15:15.4167204Z ##[group]Checking out the ref
+2026-12-06T13:15:15.4168575Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/71/merge
+2026-12-06T13:15:16.5864949Z Updating files:  95% (4497/4704)
+2026-12-06T13:15:16.5946911Z Updating files:  96% (4516/4704)
+2026-12-06T13:15:16.5959764Z Updating files:  97% (4563/4704)
+2026-12-06T13:15:16.6057222Z Updating files:  98% (4610/4704)
+2026-12-06T13:15:16.6088678Z Updating files:  99% (4657/4704)
+2026-12-06T13:15:16.6089999Z Updating files: 100% (4704/4704)
+2026-12-06T13:15:16.6106125Z Updating files: 100% (4704/4704), done.
+2026-12-06T13:15:16.6130109Z Note: switching to 'refs/remotes/pull/71/merge'.
+2026-12-06T13:15:16.6130798Z 
+2026-12-06T13:15:16.6132210Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-06T13:15:16.6132847Z changes and commit them, and you can discard any commits you make in this
+2026-12-06T13:15:16.6138194Z state without impacting any branches by switching back to a branch.
+2026-12-06T13:15:16.6138684Z 
+2026-12-06T13:15:16.6149652Z If you want to create a new branch to retain commits you create, you may
+2026-12-06T13:15:16.6166057Z do so (now or later) by using -c with the switch command. Example:
+2026-12-06T13:15:16.6166751Z 
+2026-12-06T13:15:16.6170674Z   git switch -c <new-branch-name>
+2026-12-06T13:15:16.6171072Z 
+2026-12-06T13:15:16.6171308Z Or undo this operation with:
+2026-12-06T13:15:16.6171578Z 
+2026-12-06T13:15:16.6171833Z   git switch -
+2026-12-06T13:15:16.6172099Z 
+2026-12-06T13:15:16.6172431Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-06T13:15:16.6172829Z 
+2026-12-06T13:15:16.6173335Z HEAD is now at cbce82c Merge e308fcd52180680eeb9edb44c91ded9fc78360e8 into 7f7a1223a5df0e0062a1100fdec41b70ee317e63
+2026-12-06T13:15:16.6226994Z ##[endgroup]
+2026-12-06T13:15:16.6277370Z [command]/usr/bin/git log -1 --format=%H
+2026-12-06T13:15:16.6308399Z cbce82c8e09465ed3535cf3c0ff7589ff9c6de69
+2026-12-06T13:15:16.6318760Z ##[group]Removing auth
+2026-12-06T13:15:16.6319795Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-06T13:15:16.6355211Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-06T13:15:16.6552189Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-06T13:15:16.6586605Z http.https://github.com/.extraheader
+2026-12-06T13:15:16.6591430Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-06T13:15:16.6629363Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-06T13:15:16.6823546Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-06T13:15:16.6895097Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-06T13:15:16.7087097Z ##[endgroup]
+2026-12-06T13:15:16.7294919Z ##[group]Run python3 scripts/ci/nightly_docker.py guard
+2026-12-06T13:15:16.7295220Z [36;1mpython3 scripts/ci/nightly_docker.py guard[0m
+2026-12-06T13:15:16.7329811Z shell: /usr/bin/bash -e {0}
+2026-12-06T13:15:16.7329961Z env:
+2026-12-06T13:15:16.7330094Z   ZT_CA_TOKEN_VOLUME: ci-ca-token-47653836780
+2026-12-06T13:15:16.7330279Z   ZT_SESSION_TOKEN_VOLUME: ci-session-token-47653836780
+2026-12-06T13:15:16.7330446Z ##[endgroup]
+2026-12-06T13:15:16.7597279Z [guard] clean
+2026-12-06T13:15:16.7698869Z ##[group]Run actions/setup-python@v5
+2026-12-06T13:15:16.7699036Z with:
+2026-12-06T13:15:16.7699152Z   python-version: 3.13
+2026-12-06T13:15:16.7699271Z   cache: pip
+2026-12-06T13:15:16.7699388Z   check-latest: false
+2026-12-06T13:15:16.7700628Z   token: ***
+2026-12-06T13:15:16.7700741Z   update-environment: true
+2026-12-06T13:15:16.7700874Z   allow-prereleases: false
+2026-12-06T13:15:16.7701003Z   freethreaded: false
+2026-12-06T13:15:16.7701116Z env:
+2026-12-06T13:15:16.7701236Z   ZT_CA_TOKEN_VOLUME: ci-ca-token-47653836780
+2026-12-06T13:15:16.7701417Z   ZT_SESSION_TOKEN_VOLUME: ci-session-token-47653836780
+2026-12-06T13:15:16.7701712Z ##[endgroup]
+2026-12-06T13:15:16.8649145Z ##[group]Installed versions
+2026-12-06T13:15:16.8712355Z (node:2102) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-06T13:15:16.8713047Z Successfully set up CPython (3.13.18)
+2026-12-06T13:15:16.8713630Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-06T13:15:16.8714375Z ##[endgroup]
+2026-12-06T13:15:17.1864191Z [command]/opt/hostedtoolcache/Python/3.13.18/x64/bin/pip cache dir
+2026-12-06T13:15:17.9117268Z /home/runner/.cache/pip
+2026-12-06T13:15:18.1717473Z Cache hit for: setup-python-Linux-x64-24.04-Ubuntu-python-3.13.18-pip-98d0bb29c37e8fbd0ebb8ebeacbb3e6cd1ae72f7e0130487e80ad411a6f0be3c
+2026-12-06T13:15:18.1789321Z (node:2102) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-06T13:15:19.4233436Z Received 41943040 of 724505009 (5.8%), 40.0 MBs/sec
+2026-12-06T13:15:20.4225148Z Received 205520896 of 724505009 (28.4%), 98.0 MBs/sec
+2026-12-06T13:15:21.4233653Z Received 356515840 of 724505009 (49.2%), 113.3 MBs/sec
+2026-12-06T13:15:22.4240496Z Received 494927872 of 724505009 (68.3%), 118.0 MBs/sec
+2026-12-06T13:15:23.4265986Z Received 603979776 of 724505009 (83.4%), 115.1 MBs/sec
+2026-12-06T13:15:24.3125994Z Received 724505009 of 724505009 (100.0%), 117.3 MBs/sec
+2026-12-06T13:15:24.3126669Z Cache Size: ~691 MB (724505009 B)
+2026-12-06T13:15:24.3267356Z [command]/usr/bin/tar -xf /home/runner/work/_temp/f27e83f0-84c2-400f-bbb7-93583de142f9/cache.tzst -P -C /home/runner/work/hw-zerotrust-iot/hw-zerotrust-iot --use-compress-program unzstd
+2026-12-06T13:15:29.2320353Z Cache restored successfully
+2026-12-06T13:15:29.2668943Z Cache restored from key: setup-python-Linux-x64-24.04-Ubuntu-python-3.13.18-pip-98d0bb29c37e8fbd0ebb8ebeacbb3e6cd1ae72f7e0130487e80ad411a6f0be3c
+2026-12-06T13:15:29.3751183Z ##[group]Run python -m pip install -q -r requirements.txt
+2026-12-06T13:15:29.3751565Z [36;1mpython -m pip install -q -r requirements.txt[0m
+2026-12-06T13:15:29.3791839Z shell: /usr/bin/bash -e {0}
+2026-12-06T13:15:29.3791984Z env:
+2026-12-06T13:15:29.3792120Z   ZT_CA_TOKEN_VOLUME: ci-ca-token-47653836780
+2026-12-06T13:15:29.3792310Z   ZT_SESSION_TOKEN_VOLUME: ci-session-token-47653836780
+2026-12-06T13:15:29.3792522Z   pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:15:29.3792756Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+2026-12-06T13:15:29.3792985Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:15:29.3793193Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:15:29.3793402Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:15:29.3793613Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+2026-12-06T13:15:29.3793811Z ##[endgroup]
+2026-12-06T13:16:12.9308663Z ##[group]Run mkdir -p docker-out
+2026-12-06T13:16:12.9308876Z [36;1mmkdir -p docker-out[0m
+2026-12-06T13:16:12.9309129Z [36;1mnode --test scripts/ci/nightly-docker.test.cjs 2>&1 | tee docker-out/self-test.txt[0m
+2026-12-06T13:16:12.9309447Z [36;1m# --noconftest: the shared conftest builds a lab PKI; these tests need none[0m
+2026-12-06T13:16:12.9309833Z [36;1mpython -m pytest -q -p no:cacheprovider --noconftest tests/unit/test_nightly_docker.py 2>&1 | tee -a docker-out/self-test.txt[0m
+2026-12-06T13:16:12.9357729Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-06T13:16:12.9357929Z env:
+2026-12-06T13:16:12.9358067Z   ZT_CA_TOKEN_VOLUME: ci-ca-token-47653836780
+2026-12-06T13:16:12.9358255Z   ZT_SESSION_TOKEN_VOLUME: ci-session-token-47653836780
+2026-12-06T13:16:12.9358464Z   pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:16:12.9358695Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+2026-12-06T13:16:12.9359146Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:16:12.9359359Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:16:12.9359566Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:16:12.9359775Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+2026-12-06T13:16:12.9359954Z ##[endgroup]
+2026-12-06T13:16:13.3623877Z TAP version 13
+2026-12-06T13:16:13.4037340Z # Subtest: push/PR-triggered with a manual button and no timed run (owner, 2026-12-06)
+2026-12-06T13:16:13.4056647Z ok 1 - push/PR-triggered with a manual button and no timed run (owner, 2026-12-06)
+2026-12-06T13:16:13.4057160Z   ---
+2026-12-06T13:16:13.4057522Z   duration_ms: 0.952008
+2026-12-06T13:16:13.4061665Z   type: 'test'
+2026-12-06T13:16:13.4061964Z   ...
+2026-12-06T13:16:13.4062382Z # Subtest: push and pull_request watch the same paths, and those paths cover the stack
+2026-12-06T13:16:13.4063021Z ok 2 - push and pull_request watch the same paths, and those paths cover the stack
+2026-12-06T13:16:13.4063493Z   ---
+2026-12-06T13:16:13.4063782Z   duration_ms: 4.295999
+2026-12-06T13:16:13.4064197Z   type: 'test'
+2026-12-06T13:16:13.4064443Z   ...
+2026-12-06T13:16:13.4064808Z # Subtest: one job on the free runner: no job-level if, no alarm job, no write access
+2026-12-06T13:16:13.4065340Z ok 3 - one job on the free runner: no job-level if, no alarm job, no write access
+2026-12-06T13:16:13.4065953Z   ---
+2026-12-06T13:16:13.4066226Z   duration_ms: 0.514227
+2026-12-06T13:16:13.4066526Z   type: 'test'
+2026-12-06T13:16:13.4066806Z   ...
+2026-12-06T13:16:13.4067135Z # Subtest: bounded, and a newer push cancels the older run
+2026-12-06T13:16:13.4067584Z ok 4 - bounded, and a newer push cancels the older run
+2026-12-06T13:16:13.4067958Z   ---
+2026-12-06T13:16:13.4068243Z   duration_ms: 0.107242
+2026-12-06T13:16:13.4068540Z   type: 'test'
+2026-12-06T13:16:13.4068811Z   ...
+2026-12-06T13:16:13.4069153Z # Subtest: the secrets guard is the first step after checkout
+2026-12-06T13:16:13.4069627Z ok 5 - the secrets guard is the first step after checkout
+2026-12-06T13:16:13.4070009Z   ---
+2026-12-06T13:16:13.4070290Z   duration_ms: 0.141844
+2026-12-06T13:16:13.4070638Z   type: 'test'
+2026-12-06T13:16:13.4070904Z   ...
+2026-12-06T13:16:13.4071308Z # Subtest: test-grade token volumes are per run, and no secret is read from the repository
+2026-12-06T13:16:13.4071909Z ok 6 - test-grade token volumes are per run, and no secret is read from the repository
+2026-12-06T13:16:13.4072360Z   ---
+2026-12-06T13:16:13.4072634Z   duration_ms: 0.624793
+2026-12-06T13:16:13.4072935Z   type: 'test'
+2026-12-06T13:16:13.4073210Z   ...
+2026-12-06T13:16:13.4073619Z # Subtest: replay N comes from the feasibility step, which runs before any Docker build
+2026-12-06T13:16:13.4074243Z ok 7 - replay N comes from the feasibility step, which runs before any Docker build
+2026-12-06T13:16:13.4074681Z   ---
+2026-12-06T13:16:13.4074954Z   duration_ms: 0.094723
+2026-12-06T13:16:13.4075260Z   type: 'test'
+2026-12-06T13:16:13.4076064Z   ...
+2026-12-06T13:16:13.4565412Z # Subtest: the image build writes no provenance, so the job log never carries the event payload or PR body
+2026-12-06T13:16:13.4572966Z ok 8 - the image build writes no provenance, so the job log never carries the event payload or PR body
+2026-12-06T13:16:13.4573219Z   ---
+2026-12-06T13:16:13.4573333Z   duration_ms: 0.119771
+2026-12-06T13:16:13.4573465Z   type: 'test'
+2026-12-06T13:16:13.4573572Z   ...
+2026-12-06T13:16:13.4573749Z # Subtest: the r2 stage hands the nested driver exit code back to stage() unchanged
+2026-12-06T13:16:13.4574023Z ok 9 - the r2 stage hands the nested driver exit code back to stage() unchanged
+2026-12-06T13:16:13.4574219Z   ---
+2026-12-06T13:16:13.4574323Z   duration_ms: 0.233793
+2026-12-06T13:16:13.4574442Z   type: 'test'
+2026-12-06T13:16:13.4574544Z   ...
+2026-12-06T13:16:13.4574695Z # Subtest: the collector judges, and results upload even on failure
+2026-12-06T13:16:13.4574949Z ok 10 - the collector judges, and results upload even on failure
+2026-12-06T13:16:13.4575367Z   ---
+2026-12-06T13:16:13.4575638Z   duration_ms: 0.280864
+2026-12-06T13:16:13.4575821Z   type: 'test'
+2026-12-06T13:16:13.4575979Z   ...
+2026-12-06T13:16:13.4576147Z # Subtest: the stack script runs every check and its negative control
+2026-12-06T13:16:13.4576374Z ok 11 - the stack script runs every check and its negative control
+2026-12-06T13:16:13.4576544Z   ---
+2026-12-06T13:16:13.4576652Z   duration_ms: 0.250729
+2026-12-06T13:16:13.4576768Z   type: 'test'
+2026-12-06T13:16:13.4576871Z   ...
+2026-12-06T13:16:13.7267668Z 1..11
+2026-12-06T13:16:13.7283007Z # tests 11
+2026-12-06T13:16:13.7283284Z # suites 0
+2026-12-06T13:16:13.7283454Z # pass 11
+2026-12-06T13:16:13.7283663Z # fail 0
+2026-12-06T13:16:13.7283812Z # cancelled 0
+2026-12-06T13:16:13.7284039Z # skipped 0
+2026-12-06T13:16:13.7284201Z # todo 0
+2026-12-06T13:16:13.7284370Z # duration_ms 400.007519
+2026-12-06T13:16:16.4957379Z ============================= test session starts ==============================
+2026-12-06T13:16:16.4958051Z platform linux -- Python 3.13.18, pytest-7.4.3, pluggy-1.7.0
+2026-12-06T13:16:16.4958492Z rootdir: /home/runner/work/hw-zerotrust-iot/hw-zerotrust-iot
+2026-12-06T13:16:16.4958857Z configfile: pytest.ini
+2026-12-06T13:16:16.4959206Z plugins: cov-4.1.0, anyio-3.7.1, asyncio-0.21.1
+2026-12-06T13:16:16.4959524Z asyncio: mode=Mode.AUTO
+2026-12-06T13:16:16.4959790Z collected 157 items
+2026-12-06T13:16:16.4959972Z 
+2026-12-06T13:16:16.4978123Z tests/unit/test_nightly_docker.py::test_a_healthy_run_passes PASSED      [  0%]
+2026-12-06T13:16:16.4991921Z tests/unit/test_nightly_docker.py::test_every_judge_rule_has_its_own_planted_defect PASSED [  1%]
+2026-12-06T13:16:16.5005310Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[fuzz_0_accepted] PASSED [  1%]
+2026-12-06T13:16:16.5018970Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[fuzz_harness_pass] PASSED [  2%]
+2026-12-06T13:16:16.5094670Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[fuzz_n_is_1000] PASSED [  3%]
+2026-12-06T13:16:16.5108411Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[kill_0_acked_lost] PASSED [  3%]
+2026-12-06T13:16:16.5122155Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[kill_0_revocations_lost] PASSED [  4%]
+2026-12-06T13:16:16.5135708Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[kill_all_pass] PASSED [  5%]
+2026-12-06T13:16:16.5151509Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[kill_counts_add_up] PASSED [  5%]
+2026-12-06T13:16:16.5165255Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[kill_mut_lost_some] PASSED [  6%]
+2026-12-06T13:16:16.5178959Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[kill_mut_not_all_pass] PASSED [  7%]
+2026-12-06T13:16:16.5193298Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[kill_mut_recovery_off] PASSED [  7%]
+2026-12-06T13:16:16.5207527Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[kill_mut_same_runs] PASSED [  8%]
+2026-12-06T13:16:16.5221494Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[kill_post_commit_eq_runs] PASSED [  8%]
+2026-12-06T13:16:16.5235254Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[kill_post_commit_pass_eq_runs] PASSED [  9%]
+2026-12-06T13:16:16.5251217Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[kill_recovery_on] PASSED [ 10%]
+2026-12-06T13:16:16.5264960Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[launcher_every_item_ran] PASSED [ 10%]
+2026-12-06T13:16:16.5279033Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[launcher_no_unexpected_or_duplicate_item] PASSED [ 11%]
+2026-12-06T13:16:16.5293593Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[launcher_none_failed_errored_or_skipped] PASSED [ 12%]
+2026-12-06T13:16:16.5307838Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[pl_mut_5_crash_points] PASSED [ 12%]
+2026-12-06T13:16:16.5324565Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[pl_mut_every_point_acked_before_crash] PASSED [ 13%]
+2026-12-06T13:16:16.5338647Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[pl_mut_every_point_crashed] PASSED [ 14%]
+2026-12-06T13:16:16.5352322Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[pl_mut_lost_some] PASSED [ 14%]
+2026-12-06T13:16:16.5366645Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[pl_mut_not_all_pass] PASSED [ 15%]
+2026-12-06T13:16:16.5382400Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[pl_mut_recovery_off] PASSED [ 15%]
+2026-12-06T13:16:16.5397561Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[pl_on_0_fail] PASSED [ 16%]
+2026-12-06T13:16:16.5412845Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[pl_on_0_points_lost] PASSED [ 17%]
+2026-12-06T13:16:16.5428301Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[pl_on_0_revocations_lost] PASSED [ 17%]
+2026-12-06T13:16:16.5443288Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[pl_on_34_crash_points] PASSED [ 18%]
+2026-12-06T13:16:16.5457751Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[pl_on_all_pass] PASSED [ 19%]
+2026-12-06T13:16:16.5473065Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[pl_on_every_point_acked_before_crash] PASSED [ 19%]
+2026-12-06T13:16:16.5487242Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[pl_on_every_point_crashed] PASSED [ 20%]
+2026-12-06T13:16:16.5501409Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[pl_on_recovery_on] PASSED [ 21%]
+2026-12-06T13:16:16.5515417Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[replay_accepted_eq_n] PASSED [ 21%]
+2026-12-06T13:16:16.5529704Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[replay_harness_pass] PASSED [ 22%]
+2026-12-06T13:16:16.5543982Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[replay_n_is_every_window_capped_at_1000] PASSED [ 22%]
+2026-12-06T13:16:16.5558230Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[replay_records_eq_n] PASSED [ 23%]
+2026-12-06T13:16:16.5572425Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[replay_tier_is_sw_replay] PASSED [ 24%]
+2026-12-06T13:16:16.5586806Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[schr_every_non_timing_check_passes] PASSED [ 24%]
+2026-12-06T13:16:16.5601286Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[schr_every_required_check_present] PASSED [ 25%]
+2026-12-06T13:16:16.5615939Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[schr_mutant_accepted_some] PASSED [ 26%]
+2026-12-06T13:16:16.5630058Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[schr_mutant_check_failed] PASSED [ 26%]
+2026-12-06T13:16:16.5644288Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[schr_mutant_full_1000] PASSED [ 27%]
+2026-12-06T13:16:16.5658870Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[schr_mutant_is_the_registered_point] PASSED [ 28%]
+2026-12-06T13:16:16.5673454Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[schr_mutant_ran_without_error] PASSED [ 28%]
+2026-12-06T13:16:16.5687851Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[schr_no_harness_error] PASSED [ 29%]
+2026-12-06T13:16:16.5702363Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[stage_ca_setup_exit_0] PASSED [ 29%]
+2026-12-06T13:16:16.5717016Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[stage_crash_exit_0] PASSED [ 30%]
+2026-12-06T13:16:16.5731576Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[stage_crash_mut_ran_and_failed] PASSED [ 31%]
+2026-12-06T13:16:16.5746057Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[stage_launcher_exit_0] PASSED [ 31%]
+2026-12-06T13:16:16.5760576Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[stage_powerloss_count_exit_0] PASSED [ 32%]
+2026-12-06T13:16:16.5775126Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[stage_powerloss_mut_ran_and_failed] PASSED [ 33%]
+2026-12-06T13:16:16.5790597Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[stage_powerloss_on_exit_0] PASSED [ 33%]
+2026-12-06T13:16:16.5805186Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[stage_schr_exit_0] PASSED [ 34%]
+2026-12-06T13:16:16.5820046Z tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[stage_schr_mutant_exit_0] PASSED [ 35%]
+2026-12-06T13:16:16.5834983Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[fuzz_0_accepted] PASSED [ 35%]
+2026-12-06T13:16:16.5850096Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[fuzz_harness_pass] PASSED [ 36%]
+2026-12-06T13:16:16.5864818Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[fuzz_n_is_1000] PASSED [ 36%]
+2026-12-06T13:16:16.5879959Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[kill_0_acked_lost] PASSED [ 37%]
+2026-12-06T13:16:16.5895362Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[kill_0_revocations_lost] PASSED [ 38%]
+2026-12-06T13:16:16.5914742Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[kill_all_pass] PASSED [ 38%]
+2026-12-06T13:16:16.5930224Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[kill_counts_add_up] PASSED [ 39%]
+2026-12-06T13:16:16.5945578Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[kill_mut_lost_some] PASSED [ 40%]
+2026-12-06T13:16:16.5960835Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[kill_mut_not_all_pass] PASSED [ 40%]
+2026-12-06T13:16:16.5976200Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[kill_mut_recovery_off] PASSED [ 41%]
+2026-12-06T13:16:16.5994605Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[kill_mut_same_runs] PASSED [ 42%]
+2026-12-06T13:16:16.6008263Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[kill_post_commit_eq_runs] PASSED [ 42%]
+2026-12-06T13:16:16.6023833Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[kill_post_commit_pass_eq_runs] PASSED [ 43%]
+2026-12-06T13:16:16.6039018Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[kill_recovery_on] PASSED [ 43%]
+2026-12-06T13:16:16.6054467Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[launcher_every_item_ran] PASSED [ 44%]
+2026-12-06T13:16:16.6073285Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[launcher_no_unexpected_or_duplicate_item] PASSED [ 45%]
+2026-12-06T13:16:16.6089219Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[launcher_none_failed_errored_or_skipped] PASSED [ 45%]
+2026-12-06T13:16:16.6104777Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[pl_mut_5_crash_points] PASSED [ 46%]
+2026-12-06T13:16:16.6122117Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[pl_mut_every_point_acked_before_crash] PASSED [ 47%]
+2026-12-06T13:16:16.6137839Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[pl_mut_every_point_crashed] PASSED [ 47%]
+2026-12-06T13:16:16.6153487Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[pl_mut_lost_some] PASSED [ 48%]
+2026-12-06T13:16:16.6169180Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[pl_mut_not_all_pass] PASSED [ 49%]
+2026-12-06T13:16:16.6184818Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[pl_mut_recovery_off] PASSED [ 49%]
+2026-12-06T13:16:16.6201474Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[pl_on_0_fail] PASSED [ 50%]
+2026-12-06T13:16:16.6217187Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[pl_on_0_points_lost] PASSED [ 50%]
+2026-12-06T13:16:16.6232893Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[pl_on_0_revocations_lost] PASSED [ 51%]
+2026-12-06T13:16:16.6248585Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[pl_on_34_crash_points] PASSED [ 52%]
+2026-12-06T13:16:16.6264149Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[pl_on_all_pass] PASSED [ 52%]
+2026-12-06T13:16:16.6280025Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[pl_on_every_point_acked_before_crash] PASSED [ 53%]
+2026-12-06T13:16:16.6295704Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[pl_on_every_point_crashed] PASSED [ 54%]
+2026-12-06T13:16:16.6311425Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[pl_on_recovery_on] PASSED [ 54%]
+2026-12-06T13:16:16.6327526Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[replay_accepted_eq_n] PASSED [ 55%]
+2026-12-06T13:16:16.6343182Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[replay_harness_pass] PASSED [ 56%]
+2026-12-06T13:16:16.6359253Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[replay_n_is_every_window_capped_at_1000] PASSED [ 56%]
+2026-12-06T13:16:16.6375016Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[replay_records_eq_n] PASSED [ 57%]
+2026-12-06T13:16:16.6391371Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[replay_tier_is_sw_replay] PASSED [ 57%]
+2026-12-06T13:16:16.6408921Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[schr_every_non_timing_check_passes] PASSED [ 58%]
+2026-12-06T13:16:16.6424930Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[schr_every_required_check_present] PASSED [ 59%]
+2026-12-06T13:16:16.6441058Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[schr_mutant_accepted_some] PASSED [ 59%]
+2026-12-06T13:16:16.6458284Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[schr_mutant_check_failed] PASSED [ 60%]
+2026-12-06T13:16:16.6474258Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[schr_mutant_full_1000] PASSED [ 61%]
+2026-12-06T13:16:16.6491167Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[schr_mutant_is_the_registered_point] PASSED [ 61%]
+2026-12-06T13:16:16.6507466Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[schr_mutant_ran_without_error] PASSED [ 62%]
+2026-12-06T13:16:16.6523534Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[schr_no_harness_error] PASSED [ 63%]
+2026-12-06T13:16:16.6539674Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[stage_ca_setup_exit_0] PASSED [ 63%]
+2026-12-06T13:16:16.6555820Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[stage_crash_exit_0] PASSED [ 64%]
+2026-12-06T13:16:16.6572140Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[stage_crash_mut_ran_and_failed] PASSED [ 64%]
+2026-12-06T13:16:16.6588384Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[stage_launcher_exit_0] PASSED [ 65%]
+2026-12-06T13:16:16.6604592Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[stage_powerloss_count_exit_0] PASSED [ 66%]
+2026-12-06T13:16:16.6620964Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[stage_powerloss_mut_ran_and_failed] PASSED [ 66%]
+2026-12-06T13:16:16.6637283Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[stage_powerloss_on_exit_0] PASSED [ 67%]
+2026-12-06T13:16:16.6653652Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[stage_schr_exit_0] PASSED [ 68%]
+2026-12-06T13:16:16.6691504Z tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[stage_schr_mutant_exit_0] PASSED [ 68%]
+2026-12-06T13:16:16.7205021Z tests/unit/test_nightly_docker.py::test_main_writes_report_and_exits_zero_only_when_no_line_fails PASSED [ 69%]
+2026-12-06T13:16:16.7223894Z tests/unit/test_nightly_docker.py::test_a_missing_output_fails_by_name[crash.json] PASSED [ 70%]
+2026-12-06T13:16:16.7241034Z tests/unit/test_nightly_docker.py::test_a_missing_output_fails_by_name[crash_mut.json] PASSED [ 70%]
+2026-12-06T13:16:16.7257663Z tests/unit/test_nightly_docker.py::test_a_missing_output_fails_by_name[feasibility.json] PASSED [ 71%]
+2026-12-06T13:16:16.7273897Z tests/unit/test_nightly_docker.py::test_a_missing_output_fails_by_name[launcher.xml] PASSED [ 71%]
+2026-12-06T13:16:16.7290487Z tests/unit/test_nightly_docker.py::test_a_missing_output_fails_by_name[powerloss_mut.json] PASSED [ 72%]
+2026-12-06T13:16:16.7307154Z tests/unit/test_nightly_docker.py::test_a_missing_output_fails_by_name[powerloss_on.json] PASSED [ 73%]
+2026-12-06T13:16:16.7323245Z tests/unit/test_nightly_docker.py::test_a_missing_output_fails_by_name[schr.json] PASSED [ 73%]
+2026-12-06T13:16:16.7339857Z tests/unit/test_nightly_docker.py::test_a_missing_output_fails_by_name[schr_mutant.json] PASSED [ 74%]
+2026-12-06T13:16:16.7356336Z tests/unit/test_nightly_docker.py::test_a_missing_output_fails_by_name[stages.txt] PASSED [ 75%]
+2026-12-06T13:16:16.7373233Z tests/unit/test_nightly_docker.py::test_review_probe_a_missing_launcher_parametrisation_fails PASSED [ 75%]
+2026-12-06T13:16:16.7391017Z tests/unit/test_nightly_docker.py::test_review_probe_missing_schr_checks_fail PASSED [ 76%]
+2026-12-06T13:16:16.7407995Z tests/unit/test_nightly_docker.py::test_review_probe_failed_prerequisite_stages_fail PASSED [ 77%]
+2026-12-06T13:16:16.7424799Z tests/unit/test_nightly_docker.py::test_review_probe_inconsistent_powerloss_totals_fail PASSED [ 77%]
+2026-12-06T13:16:16.7442518Z tests/unit/test_nightly_docker.py::test_review_probe_a_short_negative_control_fails PASSED [ 78%]
+2026-12-06T13:16:16.7465002Z tests/unit/test_nightly_docker.py::test_review_probe_sigkill_with_no_window_kill_is_unobserved_not_pass PASSED [ 78%]
+2026-12-06T13:16:16.7482056Z tests/unit/test_nightly_docker.py::test_review2_swapped_sigkill_recovery_flags_fail_both_lines PASSED [ 79%]
+2026-12-06T13:16:16.7499972Z tests/unit/test_nightly_docker.py::test_review2_a_sigkill_report_without_its_recovery_flag_fails[crash.json] PASSED [ 80%]
+2026-12-06T13:16:16.7518171Z tests/unit/test_nightly_docker.py::test_review2_a_sigkill_report_without_its_recovery_flag_fails[crash_mut.json] PASSED [ 80%]
+2026-12-06T13:16:16.7523309Z tests/unit/test_nightly_docker.py::test_r2_stage_rc_keeps_every_producer_failure[result0-False-0] PASSED [ 81%]
+2026-12-06T13:16:16.7528413Z tests/unit/test_nightly_docker.py::test_r2_stage_rc_keeps_every_producer_failure[result1-False-23] PASSED [ 82%]
+2026-12-06T13:16:16.7533211Z tests/unit/test_nightly_docker.py::test_r2_stage_rc_keeps_every_producer_failure[result2-False-1] PASSED [ 82%]
+2026-12-06T13:16:16.7538259Z tests/unit/test_nightly_docker.py::test_r2_stage_rc_keeps_every_producer_failure[result3-False-1] PASSED [ 83%]
+2026-12-06T13:16:16.7543041Z tests/unit/test_nightly_docker.py::test_r2_stage_rc_keeps_every_producer_failure[result4-False-0] PASSED [ 84%]
+2026-12-06T13:16:16.7548098Z tests/unit/test_nightly_docker.py::test_r2_stage_rc_keeps_every_producer_failure[result5-False-3] PASSED [ 84%]
+2026-12-06T13:16:16.7552824Z tests/unit/test_nightly_docker.py::test_r2_stage_rc_keeps_every_producer_failure[result6-False-3] PASSED [ 85%]
+2026-12-06T13:16:16.7557727Z tests/unit/test_nightly_docker.py::test_r2_stage_rc_keeps_every_producer_failure[result7-True-0] PASSED [ 85%]
+2026-12-06T13:16:16.7562454Z tests/unit/test_nightly_docker.py::test_r2_stage_rc_keeps_every_producer_failure[result8-True-3] PASSED [ 86%]
+2026-12-06T13:16:16.7569030Z tests/unit/test_nightly_docker.py::test_the_r2_stage_cli_returns_the_nested_driver_failure PASSED [ 87%]
+2026-12-06T13:16:16.7586368Z tests/unit/test_nightly_docker.py::test_a_failed_timing_check_is_informational_only PASSED [ 87%]
+2026-12-06T13:16:16.7614178Z tests/unit/test_nightly_docker.py::test_every_judged_line_is_scoped_as_a_regression_check_or_a_control PASSED [ 88%]
+2026-12-06T13:16:16.7618156Z tests/unit/test_nightly_docker.py::test_replay_n_is_all_windows_up_to_1000 PASSED [ 89%]
+2026-12-06T13:16:16.7627047Z tests/unit/test_nightly_docker.py::test_the_required_schr_checks_match_the_harness PASSED [ 89%]
+2026-12-06T13:16:16.7631630Z tests/unit/test_nightly_docker.py::test_the_harness_labels_its_replay_verdict_as_a_sw_replay PASSED [ 90%]
+2026-12-06T13:16:16.7635435Z tests/unit/test_nightly_docker.py::test_oc_every_gate_can_pass_when_healthy PASSED [ 91%]
+2026-12-06T13:16:16.7639598Z tests/unit/test_nightly_docker.py::test_oc_the_fuzz_gate_fails_a_verifier_that_accepts_one_percent PASSED [ 91%]
+2026-12-06T13:16:16.7643377Z tests/unit/test_nightly_docker.py::test_oc_the_replay_and_powerloss_gates_fail_a_systematic_defect PASSED [ 92%]
+2026-12-06T13:16:16.7647256Z tests/unit/test_nightly_docker.py::test_oc_the_mutant_controls_go_red_when_the_defect_is_real PASSED [ 92%]
+2026-12-06T13:16:16.7661450Z tests/unit/test_nightly_docker.py::test_guard_fails_on_planted_material[deployment/ca/ca.env-deployment/ca/ca.env] PASSED [ 93%]
+2026-12-06T13:16:16.7675588Z tests/unit/test_nightly_docker.py::test_guard_fails_on_planted_material[certs/intermediate.key-certs/intermediate.key] PASSED [ 94%]
+2026-12-06T13:16:16.7689363Z tests/unit/test_nightly_docker.py::test_guard_fails_on_planted_material[certs/crl-db/index.txt-certs/crl-db] PASSED [ 94%]
+2026-12-06T13:16:16.7703287Z tests/unit/test_nightly_docker.py::test_guard_fails_on_planted_material[config/r3_benign_gate.json-config/r3_benign_gate.json] PASSED [ 95%]
+2026-12-06T13:16:16.7717906Z tests/unit/test_nightly_docker.py::test_guard_fails_on_planted_material[config/mosquitto/certs/crl.pem-config/mosquitto/certs] PASSED [ 96%]
+2026-12-06T13:16:16.7732435Z tests/unit/test_nightly_docker.py::test_guard_fails_on_planted_material[vlsi/reports/r3_cm_check_d_raw/ro.csv-vlsi/reports/r3_cm_check_d_raw] PASSED [ 96%]
+2026-12-06T13:16:16.7746738Z tests/unit/test_nightly_docker.py::test_guard_fails_on_planted_material[vlsi/reports/r3_drift_raw/x.npz-vlsi/reports/r3_drift_raw] PASSED [ 97%]
+2026-12-06T13:16:16.7759347Z tests/unit/test_nightly_docker.py::test_guard_passes_on_this_checkout_shape PASSED [ 98%]
+2026-12-06T13:16:16.7830169Z tests/unit/test_nightly_docker.py::test_docker_stack_marker_is_host_only_unless_the_switch_is_on PASSED [ 98%]
+2026-12-06T13:16:16.7835628Z tests/unit/test_nightly_docker.py::test_every_listed_launcher_test_carries_the_marker PASSED [ 99%]
+2026-12-06T13:16:16.7862992Z tests/unit/test_nightly_docker.py::test_good_set_is_not_mutated_between_cases PASSED [100%]
+2026-12-06T13:16:16.7863621Z 
+2026-12-06T13:16:16.7863994Z ============================= 157 passed in 0.34s ==============================
+2026-12-06T13:16:16.8479958Z ##[group]Run python scripts/ci/nightly_docker.py feasibility | tee docker-out/feasibility.json
+2026-12-06T13:16:16.8480345Z [36;1mpython scripts/ci/nightly_docker.py feasibility | tee docker-out/feasibility.json[0m
+2026-12-06T13:16:16.8480749Z [36;1mecho "replay_n=$(python -c 'import json; print(json.load(open("docker-out/feasibility.json"))["replay_n"])')" >> "$GITHUB_OUTPUT"[0m
+2026-12-06T13:16:16.8518493Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-06T13:16:16.8518804Z env:
+2026-12-06T13:16:16.8519001Z   ZT_CA_TOKEN_VOLUME: ci-ca-token-47653836780
+2026-12-06T13:16:16.8519295Z   ZT_SESSION_TOKEN_VOLUME: ci-session-token-47653836780
+2026-12-06T13:16:16.8519621Z   pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:16:16.8519995Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+2026-12-06T13:16:16.8520361Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:16:16.8520720Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:16:16.8521059Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:16:16.8521406Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+2026-12-06T13:16:16.8521692Z ##[endgroup]
+2026-12-06T13:16:18.3269486Z {"tier": "MEASURED-HW captures tracked in git", "files_per_dir": {"live_traffic_runs": 25, "p2_fp_runs": 0, "p5_live_runs": 0, "factor3_runs": 11}, "captures": 31, "rejected": 5, "windows": 961, "replay_n": 961}
+2026-12-06T13:16:18.4972946Z ##[group]Run docker/setup-buildx-action@v3
+2026-12-06T13:16:18.4973115Z with:
+2026-12-06T13:16:18.4973232Z   driver: docker-container
+2026-12-06T13:16:18.4973364Z   use: true
+2026-12-06T13:16:18.4973471Z   keep-state: false
+2026-12-06T13:16:18.4973587Z   cache-binary: true
+2026-12-06T13:16:18.4973705Z   cleanup: true
+2026-12-06T13:16:18.4973815Z   install: false
+2026-12-06T13:16:18.4973931Z env:
+2026-12-06T13:16:18.4974057Z   ZT_CA_TOKEN_VOLUME: ci-ca-token-47653836780
+2026-12-06T13:16:18.4974281Z   ZT_SESSION_TOKEN_VOLUME: ci-session-token-47653836780
+2026-12-06T13:16:18.4974489Z   pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:16:18.4974726Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+2026-12-06T13:16:18.4974957Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:16:18.4975167Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:16:18.4975399Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:16:18.4975849Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+2026-12-06T13:16:18.4976026Z ##[endgroup]
+2026-12-06T13:16:18.6557381Z (node:2193) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-06T13:16:18.6558620Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-06T13:16:18.6645271Z ##[group]Docker info
+2026-12-06T13:16:18.6707426Z [command]/usr/bin/docker version
+2026-12-06T13:16:18.7895717Z Client: Docker Engine - Community
+2026-12-06T13:16:18.7902979Z  Version:           28.0.4
+2026-12-06T13:16:18.7903597Z  API version:       1.48
+2026-12-06T13:16:18.7903965Z  Go version:        go1.23.7
+2026-12-06T13:16:18.7904338Z  Git commit:        b8034c0
+2026-12-06T13:16:18.7904706Z  Built:             Tue Mar 25 15:07:16 2025
+2026-12-06T13:16:18.7905106Z  OS/Arch:           linux/amd64
+2026-12-06T13:16:18.7905978Z  Context:           default
+2026-12-06T13:16:18.7906681Z 
+2026-12-06T13:16:18.7906919Z Server: Docker Engine - Community
+2026-12-06T13:16:18.7907255Z  Engine:
+2026-12-06T13:16:18.7907554Z   Version:          28.0.4
+2026-12-06T13:16:18.7907897Z   API version:      1.48 (minimum version 1.24)
+2026-12-06T13:16:18.7908267Z   Go version:       go1.23.7
+2026-12-06T13:16:18.7908592Z   Git commit:       6430e49
+2026-12-06T13:16:18.7908920Z   Built:            Tue Mar 25 15:07:16 2025
+2026-12-06T13:16:18.7909281Z   OS/Arch:          linux/amd64
+2026-12-06T13:16:18.7909629Z   Experimental:     false
+2026-12-06T13:16:18.7909944Z  containerd:
+2026-12-06T13:16:18.7910237Z   Version:          v2.4.2
+2026-12-06T13:16:18.7910604Z   GitCommit:        b7a25261e029d68978bbf290df0a62fc819b3c51
+2026-12-06T13:16:18.7910982Z  runc:
+2026-12-06T13:16:18.7911263Z   Version:          1.5.3
+2026-12-06T13:16:18.7911590Z   GitCommit:        v1.5.3-0-g46365c62
+2026-12-06T13:16:18.7911925Z  docker-init:
+2026-12-06T13:16:18.7912214Z   Version:          0.19.0
+2026-12-06T13:16:18.7912535Z   GitCommit:        de40ad0
+2026-12-06T13:16:18.7986007Z [command]/usr/bin/docker info
+2026-12-06T13:16:20.8755165Z Client: Docker Engine - Community
+2026-12-06T13:16:20.8755833Z  Version:    28.0.4
+2026-12-06T13:16:20.8756145Z  Context:    default
+2026-12-06T13:16:20.8756422Z  Debug Mode: false
+2026-12-06T13:16:20.8756769Z  Plugins:
+2026-12-06T13:16:20.8757058Z   buildx: Docker Buildx (Docker Inc.)
+2026-12-06T13:16:20.8757397Z     Version:  v0.39.1
+2026-12-06T13:16:20.8757749Z     Path:     /usr/libexec/docker/cli-plugins/docker-buildx
+2026-12-06T13:16:20.8758150Z   compose: Docker Compose (Docker Inc.)
+2026-12-06T13:16:20.8758482Z     Version:  v2.38.2
+2026-12-06T13:16:20.8758820Z     Path:     /usr/libexec/docker/cli-plugins/docker-compose
+2026-12-06T13:16:20.8759125Z 
+2026-12-06T13:16:20.8759304Z Server:
+2026-12-06T13:16:20.8759561Z  Containers: 0
+2026-12-06T13:16:20.8759831Z   Running: 0
+2026-12-06T13:16:20.8760095Z   Paused: 0
+2026-12-06T13:16:20.8760357Z   Stopped: 0
+2026-12-06T13:16:20.8761131Z  Images: 6
+2026-12-06T13:16:20.8761405Z  Server Version: 28.0.4
+2026-12-06T13:16:20.8761704Z  Storage Driver: overlay2
+2026-12-06T13:16:20.8762002Z   Backing Filesystem: extfs
+2026-12-06T13:16:20.8762308Z   Supports d_type: true
+2026-12-06T13:16:20.8762596Z   Using metacopy: false
+2026-12-06T13:16:20.8762889Z   Native Overlay Diff: false
+2026-12-06T13:16:20.8775176Z   userxattr: false
+2026-12-06T13:16:20.8775588Z  Logging Driver: json-file
+2026-12-06T13:16:20.8775799Z  Cgroup Driver: systemd
+2026-12-06T13:16:20.8776030Z  Cgroup Version: 2
+2026-12-06T13:16:20.8776201Z  Plugins:
+2026-12-06T13:16:20.8776375Z   Volume: local
+2026-12-06T13:16:20.8776567Z   Network: bridge host ipvlan macvlan null overlay
+2026-12-06T13:16:20.8776893Z   Log: awslogs fluentd gcplogs gelf journald json-file local splunk syslog
+2026-12-06T13:16:20.8777204Z  Swarm: inactive
+2026-12-06T13:16:20.8777397Z  Runtimes: io.containerd.runc.v2 runc
+2026-12-06T13:16:20.8777662Z  Default Runtime: runc
+2026-12-06T13:16:20.8777874Z  Init Binary: docker-init
+2026-12-06T13:16:20.8778099Z  containerd version: b7a25261e029d68978bbf290df0a62fc819b3c51
+2026-12-06T13:16:20.8778356Z  runc version: v1.5.3-0-g46365c62
+2026-12-06T13:16:20.8778600Z  init version: de40ad0
+2026-12-06T13:16:20.8778782Z  Security Options:
+2026-12-06T13:16:20.8778985Z   apparmor
+2026-12-06T13:16:20.8779517Z   seccomp
+2026-12-06T13:16:20.8779673Z    Profile: builtin
+2026-12-06T13:16:20.8779838Z   cgroupns
+2026-12-06T13:16:20.8780000Z  Kernel Version: 7.0.0-1020-azure
+2026-12-06T13:16:20.8780218Z  Operating System: Ubuntu 24.04.5 LTS
+2026-12-06T13:16:20.8780433Z  OSType: linux
+2026-12-06T13:16:20.8780599Z  Architecture: x86_64
+2026-12-06T13:16:20.8780773Z  CPUs: 2
+2026-12-06T13:16:20.8780930Z  Total Memory: 7.747GiB
+2026-12-06T13:16:20.8781112Z  Name: runnervmdxvd2
+2026-12-06T13:16:20.8781309Z  ID: f5c8a4f0-e844-4a68-8e0e-aef6d6f4d520
+2026-12-06T13:16:20.8781543Z  Docker Root Dir: /var/lib/docker
+2026-12-06T13:16:20.8781745Z  Debug Mode: false
+2026-12-06T13:16:20.8782128Z  Username: githubactions
+2026-12-06T13:16:20.8782281Z  Experimental: false
+2026-12-06T13:16:20.8782397Z  Insecure Registries:
+2026-12-06T13:16:20.8782535Z   ::1/128
+2026-12-06T13:16:20.8782632Z   127.0.0.0/8
+2026-12-06T13:16:20.8782744Z  Live Restore Enabled: false
+2026-12-06T13:16:20.8782829Z 
+2026-12-06T13:16:20.8786927Z ##[endgroup]
+2026-12-06T13:16:21.0148155Z ##[group]Buildx version
+2026-12-06T13:16:21.0176395Z [command]/usr/bin/docker buildx version
+2026-12-06T13:16:21.0761080Z github.com/docker/buildx v0.39.1 334b63fe2bb0f0e89a8fd067704a0d113f57ec25
+2026-12-06T13:16:21.0800837Z ##[endgroup]
+2026-12-06T13:16:21.0946412Z ##[group]Inspecting default docker context
+2026-12-06T13:16:21.1076505Z [
+2026-12-06T13:16:21.1076905Z   {
+2026-12-06T13:16:21.1077288Z     "Name": "default",
+2026-12-06T13:16:21.1077630Z     "Metadata": {},
+2026-12-06T13:16:21.1077981Z     "Endpoints": {
+2026-12-06T13:16:21.1078279Z       "docker": {
+2026-12-06T13:16:21.1078614Z         "Host": "unix:///var/run/docker.sock",
+2026-12-06T13:16:21.1079069Z         "SkipTLSVerify": false
+2026-12-06T13:16:21.1079453Z       }
+2026-12-06T13:16:21.1079752Z     },
+2026-12-06T13:16:21.1080044Z     "TLSMaterial": {},
+2026-12-06T13:16:21.1080385Z     "Storage": {
+2026-12-06T13:16:21.1080729Z       "MetadataPath": "<IN MEMORY>",
+2026-12-06T13:16:21.1081092Z       "TLSPath": "<IN MEMORY>"
+2026-12-06T13:16:21.1081442Z     }
+2026-12-06T13:16:21.1081753Z   }
+2026-12-06T13:16:21.1082057Z ]
+2026-12-06T13:16:21.1082652Z ##[endgroup]
+2026-12-06T13:16:21.1083171Z ##[group]Creating a new builder instance
+2026-12-06T13:16:21.2407712Z [command]/usr/bin/docker buildx create --name builder-84965c1b-0d68-4a62-bbbd-dded35bf0500 --driver docker-container --buildkitd-flags --allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host --use
+2026-12-06T13:16:21.3577035Z builder-84965c1b-0d68-4a62-bbbd-dded35bf0500
+2026-12-06T13:16:21.3611123Z ##[endgroup]
+2026-12-06T13:16:21.3611662Z ##[group]Booting builder
+2026-12-06T13:16:21.3656792Z [command]/usr/bin/docker buildx inspect --bootstrap --builder builder-84965c1b-0d68-4a62-bbbd-dded35bf0500
+2026-12-06T13:16:21.4121550Z #1 [internal] booting buildkit
+2026-12-06T13:16:21.5631223Z #1 pulling image moby/buildkit:buildx-stable-1
+2026-12-06T13:16:31.8645612Z #1 pulling image moby/buildkit:buildx-stable-1 10.5s done
+2026-12-06T13:16:32.0209764Z #1 creating container buildx_buildkit_builder-84965c1b-0d68-4a62-bbbd-dded35bf05000
+2026-12-06T13:16:32.1273332Z #1 creating container buildx_buildkit_builder-84965c1b-0d68-4a62-bbbd-dded35bf05000 0.3s done
+2026-12-06T13:16:32.1600360Z #1 DONE 10.7s
+2026-12-06T13:16:32.1902664Z Name:          builder-84965c1b-0d68-4a62-bbbd-dded35bf0500
+2026-12-06T13:16:32.1903478Z Driver:        docker-container
+2026-12-06T13:16:32.1903937Z Last Activity: 2026-12-06 13:16:21 +0000 UTC
+2026-12-06T13:16:32.1904119Z 
+2026-12-06T13:16:32.1904251Z Nodes:
+2026-12-06T13:16:32.1904598Z Name:                  builder-84965c1b-0d68-4a62-bbbd-dded35bf05000
+2026-12-06T13:16:32.1905103Z Endpoint:              unix:///var/run/docker.sock
+2026-12-06T13:16:32.1905625Z Status:                running
+2026-12-06T13:16:32.1906145Z BuildKit daemon flags: --allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host
+2026-12-06T13:16:32.1906674Z BuildKit version:      v0.35.1
+2026-12-06T13:16:32.1907161Z Platforms:             linux/amd64, linux/amd64/v2, linux/amd64/v3, linux/amd64/v4, linux/386
+2026-12-06T13:16:32.1907558Z Labels:
+2026-12-06T13:16:32.1907947Z  org.mobyproject.buildkit.worker.executor:         oci
+2026-12-06T13:16:32.1908352Z  org.mobyproject.buildkit.worker.hostname:         92575e8cfc70
+2026-12-06T13:16:32.1908840Z  org.mobyproject.buildkit.worker.network:          host
+2026-12-06T13:16:32.1909237Z  org.mobyproject.buildkit.worker.oci.process-mode: sandbox
+2026-12-06T13:16:32.1909632Z  org.mobyproject.buildkit.worker.selinux.enabled:  false
+2026-12-06T13:16:32.1910130Z  org.mobyproject.buildkit.worker.snapshotter:      overlayfs
+2026-12-06T13:16:32.1910799Z GC Policy rule#0:
+2026-12-06T13:16:32.1911089Z  All:            false
+2026-12-06T13:16:32.1911489Z  Filters:        type==source.local type==exec.cachemount type==source.git.checkout
+2026-12-06T13:16:32.1912009Z  Keep Duration:  48h0m0s
+2026-12-06T13:16:32.1912311Z  Max Used Space: 488.3MiB
+2026-12-06T13:16:32.1912587Z GC Policy rule#1:
+2026-12-06T13:16:32.1912881Z  All:            false
+2026-12-06T13:16:32.1913152Z  Keep Duration:  1440h0m0s
+2026-12-06T13:16:32.1913522Z  Reserved Space: 7.451GiB
+2026-12-06T13:16:32.1913822Z  Max Used Space: 54.02GiB
+2026-12-06T13:16:32.1914103Z  Min Free Space: 13.97GiB
+2026-12-06T13:16:32.1914409Z GC Policy rule#2:
+2026-12-06T13:16:32.1914734Z  All:            false
+2026-12-06T13:16:32.1915023Z  Reserved Space: 7.451GiB
+2026-12-06T13:16:32.1915318Z  Max Used Space: 54.02GiB
+2026-12-06T13:16:32.1915760Z  Min Free Space: 13.97GiB
+2026-12-06T13:16:32.1916119Z GC Policy rule#3:
+2026-12-06T13:16:32.1916411Z  All:            true
+2026-12-06T13:16:32.1925931Z  Reserved Space: 7.451GiB
+2026-12-06T13:16:32.1926235Z  Max Used Space: 54.02GiB
+2026-12-06T13:16:32.1926562Z  Min Free Space: 13.97GiB
+2026-12-06T13:16:32.1976331Z ##[endgroup]
+2026-12-06T13:16:32.2758108Z ##[group]Inspect builder
+2026-12-06T13:16:32.2805217Z {
+2026-12-06T13:16:32.2805816Z   "nodes": [
+2026-12-06T13:16:32.2807117Z     {
+2026-12-06T13:16:32.2807785Z       "name": "builder-84965c1b-0d68-4a62-bbbd-dded35bf05000",
+2026-12-06T13:16:32.2808411Z       "endpoint": "unix:///var/run/docker.sock",
+2026-12-06T13:16:32.2808972Z       "status": "running",
+2026-12-06T13:16:32.2809730Z       "buildkitd-flags": "--allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host",
+2026-12-06T13:16:32.2810472Z       "buildkit": "v0.35.1",
+2026-12-06T13:16:32.2811021Z       "platforms": "linux/amd64,linux/amd64/v2,linux/amd64/v3,linux/amd64/v4,linux/386",
+2026-12-06T13:16:32.2811630Z       "features": {
+2026-12-06T13:16:32.2812154Z         "Automatically load images to the Docker Engine image store": true,
+2026-12-06T13:16:32.2813004Z         "Cache export": true,
+2026-12-06T13:16:32.2813508Z         "Direct push": true,
+2026-12-06T13:16:32.2814070Z         "Docker exporter": true,
+2026-12-06T13:16:32.2814503Z         "Multi-platform build": true,
+2026-12-06T13:16:32.2814992Z         "OCI exporter": true
+2026-12-06T13:16:32.2815433Z       },
+2026-12-06T13:16:32.2816035Z       "labels": {
+2026-12-06T13:16:32.2816547Z         "org.mobyproject.buildkit.worker.executor": "oci",
+2026-12-06T13:16:32.2817123Z         "org.mobyproject.buildkit.worker.hostname": "92575e8cfc70",
+2026-12-06T13:16:32.2817768Z         "org.mobyproject.buildkit.worker.network": "host",
+2026-12-06T13:16:32.2818365Z         "org.mobyproject.buildkit.worker.oci.process-mode": "sandbox",
+2026-12-06T13:16:32.2819058Z         "org.mobyproject.buildkit.worker.selinux.enabled": "false",
+2026-12-06T13:16:32.2819769Z         "org.mobyproject.buildkit.worker.snapshotter": "overlayfs"
+2026-12-06T13:16:32.2820324Z       },
+2026-12-06T13:16:32.2820763Z       "gcPolicy": [
+2026-12-06T13:16:32.2821209Z         {
+2026-12-06T13:16:32.2821715Z           "all": false,
+2026-12-06T13:16:32.2822147Z           "filter": [
+2026-12-06T13:16:32.2822687Z             "type==source.local type==exec.cachemount type==source.git.checkout"
+2026-12-06T13:16:32.2823331Z           ],
+2026-12-06T13:16:32.2823823Z           "keepDuration": "48h0m0s",
+2026-12-06T13:16:32.2824348Z           "maxUsedSpace": "488.3MiB"
+2026-12-06T13:16:32.2824777Z         },
+2026-12-06T13:16:32.2825182Z         {
+2026-12-06T13:16:32.2825646Z           "all": false,
+2026-12-06T13:16:32.2826065Z           "keepDuration": "1440h0m0s",
+2026-12-06T13:16:32.2826576Z           "reservedSpace": "7.451GiB",
+2026-12-06T13:16:32.2826992Z           "maxUsedSpace": "54.02GiB",
+2026-12-06T13:16:32.2827461Z           "minFreeSpace": "13.97GiB"
+2026-12-06T13:16:32.2827902Z         },
+2026-12-06T13:16:32.2828374Z         {
+2026-12-06T13:16:32.2828757Z           "all": false,
+2026-12-06T13:16:32.2829152Z           "reservedSpace": "7.451GiB",
+2026-12-06T13:16:32.2829846Z           "maxUsedSpace": "54.02GiB",
+2026-12-06T13:16:32.2830285Z           "minFreeSpace": "13.97GiB"
+2026-12-06T13:16:32.2830776Z         },
+2026-12-06T13:16:32.2831242Z         {
+2026-12-06T13:16:32.2831747Z           "all": true,
+2026-12-06T13:16:32.2832220Z           "reservedSpace": "7.451GiB",
+2026-12-06T13:16:32.2832690Z           "maxUsedSpace": "54.02GiB",
+2026-12-06T13:16:32.2833284Z           "minFreeSpace": "13.97GiB"
+2026-12-06T13:16:32.2833730Z         }
+2026-12-06T13:16:32.2834170Z       ]
+2026-12-06T13:16:32.2834579Z     }
+2026-12-06T13:16:32.2835051Z   ],
+2026-12-06T13:16:32.2835726Z   "name": "builder-84965c1b-0d68-4a62-bbbd-dded35bf0500",
+2026-12-06T13:16:32.2836279Z   "driver": "docker-container",
+2026-12-06T13:16:32.2836846Z   "lastActivity": "2026-12-06T13:16:21.000Z"
+2026-12-06T13:16:32.2837340Z }
+2026-12-06T13:16:32.2838132Z ##[endgroup]
+2026-12-06T13:16:32.2838772Z ##[group]BuildKit version
+2026-12-06T13:16:32.2839346Z builder-84965c1b-0d68-4a62-bbbd-dded35bf05000: v0.35.1
+2026-12-06T13:16:32.2840196Z ##[endgroup]
+2026-12-06T13:16:32.2965916Z ##[group]Run docker/build-push-action@v6
+2026-12-06T13:16:32.2966159Z with:
+2026-12-06T13:16:32.2966291Z   context: deployment/r1
+2026-12-06T13:16:32.2966428Z   file: deployment/r1/Dockerfile.r1
+2026-12-06T13:16:32.2966570Z   tags: ztiot-r1:dev
+2026-12-06T13:16:32.2966682Z   load: true
+2026-12-06T13:16:32.2966788Z   provenance: false
+2026-12-06T13:16:32.2966922Z   cache-from: type=gha,scope=ztiot-r1
+2026-12-06T13:16:32.2967083Z   cache-to: type=gha,mode=max,scope=ztiot-r1
+2026-12-06T13:16:32.2967235Z   no-cache: false
+2026-12-06T13:16:32.2967344Z   pull: false
+2026-12-06T13:16:32.2967447Z   push: false
+2026-12-06T13:16:32.2968660Z   github-token: ***
+2026-12-06T13:16:32.2968772Z env:
+2026-12-06T13:16:32.2968894Z   ZT_CA_TOKEN_VOLUME: ci-ca-token-47653836780
+2026-12-06T13:16:32.2969077Z   ZT_SESSION_TOKEN_VOLUME: ci-session-token-47653836780
+2026-12-06T13:16:32.2969280Z   pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:16:32.2969534Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+2026-12-06T13:16:32.2969762Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:16:32.2969967Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:16:32.2970172Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:16:32.2970378Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+2026-12-06T13:16:32.2970600Z   BUILDX_METADATA_PROVENANCE: disabled
+2026-12-06T13:16:32.2970744Z ##[endgroup]
+2026-12-06T13:16:32.4433890Z (node:2630) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-06T13:16:32.4434760Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-06T13:16:32.4446568Z ##[group]GitHub Actions runtime token ACs
+2026-12-06T13:16:32.4452159Z refs/pull/71/merge: read/write
+2026-12-06T13:16:32.4452574Z refs/heads/phase-r3-fixes: read
+2026-12-06T13:16:32.4453164Z ##[endgroup]
+2026-12-06T13:16:32.4453684Z ##[group]Docker info
+2026-12-06T13:16:32.4518748Z [command]/usr/bin/docker version
+2026-12-06T13:16:32.4764691Z Client: Docker Engine - Community
+2026-12-06T13:16:32.4791807Z  Version:           28.0.4
+2026-12-06T13:16:32.4792558Z  API version:       1.48
+2026-12-06T13:16:32.4793004Z  Go version:        go1.23.7
+2026-12-06T13:16:32.4793420Z  Git commit:        b8034c0
+2026-12-06T13:16:32.4793777Z  Built:             Tue Mar 25 15:07:16 2025
+2026-12-06T13:16:32.4794176Z  OS/Arch:           linux/amd64
+2026-12-06T13:16:32.4794532Z  Context:           default
+2026-12-06T13:16:32.4794922Z 
+2026-12-06T13:16:32.4795165Z Server: Docker Engine - Community
+2026-12-06T13:16:32.4795618Z  Engine:
+2026-12-06T13:16:32.4795977Z   Version:          28.0.4
+2026-12-06T13:16:32.4796406Z   API version:      1.48 (minimum version 1.24)
+2026-12-06T13:16:32.4796868Z   Go version:       go1.23.7
+2026-12-06T13:16:32.4798770Z   Git commit:       6430e49
+2026-12-06T13:16:32.4799602Z   Built:            Tue Mar 25 15:07:16 2025
+2026-12-06T13:16:32.4800851Z   OS/Arch:          linux/amd64
+2026-12-06T13:16:32.4801224Z   Experimental:     false
+2026-12-06T13:16:32.4801557Z  containerd:
+2026-12-06T13:16:32.4801865Z   Version:          v2.4.2
+2026-12-06T13:16:32.4802406Z   GitCommit:        b7a25261e029d68978bbf290df0a62fc819b3c51
+2026-12-06T13:16:32.4802816Z  runc:
+2026-12-06T13:16:32.4803105Z   Version:          1.5.3
+2026-12-06T13:16:32.4803439Z   GitCommit:        v1.5.3-0-g46365c62
+2026-12-06T13:16:32.4803941Z  docker-init:
+2026-12-06T13:16:32.4804251Z   Version:          0.19.0
+2026-12-06T13:16:32.4804590Z   GitCommit:        de40ad0
+2026-12-06T13:16:32.4834061Z [command]/usr/bin/docker info
+2026-12-06T13:16:32.5694421Z Client: Docker Engine - Community
+2026-12-06T13:16:32.5718171Z  Version:    28.0.4
+2026-12-06T13:16:32.5729698Z  Context:    default
+2026-12-06T13:16:32.5739205Z  Debug Mode: false
+2026-12-06T13:16:32.5739610Z  Plugins:
+2026-12-06T13:16:32.5739980Z   buildx: Docker Buildx (Docker Inc.)
+2026-12-06T13:16:32.5740728Z     Version:  v0.39.1
+2026-12-06T13:16:32.5741121Z     Path:     /usr/libexec/docker/cli-plugins/docker-buildx
+2026-12-06T13:16:32.5741554Z   compose: Docker Compose (Docker Inc.)
+2026-12-06T13:16:32.5741917Z     Version:  v2.38.2
+2026-12-06T13:16:32.5742289Z     Path:     /usr/libexec/docker/cli-plugins/docker-compose
+2026-12-06T13:16:32.5742636Z 
+2026-12-06T13:16:32.5742838Z Server:
+2026-12-06T13:16:32.5743132Z  Containers: 1
+2026-12-06T13:16:32.5743434Z   Running: 1
+2026-12-06T13:16:32.5743730Z   Paused: 0
+2026-12-06T13:16:32.5744022Z   Stopped: 0
+2026-12-06T13:16:32.5744315Z  Images: 7
+2026-12-06T13:16:32.5744618Z  Server Version: 28.0.4
+2026-12-06T13:16:32.5744939Z  Storage Driver: overlay2
+2026-12-06T13:16:32.5745274Z   Backing Filesystem: extfs
+2026-12-06T13:16:32.5745761Z   Supports d_type: true
+2026-12-06T13:16:32.5746090Z   Using metacopy: false
+2026-12-06T13:16:32.5746420Z   Native Overlay Diff: false
+2026-12-06T13:16:32.5746768Z   userxattr: false
+2026-12-06T13:16:32.5747090Z  Logging Driver: json-file
+2026-12-06T13:16:32.5747427Z  Cgroup Driver: systemd
+2026-12-06T13:16:32.5747742Z  Cgroup Version: 2
+2026-12-06T13:16:32.5748046Z  Plugins:
+2026-12-06T13:16:32.5748341Z   Volume: local
+2026-12-06T13:16:32.5748685Z   Network: bridge host ipvlan macvlan null overlay
+2026-12-06T13:16:32.5749183Z   Log: awslogs fluentd gcplogs gelf journald json-file local splunk syslog
+2026-12-06T13:16:32.5749644Z  Swarm: inactive
+2026-12-06T13:16:32.5749976Z  Runtimes: io.containerd.runc.v2 runc
+2026-12-06T13:16:32.5750339Z  Default Runtime: runc
+2026-12-06T13:16:32.5750672Z  Init Binary: docker-init
+2026-12-06T13:16:32.5751078Z  containerd version: b7a25261e029d68978bbf290df0a62fc819b3c51
+2026-12-06T13:16:32.5751518Z  runc version: v1.5.3-0-g46365c62
+2026-12-06T13:16:32.5751872Z  init version: de40ad0
+2026-12-06T13:16:32.5752191Z  Security Options:
+2026-12-06T13:16:32.5752487Z   apparmor
+2026-12-06T13:16:32.5752779Z   seccomp
+2026-12-06T13:16:32.5753077Z    Profile: builtin
+2026-12-06T13:16:32.5753389Z   cgroupns
+2026-12-06T13:16:32.5753698Z  Kernel Version: 7.0.0-1020-azure
+2026-12-06T13:16:32.5754058Z  Operating System: Ubuntu 24.04.5 LTS
+2026-12-06T13:16:32.5754409Z  OSType: linux
+2026-12-06T13:16:32.5754714Z  Architecture: x86_64
+2026-12-06T13:16:32.5755025Z  CPUs: 2
+2026-12-06T13:16:32.5755310Z  Total Memory: 7.747GiB
+2026-12-06T13:16:32.5756118Z  Name: runnervmdxvd2
+2026-12-06T13:16:32.5756450Z  ID: f5c8a4f0-e844-4a68-8e0e-aef6d6f4d520
+2026-12-06T13:16:32.5756817Z  Docker Root Dir: /var/lib/docker
+2026-12-06T13:16:32.5757162Z  Debug Mode: false
+2026-12-06T13:16:32.5757471Z  Username: githubactions
+2026-12-06T13:16:32.5757798Z  Experimental: false
+2026-12-06T13:16:32.5758222Z  Insecure Registries:
+2026-12-06T13:16:32.5758562Z   ::1/128
+2026-12-06T13:16:32.5758855Z   127.0.0.0/8
+2026-12-06T13:16:32.5759169Z  Live Restore Enabled: false
+2026-12-06T13:16:32.5759442Z 
+2026-12-06T13:16:32.5759923Z ##[endgroup]
+2026-12-06T13:16:32.5760370Z ##[group]Proxy configuration
+2026-12-06T13:16:32.5760903Z No proxy configuration found
+2026-12-06T13:16:32.5761351Z ##[endgroup]
+2026-12-06T13:16:32.6346984Z ##[group]Buildx version
+2026-12-06T13:16:32.6363538Z [command]/usr/bin/docker buildx version
+2026-12-06T13:16:32.7011969Z github.com/docker/buildx v0.39.1 334b63fe2bb0f0e89a8fd067704a0d113f57ec25
+2026-12-06T13:16:32.7038112Z ##[endgroup]
+2026-12-06T13:16:32.7038542Z ##[group]Builder info
+2026-12-06T13:16:32.7955920Z {
+2026-12-06T13:16:32.7956490Z   "nodes": [
+2026-12-06T13:16:32.7956793Z     {
+2026-12-06T13:16:32.7957138Z       "name": "builder-84965c1b-0d68-4a62-bbbd-dded35bf05000",
+2026-12-06T13:16:32.7957563Z       "endpoint": "unix:///var/run/docker.sock",
+2026-12-06T13:16:32.7957931Z       "status": "running",
+2026-12-06T13:16:32.7958483Z       "buildkitd-flags": "--allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host",
+2026-12-06T13:16:32.7959055Z       "buildkit": "v0.35.1",
+2026-12-06T13:16:32.7959461Z       "platforms": "linux/amd64,linux/amd64/v2,linux/amd64/v3,linux/amd64/v4,linux/386",
+2026-12-06T13:16:32.7960304Z       "features": {
+2026-12-06T13:16:32.7960702Z         "Automatically load images to the Docker Engine image store": true,
+2026-12-06T13:16:32.7961116Z         "Cache export": true,
+2026-12-06T13:16:32.7961413Z         "Direct push": true,
+2026-12-06T13:16:32.7961688Z         "Docker exporter": true,
+2026-12-06T13:16:32.7961979Z         "Multi-platform build": true,
+2026-12-06T13:16:32.7962274Z         "OCI exporter": true
+2026-12-06T13:16:32.7962534Z       },
+2026-12-06T13:16:32.7962768Z       "labels": {
+2026-12-06T13:16:32.7963085Z         "org.mobyproject.buildkit.worker.executor": "oci",
+2026-12-06T13:16:32.7963554Z         "org.mobyproject.buildkit.worker.hostname": "92575e8cfc70",
+2026-12-06T13:16:32.7963997Z         "org.mobyproject.buildkit.worker.network": "host",
+2026-12-06T13:16:32.7964466Z         "org.mobyproject.buildkit.worker.oci.process-mode": "sandbox",
+2026-12-06T13:16:32.7964957Z         "org.mobyproject.buildkit.worker.selinux.enabled": "false",
+2026-12-06T13:16:32.7965854Z         "org.mobyproject.buildkit.worker.snapshotter": "overlayfs"
+2026-12-06T13:16:32.7966281Z       },
+2026-12-06T13:16:32.7983211Z       "gcPolicy": [
+2026-12-06T13:16:32.7983595Z         {
+2026-12-06T13:16:32.7983840Z           "all": false,
+2026-12-06T13:16:32.7984088Z           "filter": [
+2026-12-06T13:16:32.7984465Z             "type==source.local type==exec.cachemount type==source.git.checkout"
+2026-12-06T13:16:32.7984883Z           ],
+2026-12-06T13:16:32.7985144Z           "keepDuration": "48h0m0s",
+2026-12-06T13:16:32.7985785Z           "maxUsedSpace": "488.3MiB"
+2026-12-06T13:16:32.7986091Z         },
+2026-12-06T13:16:32.7986324Z         {
+2026-12-06T13:16:32.7986581Z           "all": false,
+2026-12-06T13:16:32.7986864Z           "keepDuration": "1440h0m0s",
+2026-12-06T13:16:32.7987207Z           "reservedSpace": "7.451GiB",
+2026-12-06T13:16:32.7987529Z           "maxUsedSpace": "54.02GiB",
+2026-12-06T13:16:32.7987848Z           "minFreeSpace": "13.97GiB"
+2026-12-06T13:16:32.7988146Z         },
+2026-12-06T13:16:32.7988366Z         {
+2026-12-06T13:16:32.7988594Z           "all": false,
+2026-12-06T13:16:32.7988849Z           "reservedSpace": "7.451GiB",
+2026-12-06T13:16:32.7989157Z           "maxUsedSpace": "54.02GiB",
+2026-12-06T13:16:32.7989450Z           "minFreeSpace": "13.97GiB"
+2026-12-06T13:16:32.7989749Z         },
+2026-12-06T13:16:32.7989992Z         {
+2026-12-06T13:16:32.7990235Z           "all": true,
+2026-12-06T13:16:32.7990503Z           "reservedSpace": "7.451GiB",
+2026-12-06T13:16:32.7990824Z           "maxUsedSpace": "54.02GiB",
+2026-12-06T13:16:32.7991143Z           "minFreeSpace": "13.97GiB"
+2026-12-06T13:16:32.7991437Z         }
+2026-12-06T13:16:32.7991674Z       ]
+2026-12-06T13:16:32.7991886Z     }
+2026-12-06T13:16:32.7992098Z   ],
+2026-12-06T13:16:32.7992364Z   "name": "builder-84965c1b-0d68-4a62-bbbd-dded35bf0500",
+2026-12-06T13:16:32.7992704Z   "driver": "docker-container",
+2026-12-06T13:16:32.7993217Z   "lastActivity": "2026-12-06T13:16:21.000Z"
+2026-12-06T13:16:32.7993497Z }
+2026-12-06T13:16:32.7994021Z ##[endgroup]
+2026-12-06T13:16:32.8515721Z [command]/usr/bin/docker buildx build --cache-from type=gha,scope=ztiot-r1 --cache-to type=gha,mode=max,scope=ztiot-r1 --file deployment/r1/Dockerfile.r1 --iidfile /home/runner/work/_temp/docker-actions-toolkit-7scyEh/build-iidfile-53e9169b8f.txt --attest type=provenance,disabled=true --tag ztiot-r1:dev --load --metadata-file /home/runner/work/_temp/docker-actions-toolkit-7scyEh/build-metadata-03519012bf.json deployment/r1
+2026-12-06T13:16:33.1599197Z #0 building with "builder-84965c1b-0d68-4a62-bbbd-dded35bf0500" instance using docker-container driver
+2026-12-06T13:16:33.1599601Z 
+2026-12-06T13:16:33.1599736Z #1 [internal] load build definition from Dockerfile.r1
+2026-12-06T13:16:33.1600019Z #1 transferring dockerfile: 710B 0.0s done
+2026-12-06T13:16:33.1600192Z #1 DONE 0.0s
+2026-12-06T13:16:33.1600257Z 
+2026-12-06T13:16:33.1600388Z #2 resolve image config for docker-image://docker.io/docker/dockerfile:1
+2026-12-06T13:16:33.3572509Z #2 ...
+2026-12-06T13:16:33.3572847Z 
+2026-12-06T13:16:33.3573191Z #3 [auth] docker/dockerfile:pull token for registry-1.docker.io
+2026-12-06T13:16:33.3573489Z #3 DONE 0.0s
+2026-12-06T13:16:33.5065784Z 
+2026-12-06T13:16:33.5066199Z #2 resolve image config for docker-image://docker.io/docker/dockerfile:1
+2026-12-06T13:16:33.7939859Z #2 DONE 0.8s
+2026-12-06T13:16:33.9521782Z 
+2026-12-06T13:16:33.9522281Z #4 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+2026-12-06T13:16:33.9522957Z #4 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 done
+2026-12-06T13:16:33.9536275Z #4 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 15.19MB / 15.19MB 0.2s
+2026-12-06T13:16:34.0617456Z #4 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 15.19MB / 15.19MB 0.3s done
+2026-12-06T13:16:34.1659192Z #4 extracting sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 0.1s done
+2026-12-06T13:16:34.1659643Z #4 DONE 0.4s
+2026-12-06T13:16:34.2725003Z 
+2026-12-06T13:16:34.2726701Z #5 [auth] library/python:pull token for registry-1.docker.io
+2026-12-06T13:16:34.4230425Z #5 DONE 0.0s
+2026-12-06T13:16:34.4230985Z 
+2026-12-06T13:16:34.4231285Z #6 [internal] load metadata for docker.io/library/python:3.12-slim
+2026-12-06T13:16:34.8035940Z #6 DONE 0.6s
+2026-12-06T13:16:34.9603144Z 
+2026-12-06T13:16:34.9603437Z #7 [internal] load .dockerignore
+2026-12-06T13:16:34.9603854Z #7 transferring context: 2B done
+2026-12-06T13:16:34.9604259Z #7 DONE 0.0s
+2026-12-06T13:16:35.0863750Z 
+2026-12-06T13:16:35.0864764Z #8 importing cache manifest from gha:15606012152941544963
+2026-12-06T13:16:35.2404710Z #8 ...
+2026-12-06T13:16:35.2404845Z 
+2026-12-06T13:16:35.2404935Z #9 [internal] load build context
+2026-12-06T13:16:35.2405156Z #9 DONE 0.0s
+2026-12-06T13:16:35.2405255Z 
+2026-12-06T13:16:35.2405841Z #10 [stage-0 1/5] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+2026-12-06T13:16:35.2406549Z #10 resolve docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 done
+2026-12-06T13:16:35.2406994Z #10 DONE 0.0s
+2026-12-06T13:16:35.3906440Z 
+2026-12-06T13:16:35.3906783Z #8 importing cache manifest from gha:15606012152941544963
+2026-12-06T13:16:35.5231427Z #8 DONE 0.4s
+2026-12-06T13:16:35.6783008Z 
+2026-12-06T13:16:35.6783842Z #9 [internal] load build context
+2026-12-06T13:16:35.6786490Z #9 transferring context: 958B done
+2026-12-06T13:16:35.6786858Z #9 DONE 0.0s
+2026-12-06T13:16:35.6787197Z 
+2026-12-06T13:16:35.6788077Z #11 [stage-0 2/5] RUN apt-get update && apt-get install -y --no-install-recommends g++ swig         nftables iproute2 softhsm2 opensc openssl mosquitto-clients         procps curl ca-certificates     && rm -rf /var/lib/apt/lists/*
+2026-12-06T13:16:35.6789074Z #11 CACHED
+2026-12-06T13:16:35.6789572Z 
+2026-12-06T13:16:35.6789902Z #12 [stage-0 3/5] COPY requirements-r1.txt /tmp/requirements-r1.txt
+2026-12-06T13:16:35.6790353Z #12 CACHED
+2026-12-06T13:16:35.6790584Z 
+2026-12-06T13:16:35.6791041Z #13 [stage-0 4/5] RUN --mount=type=cache,target=/root/.cache/pip pip install --retries 10 --timeout 120 -r /tmp/requirements-r1.txt
+2026-12-06T13:16:35.6791636Z #13 CACHED
+2026-12-06T13:16:35.6791826Z 
+2026-12-06T13:16:35.6791911Z #14 [stage-0 5/5] WORKDIR /repo
+2026-12-06T13:16:35.6792113Z #14 CACHED
+2026-12-06T13:16:35.8394355Z 
+2026-12-06T13:16:35.8394724Z #15 exporting to docker image format
+2026-12-06T13:16:35.8394976Z #15 exporting layers done
+2026-12-06T13:16:35.8395346Z #15 exporting manifest sha256:a6326f98b079ee6a919fbb604bb34aa5026cbbc02337c3aaaf786fd55cdf2297 done
+2026-12-06T13:16:35.8397479Z #15 exporting config sha256:355c449d631b186d8de01fc46b71aa3e327d74b1719b59771434b74c51923c9c done
+2026-12-06T13:16:41.1054891Z #15 ...
+2026-12-06T13:16:41.1055058Z 
+2026-12-06T13:16:41.1055199Z #14 [stage-0 5/5] WORKDIR /repo
+2026-12-06T13:16:41.1056028Z #14 sha256:d28e029d6a3bdf21257f4efe94091847aceaeeed2609fa65fa09e98ab26d6032 93B / 93B 0.2s done
+2026-12-06T13:16:41.1056511Z #14 sha256:0023215b1eec01d130473789e2b9b86cd83182bdc3ff0124df2347aa0a226221 740B / 740B 0.3s done
+2026-12-06T13:16:41.1056859Z #14 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 29.84MB / 29.84MB 1.9s done
+2026-12-06T13:16:41.1057306Z #14 sha256:30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6 1.29MB / 1.29MB 0.6s done
+2026-12-06T13:16:41.1057655Z #14 sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712 12.12MB / 12.12MB 1.3s done
+2026-12-06T13:16:41.1058073Z #14 sha256:286d8c291daa64125703b22c3d009462bcae0b630eaa16ad5b934502c4917233 248B / 248B 0.2s done
+2026-12-06T13:16:41.1058409Z #14 sha256:acec8338a88d3e5fad1e788c71c7aaf7fda7b8e38eaec3b84e454b6377effb69 67.11MB / 110.73MB 4.8s
+2026-12-06T13:16:41.1058835Z #14 sha256:97788052e077c4dded967b8ac954cf67f7500749c889caa25a57e2bcac5c8ff6 167.77MB / 448.05MB 4.8s
+2026-12-06T13:16:41.5553293Z #14 sha256:acec8338a88d3e5fad1e788c71c7aaf7fda7b8e38eaec3b84e454b6377effb69 74.45MB / 110.73MB 5.3s
+2026-12-06T13:16:42.1547505Z #14 sha256:acec8338a88d3e5fad1e788c71c7aaf7fda7b8e38eaec3b84e454b6377effb69 80.74MB / 110.73MB 5.9s
+2026-12-06T13:16:42.3048144Z #14 sha256:97788052e077c4dded967b8ac954cf67f7500749c889caa25a57e2bcac5c8ff6 191.89MB / 448.05MB 6.0s
+2026-12-06T13:16:42.6052065Z #14 sha256:acec8338a88d3e5fad1e788c71c7aaf7fda7b8e38eaec3b84e454b6377effb69 88.08MB / 110.73MB 6.3s
+2026-12-06T13:16:43.0551586Z #14 sha256:acec8338a88d3e5fad1e788c71c7aaf7fda7b8e38eaec3b84e454b6377effb69 96.47MB / 110.73MB 6.8s
+2026-12-06T13:16:43.5056775Z #14 sha256:acec8338a88d3e5fad1e788c71c7aaf7fda7b8e38eaec3b84e454b6377effb69 103.81MB / 110.73MB 7.2s
+2026-12-06T13:16:43.5057400Z #14 sha256:97788052e077c4dded967b8ac954cf67f7500749c889caa25a57e2bcac5c8ff6 214.96MB / 448.05MB 7.2s
+2026-12-06T13:16:43.9552373Z #14 sha256:acec8338a88d3e5fad1e788c71c7aaf7fda7b8e38eaec3b84e454b6377effb69 110.73MB / 110.73MB 7.7s
+2026-12-06T13:16:44.7047653Z #14 sha256:acec8338a88d3e5fad1e788c71c7aaf7fda7b8e38eaec3b84e454b6377effb69 110.73MB / 110.73MB 8.4s done
+2026-12-06T13:16:45.0049639Z #14 sha256:97788052e077c4dded967b8ac954cf67f7500749c889caa25a57e2bcac5c8ff6 240.12MB / 448.05MB 8.7s
+2026-12-06T13:16:46.6548820Z #14 sha256:97788052e077c4dded967b8ac954cf67f7500749c889caa25a57e2bcac5c8ff6 265.29MB / 448.05MB 10.4s
+2026-12-06T13:16:48.3048191Z #14 sha256:97788052e077c4dded967b8ac954cf67f7500749c889caa25a57e2bcac5c8ff6 289.41MB / 448.05MB 12.0s
+2026-12-06T13:16:49.8052747Z #14 sha256:97788052e077c4dded967b8ac954cf67f7500749c889caa25a57e2bcac5c8ff6 312.48MB / 448.05MB 13.5s
+2026-12-06T13:16:51.0046127Z #14 sha256:97788052e077c4dded967b8ac954cf67f7500749c889caa25a57e2bcac5c8ff6 335.54MB / 448.05MB 14.7s
+2026-12-06T13:16:52.6553809Z #14 sha256:97788052e077c4dded967b8ac954cf67f7500749c889caa25a57e2bcac5c8ff6 359.66MB / 448.05MB 16.4s
+2026-12-06T13:16:54.7545825Z #14 sha256:97788052e077c4dded967b8ac954cf67f7500749c889caa25a57e2bcac5c8ff6 383.78MB / 448.05MB 18.5s
+2026-12-06T13:16:57.1558999Z #14 sha256:97788052e077c4dded967b8ac954cf67f7500749c889caa25a57e2bcac5c8ff6 407.90MB / 448.05MB 20.9s
+2026-12-06T13:16:59.2555189Z #14 sha256:97788052e077c4dded967b8ac954cf67f7500749c889caa25a57e2bcac5c8ff6 430.96MB / 448.05MB 23.0s
+2026-12-06T13:17:04.3554083Z #14 sha256:97788052e077c4dded967b8ac954cf67f7500749c889caa25a57e2bcac5c8ff6 448.05MB / 448.05MB 28.1s
+2026-12-06T13:17:04.8010528Z #14 sha256:97788052e077c4dded967b8ac954cf67f7500749c889caa25a57e2bcac5c8ff6 448.05MB / 448.05MB 28.5s done
+2026-12-06T13:17:04.9570316Z #14 DONE 29.3s
+2026-12-06T13:17:04.9570665Z 
+2026-12-06T13:17:04.9572291Z #15 exporting to docker image format
+2026-12-06T13:17:04.9574823Z #15 sending tarball
+2026-12-06T13:17:10.7600061Z #15 ...
+2026-12-06T13:17:10.7600431Z 
+2026-12-06T13:17:10.7600683Z #16 importing to docker
+2026-12-06T13:17:10.7603198Z #16 loading layer 54ae9782e24f 327.68kB / 29.84MB
+2026-12-06T13:17:10.7603568Z #16 loading layer dc8af65e94dc 32.77kB / 1.29MB
+2026-12-06T13:17:15.0214423Z #16 loading layer e1beed03d15a 131.07kB / 12.12MB
+2026-12-06T13:17:15.8213896Z #16 loading layer 7283aa262939 248B / 248B
+2026-12-06T13:17:16.0010640Z #16 loading layer 3ff34c839034 557.06kB / 110.73MB
+2026-12-06T13:17:20.8901333Z #16 loading layer 60aa0f798141 740B / 740B
+2026-12-06T13:17:21.0710058Z #16 loading layer 4304656d20bf 557.06kB / 448.05MB
+2026-12-06T13:17:22.9694357Z #16 loading layer 4304656d20bf 98.60MB / 448.05MB 2.0s
+2026-12-06T13:17:25.0249190Z #16 loading layer 4304656d20bf 178.81MB / 448.05MB 4.1s
+2026-12-06T13:17:27.0932248Z #16 loading layer 4304656d20bf 203.33MB / 448.05MB 6.2s
+2026-12-06T13:17:29.1964767Z #16 loading layer 4304656d20bf 347.60MB / 448.05MB 8.3s
+2026-12-06T13:17:31.3106008Z #16 loading layer 4304656d20bf 383.81MB / 448.05MB 10.4s
+2026-12-06T13:17:46.3456045Z #16 loading layer 195d8bad8a36 93B / 93B
+2026-12-06T13:17:46.5525051Z #16 loading layer 54ae9782e24f 29.84MB / 29.84MB 39.0s done
+2026-12-06T13:17:46.5525433Z #16 loading layer dc8af65e94dc 1.29MB / 1.29MB 38.3s done
+2026-12-06T13:17:46.5525831Z #16 loading layer e1beed03d15a 12.12MB / 12.12MB 31.4s done
+2026-12-06T13:17:46.5526142Z #16 loading layer 7283aa262939 248B / 248B 30.6s done
+2026-12-06T13:17:46.5526427Z #16 loading layer 3ff34c839034 110.73MB / 110.73MB 30.5s done
+2026-12-06T13:17:46.5526713Z #16 loading layer 60aa0f798141 740B / 740B 25.5s done
+2026-12-06T13:17:46.5526992Z #16 loading layer 4304656d20bf 448.05MB / 448.05MB 25.5s done
+2026-12-06T13:17:46.5527273Z #16 loading layer 195d8bad8a36 93B / 93B 0.0s done
+2026-12-06T13:17:46.5527508Z #16 DONE 39.0s
+2026-12-06T13:17:46.5527607Z 
+2026-12-06T13:17:46.5527699Z #15 exporting to docker image format
+2026-12-06T13:17:46.5527924Z #15 sending tarball 41.6s done
+2026-12-06T13:17:46.5528119Z #15 DONE 70.7s
+2026-12-06T13:17:46.5528213Z 
+2026-12-06T13:17:46.5528296Z #17 exporting to GitHub Actions Cache
+2026-12-06T13:17:46.5528451Z #17 preparing build cache for export done
+2026-12-06T13:17:46.5528608Z #17 sending cache export
+2026-12-06T13:17:47.4512987Z #17 sending cache export 1.0s done
+2026-12-06T13:17:47.4514740Z #17 DONE 1.1s
+2026-12-06T13:17:47.4800060Z ##[group]ImageID
+2026-12-06T13:17:47.4800429Z sha256:355c449d631b186d8de01fc46b71aa3e327d74b1719b59771434b74c51923c9c
+2026-12-06T13:17:47.4807134Z ##[endgroup]
+2026-12-06T13:17:47.4807537Z ##[group]Digest
+2026-12-06T13:17:47.4807970Z sha256:a6326f98b079ee6a919fbb604bb34aa5026cbbc02337c3aaaf786fd55cdf2297
+2026-12-06T13:17:47.4808490Z ##[endgroup]
+2026-12-06T13:17:47.4808854Z ##[group]Metadata
+2026-12-06T13:17:47.4809129Z {
+2026-12-06T13:17:47.4809677Z   "buildx.build.ref": "builder-84965c1b-0d68-4a62-bbbd-dded35bf0500/builder-84965c1b-0d68-4a62-bbbd-dded35bf05000/n06ib0axemuhpxecapyvh70fg",
+2026-12-06T13:17:47.4810507Z   "containerimage.config.digest": "sha256:355c449d631b186d8de01fc46b71aa3e327d74b1719b59771434b74c51923c9c",
+2026-12-06T13:17:47.4811067Z   "containerimage.descriptor": {
+2026-12-06T13:17:47.4811460Z     "mediaType": "application/vnd.oci.image.manifest.v1+json",
+2026-12-06T13:17:47.4812246Z     "digest": "sha256:a6326f98b079ee6a919fbb604bb34aa5026cbbc02337c3aaaf786fd55cdf2297",
+2026-12-06T13:17:47.4812703Z     "size": 1818,
+2026-12-06T13:17:47.4812987Z     "annotations": {
+2026-12-06T13:17:47.4813341Z       "org.opencontainers.image.created": "2026-12-06T13:16:35Z"
+2026-12-06T13:17:47.4813738Z     },
+2026-12-06T13:17:47.4814001Z     "platform": {
+2026-12-06T13:17:47.4814316Z       "architecture": "amd64",
+2026-12-06T13:17:47.4814644Z       "os": "linux"
+2026-12-06T13:17:47.4814911Z     }
+2026-12-06T13:17:47.4815166Z   },
+2026-12-06T13:17:47.4815772Z   "containerimage.digest": "sha256:a6326f98b079ee6a919fbb604bb34aa5026cbbc02337c3aaaf786fd55cdf2297",
+2026-12-06T13:17:47.4816301Z   "image.name": "docker.io/library/ztiot-r1:dev"
+2026-12-06T13:17:47.4816640Z }
+2026-12-06T13:17:47.4817038Z ##[endgroup]
+2026-12-06T13:17:47.4817437Z ##[group]Reference
+2026-12-06T13:17:47.4818035Z builder-84965c1b-0d68-4a62-bbbd-dded35bf0500/builder-84965c1b-0d68-4a62-bbbd-dded35bf05000/n06ib0axemuhpxecapyvh70fg
+2026-12-06T13:17:47.4818940Z ##[endgroup]
+2026-12-06T13:17:47.4819368Z ##[group]Check build summary support
+2026-12-06T13:17:47.4822348Z Build summary supported!
+2026-12-06T13:17:47.4822677Z ##[endgroup]
+2026-12-06T13:17:47.4965891Z ##[group]Run bash scripts/ci/nightly-docker.sh docker-out "961"
+2026-12-06T13:17:47.4966154Z [36;1mbash scripts/ci/nightly-docker.sh docker-out "961"[0m
+2026-12-06T13:17:47.5057396Z shell: /usr/bin/bash -e {0}
+2026-12-06T13:17:47.5057535Z env:
+2026-12-06T13:17:47.5057664Z   ZT_CA_TOKEN_VOLUME: ci-ca-token-47653836780
+2026-12-06T13:17:47.5057851Z   ZT_SESSION_TOKEN_VOLUME: ci-session-token-47653836780
+2026-12-06T13:17:47.5058058Z   pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:17:47.5058285Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+2026-12-06T13:17:47.5058510Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:17:47.5058712Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:17:47.5058923Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:17:47.5059127Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+2026-12-06T13:17:47.5059305Z ##[endgroup]
+2026-12-06T13:17:51.4672111Z ca_setup rc=0 4s
+2026-12-06T13:17:51.4673164Z ##[group]ca_setup (last 60 lines)
+2026-12-06T13:17:51.4686703Z ci-ca-token-47653836780
+2026-12-06T13:17:51.4687179Z ci-session-token-47653836780
+2026-12-06T13:17:51.4690874Z R1/R2 lab PKI (root -> intermediate) written to certs
+2026-12-06T13:17:51.4691374Z  Network ztiot-ca_default  Creating
+2026-12-06T13:17:51.4692228Z  Network ztiot-ca_default  Created
+2026-12-06T13:17:51.4692813Z init-token: token ztiot-ca initialised
+2026-12-06T13:17:51.4693310Z generation
+2026-12-06T13:17:51.4693770Z token.lock
+2026-12-06T13:17:51.4694238Z token.object
+2026-12-06T13:17:51.4695415Z 2026-12-06 13:17:50.227 | INFO     | core.hsm.hsm_interface:_emit:173 - {"ts": 1796563070.2270684, "op": "connect", "token": "ztiot-ca", "backend": "native-pkcs11", "attempt": 1, "native": true, "status": "ok"}
+2026-12-06T13:17:51.4697584Z 2026-12-06 13:17:50.614 | INFO     | core.hsm.hsm_interface:_emit:173 - {"ts": 1796563070.6148303, "op": "import_rsa_signing_key", "token": "ztiot-ca", "backend": "native-pkcs11", "handle": "019143a0effe4ca58bc589d067ef2a14", "label": "ztiot-intermediate-ca", "on_token": true}
+2026-12-06T13:17:51.4698352Z 2026-12-06 13:17:50.618 | INFO     | core.hsm.hsm_interface:_emit:173 - {"ts": 1796563070.6180766, "op": "sign_pkcs1_sha256", "token": "ztiot-ca", "backend": "native-pkcs11", "handle": "019143a0effe4ca58bc589d067ef2a14", "bytes": 18}
+2026-12-06T13:17:51.4698874Z {"ok": true, "imported": true, "handle": "019143a0effe4ca58bc589d067ef2a14", "hsm_backend": "native-pkcs11"}
+2026-12-06T13:17:51.4699438Z 2026-12-06 13:17:51.351 | INFO     | core.hsm.hsm_interface:_emit:173 - {"ts": 1796563071.3517847, "op": "connect", "token": "ztiot-ca", "backend": "native-pkcs11", "attempt": 1, "native": true, "status": "ok"}
+2026-12-06T13:17:51.4700896Z 2026-12-06 13:17:51.358 | INFO     | core.hsm.hsm_interface:_emit:173 - {"ts": 1796563071.3584323, "op": "sign_pkcs1_sha256", "token": "ztiot-ca", "backend": "native-pkcs11", "handle": "019143a0effe4ca58bc589d067ef2a14", "bytes": 18}
+2026-12-06T13:17:51.4702078Z {"ok": true, "hsm_backend": "native-pkcs11", "token": "ztiot-ca", "ca_subject": "CN=Lab Hierarchy Intermediate,O=ZTIOT-LAB,C=US", "ca_key": "HSM token key 'ztiot-intermediate-ca'", "signature_self_test": "verified against intermediate.crt"}
+2026-12-06T13:17:51.4703056Z ##[endgroup]
+2026-12-06T13:18:01.6250707Z launcher rc=0 10s
+2026-12-06T13:18:01.6262076Z ##[group]launcher (last 60 lines)
+2026-12-06T13:18:01.6276064Z ============================= test session starts ==============================
+2026-12-06T13:18:01.6295930Z platform linux -- Python 3.13.18, pytest-7.4.3, pluggy-1.7.0
+2026-12-06T13:18:01.6315892Z rootdir: /home/runner/work/hw-zerotrust-iot/hw-zerotrust-iot
+2026-12-06T13:18:01.6316374Z configfile: pytest.ini
+2026-12-06T13:18:01.6335924Z plugins: cov-4.1.0, anyio-3.7.1, asyncio-0.21.1
+2026-12-06T13:18:01.6356318Z asyncio: mode=Mode.AUTO
+2026-12-06T13:18:01.6375827Z collected 16 items
+2026-12-06T13:18:01.6376173Z 
+2026-12-06T13:18:01.6400942Z tests/integration/test_launcher.py::test_check_is_the_default_action PASSED [  6%]
+2026-12-06T13:18:01.6426460Z tests/integration/test_launcher.py::test_check_and_serve_are_mutually_exclusive PASSED [ 12%]
+2026-12-06T13:18:01.6427229Z tests/integration/test_launcher.py::test_host_and_port_default_from_the_environment PASSED [ 18%]
+2026-12-06T13:18:01.6446117Z tests/integration/test_launcher.py::test_explicit_flags_beat_the_environment PASSED [ 25%]
+2026-12-06T13:18:01.6466117Z tests/integration/test_launcher.py::test_host_and_port_fall_back_to_builtin_defaults PASSED [ 31%]
+2026-12-06T13:18:01.6486250Z tests/integration/test_launcher.py::test_failing_checks_names_the_failing_core_checks PASSED [ 37%]
+2026-12-06T13:18:01.6494842Z tests/integration/test_launcher.py::test_failing_checks_includes_services_when_they_gate_readiness PASSED [ 43%]
+2026-12-06T13:18:01.6495682Z tests/integration/test_launcher.py::test_check_exits_zero_and_reports_ready PASSED [ 50%]
+2026-12-06T13:18:01.6521228Z tests/integration/test_launcher.py::test_bare_invocation_is_identical_to_check PASSED [ 56%]
+2026-12-06T13:18:01.6548050Z tests/integration/test_launcher.py::test_serve_answers_health_over_a_real_socket PASSED [ 62%]
+2026-12-06T13:18:01.6584112Z tests/integration/test_launcher.py::test_serve_reports_ready_with_the_resolved_model_config PASSED [ 68%]
+2026-12-06T13:18:01.6598300Z tests/integration/test_launcher.py::test_serve_still_requires_a_bearer_on_a_protected_route PASSED [ 75%]
+2026-12-06T13:18:01.6599164Z tests/integration/test_launcher.py::test_serve_arms_the_monitoring_pipeline PASSED [ 81%]
+2026-12-06T13:18:01.6636045Z tests/integration/test_launcher.py::test_production_startup_signs_with_the_docker_ca_token PASSED [ 87%]
+2026-12-06T13:18:01.6636879Z tests/integration/test_launcher.py::test_startup_fails_closed_when_the_token_volume_is_absent[--check] PASSED [ 93%]
+2026-12-06T13:18:01.6656163Z tests/integration/test_launcher.py::test_startup_fails_closed_when_the_token_volume_is_absent[--serve] PASSED [100%]
+2026-12-06T13:18:01.6672829Z 
+2026-12-06T13:18:01.6730398Z - generated xml file: /home/runner/work/hw-zerotrust-iot/hw-zerotrust-iot/docker-out/launcher.xml -
+2026-12-06T13:18:01.6731047Z ============================== 16 passed in 9.61s ==============================
+2026-12-06T13:18:01.6731777Z ##[endgroup]
+2026-12-06T13:19:50.5634530Z schr rc=0 109s
+2026-12-06T13:19:50.5636464Z ##[group]schr (last 60 lines)
+2026-12-06T13:19:50.5645367Z path": "/repo/core/hsm/hsm_interface.py"}, "function": "_emit", "level": {"icon": "ℹ️", "name": "INFO", "no": 20}, "line": 173, "message": "{\"ts\": 1796563189.2848556, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}", "module": "hsm_interface", "name": "core.hsm.hsm_interface", "process": {"id": 1, "name": "MainProcess"}, "thread": {"id": 139734555415424, "name": "MainThread"}, "time": {"repr": "2026-12-06 13:19:49.284861+00:00", "timestamp": 1796563189.284861}}}
+2026-12-06T13:19:50.5648450Z {"text": "2026-12-06 13:19:49.284 | INFO     | core.hsm.hsm_interface:_emit:173 - {\"ts\": 1796563189.2849598, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}\n", "record": {"elapsed": {"repr": "0:01:36.841324", "seconds": 96.841324}, "exception": null, "extra": {"component": "HSMInterface", "token": "ztiot-token"}, "file": {"name": "hsm_interface.py", "path": "/repo/core/hsm/hsm_interface.py"}, "function": "_emit", "level": {"icon": "ℹ️", "name": "INFO", "no": 20}, "line": 173, "message": "{\"ts\": 1796563189.2849598, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}", "module": "hsm_interface", "name": "core.hsm.hsm_interface", "process": {"id": 1, "name": "MainProcess"}, "thread": {"id": 139734555415424, "name": "MainThread"}, "time": {"repr": "2026-12-06 13:19:49.284965+00:00", "timestamp": 1796563189.284965}}}
+2026-12-06T13:19:50.5651576Z {"text": "2026-12-06 13:19:49.285 | INFO     | core.hsm.hsm_interface:_emit:173 - {\"ts\": 1796563189.285062, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}\n", "record": {"elapsed": {"repr": "0:01:36.841426", "seconds": 96.841426}, "exception": null, "extra": {"component": "HSMInterface", "token": "ztiot-token"}, "file": {"name": "hsm_interface.py", "path": "/repo/core/hsm/hsm_interface.py"}, "function": "_emit", "level": {"icon": "ℹ️", "name": "INFO", "no": 20}, "line": 173, "message": "{\"ts\": 1796563189.285062, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}", "module": "hsm_interface", "name": "core.hsm.hsm_interface", "process": {"id": 1, "name": "MainProcess"}, "thread": {"id": 139734555415424, "name": "MainThread"}, "time": {"repr": "2026-12-06 13:19:49.285067+00:00", "timestamp": 1796563189.285067}}}
+2026-12-06T13:19:50.5654625Z {"text": "2026-12-06 13:19:49.285 | INFO     | core.hsm.hsm_interface:_emit:173 - {\"ts\": 1796563189.2851675, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}\n", "record": {"elapsed": {"repr": "0:01:36.841532", "seconds": 96.841532}, "exception": null, "extra": {"component": "HSMInterface", "token": "ztiot-token"}, "file": {"name": "hsm_interface.py", "path": "/repo/core/hsm/hsm_interface.py"}, "function": "_emit", "level": {"icon": "ℹ️", "name": "INFO", "no": 20}, "line": 173, "message": "{\"ts\": 1796563189.2851675, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}", "module": "hsm_interface", "name": "core.hsm.hsm_interface", "process": {"id": 1, "name": "MainProcess"}, "thread": {"id": 139734555415424, "name": "MainThread"}, "time": {"repr": "2026-12-06 13:19:49.285173+00:00", "timestamp": 1796563189.285173}}}
+2026-12-06T13:19:50.5657701Z {"text": "2026-12-06 13:19:49.285 | INFO     | core.hsm.hsm_interface:_emit:173 - {\"ts\": 1796563189.2852669, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}\n", "record": {"elapsed": {"repr": "0:01:36.841631", "seconds": 96.841631}, "exception": null, "extra": {"component": "HSMInterface", "token": "ztiot-token"}, "file": {"name": "hsm_interface.py", "path": "/repo/core/hsm/hsm_interface.py"}, "function": "_emit", "level": {"icon": "ℹ️", "name": "INFO", "no": 20}, "line": 173, "message": "{\"ts\": 1796563189.2852669, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}", "module": "hsm_interface", "name": "core.hsm.hsm_interface", "process": {"id": 1, "name": "MainProcess"}, "thread": {"id": 139734555415424, "name": "MainThread"}, "time": {"repr": "2026-12-06 13:19:49.285272+00:00", "timestamp": 1796563189.285272}}}
+2026-12-06T13:19:50.5660646Z {"text": "2026-12-06 13:19:49.285 | INFO     | core.hsm.hsm_interface:_emit:173 - {\"ts\": 1796563189.285367, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}\n", "record": {"elapsed": {"repr": "0:01:36.841731", "seconds": 96.841731}, "exception": null, "extra": {"component": "HSMInterface", "token": "ztiot-token"}, "file": {"name": "hsm_interface.py", "path": "/repo/core/hsm/hsm_interface.py"}, "function": "_emit", "level": {"icon": "ℹ️", "name": "INFO", "no": 20}, "line": 173, "message": "{\"ts\": 1796563189.285367, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}", "module": "hsm_interface", "name": "core.hsm.hsm_interface", "process": {"id": 1, "name": "MainProcess"}, "thread": {"id": 139734555415424, "name": "MainThread"}, "time": {"repr": "2026-12-06 13:19:49.285372+00:00", "timestamp": 1796563189.285372}}}
+2026-12-06T13:19:50.5663815Z {"text": "2026-12-06 13:19:49.285 | INFO     | core.hsm.hsm_interface:_emit:173 - {\"ts\": 1796563189.2854724, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}\n", "record": {"elapsed": {"repr": "0:01:36.841837", "seconds": 96.841837}, "exception": null, "extra": {"component": "HSMInterface", "token": "ztiot-token"}, "file": {"name": "hsm_interface.py", "path": "/repo/core/hsm/hsm_interface.py"}, "function": "_emit", "level": {"icon": "ℹ️", "name": "INFO", "no": 20}, "line": 173, "message": "{\"ts\": 1796563189.2854724, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}", "module": "hsm_interface", "name": "core.hsm.hsm_interface", "process": {"id": 1, "name": "MainProcess"}, "thread": {"id": 139734555415424, "name": "MainThread"}, "time": {"repr": "2026-12-06 13:19:49.285478+00:00", "timestamp": 1796563189.285478}}}
+2026-12-06T13:19:50.5668132Z {"text": "2026-12-06 13:19:49.285 | INFO     | core.hsm.hsm_interface:_emit:173 - {\"ts\": 1796563189.2856166, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}\n", "record": {"elapsed": {"repr": "0:01:36.841982", "seconds": 96.841982}, "exception": null, "extra": {"component": "HSMInterface", "token": "ztiot-token"}, "file": {"name": "hsm_interface.py", "path": "/repo/core/hsm/hsm_interface.py"}, "function": "_emit", "level": {"icon": "ℹ️", "name": "INFO", "no": 20}, "line": 173, "message": "{\"ts\": 1796563189.2856166, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}", "module": "hsm_interface", "name": "core.hsm.hsm_interface", "process": {"id": 1, "name": "MainProcess"}, "thread": {"id": 139734555415424, "name": "MainThread"}, "time": {"repr": "2026-12-06 13:19:49.285623+00:00", "timestamp": 1796563189.285623}}}
+2026-12-06T13:19:50.5673073Z {"text": "2026-12-06 13:19:49.285 | INFO     | core.hsm.hsm_interface:_emit:173 - {\"ts\": 1796563189.2857325, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}\n", "record": {"elapsed": {"repr": "0:01:36.842098", "seconds": 96.842098}, "exception": null, "extra": {"component": "HSMInterface", "token": "ztiot-token"}, "file": {"name": "hsm_interface.py", "path": "/repo/core/hsm/hsm_interface.py"}, "function": "_emit", "level": {"icon": "ℹ️", "name": "INFO", "no": 20}, "line": 173, "message": "{\"ts\": 1796563189.2857325, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}", "module": "hsm_interface", "name": "core.hsm.hsm_interface", "process": {"id": 1, "name": "MainProcess"}, "thread": {"id": 139734555415424, "name": "MainThread"}, "time": {"repr": "2026-12-06 13:19:49.285739+00:00", "timestamp": 1796563189.285739}}}
+2026-12-06T13:19:50.5675334Z 
+2026-12-06T13:19:50.5681284Z {"exit_code": 0, "elapsed_s": 108.8, "postgres_log_tail": "026-12-06 13:18:10 UTC\npostgres-1  | 2026-12-06 13:18:10.754 UTC [47] LOG:  database system is ready to accept connections\npostgres-1  |  done\npostgres-1  | server started\npostgres-1  | CREATE DATABASE\npostgres-1  | \npostgres-1  | \npostgres-1  | /usr/local/bin/docker-entrypoint.sh: ignoring /docker-entrypoint-initdb.d/*\npostgres-1  | \npostgres-1  | waiting for server to shut down...2026-12-06 13:18:10.907 UTC [47] LOG:  received fast shutdown request\npostgres-1  | .2026-12-06 13:18:10.908 UTC [47] LOG:  aborting any active transactions\npostgres-1  | 2026-12-06 13:18:10.910 UTC [47] LOG:  background worker \"logical replication launcher\" (PID 53) exited with exit code 1\npostgres-1  | 2026-12-06 13:18:10.913 UTC [48] LOG:  shutting down\npostgres-1  | 2026-12-06 13:18:10.913 UTC [48] LOG:  checkpoint starting: shutdown immediate\npostgres-1  | 2026-12-06 13:18:11.063 UTC [48] LOG:  checkpoint complete: wrote 931 buffers (5.7%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.143 s, sync=0.006 s, total=0.150 s; sync files=301, longest=0.005 s, average=0.001 s; distance=4320 kB, estimate=4320 kB\npostgres-1  | 2026-12-06 13:18:11.070 UTC [47] LOG:  database system is shut down\npostgres-1  |  done\npostgres-1  | server stopped\npostgres-1  | \npostgres-1  | PostgreSQL init process complete; ready for start up.\npostgres-1  | \npostgres-1  | 2026-12-06 13:18:11.126 UTC [1] LOG:  starting PostgreSQL 15.20 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit\npostgres-1  | 2026-12-06 13:18:11.126 UTC [1] LOG:  listening on IPv4 address \"0.0.0.0\", port 5432\npostgres-1  | 2026-12-06 13:18:11.126 UTC [1] LOG:  listening on IPv6 address \"::\", port 5432\npostgres-1  | 2026-12-06 13:18:11.127 UTC [1] LOG:  listening on Unix socket \"/run/postgresql/.s.PGSQL.5432\"\npostgres-1  | 2026-12-06 13:18:11.130 UTC [63] LOG:  database system was shut down at 2026-12-06 13:18:11 UTC\npostgres-1  | 2026-12-06 13:18:11.136 UTC [1] LOG:  database system is ready to accept connections\n"}
+2026-12-06T13:19:50.5687415Z [r2-stage] run 1: driver exit 0, error None -> stage rc 0
+2026-12-06T13:19:50.5688067Z ##[endgroup]
+2026-12-06T13:19:59.4398436Z schr_mutant rc=0 9s
+2026-12-06T13:19:59.4400180Z ##[group]schr_mutant (last 60 lines)
+2026-12-06T13:19:59.4409937Z .py", "path": "/repo/core/hsm/hsm_interface.py"}, "function": "_emit", "level": {"icon": "ℹ️", "name": "INFO", "no": 20}, "line": 173, "message": "{\"ts\": 1796563198.2204719, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}", "module": "hsm_interface", "name": "core.hsm.hsm_interface", "process": {"id": 1, "name": "MainProcess"}, "thread": {"id": 140256352998272, "name": "MainThread"}, "time": {"repr": "2026-12-06 13:19:58.220484+00:00", "timestamp": 1796563198.220484}}}
+2026-12-06T13:19:59.4412444Z {"text": "2026-12-06 13:19:58.221 | INFO     | core.hsm.hsm_interface:_emit:173 - {\"ts\": 1796563198.2213497, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}\n", "record": {"elapsed": {"repr": "0:00:04.103895", "seconds": 4.103895}, "exception": null, "extra": {"component": "HSMInterface", "token": "ztiot-token"}, "file": {"name": "hsm_interface.py", "path": "/repo/core/hsm/hsm_interface.py"}, "function": "_emit", "level": {"icon": "ℹ️", "name": "INFO", "no": 20}, "line": 173, "message": "{\"ts\": 1796563198.2213497, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}", "module": "hsm_interface", "name": "core.hsm.hsm_interface", "process": {"id": 1, "name": "MainProcess"}, "thread": {"id": 140256352998272, "name": "MainThread"}, "time": {"repr": "2026-12-06 13:19:58.221361+00:00", "timestamp": 1796563198.221361}}}
+2026-12-06T13:19:59.4415425Z {"text": "2026-12-06 13:19:58.222 | INFO     | core.hsm.hsm_interface:_emit:173 - {\"ts\": 1796563198.2223125, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}\n", "record": {"elapsed": {"repr": "0:00:04.104858", "seconds": 4.104858}, "exception": null, "extra": {"component": "HSMInterface", "token": "ztiot-token"}, "file": {"name": "hsm_interface.py", "path": "/repo/core/hsm/hsm_interface.py"}, "function": "_emit", "level": {"icon": "ℹ️", "name": "INFO", "no": 20}, "line": 173, "message": "{\"ts\": 1796563198.2223125, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}", "module": "hsm_interface", "name": "core.hsm.hsm_interface", "process": {"id": 1, "name": "MainProcess"}, "thread": {"id": 140256352998272, "name": "MainThread"}, "time": {"repr": "2026-12-06 13:19:58.222324+00:00", "timestamp": 1796563198.222324}}}
+2026-12-06T13:19:59.4418859Z {"text": "2026-12-06 13:19:58.223 | INFO     | core.hsm.hsm_interface:_emit:173 - {\"ts\": 1796563198.223182, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}\n", "record": {"elapsed": {"repr": "0:00:04.105727", "seconds": 4.105727}, "exception": null, "extra": {"component": "HSMInterface", "token": "ztiot-token"}, "file": {"name": "hsm_interface.py", "path": "/repo/core/hsm/hsm_interface.py"}, "function": "_emit", "level": {"icon": "ℹ️", "name": "INFO", "no": 20}, "line": 173, "message": "{\"ts\": 1796563198.223182, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}", "module": "hsm_interface", "name": "core.hsm.hsm_interface", "process": {"id": 1, "name": "MainProcess"}, "thread": {"id": 140256352998272, "name": "MainThread"}, "time": {"repr": "2026-12-06 13:19:58.223193+00:00", "timestamp": 1796563198.223193}}}
+2026-12-06T13:19:59.4421805Z {"text": "2026-12-06 13:19:58.224 | INFO     | core.hsm.hsm_interface:_emit:173 - {\"ts\": 1796563198.2241423, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}\n", "record": {"elapsed": {"repr": "0:00:04.106688", "seconds": 4.106688}, "exception": null, "extra": {"component": "HSMInterface", "token": "ztiot-token"}, "file": {"name": "hsm_interface.py", "path": "/repo/core/hsm/hsm_interface.py"}, "function": "_emit", "level": {"icon": "ℹ️", "name": "INFO", "no": 20}, "line": 173, "message": "{\"ts\": 1796563198.2241423, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}", "module": "hsm_interface", "name": "core.hsm.hsm_interface", "process": {"id": 1, "name": "MainProcess"}, "thread": {"id": 140256352998272, "name": "MainThread"}, "time": {"repr": "2026-12-06 13:19:58.224154+00:00", "timestamp": 1796563198.224154}}}
+2026-12-06T13:19:59.4424767Z {"text": "2026-12-06 13:19:58.225 | INFO     | core.hsm.hsm_interface:_emit:173 - {\"ts\": 1796563198.2254658, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}\n", "record": {"elapsed": {"repr": "0:00:04.108012", "seconds": 4.108012}, "exception": null, "extra": {"component": "HSMInterface", "token": "ztiot-token"}, "file": {"name": "hsm_interface.py", "path": "/repo/core/hsm/hsm_interface.py"}, "function": "_emit", "level": {"icon": "ℹ️", "name": "INFO", "no": 20}, "line": 173, "message": "{\"ts\": 1796563198.2254658, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}", "module": "hsm_interface", "name": "core.hsm.hsm_interface", "process": {"id": 1, "name": "MainProcess"}, "thread": {"id": 140256352998272, "name": "MainThread"}, "time": {"repr": "2026-12-06 13:19:58.225478+00:00", "timestamp": 1796563198.225478}}}
+2026-12-06T13:19:59.4429802Z {"text": "2026-12-06 13:19:58.226 | INFO     | core.hsm.hsm_interface:_emit:173 - {\"ts\": 1796563198.2264266, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}\n", "record": {"elapsed": {"repr": "0:00:04.108972", "seconds": 4.108972}, "exception": null, "extra": {"component": "HSMInterface", "token": "ztiot-token"}, "file": {"name": "hsm_interface.py", "path": "/repo/core/hsm/hsm_interface.py"}, "function": "_emit", "level": {"icon": "ℹ️", "name": "INFO", "no": 20}, "line": 173, "message": "{\"ts\": 1796563198.2264266, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}", "module": "hsm_interface", "name": "core.hsm.hsm_interface", "process": {"id": 1, "name": "MainProcess"}, "thread": {"id": 140256352998272, "name": "MainThread"}, "time": {"repr": "2026-12-06 13:19:58.226438+00:00", "timestamp": 1796563198.226438}}}
+2026-12-06T13:19:59.4442045Z {"text": "2026-12-06 13:19:58.227 | INFO     | core.hsm.hsm_interface:_emit:173 - {\"ts\": 1796563198.2272933, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}\n", "record": {"elapsed": {"repr": "0:00:04.109839", "seconds": 4.109839}, "exception": null, "extra": {"component": "HSMInterface", "token": "ztiot-token"}, "file": {"name": "hsm_interface.py", "path": "/repo/core/hsm/hsm_interface.py"}, "function": "_emit", "level": {"icon": "ℹ️", "name": "INFO", "no": 20}, "line": 173, "message": "{\"ts\": 1796563198.2272933, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}", "module": "hsm_interface", "name": "core.hsm.hsm_interface", "process": {"id": 1, "name": "MainProcess"}, "thread": {"id": 140256352998272, "name": "MainThread"}, "time": {"repr": "2026-12-06 13:19:58.227305+00:00", "timestamp": 1796563198.227305}}}
+2026-12-06T13:19:59.4445154Z {"text": "2026-12-06 13:19:58.228 | INFO     | core.hsm.hsm_interface:_emit:173 - {\"ts\": 1796563198.2282486, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}\n", "record": {"elapsed": {"repr": "0:00:04.110794", "seconds": 4.110794}, "exception": null, "extra": {"component": "HSMInterface", "token": "ztiot-token"}, "file": {"name": "hsm_interface.py", "path": "/repo/core/hsm/hsm_interface.py"}, "function": "_emit", "level": {"icon": "ℹ️", "name": "INFO", "no": 20}, "line": 173, "message": "{\"ts\": 1796563198.2282486, \"op\": \"get_random\", \"token\": \"ztiot-token\", \"backend\": \"native-pkcs11\", \"num_bytes\": 16}", "module": "hsm_interface", "name": "core.hsm.hsm_interface", "process": {"id": 1, "name": "MainProcess"}, "thread": {"id": 140256352998272, "name": "MainThread"}, "time": {"repr": "2026-12-06 13:19:58.228260+00:00", "timestamp": 1796563198.22826}}}
+2026-12-06T13:19:59.4447618Z 
+2026-12-06T13:19:59.4461212Z {"exit_code": 0, "elapsed_s": 8.8, "postgres_log_tail": "m is ready to accept connections\npostgres-1  | 2026-12-06 13:19:53.265 UTC [52] FATAL:  database \"ztiot_r2\" does not exist\npostgres-1  |  done\npostgres-1  | server started\npostgres-1  | CREATE DATABASE\npostgres-1  | \npostgres-1  | \npostgres-1  | /usr/local/bin/docker-entrypoint.sh: ignoring /docker-entrypoint-initdb.d/*\npostgres-1  | \npostgres-1  | waiting for server to shut down....2026-12-06 13:19:53.358 UTC [40] LOG:  received fast shutdown request\npostgres-1  | 2026-12-06 13:19:53.359 UTC [40] LOG:  aborting any active transactions\npostgres-1  | 2026-12-06 13:19:53.363 UTC [40] LOG:  background worker \"logical replication launcher\" (PID 46) exited with exit code 1\npostgres-1  | 2026-12-06 13:19:53.363 UTC [41] LOG:  shutting down\npostgres-1  | 2026-12-06 13:19:53.363 UTC [41] LOG:  checkpoint starting: shutdown immediate\npostgres-1  | 2026-12-06 13:19:53.418 UTC [41] LOG:  checkpoint complete: wrote 931 buffers (5.7%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.051 s, sync=0.001 s, total=0.056 s; sync files=301, longest=0.001 s, average=0.001 s; distance=4320 kB, estimate=4320 kB\npostgres-1  | 2026-12-06 13:19:53.424 UTC [40] LOG:  database system is shut down\npostgres-1  |  done\npostgres-1  | server stopped\npostgres-1  | \npostgres-1  | PostgreSQL init process complete; ready for start up.\npostgres-1  | \npostgres-1  | 2026-12-06 13:19:53.476 UTC [1] LOG:  starting PostgreSQL 15.20 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit\npostgres-1  | 2026-12-06 13:19:53.476 UTC [1] LOG:  listening on IPv4 address \"0.0.0.0\", port 5432\npostgres-1  | 2026-12-06 13:19:53.476 UTC [1] LOG:  listening on IPv6 address \"::\", port 5432\npostgres-1  | 2026-12-06 13:19:53.477 UTC [1] LOG:  listening on Unix socket \"/run/postgresql/.s.PGSQL.5432\"\npostgres-1  | 2026-12-06 13:19:53.480 UTC [62] LOG:  database system was shut down at 2026-12-06 13:19:53 UTC\npostgres-1  | 2026-12-06 13:19:53.483 UTC [1] LOG:  database system is ready to accept connections\n"}
+2026-12-06T13:19:59.4486052Z [r2-stage] run 2: driver exit 0, error None -> stage rc 0
+2026-12-06T13:19:59.4486690Z ##[endgroup]
+2026-12-06T13:22:30.5159339Z crash rc=0 151s
+2026-12-06T13:22:30.5162358Z ##[group]crash (last 60 lines)
+2026-12-06T13:22:30.5168870Z {
+2026-12-06T13:22:30.5169164Z  "exit_code": 0,
+2026-12-06T13:22:30.5169490Z  "summary": {
+2026-12-06T13:22:30.5172103Z   "runs": 64,
+2026-12-06T13:22:30.5172464Z   "random_kill_runs": 60,
+2026-12-06T13:22:30.5172807Z   "window_draws": 60,
+2026-12-06T13:22:30.5173142Z   "window_kills_landed": 1,
+2026-12-06T13:22:30.5173485Z   "distinct_window_delays": 60,
+2026-12-06T13:22:30.5173829Z   "steps_hit": [
+2026-12-06T13:22:30.5174156Z    "enter identity.flush_ledger_async"
+2026-12-06T13:22:30.5174522Z   ],
+2026-12-06T13:22:30.5174977Z   "named_point_runs": 4,
+2026-12-06T13:22:30.5175312Z   "killed": 5,
+2026-12-06T13:22:30.5175802Z   "completed_before_kill": 59,
+2026-12-06T13:22:30.5176161Z   "post_commit": 64,
+2026-12-06T13:22:30.5176487Z   "post_commit_pass": 64,
+2026-12-06T13:22:30.5177061Z   "pre_commit": 0,
+2026-12-06T13:22:30.5177384Z   "pre_commit_pass": 0,
+2026-12-06T13:22:30.5177703Z   "acked": 64,
+2026-12-06T13:22:30.5178006Z   "acked_but_lost": 0,
+2026-12-06T13:22:30.5178333Z   "revocations_lost": 0,
+2026-12-06T13:22:30.5178658Z   "ack_ms": {
+2026-12-06T13:22:30.5178958Z    "n": 64,
+2026-12-06T13:22:30.5179248Z    "p50": 7.16,
+2026-12-06T13:22:30.5179553Z    "p99": 13.25,
+2026-12-06T13:22:30.5179847Z    "max": 13.25
+2026-12-06T13:22:30.5180132Z   },
+2026-12-06T13:22:30.5180414Z   "durable_ms": {
+2026-12-06T13:22:30.5180722Z    "n": 60,
+2026-12-06T13:22:30.5181013Z    "p50": 517.05,
+2026-12-06T13:22:30.5181318Z    "p99": 523.79,
+2026-12-06T13:22:30.5181619Z    "max": 523.79
+2026-12-06T13:22:30.5181921Z   },
+2026-12-06T13:22:30.5182203Z   "all_pass": true
+2026-12-06T13:22:30.5182501Z  },
+2026-12-06T13:22:30.5182782Z  "error": null
+2026-12-06T13:22:30.5183090Z }
+2026-12-06T13:22:30.5183587Z ##[endgroup]
+2026-12-06T13:25:28.8562279Z crash_mut rc=1 178s
+2026-12-06T13:25:28.8565623Z ##[group]crash_mut (last 60 lines)
+2026-12-06T13:25:28.8571691Z {
+2026-12-06T13:25:28.8571980Z  "exit_code": 3,
+2026-12-06T13:25:28.8572324Z  "summary": {
+2026-12-06T13:25:28.8575022Z   "runs": 64,
+2026-12-06T13:25:28.8575384Z   "random_kill_runs": 60,
+2026-12-06T13:25:28.8575859Z   "window_draws": 60,
+2026-12-06T13:25:28.8576171Z   "window_kills_landed": 1,
+2026-12-06T13:25:28.8576501Z   "distinct_window_delays": 60,
+2026-12-06T13:25:28.8576830Z   "steps_hit": [
+2026-12-06T13:25:28.8577145Z    "exit identity.flush_ledger_async"
+2026-12-06T13:25:28.8577491Z   ],
+2026-12-06T13:25:28.8577774Z   "named_point_runs": 4,
+2026-12-06T13:25:28.8578213Z   "killed": 5,
+2026-12-06T13:25:28.8578519Z   "completed_before_kill": 59,
+2026-12-06T13:25:28.8578872Z   "post_commit": 64,
+2026-12-06T13:25:28.8579181Z   "post_commit_pass": 0,
+2026-12-06T13:25:28.8579497Z   "pre_commit": 0,
+2026-12-06T13:25:28.8579800Z   "pre_commit_pass": 0,
+2026-12-06T13:25:28.8580109Z   "acked": 64,
+2026-12-06T13:25:28.8580403Z   "acked_but_lost": 0,
+2026-12-06T13:25:28.8580719Z   "revocations_lost": 64,
+2026-12-06T13:25:28.8581032Z   "ack_ms": {
+2026-12-06T13:25:28.8581319Z    "n": 64,
+2026-12-06T13:25:28.8581602Z    "p50": 7.51,
+2026-12-06T13:25:28.8581897Z    "p99": 14.97,
+2026-12-06T13:25:28.8582183Z    "max": 14.97
+2026-12-06T13:25:28.8582464Z   },
+2026-12-06T13:25:28.8582733Z   "durable_ms": {
+2026-12-06T13:25:28.8583023Z    "n": 60,
+2026-12-06T13:25:28.8583302Z    "p50": 518.3,
+2026-12-06T13:25:28.8583594Z    "p99": 525.8,
+2026-12-06T13:25:28.8583879Z    "max": 525.8
+2026-12-06T13:25:28.8584162Z   },
+2026-12-06T13:25:28.8584438Z   "all_pass": false
+2026-12-06T13:25:28.8584723Z  },
+2026-12-06T13:25:28.8584988Z  "error": null
+2026-12-06T13:25:28.8585264Z }
+2026-12-06T13:25:28.8587365Z ##[endgroup]
+2026-12-06T13:25:40.3587486Z powerloss_count rc=0 12s
+2026-12-06T13:25:40.3589918Z ##[group]powerloss_count (last 60 lines)
+2026-12-06T13:25:40.3596695Z   "279 after_ack  pwrite64   /state/r2.db",
+2026-12-06T13:25:40.3597112Z   "280 after_ack  fdatasync  /state/r2.db",
+2026-12-06T13:25:40.3597467Z   "281 after_ack  unlink     /state/r2.db-journal",
+2026-12-06T13:25:40.3597815Z   "282 after_ack  fdatasync  /state",
+2026-12-06T13:25:40.3598140Z   "283 after_ack  open       /pki/crl.pem.tmp",
+2026-12-06T13:25:40.3598483Z   "284 after_ack  write      /pki/crl.pem.tmp",
+2026-12-06T13:25:40.3598825Z   "285 after_ack  fsync      /pki/crl.pem.tmp",
+2026-12-06T13:25:40.3599166Z   "286 after_ack  rename     /pki/crl.pem",
+2026-12-06T13:25:40.3599626Z   "287 after_ack  fsync      /pki",
+2026-12-06T13:25:40.3600130Z   "288 after_ack  mkdir      /broker-certs",
+2026-12-06T13:25:40.3600568Z   "289 after_ack  open       /broker-certs/crl.pem.tmp",
+2026-12-06T13:25:40.3600945Z   "290 after_ack  write      /broker-certs/crl.pem.tmp",
+2026-12-06T13:25:40.3601332Z   "291 after_ack  fsync      /broker-certs/crl.pem.tmp",
+2026-12-06T13:25:40.3601695Z   "292 after_ack  rename     /broker-certs/crl.pem",
+2026-12-06T13:25:40.3602037Z   "293 after_ack  fsync      /broker-certs",
+2026-12-06T13:25:40.3602614Z   "294 after_ack  open       /pki/crl-db/index.txt.lock",
+2026-12-06T13:25:40.3603003Z   "295 after_ack  open       /pki/crl-db/crlnumber.tmp",
+2026-12-06T13:25:40.3603373Z   "296 after_ack  write      /pki/crl-db/crlnumber.tmp",
+2026-12-06T13:25:40.3603745Z   "297 after_ack  fsync      /pki/crl-db/crlnumber.tmp",
+2026-12-06T13:25:40.3604114Z   "298 after_ack  rename     /pki/crl-db/crlnumber",
+2026-12-06T13:25:40.3604582Z   "299 after_ack  fsync      /pki/crl-db",
+2026-12-06T13:25:40.3604917Z   "300 after_ack  open       /pki/crl.pem.tmp",
+2026-12-06T13:25:40.3605257Z   "301 after_ack  write      /pki/crl.pem.tmp",
+2026-12-06T13:25:40.3605831Z   "302 after_ack  fsync      /pki/crl.pem.tmp",
+2026-12-06T13:25:40.3606172Z   "303 after_ack  rename     /pki/crl.pem",
+2026-12-06T13:25:40.3606490Z   "304 after_ack  fsync      /pki",
+2026-12-06T13:25:40.3606801Z   "305 after_ack  mkdir      /broker-certs",
+2026-12-06T13:25:40.3607160Z   "306 after_ack  open       /broker-certs/crl.pem.tmp",
+2026-12-06T13:25:40.3607529Z   "307 after_ack  write      /broker-certs/crl.pem.tmp",
+2026-12-06T13:25:40.3607901Z   "308 after_ack  fsync      /broker-certs/crl.pem.tmp",
+2026-12-06T13:25:40.3608266Z   "309 after_ack  rename     /broker-certs/crl.pem",
+2026-12-06T13:25:40.3608616Z   "310 after_ack  fsync      /broker-certs",
+2026-12-06T13:25:40.3608973Z   "311 after_ack  open       /pki/crl-db/index.txt.lock",
+2026-12-06T13:25:40.3609358Z   "312 after_ack  open       /pki/crl-db/crlnumber.tmp",
+2026-12-06T13:25:40.3609750Z   "313 after_ack  write      /pki/crl-db/crlnumber.tmp",
+2026-12-06T13:25:40.3610120Z   "314 after_ack  fsync      /pki/crl-db/crlnumber.tmp",
+2026-12-06T13:25:40.3610513Z   "315 after_ack  rename     /pki/crl-db/crlnumber",
+2026-12-06T13:25:40.3610890Z   "316 after_ack  fsync      /pki/crl-db",
+2026-12-06T13:25:40.3611217Z   "317 after_ack  open       /pki/crl.pem.tmp",
+2026-12-06T13:25:40.3611548Z   "318 after_ack  write      /pki/crl.pem.tmp",
+2026-12-06T13:25:40.3611888Z   "319 after_ack  fsync      /pki/crl.pem.tmp",
+2026-12-06T13:25:40.3612206Z   "320 after_ack  rename     /pki/crl.pem",
+2026-12-06T13:25:40.3612523Z   "321 after_ack  fsync      /pki",
+2026-12-06T13:25:40.3612833Z   "322 after_ack  mkdir      /broker-certs",
+2026-12-06T13:25:40.3613184Z   "323 after_ack  open       /broker-certs/crl.pem.tmp",
+2026-12-06T13:25:40.3613553Z   "324 after_ack  write      /broker-certs/crl.pem.tmp",
+2026-12-06T13:25:40.3613922Z   "325 after_ack  fsync      /broker-certs/crl.pem.tmp",
+2026-12-06T13:25:40.3614288Z   "326 after_ack  rename     /broker-certs/crl.pem",
+2026-12-06T13:25:40.3614628Z   "327 after_ack  fsync      /broker-certs",
+2026-12-06T13:25:40.3614989Z   "328 after_ack  open       /pki/crl-db/index.txt.lock",
+2026-12-06T13:25:40.3615749Z   "329 after_ack  open       /pki/crl-db/crlnumber.tmp",
+2026-12-06T13:25:40.3616167Z   "330 after_ack  write      /pki/crl-db/crlnumber.tmp",
+2026-12-06T13:25:40.3616533Z   "331 after_ack  fsync      /pki/crl-db/crlnumber.tmp",
+2026-12-06T13:25:40.3616906Z   "332 after_ack  rename     /pki/crl-db/crlnumber",
+2026-12-06T13:25:40.3617254Z   "333 after_ack  fsync      /pki/crl-db"
+2026-12-06T13:25:40.3617562Z  ],
+2026-12-06T13:25:40.3617804Z  "verify_pass": true,
+2026-12-06T13:25:40.3618080Z  "drive_err": null,
+2026-12-06T13:25:40.3618334Z  "verify_err": null
+2026-12-06T13:25:40.3618592Z }
+2026-12-06T13:25:40.3619056Z ##[endgroup]
+2026-12-06T13:31:19.4428205Z powerloss_on rc=0 339s
+2026-12-06T13:31:19.4431616Z ##[group]powerloss_on (last 60 lines)
+2026-12-06T13:31:19.4438078Z {"offset": 95, "op": "open", "path": "/pki/crl-db/index.txt.lock", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4439224Z {"offset": 96, "op": "open", "path": "/pki/crl-db/index.txt.tmp", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4443175Z {"offset": 97, "op": "write", "path": "/pki/crl-db/index.txt.tmp", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4444336Z {"offset": 98, "op": "fsync", "path": "/pki/crl-db/index.txt.tmp", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4445429Z {"offset": 99, "op": "rename", "path": "/pki/crl-db/index.txt", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4446870Z {"offset": 100, "op": "fsync", "path": "/pki/crl-db", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4448069Z {"offset": 101, "op": "open", "path": "/state/tokens/3d15f7c5-eeb6-e660-33bd-5183381a3cea/generation", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4449443Z {"offset": 102, "op": "open", "path": "/state/tokens/3d15f7c5-eeb6-e660-33bd-5183381a3cea/generation", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4450771Z {"offset": 103, "op": "open", "path": "/state/tokens/3d15f7c5-eeb6-e660-33bd-5183381a3cea/generation", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4452172Z {"offset": 104, "op": "open", "path": "/state/tokens/3d15f7c5-eeb6-e660-33bd-5183381a3cea/generation", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4453388Z {"offset": 117, "op": "fdatasync", "path": "/state", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4454388Z {"offset": 125, "op": "fdatasync", "path": "/state", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4455407Z {"offset": 138, "op": "fdatasync", "path": "/state", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4456551Z {"offset": 146, "op": "fdatasync", "path": "/state", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4457819Z {"offset": 159, "op": "fdatasync", "path": "/state", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4458851Z {"offset": 167, "op": "fdatasync", "path": "/state", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4459909Z {"offset": 180, "op": "fdatasync", "path": "/state", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4460970Z {"offset": 188, "op": "fdatasync", "path": "/state", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4462073Z {"offset": 189, "op": "open", "path": "/pki/crl-db/index.txt.lock", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4463393Z {"offset": 190, "op": "open", "path": "/pki/crl-db/index.txt.tmp", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4464545Z {"offset": 191, "op": "write", "path": "/pki/crl-db/index.txt.tmp", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4465748Z {"offset": 192, "op": "fsync", "path": "/pki/crl-db/index.txt.tmp", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4466934Z {"offset": 193, "op": "rename", "path": "/pki/crl-db/index.txt", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4468012Z {"offset": 194, "op": "fsync", "path": "/pki/crl-db", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4469333Z {"offset": 195, "op": "open", "path": "/state/tokens/3d15f7c5-eeb6-e660-33bd-5183381a3cea/generation", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4470713Z {"offset": 196, "op": "open", "path": "/state/tokens/3d15f7c5-eeb6-e660-33bd-5183381a3cea/generation", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4472074Z {"offset": 197, "op": "open", "path": "/state/tokens/3d15f7c5-eeb6-e660-33bd-5183381a3cea/generation", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4473440Z {"offset": 198, "op": "open", "path": "/state/tokens/3d15f7c5-eeb6-e660-33bd-5183381a3cea/generation", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4474653Z {"offset": 211, "op": "fdatasync", "path": "/state", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4476249Z {"offset": 219, "op": "fdatasync", "path": "/state", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4477322Z {"offset": 232, "op": "fdatasync", "path": "/state", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4478367Z {"offset": 240, "op": "fdatasync", "path": "/state", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4479610Z {"offset": 253, "op": "fdatasync", "path": "/state", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4480662Z {"offset": 261, "op": "fdatasync", "path": "/state", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4481711Z {"offset": 0, "op": "none", "path": null, "phase": "after_durable", "crashed": false, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": true}
+2026-12-06T13:31:19.4482411Z {
+2026-12-06T13:31:19.4482710Z  "crash_points": 34,
+2026-12-06T13:31:19.4483035Z  "crashed": 34,
+2026-12-06T13:31:19.4483347Z  "acked": 35,
+2026-12-06T13:31:19.4483663Z  "acked_then_crash_points": 34,
+2026-12-06T13:31:19.4484027Z  "acked_then_crash_points_lost": 0,
+2026-12-06T13:31:19.4484375Z  "acked_lost": 0,
+2026-12-06T13:31:19.4484698Z  "loss_rate_upper95_per_point": 0.0843,
+2026-12-06T13:31:19.4485198Z  "acked_revocations_at_risk": 50,
+2026-12-06T13:31:19.4485775Z  "acked_revocations_lost": 0,
+2026-12-06T13:31:19.4486144Z  "loss_rate_upper95_per_revocation": 0.0582,
+2026-12-06T13:31:19.4486519Z  "fail": 0,
+2026-12-06T13:31:19.4486814Z  "all_pass": true
+2026-12-06T13:31:19.4487122Z }
+2026-12-06T13:31:19.4487608Z ##[endgroup]
+2026-12-06T13:33:33.3877687Z powerloss_mut rc=3 134s
+2026-12-06T13:33:33.3881912Z ##[group]powerloss_mut (last 60 lines)
+2026-12-06T13:33:33.3889772Z {"offset": 95, "op": "open", "path": "/pki/crl-db/index.txt.lock", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": false, "expect_revoked": true, "pass": false}
+2026-12-06T13:33:33.3890915Z {"offset": 96, "op": "open", "path": "/pki/crl-db/index.txt.tmp", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": false, "expect_revoked": true, "pass": false}
+2026-12-06T13:33:33.3892037Z {"offset": 97, "op": "write", "path": "/pki/crl-db/index.txt.tmp", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": false, "expect_revoked": true, "pass": false}
+2026-12-06T13:33:33.3893039Z {"offset": 98, "op": "fsync", "path": "/pki/crl-db/index.txt.tmp", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": false, "expect_revoked": true, "pass": false}
+2026-12-06T13:33:33.3894109Z {"offset": 99, "op": "rename", "path": "/pki/crl-db/index.txt", "phase": "after_ack", "crashed": true, "acked": true, "ledger_after": true, "broker_refuses": false, "expect_revoked": true, "pass": false}
+2026-12-06T13:33:33.3895872Z {"offset": 0, "op": "none", "path": null, "phase": "after_durable", "crashed": false, "acked": true, "ledger_after": true, "broker_refuses": true, "expect_revoked": true, "pass": false}
+2026-12-06T13:33:33.3896539Z {
+2026-12-06T13:33:33.3896774Z  "crash_points": 5,
+2026-12-06T13:33:33.3897047Z  "crashed": 5,
+2026-12-06T13:33:33.3897283Z  "acked": 6,
+2026-12-06T13:33:33.3897558Z  "acked_then_crash_points": 5,
+2026-12-06T13:33:33.3897856Z  "acked_then_crash_points_lost": 5,
+2026-12-06T13:33:33.3898173Z  "acked_lost": 5,
+2026-12-06T13:33:33.3898432Z  "loss_rate_upper95_per_point": 1.0,
+2026-12-06T13:33:33.3898763Z  "acked_revocations_at_risk": 5,
+2026-12-06T13:33:33.3899051Z  "acked_revocations_lost": 5,
+2026-12-06T13:33:33.3899373Z  "loss_rate_upper95_per_revocation": 1.0,
+2026-12-06T13:33:33.3899795Z  "fail": 6,
+2026-12-06T13:33:33.3900059Z  "all_pass": false
+2026-12-06T13:33:33.3900296Z }
+2026-12-06T13:33:33.3900796Z ##[endgroup]
+2026-12-06T13:33:33.4264412Z ##[group]Run python scripts/ci/nightly_docker.py judge --dir docker-out | tee docker-out/verdict.txt
+2026-12-06T13:33:33.4265040Z [36;1mpython scripts/ci/nightly_docker.py judge --dir docker-out | tee docker-out/verdict.txt[0m
+2026-12-06T13:33:33.4266118Z [36;1m{ echo '### Nightly Docker'; echo '```'; cat docker-out/stages.txt; tail -1 docker-out/verdict.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"[0m
+2026-12-06T13:33:33.4305904Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-06T13:33:33.4306100Z env:
+2026-12-06T13:33:33.4306240Z   ZT_CA_TOKEN_VOLUME: ci-ca-token-47653836780
+2026-12-06T13:33:33.4306434Z   ZT_SESSION_TOKEN_VOLUME: ci-session-token-47653836780
+2026-12-06T13:33:33.4306648Z   pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:33:33.4306882Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+2026-12-06T13:33:33.4307117Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:33:33.4307349Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:33:33.4307566Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:33:33.4307781Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+2026-12-06T13:33:33.4307991Z ##[endgroup]
+2026-12-06T13:33:33.4864763Z PASS       CI stack regression, not evidence                            stages_complete: {'ca_setup': 0, 'launcher': 0, 'schr': 0, 'schr_mutant': 0, 'crash': 0, 'crash_mut': 1, 'powerloss_count': 0, 'powerloss_on': 0, 'powerloss_mut': 3}
+2026-12-06T13:33:33.4866132Z PASS       MEASURED-HW captures (counted, not replayed)                 feasibility_replay_n: {'captures': 31, 'rejected': 5, 'windows': 961, 'replay_n': 961}
+2026-12-06T13:33:33.4867191Z PASS       SW-MEASURED (CI stack regression, not evidence)              launcher_docker_stack_tests: 9/9 passed; failed/skipped []; never ran []
+2026-12-06T13:33:33.4868105Z PASS       SW-MEASURED (CI stack regression, not evidence)              schr_fuzz_1000_0_accepted: 1000 mutated, 0 accepted, 95% upper bound 0.002991249545095295
+2026-12-06T13:33:33.4869056Z PASS       SW-MEASURED replay of MEASURED-HW captures (CI stack regression, not evidence) schr_replay_n_of_n_accepted: 961/961, harness tier SW-MEASURED replay (of MEASURED-HW captures)
+2026-12-06T13:33:33.4870022Z PASS       SW-MEASURED (CI stack regression, not evidence)              schr_harness_correctness_checks: 39/39 pass; missing []; error None; failed []
+2026-12-06T13:33:33.4871063Z INFO       CI host, informational, not evidence                         info_latency_schr_verify_p99_under_gate: {'n': 200, 'p50': 0.652, 'p95': 1.051, 'p99': 1.726, 'max': 2.975, 'mean': 0.717, 'gate_p99_ms': 20.0, 'backend': 'postgresql', 'hsm': 'native-pkcs11'}
+2026-12-06T13:33:33.4872621Z INFO       CI host, informational, not evidence                         info_latency_stale_to_quarantined_within_t_stale_plus_1s: {'n': 200, 'p50': 0.091, 'p95': 0.137, 'p99': 0.144, 'max': 0.15, 'mean': 0.091, 'not_quarantined': [], 'min_lag_s': 0.037, 'gate_max_s': 1.0, 't_stale_s': 15.0, 'definition': 'wall time the device reached QUARANTINED minus (its last accepted SCHR + T_stale); every device, not a percentile'}
+2026-12-06T13:33:33.4874132Z PASS       SW-MEASURED (mutation control)                               control_schr_mutant_verifier_turns_fuzz_red: check pass=False, 77/1000 mutated records accepted; None
+2026-12-06T13:33:33.4875414Z PASS       SW-MEASURED, emulated power loss (CI stack regression, not evidence) regression_powerloss_34_of_34_post_ack: {'crash_points': 34, 'crashed': 34, 'acked_then_crash_points': 34, 'acked_then_crash_points_lost': 0, 'acked_revocations_lost': 0, 'fail': 0, 'all_pass': True}
+2026-12-06T13:33:33.4877062Z PASS       SW-MEASURED (mutation control)                               control_powerloss_norecovery_fails: {'crash_points': 5, 'crashed': 5, 'acked_then_crash_points': 5, 'acked_then_crash_points_lost': 5, 'acked_revocations_lost': 5, 'fail': 6, 'all_pass': False}
+2026-12-06T13:33:33.4878794Z PASS       SW-MEASURED, SIGKILL (CI stack regression, not evidence)     regression_sigkill_window_all_post_commit_recover: {'runs': 64, 'killed': 5, 'window_kills_landed': 1, 'completed_before_kill': 59, 'post_commit': 64, 'post_commit_pass': 64, 'acked_but_lost': 0, 'revocations_lost': 0}
+2026-12-06T13:33:33.4880451Z PASS       SW-MEASURED (mutation control)                               control_sigkill_norecovery_fails: {'runs': 64, 'killed': 5, 'window_kills_landed': 1, 'completed_before_kill': 59, 'post_commit': 64, 'post_commit_pass': 0, 'acked_but_lost': 0, 'revocations_lost': 64}
+2026-12-06T13:33:33.4881552Z INFO       CI host, informational, not evidence                         info_sigkill_ack_ms: {'n': 64, 'p50': 7.16, 'p99': 13.25, 'max': 13.25}
+2026-12-06T13:33:33.4882058Z 
+2026-12-06T13:33:33.4882389Z 11/11 correctness lines PASS, 0 UNOBSERVED, 0 FAIL (CI stack regression, not evidence)
+2026-12-06T13:33:33.4983968Z ##[group]Run actions/upload-artifact@v4
+2026-12-06T13:33:33.4984132Z with:
+2026-12-06T13:33:33.4984252Z   name: nightly-docker
+2026-12-06T13:33:33.4984381Z   path: docker-out
+2026-12-06T13:33:33.4984504Z   if-no-files-found: error
+2026-12-06T13:33:33.4984643Z   compression-level: 6
+2026-12-06T13:33:33.4984775Z   overwrite: false
+2026-12-06T13:33:33.4984902Z   include-hidden-files: false
+2026-12-06T13:33:33.4985036Z env:
+2026-12-06T13:33:33.4985168Z   ZT_CA_TOKEN_VOLUME: ci-ca-token-47653836780
+2026-12-06T13:33:33.4985357Z   ZT_SESSION_TOKEN_VOLUME: ci-session-token-47653836780
+2026-12-06T13:33:33.4985955Z   pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:33:33.4986188Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+2026-12-06T13:33:33.4986421Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:33:33.4986631Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:33:33.4986859Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-12-06T13:33:33.4987071Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+2026-12-06T13:33:33.4987253Z ##[endgroup]
+2026-12-06T13:33:33.6190695Z (node:46540) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-06T13:33:33.6191530Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-06T13:33:33.6377746Z With the provided path, there will be 23 files uploaded
+2026-12-06T13:33:33.6415848Z Artifact name is valid!
+2026-12-06T13:33:33.6416236Z Root directory input is valid!
+2026-12-06T13:33:33.9980119Z Beginning upload of artifact content to blob storage
+2026-12-06T13:33:34.0929360Z (node:46540) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-06T13:33:34.5999598Z Uploaded bytes 661318
+2026-12-06T13:33:34.6686270Z Finished uploading artifact content to blob storage!
+2026-12-06T13:33:34.6687045Z SHA256 digest of uploaded artifact zip is b5dc9d42728993a4321c5e63041df791ba9579d9bf3449a2f9ca2b682d118988
+2026-12-06T13:33:34.6687609Z Finalizing artifact upload
+2026-12-06T13:33:35.0308778Z Artifact nightly-docker.zip successfully finalized. Artifact ID 15989758273
+2026-12-06T13:33:35.0309595Z Artifact nightly-docker has been successfully uploaded! Final size is 661318 bytes. Artifact ID is 15989758273
+2026-12-06T13:33:35.0310428Z Artifact download URL: https://github.com/V1702/hw-zerotrust-iot/actions/runs/47653836780/artifacts/15989758273
+2026-12-06T13:33:35.0490265Z Post job cleanup.
+2026-12-06T13:33:35.2010703Z ##[group]Generating build summary
+2026-12-06T13:33:35.2012772Z exporting build record to /home/runner/work/_temp/docker-actions-toolkit-8yLbVH/export
+2026-12-06T13:33:35.2026467Z (node:46553) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-06T13:33:35.2027213Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-06T13:33:35.4055309Z [command]/usr/bin/docker buildx history export --builder builder-84965c1b-0d68-4a62-bbbd-dded35bf0500 --output /home/runner/work/_temp/docker-actions-toolkit-8yLbVH/export/V1702~hw-zerotrust-iot~N06IB0.dockerbuild n06ib0axemuhpxecapyvh70fg --finalize
+2026-12-06T13:33:35.5103456Z Build record written to /home/runner/work/_temp/docker-actions-toolkit-8yLbVH/export/V1702~hw-zerotrust-iot~N06IB0.dockerbuild (40.03 KB)
+2026-12-06T13:33:35.5121260Z Uploading V1702~hw-zerotrust-iot~N06IB0.dockerbuild to blob storage
+2026-12-06T13:33:35.8623843Z Beginning upload of artifact content to blob storage
+2026-12-06T13:33:35.8706165Z (node:46553) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-06T13:33:35.8711904Z Uploaded bytes 40994
+2026-12-06T13:33:36.1611407Z Finished uploading artifact content to blob storage!
+2026-12-06T13:33:36.1614941Z SHA256 hash of uploaded artifact is 7dfbe2cbb8bb19d9645f9a68cab0dda79d808fb65c8a0081fffd68943f580a75
+2026-12-06T13:33:36.1616048Z Finalizing artifact upload
+2026-12-06T13:33:36.6586816Z Artifact successfully finalized (15989174726)
+2026-12-06T13:33:36.6587723Z Artifact download URL: https://github.com/V1702/hw-zerotrust-iot/actions/runs/47653836780/artifacts/15989174726
+2026-12-06T13:33:36.6605127Z Writing summary
+2026-12-06T13:33:36.6613798Z ##[endgroup]
+2026-12-06T13:33:36.6614388Z ##[group]Removing temp folder /home/runner/work/_temp/docker-actions-toolkit-7scyEh
+2026-12-06T13:33:36.6618509Z ##[endgroup]
+2026-12-06T13:33:36.6618930Z ##[group]Post cache
+2026-12-06T13:33:36.6619840Z State not set
+2026-12-06T13:33:36.6620259Z ##[endgroup]
+2026-12-06T13:33:36.6790253Z Post job cleanup.
+2026-12-06T13:33:36.8373279Z (node:46683) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-06T13:33:36.8373848Z ##[group]Removing builder
+2026-12-06T13:33:36.8374276Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-06T13:33:36.9603821Z [command]/usr/bin/docker buildx rm builder-84965c1b-0d68-4a62-bbbd-dded35bf0500
+2026-12-06T13:33:37.2670324Z builder-84965c1b-0d68-4a62-bbbd-dded35bf0500 removed
+2026-12-06T13:33:37.2738678Z ##[endgroup]
+2026-12-06T13:33:37.2739181Z ##[group]Cleaning up certificates
+2026-12-06T13:33:37.2739761Z ##[endgroup]
+2026-12-06T13:33:37.2740269Z ##[group]Post cache
+2026-12-06T13:33:37.2740612Z State not set
+2026-12-06T13:33:37.2741028Z ##[endgroup]
+2026-12-06T13:33:37.2897715Z Post job cleanup.
+2026-12-06T13:33:37.3764005Z Cache hit occurred on the primary key setup-python-Linux-x64-24.04-Ubuntu-python-3.13.18-pip-98d0bb29c37e8fbd0ebb8ebeacbb3e6cd1ae72f7e0130487e80ad411a6f0be3c, not saving cache.
+2026-12-06T13:33:37.3766416Z (node:46802) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-06T13:33:37.3767214Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-06T13:33:37.3880095Z Post job cleanup.
+2026-12-06T13:33:37.4514258Z [command]/usr/bin/git version
+2026-12-06T13:33:37.4539161Z git version 2.56.1
+2026-12-06T13:33:37.4581926Z Temporarily overriding HOME='/home/runner/work/_temp/6aedfa77-ccc5-486a-bc26-5d4ba392f1e9' before making global git config changes
+2026-12-06T13:33:37.4588237Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-06T13:33:37.4611513Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hw-zerotrust-iot/hw-zerotrust-iot
+2026-12-06T13:33:37.4659839Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-06T13:33:37.4697265Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-06T13:33:37.5163011Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-06T13:33:37.5251254Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-06T13:33:37.5696327Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-06T13:33:37.5726113Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-06T13:33:37.6058992Z Cleaning up orphan processes
+2026-12-06T13:33:37.6365037Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5, actions/upload-artifact@v4, docker/build-push-action@v6, docker/setup-buildx-action@v3. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

@@ -1,0 +1,16 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-7.4.3, pluggy-1.6.0
+rootdir: /home/user/hw-zerotrust-iot
+configfile: pytest.ini
+plugins: anyio-3.7.1, asyncio-0.21.1, cov-4.1.0
+asyncio: mode=Mode.AUTO
+collected 251 items
+
+tests/unit/test_nightly_docker.py ...................................... [ 15%]
+........................................................................ [ 43%]
+...............................................                          [ 62%]
+tests/unit/test_workflows_no_skipped_jobs.py ..                          [ 63%]
+tests/unit/test_r3_validate_stamps.py .................................. [ 76%]
+..........................................................               [100%]
+
+============================= 251 passed in 23.15s =============================

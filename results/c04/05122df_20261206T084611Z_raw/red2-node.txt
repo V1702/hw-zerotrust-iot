@@ -1,0 +1,3 @@
+not ok 9 - the r2 stage hands the nested driver exit code back to stage() unchanged
+# pass 10
+# fail 1

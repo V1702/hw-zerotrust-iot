@@ -31,9 +31,7 @@ from pathlib import Path
 
 from deployment.r1 import r1_harness as H            # FIRST: process env + log sinks
 
-import numpy as np                                    # noqa: E402
 
-from core.zerotrust import schr                       # noqa: E402
 from deployment.r2 import mutants as MU, r2_cases as RC    # noqa: E402
 
 OUT, REPO, PKI = H.OUT, H.REPO, H.PKI
@@ -159,7 +157,6 @@ def init_token_once() -> dict:
 # --------------------------------------------------------------------------- #
 def g_ca(ctx, R, C):
     from cryptography import x509
-    from cryptography.hazmat.primitives import serialization
     gw = ctx.gw
     ident = gw.identity
     inter = x509.load_pem_x509_certificate(ident.get_ca_cert_pem())
@@ -231,7 +228,6 @@ def g_ca(ctx, R, C):
 def g_puf(ctx, R, C):
     import psycopg2
     from cryptography import x509
-    from cryptography.hazmat.primitives import serialization
     from core.zerotrust.identity_manager import puf_commitment_of
     gw = ctx.gw
     rd = ctx.device(f"{ctx.tag}-puf")
@@ -434,7 +430,7 @@ def g_replay(ctx, R, C):
                          "records": records, "accepted": accepted, "rejected": rejected[:5],
                          "verify_ms": H.pct(lat)}
     H.check(C, "valid_replayed_records_1000_all_accepted",
-            records == N_REPLAY and accepted == N_REPLAY, "MEASURED-HW",
+            records == N_REPLAY and accepted == N_REPLAY, "SW-MEASURED replay (of MEASURED-HW captures)",
             records=records, accepted=accepted, rejected=rejected[:5], verify_ms=H.pct(lat),
             payload_origin="sensor statistics of replayed Nexys A7 ILA captures")
     H.check(C, "verdicts_identical_to_the_r1_path_on_the_same_captures",
@@ -490,7 +486,6 @@ def _hist_ts(gw, device_id, to):
 
 
 def g_trust(ctx, R, C):
-    from core.ai_defense.response_engine import EnforcementError
     from core.zerotrust.trust_state import IllegalTransition
     from gateway import startup
     gw, svc, cfg = ctx.gw, ctx.svc, ctx.cfg
