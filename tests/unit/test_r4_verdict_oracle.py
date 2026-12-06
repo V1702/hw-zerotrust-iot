@@ -176,6 +176,8 @@ def test_four_hits_in_a_window_alarm_and_three_only_degrade():
     d = _quiet()
     outs = [d.op(40 if i % 6 == 0 else 0) for i in range(48)]           # <= 3 in any 16: margin x 3
     assert d.state == "DEGRADED" and sum(o["margin_rise"] for o in outs) == 1
+    assert all(o["obs_hit"] for o in outs if o["margin_rise"])          # a margin_cnt rise is a public bit
+    assert not any(o["obs_hit"] for o in outs if not o["margin_rise"])  # CM-off rung-1 alone is not
     assert not any(o["alarm"] for o in outs) and all(o["released"] for o in outs)   # CM-off: r1 hides nothing
 
 
@@ -298,10 +300,12 @@ def test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds(mutant):
     assert row["spec_holds"] is True, row
 
 
-def test_a_row_is_not_distinguished_when_the_mutant_is_the_spec():
-    """The control can fail: scoring the spec against itself is never 'distinguished'."""
-    row = V.mutation_row("VO-1_op_det_not_counted", k=63, seeds=(11,), horizon=12_000, mutant_rules={})
-    assert row["distinguished"] is False
+@pytest.mark.parametrize("mutant", ["VO-1_op_det_not_counted", "VO-2_holds_counted", "VO-7_count_on_public_bus"])
+def test_a_row_is_not_distinguished_when_the_mutant_is_the_spec(mutant):
+    """The control can fail: scoring the spec against itself is never 'distinguished', for each of the three
+    criteria (default, VO-2 benign ALARM, VO-7 more observed than the spec)."""
+    row = V.mutation_row(mutant, k=63, seeds=(11,), horizon=12_000, mutant_rules={})
+    assert row["distinguished"] is False and row["spec_holds"] is True
 
 
 def test_baseline_rtl_loses_every_leakage_scenario():
@@ -341,9 +345,43 @@ def test_transcript_bits_large_n_matches_the_k_log_n_over_k_scale():
     assert 64 * math.log2(1.756e10 / 64) < b < 64 * (math.log2(1.756e10 / 64) + 1.45)
 
 
-def test_budget_bits_counts_the_tripping_hit():
-    assert V.budget_bits(0, 3) == pytest.approx(2.0)                     # one hit (the trip) possible
-    assert V.budget_bits(63, 1e9) == pytest.approx(V.transcript_bits(64, 1e9))
+def test_weighted_transcript_bits_count_each_symbol_of_a_counted_position():
+    assert V.transcript_bits(1, 3, a=3) == pytest.approx(math.log2(1 + 3 * 3))
+    assert V.transcript_bits(2, 2, a=3) == pytest.approx(4.0)            # (1 + 3)^2 = 16 transcripts
+    assert V.transcript_bits(9, 5, a=3) == pytest.approx(10.0)           # k >= n: (1 + a)^n
+    assert V.transcript_bits(0, 1e10, a=3) == 0.0
+    n, k = 5000.0, 400                                                   # truncation still exact with a weight
+    j = np.arange(0, k + 1, dtype=float)
+    full = logsumexp(gammaln(n + 1) - gammaln(j + 1) - gammaln(n - j + 1) + j * math.log(3)) / math.log(2)
+    assert V.transcript_bits(k, n, a=3) == pytest.approx(full, rel=1e-12)
+
+
+def test_budget_bits_counts_the_tripping_hit_and_three_outcomes_per_counted_judgement():
+    """A counted judgement is op_det only, ev_r1 only, or both: three public outcomes (reviewer finding 1)."""
+    assert V.COUNTED_OUTCOMES == 3
+    assert V.budget_bits(0, 3) == pytest.approx(math.log2(1 + 3 * 3))    # one counted position (the trip)
+    assert V.budget_bits(63, 1e9) == pytest.approx(V.transcript_bits(64, 1e9, a=3))
+    assert V.budget_bits(63, 1e9) > V.transcript_bits(64, 1e9) + 64 * math.log2(3) - 1
+
+
+def test_benign_note_cites_the_corrected_check_c_reading():
+    note = V.benign_table()["note"] + " ".join(V.LIMITS)
+    assert "8.6" not in note and "11.6" not in note                      # tail-selected, superseded 2026-10-31
+    assert "+4.4" in note and "+2.37" in note
+
+
+def test_result_records_the_toolchain_versions(small_result):
+    import scipy
+    t = small_result["toolchain"]
+    assert t["numpy"] == np.__version__ and t["scipy"] == scipy.__version__ and t["python"].count(".") == 2
+
+
+def test_dirty_watches_the_analysis_code_and_its_inputs(monkeypatch):
+    seen = []
+    monkeypatch.setattr(V, "_git", lambda *a: seen.extend(a) or " M vlsi/r4/host/verdict_oracle.py\n")
+    assert V._dirty() == [" M vlsi/r4/host/verdict_oracle.py"]
+    assert {"vlsi/r4/", "vlsi/r3/host/r3_ref.py", "vlsi/r3/host/cm_model.py", "config/r3_detector_rule.json",
+            V.CAL_PATH} <= set(seen)
 
 
 def test_k_needed_zero_rate_is_zero():

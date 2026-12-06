@@ -19,10 +19,12 @@ from __future__ import annotations
 import functools
 import json
 import math
+import platform
 from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
+import scipy
 from scipy.special import gammaln, logsumexp
 from scipy.stats import norm, poisson
 
@@ -367,25 +369,32 @@ def ops_per_24h() -> float:
                  ["requirement"]["ops_per_24h"])
 
 
-def transcript_bits(k: int, n: float) -> float:
-    """log2 sum_{j<=k} C(n, j): every distinct hit/no-hit transcript of n ops with at most k hits. Whatever the
-    attacker does, the verdict channel of one epoch carries no more than this many bits (ALARM ends the epoch)."""
+# A counted judgement is op_det only, ev_r1 only, or both (VO-1 counts it once); the three leave different public traces
+# (a suppressed ciphertext now, a window push seen later through margin_q / ALARM), so a counted position is 3-ary.
+COUNTED_OUTCOMES = 3
+
+
+def transcript_bits(k: int, n: float, a: int = 1) -> float:
+    """log2 sum_{j<=k} C(n, j) a^j: every distinct transcript of n ops with at most k non-quiet positions, each of
+    which takes one of `a` values."""
     if n <= 0:
         return 0.0
     if k >= n:
-        return float(n)
-    # for k <= n/3 each term is (n - j + 1) / j >= 2 times the one before, so the 2000 largest (last) terms leave out < 2^-2000 of
-    # the sum; below that every term is summed
+        return float(n * math.log2(1 + a))
+    # for k <= n/3 each term is a (n - j + 1) / j >= 2 times the one before, so the 2000 largest (last) terms leave out
+    # < 2^-2000 of the sum; below that every term is summed
     lo = max(0, int(k) - 1999) if 3 * k <= n else 0
     j = np.arange(lo, int(k) + 1, dtype=float)
-    ln = gammaln(n + 1) - gammaln(j + 1) - gammaln(n - j + 1)
+    ln = gammaln(n + 1) - gammaln(j + 1) - gammaln(n - j + 1) + j * math.log(a)
     return float(logsumexp(ln) / math.log(2))
 
 
 def budget_bits(k: int, n: float) -> float:
-    """The strategy-free bound for budget K over an epoch of n ops: K counted hits, then the tripping one (seen as
-    ALARM, which ends the epoch), so at most K + 1 ones in the transcript."""
-    return transcript_bits(k + 1, n)
+    """The strategy-free bound for budget K over an epoch of n ops: K counted judgements, then the tripping one (seen
+    as ALARM, which ends the epoch), so at most K + 1 counted positions, each one of COUNTED_OUTCOMES values. Whatever
+    the attacker does, the verdict bits of one epoch carry no more than this (an upper bound on transcript entropy,
+    not on key information)."""
+    return transcript_bits(k + 1, n, a=COUNTED_OUTCOMES)
 
 
 def k_needed(lam: float, alpha: float) -> int:
@@ -469,8 +478,10 @@ def benign_table() -> dict:
     return {"ops_per_24h": n_day, "alpha_per_epoch": BENIGN_ALPHA, "p_sources": src, "k_needed": rows,
             "time_to_benign_trip": trip,
             "note": "Gaussian tails at 4-5.5 sd are model extrapolations; the CP bound is the registered worst-boot "
-                    "95% upper bound (0 events in 2.1M ops). CM-on assumes the centred Gaussian model, which check C "
-                    "(2026-10-28, +8.6..+11.6 counts/op in workload CM-on blocks) did not reproduce on the board."}
+                    "95% upper bound (0 events in 2.1M ops). CM-on assumes the centred Gaussian model; on the board the CM-on "
+                    "workload mean sat above c_on (check C 2026-10-28, model-based estimate ~+4.4 counts/op; Phase A "
+                    "uncalibrated capture +2.37; current_state.md 2026-10-31), so the real CM-on rate is likely "
+                    "higher than this row."}
 
 
 # --------------------------------------------------------------------------- result
@@ -486,7 +497,8 @@ LIMITS = [
     ("the attackers know the op index and the public dummy total; block alignment is not needed (one injection per "
      "11 ops lands once in every 11-op block)"),
     ("benign B0 is i.i.d. Gaussian at the measured scale: the measured lag-1 dependence (~0.27) and boot-to-boot "
-     "median wander are not modelled; the CM-on centre is assumed right (check C did not reproduce that on board)"),
+     "median wander are not modelled; the CM-on centre is assumed right (the board's CM-on workload mean sat above c_on: "
+     "~+4.4 model-based in check C, +2.37 in Phase A)"),
     ("states modelled: TRUSTED, DEGRADED, ALARM; QUARANTINED (releases nothing), UNCAL, the KDF window and the "
      "timing of the CALIB multiply are not"),
     ("observed hit bits count the verdicts visible on public outputs; side channels outside the register map "
@@ -542,6 +554,7 @@ def build_result(seeds: tuple, horizon: int, cross_ops: int) -> dict:
         "benign": benign_table(),
         "benign_crosscheck": [benign_crosscheck(m, sc, cross_ops, seeds[0]) for m, sc in CROSS_SCALE.items()],
         "limits": LIMITS,
+        "toolchain": {"python": platform.python_version(), "numpy": np.__version__, "scipy": scipy.__version__},
     }
 
 
