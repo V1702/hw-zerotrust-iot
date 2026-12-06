@@ -56,12 +56,37 @@ def _tree(rev, repo):
     return tree
 
 
+CORPUS_SUFFIXES = (".py", ".yml", ".yaml", ".sh", ".cjs", ".json", ".toml", ".cfg", ".ini", ".txt", ".ps1")
+
+
+def _corpus(tree, repo):
+    """All source text at REV (not results/, not .md): a doc no source names cannot be read by a test."""
+    shas = [s for p, s in tree.items() if p.endswith(CORPUS_SUFFIXES) and not p.startswith("results/")]
+    out = subprocess.run(["git", "-C", str(repo or "."), "cat-file", "--batch"], input="".join(s + "\n" for s in shas).encode(), capture_output=True, check=True).stdout
+    return out.decode("utf8", "ignore")
+
+
+def _drop_unreferenced(spec, tree, entries, repo):
+    globs = spec.get("exclude_unreferenced", [])
+    if not globs:
+        return entries
+    corpus = None
+    for p in list(entries):
+        if p.startswith("results/") or not any(glob_match(g, p) for g in globs):
+            continue
+        corpus = corpus if corpus is not None else _corpus(tree, repo)
+        if p.rsplit("/", 1)[-1] not in corpus:
+            del entries[p]
+    return entries
+
+
 def inputs_hash(check, rev="HEAD", manifest=DEFAULT, repo=None):
     if not isinstance(manifest, dict):
         manifest = json.loads(Path(manifest).read_text())
     spec = manifest[check]  # KeyError for an unknown check
     tree = _tree(rev, repo)
     entries = {p: s for p, s in tree.items() if selected(check, p, manifest)}
+    entries = _drop_unreferenced(spec, tree, entries, repo)
     for pin in spec["pins"]:
         entries.setdefault(pin, "MISSING")  # adding a missing pin later changes the hash
     entries["<manifest-entry>"] = hashlib.sha256(json.dumps(spec, sort_keys=True).encode()).hexdigest()

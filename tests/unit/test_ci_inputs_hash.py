@@ -144,3 +144,58 @@ def test_touching_any_real_input_changes_the_digest(check):
     ref = ih.digest(check, base)
     for f in files[::max(1, len(files) // 25)]:
         assert ih.digest(check, {**base, f: "1" * 40}) != ref, f
+
+
+# ---- exclude_unreferenced: docs that no source file names cannot influence a test ----------------
+UNREF = {"chk": {"include": ["**"], "exclude": [], "exclude_unreferenced": ["**/*.md"], "pins": []}}
+
+
+def hu(repo):
+    return ih.inputs_hash("chk", manifest=UNREF, repo=repo)
+
+
+def test_unreferenced_md_does_not_change_hash(tmp_path):
+    git(tmp_path, "init", "-q", "-b", "main")
+    put(tmp_path, "t.py", "print(1)\n")
+    put(tmp_path, "notes/loose.md", "x\n")
+    git(tmp_path, "add", "-A"); git(tmp_path, "commit", "-qm", "c")
+    before = hu(tmp_path)
+    commit_change(tmp_path, "notes/loose.md", "edited\n")
+    commit_change(tmp_path, "notes/new.md", "new\n")
+    assert hu(tmp_path) == before
+
+
+def test_md_named_by_a_source_file_changes_hash(tmp_path):
+    git(tmp_path, "init", "-q", "-b", "main")
+    put(tmp_path, "t.py", "open('notes/used.md')\n")
+    put(tmp_path, "notes/used.md", "x\n")
+    git(tmp_path, "add", "-A"); git(tmp_path, "commit", "-qm", "c")
+    before = hu(tmp_path)
+    commit_change(tmp_path, "notes/used.md", "edited\n")
+    assert hu(tmp_path) != before
+
+
+def test_md_under_results_is_never_excluded(tmp_path):
+    git(tmp_path, "init", "-q", "-b", "main")
+    put(tmp_path, "t.py", "print(1)\n")
+    put(tmp_path, "results/r/README.md", "x\n")
+    git(tmp_path, "add", "-A"); git(tmp_path, "commit", "-qm", "c")
+    before = hu(tmp_path)
+    commit_change(tmp_path, "results/r/README.md", "edited\n")
+    assert hu(tmp_path) != before
+
+
+def test_mentioning_a_loose_md_makes_it_count_again(tmp_path):
+    git(tmp_path, "init", "-q", "-b", "main")
+    put(tmp_path, "t.py", "print(1)\n")
+    put(tmp_path, "loose.md", "x\n")
+    git(tmp_path, "add", "-A"); git(tmp_path, "commit", "-qm", "c")
+    commit_change(tmp_path, "t.py", "open('loose.md')\n")
+    before = hu(tmp_path)
+    commit_change(tmp_path, "loose.md", "edited\n")
+    assert hu(tmp_path) != before
+
+
+def test_real_suite_manifest_always_run_files_exist():
+    for f in REAL["suite"]["always_run"]:
+        assert (ROOT / f).is_file(), f

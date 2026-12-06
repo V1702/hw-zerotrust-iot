@@ -18,7 +18,11 @@
    "deployment/r2/**"
   ],
   "exclude": [],
-  "pins": [".github/workflows/nightly-formal.yml", "scripts/ci/check_inputs.json", "scripts/ci/inputs_hash.py"]
+  "pins": [
+   ".github/workflows/nightly-formal.yml",
+   "scripts/ci/check_inputs.json",
+   "scripts/ci/inputs_hash.py"
+  ]
  },
  "rtl": {
   "include": [
@@ -33,6 +37,33 @@
    "vlsi/tb/**"
   ],
   "exclude": [],
-  "pins": [".github/workflows/nightly-rtl.yml", "scripts/ci/check_inputs.json", "scripts/ci/inputs_hash.py"]
+  "pins": [
+   ".github/workflows/nightly-rtl.yml",
+   "scripts/ci/check_inputs.json",
+   "scripts/ci/inputs_hash.py"
+  ]
+ },
+ "suite": {
+  "include": [
+   "**"
+  ],
+  "exclude": [
+   "docs/superpowers/**"
+  ],
+  "exclude_unreferenced": [
+   "**/*.md"
+  ],
+  "pins": [
+   ".github/workflows/ci.yml",
+   "scripts/ci/check_inputs.json",
+   "scripts/ci/inputs_hash.py"
+  ],
+  "always_run": [
+   "tests/security/test_tls_verification.py",
+   "tests/unit/test_r3_drift_legs.py",
+   "tests/unit/test_r3_stamp_fail_closed.py",
+   "tests/unit/test_r3_validate_stamps.py",
+   "tests/unit/test_result_store_clean_tree.py"
+  ]
  }
 }
