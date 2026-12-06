@@ -65,19 +65,21 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     lk = sub.add_parser("lookup")
     lk.add_argument("check")
+    lk.add_argument("--label", help="artifact label when one check has several proofs (e.g. suite-2)")
     rc = sub.add_parser("record")
     rc.add_argument("check")
+    rc.add_argument("--label")
     rc.add_argument("--run-id", required=True, type=int)
     a = ap.parse_args(argv)
     h = inputs_hash.inputs_hash(a.check)
     if a.cmd == "lookup":
-        r = lookup(os.environ["GITHUB_REPOSITORY"], key(a.check, h))
+        r = lookup(os.environ["GITHUB_REPOSITORY"], key(a.label or a.check, h))
         if r.get("error"):
             print(f"::warning::proof lookup failed, running the real check: {r['error']}", file=sys.stderr)
-        _summary(summary_text(a.check, r["hit"], h, r.get("run_id")))
-        print(f"key={key(a.check, h)}\nhit={'true' if r['hit'] else 'false'}\nrun_id={r.get('run_id', '')}")
+        _summary(summary_text(a.label or a.check, r["hit"], h, r.get("run_id")))
+        print(f"key={key(a.label or a.check, h)}\nhit={'true' if r['hit'] else 'false'}\nrun_id={r.get('run_id', '')}")
     else:
-        print(write_proof(a.check, h, a.run_id, "success"))
+        print(write_proof(a.label or a.check, h, a.run_id, "success"))
 
 
 if __name__ == "__main__":

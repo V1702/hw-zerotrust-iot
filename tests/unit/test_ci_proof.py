@@ -64,3 +64,13 @@ def test_summary_text_names_earlier_run_and_hash():
     t = proof.summary_text("formal", True, H, run_id=42)
     assert "reused" in t and "42" in t and H[:12] in t
     assert "ran the real check" in proof.summary_text("formal", False, H)
+
+
+def test_cli_label_names_the_artifact_but_hashes_the_check(monkeypatch, capsys):
+    monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
+    monkeypatch.setattr(proof.inputs_hash, "inputs_hash", lambda check: H if check == "suite" else "bad")
+    seen = {}
+    monkeypatch.setattr(proof, "lookup", lambda repo, name: seen.setdefault("name", name) and {"hit": False})
+    proof.main(["lookup", "suite", "--label", "suite-2"])
+    assert seen["name"] == f"proof-suite-2-{H}"
+    assert f"key=proof-suite-2-{H}" in capsys.readouterr().out

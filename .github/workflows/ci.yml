@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  actions: read   # proof lookup (scripts/ci/proof.py)
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -35,12 +36,35 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-      - name: Install
-        run: python -m pip install -r requirements.txt matplotlib==3.11.2
-      - name: Unit suite, shard ${{ matrix.shard }} of 3
+      - name: Reuse an earlier green run (identical inputs)
+        id: proof
+        uses: ./.github/actions/proof
+        with:
+          check: suite
+          label: suite-${{ matrix.shard }}
+      - name: Select tests (on a reuse hit only the tests that read git history)
+        id: sel
         run: |
           set -euo pipefail
-          python scripts/ci/shard.py ${{ matrix.shard }} 3 | tr '\n' '\0' | xargs -0 python -m pytest -q -rs -o log_cli=false --continue-on-collection-errors
+          flag=""; if [ "${{ steps.proof.outputs.hit }}" = "true" ]; then flag="--history-only"; fi
+          python scripts/ci/shard.py ${{ matrix.shard }} 3 $flag > "$RUNNER_TEMP/tests.lst"
+          echo "n=$(grep -c . "$RUNNER_TEMP/tests.lst" || true)" >> "$GITHUB_OUTPUT"
+      - name: Install
+        if: ${{ steps.sel.outputs.n != '0' }}
+        run: python -m pip install -r requirements.txt matplotlib==3.11.2
+      - name: Unit suite, shard ${{ matrix.shard }} of 3
+        if: ${{ steps.sel.outputs.n != '0' }}
+        run: |
+          set -euo pipefail
+          tr '\n' '\0' < "$RUNNER_TEMP/tests.lst" | xargs -0 python -m pytest -q -rs -o log_cli=false --continue-on-collection-errors
+      - name: Record proof (success only)
+        if: ${{ success() && steps.proof.outputs.hit != 'true' }}
+        uses: ./.github/actions/proof
+        with:
+          check: suite
+          label: suite-${{ matrix.shard }}
+          mode: record
+          key: ${{ steps.proof.outputs.key }}
 
   lint-stamps:
     runs-on: ubuntu-latest

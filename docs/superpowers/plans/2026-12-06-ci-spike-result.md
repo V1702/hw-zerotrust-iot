@@ -57,3 +57,15 @@ Scratch repo (now private) with the repo's actual `.github/actions/proof`, `proo
 | 13 | two concurrent runs, same new inputs | both real and green; two artifacts of one name, harmless | 65 / 66 | 47631729239 / 47631737387 |
 
 Proofs on record after the sequence: one per green hash only, none for the broken inputs. Not yet exercised: the Docker workflow (C-04 is not merged into this base), and `ci.yml` (Task 5).
+
+## Part 4: `ci.yml` suite job (Task 5 replay)
+
+The replay workflow is generated from the real `ci.yml` suite job (only the install line and the lint job differ), with six 8-second tests and one history test (`always_run`).
+
+| case | what | shard 0 / 1 / 2 | run |
+|---|---|---|---|
+| A | PR, new inputs | all install + pytest, proofs recorded (28 / 32 / 27 s) | 47632060468 |
+| B | docs-only push | shard 0: install + **1 test (the history test)**; shards 1, 2: install and pytest skipped (9 / 6 / 15 s), job green | 47632142655 |
+| C | test file edited | all three run in full again (27 / 29 / 27 s) | 47632191592 |
+
+`lint-stamps` is left unchanged (ruling: about 1.5 min, depends on the merge-base, not worth the risk). GitHub bills each job in whole minutes, so the real saving on a hit is the 3 x ~7 min shards becoming roughly one 3 to 4 minute shard (the 170 s `test_r3_drift_legs`) plus two near-empty jobs.

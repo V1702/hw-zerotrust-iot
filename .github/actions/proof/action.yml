@@ -4,6 +4,9 @@ inputs:
   check:
     description: check name in scripts/ci/check_inputs.json
     required: true
+  label:
+    description: artifact label when one check has several proofs (e.g. suite-0); default the check name
+    default: ""
   mode:
     description: lookup or record
     default: lookup
@@ -25,14 +28,14 @@ runs:
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
-      run: python scripts/ci/proof.py lookup "${{ inputs.check }}" >> "$GITHUB_OUTPUT"
+      run: python scripts/ci/proof.py lookup "${{ inputs.check }}" --label "${{ inputs.label || inputs.check }}" >> "$GITHUB_OUTPUT"
     - if: ${{ inputs.mode == 'record' }}
       shell: bash
-      run: python scripts/ci/proof.py record "${{ inputs.check }}" --run-id "${{ github.run_id }}"
+      run: python scripts/ci/proof.py record "${{ inputs.check }}" --label "${{ inputs.label || inputs.check }}" --run-id "${{ github.run_id }}"
     - if: ${{ inputs.mode == 'record' }}
       uses: actions/upload-artifact@v4
       with:
         name: ${{ inputs.key }}
-        path: .ci-proof/${{ inputs.check }}.json
+        path: .ci-proof/${{ inputs.label || inputs.check }}.json
         retention-days: 30
         if-no-files-found: error
