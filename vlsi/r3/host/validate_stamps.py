@@ -180,7 +180,8 @@ def supersession(path: Path, sha: str, void: dict) -> tuple[dict | None, list[st
     return recs[0], [w for f in SUPERSEDE_CHECKS.values() if (w := f(recs[0], path, sha, void))]
 
 
-def check(paths: list[Path], data_commits_ok: bool = False, void_log: Path | None = None) -> list[dict]:
+def check(paths: list[Path], data_commits_ok: bool = False, void_log: Path | None = None, strict_head: bool = False) -> list[dict]:
+    """strict_head (phase close): a supersession record never excuses a stamp's age; git_sha must equal HEAD."""
     head, out, nonces, void = _git("rev-parse", "HEAD"), [], {}, void_hashes(void_log)
     if len(head) != 40 or set(head) - set("0123456789abcdef"):
         raise RuntimeError(f"git HEAD {head!r} is not a 40-hex SHA")
@@ -193,7 +194,7 @@ def check(paths: list[Path], data_commits_ok: bool = False, void_log: Path | Non
             why.append("no git_sha")
         elif not _is_sha(sha):
             why.append(f"git_sha {str(sha)[:20]!r} is not a 40-hex SHA")
-        elif sha != head and (sup := supersession(p, sha, void))[0]:
+        elif sha != head and not strict_head and (sup := supersession(p, sha, void))[0]:
             why += sup[1]
             _ancestor_or_problem(sha, why)
         elif sha != head:
@@ -211,7 +212,7 @@ def check(paths: list[Path], data_commits_ok: bool = False, void_log: Path | Non
             why.append("no batch_nonce")
         else:
             nonces.setdefault(nonce, []).append(p)
-        rec = supersession(p, sha, void)[0] if _is_sha(sha) and sha != head else None
+        rec = supersession(p, sha, void)[0] if _is_sha(sha) and sha != head and not strict_head else None
         out.append({"file": str(p), "git_sha": sha, "batch_nonce": nonce, "problems": why,
                     "superseded_by": rec and rec["superseded_by"]})
     if len(nonces) > 1:
@@ -333,7 +334,7 @@ def check_manifest(manifest: Path | None = None, complete: bool = False) -> list
 def check_close(verify: Path, manifest: Path | None = None) -> list[str]:
     """Phase close: the re-analysis is stamped at HEAD, covers every raw once, on the recorded bytes and to the same verdict."""
     m = manifest or MANIFEST
-    why = list(check([verify])[0]["problems"]) + check_manifest(m, complete=True)
+    why = list(check([verify], strict_head=True)[0]["problems"]) + check_manifest(m, complete=True)
     v = json.loads(verify.read_text(encoding="utf-8"))
     if m.exists() and v.get("manifest_sha256") != sha256_of(m):
         why.append("re-analysis was not run on this manifest")
@@ -394,15 +395,16 @@ def _touched(c: str, parents: list[str]) -> list[str]:
 
 def pr_history_problems(base: str) -> list[str]:
     """RC-R3-13: every results/ path deleted or edited in a non-merge commit of base..HEAD is back unchanged or withdrawn."""
-    why, recs = [], retired_records("withdrawn")
+    why, recs, first = [], retired_records("withdrawn"), {}
     for line in _git("rev-list", "--parents", "--reverse", f"{base}..HEAD").splitlines():
         c, *parents = line.split()
         for path in _touched(c, parents):
-            before = _blob(parents[0], path)
-            if before is not None and _blob("HEAD", path) == before:
-                continue
-            if before is None or not any(all(f(r, path, before) is None for f in WITHDRAW_CHECKS.values()) for r in recs):
-                why.append(f"{path}: deleted or edited in {c[:10]}, not restored byte-identical and no valid withdrawal record")
+            first.setdefault(path, (c, _blob(parents[0], path)))     # the bytes before the range first touched it
+    for path, (c, before) in first.items():
+        if before is not None and _blob("HEAD", path) == before:
+            continue
+        if before is None or not any(all(f(r, path, before) is None for f in WITHDRAW_CHECKS.values()) for r in recs):
+            why.append(f"{path}: deleted or edited in {c[:10]}, not restored byte-identical and no valid withdrawal record")
     return why
 
 

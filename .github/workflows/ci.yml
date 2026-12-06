@@ -68,12 +68,15 @@ jobs:
         run: |
           set -euo pipefail
           base=$(git merge-base "origin/${GITHUB_BASE_REF:-main}" HEAD)
-          # results/ is append-only: anything deleted, renamed or edited there fails.
-          bad=$(git diff --name-only --diff-filter=MDR "$base" HEAD -- results/)
-          if [ -n "$bad" ]; then echo "results/ is append-only; changed or removed:"; echo "$bad"; exit 1; fi
-          # RC-R3-13: and in every commit, not only net; a deleted result comes back byte-identical or by a withdrawal record
-          # shortcut: PRs into phase-* only; a phase-close PR into main spans 5 pre-RC-R3-13 withdrawals with no record, upgrade by recording them
-          if [[ "${GITHUB_BASE_REF:-}" == phase-* ]]; then python -m vlsi.r3.host.validate_stamps --pr-history "$base"; fi
+          # results/ is append-only. Into phase-*: checked in every commit (RC-R3-13); a deleted or edited result must be
+          # back byte-identical at HEAD, or be gone under a withdrawal record. Elsewhere: net, nothing deleted, renamed or edited.
+          # shortcut: main keeps the net rule; a phase-close PR spans 5 pre-RC-R3-13 withdrawals with no record, upgrade by recording them
+          if [[ "${GITHUB_BASE_REF:-}" == phase-* ]]; then
+            python -m vlsi.r3.host.validate_stamps --pr-history "$base"
+          else
+            bad=$(git diff --name-only --diff-filter=MDR "$base" HEAD -- results/)
+            if [ -n "$bad" ]; then echo "results/ is append-only; changed or removed:"; echo "$bad"; exit 1; fi
+          fi
           git diff --name-only -z --diff-filter=A "$base" HEAD -- 'results/*.json' 'results/*.jsonl' 'vlsi/reports/*.json' 'vlsi/reports/*.jsonl' ':!results/retired/*' > /tmp/stamps.lst
           if [ -s /tmp/stamps.lst ]; then
             # One batch = one git_sha, so a PR may add several batches; two nonces at one git_sha still fail.

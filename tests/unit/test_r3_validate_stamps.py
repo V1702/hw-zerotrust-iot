@@ -633,3 +633,84 @@ def test_rc_r3_13_p_an_unknown_stale_sha_is_a_problem_not_a_crash(tmp_path, monk
     old.write_text(json.dumps({"git_sha": "ab" * 20, "batch_nonce": "n"}))
     _record(rec, old)
     assert probs(old, void_log=void)[0]
+
+
+# --------------------------------------------------------------------------- RC-R3-13-note-2 (second review of PR #76)
+def test_rc_r3_13_q_phase_close_never_takes_a_superseded_verify(tmp_path, monkeypatch):
+    repo, old, new, rec, void, _ = _superseded_repo(tmp_path, monkeypatch)
+    _record(rec, old)
+    monkeypatch.setattr(V, "VOID_LOG", void)
+    assert probs(old, void_log=void) == [[]]                                    # retired: fine as an archive
+    assert any("!= HEAD" in w for w in V.check_close(old, tmp_path / "m.jsonl"))   # never as the phase-close verify
+    real = V.check
+    monkeypatch.setattr(V, "check", lambda paths, *a, **k: real(paths, *a, **{**k, "strict_head": False}))
+    assert not any("!= HEAD" in w for w in V.check_close(old, tmp_path / "m.jsonl"))  # mutation: the HEAD rule off
+
+
+def test_rc_r3_13_r_an_edit_then_an_exact_restore_passes_and_other_bytes_fail(tmp_path, monkeypatch):
+    repo, base, added = _history_repo(tmp_path, monkeypatch)
+    _git("checkout", added, "--", "results/", cwd=repo)
+    _git("commit", "-qm", "restore", cwd=repo)
+    _commit(repo, "results/b.json", '{"v": 2}\n')                              # edited
+    _commit(repo, "results/b.json", '{"v": 1}\n')                              # and restored byte-for-byte
+    assert V.pr_history_problems(base) == []
+    _commit(repo, "results/b.json", '{"v": 3}\n')                              # a changed final result
+    assert any("results/b.json" in w for w in V.pr_history_problems(base))
+
+
+# The CI lint step itself, run from ci.yml on throwaway repos with the base on origin/<base>.
+def _lint_step():
+    import yaml
+    wf = yaml.safe_load((V.REPO / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
+    steps = [s for j in wf["jobs"].values() for s in j.get("steps", []) if s.get("name", "").startswith("Stamps on changed results")]
+    assert len(steps) == 1
+    return steps[0]["run"]
+
+
+def _ci_repo(tmp_path, base_ref):
+    import shutil
+    real = V.REPO
+    repo = (tmp_path / "ci").resolve()
+    (repo / "vlsi/r3/host").mkdir(parents=True)
+    for f in ("vlsi/r3/__init__.py", "vlsi/r3/host/__init__.py", "vlsi/r3/host/validate_stamps.py"):
+        shutil.copy(real / f, repo / f)
+    (repo / "results/r3/void").mkdir(parents=True)
+    (repo / "results/r3/void/void_log.jsonl").write_text("")
+    (repo / "results/a.txt").write_text("base result\n")
+    _git("init", "-q", cwd=repo)
+    _git("add", "-A", cwd=repo)
+    _git("commit", "-qm", "base", cwd=repo)
+    for ref in {base_ref, "main"}:
+        _git("update-ref", f"refs/remotes/origin/{ref}", "HEAD", cwd=repo)
+    return repo
+
+
+def _run_lint(repo, base_ref, script):
+    import os
+    env = {**os.environ, "GITHUB_BASE_REF": base_ref, "PYTHONPATH": str(repo)}
+    return subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True).returncode
+
+
+def test_rc_r3_13_s_the_ci_step_takes_a_recorded_withdrawal_and_refuses_an_unrecorded_one(tmp_path):
+    script = _lint_step()
+    repo = _ci_repo(tmp_path, "phase-x")
+    added = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True).stdout.strip()
+    _git("rm", "-q", "results/a.txt", cwd=repo)
+    _git("commit", "-qm", "delete", cwd=repo)
+    assert _run_lint(repo, "phase-x", script) == 1                              # unrecorded deletion of a base result
+    (repo / "results/retired").mkdir()
+    (repo / "results/retired/a.json").write_text(json.dumps({"kind": "withdrawn", "paths": ["results/a.txt"], "kept_at": added,
+        "authority": "https://github.com/V1702/hw-zerotrust-iot/pull/1#issuecomment-1", "reason": "planted"}))
+    _git("add", "-A", cwd=repo)
+    _git("commit", "-qm", "record", cwd=repo)
+    assert _run_lint(repo, "phase-x", script) == 0                              # recorded withdrawal passes the whole step
+    assert _run_lint(repo, "main", script) == 1                                 # into main the net rule still refuses it
+
+
+def test_rc_r3_13_t_the_ci_step_takes_an_edit_then_an_exact_restore(tmp_path):
+    script = _lint_step()
+    repo = _ci_repo(tmp_path, "phase-x")
+    _commit(repo, "results/a.txt", "edited\n")
+    assert _run_lint(repo, "phase-x", script) == 1
+    _commit(repo, "results/a.txt", "base result\n")
+    assert _run_lint(repo, "phase-x", script) == 0

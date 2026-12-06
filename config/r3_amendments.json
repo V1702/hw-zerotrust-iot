@@ -791,6 +791,26 @@
         "each new guard is shown failing open with it alone removed"
       ],
       "unchanged": "Everything else in RC-R3-13. Known limit: records are read from the working tree (CI checks out HEAD)"
+    },
+    {
+      "id": "RC-R3-13-note-2",
+      "date": "2026-12-06",
+      "amends": "RC-R3-13",
+      "kind": "correction after the owner's reviewer REJECT of PR #76 at 7cae1ae, before any record exists; RC-R3-13 and note-1 are not edited",
+      "decided_by": "reviewer REJECT on PR #76 (findings 1-3 code, 4 evidence)",
+      "chosen_after_seeing_data": false,
+      "files": [
+        "vlsi/r3/host/validate_stamps.py",
+        "tests/unit/test_r3_validate_stamps.py",
+        ".github/workflows/ci.yml"
+      ],
+      "what_changed": [
+        "phase close (check_close) calls check with strict_head: a supersession record never excuses the verify stamp; its git_sha must equal HEAD",
+        "--pr-history judges each path once, against its bytes before the range first touched it: an edit followed by a byte-identical restore passes, any other final bytes fail",
+        "CI lint-stamps: into phase-* the per-commit --pr-history replaces the net MDR check (it is stricter except for a recorded withdrawal); into main the net check stays",
+        "tests run the lint step itself, read from ci.yml, on throwaway repos: an unrecorded deletion of a base result fails, a recorded withdrawal passes, the same into main fails, an edit then exact restore passes"
+      ],
+      "unchanged": "Everything else in RC-R3-13 and note-1"
     }
   ]
 }
