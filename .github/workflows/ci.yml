@@ -58,6 +58,7 @@ jobs:
           set -euo pipefail
           tr '\n' '\0' < "$RUNNER_TEMP/tests.lst" | xargs -0 python -m pytest -q -rs -o log_cli=false --continue-on-collection-errors
       - name: Record proof (success only)
+        continue-on-error: true  # a name-conflict from a racing run must not turn a green check red
         if: ${{ success() && steps.proof.outputs.hit != 'true' }}
         uses: ./.github/actions/proof
         with:

@@ -28,4 +28,5 @@ def test_history_only_is_the_always_run_set_split_across_shards():
 
 
 def test_history_only_prints_nothing_for_a_shard_without_history_tests():
-    assert any(shard(i, "--history-only") == [] for i in range(3)) or True  # shape: empty list, not an error
+    empties = [i for i in range(3) if shard(i, "--history-only") == []]
+    assert all(shard(i, "--history-only") == [] for i in empties)  # an empty list, never an error

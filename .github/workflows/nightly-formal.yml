@@ -90,6 +90,7 @@ jobs:
           path: formal-out
           if-no-files-found: error
       - name: Record proof (success only)
+        continue-on-error: true  # a name-conflict from a racing run must not turn a green check red
         if: ${{ success() && steps.proof.outputs.hit != 'true' }}
         uses: ./.github/actions/proof
         with:

@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 DEFAULT = Path(__file__).with_name("check_inputs.json")
-SCHEME = "inputs-hash-v1"  # bump to invalidate every earlier proof
+SCHEME = "inputs-hash-v2"  # bump to invalidate every earlier proof
 
 
 def glob_match(pattern, path):
@@ -52,7 +52,8 @@ def _tree(rev, repo):
     tree = {}
     for rec in out.split(b"\0")[:-1]:
         meta, path = rec.split(b"\t", 1)
-        tree[path.decode()] = meta.split()[2].decode()
+        mode, _, sha = meta.decode().split()
+        tree[path.decode()] = f"{mode}:{sha}"  # the exec bit is part of the input
     return tree
 
 
@@ -61,7 +62,7 @@ CORPUS_SUFFIXES = (".py", ".yml", ".yaml", ".sh", ".cjs", ".json", ".toml", ".cf
 
 def _corpus(tree, repo):
     """All source text at REV (not results/, not .md): a doc no source names cannot be read by a test."""
-    shas = [s for p, s in tree.items() if p.endswith(CORPUS_SUFFIXES) and not p.startswith("results/")]
+    shas = [s.split(":")[1] for p, s in tree.items() if p.endswith(CORPUS_SUFFIXES) and not p.startswith("results/")]
     out = subprocess.run(["git", "-C", str(repo or "."), "cat-file", "--batch"], input="".join(s + "\n" for s in shas).encode(), capture_output=True, check=True).stdout
     return out.decode("utf8", "ignore")
 

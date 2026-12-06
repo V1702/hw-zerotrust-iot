@@ -26,14 +26,27 @@ def _gh_fetch(repo, name):
     return subprocess.run(["gh", "api", f"repos/{repo}/actions/artifacts?name={name}&per_page=100"], capture_output=True, text=True, check=True, timeout=60).stdout
 
 
-def lookup(repo, name, fetch=_gh_fetch):
+def _gh_run(repo, run_id):
+    return subprocess.run(["gh", "api", f"repos/{repo}/actions/runs/{run_id}"], capture_output=True, text=True, check=True, timeout=60).stdout
+
+
+def lookup(repo, name, fetch=_gh_fetch, run_fetch=_gh_run):
+    """A proof counts only if its producing run finished green and ran in this repo (not a fork), so a branch
+    cannot mint one by uploading an artifact from a failed or unrelated run."""
     try:
         arts = json.loads(fetch(repo, name))["artifacts"]
     except Exception as e:  # fail open: no proof -> the real check runs
         return {"hit": False, "error": f"{type(e).__name__}: {e}"}
     for a in arts:
-        if a.get("name") == name and not a.get("expired"):
-            return {"hit": True, "run_id": a["workflow_run"]["id"]}
+        if a.get("name") != name or a.get("expired"):
+            continue
+        wr = a.get("workflow_run") or {}
+        try:
+            run = json.loads(run_fetch(repo, wr["id"]))
+            if run.get("conclusion") == "success" and wr.get("repository_id") == wr.get("head_repository_id") is not None:
+                return {"hit": True, "run_id": wr["id"]}
+        except Exception:  # unreadable producer = unproven
+            continue
     return {"hit": False}
 
 

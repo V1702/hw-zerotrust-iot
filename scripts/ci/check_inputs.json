@@ -21,7 +21,9 @@
   "pins": [
    ".github/workflows/nightly-formal.yml",
    "scripts/ci/check_inputs.json",
-   "scripts/ci/inputs_hash.py"
+   "scripts/ci/inputs_hash.py",
+   ".github/actions/proof/action.yml",
+   "scripts/ci/proof.py"
   ]
  },
  "rtl": {
@@ -40,7 +42,9 @@
   "pins": [
    ".github/workflows/nightly-rtl.yml",
    "scripts/ci/check_inputs.json",
-   "scripts/ci/inputs_hash.py"
+   "scripts/ci/inputs_hash.py",
+   ".github/actions/proof/action.yml",
+   "scripts/ci/proof.py"
   ]
  },
  "suite": {
@@ -56,7 +60,10 @@
   "pins": [
    ".github/workflows/ci.yml",
    "scripts/ci/check_inputs.json",
-   "scripts/ci/inputs_hash.py"
+   "scripts/ci/inputs_hash.py",
+   ".github/actions/proof/action.yml",
+   "scripts/ci/proof.py",
+   "scripts/ci/shard.py"
   ],
   "always_run": [
    "tests/security/test_tls_verification.py",

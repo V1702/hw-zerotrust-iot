@@ -77,6 +77,13 @@ def test_changes_when_pin_changes(repo):
     assert h(repo) != before
 
 
+def test_changes_when_only_the_exec_bit_changes(repo):
+    before = h(repo)
+    git(repo, "update-index", "--chmod=+x", "src/a.sv")
+    git(repo, "commit", "-qm", "chmod")
+    assert h(repo) != before
+
+
 def test_pin_missing_then_added_changes_hash(tmp_path):
     git(tmp_path, "init", "-q", "-b", "main")
     put(tmp_path, "tool.py", "t\n")
