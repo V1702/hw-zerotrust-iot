@@ -64,11 +64,11 @@ must carry the same mutants as formal / RTL-SIM controls.
 | VO-3 | The trip `budget_trip` is asserted in the judgement that makes `budget_cnt` reach K+1, never earlier and never later. | Formal: `budget_trip == (judged && counted && budget_cnt == K)` with the count registered at K. Cover: `budget_cnt == K && state` operational (K hits without ALARM is reachable). | `VO-3_off_by_one_trip` (staircase) |
 | VO-4 | `budget_trip` enters ALARM through the same path as `both`: in `fsm_r3` every operational state's ALARM condition is `both \|\| budget_trip` (it outranks every verdict in the same cycle), and in `r3_core` the release condition is `out_open && !both && !budget_trip && !op_hit` (the tripping op's ciphertext never leaves). The existing ALARM teeth then apply unchanged (`zero_aes`, `aes_zap`, P1 zeroize, P6 no release). | Formal: `budget_trip && operational \|=> state == ALARM`; P1 and P6 re-proved with the new antecedent; cover: ALARM entered by `budget_trip` alone. | `VO-4_trip_without_alarm` (staircase) |
 | VO-5 | `budget_cnt` resets to 0 only on `rst_n` low and on the `state == ALARM && nstate == PUF_READ` edge (authenticated CLEAR). It does **not** reset on the TRUSTED-entry `clear_hist`, on a CALIB load, on a window mode switch, or on any verdict. | Formal: `budget_cnt < $past(budget_cnt) \|-> $past(state == ALARM && x_clear)` and `$past(state == ALARM && nstate == PUF_READ) \|-> budget_cnt == 0` (both outside reset: no other decrease, and CLEAR does reset). RTL-SIM: retrust / recal scenarios. | `VO-5_reset_on_trusted`, `VO-5_reset_on_mode_switch` (retrust: periodic VERDICT TRUSTED), `VO-5_reset_on_calib` (recal: periodic CALIB) |
-| VO-6 | `budget_cnt` has at least bit_length(K+1) bits and saturates at its maximum; it never wraps. | Formal: `budget_cnt == MAX \|=> budget_cnt == MAX` (outside reset). Lint: width parameter derived from K. | `VO-6_narrow_wrapping_counter` (staircase, K = 63 in a 6-bit counter) |
+| VO-6 | `budget_cnt` has at least bit_length(K+1) bits and saturates at its maximum; it never wraps. | Formal: `budget_cnt == MAX \|=> budget_cnt == MAX` (outside the reset cases of VO-5). Lint: width parameter derived from K. | `VO-6_narrow_wrapping_counter` (staircase, K = 63 in a 6-bit counter) |
 | VO-7 | `budget_cnt` and `budget_trip` are not in the read cone of any public `r3_top` output except through ALARM (`alarm_cnt`, `alarm_ts`, the state). The count is readable only behind the authenticated DIAG gate. A public count would publish every CM-off rung-1 bit per op. | Formal: add `budget_cnt` to the P2F secret list (EXIST gate); P7 lists its DIAG address. | `VO-7_count_on_public_bus` (retrust: more observed bits than the spec) |
 | VO-8 | K is a synthesis-time constant (`localparam`), public, recorded in the RTL source hash (and so in the config digest). No control frame writes it. | Review + a unit test that greps the localparam against the registered value (as `test_r3_detector_ref.py` does for `N_BLK`). | none: structural |
 | VO-9 | Host side: the verifier never auto-CLEARs a budget ALARM; it logs every CLEAR per device per boot. Per boot the verdict channel then carries at most (C+1) budgets, C = authorised CLEARs. | Unit tests on the verifier policy (R9 / C-22 when built). | autoclear scenario shows K per CLEAR (section 5.1) |
-| VO-10 | K is chosen once, before data, so that (a) benign hits trip it within one epoch with probability <= alpha (section 6) and (b) K x epsilon <= L_max, epsilon = bits about the key per counted judgement (which may carry two verdict bits, `op_det` and `ev_r1`), measured in R4. If no K meets both, the oracle cannot be closed by a budget alone at this threshold (section 6). | R4 pre-registration (C-13) carries epsilon's measurement and the choice. | none: a design rule |
+| VO-10 | K is chosen once, before data, so that (a) benign hits trip it within one epoch with probability <= alpha (section 6) and (b) (K+1) x epsilon <= L_max (the tripping judgement is visible too), epsilon = bits about the key per counted judgement (which may carry two verdict bits, `op_det` and `ev_r1`), measured in R4. If no K meets both, the oracle cannot be closed by a budget alone at this threshold (section 6). | R4 pre-registration (C-13) carries epsilon's measurement and the choice. | none: a design rule |
 
 ## 4. Reference model
 
@@ -163,8 +163,8 @@ What this means:
 1. **The strategy-free bound cannot size K.** Every K that survives one day of benign operation lets
    the verdict channel carry more than 10,000 transcript bits per epoch, far above a 256-bit key.
    That bound counts transcript entropy, not key information, so it is far from tight; K has to come
-   from a per-hit leakage bound epsilon (VO-10): K x epsilon <= L_max. Example: L_max = 32 bits with
-   K = 405 needs epsilon <= 0.079 bits about the key per counted judgement. epsilon is NOT measured; R4
+   from a per-hit leakage bound epsilon (VO-10): (K+1) x epsilon <= L_max. Example: L_max = 32 bits with
+   K = 405 needs epsilon <= 32/406 = 0.079 bits about the key per counted judgement. epsilon is NOT measured; R4
    (C-13 pre-registration, L-14 campaigns) must measure it before K is fixed.
 2. **The benign rate is uncertain by four orders of magnitude** (2e-8 to 3e-5 per op), because the
    threshold sits in the unmeasured tail (0 events in 2.1M calibration ops). K cannot be fixed
@@ -192,8 +192,8 @@ What this means:
   load during calibration.
 - Benign B0 is i.i.d. Gaussian; the measured lag-1 dependence (~0.27) and boot-to-boot median wander
   are not modelled. The CM-on centre is assumed right; on the board the CM-on workload mean sat above c_on
-  (check C 2026-10-28: model-based estimate ~+4.4 counts/op; Phase A uncalibrated capture +2.37;
-  MEASURED-HW, `current_state.md` 2026-10-31; check C's logged +8.6..+11.6 were tail-selected blocks),
+  (check C 2026-10-28: ~+4.4 counts/op, MODEL-BASED on MEASURED-HW logs; Phase A uncalibrated
+  capture +2.37, MEASURED-HW; `current_state.md` 2026-10-31; check C's logged +8.6..+11.6 were tail-selected blocks),
   so a real DEGRADED device may hit far more often than this model, which makes the benign cost of
   any K larger, not smaller.
 - QUARANTINED, UNCAL, the KDF window and CALIB timing are not modelled. Channels outside the

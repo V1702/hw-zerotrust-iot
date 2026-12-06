@@ -89,12 +89,12 @@ threshold); CM sign-cancelling evader; budget-aware evader (stops at K). Host po
 periodic auto-TRUSTED, periodic re-CALIB, auto-CLEAR after ALARM.
 
 Metric: observed hit bits before ALARM (or the horizon), ops to ALARM, cause, plus the strategy-free
-transcript bound log2 sum_{j<=K} C(N, j) for N ops per epoch. Benign: expected hits per 24 h
+transcript bound log2 sum_{j<=K} C(N, j) for N ops per epoch (superseded: see "As built" below). Benign: expected hits per 24 h
 (analytic, cross-checked by simulation at an inflated noise scale) and the K needed for a target
 CLEAR interval and false-ALARM budget.
 
 Mutation controls, one switch per rule: per-op hits not counted; off-by-one trip; trip without
-ALARM; ALARM without zeroize; reset on TRUSTED entry; reset on CALIB load; reset on mode switch;
+ALARM; ALARM without zeroize (not built: see "As built" below); reset on TRUSTED entry; reset on CALIB load; reset on mode switch;
 narrow wrapping counter; counter on the public bus; holds counted. Each mutant must lose to the
 scenario named for it, and the unmutated oracle must hold the bound in that scenario.
 

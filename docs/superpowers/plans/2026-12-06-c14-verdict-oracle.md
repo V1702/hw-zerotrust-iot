@@ -27,6 +27,8 @@
 
 ---
 
+> Test and function names below are as planned; "As built" at the end lists where the build differs.
+
 ### Task 1: Budget reference (`BudgetRules`, `BudgetCounter`)
 
 **Files:** Create `vlsi/r4/__init__.py`, `vlsi/r4/host/__init__.py`, `vlsi/r4/host/verdict_oracle.py`; Test `tests/unit/test_r4_verdict_oracle.py`.
