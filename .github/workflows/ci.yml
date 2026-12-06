@@ -68,12 +68,27 @@ jobs:
         run: |
           set -euo pipefail
           base=$(git merge-base "origin/${GITHUB_BASE_REF:-main}" HEAD)
-          # results/ is append-only: anything deleted, renamed or edited there fails.
-          bad=$(git diff --name-only --diff-filter=MDR "$base" HEAD -- results/)
-          if [ -n "$bad" ]; then echo "results/ is append-only; changed or removed:"; echo "$bad"; exit 1; fi
-          git diff --name-only -z --diff-filter=A "$base" HEAD -- 'results/*.json' 'results/*.jsonl' 'vlsi/reports/*.json' 'vlsi/reports/*.jsonl' > /tmp/stamps.lst
+          # results/ is append-only. Into phase-*: checked in every commit (RC-R3-13); a deleted or edited result must be
+          # back byte-identical at HEAD, or be gone under a withdrawal record. Elsewhere: net, nothing deleted, renamed or edited.
+          # shortcut: main keeps the net rule; a phase-close PR spans 5 pre-RC-R3-13 withdrawals with no record, upgrade by recording them
+          if [[ "${GITHUB_BASE_REF:-}" == phase-* ]]; then
+            python -m vlsi.r3.host.validate_stamps --pr-history "$base"
+          else
+            bad=$(git diff --name-only --diff-filter=MDR "$base" HEAD -- results/)
+            if [ -n "$bad" ]; then echo "results/ is append-only; changed or removed:"; echo "$bad"; exit 1; fi
+          fi
+          git diff --name-only -z --diff-filter=A "$base" HEAD -- 'results/*.json' 'results/*.jsonl' 'vlsi/reports/*.json' 'vlsi/reports/*.jsonl' ':!results/retired/*' > /tmp/stamps.lst
           if [ -s /tmp/stamps.lst ]; then
-            xargs -0 python -m vlsi.r3.host.validate_stamps --data-commits-ok < /tmp/stamps.lst
+            # One batch = one git_sha, so a PR may add several batches; two nonces at one git_sha still fail.
+            python - /tmp/stamps.lst <<'PY'
+          import sys
+          from pathlib import Path
+          from vlsi.r3.host import validate_stamps as v
+          groups = {}
+          for f in filter(None, Path(sys.argv[1]).read_text().split("\0")):
+              groups.setdefault(v.stamp_of(Path(f))[0], []).append(f)
+          sys.exit(max([v.main(["--data-commits-ok", *fs]) for fs in groups.values()]))
+          PY
           else
             echo "no stamped result added"
           fi

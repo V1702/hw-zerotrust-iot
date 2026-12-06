@@ -1,0 +1,81 @@
+name: Nightly formal
+
+# C-03: P1/P1-path/P2/P2F/P3-P7, covers and the mutation matrix, judged by verify_r3.stage_formal.
+# Push/PR-triggered plus a manual button, no timed run (owner, 2026-12-06): ~81 runner-min a run; see docs/CI.md.
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase-r3-fixes]
+    paths:
+      - '.github/workflows/nightly-formal.yml'
+      - 'scripts/ci/nightly-formal*'
+      - 'scripts/ci/nightly_formal.py'
+      - 'scripts/ci/formal-image.sh'
+      - 'tests/unit/test_nightly_formal.py'
+      - 'vlsi/r3/formal/**'
+      - 'vlsi/r3/rtl/**'
+      - 'vlsi/rtl/security_pkg.sv'
+      - 'vlsi/rtl/crypto/aes_pkg.sv'
+      - 'vlsi/hostlink/rtl/**'
+      - 'vlsi/docker/Dockerfile.formal'
+      - 'vlsi/docker/Dockerfile.vlsi'
+      - 'vlsi/requirements-vlsi.txt'
+      - 'verify_r3.py'
+  pull_request:
+    branches: ['phase-**']
+    paths:
+      - '.github/workflows/nightly-formal.yml'
+      - 'scripts/ci/nightly-formal*'
+      - 'scripts/ci/nightly_formal.py'
+      - 'scripts/ci/formal-image.sh'
+      - 'tests/unit/test_nightly_formal.py'
+      - 'vlsi/r3/formal/**'
+      - 'vlsi/r3/rtl/**'
+      - 'vlsi/rtl/security_pkg.sv'
+      - 'vlsi/rtl/crypto/aes_pkg.sv'
+      - 'vlsi/hostlink/rtl/**'
+      - 'vlsi/docker/Dockerfile.formal'
+      - 'vlsi/docker/Dockerfile.vlsi'
+      - 'vlsi/requirements-vlsi.txt'
+      - 'verify_r3.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-formal-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  formal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240 # ~90 min expected; the per-task 1200 s time-box lives in run_r3_formal.sh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify workflow and the collector
+        shell: bash
+        run: |
+          mkdir -p formal-out
+          node --test scripts/ci/nightly-formal.test.cjs 2>&1 | tee formal-out/self-test.log
+          python -m pip install -q pytest==8.3.4
+          # --noconftest: the shared conftest needs numpy; these tests do not
+          python -m pytest -q -p no:cacheprovider --noconftest tests/unit/test_nightly_formal.py 2>&1 | tee -a formal-out/self-test.log
+      - name: Build formal image
+        shell: bash
+        run: bash scripts/ci/formal-image.sh 2>&1 | tee formal-out/image.log
+      - name: Proofs, covers and mutation matrix
+        run: bash scripts/ci/nightly-formal.sh formal-out $(python scripts/ci/nightly_formal.py --list)
+      - name: Judge with verify_r3.stage_formal
+        shell: bash
+        run: |
+          python scripts/ci/nightly_formal.py --dir formal-out | tee formal-out/verdict.txt
+          { echo '### Nightly formal'; echo '```'; tail -1 formal-out/verdict.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload formal results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-formal
+          path: formal-out
+          if-no-files-found: error

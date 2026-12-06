@@ -1,0 +1,30 @@
+✔ creates a failure issue with a run link when no incident is open (5.2644ms)
+✖ comments on the existing incident and leaves other issues and PRs alone (3.9436ms)
+✔ runs on RTL-only and testbench-only pull request changes (0.7346ms)
+✖ runs on every push to phase-r3-fixes, so a merge produces a run on the base (16.4431ms)
+✔ opens the incident for a failed scheduled regression (0.5192ms)
+✖ opens the incident for a cancelled (or timed out) scheduled regression (0.4826ms)
+✔ stays quiet for skipped or successful runs and for other events (0.2885ms)
+✖ bounds both jobs with a timeout and pins github-script to a commit (0.7771ms)
+✔ captures a failing self-test in the uploaded log directory (1.5295ms)
+✔ schedules 02:00 IST, uploads logs on failure and confines write access to scheduled failures (0.7541ms)
+ℹ tests 10
+ℹ pass 6
+ℹ fail 4
+✖ failing tests:
+✖ comments on the existing incident and leaves other issues and PRs alone (3.9436ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    actual: 'update',
+    expected: 'comment',
+✖ runs on every push to phase-r3-fixes, so a merge produces a run on the base (16.4431ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+    actual: undefined,
+    expected: true,
+✖ opens the incident for a cancelled (or timed out) scheduled regression (0.4826ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    actual: false,
+    expected: true,
+✖ bounds both jobs with a timeout and pins github-script to a commit (0.7771ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^  regression:\n(?:    .*\n)*?    timeout-minutes: 20$/m. Input:
+    actual: "\n  regression:\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          persist-credentials: false\n      - name: Verify workflow and issue reporting\n        shell: bash\n        run: |\n          mkdir -p vlsi/sim\n          node --test scripts/ci/nightly-rtl.test.cjs 2>&1 | tee vlsi/sim/nightly-rtl-self-test.log\n      - name: Verilator lint and RTL simulation\n        run: bash scripts/ci/nightly-rtl.sh\n      - name: Upload RTL logs\n        if: ${{ always() }}\n        uses: actions/upload-artifact@v4\n        with:\n          name: nightly-rtl\n          path: vlsi/sim/*.log\n          if-no-files-found: error\n\n  report-failure:\n    needs: regression\n    if: ${{ always() && github.event_name == 'schedule' && needs.regression.result == 'failure' }}\n    runs-on: ubuntu-24.04\n    permissions:\n      contents: read\n      issues: write\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          persist-credentials: false\n      - uses: actions/github-script@v8\n        with:\n          script: |\n            const reportFailure = require('./scripts/ci/nightly-rtl-issue.cjs');\n            await reportFailure(github, context);\n",
+    expected: /^  regression:\n(?:    .*\n)*?    timeout-minutes: 20$/m,
