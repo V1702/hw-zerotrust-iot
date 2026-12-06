@@ -223,3 +223,23 @@ Also fixed: three `test_r3_session` resume tests picked the `.sha256.jsonl` mani
 Open: finding 11 (a burst can straddle a half-boundary) stays with C-12 (#33).
 OC: C1 (RC-R3-12) runnable (k 0: 0.98, k 0.42: 0.99, noise x2: 0.00); k 2.24 with a 3-min lag passes C1 only 0.785. The ladder
 OC is identical to the voided one (K3).
+
+## C-12 (issue #33): finding 11 closed (RC-R3-14)
+
+Code c3aff0d, before any Session B data. Nothing registered changed: thresholds, criteria, plan, seed, the registered
+docs, the analysis code and the OC are untouched; both plan SHA-256s are unchanged (A `4d335fc0…`, B `ac33c956…`).
+
+- Before: the harness chose the phase at a readout's start, so the last readout of a pair half ran past the half
+  boundary. Replay of the recorded leg 1 readouts at scale 0.1 (SW-MEASURED replay, never evidence): 144 of 144
+  boundaries straddled.
+- After: a readout in a pair half starts only if it ends inside it, using the longest readout so far in the run as its
+  length. Otherwise the harness waits, workload off, for the boundary (`r3_session._fits_half`). Same replay: 0
+  straddles, and every one of the 144 halves still gets at least 10 readouts
+  (`test_no_session_b_readout_straddles_a_half_boundary`). Rule switched off: the straddles return
+  (`test_with_the_half_rule_off_readouts_straddle`). Session A has no pair phases, so its readouts are identical with
+  the rule on and off (`test_the_half_rule_leaves_session_a_unchanged`).
+- Limit: a readout slower than every earlier one can still overrun its half. Each readout record keeps `t_s` (its end),
+  so the analysis (C-11) can find one.
+- Test change: `test_session_b_replay_stim_follows_the_pair_half` now runs at scale 0.02. At the suite's 0.004 a half
+  is 0.24 s, shorter than one 0.41 s replay readout, so with the rule on no readout fits.
+- Finding 13 needed no change. No harness review finding remains open.
