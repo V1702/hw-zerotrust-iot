@@ -1,0 +1,144 @@
+== guard off: VO-1 op_det not counted
+   patch: '(op_det and r.count_op_det)' -> '(False)'
+   result: ======================== 34 failed, 38 passed in 6.69s =========================
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_a_row_is_not_distinguished_when_the_mutant_is_the_spec
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_autoclear_gives_k_per_authorised_clear
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_benign_device_rate_matches_the_analytic_rate[cm]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_budget_bounds_the_staircase_evader_to_k
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_build_result_is_complete
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_clear_after_a_budget_alarm_restores_the_budget_in_degraded
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_clear_outside_alarm_is_refused_and_keeps_the_count
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_cumulative_spec_never_drains
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_each_reset_mutant_resets_on_its_event_only[VO-5_reset_on_calib-calib]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_each_reset_mutant_resets_on_its_event_only[VO-5_reset_on_mode_switch-mode]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_each_reset_mutant_resets_on_its_event_only[VO-5_reset_on_trusted-trusted]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_k_hits_pass_and_the_next_trips
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_k_sweep_hits_at_most_k_for_the_staircase
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_k_zero_trips_on_the_first_hit
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-1_op_det_not_counted]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-3_off_by_one_trip]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-4_trip_without_alarm]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-5_reset_on_calib]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-5_reset_on_mode_switch]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-5_reset_on_trusted]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-6_narrow_wrapping_counter]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-7_count_on_public_bus]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_no_alarm_mutant_counts_but_never_trips
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_off_by_one_mutant_allows_k_plus_1
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_only_por_and_clear_reset[calib]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_only_por_and_clear_reset[mode]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_only_por_and_clear_reset[trusted]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_saturated_deviation_counts_as_a_hit_not_a_hold
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_several_non_reset_events_in_one_op_keep_the_count
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_spec_width_at_power_of_two_boundaries
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_spec_width_saturates_and_the_wrap_mutant_wraps
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_trip_is_reported_once
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_trusted_verdict_returns_to_cm_off_and_is_refused_in_alarm
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_zeroized_device_runs_and_releases_nothing_after_alarm
+== guard off: VO-2 holds counted
+   patch: '(hold and r.count_holds)' -> 'hold'
+   result: ========================= 5 failed, 67 passed in 4.82s =========================
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_build_result_is_complete
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_hold_is_not_counted_and_the_mutant_counts_it
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-2_holds_counted]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_saturated_deviation_counts_as_a_hit_not_a_hold
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_without_c_on_every_cm_op_is_a_hold_and_nothing_leaves
+== guard off: VO-3 trip one late
+   patch: 'self.count >= r.k + 1 + r.trip_extra' -> 'self.count >= r.k + 2 + r.trip_extra'
+   result: ======================== 22 failed, 50 passed in 5.28s =========================
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_a_row_is_not_distinguished_when_the_mutant_is_the_spec
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_autoclear_gives_k_per_authorised_clear
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_budget_bounds_the_staircase_evader_to_k
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_build_result_is_complete
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_clear_after_a_budget_alarm_restores_the_budget_in_degraded
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_hold_is_not_counted_and_the_mutant_counts_it
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_k_hits_pass_and_the_next_trips
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_k_sweep_hits_at_most_k_for_the_staircase
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_k_zero_trips_on_the_first_hit
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-1_op_det_not_counted]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-3_off_by_one_trip]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-4_trip_without_alarm]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-5_reset_on_calib]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-6_narrow_wrapping_counter]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_off_by_one_mutant_allows_k_plus_1
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_saturated_deviation_counts_as_a_hit_not_a_hold
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_spec_width_at_power_of_two_boundaries
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_spec_width_saturates_and_the_wrap_mutant_wraps
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_the_tripping_op_is_suppressed
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_trip_is_reported_once
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_trusted_verdict_returns_to_cm_off_and_is_refused_in_alarm
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_zeroized_device_runs_and_releases_nothing_after_alarm
+== guard off: VO-4 trip does not enter ALARM
+   patch: 'alarm = e["both"] or trip' -> 'alarm = e["both"]'
+   result: ======================== 19 failed, 53 passed in 6.88s =========================
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_a_row_is_not_distinguished_when_the_mutant_is_the_spec
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_autoclear_gives_k_per_authorised_clear
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_budget_bounds_the_staircase_evader_to_k
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_build_result_is_complete
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_clear_after_a_budget_alarm_restores_the_budget_in_degraded
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_k_sweep_hits_at_most_k_for_the_staircase
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-1_op_det_not_counted]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-2_holds_counted]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-3_off_by_one_trip]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-4_trip_without_alarm]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-5_reset_on_calib]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-5_reset_on_mode_switch]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-5_reset_on_trusted]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-6_narrow_wrapping_counter]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-7_count_on_public_bus]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_saturated_deviation_counts_as_a_hit_not_a_hold
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_the_tripping_op_is_suppressed
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_trusted_verdict_returns_to_cm_off_and_is_refused_in_alarm
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_zeroized_device_runs_and_releases_nothing_after_alarm
+== guard off: VO-4 tripping op released
+   patch: 'released = out_open and not alarm and not e["op_hit"]' -> 'released = out_open and not e["both"] and not e["op_hit"]'
+   result: ========================= 1 failed, 71 passed in 5.04s =========================
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_the_tripping_op_is_suppressed
+== guard off: VO-5 any event resets
+   patch: 'if kind in ("por", "clear") or kind in self.rules.reset_on:' -> 'if True:'
+   result: ======================== 13 failed, 59 passed in 5.53s =========================
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_build_result_is_complete
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_each_reset_mutant_resets_on_its_event_only[VO-5_reset_on_calib-calib]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_each_reset_mutant_resets_on_its_event_only[VO-5_reset_on_mode_switch-mode]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_each_reset_mutant_resets_on_its_event_only[VO-5_reset_on_trusted-trusted]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-5_reset_on_calib]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-5_reset_on_mode_switch]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-5_reset_on_trusted]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-7_count_on_public_bus]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_only_por_and_clear_reset[calib]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_only_por_and_clear_reset[mode]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_only_por_and_clear_reset[trusted]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_several_non_reset_events_in_one_op_keep_the_count
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_trusted_verdict_returns_to_cm_off_and_is_refused_in_alarm
+== guard off: VO-5 clear does not reset
+   patch: 'if kind in ("por", "clear") or kind in self.rules.reset_on:' -> 'if kind == "por" or kind in self.rules.reset_on:'
+   result: ========================= 5 failed, 67 passed in 5.01s =========================
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_autoclear_gives_k_per_authorised_clear
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_clear_after_a_budget_alarm_restores_the_budget_in_degraded
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_only_por_and_clear_reset[calib]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_only_por_and_clear_reset[mode]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_only_por_and_clear_reset[trusted]
+== guard off: VO-6 spec counter wraps
+   patch: 'min(self.count + 1, self.top)' -> '(self.count + 1) & self.top'
+   result: ========================= 2 failed, 70 passed in 4.96s =========================
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_no_alarm_mutant_counts_but_never_trips
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_spec_width_saturates_and_the_wrap_mutant_wraps
+== guard off: VO-7 count always public
+   patch: 'public = b.count if (b is not None and b.rules.public) else None' -> 'public = b.count if b is not None else None'
+   result: ======================== 14 failed, 58 passed in 5.07s =========================
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_a_row_is_not_distinguished_when_the_mutant_is_the_spec
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_autoclear_gives_k_per_authorised_clear
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_budget_bounds_the_staircase_evader_to_k
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_build_result_is_complete
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_k_sweep_hits_at_most_k_for_the_staircase
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-1_op_det_not_counted]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-3_off_by_one_trip]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-4_trip_without_alarm]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-5_reset_on_calib]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-5_reset_on_mode_switch]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-5_reset_on_trusted]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-6_narrow_wrapping_counter]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_mutant_is_distinguished_in_its_scenario_and_the_spec_holds[VO-7_count_on_public_bus]
+   FAILED tests/unit/test_r4_verdict_oracle.py::test_public_count_is_reported_only_by_the_mutant
+== guards restored (the committed code)
+   result: ============================== 72 passed in 4.88s ==============================

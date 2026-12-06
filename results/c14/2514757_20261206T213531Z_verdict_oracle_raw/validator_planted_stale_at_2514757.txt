@@ -1,0 +1,8 @@
+$ python -m vlsi.r3.host.validate_stamps  planted_stale_base.json   (the result re-stamped with the base SHA 5affae9a9a7018b6b5a67ee0cb974637388193c3: must FAIL)
+FAIL planted_stale_base.json 5affae9a9a cabb46bfd4c0f36f1c3a4a3aad581ebd git_sha 5affae9a9a != HEAD 2514757448
+VALIDATOR FAIL
+rc=1
+$ python -m vlsi.r3.host.validate_stamps --data-commits-ok planted_stale_base.json   (the result re-stamped with the base SHA 5affae9a9a7018b6b5a67ee0cb974637388193c3: must FAIL)
+FAIL planted_stale_base.json 5affae9a9a cabb46bfd4c0f36f1c3a4a3aad581ebd git_sha 5affae9a9a is stale: 4 non-data paths changed since
+VALIDATOR FAIL
+rc=1

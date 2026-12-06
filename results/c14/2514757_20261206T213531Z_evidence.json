@@ -1,0 +1,65 @@
+{
+ "phase": "c14",
+ "scope": "issue #35 (C-14): process evidence for the code commit and the simulation result of the same batch",
+ "tier": "SW-MEASURED (software test runs in a cloud container); the simulation it accompanies is SW-SYNTHETIC. No board",
+ "git_sha": "2514757448d8da88c22cb9f40576ba490105c8eb",
+ "batch_nonce": "cabb46bfd4c0f36f1c3a4a3aad581ebd",
+ "result": "results/c14/2514757_20261206T213531Z_verdict_oracle.json",
+ "result_sha256": "a2664d6a3166e31359a3595969417f574037c6c95130b43afe84eac02ed4722d",
+ "code_commit": {
+  "sha": "2514757448d8da88c22cb9f40576ba490105c8eb",
+  "parent": "5affae9",
+  "tree": "3d659048e05231e980f644474f6c7b336b015376"
+ },
+ "pre_commit_suite": {
+  "result": "2177 passed, 84 skipped, 12 warnings in 625.94s (0:10:25)",
+  "failed": [],
+  "how": "run alone (no other job running), ZT_CI=1, venv python 3.13 with requirements.txt + matplotlib 3.11.2, ZT_ALERT_WEBHOOK_URL / ZT_QUIET_HOST / ZT_TEST_LIVE_WEBHOOK unset, -p no:cacheprovider, in a git worktree holding exactly the STAGED tree, before the code commit",
+  "tree_recorded_before_run": "3d659048e05231e980f644474f6c7b336b015376",
+  "tree_recorded_after_run": "3d659048e05231e980f644474f6c7b336b015376",
+  "tree_of_the_commit": "3d659048e05231e980f644474f6c7b336b015376",
+  "run_preceded_commit_and_matches_it": true,
+  "raw": "precommit_full_suite_ZT_CI.txt"
+ },
+ "base_suite": {
+  "base": "5affae9 (origin/phase-r3-fixes)",
+  "result": "2105 passed, 84 skipped, 12 warnings in 645.27s (0:10:45)",
+  "note": "same setup at the base, run before this branch had code; 2177 - 2105 = 72 = the tests this commit adds",
+  "raw": "base_5affae9_full_suite_ZT_CI.txt"
+ },
+ "guard_off": {
+  "what": "each budget rule disabled in the PRODUCTION code (a copy in a separate worktree at the code commit), tests/unit/test_r4_verdict_oracle.py run; then the restored code run again",
+  "raw": "guard_off_2514757.txt",
+  "summary": {
+   "VO-1 op_det not counted": "34 failed, 38 passed in 6.69s",
+   "VO-2 holds counted": "5 failed, 67 passed in 4.82s",
+   "VO-3 trip one late": "22 failed, 50 passed in 5.28s",
+   "VO-4 trip does not enter ALARM": "19 failed, 53 passed in 6.88s",
+   "VO-4 tripping op released": "1 failed, 71 passed in 5.04s",
+   "VO-5 any event resets": "13 failed, 59 passed in 5.53s",
+   "VO-5 clear does not reset": "5 failed, 67 passed in 5.01s",
+   "VO-6 spec counter wraps": "2 failed, 70 passed in 4.96s",
+   "VO-7 count always public": "14 failed, 58 passed in 5.07s"
+  },
+  "restored": "72 passed in 4.88s"
+ },
+ "gitleaks": "gitleaks_code_commit_2514757.txt: gitleaks 8.30.1, git mode over origin/phase-r3-fixes..2514757, --redact: no leaks found",
+ "raw_sha256": {
+  "base_5affae9_full_suite_ZT_CI.txt": "e6926df1230ca885298a322dc8ca1ff0ccc87427c46accf82f1288e5cba967bc",
+  "gitleaks_code_commit_2514757.txt": "a9d74aea2c212d3671544da25dd330785cd115790046eb8020e027a796e17393",
+  "guard_off_2514757.txt": "70ee9505e46a79ac4d12464b0ad15968ead664204f1e62845744546675963817",
+  "precommit_full_suite_ZT_CI.txt": "c658633afddb1d61a5432bf90e58bd023758cb540941554b5a67117a4ab28937",
+  "validator_planted_stale_at_2514757.txt": "d9e5544f4636fa59ef5008bc06bba17cd8cbe893b52f5cc81e7c310a247064dd",
+  "validator_strict_at_2514757.txt": "b0a4fad99e1532a5d8cd499d540e72c94c9f72612354f5509b28e599f58d8a7a"
+ },
+ "limits": [
+  "cloud container (Linux, no Docker, no board); host_only tests skipped under ZT_CI=1 as in CI",
+  "a run on the staged tree in a worktree: the tree hash, not a commit, proves the order; equality is checked above",
+  "ZT_QUIET_HOST=1 run not done"
+ ],
+ "validator": {
+  "strict_at_code_commit": "validator_strict_at_2514757.txt: PASS both files",
+  "planted_stale": "validator_planted_stale_at_2514757.txt: the result re-stamped with base 5affae9 FAILS strict (git_sha != HEAD) and --data-commits-ok (4 non-data paths changed since)",
+  "data_commits_ok": "run after the data and docs commits; output pasted in the PR"
+ }
+}
