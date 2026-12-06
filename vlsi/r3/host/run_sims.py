@@ -33,7 +33,7 @@ def run(tb: str, extra_env: dict | None = None, timeout: int = 3600) -> dict:
         cmd += ["-e", f"{k}={v}"]
     make_vars = [f"{k}={v}" for k, v in (extra_env or {}).items()]
     cmd += [IMAGE, "sh", "-c", f"rm -rf build_{tb} results.xml && make TB={tb} "
-            + " ".join(make_vars) + " 2>&1 | tail -40"]
+            + " ".join(make_vars) + " 2>&1"]
     t0 = time.time()
     p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
     out = p.stdout + p.stderr
@@ -41,7 +41,8 @@ def run(tb: str, extra_env: dict | None = None, timeout: int = 3600) -> dict:
     passed = "TESTS=" in out.replace(" ", "") and "FAIL=0" in out.replace(" ", "")
     result = json.loads(res_path.read_text()) if res_path.exists() else None
     return {"tb": tb, "pass": bool(passed and not fail), "elapsed_s": round(time.time() - t0, 1),
-            "result": result, "log_tail": out[-3000:]}
+            "result": result, "log_tail": out[-3000:],
+            "log": out}  # a control's message can sit above the last 3000 chars once later tests ran
 
 
 def run_mutant(tb: str, fname: str, old: str, new: str, extra_env: dict | None = None) -> dict:

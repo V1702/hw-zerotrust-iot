@@ -291,7 +291,7 @@ def stage_sim(raw: Path) -> list[dict]:
     out["core_mut_uncal_trusted"] = um
     L.append(line("rtl_sim_mutation_uncal_trusted_fails", "uncalibrated QUARANTINED -> TRUSTED re-allowed: the core "
                   "sim FAILS on the fail-closed assertion", {"pass": um.get("pass"), "error": um.get("error")},
-                  um.get("pass") is False and "uncalibrated TRUSTED verdict" in (um.get("log_tail") or ""), "RTL-SIM"))
+                  um.get("pass") is False and "uncalibrated TRUSTED verdict" in (um.get("log") or ""), "RTL-SIM"))
     rb = (r.get("result") or {}).get("rebuild")
     L.append(line("rtl_sim_rebuild_c08", "C-08: XADC register reads and advances (sim model); the nonce reads 0 "
                   "before the KDF and is locked and nonzero after it (reference-ring jitter MODELLED); R0 (DIAG-gated) == "
@@ -340,7 +340,7 @@ def stage_sim(raw: Path) -> list[dict]:
         out[f"core_mut_{name}"] = cm
         L.append(line(f"rtl_sim_mutation_core_{name}_fails", f"C-08 control {name}: the core sim FAILS ({msg})",
                       {"pass": cm.get("pass"), "error": cm.get("error")},
-                      cm.get("pass") is False and msg in (cm.get("log_tail") or ""), "RTL-SIM"))
+                      cm.get("pass") is False and msg in (cm.get("log") or ""), "RTL-SIM"))
     d = run_sims.run("det")
     out["det"] = d
     ck = (d.get("result") or {}).get("checks", {})
@@ -373,7 +373,7 @@ def stage_sim(raw: Path) -> list[dict]:
         dmsg = {"blk_sel_ignored": "blk1_replay op"}.get(name)       # C-08: must fail on the 22-op replay itself
         L.append(line(f"rtl_sim_mutation_det_{name}_fails", f"detector mutation {name}: the det bench FAILS"
                       + (f" ({dmsg})" if dmsg else ""), {"pass": dm.get("pass"), "error": dm.get("error")},
-                      dm.get("pass") is False and (dmsg is None or dmsg in (dm.get("log_tail") or "")), "RTL-SIM"))
+                      dm.get("pass") is False and (dmsg is None or dmsg in (dm.get("log") or "")), "RTL-SIM"))
     fd = run_sims.run("fd")
     out["fd"] = fd
     L.append(line("rtl_sim_mode_transitions", "fsm + detector: an executed VERDICT TRUSTED over a latched margin_q lands "
@@ -393,12 +393,12 @@ def stage_sim(raw: Path) -> list[dict]:
         L.append(line(f"rtl_sim_mutation_fd_{name}_reproduces_old", f"the pre-fix RTL ({name}): the fd bench FAILS on "
                       f"its '{msg}' assertion (the old behaviour reproduced)",
                       {"pass": fm.get("pass"), "error": fm.get("error"),
-                       "seen": [l.strip()[:400] for l in (fm.get("log_tail") or "").splitlines() if msg in l][:1]},
-                      fm.get("pass") is False and msg in (fm.get("log_tail") or ""), "RTL-SIM"))
+                       "seen": [l.strip()[:400] for l in (fm.get("log") or "").splitlines() if msg in l][:1]},
+                      fm.get("pass") is False and msg in (fm.get("log") or ""), "RTL-SIM"))
     m = run_sims.run_mutant("core", "r3_core.sv", "cnt_gate <= rr_q || puf_busy;", "cnt_gate <= 1'b1;",
                             {"R3_NONCES": ",".join(n.hex() for n in nonces)})
     out["core_mut_count_gate_on"] = m
-    caught = any(s in (m.get("log_tail") or "") for s in ("CM ops re-alarmed DEGRADED", "CM-on B0 != CM-off median"))
+    caught = any(s in (m.get("log") or "") for s in ("CM ops re-alarmed DEGRADED", "CM-on B0 != CM-off median"))
     L.append(line("rtl_sim_mutation_count_gate_on_fails", "count gate forced on (the pre-A-R3-3 sensor): "
                   "the core sim FAILS on the CM-hold assertion", {"pass": m.get("pass"), "caught_by_cm_hold": caught,
                                                                  "error": m.get("error")},
