@@ -1,0 +1,38 @@
+{
+ "formal": {
+  "include": [
+   ".github/workflows/nightly-formal.yml",
+   "scripts/ci/nightly-formal*",
+   "scripts/ci/nightly_formal.py",
+   "scripts/ci/formal-image.sh",
+   "tests/unit/test_nightly_formal.py",
+   "vlsi/r3/formal/**",
+   "vlsi/r3/rtl/**",
+   "vlsi/rtl/security_pkg.sv",
+   "vlsi/rtl/crypto/aes_pkg.sv",
+   "vlsi/hostlink/rtl/**",
+   "vlsi/docker/Dockerfile.formal",
+   "vlsi/docker/Dockerfile.vlsi",
+   "vlsi/requirements-vlsi.txt",
+   "verify_r3.py",
+   "deployment/r2/**"
+  ],
+  "exclude": [],
+  "pins": [".github/workflows/nightly-formal.yml", "scripts/ci/check_inputs.json", "scripts/ci/inputs_hash.py"]
+ },
+ "rtl": {
+  "include": [
+   ".github/workflows/nightly-rtl.yml",
+   "scripts/ci/nightly-rtl*",
+   "scripts/ci/check_cocotb_results.py",
+   "tests/unit/test_cocotb_results.py",
+   "vlsi/Makefile",
+   "vlsi/docker/Dockerfile.vlsi*",
+   "vlsi/requirements-vlsi.txt",
+   "vlsi/rtl/**",
+   "vlsi/tb/**"
+  ],
+  "exclude": [],
+  "pins": [".github/workflows/nightly-rtl.yml", "scripts/ci/check_inputs.json", "scripts/ci/inputs_hash.py"]
+ }
+}
