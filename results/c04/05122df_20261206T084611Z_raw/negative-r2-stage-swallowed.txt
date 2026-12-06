@@ -1,0 +1,20 @@
+# planted: r2_stage_rc always returns 0 (the wrapper swallows the nested driver's failure)
+tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[launcher_none_failed_errored_or_skipped] PASSED [ 12%]
+tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[schr_mutant_check_failed] PASSED [ 26%]
+tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[stage_crash_mut_ran_and_failed] PASSED [ 31%]
+tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[stage_powerloss_mut_ran_and_failed] PASSED [ 33%]
+tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[launcher_none_failed_errored_or_skipped] 
+tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[schr_mutant_check_failed] PASSED [ 60%]
+tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[stage_crash_mut_ran_and_failed] PASSED [ 
+tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[stage_powerloss_mut_ran_and_failed] PASSE
+tests/unit/test_nightly_docker.py::test_review_probe_failed_prerequisite_stages_fail PASSED [ 77%]
+tests/unit/test_nightly_docker.py::test_a_failed_timing_check_is_informational_only PASSED [ 87%]
+E    +  where 0 = <function r2_stage_rc at 0x7fda67ecda80>({'error': 'pki init failed', 'log': 'x'}, False)
+FAILED tests/unit/test_nightly_docker.py::test_r2_stage_rc_keeps_every_producer_failure[result1-False-23]
+FAILED tests/unit/test_nightly_docker.py::test_r2_stage_rc_keeps_every_producer_failure[result2-False-1]
+FAILED tests/unit/test_nightly_docker.py::test_r2_stage_rc_keeps_every_producer_failure[result3-False-1]
+FAILED tests/unit/test_nightly_docker.py::test_r2_stage_rc_keeps_every_producer_failure[result5-False-3]
+FAILED tests/unit/test_nightly_docker.py::test_r2_stage_rc_keeps_every_producer_failure[result6-False-3]
+FAILED tests/unit/test_nightly_docker.py::test_r2_stage_rc_keeps_every_producer_failure[result8-True-3]
+FAILED tests/unit/test_nightly_docker.py::test_the_r2_stage_cli_returns_the_nested_driver_failure
+======================== 7 failed, 150 passed in 0.48s =========================

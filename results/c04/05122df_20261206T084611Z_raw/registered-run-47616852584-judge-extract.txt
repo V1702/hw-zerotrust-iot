@@ -1,0 +1,26 @@
+# EXTRACT of the job log of run 47616852584 (head 296b979, the first run under the registration): only the stage exit-code lines and the judge's verdict lines.
+# The full log is not committed: build-push-action's Metadata group in it embeds the GitHub event payload (fixed in 3d3fd16). Full log: https://github.com/V1702/hw-zerotrust-iot/actions/runs/47616852584
+2026-12-06T06:15:41.9293495Z ca_setup rc=0 7s
+2026-12-06T06:15:52.4660441Z launcher rc=0 11s
+2026-12-06T06:17:27.0612239Z schr rc=0 95s
+2026-12-06T06:17:35.8361964Z schr_mutant rc=0 8s
+2026-12-06T06:20:13.5010627Z crash rc=0 158s
+2026-12-06T06:23:18.4290652Z crash_mut rc=1 185s
+2026-12-06T06:23:29.7106755Z powerloss_count rc=0 11s
+2026-12-06T06:29:08.2202682Z powerloss_on rc=0 339s
+2026-12-06T06:31:22.1544596Z powerloss_mut rc=3 134s
+2026-12-06T06:31:22.2729286Z PASS       CI stack regression, not evidence                            stages_complete: {'ca_setup': 0, 'launcher': 0, 'schr': 0, 'schr_mutant': 0, 'crash': 0, 'crash_mut': 1, 'powerloss_count': 0, 'powerloss_on': 0, 'powerloss_mut': 3}
+2026-12-06T06:31:22.2730851Z PASS       MEASURED-HW captures (counted, not replayed)                 feasibility_replay_n: {'captures': 31, 'rejected': 5, 'windows': 961, 'replay_n': 961}
+2026-12-06T06:31:22.2732086Z PASS       SW-MEASURED (CI stack regression, not evidence)              launcher_docker_stack_tests: 9/9 passed; failed/skipped []; never ran []
+2026-12-06T06:31:22.2733191Z PASS       SW-MEASURED (CI stack regression, not evidence)              schr_fuzz_1000_0_accepted: 1000 mutated, 0 accepted, 95% upper bound 0.002991249545095295
+2026-12-06T06:31:22.2734647Z PASS       SW-MEASURED replay of MEASURED-HW captures (CI stack regression, not evidence) schr_replay_n_of_n_accepted: 961/961, harness tier SW-MEASURED replay (of MEASURED-HW captures)
+2026-12-06T06:31:22.2735999Z PASS       SW-MEASURED (CI stack regression, not evidence)              schr_harness_correctness_checks: 39/39 pass; missing []; error None; failed []
+2026-12-06T06:31:22.2737373Z INFO       CI host, informational, not evidence                         info_latency_schr_verify_p99_under_gate: {'n': 200, 'p50': 0.716, 'p95': 0.766, 'p99': 0.812, 'max': 1.545, 'mean': 0.722, 'gate_p99_ms': 20.0, 'backend': 'postgresql', 'hsm': 'native-pkcs11'}
+2026-12-06T06:31:22.2739963Z INFO       CI host, informational, not evidence                         info_latency_stale_to_quarantined_within_t_stale_plus_1s: {'n': 200, 'p50': 0.071, 'p95': 0.117, 'p99': 0.119, 'max': 0.121, 'mean': 0.071, 'not_quarantined': [], 'min_lag_s': 0.019, 'gate_max_s': 1.0, 't_stale_s': 15.0, 'definition': 'wall time the device reached QUARANTINED minus (its last accepted SCHR + T_stale); every device, not a percentile'}
+2026-12-06T06:31:22.2741884Z PASS       SW-MEASURED (mutation control)                               control_schr_mutant_verifier_turns_fuzz_red: check pass=False, 77/1000 mutated records accepted; None
+2026-12-06T06:31:22.2743573Z PASS       SW-MEASURED, emulated power loss (CI stack regression, not evidence) regression_powerloss_34_of_34_post_ack: {'crash_points': 34, 'crashed': 34, 'acked_then_crash_points': 34, 'acked_then_crash_points_lost': 0, 'acked_revocations_lost': 0, 'fail': 0, 'all_pass': True}
+2026-12-06T06:31:22.2745845Z PASS       SW-MEASURED (mutation control)                               control_powerloss_norecovery_fails: {'crash_points': 5, 'crashed': 5, 'acked_then_crash_points': 5, 'acked_then_crash_points_lost': 5, 'acked_revocations_lost': 5, 'fail': 6, 'all_pass': False}
+2026-12-06T06:31:22.2748371Z PASS       SW-MEASURED, SIGKILL (CI stack regression, not evidence)     regression_sigkill_window_all_post_commit_recover: {'runs': 64, 'killed': 5, 'window_kills_landed': 1, 'completed_before_kill': 59, 'post_commit': 64, 'post_commit_pass': 64, 'acked_but_lost': 0, 'revocations_lost': 0}
+2026-12-06T06:31:22.2750724Z PASS       SW-MEASURED (mutation control)                               control_sigkill_norecovery_fails: {'runs': 64, 'killed': 5, 'window_kills_landed': 1, 'completed_before_kill': 59, 'post_commit': 64, 'post_commit_pass': 0, 'acked_but_lost': 0, 'revocations_lost': 64}
+2026-12-06T06:31:22.2752106Z INFO       CI host, informational, not evidence                         info_sigkill_ack_ms: {'n': 64, 'p50': 4.65, 'p99': 5.82, 'max': 5.82}
+2026-12-06T06:31:22.2753034Z 11/11 correctness lines PASS, 0 UNOBSERVED, 0 FAIL (CI stack regression, not evidence)

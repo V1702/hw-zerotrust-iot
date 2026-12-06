@@ -4,18 +4,19 @@ Repo: `V1702/hw-zerotrust-iot` (private, GitHub Free plan: about 2,000 runner-mi
 Default branch: `phase-r3-fixes`. Keep it the default until `main` has the workflow files (see "Cron" below).
 Last updated 2026-12-06.
 
-## The three workflows
+## The four workflows
 
 | workflow | file | starts on | what it checks | cost per run |
 |---|---|---|---|---|
 | ci | `.github/workflows/ci.yml` | every PR into `main` or `phase-**`; manual | `lint-stamps` (ruff on changed `.py`, `results/` append-only: for PRs into `phase-*` in every commit (`validate_stamps --pr-history`, RC-R3-13; a recorded withdrawal passes), into `main` at the net diff, stamp validator per `git_sha`; records in `results/retired/` are not stamps) + full unit suite in 3 shards (`ZT_CI=1`) | ~20 job-min (3 shards × 5-7 min + lint) |
 | Nightly RTL | `.github/workflows/nightly-rtl.yml` | every push to `phase-r3-fixes` (any file); PRs into `phase-**` touching RTL/testbench/Docker paths; manual (an external cron dispatched it until 2026-12-06) | cocotb RTL regression in Docker | ~4 job-min |
 | Nightly formal | `.github/workflows/nightly-formal.yml` (C-03, PR #69) | push to `phase-r3-fixes` or PRs into `phase-**` that touch the formal, RTL or tooling paths listed in the file; manual | SymbiYosys proofs, covers and the 24-mutant matrix, judged by `verify_r3.stage_formal` | ~81 job-min |
+| Nightly Docker | `.github/workflows/nightly-docker.yml` (C-04, PR #71) | push to `phase-r3-fixes` or PRs into `phase-**` that touch `deployment/**`, `core/zerotrust/**`, `core/hsm/**`, `gateway/**` or the job's own files; manual | CI stack **regression** checks (never durability, latency or gate evidence) with a TEST-GRADE SoftHSM CA made inside the job: launcher tests (`ZT_DOCKER_STACK=1`), SCHR fuzz 1000 + replay of every admissible capture window + the 39 required harness checks, emulated power loss (34 post-ack points), SIGKILL window campaign, and mutation controls that must go red; judged by `scripts/ci/nightly_docker.py judge` against the rules registered in `docs/prereg_c04_nightly_docker.md` | ~18-24 job-min warm, ~26 cold |
 
 Notes:
 - `ci` does **not** run on push, only on PRs (and the manual button).
 - On a PR, GitHub matches the `paths:` filter against the **whole PR diff**, not the newest commit. Once a PR touches a formal path, every later push to it (docs included) re-runs the 81-minute formal job, so batch pushes.
-- The two "Nightly" names are historical. Neither runs nightly by GitHub's own scheduler (see below).
+- The "Nightly" names are historical. None runs nightly by GitHub's own scheduler (see below).
 - A failed run shows as a red check on the PR or commit, and GitHub emails the person who triggered it. There are no separate alarm jobs.
 - **Rule (owner, 2026-12-06): no job may show as "skipped".** A job-level `if:` is the only way a job gets skipped, so none is allowed in any workflow. `tests/unit/test_workflows_no_skipped_jobs.py` enforces this in `ci` on every PR. The old `report-failure` jobs (which opened an issue when a timed run failed, and were skipped on every PR) were removed in PR #69 for this reason.
 
@@ -47,5 +48,6 @@ Where to see it on github.com:
 
 - Measured December 2026 (5 days): `ci` ~517 job-min, Nightly RTL ~64 job-min, so `ci` alone is on pace for ~3,100/month, over the Free plan's 2,000.
 - One formal run: 80.05 min job time, 81 billed (run 47540977164).
+- Nightly Docker (C-04), from job start/end times (`results/c04/05122df_20261206T084611Z.json`): cold 25.43 job-min (run 47573002281, image build 235 s), warm 17.75-23.5 job-min over 8 runs (builds 34-95 s with the GHA layer cache); the stack step is ~19 min. Billing rounds each job up to a whole minute (derived, not read from the billing API). Estimate ~130-330 min/month at the watched paths' change rate. Each push to a PR that touches those paths re-runs it, so batch pushes.
 - Keep **Settings → Billing → Actions spending limit at $0**: when the free minutes run out, runs stop instead of being charged.
 - Minutes here are taken from job start/end times; the billing API needs a token with the `user` scope, which the current `gh` token does not have.

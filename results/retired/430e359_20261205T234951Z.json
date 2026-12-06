@@ -1,0 +1,10 @@
+{
+  "kind": "withdrawn",
+  "paths": [
+    "results/c04/430e359_20261205T234951Z.json",
+    "results/c04/430e359_20261205T234951Z_raw/"
+  ],
+  "kept_at": "a19f5cc32b2a982720c4e5d17826ce11f2fb4e60",
+  "authority": "https://github.com/V1702/hw-zerotrust-iot/pull/71#issuecomment-7454038803",
+  "reason": "stale after the first review's fixes, and its hosted job log embedded the GitHub event payload; withdrawn in 2e64afc, accepted by the owner's disposition"
+}

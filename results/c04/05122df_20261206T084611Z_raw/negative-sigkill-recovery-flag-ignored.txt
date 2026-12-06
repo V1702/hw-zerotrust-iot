@@ -1,0 +1,25 @@
+# planted: the SIGKILL judge ignores no_recovery_mutation on both reports (the judge before this fix)
+tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[launcher_none_failed_errored_or_skipped] PASSED [ 12%]
+tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[schr_mutant_check_failed] PASSED [ 26%]
+tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[stage_crash_mut_ran_and_failed] PASSED [ 31%]
+tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[stage_powerloss_mut_ran_and_failed] PASSED [ 33%]
+tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[launcher_none_failed_errored_or_skipped] 
+tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[schr_mutant_check_failed] PASSED [ 60%]
+tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[stage_crash_mut_ran_and_failed] PASSED [ 
+tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[stage_powerloss_mut_ran_and_failed] PASSE
+tests/unit/test_nightly_docker.py::test_review_probe_failed_prerequisite_stages_fail PASSED [ 77%]
+tests/unit/test_nightly_docker.py::test_a_failed_timing_check_is_informational_only PASSED [ 87%]
+    assert failed(tmp_path, s) == ["regression_sigkill_window_all_post_commit_recover",
+    assert len(failed(tmp_path, s)) == 1
+E    +    where [] = failed(PosixPath('/tmp/pytest-of-root/pytest-25/test_review2_a_sigkill_report_0'), {'crash.json': {'summary': {'ack_ms'
+    assert len(failed(tmp_path, s)) == 1
+E    +    where [] = failed(PosixPath('/tmp/pytest-of-root/pytest-25/test_review2_a_sigkill_report_1'), {'crash.json': {'no_recovery_mutatio
+FAILED tests/unit/test_nightly_docker.py::test_every_judge_rule_has_its_own_planted_defect
+FAILED tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[kill_mut_recovery_off]
+FAILED tests/unit/test_nightly_docker.py::test_each_defect_fails_exactly_its_rule[kill_recovery_on]
+FAILED tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[kill_mut_recovery_off]
+FAILED tests/unit/test_nightly_docker.py::test_each_rule_is_load_bearing_disabled_alone_its_defect_passes[kill_recovery_on]
+FAILED tests/unit/test_nightly_docker.py::test_review2_swapped_sigkill_recovery_flags_fail_both_lines
+FAILED tests/unit/test_nightly_docker.py::test_review2_a_sigkill_report_without_its_recovery_flag_fails[crash.json]
+FAILED tests/unit/test_nightly_docker.py::test_review2_a_sigkill_report_without_its_recovery_flag_fails[crash_mut.json]
+======================== 8 failed, 149 passed in 0.71s =========================

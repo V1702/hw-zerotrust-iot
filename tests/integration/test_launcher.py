@@ -22,7 +22,17 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fi
 BOOT_TIMEOUT_S = 300.0
 
 
-DOCKER_STACK = pytest.mark.host_only("needs Docker and the CA token volume; covered by the C-04 nightly Docker job")
+def docker_stack_mark(environ=os.environ):
+    """host_only (skipped under ZT_CI=1, so ``ci`` stays Docker-free) unless ZT_DOCKER_STACK=1: the C-04
+    nightly Docker job sets it after building the stack and its test-grade CA token volumes."""
+    if environ.get("ZT_DOCKER_STACK") == "1":
+        return pytest.mark.docker_stack
+    return pytest.mark.host_only("needs Docker and the CA token volume; covered by the C-04 nightly Docker job")
+
+
+DOCKER_STACK = docker_stack_mark()
+# The production volume name; the C-04 job names its scratch volume per run (ZT_CA_TOKEN_VOLUME).
+CA_TOKEN_VOLUME = os.environ.get("ZT_CA_TOKEN_VOLUME", "ztiot-ca-token")
 
 
 def _free_port() -> int:
@@ -272,10 +282,10 @@ def _volume_exists(name: str) -> bool:
 @DOCKER_STACK
 @pytest.mark.slow
 def test_production_startup_signs_with_the_docker_ca_token():
-    assert _volume_exists("ztiot-ca-token"), "the production CA token volume is missing"
+    assert _volume_exists(CA_TOKEN_VOLUME), f"the CA token volume {CA_TOKEN_VOLUME} is missing"
     proc = subprocess.run([sys.executable, "-m", "gateway", "--check"], cwd=REPO_ROOT,
                           capture_output=True, text=True, timeout=BOOT_TIMEOUT_S,
-                          env=_host_env())
+                          env=_host_env(ZT_CA_TOKEN_VOLUME=CA_TOKEN_VOLUME))
     assert proc.returncode == 0, proc.stderr[-4000:]
     report = json.loads(proc.stdout)
     assert report["ready"] is True
