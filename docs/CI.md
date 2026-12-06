@@ -2,7 +2,7 @@
 
 Repo: `V1702/hw-zerotrust-iot` (private, GitHub Free plan: about 2,000 runner-minutes a month).
 Default branch: `phase-r3-fixes`. Keep it the default until `main` has the workflow files (see "Cron" below).
-Last updated 2026-12-06.
+Last updated 2026-12-06 (reuse of green results, `precheck.py`).
 
 ## The three workflows
 
@@ -49,3 +49,24 @@ Where to see it on github.com:
 - One formal run: 80.05 min job time, 81 billed (run 47540977164).
 - Keep **Settings → Billing → Actions spending limit at $0**: when the free minutes run out, runs stop instead of being charged.
 - Minutes here are taken from job start/end times; the billing API needs a token with the `user` scope, which the current `gh` token does not have.
+
+## Reuse of green results (saves minutes on review-fix rounds)
+
+Every review comment used to restart every check from scratch. Now a check whose inputs are **byte-identical** to an earlier **green** run passes by pointing at that run: the job still runs and shows green, only its heavy steps are skipped, and the job summary says `reused green run <id>`.
+
+- **What counts as an input:** `scripts/ci/check_inputs.json` lists, per check (`formal`, `rtl`, `suite`), the files it reads. `python scripts/ci/inputs_hash.py <check>` prints the sha256 of those files' git blobs at the tested commit (git objects, so CRLF and untracked files cannot change it). Editing that file, `inputs_hash.py` or the workflow itself also changes the hash.
+- **Proof:** a green run uploads the artifact `proof-<check>-<hash>` as its last step, so a failed, cancelled or skipped run never leaves one. A later run (any PR, or the push after merge) looks it up through the Actions API. Artifacts expire after 30 days; an expired or unreachable proof just means the real check runs.
+- **Suite:** the `ci` unit suite keeps three shards. On a reuse hit each shard runs only the tests that read git history (`suite.always_run`: `test_tls_verification`, `test_r3_drift_legs`, `test_r3_stamp_fail_closed`, `test_r3_validate_stamps`, `test_result_store_clean_tree`); a shard with none skips install and pytest. `.md` files that no source file names, and `docs/superpowers/**`, are not suite inputs (proved by changing 54 of them and re-running the whole suite with an identical result).
+- **`lint-stamps` is never reused** (about 1.5 min); it runs `scripts/ci/precheck.py --ci`.
+- **What reuse does not do:** it does not re-detect drift from outside the repo (Docker base image, apt/pip upgrades). That was true of identical-input runs before, and there is no timed run now (see Cron). A manual **Run workflow** still forces nothing special: if the inputs match a proof it reuses it. To force a real run, change a pinned file (for example bump `SCHEME` in `inputs_hash.py`).
+- **Changing what a check reads:** if a check starts reading a new file, add it to `check_inputs.json`, or a stale pass is possible. `tests/unit/test_ci_inputs_hash.py` fails if a workflow `paths:` entry is not in the manifest.
+- **Docker integration (C-04):** gets the same two steps (lookup first, record last) when it lands; add a `docker` entry to the manifest then.
+
+## Before you push (laptop or cloud session)
+
+```
+python scripts/ci/precheck.py          # lint on changed .py, results/ append-only, stamps, affected tests, forecast
+python scripts/ci/precheck.py --install-hook   # optional: run it automatically on git push
+```
+
+It needs only Python and ruff (no Docker, no `gh`), so a cloud session runs it exactly like the laptop. It prints a forecast per cloud check (`reuse likely` or `will run ~N min`). The `ci` `lint-stamps` job runs the same script with `--ci`, so the verdicts cannot drift. CI never depends on you running it: skipping it costs minutes, not correctness. Put this line in every builder brief.
