@@ -450,7 +450,7 @@ def stage_cdc(raw: Path) -> list[dict]:
     def fixed_ok(r: str, phys: bool) -> bool:
         s = sims.get(("fixed", f"{float(r):.2f}"), {})
         rings, sm = s.get("rings") or [], s.get("summary") or {}
-        return (len(rings) == 4 and sm != {}
+        return (len(rings) == 5 and sm != {}  # C-08: 4 sensing rings + the reference ring, all checked
                 and all(I(g, "s_reads") >= CDC_READS and I(g, "p_reads") >= CDC_READS and I(g, "s_torn") == 0
                         and I(g, "s_exact_bad") == 0 and I(g, "p_torn") == 0 and I(g, "p_exact_bad") == 0
                         for g in rings)
