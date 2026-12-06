@@ -82,7 +82,8 @@ through ct_suppressed / margin_cnt. Candidate fix: a cumulative verdict budget: 
 since the last key derivation -> ALARM -> zeroize, with K derived from a stated leakage bound per
 hit bit. R4's adaptive-evader test measures it.
 Specified (C-14, #35; still not built): `docs/r4_verdict_oracle_spec.md`, requirements VO-1..VO-10
-for a cumulative budget that resets only on power-on and authenticated CLEAR (not on the next key
+for a cumulative budget that resets only on an `rst_n` reset (power-on, CPU_RESET,
+reconfiguration) and authenticated CLEAR (not on the next key
 derivation alone: re-derivation gives the same keys). SW-SYNTHETIC simulation
 (`results/c14/783aa4a_20261206T220214Z_verdict_oracle.json`): the R3 RTL as built lets the evader
 collect 5444-10855 hit bits in 60k ops with no ALARM; K = 63 stops it at 63. K is

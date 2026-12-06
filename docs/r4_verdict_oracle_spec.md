@@ -75,7 +75,8 @@ must carry the same mutants as formal / RTL-SIM controls.
 
 `BudgetRules(k)` with defaults is the spec; each `MUTANTS` entry breaks one rule. `BudgetCounter`
 is the register: `judgement(op_det, r1, hold) -> trips`, `event(kind)` for
-`por | clear | trusted | calib | mode` (only `por` and `clear` reset), `tick()` per op (the
+`por | clear | trusted | calib | mode` (only `por` and `clear` reset; `por` stands for any `rst_n` low:
+power-on, CPU_RESET or reconfiguration), `tick()` per op (the
 leaky-bucket comparator only). `Device` couples it to `r3_ref.DetectorRef` (bit-exact to
 `detector_r3.sv`, checked by `tests/unit/test_r3_detector_ref.py`) and to the subset of `fsm_r3`
 and the `r3_core` release gate that matters here: TRUSTED, DEGRADED, ALARM; margin_q -> DEGRADED;
