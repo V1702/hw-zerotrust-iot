@@ -48,6 +48,6 @@ Where to see it on github.com:
 
 - Measured December 2026 (5 days): `ci` ~517 job-min, Nightly RTL ~64 job-min, so `ci` alone is on pace for ~3,100/month, over the Free plan's 2,000.
 - One formal run: 80.05 min job time, 81 billed (run 47540977164).
-- Nightly Docker (C-04), from job start/end times (`results/c04/3d3fd16_20261206T070544Z.json`): cold 25.43 job-min (run 47573002281, image build 235 s), warm 17.75-23.5 job-min over 6 runs (builds 54-95 s with the GHA layer cache); the stack step is ~19 min. Billing rounds each job up to a whole minute (derived, not read from the billing API). Estimate ~130-330 min/month at the watched paths' change rate. Each push to a PR that touches those paths re-runs it, so batch pushes.
+- Nightly Docker (C-04), from job start/end times (`results/c04/05122df_20261206T084611Z.json`): cold 25.43 job-min (run 47573002281, image build 235 s), warm 17.75-23.5 job-min over 8 runs (builds 34-95 s with the GHA layer cache); the stack step is ~19 min. Billing rounds each job up to a whole minute (derived, not read from the billing API). Estimate ~130-330 min/month at the watched paths' change rate. Each push to a PR that touches those paths re-runs it, so batch pushes.
 - Keep **Settings → Billing → Actions spending limit at $0**: when the free minutes run out, runs stop instead of being charged.
 - Minutes here are taken from job start/end times; the billing API needs a token with the `user` scope, which the current `gh` token does not have.
