@@ -1,0 +1,56 @@
+{
+ "phase": "c12",
+ "scope": "issue #33 / PR #77: evidence for the fix of review finding 1 (REJECT comment 7460732313) and the review's evidence requests",
+ "tier": "SW-MEASURED replay: software tests on a replay of recorded leg 1 readouts and on a synthetic variable-duration clock. No board, never gate evidence",
+ "git_sha": "4dc108346817409f8f575ac615afd82ba29d9e26",
+ "batch_nonce": "71f8557635c3ef41",
+ "code_commit": {
+  "sha": "4dc108346817409f8f575ac615afd82ba29d9e26",
+  "parent": "01542fa0be966525e0bcb230af8d54cfc2bb657c",
+  "tree": "8ed1b9ebf31f082092d2bd06040134cdbb689d5b"
+ },
+ "pre_commit_suite": {
+  "result": "6 failed, 2039 passed, 74 skipped, 12 warnings in 1360.29s (0:22:40)",
+  "failed": [
+   "tests/unit/test_cocotb_results.py::test_make_sim_ignores_an_older_results_xml[heartbeat-good]",
+   "tests/unit/test_cocotb_results.py::test_make_sim_ignores_an_older_results_xml[block-good]",
+   "tests/unit/test_cocotb_results.py::test_make_sim_ignores_an_older_results_xml[crypto-good]",
+   "tests/unit/test_r3_validate_stamps.py::test_rc_r3_13_j_a_quoted_path_deleted_in_the_range_fails[results/q\"x.json]",
+   "tests/unit/test_r3_validate_stamps.py::test_rc_r3_13_s_the_ci_step_takes_a_recorded_withdrawal_and_refuses_an_unrecorded_one",
+   "tests/unit/test_r3_validate_stamps.py::test_rc_r3_13_t_the_ci_step_takes_an_edit_then_an_exact_restore"
+  ],
+  "how": "run alone (nothing else running), ZT_CI=1, system python 3.13, TensorFlow from the F: venv via PYTHONPATH, ZT_ALERT_WEBHOOK_URL and ZT_QUIET_HOST unset, on the STAGED tree in a git worktree, before the code commit",
+  "tree_recorded_before_run": "8ed1b9ebf31f082092d2bd06040134cdbb689d5b",
+  "tree_of_the_commit": "8ed1b9ebf31f082092d2bd06040134cdbb689d5b",
+  "run_preceded_commit_and_matches_it": true,
+  "the_same_6_fail_at_base_1625756": "base_1625756_six_windows_tests.txt: 6 failed, 5 passed (the six tests run alone at the base, none of this PR's code present)",
+  "raw": "precommit_full_suite_ZT_CI.txt"
+ },
+ "finding_11": {
+  "original_straddle_at_base_1625756": "base_1625756_finding11_straddle.txt: test_no_session_b_readout_straddles_a_half_boundary fails, 144 boundaries straddled (replay at scale 0.1)",
+  "review_finding_1_before_fix_01542fa": "before_fix_01542fa_review_finding1.txt: the 4 new tests fail; the variable-duration replay (reads 2.0, 2.0, 3.5 s in a 6 s half) shows readout 2 crossing its half with nothing flagging it",
+  "head_4dc1083": "head_4dc1083_finding11_tests.txt: those 4 tests plus the 3 earlier finding-11 tests, 7 passed"
+ },
+ "gitleaks": "gitleaks_pr77_commits.txt: gitleaks 8.30.1, git mode over origin/phase-r3-fixes..HEAD (the PR's commits at 4dc1083), matches redacted: no leaks found",
+ "base_nightlies_at_1625756": {
+  "nightly-rtl": "push run 47659250809, success",
+  "nightly-docker": "push run 47659250804 and manual dispatch 47661940793, both success",
+  "nightly-formal": "no run at 1625756: none of the workflow's 14 trigger patterns matches any of the 67 files changed since its last run, 47570762892 at 2423ccf (success)"
+ },
+ "limits": [
+  "a run on the staged tree: the tree hash, not a commit, proves the order; the equality is checked above",
+  "Windows laptop run; the 6 failures are Windows-only (mingw make mkdir, a double quote in a filename, two CI-lint step tests) and are not caused by this PR",
+  "no board, no Docker on this host, ZT_QUIET_HOST=1 run not done",
+  "paths under the user profile and the user name in the raw logs are replaced by <home> and <user> before hashing; the hashes are of the files as committed",
+  "gitleaks scanned the PR's commits, not the whole history or the working tree"
+ ],
+ "raw_sha256": {
+  "precommit_full_suite_ZT_CI.txt": "cd783aaa8c7e785b5c62f828046a7fec67de328dba3ba5ea65c43d8e2505981a",
+  "base_1625756_six_windows_tests.txt": "be68b2ed70dd36335e48df2833b169db7d21862c1d0f8358bcaaf6561c256512",
+  "base_1625756_finding11_straddle.txt": "0b872da49846971e05fdd5e9e752839fb7aa1faa344c24ebf0293be68d310aeb",
+  "before_fix_01542fa_review_finding1.txt": "74db7060d39664f25d97554282d3fb21c97b3a4fe67fe62c1ea418073d51d346",
+  "head_4dc1083_finding11_tests.txt": "c9c616e553196904cd0f01a1001e3278c6c76760de4587211360035d21693044",
+  "gitleaks_pr77_commits.txt": "54d7be9859d78d77b1c87adb4b338a7a5a6c565bf1b76e0f60b62bd3030b4817"
+ },
+ "raw_dir": "<result file stem>_raw"
+}
