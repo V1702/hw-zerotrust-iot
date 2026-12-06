@@ -206,3 +206,45 @@ def test_missing_ruff_is_skipped_locally_but_fails_in_ci_mode(repo, monkeypatch)
     assert pc.run(repo=repo, base="main", manifest=MANIFEST, run_tests=False)[0] == 0
     code, report = pc.run(repo=repo, base="main", manifest=MANIFEST, run_tests=False, ci=True)
     assert code == 1 and "required in --ci" in "\n".join(report)
+
+
+# ---- RC-R3-13 (C-32): into phase-* the results/ rule is per commit, delegated to the validator; retired/ is not a stamp ----
+def _phase_repo(repo):
+    git(repo, "branch", "-m", "main", "phase-x")  # the fixture is already on `feat`
+
+
+def test_phase_base_uses_the_per_commit_validator_for_results(repo, monkeypatch):
+    _phase_repo(repo)
+    put(repo, "results/r/old.txt", "edited\n")  # the net rule would fail this; per-commit is the validator's call
+    commit(repo)
+    calls = []
+
+    class V:
+        stamp_of = staticmethod(lambda p: ("s", None))
+        main = staticmethod(lambda argv: calls.append(argv) or 0)
+
+    monkeypatch.setattr(pc, "_validator", lambda: V)
+    code, _ = pc.run(repo=repo, base="phase-x", manifest=MANIFEST, run_tests=False)
+    assert code == 0 and [c[0] for c in calls] == ["--pr-history"]
+    V.main = staticmethod(lambda argv: 1)
+    assert pc.run(repo=repo, base="phase-x", manifest=MANIFEST, run_tests=False)[0] == 1
+
+
+def test_non_phase_base_keeps_the_net_append_only_rule(repo, monkeypatch):
+    monkeypatch.setattr(pc, "_validator", lambda: (_ for _ in ()).throw(AssertionError("validator must not run")))
+    put(repo, "results/r/old.txt", "edited\n")
+    commit(repo)
+    assert run(repo)[0] == 1
+
+
+def test_retired_records_are_not_stamps(repo, monkeypatch):
+    calls = []
+
+    class V:
+        stamp_of = staticmethod(lambda p: ("s", None))
+        main = staticmethod(lambda argv: calls.append(argv) or 0)
+
+    monkeypatch.setattr(pc, "_validator", lambda: V)
+    put(repo, "results/retired/withdrawn_x.json", "{}")
+    commit(repo)
+    assert run(repo)[0] == 0 and calls == []

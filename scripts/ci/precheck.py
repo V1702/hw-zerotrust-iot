@@ -21,7 +21,7 @@ sys.path.insert(0, str(HERE))
 import inputs_hash  # noqa: E402
 
 FORECAST_MIN = {"formal": 81, "rtl": 4, "suite": 20}  # measured job-minutes of a real run (docs/CI.md)
-STAMP_PATHSPECS = ["results/*.json", "results/*.jsonl", "vlsi/reports/*.json", "vlsi/reports/*.jsonl"]
+STAMP_PATHSPECS = ["results/*.json", "results/*.jsonl", "vlsi/reports/*.json", "vlsi/reports/*.jsonl", ":!results/retired/*"]
 
 
 def _git(repo, *a, check=True):
@@ -93,12 +93,26 @@ def run(repo=ROOT, base="main", manifest=None, upstream=None, run_tests=True, ci
     else:
         rep.append("lint: no .py changed")
 
-    bad = _names(repo, mb, "MDR", "results/")
-    if bad:
-        rep += ["results/ is append-only; changed or removed:", *bad]
-        code = 1
+    if base.removeprefix("origin/").startswith("phase-"):
+        # RC-R3-13 (C-32): into phase-* every commit is checked; a deleted or edited result must be back byte-identical or withdrawn
+        cwd = os.getcwd()
+        os.chdir(repo)
+        try:
+            rc = _validator().main(["--pr-history", mb])
+        except Exception as e:  # a validator that cannot run must fail the gate, not crash it
+            rc = 1
+            rep.append(f"results/: per-commit validator crashed: {type(e).__name__}: {e}")
+        finally:
+            os.chdir(cwd)
+        rep.append("results/: per-commit history " + ("ok" if rc == 0 else "FAILED"))
+        code = 1 if rc else code
     else:
-        rep.append("results/: append-only ok")
+        bad = _names(repo, mb, "MDR", "results/")
+        if bad:
+            rep += ["results/ is append-only; changed or removed:", *bad]
+            code = 1
+        else:
+            rep.append("results/: append-only ok")
 
     stamps = _names(repo, mb, "A", *STAMP_PATHSPECS)
     if stamps:
