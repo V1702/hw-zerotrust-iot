@@ -69,3 +69,17 @@ The replay workflow is generated from the real `ci.yml` suite job (only the inst
 | C | test file edited | all three run in full again (27 / 29 / 27 s) | 47632191592 |
 
 `lint-stamps` is left unchanged (ruling: about 1.5 min, depends on the merge-base, not worth the risk). GitHub bills each job in whole minutes, so the real saving on a hit is the 3 x ~7 min shards becoming roughly one 3 to 4 minute shard (the 170 s `test_r3_drift_legs`) plus two near-empty jobs.
+
+## Part 5: `precheck.py` against the real failure history (Task 7)
+
+All 13 failed `ci` runs since 2026-12-04 were replayed: 12 failed in `lint-stamps` (2 ruff, 10 stamps), 1 in the unit suite. Each of the 12 commits was checked out and `precheck.py --ci` run with that commit's own stamp validator, against the PR's base as it was before it merged (the first parent of the merge commit).
+
+| result | runs |
+|---|---|
+| **Reproduced locally, same failing step as CI** | **9 of 12** (2 ruff F841/F401-class findings, 7 stamp/`results/` failures) |
+| Passes with today's logic | 3 of 12 (all `bc121200`: the old inline step validated two stamp batches as one; the per-`git_sha` grouping that is now in the workflow accepts them. Current CI passes them too, so these were a since-fixed CI bug, not catchable failures) |
+| Not catchable by design | 1 (unit-suite failure in C-01) |
+
+Two traps found while replaying, both mistakes in the replay and not in the script: PRs that have since merged have an empty diff against today's base, and a missing PR lookup defaulted the base to `main`. Both would have produced false "pass" or false "fail" results; the final run uses the pre-merge base. One real catch worth keeping: at `961965e`/earlier commits a `results/r3_gate/report.jsonl` containing a plain-text line crashed the validator with a traceback; `precheck.py` now reports a crashed validator as a clean failure.
+
+Equivalence: the same lint/results/stamps verdict (`PRECHECK OK`, 10 changed .py files) from the worktree and from a fresh clone of the branch (stand-in for a cloud session); only the forecast differs, because it depends on the branch's upstream.

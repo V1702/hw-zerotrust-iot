@@ -80,33 +80,6 @@ jobs:
       - name: Install
         run: python -m pip install ruff==0.17.6
 
-      - name: Lint (ruff, changed .py files only)
+      - name: Lint, results append-only, stamps (fails closed; the same script you run before pushing)
         # shortcut: the repo has 158 pre-existing E9/F findings, so only files a PR touches are linted; upgrade by fixing them and linting `.`
-        run: |
-          set -euo pipefail
-          base=$(git merge-base "origin/${GITHUB_BASE_REF:-main}" HEAD)
-          git diff --name-only -z --diff-filter=AMR "$base" HEAD -- '*.py' > /tmp/py.lst
-          if [ -s /tmp/py.lst ]; then xargs -0 ruff check --isolated --select E9,F < /tmp/py.lst; else echo "no .py changed"; fi
-
-      - name: Stamps on changed results (fails closed)
-        run: |
-          set -euo pipefail
-          base=$(git merge-base "origin/${GITHUB_BASE_REF:-main}" HEAD)
-          # results/ is append-only: anything deleted, renamed or edited there fails.
-          bad=$(git diff --name-only --diff-filter=MDR "$base" HEAD -- results/)
-          if [ -n "$bad" ]; then echo "results/ is append-only; changed or removed:"; echo "$bad"; exit 1; fi
-          git diff --name-only -z --diff-filter=A "$base" HEAD -- 'results/*.json' 'results/*.jsonl' 'vlsi/reports/*.json' 'vlsi/reports/*.jsonl' > /tmp/stamps.lst
-          if [ -s /tmp/stamps.lst ]; then
-            # One batch = one git_sha, so a PR may add several batches; two nonces at one git_sha still fail.
-            python - /tmp/stamps.lst <<'PY'
-          import sys
-          from pathlib import Path
-          from vlsi.r3.host import validate_stamps as v
-          groups = {}
-          for f in filter(None, Path(sys.argv[1]).read_text().split("\0")):
-              groups.setdefault(v.stamp_of(Path(f))[0], []).append(f)
-          sys.exit(max([v.main(["--data-commits-ok", *fs]) for fs in groups.values()]))
-          PY
-          else
-            echo "no stamped result added"
-          fi
+        run: python scripts/ci/precheck.py --ci --base "origin/${GITHUB_BASE_REF:-main}"
