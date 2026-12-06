@@ -6,7 +6,6 @@ verify_r3.stage_formal, so the PASS/FAIL rules, FORMAL tier strings and abstract
 the verify batch's own, not a copy. Writes nothing under results/ (append-only, owner-stamped).
 
     nightly_formal.py --list              the mutation names, one per line
-    nightly_formal.py --shard I/N         the names shard I of N runs (balanced by nightly-formal-durations.json)
     nightly_formal.py --dir D             judge D/<mutation>.json (+ D/<mutation>.secs); exit 1 on any non-PASS
 """
 import argparse
@@ -29,20 +28,6 @@ def mutants() -> list[str]:
     finally:
         verify_r3.run_formal = real
     return seen
-
-
-DEFAULT_SECS = 60  # a mutation missing from the durations table
-
-
-def shard(i: int, n: int) -> list[str]:
-    """Mutations of shard i of n: longest first onto the lightest shard, so the 1218 s baseline sits alone."""
-    dur = json.loads((Path(__file__).parent / "nightly-formal-durations.json").read_text())
-    load, out = [0] * n, [[] for _ in range(n)]
-    for m in sorted(mutants(), key=lambda m: -dur.get(m, DEFAULT_SECS)):
-        k = load.index(min(load))
-        load[k] += dur.get(m, DEFAULT_SECS)
-        out[k].append(m)
-    return out[i]
 
 
 def _load(d: Path, m: str) -> dict:
@@ -81,18 +66,9 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", type=Path)
     ap.add_argument("--list", action="store_true")
-    ap.add_argument("--shard", metavar="I/N")
     a = ap.parse_args()
     if a.list:
         print("\n".join(mutants()))
-        return 0
-    if a.shard:
-        try:
-            i, n = map(int, a.shard.split("/"))
-            assert 0 <= i < n
-        except (ValueError, AssertionError):
-            ap.error("--shard I/N needs 0 <= I < N")
-        print("\n".join(shard(i, n)))
         return 0
     if not a.dir:
         ap.error("--dir or --list")

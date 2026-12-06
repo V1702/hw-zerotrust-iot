@@ -137,32 +137,3 @@ def test_timing_is_reported(tmp_path):
     (tmp_path / "none.secs").write_text("100")
     (tmp_path / "ev_exposed.secs").write_text("20")
     assert nf.timing(tmp_path) == {"total_secs": 120, "per_run": {"none": 100, "ev_exposed": 20}}
-
-
-# ---- sharding: the matrix runs the mutations in N jobs; together they must be exactly the full list ----
-def _shards(n):
-    return [nf.shard(i, n) for i in range(n)]
-
-
-def test_shards_cover_every_mutation_exactly_once():
-    for n in (1, 2, 3, 4):
-        flat = [m for s in _shards(n) for m in s]
-        assert sorted(flat) == sorted(nf.mutants()) and len(flat) == len(set(flat))
-
-
-def test_shards_are_balanced_by_recorded_seconds():
-    dur = json.loads((ROOT / "scripts/ci/nightly-formal-durations.json").read_text())
-    loads = [sum(dur.get(m, nf.DEFAULT_SECS) for m in s) for s in _shards(3)]
-    assert max(loads) <= max(dur.values()) + 60  # the slowest mutation alone sets the floor; nothing queues behind it
-
-
-def test_cli_shard_prints_that_shards_mutations():
-    r = subprocess.run([sys.executable, str(ROOT / "scripts/ci/nightly_formal.py"), "--shard", "1/3"],
-                       capture_output=True, text=True, check=True)
-    assert r.stdout.split() == nf.shard(1, 3)
-
-
-def test_cli_rejects_a_bad_shard():
-    for bad in ("3/3", "0/0", "x"):
-        r = subprocess.run([sys.executable, str(ROOT / "scripts/ci/nightly_formal.py"), "--shard", bad], capture_output=True, text=True)
-        assert r.returncode != 0 and not r.stdout.strip()

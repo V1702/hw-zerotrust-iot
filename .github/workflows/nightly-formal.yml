@@ -47,48 +47,10 @@ concurrency:
   group: nightly-formal-${{ github.ref }}
   cancel-in-progress: false
 
-
 jobs:
   formal:
-    # Three shards, one VM each (scripts/ci/nightly_formal.py --shard): two solvers on one 2-vCPU runner each ran 2.1-2.9x
-    # slower (docs/superpowers/plans/2026-12-06-ci-e2e-proof.md), separate VMs do not. A shard only runs mutations and uploads
-    # them; it never judges. continue-on-error: a crashed shard must not make `judge` skip (owner rule: nothing shows skipped);
-    # the judge fails closed on any missing result instead.
     runs-on: ubuntu-24.04
-    timeout-minutes: 45     # the longest shard is ~21 min of solving + ~2 min image build
-    continue-on-error: true
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2]
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Reuse an earlier green run (identical inputs)
-        id: proof
-        uses: ./.github/actions/proof
-        with:
-          check: formal
-      - name: Build formal image
-        if: ${{ steps.proof.outputs.hit != 'true' }}
-        shell: bash
-        run: mkdir -p formal-out && bash scripts/ci/formal-image.sh 2>&1 | tee formal-out/image.log
-      - name: Proofs, covers and mutation matrix, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
-        if: ${{ steps.proof.outputs.hit != 'true' }}
-        run: bash scripts/ci/nightly-formal.sh formal-out $(python scripts/ci/nightly_formal.py --shard ${{ matrix.shard }}/${{ strategy.job-total }})
-      - name: Upload shard results
-        if: ${{ always() && steps.proof.outputs.hit != 'true' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: nightly-formal-shard-${{ matrix.shard }}
-          path: formal-out
-          if-no-files-found: error
-
-  judge:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    needs: formal
+    timeout-minutes: 240 # ~90 min expected; the per-task 1200 s time-box lives in run_r3_formal.sh
     steps:
       - uses: actions/checkout@v4
         with:
@@ -107,13 +69,13 @@ jobs:
           python -m pip install -q pytest==8.3.4
           # --noconftest: the shared conftest needs numpy; these tests do not
           python -m pytest -q -p no:cacheprovider --noconftest tests/unit/test_nightly_formal.py 2>&1 | tee -a formal-out/self-test.log
-      - name: Collect the shards' results
+      - name: Build formal image
         if: ${{ steps.proof.outputs.hit != 'true' }}
-        uses: actions/download-artifact@v4
-        with:
-          pattern: nightly-formal-shard-*
-          merge-multiple: true
-          path: formal-out
+        shell: bash
+        run: bash scripts/ci/formal-image.sh 2>&1 | tee formal-out/image.log
+      - name: Proofs, covers and mutation matrix
+        if: ${{ steps.proof.outputs.hit != 'true' }}
+        run: bash scripts/ci/nightly-formal.sh formal-out $(python scripts/ci/nightly_formal.py --list)
       - name: Judge with verify_r3.stage_formal
         if: ${{ steps.proof.outputs.hit != 'true' }}
         shell: bash
