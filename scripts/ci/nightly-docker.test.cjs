@@ -63,7 +63,9 @@ test('replay N comes from the feasibility step, which runs before any Docker bui
 
 test('the image build writes no provenance, so the job log never carries the event payload or PR body', () => {
   const step = workflow.slice(workflow.indexOf('uses: docker/build-push-action@'));
-  assert.match(step.slice(0, step.indexOf('- name:')), /^\s+provenance: false$/m);
+  const build = step.slice(0, step.indexOf('- name:'));
+  assert.match(build, /^\s+provenance: false$/m);
+  assert.match(build, /^\s+BUILDX_METADATA_PROVENANCE: disabled$/m);
 });
 
 test('the collector judges, and results upload even on failure', () => {

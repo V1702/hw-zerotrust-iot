@@ -73,12 +73,15 @@ jobs:
       - uses: docker/setup-buildx-action@v3
       - name: Build ztiot-r1:dev (layers cached in the free GitHub Actions cache)
         uses: docker/build-push-action@v6
+        env:
+          # the Metadata group the action prints carries buildx's provenance record, which embeds the GitHub
+          # event payload (the PR body); provenance: false alone does not remove it (run 47616852584)
+          BUILDX_METADATA_PROVENANCE: disabled
         with:
           context: deployment/r1
           file: deployment/r1/Dockerfile.r1
           tags: ztiot-r1:dev
           load: true
-          # provenance embeds the GitHub event payload (with the PR body) in the job log's Metadata group
           provenance: false
           cache-from: type=gha,scope=ztiot-r1
           cache-to: type=gha,mode=max,scope=ztiot-r1
