@@ -204,7 +204,7 @@ def puf_reliability(R: Run) -> list[dict]:
     boots = []
     t0 = time.time()
     for i in range(N_PROD_BOOTS):
-        info = R.boot(R.prod, R.helper)
+        R.boot(R.prod, R.helper)
         kz = R.board.rd(r3_hw.R_KEY_IS_ZERO)
         mac = R.board.ctl(r3_ref.CTL_COUNTER_FLOOR, struct.pack(">Q", 0))["ack_mac_ok"]
         boots.append({"boot": i, "key_is_zero": kz, "ack_mac_ok": mac, "match": kz == 0 and mac,
@@ -424,7 +424,7 @@ def alarm(R: Run) -> list[dict]:
     benign_alarm = b.timestamps()["alarm"] != ts0 or "ALARM" in states
     trust_ok = states == {"TRUSTED"}
     # positive control: the co-tenant waster
-    rel0, sup0 = b.rd(r3_hw.R_REL), b.rd(r3_hw.R_SUP)
+    _rel0, sup0 = b.rd(r3_hw.R_REL), b.rd(r3_hw.R_SUP)
     b.set_workload(True, stim=True)
     st = b.wait_state("ALARM", 3.0)
     ts = b.timestamps()
