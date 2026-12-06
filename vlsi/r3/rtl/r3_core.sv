@@ -31,10 +31,12 @@
 // (c) blk_sel (0x00C4, CM block = 11 << blk_sel ops) is writable only until the first CALIB of
 //     this programming is accepted; the CALIB arg must repeat it, and the detector takes the
 //     block size from the accepted (authenticated) arg.
-// (d) A per-programming nonce `pnonce` (0x00C8 high, 0x00CC low) is drawn from the reference
-//     ring's static count, mixed into an LFSR from reset, and locked at the first KDF done. A
-//     CALIB must carry it (rec_r3), so a calibration from an earlier programming is REFUSED:
-//     after every programming the output stays closed (UNCAL) until a fresh CALIB completes.
+// (d) A per-programming nonce `pnonce` (0x00C8 high, 0x00CC low; 0 until locked) is folded from
+//     the reference ring's counts at the PUF stop-then-read points, and locks at the KDF done only
+//     if that source passed its health test (0x00C4 bit 3 = pn_lock). A CALIB must carry the
+//     locked nonce (rec_r3); with no lock every CALIB is refused and the output stays closed.
+//     A calibration made for another programming loads only if that programming drew the same
+//     nonce: how unlikely that is depends on the ring's jitter (MEASURED-HW, L-07), not on RTL.
 `timescale 1ns/1ps
 `include "security_pkg.sv"
 
@@ -64,7 +66,8 @@ module r3_core #(
     , output logic f_pend_valid, f_judged, f_both, f_out_open, f_aes_zap, f_data_go,
       f_run_data, f_quiet, f_keys_ready, f_zero_aes, f_data_op, f_diag_open, f_x_diag, f_x_diag_open,
       f_calibrated, f_op_hit, f_cm_last, f_con_ok, f_cm_mode,
-      f_x_calib, f_pn_lock, f_blk_lock,
+      f_x_calib, f_pn_lock, f_pn_hok, f_blk_lock, f_ref_smp, f_puf_start, f_kdf_done,
+      output logic [13:0] f_ref_sub,
       output logic [1:0] f_blk_sel, f_blk_cal, f_x_cal_blk,
       output logic [63:0] f_pnonce, f_x_cal_pnonce,
       output logic [3:0] f_state,
@@ -134,12 +137,14 @@ module r3_core #(
     logic [3:0]  x_idx;
     logic [15:0] x;
     logic [17:0] ref_tot;
+    logic        ref_smp;
+    logic [13:0] ref_sub;                   // sensor_r3 CW = 14 (r3_core RCW)
     sensor_r3 #(.PUF_LOG2(PUF_LOG2), .SUB_LOG2(PUF_SUB_LOG2)) u_sens (
         .clk, .rst_n, .cnt({ref_cnt, ro_cnt}), .snap_req(ro_snap_req), .snap({ref_snap, ro_snap}),
         .snap_ack({ref_snap_ack, ro_snap_ack}), .ring_en,
         .op_start(aes_start && !rec_gnt), .round_tick(round_tick && data_op),
         .op_done(aes_done && data_op), .op_abort(aes_zap),
-        .x_valid, .x_idx, .x, .ref_tot,
+        .x_valid, .x_idx, .x, .ref_tot, .ref_smp, .ref_sub,
         .puf_start, .puf_clr(resp_clr && !ENROL), .puf_busy, .puf_done(puf_done_s),
         .puf_cnt);
 
@@ -199,18 +204,59 @@ module r3_core #(
         end
     assign kdf_go = kdf_pending && !kdf_busy;
 
-    // ---- C-08 (d): per-programming nonce. Reset (= configuration) starts it from a constant; until
-    // the first KDF done it shifts every clk, mixing in the reference ring's static count bits
-    // (that ring is not a PUF ring, and it runs through the whole PUF read). Then it is locked
-    // for this programming (a CLEAR re-derive keeps it); never 0, so a pre-rebuild arg (0) fails.
-    logic [63:0] pnonce, x_cal_pnonce;
-    logic        pn_lock;
+    // ---- C-08 (d): per-programming nonce. Its entropy is the reference ring's jitter, read ONLY at
+    // the PUF stop-then-read points (rings stopped + settled: the static path's timing assumption
+    // holds; never a running read). Each counted sub-window's reference count is folded into a
+    // 64-bit LFSR (the reset constant is only its starting state). The nonce locks at the KDF done
+    // only if the source passed its health test: a full PUF run of samples (NSMP), none 0 (ring
+    // dead or stuck stopped) and >= NCHG sample-to-sample changes (jitter seen). Otherwise it never locks this
+    // programming: every CALIB is refused and the output stays shut (fail closed; P11). Locked, it
+    // never changes (a CLEAR re-derive keeps it) and is never 0, so a pre-rebuild arg (0) fails.
+    // Distinctness across programmings is a physical property: MEASURED-HW (L-07), not provable here.
+`ifdef R3_FORMAL
+    // formal abstraction (r3.sby core tasks): the sensor is cut (ref_smp / ref_sub free), so only the
+    // sample count matters; a 4-sample run keeps the lock reachable inside the bounded depths
+    localparam int NSMP = 4;
+`else
+    localparam int NSMP = 1 << (PUF_LOG2 - PUF_SUB_LOG2);
+`endif
+    localparam int RCW  = 14;                        // sensor_r3 CW: ref_sub width
+    localparam int NCHG = (NSMP >= 32) ? NSMP / 32 : 1;   // changes needed: 8 of 255 pairs at 256 samples
+    if (PUF_LOG2 <= PUF_SUB_LOG2) begin : g_bad_nsmp
+        $error("r3_core: the nonce health test needs >= 2 PUF sub-windows (PUF_LOG2 > PUF_SUB_LOG2)");
+    end
+    logic [63:0] pnonce;
+    /* verilator lint_off UNUSEDSIGNAL */
+    logic [63:0] x_cal_pnonce;              // the accepted arg's nonce: observed by P11 only
+    /* verilator lint_on UNUSEDSIGNAL */
+    logic        pn_lock, pn_dead;
+    logic [$clog2(NSMP+1)-1:0] pn_n, pn_chg;
+    logic [RCW-1:0] pn_last;
+    localparam logic [$clog2(NSMP+1)-1:0] PN_FULL = ($clog2(NSMP+1))'(NSMP);
+    localparam logic [$clog2(NSMP+1)-1:0] PN_CHG  = ($clog2(NSMP+1))'(NCHG);
+    // healthy = the LAST full PUF run: NSMP samples, none 0, >= NCHG sample-to-sample changes
+    wire         pn_hok = (pn_n == PN_FULL) && !pn_dead && (pn_chg >= PN_CHG);
     always_ff @(posedge clk or negedge rst_n)
-        if (!rst_n) begin pnonce <= 64'h9E37_79B9_7F4A_7C15; pn_lock <= 1'b0; end
-        else if (!pn_lock) begin
-            if (kdf_done) begin pn_lock <= 1'b1; if (pnonce == '0) pnonce <= 64'h1; end
-            else pnonce <= {pnonce[62:0], pnonce[63] ^ pnonce[62] ^ pnonce[60] ^ pnonce[59]
-                                          ^ ref_cnt[0] ^ ref_cnt[1]};
+        if (!rst_n) begin
+            pnonce <= 64'h9E37_79B9_7F4A_7C15; pn_lock <= 1'b0;
+            pn_n <= '0; pn_dead <= 1'b0; pn_chg <= '0; pn_last <= '0;
+        end else if (!pn_lock) begin
+            if (kdf_done && pn_hok) begin pn_lock <= 1'b1; if (pnonce == '0) pnonce <= 64'h1; end
+            else begin
+                // health is judged per PUF run (a re-run after a failed one starts clean); the
+                // fold keeps every sample of every run
+                if (puf_start) begin pn_n <= '0; pn_dead <= 1'b0; pn_chg <= '0; end
+                else if (ref_smp) begin
+                    if (pn_n != PN_FULL) pn_n <= pn_n + 1'b1;
+                    if (ref_sub == '0) pn_dead <= 1'b1;
+                    if (pn_n != '0 && ref_sub != pn_last && pn_chg != PN_FULL) pn_chg <= pn_chg + 1'b1;
+                end
+                if (ref_smp) begin
+                    pnonce <= {pnonce[62:0], pnonce[63] ^ pnonce[62] ^ pnonce[60] ^ pnonce[59]}
+                              ^ {{(64-RCW){1'b0}}, ref_sub};
+                    pn_last <= ref_sub;
+                end
+            end
         end
 
     // ---- C-08 (c): the block select. The register locks at the first accepted CALIB; the
@@ -277,8 +323,9 @@ module r3_core #(
     wire kaes_valid = keys_ready && !zero_aes;
     // the one declassified bit of key evidence (design correction 2026-10-16)
     (* keep *) wire key_is_zero = (k_aes == '0);
+    // C-08 (d): no data op before the nonce locked (a programming whose nonce source failed runs none)
     assign data_go = run_data && !quiet && kaes_valid && !rec_gnt && !rec_req && !aes_busy
-                  && !data_op && !pend_valid && (wl_en || go_pulse);
+                  && !data_op && !pend_valid && (wl_en || go_pulse) && pn_lock;
 
     assign aes_start = rec_gnt ? rec_start : data_go;
     assign aes_key   = rec_gnt ? rec_key : k_aes;
@@ -447,7 +494,8 @@ module r3_core #(
     assign f_calibrated = calibrated; assign f_op_hit = op_hit; assign f_cm_last = cm_last;
     assign f_con_ok = con_ok; assign f_cm_mode = cm_mode; assign f_state = state;
     assign f_ct_released = ct_released;
-    assign f_x_calib = x_calib; assign f_pn_lock = pn_lock; assign f_blk_lock = blk_lock;
+    assign f_x_calib = x_calib; assign f_pn_lock = pn_lock; assign f_pn_hok = pn_hok;
+    assign f_ref_smp = ref_smp; assign f_ref_sub = ref_sub; assign f_puf_start = puf_start; assign f_kdf_done = kdf_done; assign f_blk_lock = blk_lock;
     assign f_blk_sel = blk_sel; assign f_blk_cal = blk_det; assign f_x_cal_blk = x_cal_blk;
     assign f_pnonce = pnonce; assign f_x_cal_pnonce = x_cal_pnonce;
 `endif
@@ -548,7 +596,7 @@ module r3_core #(
             16'h00E8: bus_rdata = seq[63:32];
             16'h00EC: bus_rdata = {31'h0, diag_open};
             16'h00C0: bus_rdata = {xadc_cnt, 4'h0, xadc_temp};
-            16'h00C4: bus_rdata = {29'h0, blk_lock, blk_sel};
+            16'h00C4: bus_rdata = {28'h0, pn_lock, blk_lock, blk_sel};   // pn_lock: nonce source passed
             16'h00C8: bus_rdata = pn_lock ? pnonce[63:32] : 32'h0;
             16'h00CC: bus_rdata = pn_lock ? pnonce[31:0] : 32'h0;
             default:  bus_err = 1'b1;

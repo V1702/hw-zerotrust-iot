@@ -173,7 +173,7 @@ core: cutpoint w:dut.ev_rdata
 # reachable inside the cover6 depth (all five covers unreached). Its outputs are free instead.
 core: cutpoint w:dut.ring_en w:dut.x_valid w:dut.x_idx w:dut.x w:dut.puf_busy w:dut.puf_done_s w:dut.puf_cnt
 # C-08: the reference-ring total and the XADC model are free too
-core: cutpoint w:dut.ref_tot w:dut.xadc_temp w:dut.xadc_cnt
+core: cutpoint w:dut.ref_tot w:dut.ref_smp w:dut.ref_sub w:dut.xadc_temp w:dut.xadc_cnt
 # A-R3-3b: the detector's CM per-op gate output and its four product registers are free (the
 # multipliers then drive nothing): the core properties hold for ANY per-op / block verdict.
 core: cutpoint w:dut.op_hit w:dut.u_det.c_lhs w:dut.u_det.c_rhs w:dut.u_det.c_lb w:dut.u_det.c_rb

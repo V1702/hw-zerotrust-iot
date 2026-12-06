@@ -318,6 +318,28 @@ def b0_diff(b0: int, r0: int) -> int:
     return b0 + REF_OFS - REF_SCALE * r0
 
 
+#: C-08 (d): r3_core's nonce LFSR starting state and its fold of one reference-ring sample
+PNONCE_INIT = 0x9E37_79B9_7F4A_7C15
+M64 = (1 << 64) - 1
+
+
+def pnonce_fold(samples, state: int = PNONCE_INIT) -> int:
+    """The nonce state after folding these reference-ring sub-window counts (r3_core, per ref_smp):
+    shift left with taps 63/62/60/59 into bit 0, then XOR the 14-bit sample into the low bits."""
+    for x in samples:
+        fb = (state >> 63 ^ state >> 62 ^ state >> 60 ^ state >> 59) & 1
+        state = (((state << 1) | fb) & M64) ^ (x & 0x3FFF)
+    return state
+
+
+def pnonce_healthy(samples, n_full: int) -> bool:
+    """r3_core pn_hok over ONE PUF run: n_full samples, none 0, and at least max(1, n_full // 32)
+    sample-to-sample changes (8 at the 256-sample production run)."""
+    s = [x & 0x3FFF for x in samples]
+    chg = sum(a != b for a, b in zip(s, s[1:]))
+    return len(s) >= n_full and all(s) and chg >= max(1, n_full // 32)
+
+
 def block_size(blk_sel: int) -> int:
     """C-08 (c): the CM block is N_BLK << blk_sel ops (11 / 22 / 44 / 88)."""
     if not 0 <= blk_sel <= 3:

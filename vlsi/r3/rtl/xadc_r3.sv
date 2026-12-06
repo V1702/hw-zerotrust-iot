@@ -29,7 +29,10 @@ module xadc_r3 (
         end
 `else
     logic        eoc, drdy, den;
-    logic [15:0] dout;
+    /* verilator lint_off UNUSEDSIGNAL */
+    logic [15:0] dout;                   // DO[3:0] are below the 12-bit code (UG480)
+    /* verilator lint_on UNUSEDSIGNAL */
+    /* verilator lint_off PINCONNECTEMPTY */
     logic        rd_pend;
     XADC #(
         .INIT_40(16'h0000),      // CH = 0 (temperature), continuous, no averaging
@@ -40,6 +43,7 @@ module xadc_r3 (
         .DO(dout), .DRDY(drdy), .EOC(eoc), .EOS(), .BUSY(), .CHANNEL(), .ALM(), .OT(),
         .JTAGBUSY(), .JTAGLOCKED(), .JTAGMODIFIED(), .MUXADDR(),
         .CONVST(1'b0), .CONVSTCLK(1'b0), .VP(1'b0), .VN(1'b0), .VAUXP(16'h0), .VAUXN(16'h0));
+    /* verilator lint_on PINCONNECTEMPTY */
     // one DRP read per conversion; DEN is a 1-cycle pulse, the next waits for DRDY
     always_ff @(posedge clk or negedge rst_n)
         if (!rst_n) begin den <= 1'b0; rd_pend <= 1'b0; temp <= '0; t_cnt <= '0; end

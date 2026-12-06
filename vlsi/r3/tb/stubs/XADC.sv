@@ -1,5 +1,7 @@
 // XADC.sv — port-compatible stub of the Xilinx 7-series XADC primitive for lint and the P2
 // structural cone (run_r3_formal.sh). Outputs are tied off: it models no conversion. Never synthesised.
+/* verilator lint_off UNUSEDSIGNAL */
+/* verilator lint_off UNUSEDPARAM */
 module XADC #(
     parameter logic [15:0] INIT_40 = 16'h0, INIT_41 = 16'h0, INIT_42 = 16'h0
 ) (
@@ -17,3 +19,5 @@ module XADC #(
     assign MUXADDR = '0;
     assign ALM = '0;
 endmodule
+/* verilator lint_on UNUSEDPARAM */
+/* verilator lint_on UNUSEDSIGNAL */

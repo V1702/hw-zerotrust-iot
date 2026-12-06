@@ -6,7 +6,9 @@
 #           | diag_gate_drop | encryptor_bypass | status_ungate | diag_close_drop | diag_mask_drop | real_rnd_exposed
 #           | dummies_live | uncal_trusted | out_open_uncal | per_op_gate_drop | eq_cmoff_change | op_hold_drop
 #           | margin_late_clear | no_switch_clear | out_open_no_con | ev_exposed
-#           | calib_nonce_drop | blk_lock_drop | blk_cmp_drop | ref_exposed   (C-08)
+#           | nonce_cmp_drop | nonce_lock_drop | blk_cmp_drop | blk_lock_drop | blk_busy_drop
+#           | pn_health_drop | pn_n_drop | pn_dead_drop | pn_var_drop | pn_read_drop | pn_gate_drop
+#           | ref_exposed   (C-08)
 # Writes <workdir>/formal_r3.json.
 set -u
 REPO=$(cd "$(dirname "$0")/../../.." && pwd)
@@ -91,11 +93,23 @@ case "$MUT" in
   op_hold_drop) mutate detector_r3.sv "            op_hit <= cm_fin && (!cm_judge || c_hit);" "            op_hit <= cm_fin && c_hit;" || exit 3 ;;
   # EQ control: a CM-off behaviour change in the new detector (severity band 1 edge)
   eq_cmoff_change) mutate detector_r3.sv "                    severity <= !r1 ? 2'd0 : (dev <= (thr << 1)) ? 2'd1" "                    severity <= !r1 ? 2'd0 : (dev < (thr << 1)) ? 2'd1" || exit 3 ;;
-  # P11 controls (C-08): the CALIB nonce check dropped; blk_sel writable after a calibration;
-  # the detector's block size taken from the live register instead of the accepted CALIB arg
-  calib_nonce_drop) mutate rec_r3.sv "if (!pn_lock || m_arg[95:32] != pnonce || m_arg[25:24] != blk_sel)" "if (m_arg[25:24] != blk_sel)" || exit 3 ;;
-  blk_lock_drop) mutate r3_core.sv "16'h00C4: if (!blk_lock && !rec_busy) blk_sel <= bus_wdata[1:0];" "16'h00C4: blk_sel <= bus_wdata[1:0];" || exit 3 ;;
+  # P11 controls (C-08), one guard each: the CALIB nonce compare; the CALIB "nonce locked" check;
+  # the CALIB block-select compare; blk_sel writable after a calibration (lock guard only, the
+  # in-flight guard kept); blk_sel writable while a frame is in flight (in-flight guard only, the
+  # lock guard kept); the nonce locking without a healthy source; the nonce readable unlocked;
+  # data ops allowed before the nonce locked; each health term (run length, no zero sample, changes)
+  # dropped on its own
+  nonce_cmp_drop) mutate rec_r3.sv "if (!pn_lock || m_arg[95:32] != pnonce || m_arg[25:24] != blk_sel)" "if (!pn_lock || m_arg[25:24] != blk_sel)" || exit 3 ;;
+  nonce_lock_drop) mutate rec_r3.sv "if (!pn_lock || m_arg[95:32] != pnonce || m_arg[25:24] != blk_sel)" "if (m_arg[95:32] != pnonce || m_arg[25:24] != blk_sel)" || exit 3 ;;
   blk_cmp_drop) mutate rec_r3.sv "if (!pn_lock || m_arg[95:32] != pnonce || m_arg[25:24] != blk_sel)" "if (!pn_lock || m_arg[95:32] != pnonce)" || exit 3 ;;
+  blk_lock_drop) mutate r3_core.sv "16'h00C4: if (!blk_lock && !rec_busy) blk_sel <= bus_wdata[1:0];" "16'h00C4: if (!rec_busy) blk_sel <= bus_wdata[1:0];" || exit 3 ;;
+  blk_busy_drop) mutate r3_core.sv "16'h00C4: if (!blk_lock && !rec_busy) blk_sel <= bus_wdata[1:0];" "16'h00C4: if (!blk_lock) blk_sel <= bus_wdata[1:0];" || exit 3 ;;
+  pn_health_drop) mutate r3_core.sv "if (kdf_done && pn_hok) begin pn_lock <= 1'b1;" "if (kdf_done) begin pn_lock <= 1'b1;" || exit 3 ;;
+  pn_n_drop) mutate r3_core.sv "wire         pn_hok = (pn_n == PN_FULL) && !pn_dead && (pn_chg >= PN_CHG);" "wire         pn_hok = !pn_dead && (pn_chg >= PN_CHG);" || exit 3 ;;
+  pn_dead_drop) mutate r3_core.sv "wire         pn_hok = (pn_n == PN_FULL) && !pn_dead && (pn_chg >= PN_CHG);" "wire         pn_hok = (pn_n == PN_FULL) && (pn_chg >= PN_CHG);" || exit 3 ;;
+  pn_var_drop) mutate r3_core.sv "wire         pn_hok = (pn_n == PN_FULL) && !pn_dead && (pn_chg >= PN_CHG);" "wire         pn_hok = (pn_n == PN_FULL) && !pn_dead;" || exit 3 ;;
+  pn_gate_drop) mutate r3_core.sv "&& !data_op && !pend_valid && (wl_en || go_pulse) && pn_lock;" "&& !data_op && !pend_valid && (wl_en || go_pulse);" || exit 3 ;;
+  pn_read_drop) mutate r3_core.sv "16'h00C8: bus_rdata = pn_lock ? pnonce[63:32] : 32'h0;" "16'h00C8: bus_rdata = pnonce[63:32];" || exit 3 ;;
   # P2F control (C-08): the reference-ring count R0 in the clear STATUS word
   ref_exposed) mutate r3_core.sv "                       wl_en, stim_on, 6'h0, state};" "                       wl_en, stim_on, ref_tot[5:0], state};" || exit 3 ;;
   diag_close_drop) mutate r3_core.sv "            if (alarm_entry || state == 4'd8) diag_open <= 1'b0;" "            if (1'b0) diag_open <= 1'b0;" || exit 3 ;;
@@ -130,7 +144,7 @@ case "$MUT" in
   margin_late_clear) TASKS="p9" ;;
   no_switch_clear) TASKS="pd" ;;
   ev_exposed|vec_exposed|cut_drop_direct|ref_exposed) TASKS="" ;;
-  calib_nonce_drop|blk_lock_drop|blk_cmp_drop) TASKS="b11" ;;
+  nonce_cmp_drop|nonce_lock_drop|blk_cmp_drop|blk_lock_drop|blk_busy_drop|pn_health_drop|pn_n_drop|pn_dead_drop|pn_var_drop|pn_read_drop|pn_gate_drop) TASKS="b11" ;;
   per_op_gate_drop) TASKS="b6" ;;
   eq_cmoff_change) TASKS="eq" ;;
   op_hold_drop) TASKS="pd" ;;

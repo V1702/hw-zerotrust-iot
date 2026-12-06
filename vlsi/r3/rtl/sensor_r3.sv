@@ -26,7 +26,9 @@
 // with the sensing rings (its ack is part of `acked`), but it is NOT in x / B0 and NOT in the PUF
 // totals. Its delta over the same windows is summed per op into `ref_tot` (cleared at the op's
 // start; held at 0 once the op fails closed, so the reference can never cancel a fail-closed
-// 16'hFFFF). r3_core feeds the detector B0 - 16 * ref_tot (one ring against sixteen).
+// 16'hFFFF). r3_core feeds the detector B0 - 16 * ref_tot (one ring against sixteen). In PUF mode
+// its count over every counted sub-window is read at the same stop-then-read point as the PUF
+// rings and handed out as ref_smp / ref_sub (r3_core's nonce source; jitter, not a PUF response).
 `timescale 1ns/1ps
 
 module sensor_r3 #(
@@ -34,7 +36,8 @@ module sensor_r3 #(
     parameter int CW       = 14,
     parameter int PUF_LOG2 = 18,
     parameter int SUB_LOG2 = 10,
-    parameter int SETTLE   = 4
+    parameter int SETTLE   = 4,
+    localparam int NR      = N_RO + 1        // + the reference ring (declared before the ports use it)
 ) (
     input  logic               clk,
     input  logic               rst_n,
@@ -52,6 +55,8 @@ module sensor_r3 #(
     output logic [3:0]         x_idx,        // 0..13
     output logic [15:0]        x,
     output logic [17:0]        ref_tot,      // reference-ring count over this op's windows
+    output logic               ref_smp,      // PUF mode: one stopped + settled reference-ring read
+    output logic [CW-1:0]      ref_sub,      // ... its count over the last sub-window (nonce input)
     // PUF mode
     input  logic               puf_start,
     input  logic               puf_clr,      // zeroize the raw totals (after the KDF)
@@ -59,7 +64,6 @@ module sensor_r3 #(
     output logic               puf_done,
     output logic [N_RO*32-1:0] puf_cnt
 );
-    localparam int NR        = N_RO + 1;
     localparam int NSUB_LOG2 = PUF_LOG2 - SUB_LOG2;
     localparam int SW        = (SETTLE < 2) ? 2 : $clog2(SETTLE + 1);
     if (SUB_LOG2 > PUF_LOG2 || SETTLE < 3) begin : g_bad_params
@@ -113,11 +117,13 @@ module sensor_r3 #(
             got <= 1'b0; got_close <= 1'b0; got_done <= 1'b0; got_k <= '0;
             srd <= '0; sprev <= '0; age <= '0;
             x_valid <= 1'b0; x_idx <= '0; x <= '0; ref_tot <= '0;
+            ref_smp <= 1'b0; ref_sub <= '0;
             pst <= P_IDLE; pmode <= 1'b0; pring <= 1'b0; preq <= 1'b0; sc <= '0; sw <= '0;
             sub <= '0; pprev <= '0; puf_done <= 1'b0; puf_cnt <= '0; pwarm <= 1'b0;
         end else begin
             x_valid  <= 1'b0;
             puf_done <= 1'b0;
+            ref_smp  <= 1'b0;
             got      <= 1'b0;
 
             // ---- op bookkeeping
@@ -202,6 +208,10 @@ module sensor_r3 #(
                         for (int i = 0; i < N_RO; i++)
                             puf_cnt[32*i +: 32] <= puf_cnt[32*i +: 32]
                                 + 32'(CW'(cnt[i*CW +: CW] - pprev[i*CW +: CW]));
+                        // C-08 (d): the reference ring's sub-window count, read on the same
+                        // stopped + settled static path (never a running read)
+                        ref_smp <= 1'b1;
+                        ref_sub <= CW'(cnt[N_RO*CW +: CW] - pprev[N_RO*CW +: CW]);
                         pprev <= cnt;
                         if (sub == (NSUB_LOG2+1)'((1 << NSUB_LOG2) - 1)) begin
                             pmode <= 1'b0; puf_done <= 1'b1; pst <= P_IDLE;

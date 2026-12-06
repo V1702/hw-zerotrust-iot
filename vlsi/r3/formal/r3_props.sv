@@ -53,11 +53,18 @@
 //        decision (its AES/SHA outputs free, so any frame can verify):
 //        (a) the nonce is locked only once and never changes after it; it is never 0 locked;
 //        (b) a calibration is LOADED (x_calib) only when the nonce is locked and the frame's
-//            nonce equals it, so a calibration from an earlier programming never loads; out of
+//            nonce equals it (a calibration made for another programming loads only if that
+//            programming locked the same nonce); out of
 //            reset `calibrated` is 0 and the output stays shut until a CALIB is loaded since reset;
 //        (c) the detector's block size equals the block select of the last loaded calibration
 //            whenever calibrated; that select equalled the blk_sel register when the frame was
-//            decided, and the register is frozen once a calibration was loaded (blk_lock).
+//            decided, and the register is frozen once a calibration was loaded (blk_lock);
+//        (d) no data op runs before the nonce is locked;
+//        (e) the nonce locks only in a cycle after its source passed the health test (pn_hok: a
+//            full PUF run of stopped-ring reference samples, none 0, not all equal), and it reads 0
+//            until locked. P11 says nothing about distinctness ACROSS programmings: that rests on
+//            the ring's jitter (MEASURED-HW, L-07). "Fresh calibration per programming" holds in
+//            the RTL only in this sense: a CALIB loads only with the nonce this programming locked.
 //  r3_pd_fv (below) also proves P10 (A-R3-4 (e)): a window never mixes modes -- the first push
 //        of a mode after pushes of the other leaves no older history (hist[31:1] 0, mwin/wpos <= 1).
 `ifdef R3_KEYS
@@ -177,7 +184,8 @@ module r3_core_fv (
     logic [3:0] f_state;
     logic [127:0] ct_reg, pend_ct;
     logic [31:0] ct_released;
-    logic x_calib, pn_lock, blk_lock;
+    logic x_calib, pn_lock, pn_hok, blk_lock, ref_smp, puf_start, kdf_done;
+    logic [13:0] ref_sub;
     logic [1:0] blk_sel, blk_cal, x_cal_blk;
     logic [63:0] pnonce, x_cal_pnonce;
     r3_core dut (.clk, .rst_n, .bus_req, .bus_we, .bus_addr, .bus_wdata, .bus_rdata, .bus_err,
@@ -189,7 +197,8 @@ module r3_core_fv (
                  .f_pend_ct(pend_ct), .f_diag_open(diag_open), .f_x_diag(x_diag),
                  .f_x_diag_open(x_diag_open), .f_calibrated(calibrated), .f_op_hit(op_hit),
                  .f_cm_last(cm_last), .f_con_ok(con_ok), .f_cm_mode(cm_mode), .f_state(f_state),
-                 .f_ct_released(ct_released), .f_x_calib(x_calib), .f_pn_lock(pn_lock),
+                 .f_ct_released(ct_released), .f_x_calib(x_calib), .f_pn_lock(pn_lock), .f_pn_hok(pn_hok), .f_ref_smp(ref_smp), .f_ref_sub(ref_sub),
+                 .f_puf_start(puf_start), .f_kdf_done(kdf_done),
                  .f_blk_lock(blk_lock), .f_blk_sel(blk_sel), .f_blk_cal(blk_cal), .f_x_cal_blk(x_cal_blk),
                  .f_pnonce(pnonce), .f_x_cal_pnonce(x_cal_pnonce));
 
@@ -257,6 +266,22 @@ module r3_core_fv (
 `endif
 `ifdef P11
     logic g_cal = 1'b0;                     // a calibration was loaded since reset
+    // P11e ghost: the health rule written from its spec, independently of the RTL's pn_hok (the
+    // formal build has NSMP = 4, so NCHG = 1): per PUF run, 4 samples, none 0, >= 1 change
+    logic [2:0]  g_n = 3'd0, g_chg = 3'd0;
+    logic        g_dead = 1'b0;
+    logic [13:0] g_last = 14'h0;
+    always @(posedge clk)
+        if (!rst_n) begin g_n <= 3'd0; g_chg <= 3'd0; g_dead <= 1'b0; g_last <= 14'h0; end
+        else if (!pn_lock && !(kdf_done && pn_hok)) begin
+            if (puf_start) begin g_n <= 3'd0; g_chg <= 3'd0; g_dead <= 1'b0; end
+            else if (ref_smp) begin
+                if (g_n != 3'd4) g_n <= g_n + 3'd1;
+                if (ref_sub == 14'h0) g_dead <= 1'b1;
+                if (g_n != 3'd0 && ref_sub != g_last && g_chg != 3'd4) g_chg <= g_chg + 3'd1;
+            end
+            if (ref_smp) g_last <= ref_sub;
+        end
     always @(posedge clk) if (!rst_n) g_cal <= 1'b0; else if (x_calib) g_cal <= 1'b1;
     always @(posedge clk) if (f_past && rst_n && $past(rst_n)) begin
         if ($past(pn_lock)) assert (pn_lock && pnonce == $past(pnonce));          // P11a
@@ -268,6 +293,11 @@ module r3_core_fv (
         if ($past(blk_lock)) assert (blk_lock && blk_sel == $past(blk_sel));      // P11c
         if (g_cal) assert (blk_lock && blk_sel == blk_cal);                       // P11c: register == detector
         if (!pn_lock) assert (!data_op);       // P11d: nonce locked before any data op (ring counts carry no op yet)
+        if (pn_lock && !$past(pn_lock)) assert ($past(pn_hok) && $past(kdf_done)); // P11e: locks at a KDF done ...
+        if (pn_lock && !$past(pn_lock))                                           // ... on a run the SPEC calls healthy
+            assert ($past(g_n) == 3'd4 && !$past(g_dead) && $past(g_chg) >= 3'd1);
+        if (!pn_lock && !bus_we && (bus_addr == 16'h00C8 || bus_addr == 16'h00CC))
+            assert (bus_rdata == 32'h0);                                          // P11e: unlocked reads 0
     end
     always @(posedge clk) if (f_past && !$past(rst_n)) assert (!pn_lock && !blk_lock && !calibrated);
 `endif
@@ -281,6 +311,7 @@ module r3_core_fv (
         cover (data_go);
         cover (diag_open && bus_addr == 16'h0340 && !bus_err);   // P7 vacuity: the gate does open
         cover (a_entry && diag_open && bus_addr == 16'h0340 && !bus_we);   // P7 vacuity: entry cycle with DIAG still open
+        cover (pn_lock && !$past(pn_lock));                  // P11 vacuity: the nonce locks
         cover (x_calib && x_cal_blk == 2'd3);                // P11 vacuity: an 88-op calibration loads
         cover (calibrated && out_open && blk_cal == 2'd2);   // ... and opens the output
     end

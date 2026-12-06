@@ -84,3 +84,49 @@ def test_differential_input_matches_rtl():
     raw = b0 * 9 // 10 - b0
     diff = r3_ref.b0_diff(b0 * 9 // 10, r0 * 9 // 10) - r3_ref.b0_diff(b0, r0)
     assert raw <= -462 and abs(diff) <= r3_ref.REF_SCALE
+
+
+def test_nonce_fold_matches_rtl_and_health_rule():
+    src = (RTL / "r3_core.sv").read_text()
+    # the RTL fold the host model mirrors, and the stop-then-read source (never a running read)
+    assert "pnonce[63] ^ pnonce[62] ^ pnonce[60] ^ pnonce[59]}" in src and "^ {{(64-RCW){1'b0}}, ref_sub}" in src
+    assert "if (kdf_done && pn_hok)" in src and "NSMP / 32" in src and "(wl_en || go_pulse) && pn_lock;" in src
+    assert "ref_smp <= 1'b1;" in (RTL / "sensor_r3.sv").read_text()
+    assert r3_ref.pnonce_fold([]) == r3_ref.PNONCE_INIT
+    a, b = r3_ref.pnonce_fold([5120, 5121, 5119]), r3_ref.pnonce_fold([5120, 5121, 5120])
+    assert a != b and 0 < a < 1 << 64                      # every sample bit reaches the state
+    # health: a full run, no zero sample, not all equal
+    assert r3_ref.pnonce_healthy([5120, 5121, 5120, 5122], 4)
+    assert not r3_ref.pnonce_healthy([5120] * 4, 4)        # stuck: no jitter seen
+    assert not r3_ref.pnonce_healthy([5120, 0, 5121, 5122], 4)   # a dead sample
+    assert not r3_ref.pnonce_healthy([5120, 5121, 5122], 4)      # short run
+    run = [5120] * 256
+    assert not r3_ref.pnonce_healthy(run[:250] + [5121] * 6, 256)       # 1 change: < 8 of 255
+    assert r3_ref.pnonce_healthy([5120 + (i % 2) for i in range(256)], 256)
+
+
+class _FakeBoard:
+    """r3_hw.R3Board's register side only: 0x00C4 {pn_lock, blk_lock, blk_sel} and the nonce."""
+    def __init__(self, locked=True, blk_lock=False, blk_sel=0, nonce=0x0123_4567_89AB_CDEF):
+        self.c4 = (locked << 3) | (blk_lock << 2) | blk_sel
+        self.nonce, self.writes = nonce, []
+
+    def rd(self, a):
+        return {0xC4: self.c4, 0xC8: self.nonce >> 32, 0xCC: self.nonce & 0xFFFF_FFFF}[a]
+
+    def wr(self, a, v):
+        self.writes.append((a, v))
+        if a == 0xC4 and not self.c4 >> 2 & 1:
+            self.c4 = (self.c4 & ~3) | (v & 3)
+
+
+def test_host_binds_calibration_to_this_programming():
+    from vlsi.r3.host import r3_hw
+    bind = r3_hw.R3Board.bind_calib
+    fb = _FakeBoard()
+    c = bind(fb, _cal(blk_sel=2))
+    assert c.pnonce == fb.nonce and c.blk_sel == 2 and fb.writes == [(0xC4, 2)]
+    with pytest.raises(RuntimeError, match="nonce not locked"):
+        bind(_FakeBoard(locked=False), _cal())
+    with pytest.raises(RuntimeError, match="blk_sel"):
+        bind(_FakeBoard(blk_lock=True, blk_sel=1), _cal(blk_sel=2))
