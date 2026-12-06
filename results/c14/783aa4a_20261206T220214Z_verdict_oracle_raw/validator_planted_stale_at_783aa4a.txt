@@ -1,0 +1,8 @@
+$ python -m vlsi.r3.host.validate_stamps  planted_stale_prev_code.json   (the result re-stamped with the previous code commit 2514757448d8da88c22cb9f40576ba490105c8eb: must FAIL)
+FAIL planted_stale_prev_code.json 2514757448 5926bbe2dfd8847ae862909e51d32301 git_sha 2514757448 != HEAD 783aa4ae71
+VALIDATOR FAIL
+rc=1
+$ python -m vlsi.r3.host.validate_stamps --data-commits-ok planted_stale_prev_code.json   (the result re-stamped with the previous code commit 2514757448d8da88c22cb9f40576ba490105c8eb: must FAIL)
+FAIL planted_stale_prev_code.json 2514757448 5926bbe2dfd8847ae862909e51d32301 git_sha 2514757448 is stale: 2 non-data paths changed since
+VALIDATOR FAIL
+rc=1

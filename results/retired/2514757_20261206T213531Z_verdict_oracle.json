@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/c14/2514757_20261206T213531Z_verdict_oracle.json",
+  "sha256": "a2664d6a3166e31359a3595969417f574037c6c95130b43afe84eac02ed4722d",
+  "superseded_by": "results/c14/783aa4a_20261206T220214Z_verdict_oracle.json",
+  "reason": "C-14 independent review REJECT (strategy-free bound undercounted: 3 outcomes per counted judgement; check C note cited tail-selected numbers); fixed in code commit 783aa4a and restamped there (nonce 5926bbe2dfd8847ae862909e51d32301)"
+}
