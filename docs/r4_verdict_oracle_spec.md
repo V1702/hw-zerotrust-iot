@@ -38,13 +38,14 @@ Simulated against the R3 RTL as built (no budget), the adaptive evader collects 
 
 - Attacker: co-tenant logic that adds a chosen offset to B0 and reads every public output (the
   ciphertext stream, the register map outside the DIAG gate). It cannot forge control frames
-  (no `k_ctl`) and cannot power-cycle the board. **Out of model:** an attacker who can
-  power-cycle resets any volatile counter; closing that needs a non-volatile counter (R10, BBRAM).
+  (no `k_ctl`) and cannot reset the board. **Out of model:** any source of `rst_n` low (power
+  cycle, the CPU_RESET button `btn_rstn` in `r3_top.sv`, FPGA reconfiguration) starts a new epoch
+  and resets any volatile counter; closing that needs a non-volatile counter (R10, BBRAM).
 - Judgement: one `judged` pulse of `detector_r3`.
 - Counted hit: a judgement with `op_det` (a judged CM per-op hit) or `ev_r1` (a rung-1 push: the
   op in CM off, the block in CM on). A **hold** (a CM op with `op_hit` but not `op_det`:
   uncalibrated, no c_on, reload) is not a hit.
-- Epoch: from power-on reset, or from the ALARM -> PUF_READ edge (authenticated CLEAR), to the
+- Epoch: from any `rst_n` reset (power-on, CPU_RESET, reconfiguration), or from the ALARM -> PUF_READ edge (authenticated CLEAR), to the
   next ALARM. Re-derivation yields the **same** keys (same PUF response, same labels), so the
   bound is per authorised reset, not per key.
 - K: the budget. Hits 1..K are allowed; hit K+1 trips.
@@ -67,7 +68,7 @@ must carry the same mutants as formal / RTL-SIM controls.
 | VO-6 | `budget_cnt` has at least bit_length(K+1) bits and saturates at its maximum; it never wraps. | Formal: `budget_cnt == MAX \|=> budget_cnt == MAX` (outside the reset cases of VO-5). Lint: width parameter derived from K. | `VO-6_narrow_wrapping_counter` (staircase, K = 63 in a 6-bit counter) |
 | VO-7 | `budget_cnt` and `budget_trip` are not in the read cone of any public `r3_top` output except through ALARM (`alarm_cnt`, `alarm_ts`, the state). The count is readable only behind the authenticated DIAG gate. A public count would publish every CM-off rung-1 bit per op. | Formal: add `budget_cnt` to the P2F secret list (EXIST gate); P7 lists its DIAG address. | `VO-7_count_on_public_bus` (retrust: more observed bits than the spec) |
 | VO-8 | K is a synthesis-time constant (`localparam`), public, recorded in the RTL source hash (and so in the config digest). No control frame writes it. | Review + a unit test that greps the localparam against the registered value (as `test_r3_detector_ref.py` does for `N_BLK`). | none: structural |
-| VO-9 | Host side: the verifier never auto-CLEARs a budget ALARM; it logs every CLEAR per device per boot. Per boot the verdict channel then carries at most (C+1) budgets, C = authorised CLEARs. | Unit tests on the verifier policy (R9 / C-22 when built). | autoclear scenario shows K per CLEAR (section 5.1) |
+| VO-9 | Host side: the verifier never auto-CLEARs a budget ALARM; it logs every CLEAR per device per boot, and every boot (any `rst_n` source) per device. Per boot the verdict channel then carries at most (C+1) budgets, C = authorised CLEARs; per device, (B + C) budgets over B boots. | Unit tests on the verifier policy (R9 / C-22 when built). | autoclear scenario shows K per CLEAR (section 5.1) |
 | VO-10 | K is chosen once, before data, so that (a) benign hits trip it within one epoch with probability <= alpha (section 6) and (b) (K+1) x epsilon <= L_max (the tripping judgement is visible too), epsilon = bits about the key per counted judgement (which may carry two verdict bits, `op_det` and `ev_r1`), measured in R4. If no K meets both, the oracle cannot be closed by a budget alone at this threshold (section 6). | R4 pre-registration (C-13) carries epsilon's measurement and the choice. | none: a design rule |
 
 ## 4. Reference model
