@@ -1,0 +1,36 @@
+validator: vlsi/r3/host/validate_stamps.py at 07501e5bda73df06386324ce2a4b56956ffae8bc, run on PR #71 head e340d8136325e468ad908cc4bc9fad3db0c7cada, base e9c2a8b94605fdca2926c98d338617b17ace0e8d
+FAIL results/c04/430e359_20261205T234951Z.json: deleted or edited in 2e64afc2cc, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/430e359_20261205T234951Z_raw/feasibility-local.json.txt: deleted or edited in 2e64afc2cc, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/430e359_20261205T234951Z_raw/green-node.txt: deleted or edited in 2e64afc2cc, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/430e359_20261205T234951Z_raw/green-pytest.txt: deleted or edited in 2e64afc2cc, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/430e359_20261205T234951Z_raw/hosted-job-log-47582440716.txt: deleted or edited in 2e64afc2cc, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/430e359_20261205T234951Z_raw/hosted-verdicts-all-iterations.txt: deleted or edited in 2e64afc2cc, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/430e359_20261205T234951Z_raw/negative-collector-guard-off.txt: deleted or edited in 2e64afc2cc, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/430e359_20261205T234951Z_raw/negative-node-planted-wiring.txt: deleted or edited in 2e64afc2cc, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/430e359_20261205T234951Z_raw/negative-node-planted-workflow.txt: deleted or edited in 2e64afc2cc, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/430e359_20261205T234951Z_raw/negative-secrets-guard-off.txt: deleted or edited in 2e64afc2cc, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/430e359_20261205T234951Z_raw/negative-switch-off.txt: deleted or edited in 2e64afc2cc, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/430e359_20261205T234951Z_raw/red-node.txt: deleted or edited in 2e64afc2cc, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/430e359_20261205T234951Z_raw/red-pytest.txt: deleted or edited in 2e64afc2cc, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/430e359_20261205T234951Z_raw/suite-run1-rerun-r3_schr_v3-after-unshallow.txt: deleted or edited in 2e64afc2cc, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/430e359_20261205T234951Z_raw/suite-run1.txt: deleted or edited in 2e64afc2cc, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/430e359_20261205T234951Z_raw/suite-run2-at-3a58031.txt: deleted or edited in 2e64afc2cc, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/430e359_20261205T234951Z_raw/suite-run3-pre-it2.txt: deleted or edited in 2e64afc2cc, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/430e359_20261205T234951Z_raw/suite-run4-pre-it3.txt: deleted or edited in 2e64afc2cc, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/430e359_20261205T234951Z_raw/suite-run5-at-430e359.txt: deleted or edited in 2e64afc2cc, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/3d3fd16_20261206T070544Z.json: deleted or edited in 05122df1b0, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/3d3fd16_20261206T070544Z_raw/green-node.txt: deleted or edited in 05122df1b0, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/3d3fd16_20261206T070544Z_raw/green-pytest.txt: deleted or edited in 05122df1b0, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/3d3fd16_20261206T070544Z_raw/hosted-job-log-47619524635.txt: deleted or edited in 05122df1b0, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/3d3fd16_20261206T070544Z_raw/hosted-run-timings.jsonl.txt: deleted or edited in 05122df1b0, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/3d3fd16_20261206T070544Z_raw/negative-node-metadata-provenance.txt: deleted or edited in 05122df1b0, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/3d3fd16_20261206T070544Z_raw/negative-node-provenance-true.txt: deleted or edited in 05122df1b0, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/3d3fd16_20261206T070544Z_raw/red-old-judge-probes.txt: deleted or edited in 05122df1b0, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/3d3fd16_20261206T070544Z_raw/registered-run-47616852584-judge-extract.txt: deleted or edited in 05122df1b0, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/3d3fd16_20261206T070544Z_raw/suite-run6-pre-fix-commit.txt: deleted or edited in 05122df1b0, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/3d3fd16_20261206T070544Z_raw/suite-run6-rerun-ai_defense-after-matplotlib.txt: deleted or edited in 05122df1b0, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/3d3fd16_20261206T070544Z_raw/suite-run7-pre-fix-commit.txt: deleted or edited in 05122df1b0, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/3d3fd16_20261206T070544Z_raw/suite-run8-pre-fix-commit.txt: deleted or edited in 05122df1b0, not restored byte-identical and no valid withdrawal record
+FAIL results/c04/3d3fd16_20261206T070544Z_raw/suite-run9-pre-metadata-commit.txt: deleted or edited in 05122df1b0, not restored byte-identical and no valid withdrawal record
+VALIDATOR FAIL
+rc=1
