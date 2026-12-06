@@ -8,7 +8,7 @@ Last updated 2026-12-06.
 
 | workflow | file | starts on | what it checks | cost per run |
 |---|---|---|---|---|
-| ci | `.github/workflows/ci.yml` | every PR into `main` or `phase-**`; manual | `lint-stamps` (ruff on changed `.py`, `results/` append-only, stamp validator per `git_sha`) + full unit suite in 3 shards (`ZT_CI=1`) | ~20 job-min (3 shards × 5-7 min + lint) |
+| ci | `.github/workflows/ci.yml` | every PR into `main` or `phase-**`; manual | `lint-stamps` (ruff on changed `.py`, `results/` append-only: for PRs into `phase-*` in every commit (`validate_stamps --pr-history`, RC-R3-13; a recorded withdrawal passes), into `main` at the net diff, stamp validator per `git_sha`; records in `results/retired/` are not stamps) + full unit suite in 3 shards (`ZT_CI=1`) | ~20 job-min (3 shards × 5-7 min + lint) |
 | Nightly RTL | `.github/workflows/nightly-rtl.yml` | every push to `phase-r3-fixes` (any file); PRs into `phase-**` touching RTL/testbench/Docker paths; manual (an external cron dispatched it until 2026-12-06) | cocotb RTL regression in Docker | ~4 job-min |
 | Nightly formal | `.github/workflows/nightly-formal.yml` (C-03, PR #69) | push to `phase-r3-fixes` or PRs into `phase-**` that touch the formal, RTL or tooling paths listed in the file; manual | SymbiYosys proofs, covers and the 24-mutant matrix, judged by `verify_r3.stage_formal` | ~81 job-min |
 
