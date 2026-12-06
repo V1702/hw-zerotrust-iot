@@ -76,7 +76,7 @@ test('the r2 stage hands the nested driver exit code back to stage() unchanged',
 
 test('the collector judges, and results upload even on failure', () => {
   assert.match(workflow, /python scripts\/ci\/nightly_docker\.py judge --dir docker-out/);
-  assert.match(workflow, /if: \$\{\{ always\(\) \}\}\s*\n\s*uses: actions\/upload-artifact@/);
+  assert.match(workflow, /if: \$\{\{ always\(\) && steps\.proof\.outputs\.hit != 'true' \}\}\s*\n\s*uses: actions\/upload-artifact@/);
   assert.match(workflow, /^ +python -m pytest [^#\n]*test_nightly_docker\.py 2>&1 \| tee -a docker-out\/self-test\.txt$/m);
 });
 

@@ -1,0 +1,62 @@
+{
+ "since": "2026-12-04",
+ "total_job_min": 1486,
+ "by_workflow_event": {
+  "Nightly Docker|pull_request": {
+   "runs": 8,
+   "job_min": 173,
+   "cancelled_job_min": 0
+  },
+  "ci|pull_request": {
+   "runs": 44,
+   "job_min": 880,
+   "cancelled_job_min": 67
+  },
+  "Nightly RTL|push": {
+   "runs": 8,
+   "job_min": 36,
+   "cancelled_job_min": 0
+  },
+  "Nightly formal|push": {
+   "runs": 1,
+   "job_min": 82,
+   "cancelled_job_min": 0
+  },
+  "Nightly RTL|workflow_dispatch": {
+   "runs": 4,
+   "job_min": 19,
+   "cancelled_job_min": 0
+  },
+  "Nightly formal|pull_request": {
+   "runs": 7,
+   "job_min": 249,
+   "cancelled_job_min": 39
+  },
+  "Nightly RTL|pull_request": {
+   "runs": 9,
+   "job_min": 47,
+   "cancelled_job_min": 0
+  }
+ },
+ "pr_rounds": {
+  "C-04-nightly-docker|Nightly Docker": 8,
+  "C-04-nightly-docker|ci": 8,
+  "C-03-nightly-formal|ci": 7,
+  "C-03-nightly-formal|Nightly formal": 7,
+  "C-02-a5-evidence|ci": 5,
+  "C-02-nightly-rtl|Nightly RTL": 5,
+  "C-02-nightly-rtl|ci": 5,
+  "L-03-lfs-raw-data|ci": 5,
+  "docs-ci-overview|ci": 4,
+  "C-01-ci-required-checks|ci": 3,
+  "C-03-nightly-formal|Nightly RTL": 2,
+  "C-07-pki-renewal-fix|ci": 2,
+  "ci-stamps-per-batch|ci": 1,
+  "C-02-remove-temp-cron|Nightly RTL": 1,
+  "C-02-remove-temp-cron|ci": 1,
+  "C-02-external-dispatch|Nightly RTL": 1,
+  "C-02-external-dispatch|ci": 1,
+  "C-08-r3-rebuild-rtl|ci": 1,
+  "C-01-scratch-stale-stamp|ci": 1
+ }
+}
