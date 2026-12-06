@@ -2,7 +2,6 @@
 and resume works after a crash and after a killed process. Replay of RECORDED leg 1 data: tier SW-MEASURED, never
 evidence for any gate."""
 import json
-import os
 import subprocess
 import sys
 import time
@@ -59,12 +58,60 @@ def test_full_replay_ends_with_every_block_checkpointed_and_manifested(tmp_path)
     assert recs[0]["session"] == "A" and recs[0]["plan_sha256"] == R.plan_sha(R.plan(SCALE, "A"))
 
 
-def test_session_b_replay_stim_follows_the_pair_half(tmp_path, monkeypatch):
+def _run_b(tmp_path, monkeypatch, scale):
     monkeypatch.setattr(R, "session_a_problems", lambda *a, **k: [])
-    rc, raw, recs = run(tmp_path, session="B")
+    io = R.ReplayIO()
+    rc, raw = R.start_session(io, tmp_path, scale, io.clock, STAMP, REG, session="B")
+    return rc, [json.loads(x) for x in raw.read_text().splitlines()], io.period
+
+
+def test_session_b_replay_stim_follows_the_pair_half(tmp_path, monkeypatch):
+    rc, recs, _ = _run_b(tmp_path, monkeypatch, 0.02)        # a 1.2 s half holds a 0.41 s replay readout (SCALE's 0.24 s does not)
     assert rc == 0 and [r["block"] for r in recs if r["kind"] == "segment"] == list(range(4))
     on = [r for r in recs if r["kind"] == "readout" and r.get("phase") == "pair"]
     assert on and all(r["stim"] == (r["half"] == "on") for r in on)
+
+
+def _half_straddles(recs, scale, period):
+    """Readouts whose [start, end] leaves their pair half. Replay advances the clock only in readout(): start = t_s - period."""
+    blocks, seg = R.plan(scale, "B"), {}
+    out, per_half = [], {}
+    for r in recs:
+        if r["kind"] == "segment":
+            seg[r["block"]] = r["t_s"]
+        if r["kind"] == "readout" and r.get("phase") == "pair":
+            lo, hi = next((p[0], p[1]) for p in blocks[r["block"]]["phases"]
+                          if p[2].get("pair") == r["pair"] and p[2]["half"] == r["half"])
+            a, b = r["t_s"] - period - seg[r["block"]], r["t_s"] - seg[r["block"]]
+            per_half[(r["pair"], r["half"])] = per_half.get((r["pair"], r["half"]), 0) + 1
+            if a < lo - 1e-9 or b > hi + 1e-9:
+                out.append((r["i"], r["pair"], r["half"], round(a, 3), round(b, 3), lo, hi))
+    return out, per_half
+
+
+def test_no_session_b_readout_straddles_a_half_boundary(tmp_path, monkeypatch):
+    """Finding 11: a readout starts only if it ends inside its pair half; the harness waits for the boundary instead.
+    Accepts-good: every one of the 144 halves still gets readouts."""
+    rc, recs, period = _run_b(tmp_path, monkeypatch, 0.1)        # 6 s halves, ~14 readouts each
+    bad, per_half = _half_straddles(recs, 0.1, period)
+    assert rc == 0 and bad == []
+    assert len(per_half) == 2 * 72 and min(per_half.values()) >= 10
+
+
+def test_with_the_half_rule_off_readouts_straddle(tmp_path, monkeypatch):
+    """Mutation control for finding 11: the one rule off, straddling readouts come back."""
+    monkeypatch.setattr(R, "_fits_half", lambda ph, rel, est: True)
+    rc, recs, period = _run_b(tmp_path, monkeypatch, 0.1)
+    assert rc == 0 and _half_straddles(recs, 0.1, period)[0]
+
+
+def test_the_half_rule_leaves_session_a_unchanged(tmp_path, monkeypatch):
+    """Session A has no pair halves: its readout times and tags are the same with the rule on and off."""
+    def key(recs):
+        return [(r["t_s"], r["block"], r.get("phase"), r["stim"]) for r in recs if r["kind"] == "readout"]
+    on = key(run(tmp_path / "on")[2])
+    monkeypatch.setattr(R, "_fits_half", lambda ph, rel, est: True)
+    assert on and key(run(tmp_path / "off")[2]) == on
 
 
 GUARD_FAULTS = {"reprogram": ["reprogram"], "alarm": ["alarm_state", "alarm_cnt"], "margin": ["margin"],

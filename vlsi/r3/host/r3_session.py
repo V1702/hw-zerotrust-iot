@@ -244,6 +244,12 @@ RULES = (("reprogram", _r_reprogram), ("alarm", _r_alarm), ("margin", _r_margin)
          ("hot", _r_hot), ("sysmon", _r_sysmon))         # finding 12: one named rule each, so a mutation switches off ONE
 
 
+def _fits_half(ph, rel: float, est: float) -> bool:
+    """Finding 11: a readout in a Session B pair half starts only if it ends inside that half (est = the longest readout
+    so far in this run). Other phases (all of Session A) are not touched."""
+    return ph[2].get("phase") != "pair" or rel + est <= ph[1]
+
+
 def guard(st, base: dict, cnt: dict, cycles: int, t_prog_s: float, temps: list) -> str | None:
     """The STOP rules (RULES, in order) on one readout or checkpoint. None = carry on. base["cyc_off_s"]: cycle-counter
     seconds minus wall seconds at programming (the counter starts at configuration, t0 is taken after boot)."""
@@ -308,7 +314,7 @@ class Session:
 
     def run(self, t0: float, base: dict, start: int = 0, attempt: int = 0, i: int = 0) -> int:
         """base: the on-die counters read right after programming; any rise since is a STOP, crash gaps included."""
-        temps = []
+        temps, est = [], 0.0
         for blk in self.blocks[start:]:
             try:
                 why = self.identity()
@@ -320,13 +326,18 @@ class Session:
                 tb, said = self.clock(), set()
                 while (rel := self.clock() - tb) < blk["dur_s"]:
                     ph = next((p for p in blk["phases"] if p[0] <= rel < p[1]), blk["phases"][-1])
+                    if not _fits_half(ph, rel, est):
+                        self.io.wait(ph[1] - rel + 1e-6)           # workload off until the boundary (D.burst leaves it off)
+                        continue
                     if ph[4] and ph[0] not in said:
                         said.add(ph[0])
                         self.rec.append({"kind": "instruction", "block": blk["id"], "t_s": self.clock() - t0, "text": ph[4], **ph[2]})
                         print("OPERATOR:", ph[4], flush=True)
+                    t_r = self.clock() - t0
                     x = self._call(self.io.readout, ph[3])
                     st, cnt, cyc = self._call(self.io.status), self._call(self.io.counters), self._call(self.io.cycles)
                     t_s = self.clock() - t0
+                    est = max(est, t_s - t_r)
                     temps.append(x["env"].get("temp_c"))
                     self.rec.append({"kind": "readout", "i": i, "t_s": t_s, "state": st.state, "cm": st.cm, "calibrated": st.calibrated,
                                      "out_open": st.out_open, "env": x["env"], "w": x["w"], "block": blk["id"], "attempt": attempt,
@@ -509,6 +520,9 @@ class HwIO:
     def set_stim_off(self) -> None:
         self.b.set_workload(False)
 
+    def wait(self, s: float) -> None:
+        time.sleep(s)
+
     def head(self) -> str:
         return V._git("rev-parse", "HEAD")
 
@@ -578,6 +592,9 @@ class ReplayIO:
 
     def set_stim_off(self) -> None:
         pass
+
+    def wait(self, s: float) -> None:
+        self.now += s
 
     def head(self) -> str:
         return self.head_sha

@@ -811,6 +811,24 @@
         "tests run the lint step itself, read from ci.yml, on throwaway repos: an unrecorded deletion of a base result fails, a recorded withdrawal passes, the same into main fails, an edit then exact restore passes"
       ],
       "unchanged": "Everything else in RC-R3-13 and note-1"
+    },
+    {
+      "id": "RC-R3-14",
+      "date": "2026-12-06",
+      "kind": "harness correction before any Session B data (C-12, issue #33, review finding 11); no threshold, window, criterion, plan or seed changed",
+      "decided_by": "builder for C-12 (#33); needs reviewer review and owner approval in the C-12 PR before Session B runs",
+      "chosen_after_seeing_data": false,
+      "files": [
+        "vlsi/r3/host/r3_session.py",
+        "tests/unit/test_r3_session.py"
+      ],
+      "what_changed": [
+        "finding 11: a readout in a Session B pair half (phase 'pair') starts only if it ends inside that half, using the longest readout so far in the run as its length; otherwise the harness waits, workload off, for the half boundary (r3_session._fits_half)",
+        "before: the phase was chosen at the readout's start, so the last readout of a half ran past the boundary (replay at scale 0.1: 144 of 144 boundaries straddled); after: 0, every half still read (>= 10 readouts per 6 s half in replay)",
+        "Session A has no pair phases: its readouts are unchanged (tested, rule on vs off)"
+      ],
+      "unchanged": "plan() and both plan SHA-256s (A 4d335fc0..., B ac33c956...), the STOP rules, the registered docs, the analysis code and the OC",
+      "limit": "the readout length is estimated from earlier readouts; a readout slower than every earlier one can still overrun its half. The raw file keeps t_s (readout end) per readout, so the analysis can find one"
     }
   ]
 }
