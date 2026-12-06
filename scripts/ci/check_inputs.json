@@ -72,5 +72,23 @@
    "tests/unit/test_r3_validate_stamps.py",
    "tests/unit/test_result_store_clean_tree.py"
   ]
+ },
+ "docker": {
+  "include": [
+   "**"
+  ],
+  "exclude": [
+   "docs/superpowers/**"
+  ],
+  "exclude_unreferenced": [
+   "**/*.md"
+  ],
+  "pins": [
+   ".github/workflows/nightly-docker.yml",
+   "scripts/ci/check_inputs.json",
+   "scripts/ci/inputs_hash.py",
+   ".github/actions/proof/action.yml",
+   "scripts/ci/proof.py"
+  ]
  }
 }

@@ -1,3 +1,5 @@
+# MANDATORY (owner, 2026-12-06): every billed workflow reuses identical green results (proof lookup first, Record proof last) per docs/CI.md.
+# Do not add a workflow or heavy step that skips this; tests/unit/test_workflows_use_proof_reuse.py fails it.
 # C-01: required checks on every PR (cloud runner: no board, Vivado or deployed host).
 # Replaces the inert D5 workflow. Nightly RTL/formal/Docker jobs are C-02..C-04, not here.
 # Making these checks *required* is a branch-protection setting only the owner can change.

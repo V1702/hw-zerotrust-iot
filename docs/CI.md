@@ -4,7 +4,19 @@ Repo: `V1702/hw-zerotrust-iot` (private, GitHub Free plan: about 2,000 runner-mi
 Default branch: `phase-r3-fixes`. Keep it the default until `main` has the workflow files (see "Cron" below).
 Last updated 2026-12-06 (reuse of green results, `precheck.py`).
 
-## The four workflows
+## MANDATORY: how every branch and every billed run must work (owner rule, 2026-12-06)
+
+This applies to **every branch, every PR, every workflow**, including all future issue branches and whatever reaches `main`. The old way (every push re-runs every check from scratch, no pre-push check) wastes about 100 billed minutes per push on a free plan of about 2,000 a month. It is not allowed.
+
+1. **Before every push:** run `python scripts/ci/precheck.py` (laptop or cloud session). It catches the lint/stamp/`results/` mistakes that used to cost about 20 billed minutes per red run.
+2. **Every billed workflow reuses identical green results:** a lookup step first (`uses: ./.github/actions/proof`), the heavy steps gated on `steps.proof.outputs.hit != 'true'`, and a `Record proof (success only)` step last with `continue-on-error: true`. A job is never skipped (no job-level `if:`); only steps are.
+3. **Every new workflow or check** gets an entry in `scripts/ci/check_inputs.json` listing every file it reads. Missing one risks a stale green pass, so when unsure include more (a few minutes lost beat accuracy lost).
+4. **Do not** go back to unconditional re-runs, add a billed workflow without the proof steps, split a check across runners to save wall time at the cost of billed minutes (measured: costs more), or change the billing limit (keep the Actions spending limit at $0).
+5. **Enforced by tests,** not memory: `tests/unit/test_workflows_use_proof_reuse.py`, `test_workflows_no_skipped_jobs.py`, `test_ci_inputs_hash.py`, `test_precheck.py`. A workflow that skips the rule fails CI.
+
+Numbers behind the rule (real runs): docs-only push 11 billed min instead of about 105; test-fix push 20; a first or input-changing push costs the same as before. Details and the measured experiments are in `docs/superpowers/plans/2026-12-06-ci-e2e-proof.md`.
+
+## The workflows
 
 | workflow | file | starts on | what it checks | cost per run |
 |---|---|---|---|---|
@@ -65,7 +77,7 @@ Every review comment used to restart every check from scratch. Now a check whose
 - **Trust:** a proof counts only if its producing workflow run finished `success` and ran in this repo, not a fork (`proof.py lookup` checks both). A branch can still run a green workflow of its own that uploads such an artifact, so a proof is as trustworthy as who can push branches (a private repo with one owner today). If more people get push access, restrict lookup to runs on `phase-r3-fixes` or drop reuse.
 - **Time-dependent checks:** reuse is of an exact-input green result, so a test that reads the clock (cert/CRL expiry via `datetime.now()`) or a 1200 s formal time-box is not re-rolled for up to 30 days. To re-roll everything, run the workflow with a pinned file changed (bump `SCHEME` in `inputs_hash.py`); a weekly forced run is a possible later addition.
 - **Racing runs:** if two runs with the same hash both miss, the second `Record proof` upload hits a name conflict; that step is `continue-on-error` so it cannot turn a green check red.
-- **Docker integration (C-04):** gets the same two steps (lookup first, record last) when it lands; add a `docker` entry to the manifest then.
+- **Docker integration (C-04):** `nightly-docker.yml` uses the same two steps (`docker` manifest entry: everything except `docs/superpowers/**` and unreferenced `.md`, so any code change reruns it). The secrets guard always runs, even on a reuse hit.
 
 ## Before you push (laptop or cloud session)
 
