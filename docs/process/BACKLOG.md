@@ -31,7 +31,7 @@ ONLY work that needs the physical laptop: the Nexys A7 board, Vivado, the Window
 | L-18 | R9: deploy autonomy + dashboard on the host; live soak | P2 | R9 | yes | C-22 |
 | L-19 | R10: encrypted bitstream via BBRAM, tamper, 2-factor unlock | P2 | R10 |  | C-23, C-29 |
 
-## Sprint C - Cloud (laptop may be off) (31)
+## Sprint C - Cloud (laptop may be off) (32)
 
 Work that runs with the laptop off: RTL, simulation, formal, analysis of committed data, code, docs, research. Long jobs run as nightly GitHub Actions.
 
@@ -68,6 +68,7 @@ Work that runs with the laptop off: RTL, simulation, formal, analysis of committ
 | C-27 | R3 batch L: re-register Sessions A/B (supersede void c8e4ec5) + harness fixes | P0 | R3 |  | C-00 |
 | C-28 | Cloud sessions: verify the agent tooling setup script works | P0 | ops |  | L-00 |
 | C-30 | Cloud graph snapshot: download the release via REST (gh release download uses GraphQL) | P2 | ops |  | C-28 |
+| C-31 | WORKFLOW §7: first rollout of a nightly job, and every waiver closes with a named check | P1 | ops |  |  |
 
 ## Owner actions (3)
 

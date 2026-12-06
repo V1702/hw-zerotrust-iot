@@ -1200,6 +1200,22 @@
    "depends": [
     "C-28"
    ]
+  },
+  {
+   "id": "C-31",
+   "ms": "C",
+   "labels": [
+    "phase:ops",
+    "P1"
+   ],
+   "title": "WORKFLOW §7: first rollout of a nightly job, and every waiver closes with a named check",
+   "goal": "WORKFLOW §7.1 requires nightly jobs green on the PR's base, which a PR that adds a nightly job can never meet (C-04, PR #71 needed an owner waiver). Add the rule for first rollouts (green on the PR head, then green on the phase branch after merge before the next claim) and require every owner waiver to name a closing check that is run before the next issue is claimed.",
+   "done_when": [
+    "WORKFLOW §7.1 states the first-rollout rule; §7.5 states the waiver closing-check rule; §2.3 forbids a claim while either is open",
+    "BACKLOG.md re-rendered from backlog.json (no hand edits)",
+    "Owner approves the change to main (process docs live only on main)"
+   ],
+   "depends": []
   }
  ]
 }
