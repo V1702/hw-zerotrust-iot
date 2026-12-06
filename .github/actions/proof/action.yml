@@ -1,0 +1,38 @@
+name: proof
+description: Reuse an earlier green result for byte-identical inputs (scripts/ci/proof.py). mode=lookup sets hit; mode=record (call only after success) uploads the proof.
+inputs:
+  check:
+    description: check name in scripts/ci/check_inputs.json
+    required: true
+  mode:
+    description: lookup or record
+    default: lookup
+  key:
+    description: artifact name from the lookup step (record mode)
+    default: ""
+outputs:
+  hit:
+    description: "'true' when an earlier green run proved these exact inputs"
+    value: ${{ steps.lookup.outputs.hit }}
+  key:
+    description: proof artifact name
+    value: ${{ steps.lookup.outputs.key }}
+runs:
+  using: composite
+  steps:
+    - id: lookup
+      if: ${{ inputs.mode == 'lookup' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: python scripts/ci/proof.py lookup "${{ inputs.check }}" >> "$GITHUB_OUTPUT"
+    - if: ${{ inputs.mode == 'record' }}
+      shell: bash
+      run: python scripts/ci/proof.py record "${{ inputs.check }}" --run-id "${{ github.run_id }}"
+    - if: ${{ inputs.mode == 'record' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.key }}
+        path: .ci-proof/${{ inputs.check }}.json
+        retention-days: 30
+        if-no-files-found: error

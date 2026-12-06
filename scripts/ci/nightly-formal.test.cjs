@@ -30,7 +30,7 @@ test('push and pull_request runs watch the same formal and RTL paths', () => {
 
 test('bounded job, results uploaded even on failure', () => {
   assert.match(workflow, /^  formal:\n(?:    .*\n)*?    timeout-minutes: 240/m);
-  assert.match(workflow, /if: \$\{\{ always\(\) \}\}\s*\n\s*uses: actions\/upload-artifact@/);
+  assert.match(workflow, /if: \$\{\{ always\(\) && steps\.proof\.outputs\.hit != 'true' \}\}\s*\n\s*uses: actions\/upload-artifact@/);
 });
 
 test('the whole matrix runs and the collector judges it', () => {

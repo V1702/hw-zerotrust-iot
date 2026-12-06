@@ -41,6 +41,7 @@ on:
 
 permissions:
   contents: read
+  actions: read   # proof lookup (scripts/ci/proof.py)
 
 concurrency:
   group: nightly-formal-${{ github.ref }}
@@ -54,7 +55,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Reuse an earlier green run (identical inputs)
+        id: proof
+        uses: ./.github/actions/proof
+        with:
+          check: formal
       - name: Verify workflow and the collector
+        if: ${{ steps.proof.outputs.hit != 'true' }}
         shell: bash
         run: |
           mkdir -p formal-out
@@ -63,19 +70,29 @@ jobs:
           # --noconftest: the shared conftest needs numpy; these tests do not
           python -m pytest -q -p no:cacheprovider --noconftest tests/unit/test_nightly_formal.py 2>&1 | tee -a formal-out/self-test.log
       - name: Build formal image
+        if: ${{ steps.proof.outputs.hit != 'true' }}
         shell: bash
         run: bash scripts/ci/formal-image.sh 2>&1 | tee formal-out/image.log
       - name: Proofs, covers and mutation matrix
+        if: ${{ steps.proof.outputs.hit != 'true' }}
         run: bash scripts/ci/nightly-formal.sh formal-out $(python scripts/ci/nightly_formal.py --list)
       - name: Judge with verify_r3.stage_formal
+        if: ${{ steps.proof.outputs.hit != 'true' }}
         shell: bash
         run: |
           python scripts/ci/nightly_formal.py --dir formal-out | tee formal-out/verdict.txt
           { echo '### Nightly formal'; echo '```'; tail -1 formal-out/verdict.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload formal results
-        if: ${{ always() }}
+        if: ${{ always() && steps.proof.outputs.hit != 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: nightly-formal
           path: formal-out
           if-no-files-found: error
+      - name: Record proof (success only)
+        if: ${{ success() && steps.proof.outputs.hit != 'true' }}
+        uses: ./.github/actions/proof
+        with:
+          check: formal
+          mode: record
+          key: ${{ steps.proof.outputs.key }}

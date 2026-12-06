@@ -36,3 +36,24 @@ Artifacts listed afterwards: one per distinct green hash, none for the failed-on
 ## Decision
 
 `MECHANISM = api` (artifact-existence lookup). It is visible across PRs, merges and branches, and a failed or cancelled run cannot create a proof. `actions/cache` is not used for proofs. Retention 30 days; an expired proof just means a real run. Costs: each job needs `actions: read`; one API call per run.
+
+## Part 3: the real composite action and `proof.py` (Task 4 replay)
+
+Scratch repo (now private) with the repo's actual `.github/actions/proof`, `proof.py`, `inputs_hash.py`, and a synthetic 60 s "heavy check".
+
+| # | case | outcome | job secs | run |
+|---|---|---|---|---|
+| 0 | push to `main`, new inputs | real run, proof recorded | 67 | 47630257221 |
+| 1 | PR, new inputs | real run, proof recorded | 65 | 47630381593 |
+| 2 | PR, docs-only push (same inputs) | **reused**: heavy skipped, job green | **6** | 47630493551 |
+| 3 | PR, input changed | real run | 69 | 47630516042 |
+| 4 | PR, broken input | red, **no proof** | 10 | 47630627888 |
+| 5 | fix back to case-3 inputs | reused (inputs equal a green run) | 6 | 47630664279 |
+| 6 | broken input pushed again | red again, never reused | 5 | 47630702534 |
+| 7 | merge, push run on `main` | **reused** across PR to main | **5** | 47630739726 |
+| 8 | proof deleted (simulated expiry), docs-only push | real run, proof re-recorded | 65 | 47630773582 |
+| 9/10 | run cancelled mid-check, then same inputs | cancelled left no proof; next run real | 308 | 47630971710 |
+| 11/12 | `actions: read` removed: lookup 403 | warning, real run both times, job green (fails open) | 67 / 68 | 47631472048 / 47631587671 |
+| 13 | two concurrent runs, same new inputs | both real and green; two artifacts of one name, harmless | 65 / 66 | 47631729239 / 47631737387 |
+
+Proofs on record after the sequence: one per green hash only, none for the broken inputs. Not yet exercised: the Docker workflow (C-04 is not merged into this base), and `ci.yml` (Task 5).
