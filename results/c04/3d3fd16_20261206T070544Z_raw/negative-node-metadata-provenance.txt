@@ -1,4 +1,0 @@
-# planted: BUILDX_METADATA_PROVENANCE: min on the image build
-not ok 8 - the image build writes no provenance, so the job log never carries the event payload or PR body
-# pass 9
-# fail 1
