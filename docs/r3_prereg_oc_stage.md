@@ -247,8 +247,11 @@ docs, the analysis code and the OC are untouched; both plan SHA-256s are unchang
   never dropped), and `r3_session.valid_readouts(recs)` is `final_attempt` without them. The C-11 analysis must read the
   raw through it. So the straddle is PREVENTED when the readout is no longer than the longest earlier one, and TAGGED and
   EXCLUDED when it is not; it is not eliminated. An overrun is not a STOP. A half can end up with fewer valid readouts;
-  a pair whose half has none is not a complete pair (existing ladder pre-reg rule: fewer than 72 complete pairs is
-  INCONCLUSIVE). How many overruns a board session produces is unknown until Session B runs.
+  a pair whose half has none is not a complete pair. Both registered outcomes of the ladder pre-reg
+  (`docs/prereg_r3_effect_ladder_v2.md`) then apply unchanged: fewer than 72 complete pairs is INCONCLUSIVE for the
+  primary estimate, and fewer than 72 complete on-minutes is FAIL for the secondary verdict check. Handoff to C-11 (#32):
+  the Session B analysis must read the raw through `valid_readouts()` and keep both rules. How many overruns a board
+  session produces is unknown until Session B runs.
 - Test change: `test_session_b_replay_stim_follows_the_pair_half` now runs at scale 0.02. At the suite's 0.004 a half
   is 0.24 s, shorter than one 0.41 s replay readout, so with the rule on no readout fits.
 - Finding 13 needed no change. No harness review finding is left unaddressed; finding 11 is handled as above.
