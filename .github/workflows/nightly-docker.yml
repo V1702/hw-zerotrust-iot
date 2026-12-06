@@ -78,6 +78,8 @@ jobs:
           file: deployment/r1/Dockerfile.r1
           tags: ztiot-r1:dev
           load: true
+          # provenance embeds the GitHub event payload (with the PR body) in the job log's Metadata group
+          provenance: false
           cache-from: type=gha,scope=ztiot-r1
           cache-to: type=gha,mode=max,scope=ztiot-r1
       - name: Stack checks (test-grade CA and tokens, made here)

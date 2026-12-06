@@ -61,6 +61,11 @@ test('replay N comes from the feasibility step, which runs before any Docker bui
   assert.match(workflow, /nightly-docker\.sh docker-out "\$\{\{ steps\.feasibility\.outputs\.replay_n \}\}"/);
 });
 
+test('the image build writes no provenance, so the job log never carries the event payload or PR body', () => {
+  const step = workflow.slice(workflow.indexOf('uses: docker/build-push-action@'));
+  assert.match(step.slice(0, step.indexOf('- name:')), /^\s+provenance: false$/m);
+});
+
 test('the collector judges, and results upload even on failure', () => {
   assert.match(workflow, /python scripts\/ci\/nightly_docker\.py judge --dir docker-out/);
   assert.match(workflow, /if: \$\{\{ always\(\) \}\}\s*\n\s*uses: actions\/upload-artifact@/);

@@ -13,9 +13,6 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts/ci"))
 import nightly_docker as nd  # noqa: E402
 
-LAUNCHER = [f"test_launcher.{n}" for n in nd.LAUNCHER_DOCKER_TESTS]
-
-
 def _junit(cases):
     rows = "".join(
         f'<testcase classname="tests.integration.test_launcher" name="{n}" time="1">{body}</testcase>'
@@ -23,37 +20,35 @@ def _junit(cases):
     return f'<testsuites><testsuite name="pytest" tests="{len(cases)}">{rows}</testsuite></testsuites>'
 
 
+STAGES = "".join(f"{s} rc=0 10s\n" for s in nd.PRODUCER_STAGES) + "crash_mut rc=1 10s\npowerloss_mut rc=3 10s\n"
+
+
 def good_set():
-    names = [n if n != "test_startup_fails_closed_when_the_token_volume_is_absent" else f"{n}[{a}]"
-             for n in nd.LAUNCHER_DOCKER_TESTS for a in (["--check", "--serve"]
-             if n == "test_startup_fails_closed_when_the_token_volume_is_absent" else [None])]
-    checks = {k: {"pass": True, "tier": "SW-MEASURED", "evidence": {}} for k in (
-        "ca_one_hierarchy_signing_through_hsm", "negatives_all_rejected_and_every_control_demonstrated",
-        "verdicts_identical_to_the_r1_path_on_the_same_captures", "hsm_unavailable_fails_closed")}
-    checks["fuzz_1000_mutations_0_accepted"] = {"pass": True, "tier": "SW-MEASURED", "evidence": {
+    """What a healthy hosted run writes (shapes taken from run 47584703441)."""
+    checks = {k: {"pass": True, "tier": "SW-MEASURED", "evidence": {}} for k in nd.SCHR_REQUIRED}
+    checks[nd.FUZZ_CHECK] = {"pass": True, "tier": "SW-MEASURED", "evidence": {
         "n_mutations": 1000, "accepted": 0, "clopper_pearson_95_upper_bound": 0.003}}
-    checks["valid_replayed_records_1000_all_accepted"] = {"pass": True, "tier": "MEASURED-HW", "evidence": {
-        "records": 961, "accepted": 961}}
-    checks["latency_schr_verify_p99_under_gate"] = {"pass": True, "tier": "SW-MEASURED",
-                                                    "evidence": {"p99": 3.2}}
-    pl_runs = [{"summary": {"phase": "after_ack", "crashed": True, "acked": True, "pass": True}}] * 34
+    checks[nd.REPLAY_CHECK] = {"pass": True, "tier": "SW-MEASURED replay (of MEASURED-HW captures)",
+                               "evidence": {"records": 961, "accepted": 961}}
+    checks["latency_schr_verify_p99_under_gate"] = {"pass": True, "tier": "SW-MEASURED", "evidence": {"p99": 3.2}}
+    kill = {"runs": 64, "killed": 5, "window_kills_landed": 1, "completed_before_kill": 59, "post_commit": 64,
+            "post_commit_pass": 64, "acked_but_lost": 0, "revocations_lost": 0, "all_pass": True,
+            "ack_ms": {"p99": 75.6}}
     return {
-        "feasibility.json": {"captures": 31, "windows": 961, "replay_n": 961},
-        "launcher.xml": _junit([(n, "") for n in names] + [("test_check_is_the_default_action", "")]),
-        "schr.json": {"exit_code": 0, "raw": {"checks": checks}},
+        "stages.txt": STAGES,
+        "feasibility.json": {"captures": 31, "rejected": 5, "windows": 961, "replay_n": 961},
+        "launcher.xml": _junit([(n, "") for n in nd.LAUNCHER_ITEMS] + [("test_check_is_the_default_action", "")]),
+        "schr.json": {"raw": {"checks": checks}},
         "schr_mutant.json": {"points": ["step6_digest"], "check": {
-            "pass": False, "evidence": {"n_mutations": 1000, "accepted": 83}}},
-        "powerloss_on.json": {"no_recovery_mutation": False, "runs": pl_runs, "summary": {
+            "pass": False, "evidence": {"n_mutations": 1000, "accepted": 77}}},
+        "powerloss_on.json": {"no_recovery_mutation": False, "summary": {
             "crash_points": 34, "crashed": 34, "acked_then_crash_points": 34,
             "acked_then_crash_points_lost": 0, "acked_revocations_lost": 0, "fail": 0, "all_pass": True}},
-        "powerloss_mut.json": {"no_recovery_mutation": True, "runs": pl_runs[:5], "summary": {
+        "powerloss_mut.json": {"no_recovery_mutation": True, "summary": {
             "crash_points": 5, "crashed": 5, "acked_then_crash_points": 5,
-            "acked_then_crash_points_lost": 5, "fail": 5, "all_pass": False}},
-        "crash.json": {"summary": {"runs": 34, "post_commit": 34, "post_commit_pass": 34,
-                                   "acked_but_lost": 0, "revocations_lost": 0, "all_pass": True,
-                                   "ack_ms": {"p99": 103.5}}},
-        "crash_mut.json": {"summary": {"runs": 34, "post_commit": 34, "post_commit_pass": 0,
-                                       "acked_but_lost": 0, "revocations_lost": 34, "all_pass": False}},
+            "acked_then_crash_points_lost": 5, "acked_revocations_lost": 5, "fail": 5, "all_pass": False}},
+        "crash.json": {"summary": kill},
+        "crash_mut.json": {"summary": kill | {"post_commit_pass": 0, "revocations_lost": 64, "all_pass": False}},
     }
 
 
@@ -65,18 +60,114 @@ def write(tmp_path, files, skip=()):
 
 
 def failed(tmp_path, files, skip=()):
-    return [line["name"] for line in nd.evaluate(write(tmp_path, files, skip)) if not line["pass"]]
+    return [x["name"] for x in nd.evaluate(write(tmp_path, files, skip)) if x["status"] == "FAIL"]
+
+
+def _sum(s, f):
+    return s[f]["summary"]
+
+
+def _chk(s, k):
+    return s["schr.json"]["raw"]["checks"][k]
+
+
+def _stage_rc(name, rc):
+    return lambda s: s.__setitem__("stages.txt", s["stages.txt"].replace(f"{name} rc=", f"{name} rc={rc}#"))
+
+
+def _launcher_names(f):
+    return lambda s: s.__setitem__("launcher.xml", _junit([(n, "") for n in f(list(nd.LAUNCHER_ITEMS))]))
+
+
+#: one defect per judge rule; each breaks exactly that rule on its line
+BREAKS = {
+    **{f"stage_{n}_exit_0": _stage_rc(n, 1) for n in nd.PRODUCER_STAGES},
+    **{f"stage_{n}_ran_and_failed": _stage_rc(n, 0) for n in nd.CONTROL_STAGES},
+    "replay_n_is_every_window_capped_at_1000": lambda s: s["feasibility.json"].update(replay_n=960),
+    "launcher_every_item_ran": _launcher_names(lambda n: n[:-1]),
+    "launcher_no_unexpected_or_duplicate_item": _launcher_names(lambda n: n + n[:1]),
+    "launcher_none_failed_errored_or_skipped": lambda s: s.__setitem__("launcher.xml", s["launcher.xml"].replace(
+        'name="test_serve_answers_health_over_a_real_socket" time="1">',
+        'name="test_serve_answers_health_over_a_real_socket" time="1"><skipped message="host_only"/>')),
+    "fuzz_harness_pass": lambda s: _chk(s, nd.FUZZ_CHECK).update(**{"pass": False}),
+    "fuzz_n_is_1000": lambda s: _chk(s, nd.FUZZ_CHECK)["evidence"].update(n_mutations=999),
+    "fuzz_0_accepted": lambda s: _chk(s, nd.FUZZ_CHECK)["evidence"].update(accepted=1),
+    "replay_harness_pass": lambda s: _chk(s, nd.REPLAY_CHECK).update(**{"pass": False}),
+    "replay_records_eq_n": lambda s: _chk(s, nd.REPLAY_CHECK)["evidence"].update(records=900),
+    "replay_accepted_eq_n": lambda s: _chk(s, nd.REPLAY_CHECK)["evidence"].update(accepted=960),
+    "replay_tier_is_sw_replay": lambda s: _chk(s, nd.REPLAY_CHECK).update(tier="MEASURED-HW"),
+    "schr_no_harness_error": lambda s: s["schr.json"]["raw"].update(harness_error="RuntimeError: boom"),
+    "schr_every_required_check_present": lambda s: s["schr.json"]["raw"]["checks"].pop("negative_N13b"),
+    "schr_every_non_timing_check_passes": lambda s: _chk(s, "hsm_unavailable_fails_closed").update(**{"pass": False}),
+    "schr_mutant_ran_without_error": lambda s: s["schr_mutant.json"].update(error="Traceback"),
+    "schr_mutant_is_the_registered_point": lambda s: s["schr_mutant.json"].update(points=["step3_mac"]),
+    "schr_mutant_full_1000": lambda s: s["schr_mutant.json"]["check"]["evidence"].update(n_mutations=10),
+    "schr_mutant_check_failed": lambda s: s["schr_mutant.json"]["check"].update(**{"pass": True}),
+    "schr_mutant_accepted_some": lambda s: s["schr_mutant.json"]["check"]["evidence"].update(accepted=0),
+    "pl_on_recovery_on": lambda s: s["powerloss_on.json"].update(no_recovery_mutation=True),
+    "pl_on_all_pass": lambda s: _sum(s, "powerloss_on.json").update(all_pass=False),
+    "pl_on_34_crash_points": lambda s: _sum(s, "powerloss_on.json").update(crash_points=35),
+    "pl_on_every_point_crashed": lambda s: _sum(s, "powerloss_on.json").update(crashed=33),
+    "pl_on_every_point_acked_before_crash": lambda s: _sum(s, "powerloss_on.json").update(acked_then_crash_points=33),
+    "pl_on_0_points_lost": lambda s: _sum(s, "powerloss_on.json").update(acked_then_crash_points_lost=1),
+    "pl_on_0_revocations_lost": lambda s: _sum(s, "powerloss_on.json").update(acked_revocations_lost=1),
+    "pl_on_0_fail": lambda s: _sum(s, "powerloss_on.json").update(fail=1),
+    "pl_mut_recovery_off": lambda s: s["powerloss_mut.json"].update(no_recovery_mutation=False),
+    "pl_mut_5_crash_points": lambda s: _sum(s, "powerloss_mut.json").update(crash_points=4),
+    "pl_mut_every_point_crashed": lambda s: _sum(s, "powerloss_mut.json").update(crashed=4),
+    "pl_mut_every_point_acked_before_crash": lambda s: _sum(s, "powerloss_mut.json").update(acked_then_crash_points=4),
+    "pl_mut_lost_some": lambda s: _sum(s, "powerloss_mut.json").update(acked_then_crash_points_lost=0),
+    "pl_mut_not_all_pass": lambda s: _sum(s, "powerloss_mut.json").update(all_pass=True),
+    "kill_all_pass": lambda s: _sum(s, "crash.json").update(all_pass=False),
+    "kill_post_commit_eq_runs": lambda s: _sum(s, "crash.json").update(post_commit=63),
+    "kill_post_commit_pass_eq_runs": lambda s: _sum(s, "crash.json").update(post_commit_pass=63),
+    "kill_0_revocations_lost": lambda s: _sum(s, "crash.json").update(revocations_lost=1),
+    "kill_0_acked_lost": lambda s: _sum(s, "crash.json").update(acked_but_lost=1),
+    "kill_counts_add_up": lambda s: _sum(s, "crash.json").update(completed_before_kill=58),
+    "kill_mut_not_all_pass": lambda s: _sum(s, "crash_mut.json").update(all_pass=True),
+    "kill_mut_same_runs": lambda s: _sum(s, "crash_mut.json").update(runs=20),
+    "kill_mut_lost_some": lambda s: _sum(s, "crash_mut.json").update(revocations_lost=0),
+}
+
+
+def _line_with(tmp_path, s, rule):
+    lines = [x for x in nd.evaluate(write(tmp_path, s)) if rule in x["rules"]]
+    assert len(lines) == 1, rule
+    return lines[0]
 
 
 def test_a_healthy_run_passes(tmp_path):
-    assert failed(tmp_path, good_set()) == []
+    lines = nd.evaluate(write(tmp_path, good_set()))
+    assert [x["name"] for x in lines if x["status"] != "PASS" and not x["info"]] == []
 
 
-def test_main_writes_report_and_exits_zero_only_when_every_correctness_line_passes(tmp_path, capsys):
+def test_every_judge_rule_has_its_own_planted_defect(tmp_path):
+    rules = {r for x in nd.evaluate(write(tmp_path, good_set())) for r in x["rules"]}
+    assert rules == set(BREAKS)
+
+
+@pytest.mark.parametrize("rule", sorted(BREAKS))
+def test_each_defect_fails_exactly_its_rule(tmp_path, rule):
+    s = good_set()
+    BREAKS[rule](s)
+    x = _line_with(tmp_path, s, rule)
+    assert x["status"] == "FAIL" and x["failed_rules"] == [rule]
+
+
+@pytest.mark.parametrize("rule", sorted(BREAKS))
+def test_each_rule_is_load_bearing_disabled_alone_its_defect_passes(tmp_path, monkeypatch, rule):
+    """Per-rule mutation control (PR_ACCEPTANCE D2): switch off ONE rule and its defect goes green."""
+    s = good_set()
+    BREAKS[rule](s)
+    monkeypatch.setattr(nd, "DISABLED", {rule})
+    assert _line_with(tmp_path, s, rule)["status"] != "FAIL"
+
+
+def test_main_writes_report_and_exits_zero_only_when_no_line_fails(tmp_path):
     write(tmp_path, good_set())
     assert nd.main(["judge", "--dir", str(tmp_path)]) == 0
     rep = json.loads((tmp_path / "report.json").read_text())
-    assert rep["failed"] == [] and "not evidence" in rep["timing_note"]
+    assert rep["failed"] == [] and "not evidence" in rep["timing_note"] and rep["scope"] == nd.SCOPE
     (tmp_path / "crash.json").unlink()
     assert nd.main(["judge", "--dir", str(tmp_path)]) == 1
 
@@ -86,101 +177,108 @@ def test_a_missing_output_fails_by_name(tmp_path, name):
     assert failed(tmp_path, good_set(), skip=(name,))
 
 
-@pytest.mark.parametrize("body", ['<failure message="x"/>', '<error message="x"/>', '<skipped message="host_only"/>'])
-def test_a_launcher_test_that_fails_errors_or_is_skipped_fails(tmp_path, body):
+# the review's six probes (PR #71), each by name
+def test_review_probe_a_missing_launcher_parametrisation_fails(tmp_path):
     s = good_set()
-    s["launcher.xml"] = s["launcher.xml"].replace(
-        'name="test_serve_answers_health_over_a_real_socket" time="1">',
-        f'name="test_serve_answers_health_over_a_real_socket" time="1">{body}')
+    s["launcher.xml"] = s["launcher.xml"].replace("[--serve]", "")
     assert failed(tmp_path, s) == ["launcher_docker_stack_tests"]
 
 
-def test_a_launcher_test_that_never_ran_fails(tmp_path):
+def test_review_probe_missing_schr_checks_fail(tmp_path):
     s = good_set()
-    s["launcher.xml"] = s["launcher.xml"].replace("test_bare_invocation_is_identical_to_check", "renamed")
-    assert failed(tmp_path, s) == ["launcher_docker_stack_tests"]
-
-
-def test_a_fuzz_false_accept_fails(tmp_path):
-    s = good_set()
-    c = s["schr.json"]["raw"]["checks"]["fuzz_1000_mutations_0_accepted"]
-    c["pass"], c["evidence"]["accepted"] = False, 1
-    assert failed(tmp_path, s) == ["schr_fuzz_1000_0_accepted"]
-
-
-def test_fewer_fuzz_records_than_1000_fails_even_if_the_harness_says_pass(tmp_path):
-    s = good_set()
-    s["schr.json"]["raw"]["checks"]["fuzz_1000_mutations_0_accepted"]["evidence"]["n_mutations"] = 999
-    assert failed(tmp_path, s) == ["schr_fuzz_1000_0_accepted"]
-
-
-def test_a_replay_shorter_than_the_feasible_n_fails(tmp_path):
-    s = good_set()
-    s["schr.json"]["raw"]["checks"]["valid_replayed_records_1000_all_accepted"]["evidence"]["records"] = 900
-    assert failed(tmp_path, s) == ["schr_replay_n_of_n_accepted"]
-
-
-def test_any_other_failed_correctness_check_or_harness_crash_fails(tmp_path):
-    s = good_set()
-    s["schr.json"]["raw"]["checks"]["hsm_unavailable_fails_closed"]["pass"] = False
+    for k in nd.SCHR_REQUIRED[:5]:
+        del s["schr.json"]["raw"]["checks"][k]
     assert failed(tmp_path, s) == ["schr_harness_correctness_checks"]
+
+
+def test_review_probe_failed_prerequisite_stages_fail(tmp_path):
     s = good_set()
-    s["schr.json"]["raw"]["harness_error"] = "RuntimeError: boom"
-    assert "schr_harness_correctness_checks" in failed(tmp_path, s)
+    for n in ("ca_setup", "launcher", "powerloss_count"):
+        _stage_rc(n, 1)(s)
+    x = _line_with(tmp_path, s, "stage_ca_setup_exit_0")
+    assert x["status"] == "FAIL" and x["failed_rules"] == [
+        "stage_ca_setup_exit_0", "stage_launcher_exit_0", "stage_powerloss_count_exit_0"]
+
+
+def test_review_probe_inconsistent_powerloss_totals_fail(tmp_path):
+    s = good_set()
+    _sum(s, "powerloss_on.json").update(crash_points=35, crashed=35)       # 35 points, only 34 acked
+    assert failed(tmp_path, s) == ["regression_powerloss_34_of_34_post_ack"]
+
+
+def test_review_probe_a_short_negative_control_fails(tmp_path):
+    s = good_set()
+    _sum(s, "powerloss_mut.json").update(crash_points=1, crashed=1, acked_then_crash_points=1,
+                                         acked_then_crash_points_lost=1)
+    assert failed(tmp_path, s) == ["control_powerloss_norecovery_fails"]
+
+
+def test_review_probe_sigkill_with_no_window_kill_is_unobserved_not_pass(tmp_path, capsys):
+    s = good_set()
+    _sum(s, "crash.json").update(killed=0, window_kills_landed=0, completed_before_kill=64)
+    _sum(s, "crash_mut.json").update(killed=0, window_kills_landed=0, completed_before_kill=64)
+    x = _line_with(tmp_path, s, "kill_all_pass")
+    assert x["status"] == "UNOBSERVED" and x["pass"] is True
+    assert nd.main(["judge", "--dir", str(tmp_path)]) == 0
+    assert "1 UNOBSERVED" in capsys.readouterr().out
 
 
 def test_a_failed_timing_check_is_informational_only(tmp_path):
     s = good_set()
-    s["schr.json"]["raw"]["checks"]["latency_schr_verify_p99_under_gate"]["pass"] = False
+    _chk(s, "latency_schr_verify_p99_under_gate")["pass"] = False
     lines = nd.evaluate(write(tmp_path, s))
-    assert [line["name"] for line in lines if not line["pass"]] == []
-    info = [line for line in lines if line["name"] == "info_latency_schr_verify_p99_under_gate"]
-    assert info and info[0]["tier"] == "CI host, informational, not evidence"
+    assert [x["name"] for x in lines if x["status"] == "FAIL"] == []
+    info = [x for x in lines if x["name"] == "info_latency_schr_verify_p99_under_gate"]
+    assert info and info[0]["tier"] == "CI host, informational, not evidence" and info[0]["status"] == "INFO"
 
 
-def test_a_schr_mutant_that_is_not_caught_fails(tmp_path):
-    s = good_set()
-    s["schr_mutant.json"]["check"]["pass"] = True
-    s["schr_mutant.json"]["check"]["evidence"]["accepted"] = 0
-    assert failed(tmp_path, s) == ["control_schr_mutant_verifier_turns_fuzz_red"]
-
-
-def test_a_lost_acked_write_under_power_loss_fails(tmp_path):
-    s = good_set()
-    s["powerloss_on.json"]["summary"].update(acked_then_crash_points_lost=1, all_pass=False, fail=1)
-    assert failed(tmp_path, s) == ["durability_powerloss_34_of_34_post_ack"]
-
-
-def test_fewer_than_34_post_ack_points_or_a_point_that_never_crashed_fails(tmp_path):
-    for k, v in (("acked_then_crash_points", 33), ("crashed", 33)):
-        s = good_set()
-        s["powerloss_on.json"]["summary"][k] = v
-        assert failed(tmp_path, s) == ["durability_powerloss_34_of_34_post_ack"], k
-
-
-def test_a_powerloss_mutant_that_does_not_fail_fails(tmp_path):
-    s = good_set()
-    s["powerloss_mut.json"]["summary"].update(acked_then_crash_points_lost=0, all_pass=True, fail=0)
-    assert failed(tmp_path, s) == ["control_powerloss_norecovery_fails"]
-
-
-def test_a_sigkill_loss_or_a_pre_commit_run_fails(tmp_path):
-    s = good_set()
-    s["crash.json"]["summary"].update(revocations_lost=1, post_commit_pass=33, all_pass=False)
-    assert failed(tmp_path, s) == ["durability_sigkill_window_all_post_commit_recover"]
-    s = good_set()
-    s["crash.json"]["summary"].update(post_commit=33)
-    assert failed(tmp_path, s) == ["durability_sigkill_window_all_post_commit_recover"]
-
-
-def test_a_sigkill_mutant_that_does_not_fail_fails(tmp_path):
-    s = good_set()
-    s["crash_mut.json"]["summary"].update(revocations_lost=0, all_pass=True, post_commit_pass=34)
-    assert failed(tmp_path, s) == ["control_sigkill_norecovery_fails"]
+def test_every_judged_line_is_scoped_as_a_regression_check_or_a_control(tmp_path):
+    for x in nd.evaluate(write(tmp_path, good_set())):
+        assert x["info"] or nd.SCOPE in x["tier"] or "mutation control" in x["tier"] or "counted" in x["tier"], x
+        assert "durability" not in x["name"], x["name"]
 
 
 def test_replay_n_is_all_windows_up_to_1000():
     assert nd.replay_n(961) == 961 and nd.replay_n(5000) == 1000 and nd.replay_n(0) == 0
+
+
+def test_the_required_schr_checks_match_the_harness():
+    """SCHR_REQUIRED = every H.check name in r2_harness.py (less fuzz, replay, timing and the per-case
+    f-string) + one negative_<id> per case in r2_cases.py + N12b, which r2_harness adds itself."""
+    import re
+    h = (ROOT / "deployment/r2/r2_harness.py").read_text()
+    names = set(re.findall(r'H\.check\(C,\s*"([a-z0-9_]+)"', h))
+    names -= {nd.FUZZ_CHECK, nd.REPLAY_CHECK} | {n for n in names if n.startswith("latency_")}
+    ids = re.findall(r'^\s+(?:Auth)?Case\("(N\w+)"', (ROOT / "deployment/r2/r2_cases.py").read_text(), re.M)
+    ids += re.findall(r'"id": "(N\w+)"', h)
+    assert set(nd.SCHR_REQUIRED) == names | {f"negative_{i}" for i in ids}
+    assert len(nd.SCHR_REQUIRED) == len(set(nd.SCHR_REQUIRED)) == 39
+
+
+def test_the_harness_labels_its_replay_verdict_as_a_sw_replay():
+    h = (ROOT / "deployment/r2/r2_harness.py").read_text()
+    call = h[h.index(f'H.check(C, "{nd.REPLAY_CHECK}"'):][:200]
+    assert '"SW-MEASURED replay (of MEASURED-HW captures)"' in call and '"MEASURED-HW",' not in call
+
+
+# --------------------------------------------------------------------------- operating characteristic
+def test_oc_every_gate_can_pass_when_healthy():
+    assert nd.p_all_ok(1000, 0.0) == 1.0 and nd.p_all_ok(34, 0.0) == 1.0
+
+
+def test_oc_the_fuzz_gate_fails_a_verifier_that_accepts_one_percent():
+    assert nd.p_all_ok(1000, 0.01) < 1e-4            # 4.3e-5
+    assert 0.04 < nd.p_all_ok(1000, 0.003) < 0.06     # the 95 % bound: ~5 % chance to pass
+
+
+def test_oc_the_replay_and_powerloss_gates_fail_a_systematic_defect():
+    assert nd.p_all_ok(961, 0.01) < 1e-4             # 1 % false rejects
+    assert nd.p_all_ok(34, 0.1) < 0.03                # 10 % of crash points lose a write
+
+
+def test_oc_the_mutant_controls_go_red_when_the_defect_is_real():
+    assert 1 - nd.p_all_ok(1000, 0.077) > 0.999999    # SCHR mutant: 77/1000 accepted on the runner
+    assert 1 - nd.p_all_ok(5, 0.5) > 0.96             # power-loss mutant at the reduced N = 5
 
 
 # --------------------------------------------------------------------------- secrets guard
