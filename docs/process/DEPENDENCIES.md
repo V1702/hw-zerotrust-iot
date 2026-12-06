@@ -72,6 +72,7 @@ flowchart LR
   C_27["C-27: R3 batch L: re-register Sessions A/B (superse..."]:::cloud
   C_28["C-28: Cloud sessions: verify the agent tooling setu..."]:::cloud
   C_30["C-30: Cloud graph snapshot: download the release vi..."]:::cloud
+  C_31["C-31: WORKFLOW §7: first rollout of a nightly job, ..."]:::cloud
   O_03 --> L_00
   C_07 --> L_02
   L_00 --> L_03
@@ -145,7 +146,7 @@ flowchart LR
 
 | Wave | Laptop (Sprint L) | Cloud (Sprint C) | Owner |
 |---|---|---|---|
-| 0 | L-01 | - | O-03, O-01, O-02 |
+| 0 | L-01 | C-31 | O-03, O-01, O-02 |
 | 1 | L-00 | - | - |
 | 2 | L-03, L-11, L-12 (board) | C-00, C-28 | - |
 | 3 | - | C-07, C-27, C-08, C-15, C-13, C-14, C-16, C-17, C-18, C-19, C-20, C-22, C-23, C-29, C-01, C-02, C-03, C-04, C-05, C-06, C-10, C-11, C-12, C-24, C-25, C-30 | - |
@@ -165,6 +166,7 @@ flowchart LR
 
 | ID | Wave | Depends on | Unblocks |
 |---|---|---|---|
+| C-31 | 0 | - | - |
 | L-01 | 0 | - | - |
 | O-01 | 0 | - | - |
 | O-02 | 0 | - | - |

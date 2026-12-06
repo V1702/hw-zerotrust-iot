@@ -21,7 +21,8 @@ results and command output pasted in the PR.
    be closed. If not, pick another issue from the same or an earlier wave. Board issues
    run one at a time.
 3. Claim it: assign yourself and comment `claimed` with the branch name. One builder per
-   issue; two builders never work on the same files at once.
+   issue; two builders never work on the same files at once. Do not claim while a
+   post-merge nightly check (§7.1) or a waiver closing check (§7.5) is open.
 4. Read: this file, `DEPENDENCIES.md`, `PR_ACCEPTANCE.md`, `current_state.md`, and every doc the issue names.
 5. If the issue turns out to need the board, Vivado or the deployed host, stop and
    comment; the owner moves it to Sprint L. Never simulate the board and call it a
@@ -84,10 +85,17 @@ Every PR description contains, verbatim:
 ## 7. Review and merge
 
 1. CI must be green (C-01). Nightly jobs (C-02..C-04) must be green on the PR's base.
+   A PR that adds a nightly job must be green on its own head; after merge, the job must
+   be green on the phase branch (its push run or a manual run) before the next issue is
+   claimed. First rollouts are covered by this rule and need no waiver.
 2. The reviewer returns APPROVE / APPROVE WITH NOTES / REJECT with a fix list.
 3. The owner merges (squash is not allowed when it would change stamped SHAs: use a
    merge commit or rebase-free fast-forward).
 4. Close the issue with links to the result files.
+5. An owner waiver of any rule here or in `PR_ACCEPTANCE.md` names its closing check (the
+   command or run that closes it). Before the next issue is claimed, every open closing
+   check is run and its output pasted on the PR or issue that granted the waiver. One open
+   or failed check blocks new claims.
 
 ## 8. Phase close
 
