@@ -502,7 +502,7 @@ def _history_repo(tmp_path, monkeypatch):
 def _withdraw(repo, **over):
     (repo / "results" / "retired").mkdir(parents=True, exist_ok=True)
     body = {"kind": "withdrawn", "paths": ["results/b.json", "results/b_raw/"], "kept_at": over.pop("kept_at"),
-            "authority": "https://github.com/o/r/pull/1#issuecomment-1", "reason": "planted"}
+            "authority": "https://github.com/V1702/hw-zerotrust-iot/pull/1#issuecomment-1", "reason": "planted"}
     _commit(repo, "results/retired/b.json", json.dumps({**body, **over}))
 
 
@@ -553,3 +553,83 @@ def test_rc_r3_13_i_merge_commits_from_the_base_are_not_counted(tmp_path, monkey
     _git("checkout", "-q", tip, cwd=repo)
     _git("merge", "-q", "--no-edit", "HEAD@{2}", cwd=repo)
     assert V.pr_history_problems(base) == []
+
+
+# --------------------------------------------------------------------------- RC-R3-13 review of PR #76
+@pytest.mark.parametrize("name", ["results/é.json", 'results/q"x.json'])
+def test_rc_r3_13_j_a_quoted_path_deleted_in_the_range_fails(tmp_path, monkeypatch, name):
+    repo, base, added = _history_repo(tmp_path, monkeypatch)
+    _git("checkout", added, "--", "results/", cwd=repo)
+    _commit(repo, name, "{}\n")
+    _git("rm", "-q", name, cwd=repo)
+    _git("commit", "-qm", "delete", cwd=repo)
+    assert len(V.pr_history_problems(base)) == 1
+
+
+def test_rc_r3_13_k_a_merge_that_deletes_a_pr_file_fails(tmp_path, monkeypatch):
+    repo, base, added = _history_repo(tmp_path, monkeypatch)
+    _git("checkout", added, "--", "results/", cwd=repo)
+    _git("commit", "-qm", "restore", cwd=repo)
+    _commit(repo, "results/c.json", "{}\n")                                   # added in the PR, never deleted outside a merge
+    tip = _sha(repo)
+    _git("checkout", "-q", base, cwd=repo)
+    _commit(repo, "elsewhere")
+    other = _sha(repo)
+    _git("checkout", "-q", tip, cwd=repo)
+    _git("merge", "-q", "--no-commit", other, cwd=repo)
+    _git("rm", "-q", "results/c.json", cwd=repo)                              # deleted while resolving the merge
+    _git("commit", "-qm", "merge", cwd=repo)
+    assert [w for w in V.pr_history_problems(base) if "results/c.json" in w]
+
+
+def test_rc_r3_13_l_a_mode_change_in_the_range_fails(tmp_path, monkeypatch):
+    repo, base, added = _history_repo(tmp_path, monkeypatch)
+    _git("checkout", added, "--", "results/", cwd=repo)
+    _git("update-index", "--add", "--chmod=+x", "results/b.json", cwd=repo)
+    _git("commit", "-qm", "chmod", cwd=repo)
+    assert any("results/b.json" in w for w in V.pr_history_problems(base))
+
+
+@pytest.mark.parametrize("over, guard", [
+    ({"kept_at": "HEAD~2"}, "kept"),                                            # the add commit, but not as a 40-hex SHA
+    ({"authority": "https://example.com/x"}, "authority"),                      # not this repository
+    ({"paths": ["results/"]}, "covers"),                                        # the whole results tree
+])
+def test_rc_r3_13_m_a_loose_withdrawal_fails_and_fails_open_with_its_guard_off(tmp_path, monkeypatch, over, guard):
+    repo, base, added = _history_repo(tmp_path, monkeypatch)
+    _withdraw(repo, **{"kept_at": added, **over})
+    assert V.pr_history_problems(base)
+    monkeypatch.setattr(V, "WITHDRAW_CHECKS", {k: f for k, f in V.WITHDRAW_CHECKS.items() if k != guard})
+    assert V.pr_history_problems(base) == []
+
+
+def test_rc_r3_13_n_a_withdrawal_never_excuses_an_edit_in_place(tmp_path, monkeypatch):
+    repo, base, added = _history_repo(tmp_path, monkeypatch)
+    _git("checkout", added, "--", "results/", cwd=repo)
+    _commit(repo, "results/b.json", '{"v": 999}\n')
+    _withdraw(repo, kept_at=added)
+    assert any("results/b.json" in w for w in V.pr_history_problems(base))
+    monkeypatch.setattr(V, "WITHDRAW_CHECKS", {k: f for k, f in V.WITHDRAW_CHECKS.items() if k != "gone"})
+    assert V.pr_history_problems(base) == []                                    # mutation: "gone" off
+
+
+@pytest.mark.parametrize("target, guard", [("cfg/c.json", "place"), ("../outside.json", "place"), ("results/v.json", "place")])
+def test_rc_r3_13_o_a_replacement_outside_results_or_void_fails(tmp_path, monkeypatch, target, guard):
+    repo, old, new, rec, void, _ = _superseded_repo(tmp_path, monkeypatch)
+    dest = (repo / target).resolve()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(new.read_text())
+    if target == "results/v.json":
+        dest.write_text(json.dumps({**json.loads(new.read_text()), "x": 1}))
+        void.write_text(json.dumps({"sha256": V.sha256_of(dest), "cause": "planted"}) + "\n")
+    _record(rec, old, superseded_by=target)
+    assert any("replacement" in w for w in probs(old, void_log=void)[0])
+    monkeypatch.setattr(V, "SUPERSEDE_CHECKS", {k: f for k, f in V.SUPERSEDE_CHECKS.items() if k != guard})
+    assert probs(old, void_log=void) == [[]]
+
+
+def test_rc_r3_13_p_an_unknown_stale_sha_is_a_problem_not_a_crash(tmp_path, monkeypatch):
+    repo, old, new, rec, void, _ = _superseded_repo(tmp_path, monkeypatch)
+    old.write_text(json.dumps({"git_sha": "ab" * 20, "batch_nonce": "n"}))
+    _record(rec, old)
+    assert probs(old, void_log=void)[0]

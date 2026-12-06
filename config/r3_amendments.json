@@ -771,6 +771,26 @@
         "Tests on throwaway repos; each of the six guards (hash, exists, newer, covers, kept, authority) is shown failing open with it alone removed"
       ],
       "unchanged": "Results stay append-only at the net diff; strict is the default; --data-commits-ok rules (RC-R3-10), the void list (RC-R3-8) and phase-close checks (RC-R3-5) are unchanged. Five withdrawals made before this rule (21a5b17, b317d73, 481764b, 562bc74, db8a489) have no record; the guard does not run on PRs into main until they are recorded"
+    },
+    {
+      "id": "RC-R3-13-note-1",
+      "date": "2026-12-06",
+      "amends": "RC-R3-13",
+      "kind": "hardening after review of PR #76, before any record exists; RC-R3-13 is not edited",
+      "decided_by": "reviewer REJECT on PR #76 (findings 1-3 blocking, 5-8 and 10 non-blocking)",
+      "chosen_after_seeing_data": false,
+      "files": [
+        "vlsi/r3/host/validate_stamps.py",
+        "tests/unit/test_r3_validate_stamps.py"
+      ],
+      "what_changed": [
+        "--pr-history reads paths NUL-separated (quoted names no longer slip through) and compares mode plus blob (a chmod is an edit)",
+        "merge commits are checked against their first (PR) parent; a change is excused only where the result is another parent's own change (its bytes, or a deletion of a file the merge base had)",
+        "withdrawn records: new guard 'gone' (a withdrawal never excuses a file still in the tree); kept_at must be a 40-hex ancestor of HEAD; authority must start with https://github.com/V1702/hw-zerotrust-iot/; a bare results/ prefix covers nothing",
+        "superseded records: new guard 'place' (the replacement resolves under results/, is not void and carries a batch_nonce); an unknown SHA is a problem line, not a crash",
+        "each new guard is shown failing open with it alone removed"
+      ],
+      "unchanged": "Everything else in RC-R3-13. Known limit: records are read from the working tree (CI checks out HEAD)"
     }
   ]
 }
