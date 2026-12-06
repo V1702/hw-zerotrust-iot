@@ -16,6 +16,20 @@ MANIFEST = {
 }
 
 
+# The suite shards in CI have no ruff (only the lint-stamps job installs it, and runs this script for real),
+# so the lint wiring is tested with a stand-in that flags any file containing "import os" as F401.
+FAKE_RUFF = [sys.executable, "-c", (
+    "import sys, pathlib; "
+    "bad = [a for a in sys.argv[1:] if a.endswith('.py') and 'import os' in pathlib.Path(a).read_text()]; "
+    "print(chr(10).join(a + ': F401' for a in bad)); "
+    "sys.exit(1 if bad else 0)")]
+
+
+@pytest.fixture(autouse=True)
+def fake_ruff(monkeypatch):
+    monkeypatch.setattr(pc, "_ruff", lambda: FAKE_RUFF)
+
+
 def git(repo, *a):
     subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.autocrlf=false", *a], check=True, capture_output=True)
 
@@ -183,3 +197,12 @@ def test_validator_crash_is_a_clean_failure_not_a_traceback(repo, monkeypatch):
     monkeypatch.setattr(pc, "_validator", lambda: V)
     code, report = run(repo)
     assert code == 1 and "stamps: validator crashed: ValueError" in "\n".join(report)
+
+
+def test_missing_ruff_is_skipped_locally_but_fails_in_ci_mode(repo, monkeypatch):
+    monkeypatch.setattr(pc, "_ruff", lambda: None)
+    put(repo, "bad.py", "import os\n")
+    commit(repo)
+    assert pc.run(repo=repo, base="main", manifest=MANIFEST, run_tests=False)[0] == 0
+    code, report = pc.run(repo=repo, base="main", manifest=MANIFEST, run_tests=False, ci=True)
+    assert code == 1 and "required in --ci" in "\n".join(report)
