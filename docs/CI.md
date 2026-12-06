@@ -13,8 +13,34 @@ This applies to **every branch, every PR, every workflow**, including all future
 3. **Every new workflow or check** gets an entry in `scripts/ci/check_inputs.json` listing every file it reads. Missing one risks a stale green pass, so when unsure include more (a few minutes lost beat accuracy lost).
 4. **Do not** go back to unconditional re-runs, add a billed workflow without the proof steps, split a check across runners to save wall time at the cost of billed minutes (measured: costs more), or change the billing limit (keep the Actions spending limit at $0).
 5. **Enforced by tests,** not memory: `tests/unit/test_workflows_use_proof_reuse.py`, `test_workflows_no_skipped_jobs.py`, `test_ci_inputs_hash.py`, `test_precheck.py`. A workflow that skips the rule fails CI.
+6. **Start fewer runs:** the executing agent decides which checks a change needs, batches pushes, and avoids the long formal and Docker runs unless their inputs change or the change is a major feature or architecture change. See "Run fewer checks" below; state it in the PR as `CI plan: ...`.
 
 Numbers behind the rule (real runs): docs-only push 11 billed min instead of about 105; test-fix push 20; a first or input-changing push costs the same as before. Details and the measured experiments are in `docs/superpowers/plans/2026-12-06-ci-e2e-proof.md`.
+
+## Run fewer checks: the executing agent decides (applies to every branch, every session)
+
+Reuse (above) makes an identical re-run cheap. This section makes the agent avoid triggering billed runs at all, wherever that is safe. **Before each push the agent picks the smallest set of checks the change really needs, and says so.** Nothing is ever skipped by a job-level `if:` or by editing a check down; fewer billed runs come from pushing less often and from proof reuse.
+
+**Decide from the change, not from habit:**
+
+| Change | What to run | Billed CI to expect |
+|---|---|---|
+| Docs, comments, plan/report text only | `precheck.py` locally; one push | reuse: about 10 min, no formal or RTL run |
+| Small fix in a covered area (a test, a script, one module) | `precheck.py` and the affected tests locally; one push | `ci` about 20 min; formal and RTL reuse |
+| Change to a formal, RTL or Docker input | the matching local check if available; one push when it is final | that check runs for real (formal about 80 min, Docker about 25): unavoidable, so batch |
+| **Major feature or architectural change** | everything: full local suite, and let every CI check run for real, including formal | full cost, accepted |
+| Review comments | fix all of them, then **one** push | not one push per comment |
+
+**Rules of thumb:**
+1. **Do not trigger the long checks (Nightly formal, Nightly Docker) unless a change really reaches their inputs** (`scripts/ci/check_inputs.json` lists them; `precheck.py` prints a forecast). Do not use `workflow_dispatch` to re-verify something whose inputs did not change; reuse would answer anyway.
+2. **Batch.** Commit locally as often as you like, but push once the work is ready. Every push to an open PR starts the checks. Prefer a draft PR, or no PR, until the first push is final.
+3. **Do not push to "see if CI passes"** what `precheck.py` and local tests can tell you for free.
+4. **If a long run is already in progress for the same inputs, wait for it** instead of pushing again (a push queues behind it, and a cancelled run's minutes are lost).
+5. **When unsure, the agent chooses accuracy:** if a change might reach a formal, RTL or Docker input and you cannot tell, treat it as reaching it. A few billed minutes are cheaper than a missed regression, and a major feature or architecture change always gets the full set.
+6. **State the decision** in the PR description as one line, `CI plan: <what ran locally, what CI will run, why>`, so the reviewer can check the judgement. The reviewer may ask for more checks.
+7. Do not use `[skip ci]` on a PR: the required checks would stay pending and block the merge.
+
+This policy is in addition to the mandatory rule above, not instead of it: reuse and `precheck.py` always apply; this decides how many runs are started in the first place.
 
 ## The workflows
 

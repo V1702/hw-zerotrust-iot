@@ -10,7 +10,7 @@ A full-stack hardware-security platform that combines **zero-trust architecture*
 
 ## CI rule for every branch (read before pushing)
 
-Every billed GitHub Actions run follows **`docs/CI.md` "MANDATORY"**: run `python scripts/ci/precheck.py` before each push, and every workflow reuses identical green results through the proof steps (tests enforce it). Do not use the old re-run-everything way; it costs about 100 billed minutes per push on a free plan.
+Every billed GitHub Actions run follows **`docs/CI.md` "MANDATORY"**: run `python scripts/ci/precheck.py` before each push, and every workflow reuses identical green results through the proof steps (tests enforce it). Do not use the old re-run-everything way; it costs about 100 billed minutes per push on a free plan. The agent or contributor also decides, per change, the smallest set of checks it needs and pushes once when the work is ready; long checks (formal, Docker) run only when their inputs change or for a major feature or architecture change (`docs/CI.md` "Run fewer checks").
 
 ## 1. Overview & Architecture
 
