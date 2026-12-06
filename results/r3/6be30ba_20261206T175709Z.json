@@ -1,0 +1,773 @@
+{
+ "phase": "R3",
+ "git_sha": "6be30ba26d9c7641fa6ef42ac8891e55bc6dd5a1",
+ "utc": "20261206T175709Z",
+ "batch_nonce": "fee62c14abeafffa",
+ "raw_dir": "6be30ba_20261206T175709Z_raw",
+ "overall": "PASS",
+ "lines": [
+  {
+   "name": "rtl_sim_aes",
+   "expected": "all reference vectors match",
+   "actual": {
+    "plain_mismatches": 0,
+    "plain_n": 65,
+    "cm_mismatches": 0,
+    "cm_mean_dummy_rounds": 21.23076923076923,
+    "zeroize": "pass"
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_sha",
+   "expected": "all reference vectors match",
+   "actual": {
+    "sha_n": 33,
+    "sha_mismatches": 0,
+    "clear": "pass"
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_core_lifecycle",
+   "expected": "boot->KDF(key_is_zero 0)->UNCAL->QUAR->VERDICT TRUSTED uncalibrated (REFUSED, output closed)->CALIB->VERDICT TRUSTED->TRUSTED->SCHR->ALARM (suppressed, key_is_zero 1, round key 0, CM)->CLEAR->DEGRADED->TRUSTED",
+   "actual": "pass",
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_cm_on_without_c_on_output_closed",
+   "expected": "A-R3-5: CALIB without c_on -> TRUSTED -> VERDICT DEGRADED: CM on, calibrated, output closed, 0 released while ops run",
+   "actual": {
+    "state": 5,
+    "cm": 1,
+    "out_open": 0,
+    "calibrated": 1,
+    "released": 0,
+    "ops": 21
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_provenance_alarm_event",
+   "expected": "A-R3-4 (b): the ALARM judgement is in the DIAG-gated provenance ring (both rungs, rung 1, CM off, T 0, op index, Q.8 deviation, var_off); per-op reads refused while DIAG is closed",
+   "actual": {
+    "count": 4,
+    "op": 140,
+    "op_det": 0,
+    "r1": 1,
+    "blk": 0,
+    "mq": 0,
+    "both": 1,
+    "cm": 0,
+    "t": 0,
+    "state": 4,
+    "d": -2007040,
+    "s": 0,
+    "v": 768
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_cm_degraded_holds",
+   "expected": "A-R3-3: 64 CM ops in DEGRADED (dummy rounds seen): every B0 == the CM-off median, state stays DEGRADED, 0 new ALARMs",
+   "actual": {
+    "ops": 64,
+    "b0": [
+     66032
+    ],
+    "median": 66032,
+    "dummies_seen": 1378,
+    "state": 5,
+    "alarm_cnt_delta": 0
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_uncalibrated_verdict_trusted_output_closed",
+   "expected": "A-R3-3b fail-closed: UNCAL -> VERDICT QUARANTINED -> VERDICT TRUSTED: acked REFUSED, stays QUARANTINED, output closed, 0 released",
+   "actual": {
+    "ack_status": 4,
+    "state": 7,
+    "out_open": 0,
+    "calibrated": 0,
+    "released": 0
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_mutation_uncal_trusted_fails",
+   "expected": "uncalibrated QUARANTINED -> TRUSTED re-allowed: the core sim FAILS on the fail-closed assertion",
+   "actual": {
+    "pass": false,
+    "error": null
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_rebuild_c08",
+   "expected": "C-08: XADC register reads and advances (sim model); the nonce reads 0 before the KDF and is locked and nonzero after it (reference-ring jitter MODELLED); R0 (DIAG-gated) == B0 * ref_rate / sum(rates) exactly; a CALIB with another programming's nonce, the pre-rebuild arg (nonce 0) or a mismatched blk_sel is REFUSED, output closed; a blk_sel write while a CALIB is in flight does not land; the lifecycle runs calibrated on B0 + 2^15 - 16 R0",
+   "actual": {
+    "xadc": [
+     2886084,
+     3082692
+    ],
+    "pnonce": "e3779b97f4a7398c",
+    "r0": 2240,
+    "refused": {
+     "other_programming": {
+      "ack": 4,
+      "calibrated": 0,
+      "out_open": 0
+     },
+     "pre_rebuild_arg": {
+      "ack": 4,
+      "calibrated": 0,
+      "out_open": 0
+     },
+     "blk_sel_mismatch": {
+      "ack": 4,
+      "calibrated": 0,
+      "out_open": 0
+     }
+    }
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_nonce_health_fail_closed",
+   "expected": "C-08 (d): a reference ring with no jitter (constant rate) and a dead one (rate 0) and one that jitters but gives a zero sample: the nonce never locks (0x00C4 bit 3 = 0, reads 0), no data op runs, and a CALIB carrying the nonce the device holds, the reset constant or 0 is REFUSED with the output closed",
+   "actual": {
+    "stuck": {
+     "c4": 0,
+     "pnonce_read": 0,
+     "held_value": "e3779b97f4a70d5b",
+     "held": {
+      "ack": 4,
+      "calibrated": 0,
+      "out_open": 0
+     },
+     "reset_constant": {
+      "ack": 4,
+      "calibrated": 0,
+      "out_open": 0
+     },
+     "zero": {
+      "ack": 4,
+      "calibrated": 0,
+      "out_open": 0
+     },
+     "ops": 0
+    },
+    "dead": {
+     "c4": 0,
+     "pnonce_read": 0,
+     "held_value": "e3779b97f4a7c15b",
+     "held": {
+      "ack": 4,
+      "calibrated": 0,
+      "out_open": 0
+     },
+     "reset_constant": {
+      "ack": 4,
+      "calibrated": 0,
+      "out_open": 0
+     },
+     "zero": {
+      "ack": 4,
+      "calibrated": 0,
+      "out_open": 0
+     },
+     "ops": 0
+    },
+    "glitch": {
+     "c4": 0,
+     "pnonce_read": 0,
+     "held_value": "0000000000000001",
+     "held": {
+      "ack": 4,
+      "calibrated": 0,
+      "out_open": 0
+     },
+     "reset_constant": {
+      "ack": 4,
+      "calibrated": 0,
+      "out_open": 0
+     },
+     "zero": {
+      "ack": 4,
+      "calibrated": 0,
+      "out_open": 0
+     },
+     "ops": 0
+    }
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_mutation_core_ref_drop_fails",
+   "expected": "C-08 control ref_drop: the core sim FAILS (detector input is not B0 + 2^15 - 16 R0)",
+   "actual": {
+    "pass": false,
+    "error": null
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_mutation_core_nonce_check_drop_fails",
+   "expected": "C-08 control nonce_check_drop: the core sim FAILS (('other_programming')",
+   "actual": {
+    "pass": false,
+    "error": null
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_mutation_core_nonce_lock_drop_fails",
+   "expected": "C-08 control nonce_lock_drop: the core sim FAILS (CALIB loaded with no healthy nonce)",
+   "actual": {
+    "pass": false,
+    "error": null
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_mutation_core_blk_check_drop_fails",
+   "expected": "C-08 control blk_check_drop: the core sim FAILS (('blk_sel_mismatch')",
+   "actual": {
+    "pass": false,
+    "error": null
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_mutation_core_blk_lock_drop_fails",
+   "expected": "C-08 control blk_lock_drop: the core sim FAILS (blk_sel writable after an accepted CALIB)",
+   "actual": {
+    "pass": false,
+    "error": null
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_mutation_core_blk_busy_drop_fails",
+   "expected": "C-08 control blk_busy_drop: the core sim FAILS (blk_sel written while a control frame was in flight)",
+   "actual": {
+    "pass": false,
+    "error": null
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_mutation_core_pn_health_drop_fails",
+   "expected": "C-08 control pn_health_drop: the core sim FAILS (nonce locked without a healthy source)",
+   "actual": {
+    "pass": false,
+    "error": null
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_mutation_core_pn_var_drop_fails",
+   "expected": "C-08 control pn_var_drop: the core sim FAILS (nonce locked without a healthy source (stuck))",
+   "actual": {
+    "pass": false,
+    "error": null
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_mutation_core_pn_dead_drop_fails",
+   "expected": "C-08 control pn_dead_drop: the core sim FAILS (nonce locked without a healthy source (glitch))",
+   "actual": {
+    "pass": false,
+    "error": null
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_mutation_core_pn_read_drop_fails",
+   "expected": "C-08 control pn_read_drop: the core sim FAILS (nonce readable before lock)",
+   "actual": {
+    "pass": false,
+    "error": null
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_mutation_core_pn_gate_drop_fails",
+   "expected": "C-08 control pn_gate_drop: the core sim FAILS (data op before the nonce locked)",
+   "actual": {
+    "pass": false,
+    "error": null
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_detector_bit_exact_both_modes",
+   "expected": "A-R3-3b/4/5 detector vs r3_ref.DetectorRef bit-exact on every judged op incl. the provenance outputs (measured CM-off 4096 + CM-on 8192 replay, per-T boundary, power, random mixed modes, no c_on); CM-on replay centred on the IN-SAMPLE c_on: 0 rung-1 block hits; the CM-off rule on the same CM-on ops hits; a 10 LSB CM-on shift is caught by the block and not by the per-op gate; without c_on every CM op is held",
+   "actual": {
+    "c_on": {
+     "con_q": 1185284,
+     "counts": 4630.015625,
+     "label": "IN-SAMPLE (mean of the replayed 8192 CM-on ops)"
+    },
+    "on_replay": {
+     "ops": 8192,
+     "block_hits": 0,
+     "op_hits": 0,
+     "r1_off": 0,
+     "both": 0,
+     "margin_q": false,
+     "margin_rises": 0
+    },
+    "old_rule": {
+     "ops": 8192,
+     "block_hits": 0,
+     "op_hits": 0,
+     "r1_off": 578,
+     "both": 48,
+     "margin_q": true,
+     "margin_rises": 1
+    },
+    "median_centred_replay_ref_only": {
+     "block_hits": 0,
+     "op_hits": 0,
+     "margin_rises": 0,
+     "both": 0
+    },
+    "power": {
+     "ops": 88,
+     "block_hits": 8,
+     "op_hits": 0,
+     "r1_off": 0,
+     "both": 5,
+     "margin_q": false,
+     "margin_rises": 0
+    },
+    "no_con": {
+     "ops": 66,
+     "block_hits": 0,
+     "op_hits": 66,
+     "r1_off": 0,
+     "both": 0,
+     "margin_q": false,
+     "margin_rises": 0
+    },
+    "checks": {
+     "on_replay_zero_block_hits": true,
+     "old_rule_fails_on_replay": true,
+     "boundary_nonvacuous": true,
+     "power_block_hits_per_op_silent": true,
+     "no_con_all_held": true,
+     "blk_sel_replays_judged": true,
+     "blk3_saturated_block_hits": true,
+     "blk3_catches_shift_blk0_misses": true
+    }
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_mutation_det_scale_drop_fails",
+   "expected": "detector mutation scale_drop: the det bench FAILS",
+   "actual": {
+    "pass": false,
+    "error": null
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_mutation_det_n_blk_1_fails",
+   "expected": "detector mutation n_blk_1: the det bench FAILS",
+   "actual": {
+    "pass": false,
+    "error": null
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_mutation_det_blk_sel_ignored_fails",
+   "expected": "detector mutation blk_sel_ignored: the det bench FAILS (blk1_replay op)",
+   "actual": {
+    "pass": false,
+    "error": null
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_mutation_det_em_index_plus1_fails",
+   "expected": "detector mutation em_index_plus1: the det bench FAILS",
+   "actual": {
+    "pass": false,
+    "error": null
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_mutation_det_em_index_minus1_fails",
+   "expected": "detector mutation em_index_minus1: the det bench FAILS",
+   "actual": {
+    "pass": false,
+    "error": null
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_mutation_det_con_not_applied_fails",
+   "expected": "detector mutation con_not_applied: the det bench FAILS",
+   "actual": {
+    "pass": false,
+    "error": null
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_mutation_det_con_in_cm_off_fails",
+   "expected": "detector mutation con_in_cm_off: the det bench FAILS",
+   "actual": {
+    "pass": false,
+    "error": null
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_mutation_det_con_sign_flip_fails",
+   "expected": "detector mutation con_sign_flip: the det bench FAILS",
+   "actual": {
+    "pass": false,
+    "error": null
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_mutation_det_no_switch_clear_fails",
+   "expected": "detector mutation no_switch_clear: the det bench FAILS",
+   "actual": {
+    "pass": false,
+    "error": null
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_mode_transitions",
+   "expected": "fsm + detector: an executed VERDICT TRUSTED over a latched margin_q lands and stays in TRUSTED (A-R3-4 a); a CM-on block after a CM-off window with one hit raises no margin_q (A-R3-4 e)",
+   "actual": {
+    "bounce": {
+     "margin_q_before": 1,
+     "states_after_verdict": [
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+     ],
+     "bounced": false,
+     "final": 4,
+     "margin_q_after": 0
+    },
+    "carry": {
+     "wpos_after_cm_off": 15,
+     "state": 5,
+     "margin_q": 0,
+     "wpos": 1,
+     "hist": 0
+    },
+    "result": "pass"
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_mutation_fd_margin_late_clear_reproduces_old",
+   "expected": "the pre-fix RTL (margin_late_clear): the fd bench FAILS on its 'bounce:' assertion (the old behaviour reproduced)",
+   "actual": {
+    "pass": false,
+    "error": null,
+    "seen": [
+     "f\"bounce: VERDICT TRUSTED with a latched margin_q did not stay in TRUSTED {out['bounce']}\""
+    ]
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_mutation_fd_no_switch_clear_reproduces_old",
+   "expected": "the pre-fix RTL (no_switch_clear): the fd bench FAILS on its 'carry-over:' assertion (the old behaviour reproduced)",
+   "actual": {
+    "pass": false,
+    "error": null,
+    "seen": [
+     "f\"carry-over: a CM-on judgement completed a CM-off window {out['carry']}\""
+    ]
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_mutation_count_gate_on_fails",
+   "expected": "count gate forced on (the pre-A-R3-3 sensor): the core sim FAILS on the CM-hold assertion",
+   "actual": {
+    "pass": false,
+    "caught_by_cm_hold": true,
+    "error": null
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "rtl_sim_schr_through_r2_verifier",
+   "expected": "3/3 sim frames accepted at their simulated device time; 7/7 copies (incl. v3 ciphertext flip, v3 relabelled v2) rejected for their own reason; a frame delayed > TTL -> nonce_expired (functional freshness only; real-time freshness is MEASURED-HW)",
+   "actual": {
+    "accepted": 3,
+    "of": 3,
+    "negatives_rejected": 7,
+    "negatives_specific": 7,
+    "negatives": 7,
+    "late_frame": "nonce_expired",
+    "clock": "virtual (RTL-SIM functional freshness)"
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM"
+  },
+  {
+   "name": "cdc_formal_puf_reads_only_static",
+   "expected": "fixed: PASS (abc pdr) + cover reached; pre-fix RTL: FAIL",
+   "actual": {
+    "puf_fixed": "PASS",
+    "puf_cover": "PASS",
+    "puf_old": "FAIL"
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "cdc_formal_snapshot_stable_while_read",
+   "expected": "multiclock: fixed PASS (abc pdr) + covers reached; pre-fix RTL: FAIL",
+   "actual": {
+    "snap_fixed": "PASS",
+    "snap_cover": "PASS",
+    "snap_old": "FAIL"
+   },
+   "verdict": "PASS",
+   "tier": "FORMAL"
+  },
+  {
+   "name": "cdc_sim_fixed_no_torn_read",
+   "expected": ">= 1000000 reads per ring per consumer at ring/clk ratios 1.5, 2.58, 4.0 (+0.7 stress): 0 torn, 0 inexact, PUF totals exact, no X, every window physical, no 16'hFFFF at the physical ratios",
+   "actual": {
+    "1.5": {
+     "rtl": "fixed",
+     "ratio": "1.50",
+     "ops": "66667",
+     "x": "933338",
+     "x_ffff": "0",
+     "x_over_bound": "0",
+     "bound": "75",
+     "puf_runs": "15152",
+     "puf_total_bad": "0",
+     "x_reads": "0"
+    },
+    "2.58": {
+     "rtl": "fixed",
+     "ratio": "2.58",
+     "ops": "66667",
+     "x": "933338",
+     "x_ffff": "0",
+     "x_over_bound": "0",
+     "bound": "124",
+     "puf_runs": "15152",
+     "puf_total_bad": "0",
+     "x_reads": "0"
+    },
+    "4.0": {
+     "rtl": "fixed",
+     "ratio": "4.00",
+     "ops": "66667",
+     "x": "933338",
+     "x_ffff": "0",
+     "x_over_bound": "0",
+     "bound": "187",
+     "puf_runs": "15152",
+     "puf_total_bad": "0",
+     "x_reads": "0"
+    },
+    "0.7": {
+     "rtl": "fixed",
+     "ratio": "0.70",
+     "ops": "66667",
+     "x": "933338",
+     "x_ffff": "0",
+     "x_over_bound": "0",
+     "bound": "39",
+     "puf_runs": "15152",
+     "puf_total_bad": "0",
+     "x_reads": "0"
+    }
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM (CDC model)"
+  },
+  {
+   "name": "cdc_sim_prefix_rtl_tears",
+   "expected": "mutation control: the pre-fix RTL tears on every ring, both consumers, at every ratio",
+   "actual": {
+    "1.5": {
+     "rtl": "old",
+     "ratio": "1.50",
+     "ops": "8001",
+     "x": "104014",
+     "x_ffff": "23",
+     "x_over_bound": "38235",
+     "bound": "75",
+     "puf_runs": "3892",
+     "puf_total_bad": "14881",
+     "x_reads": "0"
+    },
+    "2.58": {
+     "rtl": "old",
+     "ratio": "2.58",
+     "ops": "8001",
+     "x": "104014",
+     "x_ffff": "1133",
+     "x_over_bound": "44342",
+     "bound": "124",
+     "puf_runs": "3892",
+     "puf_total_bad": "15568",
+     "x_reads": "0"
+    },
+    "4.0": {
+     "rtl": "old",
+     "ratio": "4.00",
+     "ops": "8001",
+     "x": "104014",
+     "x_ffff": "29",
+     "x_over_bound": "43862",
+     "bound": "187",
+     "puf_runs": "3892",
+     "puf_total_bad": "15568",
+     "x_reads": "0"
+    },
+    "0.7": {
+     "rtl": "old",
+     "ratio": "0.70",
+     "ops": "8001",
+     "x": "104014",
+     "x_ffff": "36",
+     "x_over_bound": "35008",
+     "bound": "39",
+     "puf_runs": "3892",
+     "puf_total_bad": "15496",
+     "x_reads": "0"
+    }
+   },
+   "verdict": "PASS",
+   "tier": "RTL-SIM (CDC model)"
+  },
+  {
+   "name": "evidence_stamped_and_validated",
+   "expected": "every stage file sha==HEAD, clean, this nonce",
+   "actual": {
+    "stamp_errors": [],
+    "validate": {
+     "head": "6be30ba26d9c7641fa6ef42ac8891e55bc6dd5a1",
+     "nonce": "fee62c14abeafffa",
+     "files_checked": 2,
+     "bad": [],
+     "pass": true
+    }
+   },
+   "verdict": "PASS",
+   "tier": "SW-MEASURED"
+  },
+  {
+   "name": "evidence_stale_file_fails_validator",
+   "expected": "validator FAILS with a planted stale-SHA file and with a stale-nonce file",
+   "actual": {
+    "stale_sha": {
+     "head": "6be30ba26d9c7641fa6ef42ac8891e55bc6dd5a1",
+     "nonce": "fee62c14abeafffa",
+     "files_checked": 3,
+     "bad": [
+      {
+       "file": "planted_stale_sha.json",
+       "why": "git_sha '0000000000000000000000000000000000000000' != HEAD"
+      }
+     ],
+     "pass": false
+    },
+    "stale_nonce": {
+     "head": "6be30ba26d9c7641fa6ef42ac8891e55bc6dd5a1",
+     "nonce": "fee62c14abeafffa",
+     "files_checked": 3,
+     "bad": [
+      {
+       "file": "planted_stale_nonce.json",
+       "why": "batch_nonce 'ffffffffffffffff' != this run's"
+      }
+     ],
+     "pass": false
+    }
+   },
+   "verdict": "PASS",
+   "tier": "SW-MEASURED"
+  }
+ ],
+ "scope_not_done": {
+  "attack_efficacy_per_class_recall_fpr": "NOT-DONE (R4: held-out sessions, 95% CIs)",
+  "puf_inter_device_uniqueness": "NOT-DONE (single board)",
+  "bitstream_binding_anti_reflash": "NOT-DONE (R10: second_secret is a test constant)",
+  "monotonic_counter_durable_across_power_loss": "NOT-DONE (R10 NV storage)",
+  "masking_countermeasure": "NOT-DONE (CM datapath = random dummy rounds only)"
+ },
+ "elapsed_s": 2307.0,
+ "evidence": {
+  "git_sha": "6be30ba26d9c7641fa6ef42ac8891e55bc6dd5a1",
+  "clean": true,
+  "batch_nonce": "fee62c14abeafffa"
+ }
+}
