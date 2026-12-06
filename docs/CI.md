@@ -60,6 +60,7 @@ Every review comment used to restart every check from scratch. Now a check whose
 - **`lint-stamps` is never reused** (about 1.5 min); it runs `scripts/ci/precheck.py --ci`.
 - **What reuse does not do:** it does not re-detect drift from outside the repo (Docker base image, apt/pip upgrades). That was true of identical-input runs before, and there is no timed run now (see Cron). A manual **Run workflow** still forces nothing special: if the inputs match a proof it reuses it. To force a real run, change a pinned file (for example bump `SCHEME` in `inputs_hash.py`).
 - **Changing what a check reads:** if a check starts reading a new file, add it to `check_inputs.json`, or a stale pass is possible. `tests/unit/test_ci_inputs_hash.py` fails if a workflow `paths:` entry is not in the manifest.
+- **Trust:** a proof is just an artifact with the right name, uploaded by a green run of any branch workflow in this repo, so it is as trustworthy as who can push branches (a private repo with one owner today). If more people get push access, restrict proof lookup to artifacts from runs on `phase-r3-fixes` or PR merge refs, or drop reuse.
 - **Docker integration (C-04):** gets the same two steps (lookup first, record last) when it lands; add a `docker` entry to the manifest then.
 
 ## Before you push (laptop or cloud session)
