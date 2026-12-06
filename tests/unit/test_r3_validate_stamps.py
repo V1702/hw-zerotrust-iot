@@ -658,11 +658,11 @@ def test_rc_r3_13_r_an_edit_then_an_exact_restore_passes_and_other_bytes_fail(tm
     assert any("results/b.json" in w for w in V.pr_history_problems(base))
 
 
-# The CI lint step itself, run from ci.yml on throwaway repos with the base on origin/<base>.
+# The CI lint step itself (scripts/ci/precheck.py --ci, as ci.yml runs it) on throwaway repos with the base on origin/<base>.
 def _lint_step():
     import yaml
     wf = yaml.safe_load((V.REPO / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
-    steps = [s for j in wf["jobs"].values() for s in j.get("steps", []) if s.get("name", "").startswith("Stamps on changed results")]
+    steps = [s for j in wf["jobs"].values() for s in j.get("steps", []) if s.get("name", "").startswith("Lint, results append-only, stamps")]
     assert len(steps) == 1
     return steps[0]["run"]
 
@@ -672,7 +672,9 @@ def _ci_repo(tmp_path, base_ref):
     real = V.REPO
     repo = (tmp_path / "ci").resolve()
     (repo / "vlsi/r3/host").mkdir(parents=True)
-    for f in ("vlsi/r3/__init__.py", "vlsi/r3/host/__init__.py", "vlsi/r3/host/validate_stamps.py"):
+    (repo / "scripts/ci").mkdir(parents=True)
+    for f in ("vlsi/r3/__init__.py", "vlsi/r3/host/__init__.py", "vlsi/r3/host/validate_stamps.py",
+              "scripts/ci/precheck.py", "scripts/ci/inputs_hash.py", "scripts/ci/check_inputs.json"):  # the step is scripts/ci/precheck.py --ci
         shutil.copy(real / f, repo / f)
     (repo / "results/r3/void").mkdir(parents=True)
     (repo / "results/r3/void/void_log.jsonl").write_text("")
