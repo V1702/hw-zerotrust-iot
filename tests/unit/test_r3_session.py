@@ -2,7 +2,6 @@
 and resume works after a crash and after a killed process. Replay of RECORDED leg 1 data: tier SW-MEASURED, never
 evidence for any gate."""
 import json
-import os
 import subprocess
 import sys
 import time
@@ -59,15 +58,131 @@ def test_full_replay_ends_with_every_block_checkpointed_and_manifested(tmp_path)
     assert recs[0]["session"] == "A" and recs[0]["plan_sha256"] == R.plan_sha(R.plan(SCALE, "A"))
 
 
-def test_session_b_replay_stim_follows_the_pair_half(tmp_path, monkeypatch):
+def _run_b(tmp_path, monkeypatch, scale):
     monkeypatch.setattr(R, "session_a_problems", lambda *a, **k: [])
-    rc, raw, recs = run(tmp_path, session="B")
+    io = R.ReplayIO()
+    rc, raw = R.start_session(io, tmp_path, scale, io.clock, STAMP, REG, session="B")
+    return rc, [json.loads(x) for x in raw.read_text().splitlines()], io.period
+
+
+def test_session_b_replay_stim_follows_the_pair_half(tmp_path, monkeypatch):
+    rc, recs, _ = _run_b(tmp_path, monkeypatch, 0.02)        # a 1.2 s half holds a 0.41 s replay readout (SCALE's 0.24 s does not)
     assert rc == 0 and [r["block"] for r in recs if r["kind"] == "segment"] == list(range(4))
     on = [r for r in recs if r["kind"] == "readout" and r.get("phase") == "pair"]
     assert on and all(r["stim"] == (r["half"] == "on") for r in on)
 
 
-GUARD_FAULTS = {"reprogram": ["reprogram"], "alarm": ["alarm_state", "alarm_cnt"], "margin": ["margin"],
+def _half_straddles(recs, scale, period):
+    """Readouts whose [start, end] leaves their pair half. Replay advances the clock only in readout(): start = t_s - period."""
+    blocks, seg = R.plan(scale, "B"), {}
+    out, per_half = [], {}
+    for r in recs:
+        if r["kind"] == "segment":
+            seg[r["block"]] = r["t_s"]
+        if r["kind"] == "readout" and r.get("phase") == "pair":
+            lo, hi = next((p[0], p[1]) for p in blocks[r["block"]]["phases"]
+                          if p[2].get("pair") == r["pair"] and p[2]["half"] == r["half"])
+            a, b = r["t_s"] - period - seg[r["block"]], r["t_s"] - seg[r["block"]]
+            per_half[(r["pair"], r["half"])] = per_half.get((r["pair"], r["half"]), 0) + 1
+            if a < lo - 1e-9 or b > hi + 1e-9:
+                out.append((r["i"], r["pair"], r["half"], round(a, 3), round(b, 3), lo, hi))
+    return out, per_half
+
+
+def test_no_session_b_readout_straddles_a_half_boundary(tmp_path, monkeypatch):
+    """Finding 11: a readout starts only if it ends inside its pair half; the harness waits for the boundary instead.
+    Accepts-good: every one of the 144 halves still gets readouts."""
+    rc, recs, period = _run_b(tmp_path, monkeypatch, 0.1)        # 6 s halves, ~14 readouts each
+    bad, per_half = _half_straddles(recs, 0.1, period)
+    assert rc == 0 and bad == []
+    assert len(per_half) == 2 * 72 and min(per_half.values()) >= 10
+
+
+def test_with_the_half_rule_off_readouts_straddle(tmp_path, monkeypatch):
+    """Mutation control for finding 11: the one rule off, straddling readouts come back."""
+    monkeypatch.setattr(R, "_fits_half", lambda ph, rel, est: True)
+    rc, recs, period = _run_b(tmp_path, monkeypatch, 0.1)
+    assert rc == 0 and _half_straddles(recs, 0.1, period)[0]
+
+
+def test_the_half_rule_leaves_session_a_unchanged(tmp_path, monkeypatch):
+    """Session A has no pair halves: its readout times and tags are the same with the rule on and off."""
+    def key(recs):
+        return [(r["t_s"], r["block"], r.get("phase"), r["stim"]) for r in recs if r["kind"] == "readout"]
+    on = key(run(tmp_path / "on")[2])
+    monkeypatch.setattr(R, "_fits_half", lambda ph, rel, est: True)
+    assert on and key(run(tmp_path / "off")[2]) == on
+
+
+# Review of PR #77, finding 1: _fits_half judges by an ESTIMATE (the longest earlier readout). A readout slower than every
+# earlier one passes it and can still end past its half; the raw record must say so, and analysis must be able to drop it.
+BLOCK_B = [{"id": 0, "seg": "waster", "dur_s": 12.0, "phases": [
+    (0.0, 6.0, {"phase": "pair", "pair": 0, "half": "off"}, False, None),
+    (6.0, 12.0, {"phase": "pair", "pair": 0, "half": "on"}, True, None)]}]
+HALF = {"off": (0.0, 6.0), "on": (6.0, 12.0)}
+
+
+class _TimedIO(R.ReplayIO):
+    """ReplayIO whose n-th readout takes durs[n] virtual seconds (2.0 otherwise), so one can be slower than all before it."""
+
+    def __init__(self, durs):
+        super().__init__()
+        self.durs = durs
+
+    def readout(self, stim):
+        i = self.n
+        out = super().readout(stim)
+        self.now += self.durs.get(i, 2.0) - self.period
+        return out
+
+
+def _timed_run(tmp_path, durs):
+    io = _TimedIO(durs)
+    s = R.Session(tmp_path / "raw.jsonl", io, STAMP, REG, BLOCK_B, io.clock)
+    rc = s.run(0.0, {"alarm_cnt": 0, "margin_cnt": 0, "cyc_off_s": 0.0})
+    return rc, R.read_records(tmp_path / "raw.jsonl")
+
+
+def _crossing(rd, durs):
+    """Readout indices whose [start, end] leaves their half (replay: the clock moves only inside readout())."""
+    return [r["i"] for r in rd if not (HALF[r["half"]][0] - 1e-6 <= r["t_s"] - durs.get(r["i"], 2.0) and r["t_s"] <= HALF[r["half"]][1] + 1e-6)]
+
+
+def test_a_readout_slower_than_every_earlier_one_is_flagged_and_dropped_from_the_valid_set(tmp_path):
+    durs = {2: 3.5}                                   # reads 0 and 1 take 2.0 s; read 2 starts at 4.0 s (4 + 2 <= 6, admitted), ends 7.5 s
+    rc, recs = _timed_run(tmp_path, durs)
+    rd = [r for r in recs if r["kind"] == "readout"]
+    assert rc == 0 and _crossing(rd, durs) == [2]
+    assert [r["i"] for r in rd if r.get("overran_half")] == [2]            # the raw keeps it, tagged
+    valid = [r for r in R.valid_readouts(recs) if r["kind"] == "readout"]
+    assert 2 not in [r["i"] for r in valid] and _crossing(valid, durs) == []
+    assert len(valid) == len(rd) - 1                                      # only that one is dropped; the others stay
+
+
+def test_with_steady_readouts_nothing_is_flagged_and_valid_readouts_drops_nothing(tmp_path):
+    rc, recs = _timed_run(tmp_path, {})
+    rd = [r for r in recs if r["kind"] == "readout"]
+    assert rc == 0 and rd and _crossing(rd, {}) == [] and not any(r.get("overran_half") for r in rd)
+    assert [r for r in R.valid_readouts(recs) if r["kind"] == "readout"] == rd
+
+
+def test_with_the_overrun_rule_off_a_crossing_readout_stays_in_the_valid_set(tmp_path, monkeypatch):
+    """Mutation control: only _overran off (the estimate guard stays on), and the crossing readout is valid again."""
+    monkeypatch.setattr(R, "_overran", lambda ph, rel_end: False)
+    durs = {2: 3.5}
+    rc, recs = _timed_run(tmp_path, durs)
+    assert rc == 0 and _crossing([r for r in R.valid_readouts(recs) if r["kind"] == "readout"], durs) == [2]
+
+
+def test_valid_readouts_also_applies_final_attempt(tmp_path):
+    """The two filters compose: an abandoned attempt's readouts are dropped by the same call."""
+    recs = [{"kind": "segment", "block": 0, "attempt": 1}, {"kind": "readout", "block": 0, "attempt": 0, "i": 0},
+            {"kind": "readout", "block": 0, "attempt": 1, "i": 1}, {"kind": "readout", "block": 0, "attempt": 1, "i": 2, "overran_half": True},
+            {"kind": "checkpoint", "block": 0, "attempt": 1, "i": 3}]
+    assert [r["i"] for r in R.valid_readouts(recs) if r["kind"] == "readout"] == [1]
+
+
+GUARD_FAULTS ={"reprogram": ["reprogram"], "alarm": ["alarm_state", "alarm_cnt"], "margin": ["margin"],
                 "state": ["calibrated", "open"], "hot": ["hot"], "sysmon": ["sysmon"]}
 OVERLAP = {"alarm_state": "state"}                                     # fault -> the second rule that also catches it
 CASES = [(rule, f) for rule, fs in GUARD_FAULTS.items() for f in fs]
