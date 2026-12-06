@@ -1,0 +1,69 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-7.4.3, pluggy-1.7.0
+rootdir: <home>\Documents\PROJECTS\VLSI\wt-ev-tmp
+configfile: pytest.ini
+plugins: anyio-3.7.1, asyncio-0.21.1, cov-4.1.0
+asyncio: mode=Mode.AUTO
+collected 106 items / 95 deselected / 11 selected
+
+tests\unit\test_cocotb_results.py ....FFF                                [ 63%]
+tests\unit\test_r3_validate_stamps.py .FFF                               [100%]
+
+================================== FAILURES ===================================
+_________ test_make_sim_ignores_an_older_results_xml[heartbeat-good] __________
+tests\unit\test_cocotb_results.py:80: in test_make_sim_ignores_an_older_results_xml
+    assert (run.returncode == 0) is accepted, run.stdout + run.stderr
+E   AssertionError: process_begin: CreateProcess(NULL, mkdir -p <home>/AppData/Local/Temp/pytest-of-<user>/pytest-452/test_make_sim_ignores_an_older4/sim <home>/AppData/Local/Temp/pytest-of-<user>/pytest-452/test_make_sim_ignores_an_older4/reports, ...) failed.
+E     make (e=2): The system cannot find the file specified.
+E     mingw32-make.EXE: *** [makefile:156: sim-heartbeat] Error 2
+E     
+E   assert (2 == 0) is True
+E    +  where 2 = CompletedProcess(args=['<home>\\AppData\\Local\\Microsoft\\WinGet\\Packages\\BrechtSanders.WinLibs.POSIX.MSV...make (e=2): The system cannot find the file specified.\nmingw32-make.EXE: *** [makefile:156: sim-heartbeat] Error 2\n').returncode
+___________ test_make_sim_ignores_an_older_results_xml[block-good] ____________
+tests\unit\test_cocotb_results.py:80: in test_make_sim_ignores_an_older_results_xml
+    assert (run.returncode == 0) is accepted, run.stdout + run.stderr
+E   AssertionError: process_begin: CreateProcess(NULL, mkdir -p <home>/AppData/Local/Temp/pytest-of-<user>/pytest-452/test_make_sim_ignores_an_older5/sim <home>/AppData/Local/Temp/pytest-of-<user>/pytest-452/test_make_sim_ignores_an_older5/reports, ...) failed.
+E     make (e=2): The system cannot find the file specified.
+E     mingw32-make.EXE: *** [makefile:186: sim-puf] Error 2
+E     
+E   assert (2 == 0) is True
+E    +  where 2 = CompletedProcess(args=['<home>\\AppData\\Local\\Microsoft\\WinGet\\Packages\\BrechtSanders.WinLibs.POSIX.MSV...led.\nmake (e=2): The system cannot find the file specified.\nmingw32-make.EXE: *** [makefile:186: sim-puf] Error 2\n').returncode
+___________ test_make_sim_ignores_an_older_results_xml[crypto-good] ___________
+tests\unit\test_cocotb_results.py:80: in test_make_sim_ignores_an_older_results_xml
+    assert (run.returncode == 0) is accepted, run.stdout + run.stderr
+E   AssertionError: process_begin: CreateProcess(NULL, mkdir -p <home>/AppData/Local/Temp/pytest-of-<user>/pytest-452/test_make_sim_ignores_an_older6/sim <home>/AppData/Local/Temp/pytest-of-<user>/pytest-452/test_make_sim_ignores_an_older6/reports, ...) failed.
+E     make (e=2): The system cannot find the file specified.
+E     mingw32-make.EXE: *** [makefile:199: sim-crypto] Error 2
+E     
+E   assert (2 == 0) is True
+E    +  where 2 = CompletedProcess(args=['<home>\\AppData\\Local\\Microsoft\\WinGet\\Packages\\BrechtSanders.WinLibs.POSIX.MSV....\nmake (e=2): The system cannot find the file specified.\nmingw32-make.EXE: *** [makefile:199: sim-crypto] Error 2\n').returncode
+_ test_rc_r3_13_j_a_quoted_path_deleted_in_the_range_fails[results/q"x.json] __
+tests\unit\test_r3_validate_stamps.py:563: in test_rc_r3_13_j_a_quoted_path_deleted_in_the_range_fails
+    _commit(repo, name, "{}\n")
+tests\unit\test_r3_validate_stamps.py:274: in _commit
+    (repo / rel_path).write_text(text)
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\pathlib\_local.py:555: in write_text
+    return PathBase.write_text(self, data, encoding, errors, newline)
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\pathlib\_abc.py:651: in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\pathlib\_local.py:537: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+E   OSError: [Errno 22] Invalid argument: '<home>\\AppData\\Local\\Temp\\pytest-of-<user>\\pytest-452\\test_rc_r3_13_j_a_quoted_path_1\\h\\results\\q"x.json'
+_ test_rc_r3_13_s_the_ci_step_takes_a_recorded_withdrawal_and_refuses_an_unrecorded_one _
+tests\unit\test_r3_validate_stamps.py:706: in test_rc_r3_13_s_the_ci_step_takes_a_recorded_withdrawal_and_refuses_an_unrecorded_one
+    assert _run_lint(repo, "phase-x", script) == 0                              # recorded withdrawal passes the whole step
+E   assert 1 == 0
+E    +  where 1 = _run_lint(WindowsPath('<home>/AppData/Local/Temp/pytest-of-<user>/pytest-452/test_rc_r3_13_s_the_ci_step_ta0/ci'), 'phase-x', 'set -euo pipefail\nbase=$(git merge-base "origin/${GITHUB_BASE_REF:-main}" HEAD)\n# results/ is append-only. Into pha...max([v.main(["--data-commits-ok", *fs]) for fs in groups.values()]))\nPY\nelse\n  echo "no stamped result added"\nfi\n')
+_______ test_rc_r3_13_t_the_ci_step_takes_an_edit_then_an_exact_restore _______
+tests\unit\test_r3_validate_stamps.py:716: in test_rc_r3_13_t_the_ci_step_takes_an_edit_then_an_exact_restore
+    assert _run_lint(repo, "phase-x", script) == 0
+E   assert 1 == 0
+E    +  where 1 = _run_lint(WindowsPath('<home>/AppData/Local/Temp/pytest-of-<user>/pytest-452/test_rc_r3_13_t_the_ci_step_ta0/ci'), 'phase-x', 'set -euo pipefail\nbase=$(git merge-base "origin/${GITHUB_BASE_REF:-main}" HEAD)\n# results/ is append-only. Into pha...max([v.main(["--data-commits-ok", *fs]) for fs in groups.values()]))\nPY\nelse\n  echo "no stamped result added"\nfi\n')
+=========================== short test summary info ===========================
+FAILED tests/unit/test_cocotb_results.py::test_make_sim_ignores_an_older_results_xml[heartbeat-good]
+FAILED tests/unit/test_cocotb_results.py::test_make_sim_ignores_an_older_results_xml[block-good]
+FAILED tests/unit/test_cocotb_results.py::test_make_sim_ignores_an_older_results_xml[crypto-good]
+FAILED tests/unit/test_r3_validate_stamps.py::test_rc_r3_13_j_a_quoted_path_deleted_in_the_range_fails[results/q"x.json]
+FAILED tests/unit/test_r3_validate_stamps.py::test_rc_r3_13_s_the_ci_step_takes_a_recorded_withdrawal_and_refuses_an_unrecorded_one
+FAILED tests/unit/test_r3_validate_stamps.py::test_rc_r3_13_t_the_ci_step_takes_an_edit_then_an_exact_restore
+================= 6 failed, 5 passed, 95 deselected in 10.80s =================

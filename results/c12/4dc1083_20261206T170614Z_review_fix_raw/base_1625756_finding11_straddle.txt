@@ -1,0 +1,20 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-7.4.3, pluggy-1.7.0
+rootdir: <home>\Documents\PROJECTS\VLSI\wt-ev-tmp
+configfile: pytest.ini
+plugins: anyio-3.7.1, asyncio-0.21.1, cov-4.1.0
+asyncio: mode=Mode.AUTO
+collected 58 items / 57 deselected / 1 selected
+
+tests\unit\test_r3_session.py F                                          [100%]
+
+================================== FAILURES ===================================
+_____________ test_no_session_b_readout_straddles_a_half_boundary _____________
+tests\unit\test_r3_session.py:97: in test_no_session_b_readout_straddles_a_half_boundary
+    assert rc == 0 and bad == []
+E   AssertionError: assert (0 == 0 and [(452, 0, 'of....0, ...), ...] == []
+E     Left contains 144 more items, first extra item: (452, 0, 'off', 5.763, 6.174, 0.0, ...)
+E     Use -v to get more diff)
+=========================== short test summary info ===========================
+FAILED tests/unit/test_r3_session.py::test_no_session_b_readout_straddles_a_half_boundary
+====================== 1 failed, 57 deselected in 12.08s ======================

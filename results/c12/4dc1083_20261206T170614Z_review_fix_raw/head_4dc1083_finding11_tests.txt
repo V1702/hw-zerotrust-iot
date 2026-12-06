@@ -1,0 +1,11 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-7.4.3, pluggy-1.7.0
+rootdir: <home>\Documents\PROJECTS\VLSI\wt-C12
+configfile: pytest.ini
+plugins: anyio-3.7.1, asyncio-0.21.1, cov-4.1.0
+asyncio: mode=Mode.AUTO
+collected 58 items / 51 deselected / 7 selected
+
+tests\unit\test_r3_session.py .......                                    [100%]
+
+====================== 7 passed, 51 deselected in 21.06s ======================
