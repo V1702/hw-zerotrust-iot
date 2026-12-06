@@ -105,6 +105,12 @@ def final_attempt(recs: list[dict]) -> list[dict]:
     return [r for r in recs if r["kind"] not in ("readout", "segment") or done.get(r["block"]) == r["attempt"]]
 
 
+def valid_readouts(recs: list[dict]) -> list[dict]:
+    """Finding 11 (RC-R3-14-note-1): final_attempt without the readouts tagged overran_half, which ended past their pair
+    half and so belong to neither half. The raw keeps them; the analysis (C-11) must read the raw through this."""
+    return [r for r in final_attempt(recs) if not (r["kind"] == "readout" and r.get("overran_half"))]
+
+
 def _loose(path: Path) -> list[dict]:
     return [r for r in read_records(path) if r["kind"] != "torn_line"]
 
@@ -250,6 +256,12 @@ def _fits_half(ph, rel: float, est: float) -> bool:
     return ph[2].get("phase") != "pair" or rel + est <= ph[1]
 
 
+def _overran(ph, rel_end: float) -> bool:
+    """The check on what happened, not the estimate: a pair-half readout whose end (block-relative, as the readout call
+    returned) is past its half's end. 1 us of slack for clock arithmetic."""
+    return ph[2].get("phase") == "pair" and rel_end > ph[1] + 1e-6
+
+
 def guard(st, base: dict, cnt: dict, cycles: int, t_prog_s: float, temps: list) -> str | None:
     """The STOP rules (RULES, in order) on one readout or checkpoint. None = carry on. base["cyc_off_s"]: cycle-counter
     seconds minus wall seconds at programming (the counter starts at configuration, t0 is taken after boot)."""
@@ -335,13 +347,14 @@ class Session:
                         print("OPERATOR:", ph[4], flush=True)
                     t_r = self.clock() - t0
                     x = self._call(self.io.readout, ph[3])
+                    over = _overran(ph, self.clock() - tb)
                     st, cnt, cyc = self._call(self.io.status), self._call(self.io.counters), self._call(self.io.cycles)
                     t_s = self.clock() - t0
                     est = max(est, t_s - t_r)
                     temps.append(x["env"].get("temp_c"))
                     self.rec.append({"kind": "readout", "i": i, "t_s": t_s, "state": st.state, "cm": st.cm, "calibrated": st.calibrated,
                                      "out_open": st.out_open, "env": x["env"], "w": x["w"], "block": blk["id"], "attempt": attempt,
-                                     "stim": ph[3], **ph[2]})
+                                     "stim": ph[3], **ph[2], **({"overran_half": True} if over else {})})
                     i += 1
                     why = guard(st, base, cnt, cyc, t_s, temps)
                     if why:

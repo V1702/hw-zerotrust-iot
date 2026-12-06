@@ -114,7 +114,75 @@ def test_the_half_rule_leaves_session_a_unchanged(tmp_path, monkeypatch):
     assert on and key(run(tmp_path / "off")[2]) == on
 
 
-GUARD_FAULTS = {"reprogram": ["reprogram"], "alarm": ["alarm_state", "alarm_cnt"], "margin": ["margin"],
+# Review of PR #77, finding 1: _fits_half judges by an ESTIMATE (the longest earlier readout). A readout slower than every
+# earlier one passes it and can still end past its half; the raw record must say so, and analysis must be able to drop it.
+BLOCK_B = [{"id": 0, "seg": "waster", "dur_s": 12.0, "phases": [
+    (0.0, 6.0, {"phase": "pair", "pair": 0, "half": "off"}, False, None),
+    (6.0, 12.0, {"phase": "pair", "pair": 0, "half": "on"}, True, None)]}]
+HALF = {"off": (0.0, 6.0), "on": (6.0, 12.0)}
+
+
+class _TimedIO(R.ReplayIO):
+    """ReplayIO whose n-th readout takes durs[n] virtual seconds (2.0 otherwise), so one can be slower than all before it."""
+
+    def __init__(self, durs):
+        super().__init__()
+        self.durs = durs
+
+    def readout(self, stim):
+        i = self.n
+        out = super().readout(stim)
+        self.now += self.durs.get(i, 2.0) - self.period
+        return out
+
+
+def _timed_run(tmp_path, durs):
+    io = _TimedIO(durs)
+    s = R.Session(tmp_path / "raw.jsonl", io, STAMP, REG, BLOCK_B, io.clock)
+    rc = s.run(0.0, {"alarm_cnt": 0, "margin_cnt": 0, "cyc_off_s": 0.0})
+    return rc, R.read_records(tmp_path / "raw.jsonl")
+
+
+def _crossing(rd, durs):
+    """Readout indices whose [start, end] leaves their half (replay: the clock moves only inside readout())."""
+    return [r["i"] for r in rd if not (HALF[r["half"]][0] - 1e-6 <= r["t_s"] - durs.get(r["i"], 2.0) and r["t_s"] <= HALF[r["half"]][1] + 1e-6)]
+
+
+def test_a_readout_slower_than_every_earlier_one_is_flagged_and_dropped_from_the_valid_set(tmp_path):
+    durs = {2: 3.5}                                   # reads 0 and 1 take 2.0 s; read 2 starts at 4.0 s (4 + 2 <= 6, admitted), ends 7.5 s
+    rc, recs = _timed_run(tmp_path, durs)
+    rd = [r for r in recs if r["kind"] == "readout"]
+    assert rc == 0 and _crossing(rd, durs) == [2]
+    assert [r["i"] for r in rd if r.get("overran_half")] == [2]            # the raw keeps it, tagged
+    valid = [r for r in R.valid_readouts(recs) if r["kind"] == "readout"]
+    assert 2 not in [r["i"] for r in valid] and _crossing(valid, durs) == []
+    assert len(valid) == len(rd) - 1                                      # only that one is dropped; the others stay
+
+
+def test_with_steady_readouts_nothing_is_flagged_and_valid_readouts_drops_nothing(tmp_path):
+    rc, recs = _timed_run(tmp_path, {})
+    rd = [r for r in recs if r["kind"] == "readout"]
+    assert rc == 0 and rd and _crossing(rd, {}) == [] and not any(r.get("overran_half") for r in rd)
+    assert [r for r in R.valid_readouts(recs) if r["kind"] == "readout"] == rd
+
+
+def test_with_the_overrun_rule_off_a_crossing_readout_stays_in_the_valid_set(tmp_path, monkeypatch):
+    """Mutation control: only _overran off (the estimate guard stays on), and the crossing readout is valid again."""
+    monkeypatch.setattr(R, "_overran", lambda ph, rel_end: False)
+    durs = {2: 3.5}
+    rc, recs = _timed_run(tmp_path, durs)
+    assert rc == 0 and _crossing([r for r in R.valid_readouts(recs) if r["kind"] == "readout"], durs) == [2]
+
+
+def test_valid_readouts_also_applies_final_attempt(tmp_path):
+    """The two filters compose: an abandoned attempt's readouts are dropped by the same call."""
+    recs = [{"kind": "segment", "block": 0, "attempt": 1}, {"kind": "readout", "block": 0, "attempt": 0, "i": 0},
+            {"kind": "readout", "block": 0, "attempt": 1, "i": 1}, {"kind": "readout", "block": 0, "attempt": 1, "i": 2, "overran_half": True},
+            {"kind": "checkpoint", "block": 0, "attempt": 1, "i": 3}]
+    assert [r["i"] for r in R.valid_readouts(recs) if r["kind"] == "readout"] == [1]
+
+
+GUARD_FAULTS ={"reprogram": ["reprogram"], "alarm": ["alarm_state", "alarm_cnt"], "margin": ["margin"],
                 "state": ["calibrated", "open"], "hot": ["hot"], "sysmon": ["sysmon"]}
 OVERLAP = {"alarm_state": "state"}                                     # fault -> the second rule that also catches it
 CASES = [(rule, f) for rule, fs in GUARD_FAULTS.items() for f in fs]
