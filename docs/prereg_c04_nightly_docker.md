@@ -78,3 +78,30 @@ any fix is a new code commit, which needs this registration's rules to be re-run
 
 Not covered: a timed run (owner decision 2026-12-06); replay inputs that are laptop-only (`p2_fp_runs`,
 `p5_live_runs`); power-loss pre-ack points (`--n 40`).
+
+## Amendment 1 (2026-12-06, before the next governed run)
+
+Reason: the second review of PR #71 (REJECT, head bba869e) found two paths the judge did not enforce. The
+targets above are unchanged; this adds rules that make the existing targets enforceable. It is registered in a
+docs-only commit before the hosted run that it governs. The runs listed in the data plan above, and 47619524635
+(the stamped run at 3d3fd16), predate it.
+
+1. **The SCHR stages report the producer's outcome.** `nightly-docker.sh` runs `nightly_docker.py r2-stage`, whose
+   exit code is `r2_stage_rc`:
+   - 1 if the R2 lab never reached the harness (`error`), or the harness wrote no JSON;
+   - the harness exit code otherwise. The one exception is exit 3 when the only failed checks are `latency_*`
+     (CI-host timing, informational): that is classified 0.
+   - For the mutant stage (a command, no harness JSON), the command's exit code.
+
+   `stages_complete` (rules `stage_schr_exit_0`, `stage_schr_mutant_exit_0`) therefore fails when the nested
+   producer failed. Tests: `test_r2_stage_rc_keeps_every_producer_failure` (9 cases) and the runner-level
+   `test_the_r2_stage_cli_returns_the_nested_driver_failure` (a driver exiting 23 gives stage rc 23).
+2. **SIGKILL recovery mode is enforced on both reports.** New rules:
+   - `kill_recovery_on`: the normal report has `no_recovery_mutation` false;
+   - `kill_mut_recovery_off`: the control has it true.
+
+   Each has its own planted defect and per-rule switch-off test. Swapping or dropping the flags fails
+   (`test_review2_*`).
+
+The judge now has 53 rules. The operating characteristic above is unchanged: both rules are identity checks,
+P(pass) = 1 when the run is configured as registered and 0 when it is not.
