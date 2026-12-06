@@ -224,9 +224,10 @@ Open: finding 11 (a burst can straddle a half-boundary) stays with C-12 (#33).
 OC: C1 (RC-R3-12) runnable (k 0: 0.98, k 0.42: 0.99, noise x2: 0.00); k 2.24 with a 3-min lag passes C1 only 0.785. The ladder
 OC is identical to the voided one (K3).
 
-## C-12 (issue #33): finding 11 closed (RC-R3-14)
+## C-12 (issue #33): finding 11 (RC-R3-14, RC-R3-14-note-1)
 
-Code c3aff0d, before any Session B data. Nothing registered changed: thresholds, criteria, plan, seed, the registered
+Code c3aff0d and, after the review of PR #77, 4dc1083, before any Session B data. Evidence (SW-MEASURED replay, stamped,
+raw logs hashed): `results/c12/4dc1083_20261206T170614Z_review_fix.json`. Nothing registered changed: thresholds, criteria, plan, seed, the registered
 docs, the analysis code and the OC are untouched; both plan SHA-256s are unchanged (A `4d335fc0…`, B `ac33c956…`).
 
 - Before: the harness chose the phase at a readout's start, so the last readout of a pair half ran past the half
@@ -238,8 +239,17 @@ docs, the analysis code and the OC are untouched; both plan SHA-256s are unchang
   (`test_no_session_b_readout_straddles_a_half_boundary`). Rule switched off: the straddles return
   (`test_with_the_half_rule_off_readouts_straddle`). Session A has no pair phases, so its readouts are identical with
   the rule on and off (`test_the_half_rule_leaves_session_a_unchanged`).
-- Limit: a readout slower than every earlier one can still overrun its half. Each readout record keeps `t_s` (its end),
-  so the analysis (C-11) can find one.
+- What that does NOT guarantee (review of PR #77, finding 1): the wait is a prediction from the longest earlier readout.
+  A readout slower than every earlier one is admitted and can still end past its half (reads of 2.0, 2.0, 3.5 s in a
+  6 s half: the third starts at 4.0 s and ends at 7.5 s). It was recorded as an ordinary readout of the old half;
+  reproduced as a failing test before the fix.
+- Fix (RC-R3-14-note-1): a pair-half readout whose actual end is past its half is tagged `overran_half` in the raw (kept,
+  never dropped), and `r3_session.valid_readouts(recs)` is `final_attempt` without them. The C-11 analysis must read the
+  raw through it. So the straddle is PREVENTED when the readout is no longer than the longest earlier one, and TAGGED and
+  EXCLUDED when it is not; it is not eliminated. An overrun is not a STOP. A half can end up with fewer valid readouts;
+  a pair whose half has none is not a complete pair (existing ladder pre-reg rule: fewer than 72 complete pairs is
+  INCONCLUSIVE). How many overruns a board session produces is unknown until Session B runs.
 - Test change: `test_session_b_replay_stim_follows_the_pair_half` now runs at scale 0.02. At the suite's 0.004 a half
   is 0.24 s, shorter than one 0.41 s replay readout, so with the rule on no readout fits.
-- Finding 13 needed no change. No harness review finding remains open.
+- Finding 13 needed no change. No harness review finding is left unaddressed; finding 11 is handled as above.
+- Owner approval of RC-R3-14 and RC-R3-14-note-1 is NOT recorded here.
