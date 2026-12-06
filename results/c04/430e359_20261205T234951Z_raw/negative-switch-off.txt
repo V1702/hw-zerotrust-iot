@@ -1,3 +1,0 @@
-# switch off: docker_stack_mark always returns docker_stack (ci would run Docker tests)
-FAILED tests/unit/test_nightly_docker.py::test_docker_stack_marker_is_host_only_unless_the_switch_is_on
-========================= 1 failed, 36 passed in 0.12s =========================
