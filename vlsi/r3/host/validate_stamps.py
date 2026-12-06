@@ -10,6 +10,14 @@ stamp older than HEAD when every path changed since it is data or prose (RC-R3-1
 docs/**/*.md, current_state.md); any code, RTL, constraint, test or config path still fails. Under results/ and
 vlsi/reports/ only DATA_EXT files count as data (RC-R3-10-note-1: a .py/.tcl/.sv/.sh/.ps1 there fails), and any
 symlink, submodule or file-mode change (git diff --raw) fails. Phase close stays strict.
+
+    python -m vlsi.r3.host.validate_stamps --pr-history BASE   # RC-R3-13: no results/ file deleted or edited in any commit
+
+RC-R3-13 (C-32) retires a result without deleting it. A record in results/retired/*.json is either
+"superseded" (the stale stamp stays; the record names its sha256 and a replacement stamped on a later commit, which
+excuses its age and nothing else) or "withdrawn" (paths that left the tree, a commit that still holds them, and the
+owner's disposition URL). --pr-history fails any results/ path deleted or edited in a non-merge commit of BASE..HEAD
+unless HEAD holds the same bytes again or a withdrawal record covers it.
 Exit 0 only if all PASS.
 """
 from __future__ import annotations
@@ -110,6 +118,54 @@ def _ancestor_or_problem(sha: str, why: list) -> bool:
     return False
 
 
+KINDS = {"superseded": ("file", "sha256", "superseded_by", "reason"),
+         "withdrawn": ("paths", "kept_at", "authority", "reason")}
+
+
+def retired_records(kind: str) -> list[dict]:
+    """RC-R3-13: results/retired/*.json at REPO. A record of another kind or missing a field fails closed."""
+    out = []
+    for f in sorted((REPO / "results" / "retired").glob("*.json")):
+        r = json.loads(f.read_text(encoding="utf-8"))
+        if r.get("kind") not in KINDS or any(k not in r for k in KINDS[r["kind"]]):
+            raise ValueError(f"{rel(f)}: a retired record needs kind in {sorted(KINDS)} and its fields")
+        if r["kind"] == kind:
+            out.append(r)
+    return out
+
+
+def _newer(rec: dict, path: Path, sha: str) -> str | None:
+    repl = REPO / rec["superseded_by"]
+    if not repl.is_file():
+        return None                 # "exists" owns that case
+    new = stamp_of(repl)[0]
+    if not _is_sha(new) or new == sha or not _is_ancestor_of(sha, new):
+        return f"replacement {rec['superseded_by']} is not stamped on a later commit than {sha[:10]}"
+    return None
+
+
+SUPERSEDE_CHECKS = {      # RC-R3-13: each one alone must hold; the tests drop one at a time
+    "hash": lambda rec, path, sha: None if rec["sha256"] == sha256_of(path) else f"superseded record sha256 {rec['sha256'][:12]} is not this file's",
+    "exists": lambda rec, path, sha: None if (REPO / rec["superseded_by"]).is_file() else f"replacement {rec['superseded_by']} is missing",
+    "newer": _newer,
+}
+
+
+def _is_ancestor_of(old: str, new: str) -> bool:
+    r = subprocess.run(["git", "merge-base", "--is-ancestor", old, new], cwd=REPO, capture_output=True, text=True)
+    if r.returncode not in (0, 1):
+        raise RuntimeError(f"git merge-base failed, rc {r.returncode}: {r.stderr.strip()[:200]}")
+    return r.returncode == 0
+
+
+def supersession(path: Path, sha: str) -> tuple[dict | None, list[str]]:
+    """(the record for this path or None, its problems). Only a record with no problems excuses a stamp's age."""
+    recs = [r for r in retired_records("superseded") if r["file"] == rel(path)]
+    if not recs:
+        return None, []
+    return recs[0], [w for f in SUPERSEDE_CHECKS.values() if (w := f(recs[0], path, sha))]
+
+
 def check(paths: list[Path], data_commits_ok: bool = False, void_log: Path | None = None) -> list[dict]:
     head, out, nonces, void = _git("rev-parse", "HEAD"), [], {}, void_hashes(void_log)
     if len(head) != 40 or set(head) - set("0123456789abcdef"):
@@ -123,6 +179,9 @@ def check(paths: list[Path], data_commits_ok: bool = False, void_log: Path | Non
             why.append("no git_sha")
         elif not _is_sha(sha):
             why.append(f"git_sha {str(sha)[:20]!r} is not a 40-hex SHA")
+        elif sha != head and (sup := supersession(p, sha))[0]:
+            why += sup[1]
+            _ancestor_or_problem(sha, why)
         elif sha != head:
             if not data_commits_ok:
                 why.append(f"git_sha {sha[:10]} != HEAD {head[:10]}")
@@ -138,7 +197,9 @@ def check(paths: list[Path], data_commits_ok: bool = False, void_log: Path | Non
             why.append("no batch_nonce")
         else:
             nonces.setdefault(nonce, []).append(p)
-        out.append({"file": str(p), "git_sha": sha, "batch_nonce": nonce, "problems": why})
+        rec = supersession(p, sha)[0] if _is_sha(sha) and sha != head else None
+        out.append({"file": str(p), "git_sha": sha, "batch_nonce": nonce, "problems": why,
+                    "superseded_by": rec and rec["superseded_by"]})
     if len(nonces) > 1:
         for r in out:
             r["problems"].append(f"{len(nonces)} batch_nonces in one batch")
@@ -281,7 +342,40 @@ def check_close(verify: Path, manifest: Path | None = None) -> list[str]:
     return why
 
 
+def _blob(rev: str, path: str) -> str | None:
+    r = subprocess.run(["git", "rev-parse", "-q", "--verify", f"{rev}:{path}"], cwd=REPO, capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+WITHDRAW_CHECKS = {      # RC-R3-13: each one alone must hold; the tests drop one at a time
+    "covers": lambda rec, path, before: None if any(path == q or (q.endswith("/") and path.startswith(q)) for q in rec["paths"]) else "not named",
+    "kept": lambda rec, path, before: None if _blob(rec["kept_at"], path) == before else f"{str(rec['kept_at'])[:10]} does not hold it",
+    "authority": lambda rec, path, before: None if str(rec["authority"]).startswith("https://") else "no owner disposition URL",
+}
+
+
+def pr_history_problems(base: str) -> list[str]:
+    """RC-R3-13: every results/ path deleted or edited in a non-merge commit of base..HEAD is back unchanged or withdrawn."""
+    why, recs = [], retired_records("withdrawn")
+    for c in _git("rev-list", "--no-merges", "--reverse", f"{base}..HEAD").split():
+        for path in _git("diff-tree", "--no-commit-id", "-r", "--no-renames", "--name-only", "--diff-filter=DMT", c, "--", "results/").split("\n"):
+            if not path:
+                continue
+            before = _blob(f"{c}^", path)
+            if _blob("HEAD", path) == before:
+                continue
+            if not any(all(f(r, path, before) is None for f in WITHDRAW_CHECKS.values()) for r in recs):
+                why.append(f"{path}: deleted or edited in {c[:10]}, not restored byte-identical and no valid withdrawal record")
+    return why
+
+
 def main(argv: list[str]) -> int:
+    if argv[:1] == ["--pr-history"]:
+        why = pr_history_problems(argv[1])
+        for w in why:
+            print("FAIL", w)
+        print("VALIDATOR", "FAIL" if why else "PASS")
+        return 1 if why else 0
     if argv[:1] in (["--manifest"], ["--close"]):
         why = check_manifest() if argv[0] == "--manifest" else check_close(Path(argv[1]))
         for w in why:

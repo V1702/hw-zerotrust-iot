@@ -412,3 +412,144 @@ def test_note2_odd_paths_parse_and_judge_correctly(tmp_path, monkeypatch, path, 
     paths = [p for _, _, p in V.changed_since(json.loads(res.read_text())["git_sha"])]
     assert sorted(paths) == sorted([path, "results/plain.json", "results/plain2.json", "results/r.json"]), paths
     assert (probs(res, data_commits_ok=True, void_log=void) == [[]]) is ok
+
+
+# --------------------------------------------------------------------------- RC-R3-13 retired results (C-32)
+def _sha(repo):
+    return subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True).stdout.strip()
+
+
+def _superseded_repo(tmp_path, monkeypatch):
+    """Stamp r.json at code commit 1, then a code commit 2 makes it stale; n.json is stamped at 2."""
+    repo, old, void = _stamped_repo(tmp_path, monkeypatch)
+    old_sha = json.loads(old.read_text())["git_sha"]
+    _git("add", "-A", cwd=repo)
+    _git("commit", "-qm", "data 1", cwd=repo)
+    _commit(repo, "vlsi/r3/host/a.py", "x = 2\n")
+    new = put(repo / "results" / "n.json", git_sha=_sha(repo), batch_nonce="m")
+    (repo / "results" / "retired").mkdir()
+    rec = repo / "results" / "retired" / "r.json"
+    return repo, old, new, rec, void, old_sha
+
+
+def _record(rec, old, **over):
+    body = {"kind": "superseded", "file": "results/r.json", "sha256": V.sha256_of(old),
+            "superseded_by": "results/n.json", "reason": "stale after a later code commit"}
+    rec.write_text(json.dumps({**body, **over}))
+
+
+def test_rc_r3_13_a_stale_stamp_fails_without_a_record_and_passes_with_one(tmp_path, monkeypatch):
+    repo, old, new, rec, void, _ = _superseded_repo(tmp_path, monkeypatch)
+    for strict in (False, True):
+        assert any("stale" in w or "!= HEAD" in w for w in probs(old, data_commits_ok=not strict, void_log=void)[0])
+    _record(rec, old)
+    _git("add", "-A", cwd=repo)
+    _git("commit", "-qm", "data 2", cwd=repo)
+    res = V.check([old], data_commits_ok=True, void_log=void)                  # one batch per git_sha, as CI groups them
+    assert res[0]["problems"] == [] and res[0]["superseded_by"] == "results/n.json"
+    assert probs(new, data_commits_ok=True, void_log=void) == [[]]
+    assert probs(old, void_log=void) == [[]]                    # strict: the age is excused, nothing else
+
+
+@pytest.mark.parametrize("over, guard, want", [
+    ({"sha256": "0" * 64}, "hash", "sha256"),                                   # the file is not the recorded one
+    ({"superseded_by": "results/missing.json"}, "exists", "missing"),           # no replacement
+    ({"superseded_by": "results/r.json"}, "newer", "not stamped on a later"),   # replacement no newer than the stale stamp
+])
+def test_rc_r3_13_b_a_bad_record_fails_and_fails_open_with_its_guard_off(tmp_path, monkeypatch, over, guard, want):
+    repo, old, new, rec, void, old_sha = _superseded_repo(tmp_path, monkeypatch)
+    _record(rec, old, **over)
+    assert any(want in w for w in probs(old, data_commits_ok=True, void_log=void)[0])
+    monkeypatch.setattr(V, "SUPERSEDE_CHECKS", {k: f for k, f in V.SUPERSEDE_CHECKS.items() if k != guard})
+    assert probs(old, data_commits_ok=True, void_log=void) == [[]]              # mutation: that guard off
+
+
+def test_rc_r3_13_c_a_record_never_excuses_a_void_or_unstamped_file(tmp_path, monkeypatch):
+    repo, old, new, rec, void, _ = _superseded_repo(tmp_path, monkeypatch)
+    _record(rec, old)
+    void.write_text(json.dumps({"sha256": V.sha256_of(old), "cause": "planted"}) + "\n")
+    assert "void: planted" in probs(old, void_log=void)[0]
+    void.write_text("")
+    bare = put(repo / "results" / "r.json", batch_nonce="n")                    # same path, unstamped
+    _record(rec, bare)
+    assert "no git_sha" in probs(bare, void_log=void)[0]
+
+
+def test_rc_r3_13_d_a_malformed_record_fails_closed(tmp_path, monkeypatch):
+    repo, old, new, rec, void, _ = _superseded_repo(tmp_path, monkeypatch)
+    rec.write_text(json.dumps({"kind": "moved", "file": "results/r.json"}))
+    with pytest.raises(ValueError, match="kind"):
+        probs(old, void_log=void)
+
+
+def _history_repo(tmp_path, monkeypatch):
+    """base: one commit; then the branch adds a batch (commit A) and deletes it (commit D)."""
+    repo = (tmp_path / "h").resolve()
+    repo.mkdir(parents=True)
+    monkeypatch.setattr(V, "REPO", repo)
+    _git("init", "-q", cwd=repo)
+    (repo / "results" / "b_raw").mkdir(parents=True)
+    _commit(repo, "seed")
+    base = _sha(repo)
+    (repo / "results" / "b.json").write_text('{"v": 1}\n')
+    _commit(repo, "results/b_raw/log.txt", "log\n")
+    added = _sha(repo)
+    _git("rm", "-rq", "results/b.json", "results/b_raw", cwd=repo)
+    _git("commit", "-qm", "withdraw", cwd=repo)
+    return repo, base, added
+
+
+def _withdraw(repo, **over):
+    (repo / "results" / "retired").mkdir(parents=True, exist_ok=True)
+    body = {"kind": "withdrawn", "paths": ["results/b.json", "results/b_raw/"], "kept_at": over.pop("kept_at"),
+            "authority": "https://github.com/o/r/pull/1#issuecomment-1", "reason": "planted"}
+    _commit(repo, "results/retired/b.json", json.dumps({**body, **over}))
+
+
+def test_rc_r3_13_e_a_deletion_inside_the_range_fails_even_when_the_net_diff_is_clean(tmp_path, monkeypatch):
+    repo, base, added = _history_repo(tmp_path, monkeypatch)
+    why = V.pr_history_problems(base)
+    assert len(why) == 2 and all("deleted or edited in" in w for w in why)
+    assert V.main(["--pr-history", base]) == 1
+
+
+def test_rc_r3_13_f_restoring_the_same_bytes_passes_and_other_bytes_fail(tmp_path, monkeypatch):
+    repo, base, added = _history_repo(tmp_path, monkeypatch)
+    _git("checkout", added, "--", "results/", cwd=repo)
+    _git("commit", "-qm", "restore", cwd=repo)
+    assert V.pr_history_problems(base) == []
+    assert V.main(["--pr-history", base]) == 0
+    _commit(repo, "results/b.json", '{"v": 2}\n')                              # an edit in place
+    assert any("results/b.json" in w for w in V.pr_history_problems(base))
+
+
+def test_rc_r3_13_g_a_withdrawal_record_covers_a_deletion(tmp_path, monkeypatch):
+    repo, base, added = _history_repo(tmp_path, monkeypatch)
+    _withdraw(repo, kept_at=added)
+    assert V.pr_history_problems(base) == []
+
+
+@pytest.mark.parametrize("over, guard", [
+    ({"kept_at": "BASE"}, "kept"),                       # the named commit does not hold those bytes
+    ({"authority": ""}, "authority"),                    # no owner disposition named
+    ({"paths": ["results/other/"]}, "covers"),           # the record does not name the path
+])
+def test_rc_r3_13_h_a_bad_withdrawal_fails_and_fails_open_with_its_guard_off(tmp_path, monkeypatch, over, guard):
+    repo, base, added = _history_repo(tmp_path, monkeypatch)
+    over = {k: (base if v == "BASE" else v) for k, v in over.items()}
+    _withdraw(repo, **{"kept_at": added, **over})
+    assert V.pr_history_problems(base)
+    monkeypatch.setattr(V, "WITHDRAW_CHECKS", {k: f for k, f in V.WITHDRAW_CHECKS.items() if k != guard})
+    assert V.pr_history_problems(base) == []                                    # mutation: that guard off
+
+
+def test_rc_r3_13_i_merge_commits_from_the_base_are_not_counted(tmp_path, monkeypatch):
+    repo, base, added = _history_repo(tmp_path, monkeypatch)
+    _git("checkout", added, "--", "results/", cwd=repo)
+    _git("commit", "-qm", "restore", cwd=repo)
+    tip = _sha(repo)
+    _git("checkout", "-q", base, cwd=repo)
+    _commit(repo, "elsewhere")                                                 # base moves on
+    _git("checkout", "-q", tip, cwd=repo)
+    _git("merge", "-q", "--no-edit", "HEAD@{2}", cwd=repo)
+    assert V.pr_history_problems(base) == []
