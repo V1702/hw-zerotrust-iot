@@ -103,3 +103,12 @@ scenario named for it, and the unmutated oracle must hold the bound in that scen
 Exact register address behind DIAG, the counter width for the chosen K, the formal property
 encoding (the spec gives each one in words plus a sketch), and the LUT cost (a few dozen LUTs; not
 estimated here).
+
+## As built (after review)
+
+- The strategy-free bound is log2 sum_{j<=K+1} C(N, j) 3^j, not sum_{j<=K} C(N, j): the tripping
+  judgement is visible (ALARM), and a counted judgement is `op_det` only, `ev_r1` only or both, three
+  public outcomes.
+- The "ALARM without zeroize" mutant was not built: the device double has no key state, and zeroize on
+  ALARM is the existing R3 behaviour (P1), which VO-4 reuses unchanged. The trip-without-ALARM mutant
+  (VO-4) covers the budget's own path. Nine mutants are built (`MUTANTS`).

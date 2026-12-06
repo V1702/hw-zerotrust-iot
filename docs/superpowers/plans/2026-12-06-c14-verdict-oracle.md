@@ -23,7 +23,7 @@
 2. A CLEAR while not in ALARM is refused by the FSM and must not reset the budget. -> Task 2 test.
 3. Several resets in one op (CALIB + TRUSTED): each non-reset event leaves the count unchanged. -> Task 1 test.
 4. An evader whose injection makes the per-op deviation saturate (|d| > 4096 counts) still counts as a hit, not a hold. -> Task 2 test.
-5. Benign analytic table with p = 0 (no hits): K_needed = 0 and the transcript bound is 0 bits, without division by zero. -> Task 4 test.
+5. Benign analytic table with p = 0 (no hits): K_needed = 0, without division by zero (the bound at K = 0 is not 0 bits: the tripping judgement is still visible). -> Task 4 test.
 
 ---
 
@@ -69,3 +69,15 @@
 
 - [x] `docs/r4_verdict_oracle_spec.md`: VO-n requirements, each with verification method (formal sketch / RTL-SIM against the reference / reference test) and its mutation control; the results table citing the stamped file with tier; the benign tension; NOT done.
 - [x] `docs/r3_secret_inventory.md` open item points to the spec; `current_state.md` entry with the exact next step. Docs commit.
+
+## As built (differs from the plan above)
+
+- Names: `mutation_row` (one mutant per call; `build_result` loops) instead of `mutation_matrix`; the CM-off
+  evader is attacker `"evader"` (`PACE_OFF`), not `"paced_off"`; the wrap check is
+  `test_spec_width_saturates_and_the_wrap_mutant_wraps` (Task 1), the rule-v2 ALARM check is
+  `test_four_hits_in_a_window_alarm_and_three_only_degrade`; reproducibility is tested on `build_result`
+  (`test_build_result_is_reproducible`), not on two `--dry` runs. The test file is the list of record.
+- The bound is `budget_bits(K, N) = log2 sum_{j<=K+1} C(N, j) 3^j` (review fix 783aa4a: three public
+  outcomes per counted judgement; the trip is visible).
+- Review fix 783aa4a also corrected the check C citation, recorded the toolchain versions in the result,
+  and added self-controls for all three mutation criteria.

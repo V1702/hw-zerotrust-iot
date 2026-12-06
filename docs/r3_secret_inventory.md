@@ -83,8 +83,9 @@ since the last key derivation -> ALARM -> zeroize, with K derived from a stated 
 hit bit. R4's adaptive-evader test measures it.
 Specified (C-14, #35; still not built): `docs/r4_verdict_oracle_spec.md`, requirements VO-1..VO-10
 for a cumulative budget that resets only on power-on and authenticated CLEAR (not on the next key
-derivation alone: re-derivation gives the same keys). SW-SYNTHETIC simulation: the R3 RTL as built
-lets the evader collect 5444-10855 hit bits in 60k ops with no ALARM; K = 63 stops it at 63. K is
+derivation alone: re-derivation gives the same keys). SW-SYNTHETIC simulation
+(`results/c14/783aa4a_20261206T220214Z_verdict_oracle.json`): the R3 RTL as built lets the evader
+collect 5444-10855 hit bits in 60k ops with no ALARM; K = 63 stops it at 63. K is
 not chosen: it needs epsilon (bits per hit, R4) and the benign tail rate (section 6 of the spec).
 
 Stated, not proved: (1) that only an AUTHENTICATED frame opens DIAG. In `r3_core_fv` the AES
