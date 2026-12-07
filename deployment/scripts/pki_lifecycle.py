@@ -353,7 +353,7 @@ def ensure_docker(wait_s: int | None = None, poll_s: int = 10, *, probe=None,
         except ValueError:
             wait_s = 300
     deadline = clock() + wait_s
-    if probe(30):
+    if probe(min(30, wait_s) if wait_s > 0 else 30):
         return True, "docker up"
     if wait_s > 0:
         launch()

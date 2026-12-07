@@ -687,10 +687,10 @@ def _xml_problems(xml_text: str, repo_root: str = gen_xml.REPO_PLACEHOLDER) -> l
     f = lambda path: t.find(path, NS)                      # noqa: E731
     out = []
     cal = f(".//t:CalendarTrigger/t:StartBoundary")
-    if cal is None or "T09:00:00" not in (cal.text or ""):
-        out.append("no daily 09:00 trigger")
+    if cal is None or "T13:00:00" not in (cal.text or ""):
+        out.append("no daily 13:00 trigger")
     if f(".//t:LogonTrigger") is None:
-        out.append("no at-logon trigger: a run missed while logged off waits for the next 09:00")
+        out.append("no at-logon trigger: a run missed while logged off waits for the next 13:00")
     if (f(".//t:Settings/t:StartWhenAvailable") is None
             or f(".//t:Settings/t:StartWhenAvailable").text != "true"):
         out.append("StartWhenAvailable is not true")
@@ -737,7 +737,7 @@ def test_the_committed_template_is_exactly_what_the_generator_renders():
     ("s4u_logon", lambda x: x.replace("InteractiveToken", "S4U"), "interactive user token"),
     ("personal_path", lambda x: x.replace(gen_xml.REPO_PLACEHOLDER, "C:\\Users\\someone\\repo"),
      "personal path"),
-    ("wrong_time", lambda x: x.replace("T09:00:00", "T03:00:00"), "09:00"),
+    ("wrong_time", lambda x: x.replace("T13:00:00", "T03:00:00"), "13:00"),
 ])
 def test_task_xml_check_fails_on_each_mutation(name, mutate, finding):
     problems = _xml_problems(mutate(TEMPLATE.read_text(encoding="utf-8")))
@@ -769,3 +769,58 @@ def test_the_cli_refuses_to_emit_a_task_without_a_repo_root_or_user(capsys):
 def test_the_runner_exists_and_tags_its_log_lines_as_the_task():
     ps1 = (SCRIPTS / "run_pki_renewal.ps1").read_text(encoding="utf-8")
     assert "ZT_PKI_LOG_SOURCE" in ps1 and "'task'" in ps1
+
+
+# --- review round 3 ------------------------------------------------------------ #
+def test_the_first_docker_probe_respects_a_short_budget():
+    """A positive budget caps even the FIRST probe (it used to always get 30 s)."""
+    seen = []
+
+    def probe(t):
+        seen.append(t)
+        return False
+    _ensure(_Clock(), wait_s=5, poll_s=10, probe=probe, launch=lambda: True)
+    assert seen[0] == 5 and max(seen) <= 5
+
+
+def test_the_first_probe_cap_is_caught_when_the_cap_is_removed(monkeypatch):
+    """Control: a first probe that always gets 30 s overshoots a 5 s budget."""
+    clock = _Clock()
+
+    def uncapped_first(t):
+        clock.t += 30 if clock.t == 0 else t
+        return False
+    _ensure(clock, wait_s=5, poll_s=10, probe=uncapped_first, launch=lambda: True)
+    assert clock.t > 5 + 1
+
+
+def test_a_never_run_task_warns_at_startup(monkeypatch, tmp_path):
+    """No status file = the task never ran (or is not installed), even with a fresh CRL."""
+    import datetime as dt
+    from gateway import startup
+    monkeypatch.setattr(startup, "crl_freshness", lambda *a, **k: {
+        "state": "OK", "hours_remaining": 24 * 20, "next_update": "x"})
+    out = startup.crl_startup_check(dt.datetime.now(dt.timezone.utc),
+                                    status_path=tmp_path / "absent.json")
+    assert out["renewal_status"] is None
+    assert any("never run" in w for w in out["warnings"]), out["warnings"]
+
+
+def test_a_long_running_gateway_rechecks_the_renewal_status():
+    """The start-up check alone is blind to a gateway that stays up: main.py schedules it again."""
+    from gateway import startup
+    src = (ROOT / "gateway" / "api" / "main.py").read_text(encoding="utf-8")
+    assert "RENEWAL_RECHECK_S" in src and "crl_startup_check" in src and "create_task" in src
+    assert 0 < startup.RENEWAL_RECHECK_S <= 24 * 3600
+
+
+def test_the_summary_does_not_borrow_the_next_invocations_end():
+    """Adjacent runs: run A started but never finished; run B's exit=0 END must not satisfy A."""
+    b_start = "--- 2026-12-05T13:00:02+05:30  mode=Renew  START"
+    b_end = "=== 2026-12-05T13:02:00+05:30  mode=Renew  exit=0  attempt=1/3"
+    assert not _followups.renewal_run_logged([_GOOD[0], b_start, b_end], _ST)
+    assert _followups.renewal_run_logged([_GOOD[0], _GOOD[1], b_start, b_end], _ST)   # accepts-good
+
+
+def test_the_task_runs_at_1300_as_issue_3_requires():
+    assert "T13:00:00" in TEMPLATE.read_text(encoding="utf-8") and "T09:00:00" not in TEMPLATE.read_text(encoding="utf-8")

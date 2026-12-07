@@ -140,6 +140,7 @@ CRL_WARN_DAYS = 7
 #: nobody logged on, task disabled): 3 d = two missed days. Without it an old successful
 #: status was accepted forever, which is how the 2026-11-22..12-03 lapse went unseen.
 RENEWAL_STALE_DAYS = 3
+RENEWAL_RECHECK_S = 6 * 3600          # a long-running gateway re-runs crl_startup_check this often
 
 #: Written by deployment/scripts/run_pki_renewal.ps1 at the start and at the end
 #: of every scheduled run; read at start-up so a failed or killed renewal is seen.
@@ -770,6 +771,8 @@ def crl_startup_check(now=None, status_path: Path | None = None) -> dict:
                         f"run `schtasks /Run /TN ZTIOT-PKI-Renewal` with Docker Desktop up")
     except FileNotFoundError:
         out["renewal_status"] = None
+        out["warnings"].append(f"no PKI renewal status file ({sp}): the daily task has never run "
+                               f"here or is not installed (docs/PKI_PRODUCTION.md, L-02)")
     except Exception as exc:                                  # noqa: BLE001
         out["warnings"].append(f"renewal status unreadable: {type(exc).__name__}")
     for w in out["warnings"]:

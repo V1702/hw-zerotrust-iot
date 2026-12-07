@@ -11,9 +11,9 @@ generator's output. Installing it on the host is L-02, not this repo's job.
 
 WHAT CHANGED FROM install_pki_schedule.ps1 (C-07, #28; cause of the 2026-12-03 CRL lapse)
 -----------------------------------------------------------------------------------------
-* A LOGON trigger (5 min delay) next to the daily 09:00 one. The task runs as the
-  interactive user, so a 09:00 spent logged off or shut down used to wait for the next
-  09:00 (the CRL window gave it 12 daily chances and the laptop used them all).
+* A LOGON trigger (5 min delay) next to the daily 13:00 one. The task runs as the
+  interactive user, so a 13:00 spent logged off or shut down used to wait for the next
+  13:00 (the CRL window gave it 12 daily chances and the laptop used them all).
   ``StartWhenAvailable`` catches a missed run once the machine is back; the logon trigger
   catches the case where it is back but nobody has logged on yet to a Docker Desktop.
 * Battery: a laptop on battery still renews.
@@ -48,7 +48,7 @@ _TEMPLATE = """\
   </RegistrationInfo>
   <Triggers>
     <CalendarTrigger>
-      <StartBoundary>2026-12-05T09:00:00</StartBoundary>
+      <StartBoundary>2026-12-05T13:00:00</StartBoundary>
       <Enabled>true</Enabled>
       <ScheduleByDay>
         <DaysInterval>1</DaysInterval>

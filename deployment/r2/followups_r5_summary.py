@@ -63,7 +63,14 @@ def renewal_run_logged(log: list[str], st: dict | None) -> bool:
         return False
     start = f"--- {st.get('started')}  mode=Renew  START"
     at = next((i for i, ln in enumerate(log) if ln.lstrip("\ufeff") == start), None)
-    return at is not None and any(_RENEW_END.match(ln) for ln in log[at + 1:])
+    if at is None:
+        return False
+    for ln in log[at + 1:]:
+        if ln.lstrip("\ufeff").startswith("--- "):      # the next invocation began: stop
+            return False
+        if _RENEW_END.match(ln):
+            return True
+    return False
 
 
 def crl(out: Path, t0: float, n0: int) -> None:
