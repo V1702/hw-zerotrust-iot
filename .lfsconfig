@@ -1,0 +1,4 @@
+# L-03: clones and checkouts download no LFS object by default (1 GB/month bandwidth).
+# Fetch only what you need:  git lfs pull -I "<path or glob>" -X ""
+[lfs]
+	fetchexclude = *

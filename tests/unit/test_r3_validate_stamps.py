@@ -1,5 +1,6 @@
 """validate_stamps: a good batch passes; stale, unstamped and mixed-batch files fail."""
 import json
+import os
 import subprocess
 
 import pytest
@@ -556,7 +557,8 @@ def test_rc_r3_13_i_merge_commits_from_the_base_are_not_counted(tmp_path, monkey
 
 
 # --------------------------------------------------------------------------- RC-R3-13 review of PR #76
-@pytest.mark.parametrize("name", ["results/é.json", 'results/q"x.json'])
+@pytest.mark.parametrize("name", ["results/é.json", pytest.param('results/q"x.json', marks=pytest.mark.skipif(
+    os.name == "nt", reason="Windows file names cannot contain a double quote; covered on Linux CI"))])
 def test_rc_r3_13_j_a_quoted_path_deleted_in_the_range_fails(tmp_path, monkeypatch, name):
     repo, base, added = _history_repo(tmp_path, monkeypatch)
     _git("checkout", added, "--", "results/", cwd=repo)
