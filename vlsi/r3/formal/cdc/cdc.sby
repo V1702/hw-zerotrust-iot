@@ -1,8 +1,10 @@
 # R3 RO-counter read discipline (cdc_props.sv). Driven by run_cdc_formal.sh, which writes the
 # sv2v'd DUTs into build/. *_old = the pre-fix RTL: expected to FAIL (mutation control).
+# puf_refrun = HEAD with a reference-ring sample taken while the rings run (C-08): expected to FAIL.
 [tasks]
 puf_fixed
 puf_old
+puf_refrun
 puf_cover
 snap_fixed
 snap_old
@@ -11,6 +13,7 @@ snap_cover
 [options]
 puf_fixed: mode prove
 puf_old: mode prove
+puf_refrun: mode prove
 puf_cover: mode cover
 puf_cover: depth 40
 snap_fixed: mode prove
@@ -24,6 +27,7 @@ snap_cover: depth 60
 [engines]
 puf_fixed: abc pdr
 puf_old: abc pdr
+puf_refrun: abc pdr
 puf_cover: smtbmc yices
 snap_fixed: abc pdr
 snap_old: abc pdr
@@ -39,6 +43,9 @@ puf_cover: prep -top puf_fv
 puf_old: read_verilog old_dut.v
 puf_old: read_verilog -formal -sv -DPUF_STATIC -DOLD cdc_props.sv
 puf_old: prep -top puf_fv
+puf_refrun: read_verilog refrun_dut.v
+puf_refrun: read_verilog -formal -sv -DPUF_STATIC cdc_props.sv
+puf_refrun: prep -top puf_fv
 snap_fixed: read_verilog fixed_dut.v
 snap_fixed: read_verilog -formal -sv -DSNAP_MC cdc_props.sv
 snap_fixed: prep -top snap_fv
@@ -52,4 +59,5 @@ snap_old: prep -top snap_fv
 [files]
 build/fixed_dut.v
 build/old_dut.v
+build/refrun_dut.v
 cdc_props.sv

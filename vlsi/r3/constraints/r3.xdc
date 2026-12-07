@@ -23,3 +23,7 @@ set_property ALLOW_COMBINATORIAL_LOOPS TRUE [get_nets -hier -filter {NAME =~ *g_
 # variant-dependent u_sens logic and the 3-stage ring collapsed to 2 LUTs in prod/enrol but kept
 # a third cell in keyleak (different ring structure = different frequency, no lock can fix it).
 set_property KEEP_HIERARCHY TRUE [get_cells u_core/u_ro]
+# C-08 (b): the reference ring is its own one-ring bank, so u_ro (and the PUF placement locked in
+# r3_ro_loc.xdc / r3_ro_loop.tcl) is unchanged. Its placement (own Pblock next to the sensing rings)
+# is NOT decided here: L-06. C-08 (a): the XADC DRP runs on clk_25m (DCLK): no new crossing.
+set_property KEEP_HIERARCHY TRUE [get_cells u_core/u_ref]

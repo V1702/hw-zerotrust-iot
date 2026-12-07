@@ -27,7 +27,7 @@ def _fail(task, key=None):
 
 def good_set():
     """What a healthy nightly produces: none all-PASS, every mutant caught by its own rule."""
-    tasks = {t: "PASS" for t in "p1 k1 p3 k3 p5 k5 p6 k6 p4 k4 p7 k7 p1k eq pd p9".split()}
+    tasks = {t: "PASS" for t in "p1 k1 p3 k3 p5 k5 p6 k6 p4 k4 p7 k7 p1k eq pd p9 p11".split()}
     cov = {n: {"expected": 2, "reached": 2, "unreached": 0, "step_by_line": {ln: 3 for ln in _p1_cover_lines()}}
            for n in ("cover", "cover6", "eqcov", "pdcov", "fdcov")}
     s = {"none": {"tasks": tasks, "covers": cov, "P2": _cone(True), "P2F": _cone(True),
@@ -52,6 +52,10 @@ def good_set():
     for m in ("vec_exposed", "cut_drop_direct"):
         s[m] = {"P2F": _cone(False, {"vec": 1})}
     s["encryptor_bypass"] = {"P2F": _cone(False, {"x": 1})}
+    for m in ("nonce_cmp_drop", "nonce_lock_drop", "blk_cmp_drop", "blk_lock_drop", "blk_busy_drop",  # C-08
+              "pn_health_drop", "pn_n_drop", "pn_dead_drop", "pn_var_drop", "pn_read_drop", "pn_gate_drop"):
+        s[m] = _fail("b11")
+    s["ref_exposed"] = {"P2F": _cone(False, {"ref_tot": 1})}
     return s
 
 
@@ -67,7 +71,7 @@ def verdict(tmp_path):
 
 
 def test_mutant_list_is_the_verify_batch_list():
-    assert nf.mutants()[0] == "none" and len(nf.mutants()) == 25
+    assert nf.mutants()[0] == "none" and len(nf.mutants()) == 37
     assert set(good_set()) == set(nf.mutants())
 
 

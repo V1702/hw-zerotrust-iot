@@ -20,11 +20,13 @@
 // Mutation controls (must be DETECTED): +define+MUT_GATE_ACTIVE  count gate from `busy` (counts
 // the dummy rounds: the pre-A-R3-3 gate); +define+MUT_REQ_LAG  one extra clk on snap_req into the
 // rings (request lags the count gate by one clk).
+// C-08: the bank also carries the reference ring (ring N, own clock inside the same spread): its ack
+// is part of every handshake, as in r3_core; it is not in x, B0 or S.
 // Plusargs: +ratio +cm=0|1 +sched=0|1 +gap +ops +warm +seed
 `timescale 1ns/1ps
 
 module tb_snap_bias;
-    localparam int N = 16, CW = 14;
+    localparam int N = 16, CW = 14, NB = N + 1;   // NB: + the C-08 reference ring
     real    RATIO, S, C;
     int     CM, SCHED, GAP, NOPS, WARM, SEED;
     logic [31:0] rs;                                // bench RNG state (xorshift32), from +seed
@@ -32,11 +34,11 @@ module tb_snap_bias;
         rs = rs ^ (rs << 13); rs = rs ^ (rs >> 17); rs = rs ^ (rs << 5);
         return rs;
     endfunction
-    real    per [N];
+    real    per [NB];
 
     logic clk = 1'b0, rst_n = 1'b1;
     initial #1 rst_n = 1'b0;
-    logic [N-1:0] rclk = '0;
+    logic [NB-1:0] rclk = '0;
     always #20 clk = ~clk;
 
     initial begin
@@ -60,8 +62,9 @@ module tb_snap_bias;
                      (((4*i) * 7919 + 17) % 2701) - (((64+i) * 7919 + 17) % 2701)) / 1000.0 / per[i];
 `endif
         end
+        per[N] = 40.0 / RATIO * (1.0 + 0.0142 * 0.37) * 1.000731;   // reference ring: inside the spread
     end
-    for (genvar i = 0; i < N; i++) begin : g_clk
+    for (genvar i = 0; i < NB; i++) begin : g_clk
         initial begin
             #(0.83 * i + 1.17);
             forever #(per[i] / 2.0) rclk[i] = ~rclk[i];
@@ -99,20 +102,20 @@ module tb_snap_bias;
     wire [3:0]      x_idx;
     wire [15:0]     x;
     wire [N*32-1:0] puf_cnt;
-    wire [N*CW-1:0] cnt, snap;
-    wire [N-1:0]    snap_ack;
+    wire [NB*CW-1:0] cnt, snap;
+    wire [NB-1:0]    snap_ack;
 `ifdef MUT_REQ_LAG
     logic req_ring;
     always_ff @(posedge clk or negedge rst_n) if (!rst_n) req_ring <= 1'b0; else req_ring <= snap_req;
 `else
     wire  req_ring = snap_req;
 `endif
-    ro_bank_r3 #(.N_RO(N)) u_ro (.clk, .rst_n, .enable(ring_en), .count_en(cnt_gate), .cnt,
+    ro_bank_r3 #(.N_RO(NB)) u_ro (.clk, .rst_n, .enable(ring_en), .count_en(cnt_gate), .cnt,
         .snap_req(req_ring), .snap, .snap_ack, .sim_rate('0), .sim_ro_clk(rclk));
     sensor_r3 #(.N_RO(N), .PUF_LOG2(8), .SUB_LOG2(2)) u_sens (.clk, .rst_n, .cnt, .snap_req,
         .snap, .snap_ack, .ring_en, .op_start(start), .round_tick(round_tick && data_op),
         .op_done(done && data_op), .op_abort(1'b0), .x_valid, .x_idx, .x, .puf_start(1'b0),
-        .puf_clr(1'b0), .puf_busy, .puf_done, .puf_cnt);
+        .puf_clr(1'b0), .puf_busy, .puf_done, .puf_cnt, .ref_tot(), .ref_smp(), .ref_sub());
 
     // ------------------------------------------------------------------ schedule
     localparam logic [1:0] T_ISSUE = 2'd0, T_RUN = 2'd1, T_WAITX = 2'd2, T_WAIT = 2'd3;
@@ -161,7 +164,7 @@ module tb_snap_bias;
     logic req_q = 1'b0;
     initial for (int j = 0; j < 64; j++) gc_hist[j] = 0;
     always @(posedge clk) if (rst_n) begin
-        if (snap_ack != {N{snap_req}}) begin
+        if (snap_ack != {NB{snap_req}}) begin
             hs_cur++;
             if (hs_cur > hs_max) hs_max = hs_cur;
         end else hs_cur = 0;
@@ -177,7 +180,7 @@ module tb_snap_bias;
     int   xs [14];
     int   nvec = 0;
     always @(posedge clk) if (rst_n && x_valid) begin
-        xs[x_idx] = x;
+        xs[x_idx] = 32'(x);
         if (x_idx == 4'd13) begin
             if (nvec >= WARM)
                 $display("OPV %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d",

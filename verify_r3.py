@@ -79,7 +79,12 @@ def stage_formal(raw: Path) -> list[dict]:
                                       "dummies_live", "uncal_trusted", "out_open_uncal", "per_op_gate_drop",
                                       "eq_cmoff_change", "op_hold_drop", "margin_late_clear",
                                       "no_switch_clear", "out_open_no_con", "ev_exposed",
-                                      "vec_exposed", "cut_drop_direct")}
+                                      "vec_exposed", "cut_drop_direct",
+                                      # C-08 rebuild controls
+                                      "nonce_cmp_drop", "nonce_lock_drop", "blk_cmp_drop", "blk_lock_drop",
+                                      "blk_busy_drop", "pn_health_drop", "pn_n_drop", "pn_dead_drop", "pn_var_drop",
+                                      "pn_read_drop", "pn_gate_drop",
+                                      "ref_exposed")}
     (raw / "formal.json").write_text(json.dumps(res, indent=1))
     base, L = res["none"], []
     t = base.get("tasks", {})
@@ -98,6 +103,35 @@ def stage_formal(raw: Path) -> list[dict]:
     L.append(line("formal_P9_verdict_trusted_lands", "fsm + detector, products free: an executed VERDICT TRUSTED "
                   "lands in TRUSTED with margin_q already 0, and TRUSTED -> DEGRADED only on a VERDICT DEGRADED or a "
                   "margin_q that rose in TRUSTED (A-R3-4 a): PASS (abc pdr)", t.get("p9"), t.get("p9") == "PASS", "FORMAL"))
+    L.append(line("formal_P11_calibration_bound_to_programming", "C-08: the nonce locks once, never changes and is "
+                  "never 0, it locks only after its source passed the health test and reads 0 until locked; a CALIB "
+                  "loads only with the nonce THIS programming locked (calibrated / out_open only after such a load since "
+                  "reset; no data op before the lock); the detector's block size is the last loaded CALIB's, equal to "
+                  "blk_sel at its decision, and blk_sel is frozen after a load. Distinctness across programmings is NOT "
+                  "proved here (MEASURED-HW, L-07): PASS (abc pdr)",
+                  t.get("p11"), t.get("p11") == "PASS", "FORMAL"))
+    for m, what in (("nonce_cmp_drop", "the CALIB nonce compare dropped, the lock check kept"),
+                    ("nonce_lock_drop", "the CALIB nonce-locked check dropped, the compare kept"),
+                    ("blk_cmp_drop", "the CALIB block-select compare dropped"),
+                    ("blk_lock_drop", "blk_sel writable after a calibration loaded, the in-flight guard kept"),
+                    ("blk_busy_drop", "blk_sel writable while a frame is in flight, the lock guard kept"),
+                    ("pn_health_drop", "the nonce locks without a healthy source"),
+                    ("pn_n_drop", "health: the full-run sample count dropped"),
+                    ("pn_dead_drop", "health: the no-zero-sample term dropped"),
+                    ("pn_var_drop", "health: the sample-change term dropped"),
+                    ("pn_read_drop", "the unlocked nonce readable"),
+                    ("pn_gate_drop", "data ops start before the nonce locked")):
+        mr = res[m]
+        L.append(line(f"formal_mutation_{m}_P11_cex", f"P11 FAIL with a trace ({what}; b11, bmc3 depth 40)",
+                      {"b11": mr.get("tasks", {}).get("b11"), "traces": mr.get("counterexample_traces"),
+                       "step": (mr.get("counterexample_step") or {}).get("b11")},
+                      mr.get("tasks", {}).get("b11") == "FAIL" and bool((mr.get("counterexample_traces") or {}).get("b11")),
+                      "FORMAL"))
+    rx = res["ref_exposed"].get("P2F", {})
+    rxpost = rx.get("secrets_in_read_cone_after_cut") or {}
+    L.append(line("formal_mutation_ref_exposed_P2F_fails", "P2F FAIL: the reference-ring count R0 (C-08) in the clear "
+                  "STATUS word reaches an r3_top output pin", rxpost,
+                  rx.get("pass") is False and rxpost.get("ref_tot", 0) > 0, "FORMAL"))
     cov = base.get("covers", {})
     vac = all(c and c["reached"] > 0 and c["unreached"] == 0 and c["reached"] == c.get("expected") for c in cov.values()) and len(cov) == 5
     L.append(line("formal_vacuity_covers", "all covers reached (bounded, depths 40/60/20, incl. the CM per-op gate "
@@ -257,7 +291,95 @@ def stage_sim(raw: Path) -> list[dict]:
     out["core_mut_uncal_trusted"] = um
     L.append(line("rtl_sim_mutation_uncal_trusted_fails", "uncalibrated QUARANTINED -> TRUSTED re-allowed: the core "
                   "sim FAILS on the fail-closed assertion", {"pass": um.get("pass"), "error": um.get("error")},
-                  um.get("pass") is False and "uncalibrated TRUSTED verdict" in (um.get("log_tail") or ""), "RTL-SIM"))
+                  um.get("pass") is False and "uncalibrated TRUSTED verdict" in (um.get("log") or ""), "RTL-SIM"))
+    rb = (r.get("result") or {}).get("rebuild")
+    L.append(line("rtl_sim_rebuild_c08", "C-08: XADC register reads and advances (sim model); the nonce reads 0 "
+                  "before the KDF and is locked and nonzero after it (reference-ring jitter MODELLED); R0 (DIAG-gated) == "
+                  "B0 * ref_rate / sum(rates) exactly; a CALIB with another programming's nonce, the pre-rebuild arg "
+                  "(nonce 0) or a mismatched blk_sel is REFUSED, output closed; a blk_sel write while a CALIB is in flight "
+                  "does not land; the lifecycle runs calibrated on B0 + 2^15 - 16 R0", rb,
+                  bool(r["pass"] and rb and len(rb.get("refused", {})) == 3
+                       and all(x == {"ack": 4, "calibrated": 0, "out_open": 0} for x in rb["refused"].values())),
+                  "RTL-SIM"))
+    nh = (r.get("result") or {}).get("nonce_health") or {}
+    L.append(line("rtl_sim_nonce_health_fail_closed", "C-08 (d): a reference ring with no jitter (constant rate) and "
+                  "a dead one (rate 0) and one that jitters but gives a zero sample: the nonce never locks (0x00C4 bit 3 = 0, reads 0), no data op runs, and a CALIB carrying the "
+                  "nonce the device holds, the reset constant or 0 is REFUSED with the output closed", nh,
+                  bool(r["pass"] and set(nh) == {"stuck", "dead", "glitch"} and all(
+                      v["c4"] >> 3 & 1 == 0 and v["pnonce_read"] == 0 and v.get("ops") == 0
+                      and all(v[t] == {"ack": 4, "calibrated": 0, "out_open": 0} for t in ("held", "reset_constant", "zero"))
+                      for v in nh.values())), "RTL-SIM"))
+    # C-08 (d) at the PRODUCTION size (256 samples, NCHG 8; the default bench folds 4): a 16/8 PUF run, so
+    # NSMP = 2^(16-8) = 256 and NCHG = 8 as at the 18/10 build defaults (r3_core NSMP = 1 << (PUF_LOG2 -
+    # PUF_SUB_LOG2)); the 18/10 sub-window width (1024 clks) is not exercised
+    prod = {"R3_NONCE_PROD": "1", "R3_PUF_LOG2": "16", "R3_PUF_SUB_LOG2": "8"}
+    pr = run_sims.run("core", prod)
+    out["core_nonce_prod"] = pr
+    pres = pr.get("result") or {}
+    e8, nhp = (pres.get("nonce_prod") or {}).get("eight_changes"), pres.get("nonce_health") or {}
+    stim = {k: (nhp.get(k) or {}).get("stim") for k in ("prod_seven_changes", "prod_zero_sample")}
+    L.append(line("rtl_sim_nonce_health_production_size", "C-08 (d) NSMP/NCHG logic at the production size (256 "
+                  "samples, NCHG 8; not the 18/10 sub-window width): 8 sample changes, none 0, locks and the locked "
+                  "nonce == r3_ref.pnonce_fold of the 256 samples the device took; 7 changes (none 0), and >= 8 "
+                  "changes with one 0 sample, never lock, read 0, and a CALIB with the held nonce, the reset "
+                  "constant or 0 is REFUSED, output closed, no data op", {"eight_changes": e8, "fail_closed": nhp},
+                  bool(pr["pass"] and e8 and e8["samples"] == 256 and e8["changes"] == 8 and e8["host_healthy"]
+                       and e8["c4"] >> 3 & 1 and e8["pnonce"] == e8["host_fold"]
+                       and set(nhp) == {"prod_seven_changes", "prod_zero_sample"}
+                       and stim["prod_seven_changes"] == {"samples": 256, "changes": 7, "zeros": 0}
+                       and (stim["prod_zero_sample"] or {}).get("samples") == 256
+                       and stim["prod_zero_sample"]["changes"] >= 8 and stim["prod_zero_sample"]["zeros"] == 1
+                       and all(v["c4"] >> 3 & 1 == 0 and v["pnonce_read"] == 0 and v.get("ops") == 0
+                               and all(v[t] == {"ack": 4, "calibrated": 0, "out_open": 0} for t in ("held", "reset_constant", "zero"))
+                               for v in nhp.values())), "RTL-SIM"))
+    # production-size controls: the threshold one below (7: only the 7-change case can kill it), one above
+    # (`>`: the 8-change case must stop locking) and the zero-sample term dropped
+    for name, a_, b_, msg in (
+            ("pn_chg_minus1", "localparam int NCHG = (NSMP >= 32) ? NSMP / 32 : 1;",
+             "localparam int NCHG = (NSMP >= 32) ? NSMP / 32 - 1 : 1;",
+             "nonce locked without a healthy source (prod_seven_changes)"),
+            ("pn_chg_strict", "wire         pn_hok = (pn_n == PN_FULL) && !pn_dead && (pn_chg >= PN_CHG);",
+             "wire         pn_hok = (pn_n == PN_FULL) && !pn_dead && (pn_chg > PN_CHG);",
+             "healthy 256-sample run did not lock"),
+            ("pn_dead_set_drop", "if (ref_sub == '0) pn_dead <= 1'b1;", "if (1'b0) pn_dead <= 1'b1;",
+             "nonce locked without a healthy source (prod_zero_sample)")):
+        pm = run_sims.run_mutant("core", "r3_core.sv", a_, b_, prod)
+        out[f"core_mut_prod_{name}"] = pm
+        L.append(line(f"rtl_sim_mutation_core_prod_{name}_fails", f"C-08 production-size control {name}: the "
+                      f"256-sample core sim FAILS ({msg})", {"pass": pm.get("pass"), "error": pm.get("error")},
+                      pm.get("pass") is False and msg in (pm.get("log") or ""), "RTL-SIM"))
+    # one guard per control; each must fail on ITS OWN assertion message (paired good case: the
+    # unmutated bench above passes the same assertion)
+    for name, f_, a_, b_, msg in (
+            ("ref_drop", "r3_core.sv",
+             "wire signed [31:0] b0_diff = $signed(vec[159:128]) + REF_OFS - $signed({10'h0, ref_tot, 4'h0});",
+             "wire signed [31:0] b0_diff = $signed(vec[159:128]) + REF_OFS;", "detector input is not B0 + 2^15 - 16 R0"),
+            ("nonce_check_drop", "rec_r3.sv", "if (!pn_lock || m_arg[95:32] != pnonce || m_arg[25:24] != blk_sel)",
+             "if (!pn_lock || m_arg[25:24] != blk_sel)", "('other_programming'"),
+            ("nonce_lock_drop", "rec_r3.sv", "if (!pn_lock || m_arg[95:32] != pnonce || m_arg[25:24] != blk_sel)",
+             "if (m_arg[95:32] != pnonce || m_arg[25:24] != blk_sel)", "CALIB loaded with no healthy nonce"),
+            ("blk_check_drop", "rec_r3.sv", "if (!pn_lock || m_arg[95:32] != pnonce || m_arg[25:24] != blk_sel)",
+             "if (!pn_lock || m_arg[95:32] != pnonce)", "('blk_sel_mismatch'"),
+            ("blk_lock_drop", "r3_core.sv", "16'h00C4: if (!blk_lock && !rec_busy) blk_sel <= bus_wdata[1:0];",
+             "16'h00C4: if (!rec_busy) blk_sel <= bus_wdata[1:0];", "blk_sel writable after an accepted CALIB"),
+            ("blk_busy_drop", "r3_core.sv", "16'h00C4: if (!blk_lock && !rec_busy) blk_sel <= bus_wdata[1:0];",
+             "16'h00C4: if (!blk_lock) blk_sel <= bus_wdata[1:0];", "blk_sel written while a control frame was in flight"),
+            ("pn_health_drop", "r3_core.sv", "if (kdf_done && pn_hok) begin pn_lock <= 1'b1;",
+             "if (kdf_done) begin pn_lock <= 1'b1;", "nonce locked without a healthy source"),
+            # each health term alone: the stuck ring (no change) and the dead ring (zero samples)
+            ("pn_var_drop", "r3_core.sv", "wire         pn_hok = (pn_n == PN_FULL) && !pn_dead && (pn_chg >= PN_CHG);",
+             "wire         pn_hok = (pn_n == PN_FULL) && !pn_dead;", "nonce locked without a healthy source (stuck)"),
+            ("pn_dead_drop", "r3_core.sv", "wire         pn_hok = (pn_n == PN_FULL) && !pn_dead && (pn_chg >= PN_CHG);",
+             "wire         pn_hok = (pn_n == PN_FULL) && (pn_chg >= PN_CHG);", "nonce locked without a healthy source (glitch)"),
+            ("pn_read_drop", "r3_core.sv", "16'h00C8: bus_rdata = pn_lock ? pnonce[63:32] : 32'h0;",
+             "16'h00C8: bus_rdata = pnonce[63:32];", "nonce readable before lock"),
+            ("pn_gate_drop", "r3_core.sv", "&& !data_op && !pend_valid && (wl_en || go_pulse) && pn_lock;",
+             "&& !data_op && !pend_valid && (wl_en || go_pulse);", "data op before the nonce locked")):
+        cm = run_sims.run_mutant("core", f_, a_, b_, {"R3_NONCES": ",".join(n.hex() for n in nonces)})
+        out[f"core_mut_{name}"] = cm
+        L.append(line(f"rtl_sim_mutation_core_{name}_fails", f"C-08 control {name}: the core sim FAILS ({msg})",
+                      {"pass": cm.get("pass"), "error": cm.get("error")},
+                      cm.get("pass") is False and msg in (cm.get("log") or ""), "RTL-SIM"))
     d = run_sims.run("det")
     out["det"] = d
     ck = (d.get("result") or {}).get("checks", {})
@@ -271,6 +393,8 @@ def stage_sim(raw: Path) -> list[dict]:
                   bool(d["pass"] and ck and all(ck.values())), "RTL-SIM"))
     for name, (a_, b_) in {"scale_drop": ("                c_v   <= 24'(sr2) + 24'(em_se >> 8);", "                c_v   <= 24'(var_off);"),
                            "n_blk_1": ("    localparam int N_BLK = 11;", "    localparam int N_BLK = 1;"),
+                           # C-08 (c) control: blk_sel ignored (always 11-op blocks)
+                           "blk_sel_ignored": ("    wire [6:0] nblk = 7'(N_BLK) << blk_sel;", "    wire [6:0] nblk = 7'(N_BLK);"),
                            "em_index_plus1": ("    wire  [28:0]        em_se = em_q(v_t) * se2;", "    wire  [28:0]        em_se = em_q(v_t + 6'd1) * se2;"),
                            "em_index_minus1": ("    wire  [28:0]        em_se = em_q(v_t) * se2;", "    wire  [28:0]        em_se = em_q(v_t - 6'd1) * se2;"),
                            # A-R3-5 controls: c_on not applied / applied in CM off / sign flipped
@@ -285,8 +409,10 @@ def stage_sim(raw: Path) -> list[dict]:
                                                "    wire               sw     = 1'b0;")}.items():
         dm = run_sims.run_mutant("det", "detector_r3.sv", a_, b_)
         out[f"det_mut_{name}"] = dm
-        L.append(line(f"rtl_sim_mutation_det_{name}_fails", f"detector mutation {name}: the det bench FAILS",
-                      {"pass": dm.get("pass"), "error": dm.get("error")}, dm.get("pass") is False, "RTL-SIM"))
+        dmsg = {"blk_sel_ignored": "blk1_replay op"}.get(name)       # C-08: must fail on the 22-op replay itself
+        L.append(line(f"rtl_sim_mutation_det_{name}_fails", f"detector mutation {name}: the det bench FAILS"
+                      + (f" ({dmsg})" if dmsg else ""), {"pass": dm.get("pass"), "error": dm.get("error")},
+                      dm.get("pass") is False and (dmsg is None or dmsg in (dm.get("log") or "")), "RTL-SIM"))
     fd = run_sims.run("fd")
     out["fd"] = fd
     L.append(line("rtl_sim_mode_transitions", "fsm + detector: an executed VERDICT TRUSTED over a latched margin_q lands "
@@ -306,12 +432,12 @@ def stage_sim(raw: Path) -> list[dict]:
         L.append(line(f"rtl_sim_mutation_fd_{name}_reproduces_old", f"the pre-fix RTL ({name}): the fd bench FAILS on "
                       f"its '{msg}' assertion (the old behaviour reproduced)",
                       {"pass": fm.get("pass"), "error": fm.get("error"),
-                       "seen": [l.strip()[:400] for l in (fm.get("log_tail") or "").splitlines() if msg in l][:1]},
-                      fm.get("pass") is False and msg in (fm.get("log_tail") or ""), "RTL-SIM"))
+                       "seen": [l.strip()[:400] for l in (fm.get("log") or "").splitlines() if msg in l][:1]},
+                      fm.get("pass") is False and msg in (fm.get("log") or ""), "RTL-SIM"))
     m = run_sims.run_mutant("core", "r3_core.sv", "cnt_gate <= rr_q || puf_busy;", "cnt_gate <= 1'b1;",
                             {"R3_NONCES": ",".join(n.hex() for n in nonces)})
     out["core_mut_count_gate_on"] = m
-    caught = any(s in (m.get("log_tail") or "") for s in ("CM ops re-alarmed DEGRADED", "CM-on B0 != CM-off median"))
+    caught = any(s in (m.get("log") or "") for s in ("CM ops re-alarmed DEGRADED", "CM-on B0 != CM-off median"))
     L.append(line("rtl_sim_mutation_count_gate_on_fails", "count gate forced on (the pre-A-R3-3 sensor): "
                   "the core sim FAILS on the CM-hold assertion", {"pass": m.get("pass"), "caught_by_cm_hold": caught,
                                                                  "error": m.get("error")},
@@ -363,7 +489,7 @@ def stage_cdc(raw: Path) -> list[dict]:
     def fixed_ok(r: str, phys: bool) -> bool:
         s = sims.get(("fixed", f"{float(r):.2f}"), {})
         rings, sm = s.get("rings") or [], s.get("summary") or {}
-        return (len(rings) == 4 and sm != {}
+        return (len(rings) == 5 and sm != {}  # C-08: 4 sensing rings + the reference ring, all checked
                 and all(I(g, "s_reads") >= CDC_READS and I(g, "p_reads") >= CDC_READS and I(g, "s_torn") == 0
                         and I(g, "s_exact_bad") == 0 and I(g, "p_torn") == 0 and I(g, "p_exact_bad") == 0
                         for g in rings)
@@ -397,6 +523,12 @@ def stage_cdc(raw: Path) -> list[dict]:
 # --------------------------------------------------------------------------- #
 # POST-ROUTE resources
 # --------------------------------------------------------------------------- #
+#: ring<->clk crossing classes build_r3.tcl counts: 5 per ring, 16 sensing/PUF rings + the C-08
+#: reference ring (u_ref). Builds before C-08 had 80 (16 rings); their stamped results keep their own
+#: SHA and bitstream hash and are not re-judged by this predicate.
+XING_CLASSES = 17 * 5
+
+
 def stage_resources(raw: Path) -> list[dict]:
     import hashlib
     b = R3 / "build"
@@ -444,11 +576,11 @@ def stage_resources(raw: Path) -> list[dict]:
                  for r in loops.values()),
              "POST-ROUTE"),
         line("ro_crossings_constrained_all_variants",
-             "prod, enrol AND keyleak: all 80 ring<->clk crossing classes (16 rings x bin->g_s1, "
+             f"prod, enrol AND keyleak: all {XING_CLASSES} ring<->clk crossing classes (17 rings x bin->g_s1, "
              "snap->srd, ack, req, count gate) timed under max_delay -datapath_only with slack >= 0, none ignored "
              "or overridden, every bus_skew met (r3_ro_xing.tcl)",
              xing,
-             all(r and r["xing_paths"] == 80 and r["xing_paths_ok"] == 80
+             all(r and r["xing_paths"] == XING_CLASSES and r["xing_paths_ok"] == XING_CLASSES
                  and r["xing_exceptions_ignored"] == 0 and r["bus_skew_violated"] == 0
                  and r["bus_skew_met"] > 0 for r in xing.values()),
              "POST-ROUTE"),

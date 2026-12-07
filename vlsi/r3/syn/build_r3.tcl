@@ -23,7 +23,7 @@ read_verilog -sv [list ../rtl/security_pkg.sv ../rtl/crypto/aes_pkg.sv \
     ../hostlink/rtl/hl_uart.sv ../hostlink/rtl/hl_bridge.sv \
     rtl/aes256_r3.sv rtl/sha256_r3.sv rtl/hkdf_r3.sv rtl/ro_bank_r3.sv rtl/sensor_r3.sv \
     rtl/feat_r3.sv rtl/detector_r3.sv rtl/puf_r3.sv rtl/fsm_r3.sv rtl/rec_r3.sv \
-    rtl/waster_r3.sv rtl/axil_cdc_r3.sv rtl/r3_core.sv rtl/r3_top.sv]
+    rtl/waster_r3.sv rtl/xadc_r3.sv rtl/axil_cdc_r3.sv rtl/r3_core.sv rtl/r3_top.sv]
 read_xdc ../hostlink/constraints/hl_nexys_a7.xdc
 read_xdc constraints/r3.xdc
 set loc_xdc constraints/r3_ro_loc.xdc
@@ -108,8 +108,9 @@ report_exceptions -ignored -file $out/${name}_exceptions_ignored.rpt
 # Every crossing class of every ring must be timed under its max_delay -datapath_only (not cut,
 # not overridden) with slack >= 0, and no bus_skew may be violated.
 set xing_paths 0; set xing_ok_paths 0; set xing_bad {}
-for {set i 0} {$i < 16} {incr i} {
-    set r "u_core/u_ro/g_ring\[$i\]"
+for {set i 0} {$i < 17} {incr i} {
+    # C-08 (b): 16 = the reference ring (u_ref), same five crossing classes
+    if {$i < 16} { set r "u_core/u_ro/g_ring\[$i\]" } else { set r "u_core/u_ref/g_ring\[0\]" }
     foreach {fr to} [list "${r}.bin_cnt_reg\[*\]" "${r}.g_s1_reg\[*\]" \
                          "${r}.snap_r_reg\[*\]" {u_core/u_sens/srd_reg[*]} \
                          "${r}.rq_h_reg" "${r}.ak_reg\[0\]" \
@@ -132,7 +133,7 @@ set bus_skew_met [regexp -all {\(MET\)|\mMet\M} $bs_rpt]
 set ign_rpt [report_exceptions -ignored -return_string]
 # per-path crossing constraints only: the clock-pair catch-alls in r3_ro_xing.tcl are meant to be
 # overridden by them (more specific wins), so they legitimately appear as ignored
-set xing_ignored [regexp -all -nocase {u_ro/g_ring|srd_reg|snap_req_reg|cnt_gate_reg} $ign_rpt]
+set xing_ignored [regexp -all -nocase {u_ro/g_ring|u_ref/g_ring|srd_reg|snap_req_reg|cnt_gate_reg} $ign_rpt]
 foreach b $xing_bad { puts "R3_XING_BAD $b" }
 
 proc util_used {pattern} {

@@ -9,29 +9,39 @@
 //   +define+OLD_RTL  -> the pre-fix RTL (tb/cdc/ro_bank_r3_old_cdc.sv + sensor_r3 @3479d13):
 //                       MUST tear (mutation control).
 //   default          -> the fixed RTL: MUST NOT tear.
+//   C-08: the fixed RTL also has the reference ring (ring N, its own independent clock): its
+//   snapshot + ack are checked like the sensing rings', and its stopped-ring PUF-mode reads
+//   (ref_smp / ref_sub, the nonce source) must add up exactly to its true edge count.
 // Plusargs: +ratio=<counts per clk>  +reads=<min reads per ring per consumer>
 // Prints one CDC_RING line per ring and a CDC_SUMMARY line.
 `timescale 1ns/1ps
 
 module tb_cdc;
     localparam int N = 4, CW = 14, MASK = (1 << CW) - 1;
+`ifdef OLD_RTL
+    localparam int NB = N;                  // the pre-fix RTL: no reference ring
+`else
+    localparam int NB = N + 1;              // + the C-08 reference ring (ring N)
+`endif
     real    RATIO;
     longint NREADS;
-    real    per [N];
+    real    per [NB];
 
     // rst_n FALLS at 1 ns: async-reset flops in a ring domain whose clock has not ticked yet
     // must still see a reset edge (on hw the GSR initialises them); an initial 0 has no edge
     logic clk = 1'b0, rst_n = 1'b1;
     initial #1 rst_n = 1'b0;
-    logic [N-1:0] rclk = '0;
+    logic [NB-1:0] rclk = '0;
     always #20 clk = ~clk;
 
     initial begin
         if (!$value$plusargs("ratio=%f", RATIO)) RATIO = 2.58;
         if (!$value$plusargs("reads=%d", NREADS)) NREADS = 1000000;
         for (int i = 0; i < N; i++) per[i] = 40.0 / RATIO * (1.0 + 0.071 * (i - 1.5)) * 1.000731;
+        // the reference ring: inside the same +-11 % spread, between rings 1 and 2 (incommensurate)
+        if (NB > N) per[N] = 40.0 / RATIO * (1.0 + 0.071 * 0.37) * 1.000731;
     end
-    for (genvar i = 0; i < N; i++) begin : g_clk
+    for (genvar i = 0; i < NB; i++) begin : g_clk
         initial begin
             #(3.3 * i + 1.17);
             forever #(per[i] / 2.0) rclk[i] = ~rclk[i];
@@ -43,7 +53,7 @@ module tb_cdc;
     wire [3:0]      x_idx;
     wire [15:0]     x;
     wire [N*32-1:0] puf_cnt;
-    wire [N*CW-1:0] cnt;
+    wire [NB*CW-1:0] cnt;
 `ifdef OLD_RTL
     ro_bank_r3 #(.N_RO(N)) u_ro (.clk, .rst_n, .enable(ring_en), .cnt, .sim_rate('0),
                                  .sim_ro_clk(rclk));
@@ -54,23 +64,26 @@ module tb_cdc;
     wire p_read = u_sens.pmode;                             // reads cnt every clk
 `else
     wire            snap_req;
-    wire [N*CW-1:0] snap;
-    wire [N-1:0]    snap_ack;
-    ro_bank_r3 #(.N_RO(N)) u_ro (.clk, .rst_n, .enable(ring_en), .count_en(1'b1), .cnt, .snap_req, .snap,
+    wire [NB*CW-1:0] snap;
+    wire [NB-1:0]    snap_ack;
+    wire            ref_smp;
+    wire [CW-1:0]   ref_sub;
+    wire [17:0]     ref_tot;
+    ro_bank_r3 #(.N_RO(NB)) u_ro (.clk, .rst_n, .enable(ring_en), .count_en(1'b1), .cnt, .snap_req, .snap,
                                  .snap_ack, .sim_rate('0), .sim_ro_clk(rclk));
     sensor_r3 #(.N_RO(N), .PUF_LOG2(8), .SUB_LOG2(2)) u_sens (.clk, .rst_n, .cnt, .snap_req,
         .snap, .snap_ack, .ring_en, .op_start, .round_tick, .op_done, .op_abort, .x_valid,
-        .x_idx, .x, .puf_start, .puf_clr, .puf_busy, .puf_done, .puf_cnt);
+        .x_idx, .x, .ref_tot, .ref_smp, .ref_sub, .puf_start, .puf_clr, .puf_busy, .puf_done, .puf_cnt);
     wire s_read = u_sens.pend && u_sens.acked;             // srd <= snap at this edge
     wire p_read = (u_sens.pst == 3'd1 || u_sens.pst == 3'd3) && (u_sens.sc == 0);
 `endif
 
     // ------------------------------------------------------------------ per-ring checkers
-    longint s_rd [N], s_torn [N], s_exact_bad [N], p_rd [N], p_torn [N], p_exact_bad [N];
-    longint sh [N], sh_base [N];
+    longint s_rd [NB], s_torn [NB], s_exact_bad [NB], p_rd [NB], p_torn [NB], p_exact_bad [NB];
+    longint sh [NB], sh_base [NB];
     longint n_x = 0;
     longint p_runs = 0, p_total_bad = 0, x_n = 0, x_ffff = 0, x_big = 0, ops = 0;
-    for (genvar i = 0; i < N; i++) begin : g_chk
+    for (genvar i = 0; i < NB; i++) begin : g_chk
         logic [CW-1:0] t1, t2;                              // true count at the g_s1 edge, aligned
         logic [CW-1:0] rd;
         int            lag;
@@ -112,7 +125,7 @@ module tb_cdc;
     always @(posedge clk) if (x_valid) begin
         x_n++;
         if (x == 16'hFFFF) x_ffff++;
-        if (x > x_bound) x_big++;
+        if (32'(x) > x_bound) x_big++;
     end
 
     // PUF end-to-end: the totals vs the true number of counter edges over the run
@@ -125,7 +138,12 @@ module tb_cdc;
     localparam int TOL = 4;                                 // pipeline edges at the window ends
 `else
     always @(posedge clk) if (u_sens.pst == 3'd3 && u_sens.sc == 0 && u_sens.pwarm)  // warm-up re-baseline
-        for (int i = 0; i < N; i++) sh_base[i] = sh[i];
+        for (int i = 0; i < NB; i++) sh_base[i] = sh[i];
+    longint ref_sum = 0;                                    // the reference ring's ref_sub over this run
+    always @(posedge clk) begin
+        if (u_sens.pst == 3'd3 && u_sens.sc == 0 && u_sens.pwarm) ref_sum = 0;
+        if (ref_smp) ref_sum = ref_sum + 64'(ref_sub);
+    end
     localparam int TOL = 0;                                 // stopped at both ends: exact
 `endif
     longint want, got;
@@ -134,12 +152,19 @@ module tb_cdc;
         p_runs++;
         for (int i = 0; i < N; i++) begin
             want = sh[i] - sh_base[i];
-            got  = puf_cnt[32*i +: 32];
-            if (got - want > TOL || want - got > TOL) begin
+            got  = 64'(puf_cnt[32*i +: 32]);
+            if (got - want > 64'(TOL) || want - got > 64'(TOL)) begin
                 p_total_bad++;
                 if (p_total_bad <= 3) $display("CDC_DBG puf ring=%0d want=%0d got=%0d", i, want, got);
             end
         end
+`ifndef OLD_RTL
+        want = sh[N] - sh_base[N];                          // C-08: the nonce source, exact as the PUF rings
+        if (ref_sum != want) begin
+            p_total_bad++;
+            if (p_total_bad <= 3) $display("CDC_DBG ref want=%0d got=%0d", want, ref_sum);
+        end
+`endif
     end
 
     // ------------------------------------------------------------------ stimulus
@@ -160,7 +185,7 @@ module tb_cdc;
 
     function automatic longint min_rd(input bit puf);
         min_rd = 64'h7FFFFFFFFFFFFFFF;
-        for (int i = 0; i < N; i++) begin
+        for (int i = 0; i < NB; i++) begin
             if (!puf && s_rd[i] < min_rd) min_rd = s_rd[i];
             if (puf && p_rd[i] < min_rd) min_rd = p_rd[i];
         end
@@ -178,7 +203,7 @@ module tb_cdc;
             @(posedge puf_done);
             repeat (3) @(posedge clk);
         end
-        for (int i = 0; i < N; i++)
+        for (int i = 0; i < NB; i++)
             $display("CDC_RING ring=%0d period_ns=%0.3f s_reads=%0d s_torn=%0d s_exact_bad=%0d p_reads=%0d p_torn=%0d p_exact_bad=%0d",
                      i, per[i], s_rd[i], s_torn[i], s_exact_bad[i], p_rd[i], p_torn[i], p_exact_bad[i]);
         $display("CDC_SUMMARY rtl=%s ratio=%0.2f ops=%0d x=%0d x_ffff=%0d x_over_bound=%0d bound=%0d puf_runs=%0d puf_total_bad=%0d x_reads=%0d",
