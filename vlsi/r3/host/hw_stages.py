@@ -204,7 +204,7 @@ def puf_reliability(R: Run) -> list[dict]:
     boots = []
     t0 = time.time()
     for i in range(N_PROD_BOOTS):
-        info = R.boot(R.prod, R.helper)
+        R.boot(R.prod, R.helper)
         kz = R.board.rd(r3_hw.R_KEY_IS_ZERO)
         mac = R.board.ctl(r3_ref.CTL_COUNTER_FLOOR, struct.pack(">Q", 0))["ack_mac_ok"]
         boots.append({"boot": i, "key_is_zero": kz, "ack_mac_ok": mac, "match": kz == 0 and mac,
@@ -246,6 +246,7 @@ def calibrate_load(R: Run) -> list[dict]:
     R.cal = r3_ref.Calib.from_json(c)
     R.boot(R.prod, R.helper)
     b = R.board
+    R.cal = b.bind_calib(R.cal)                                    # C-08: this programming's nonce + blk_sel
     ack = b.ctl(r3_ref.CTL_CALIB, R.cal.arg())
     st = b.wait_state("TRUSTED", 2.0)
     cfg = b.rd_bytes(r3_hw.R_CFG, 32)
@@ -367,6 +368,7 @@ def key_readback(R: Run) -> list[dict]:
                                        "hits": mhits}})
     # back to production, calibrated
     R.boot(R.prod, R.helper)
+    R.cal = R.board.bind_calib(R.cal)                              # a new programming: a new nonce
     R.board.ctl(r3_ref.CTL_CALIB, R.cal.arg())
     R.board.wait_state("TRUSTED", 2.0)
     return [
@@ -422,7 +424,7 @@ def alarm(R: Run) -> list[dict]:
     benign_alarm = b.timestamps()["alarm"] != ts0 or "ALARM" in states
     trust_ok = states == {"TRUSTED"}
     # positive control: the co-tenant waster
-    rel0, sup0 = b.rd(r3_hw.R_REL), b.rd(r3_hw.R_SUP)
+    _rel0, sup0 = b.rd(r3_hw.R_REL), b.rd(r3_hw.R_SUP)
     b.set_workload(True, stim=True)
     st = b.wait_state("ALARM", 3.0)
     ts = b.timestamps()
@@ -554,9 +556,9 @@ def schr_e2e(R: Run) -> list[dict]:
                 V.clock.offset += V.cfg.nonce_ttl_s + 1
                 bad, good = f, None
             elif k == "wrong_config_digest":
-                b.ctl(r3_ref.CTL_CALIB, alt.arg()); b.wait_state("TRUSTED", 2.0)
+                b.ctl(r3_ref.CTL_CALIB, b.bind_calib(alt).arg()); b.wait_state("TRUSTED", 2.0)
                 bad = fr()
-                b.ctl(r3_ref.CTL_CALIB, R.cal.arg()); b.wait_state("TRUSTED", 2.0)
+                b.ctl(r3_ref.CTL_CALIB, b.bind_calib(R.cal).arg()); b.wait_state("TRUSTED", 2.0)
                 good = fr()
             elif k == "wrong_feature_digest":   # re-encrypted + re-MAC'd with the ENROLLED keys
                 f = fr()

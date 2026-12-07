@@ -1,3 +1,5 @@
+# MANDATORY (owner, 2026-12-06): every billed workflow reuses identical green results (proof lookup first, Record proof last) per docs/CI.md.
+# Do not add a workflow or heavy step that skips this; tests/unit/test_workflows_use_proof_reuse.py fails it.
 # C-01: required checks on every PR (cloud runner: no board, Vivado or deployed host).
 # Replaces the inert D5 workflow. Nightly RTL/formal/Docker jobs are C-02..C-04, not here.
 # Making these checks *required* is a branch-protection setting only the owner can change.
@@ -10,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  actions: read   # proof lookup (scripts/ci/proof.py)
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -35,12 +38,36 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-      - name: Install
-        run: python -m pip install -r requirements.txt matplotlib==3.11.2
-      - name: Unit suite, shard ${{ matrix.shard }} of 3
+      - name: Reuse an earlier green run (identical inputs)
+        id: proof
+        uses: ./.github/actions/proof
+        with:
+          check: suite
+          label: suite-${{ matrix.shard }}
+      - name: Select tests (on a reuse hit only the tests that read git history)
+        id: sel
         run: |
           set -euo pipefail
-          python scripts/ci/shard.py ${{ matrix.shard }} 3 | tr '\n' '\0' | xargs -0 python -m pytest -q -rs -o log_cli=false --continue-on-collection-errors
+          flag=""; if [ "${{ steps.proof.outputs.hit }}" = "true" ]; then flag="--history-only"; fi
+          python scripts/ci/shard.py ${{ matrix.shard }} 3 $flag > "$RUNNER_TEMP/tests.lst"
+          echo "n=$(grep -c . "$RUNNER_TEMP/tests.lst" || true)" >> "$GITHUB_OUTPUT"
+      - name: Install
+        if: ${{ steps.sel.outputs.n != '0' }}
+        run: python -m pip install -r requirements.txt matplotlib==3.11.2
+      - name: Unit suite, shard ${{ matrix.shard }} of 3
+        if: ${{ steps.sel.outputs.n != '0' }}
+        run: |
+          set -euo pipefail
+          tr '\n' '\0' < "$RUNNER_TEMP/tests.lst" | xargs -0 python -m pytest -q -rs -o log_cli=false --continue-on-collection-errors
+      - name: Record proof (success only)
+        continue-on-error: true  # a name-conflict from a racing run must not turn a green check red
+        if: ${{ success() && steps.proof.outputs.hit != 'true' }}
+        uses: ./.github/actions/proof
+        with:
+          check: suite
+          label: suite-${{ matrix.shard }}
+          mode: record
+          key: ${{ steps.proof.outputs.key }}
 
   lint-stamps:
     runs-on: ubuntu-latest
@@ -56,24 +83,6 @@ jobs:
       - name: Install
         run: python -m pip install ruff==0.17.6
 
-      - name: Lint (ruff, changed .py files only)
+      - name: Lint, results append-only, stamps (fails closed; the same script you run before pushing)
         # shortcut: the repo has 158 pre-existing E9/F findings, so only files a PR touches are linted; upgrade by fixing them and linting `.`
-        run: |
-          set -euo pipefail
-          base=$(git merge-base "origin/${GITHUB_BASE_REF:-main}" HEAD)
-          git diff --name-only -z --diff-filter=AMR "$base" HEAD -- '*.py' > /tmp/py.lst
-          if [ -s /tmp/py.lst ]; then xargs -0 ruff check --isolated --select E9,F < /tmp/py.lst; else echo "no .py changed"; fi
-
-      - name: Stamps on changed results (fails closed)
-        run: |
-          set -euo pipefail
-          base=$(git merge-base "origin/${GITHUB_BASE_REF:-main}" HEAD)
-          # results/ is append-only: anything deleted, renamed or edited there fails.
-          bad=$(git diff --name-only --diff-filter=MDR "$base" HEAD -- results/)
-          if [ -n "$bad" ]; then echo "results/ is append-only; changed or removed:"; echo "$bad"; exit 1; fi
-          git diff --name-only -z --diff-filter=A "$base" HEAD -- 'results/*.json' 'results/*.jsonl' 'vlsi/reports/*.json' 'vlsi/reports/*.jsonl' > /tmp/stamps.lst
-          if [ -s /tmp/stamps.lst ]; then
-            xargs -0 python -m vlsi.r3.host.validate_stamps --data-commits-ok < /tmp/stamps.lst
-          else
-            echo "no stamped result added"
-          fi
+        run: python scripts/ci/precheck.py --ci --base "origin/${GITHUB_BASE_REF:-main}"

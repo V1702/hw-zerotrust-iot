@@ -17,8 +17,12 @@ proc r3x_cells {pattern} {
 set r3x_srd [r3x_cells {u_core/u_sens/srd_reg[*]}]
 set r3x_req [r3x_cells {u_core/u_sens/snap_req_reg}]
 set r3x_gate [r3x_cells {u_core/cnt_gate_reg}]
-for {set i 0} {$i < 16} {incr i} {
-    set r "u_core/u_ro/g_ring\[$i\]"
+# C-08 (b): index 16 is the reference ring, alone in its own bank u_core/u_ref (g_ring[0]). It
+# shares snap_req, the count gate and the srd capture with the sensing rings, so it gets exactly the
+# same five crossings and bounds. Its static path (after g_s1/g_s2) also feeds the per-programming
+# nonce LFSR in the clk domain: no further crossing.
+for {set i 0} {$i < 17} {incr i} {
+    if {$i < 16} { set r "u_core/u_ro/g_ring\[$i\]" } else { set r "u_core/u_ref/g_ring\[0\]" }
     create_clock -name ro_div$i -period 5.000 [get_pins "${r}.g_pre\[2\].ripple_reg\[2\]/Q"]
     set bin  [r3x_cells "${r}.bin_cnt_reg\[*\]"]
     set gs1  [r3x_cells "${r}.g_s1_reg\[*\]"]

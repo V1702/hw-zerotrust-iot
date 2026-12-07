@@ -1,0 +1,67 @@
+{
+ "phase": "c04",
+ "scope": "PR #71 (issue #25): CI stack regression checks on a GitHub-hosted runner, registered in docs/prereg_c04_nightly_docker.md; never durability, latency or gate evidence (PR_ACCEPTANCE B5)",
+ "git_sha": "e308fcd52180680eeb9edb44c91ded9fc78360e8",
+ "batch_nonce": "56b08eb5a3c78fd9e6bbfa07cb27cd86",
+ "why_new_batch": "the merge of phase-r3-fixes (C-32, RC-R3-13) is a code change after the 05122df stamp; results/c04/05122df_20261206T084611Z.json stays and is retired as superseded by this batch (results/retired/), with its earlier evidence (review fixes, red/negative runs, suite runs 6-10)",
+ "registration": "docs/prereg_c04_nightly_docker.md: 296b979 + amendment 1 (f3fb087), docs only, before this run",
+ "hosted_run": {
+  "id": "47653836780",
+  "url": "https://github.com/V1702/hw-zerotrust-iot/actions/runs/47653836780",
+  "head_sha": "e308fcd52180680eeb9edb44c91ded9fc78360e8",
+  "conclusion": "success",
+  "job_min": 18.57,
+  "judge": [
+   "PASS       CI stack regression, not evidence                            stages_complete: {'ca_setup': 0, 'launcher': 0, 'schr': 0, 'schr_mutant': 0, 'crash': 0, 'crash_mut': 1, 'powerloss_count': 0, 'powerloss_on': 0, 'powerloss_mut': 3}",
+   "PASS       MEASURED-HW captures (counted, not replayed)                 feasibility_replay_n: {'captures': 31, 'rejected': 5, 'windows': 961, 'replay_n': 961}",
+   "PASS       SW-MEASURED (CI stack regression, not evidence)              launcher_docker_stack_tests: 9/9 passed; failed/skipped []; never ran []",
+   "PASS       SW-MEASURED (CI stack regression, not evidence)              schr_fuzz_1000_0_accepted: 1000 mutated, 0 accepted, 95% upper bound 0.002991249545095295",
+   "PASS       SW-MEASURED replay of MEASURED-HW captures (CI stack regression, not evidence) schr_replay_n_of_n_accepted: 961/961, harness tier SW-MEASURED replay (of MEASURED-HW captures)",
+   "PASS       SW-MEASURED (CI stack regression, not evidence)              schr_harness_correctness_checks: 39/39 pass; missing []; error None; failed []",
+   "INFO       CI host, informational, not evidence                         info_latency_schr_verify_p99_under_gate: {'n': 200, 'p50': 0.652, 'p95': 1.051, 'p99': 1.726, 'max': 2.975, 'mean': 0.717, 'gate_p99_ms': 20.0, 'backend': 'postgresql', 'hsm': 'native-pkcs11'}",
+   "INFO       CI host, informational, not evidence                         info_latency_stale_to_quarantined_within_t_stale_plus_1s: {'n': 200, 'p50': 0.091, 'p95': 0.137, 'p99': 0.144, 'max': 0.15, 'mean': 0.091, 'not_quarantined': [], 'min_lag_s': 0.037, 'gate_max_s': 1.0, 't_stale_s': 15.0, 'definition': 'wall time the device reached QUARANTINED minus (its last accepted SCHR + T_stale); every device, not a percentile'}",
+   "PASS       SW-MEASURED (mutation control)                               control_schr_mutant_verifier_turns_fuzz_red: check pass=False, 77/1000 mutated records accepted; None",
+   "PASS       SW-MEASURED, emulated power loss (CI stack regression, not evidence) regression_powerloss_34_of_34_post_ack: {'crash_points': 34, 'crashed': 34, 'acked_then_crash_points': 34, 'acked_then_crash_points_lost': 0, 'acked_revocations_lost': 0, 'fail': 0, 'all_pass': True}",
+   "PASS       SW-MEASURED (mutation control)                               control_powerloss_norecovery_fails: {'crash_points': 5, 'crashed': 5, 'acked_then_crash_points': 5, 'acked_then_crash_points_lost': 5, 'acked_revocations_lost': 5, 'fail': 6, 'all_pass': False}",
+   "PASS       SW-MEASURED, SIGKILL (CI stack regression, not evidence)     regression_sigkill_window_all_post_commit_recover: {'runs': 64, 'killed': 5, 'window_kills_landed': 1, 'completed_before_kill': 59, 'post_commit': 64, 'post_commit_pass': 64, 'acked_but_lost': 0, 'revocations_lost': 0}",
+   "PASS       SW-MEASURED (mutation control)                               control_sigkill_norecovery_fails: {'runs': 64, 'killed': 5, 'window_kills_landed': 1, 'completed_before_kill': 59, 'post_commit': 64, 'post_commit_pass': 0, 'acked_but_lost': 0, 'revocations_lost': 64}",
+   "INFO       CI host, informational, not evidence                         info_sigkill_ack_ms: {'n': 64, 'p50': 7.16, 'p99': 13.25, 'max': 13.25}",
+   "11/11 correctness lines PASS, 0 UNOBSERVED, 0 FAIL (CI stack regression, not evidence)"
+  ],
+  "tier": "SW-MEASURED, CI stack regression; replay is SW-MEASURED replay (of MEASURED-HW captures)"
+ },
+ "suite": {
+  "tier": "SW-MEASURED",
+  "run11_before_merge_commit": "========== 2019 passed, 85 skipped, 12 warnings in 863.86s (0:14:23) ===========",
+  "env": "ZT_CI=1, Linux, Python 3.13, run alone on the staged merge; staged diff sha256 equal before/after"
+ },
+ "self_tests": {
+  "tier": "MOCKED (synthetic judge inputs) / SW-SYNTHETIC (throwaway git repos)",
+  "node": "11 pass, 0 fail",
+  "pytest": "251 passed (test_nightly_docker, test_workflows_no_skipped_jobs, test_r3_validate_stamps)"
+ },
+ "retired": {
+  "superseded": [
+   "results/c04/3d3fd16_20261206T070544Z.json -> results/c04/05122df_20261206T084611Z.json (restored byte-identical from 1e2a0aa; the owner did not accept its withdrawal)",
+   "results/c04/05122df_20261206T084611Z.json -> this batch"
+  ],
+  "withdrawn": [
+   "results/c04/430e359_20261205T234951Z.json (+ _raw): owner disposition https://github.com/V1702/hw-zerotrust-iot/pull/71#issuecomment-7454038803, kept at a19f5cc"
+  ]
+ },
+ "not_done": [
+  "no timed run by design; no manual dispatch run",
+  "replay N is 961, not 1000 (laptop-only captures)",
+  "SIGKILL window coverage on a GitHub runner is thin; a run with no window kill reports UNOBSERVED",
+  "the report artifact is not committed; the job log carries the judge output",
+  "WORKFLOW 7 base gate: waived for this first rollout (comment 7454038803); closing checks run after merge"
+ ],
+ "raw_dir": "e308fcd_20261206T133405Z_raw",
+ "raw_sha256": {
+  "hosted-job-log-47653836780.txt": "4f2ca1a5e1c980253988af8ceafc034e5272112134e71ce0da279916b52c6507",
+  "suite-run11-pre-merge-commit.txt": "915cb7af50ac3a53985bea1f8e6e524ddac94991ce28e6c09d62288959602243",
+  "green-node.txt": "5c02aaf15208fe42f8a9a2a75dd36a6b977410e2a18f410dd074cf4fa093797c",
+  "green-pytest.txt": "b63097dae6cb437e544e24515c86923b238d0d4aa0cbc89d1305e6d0188dc2d6"
+ },
+ "raw_sha256_of": "committed blob (LF line endings)"
+}

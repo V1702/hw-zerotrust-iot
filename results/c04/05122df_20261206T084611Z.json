@@ -1,0 +1,401 @@
+{
+ "phase": "c04",
+ "scope": "PR #71 (issue #25): CI stack regression checks on a GitHub-hosted runner, registered in docs/prereg_c04_nightly_docker.md; never durability, latency or gate evidence (PR_ACCEPTANCE B5)",
+ "git_sha": "05122df1b083653fa5815a39d6334636c944b3d8",
+ "batch_nonce": "a887f678b53ca141eecd4b6ea1ac3e01",
+ "registration": "docs/prereg_c04_nightly_docker.md: 296b979 + amendment 1 (f3fb087), docs only, before this run",
+ "hosted_run": {
+  "id": "47627889878",
+  "url": "https://github.com/V1702/hw-zerotrust-iot/actions/runs/47627889878",
+  "head_sha": "05122df1b083653fa5815a39d6334636c944b3d8",
+  "conclusion": "success",
+  "job_min": 18.4,
+  "image_build_s": 66,
+  "judge": [
+   "PASS       CI stack regression, not evidence                            stages_complete: {'ca_setup': 0, 'launcher': 0, 'schr': 0, 'schr_mutant': 0, 'crash': 0, 'crash_mut': 1, 'powerloss_count': 0, 'powerloss_on': 0, 'powerloss_mut': 3}",
+   "PASS       MEASURED-HW captures (counted, not replayed)                 feasibility_replay_n: {'captures': 31, 'rejected': 5, 'windows': 961, 'replay_n': 961}",
+   "PASS       SW-MEASURED (CI stack regression, not evidence)              launcher_docker_stack_tests: 9/9 passed; failed/skipped []; never ran []",
+   "PASS       SW-MEASURED (CI stack regression, not evidence)              schr_fuzz_1000_0_accepted: 1000 mutated, 0 accepted, 95% upper bound 0.002991249545095295",
+   "PASS       SW-MEASURED replay of MEASURED-HW captures (CI stack regression, not evidence) schr_replay_n_of_n_accepted: 961/961, harness tier SW-MEASURED replay (of MEASURED-HW captures)",
+   "PASS       SW-MEASURED (CI stack regression, not evidence)              schr_harness_correctness_checks: 39/39 pass; missing []; error None; failed []",
+   "INFO       CI host, informational, not evidence                         info_latency_schr_verify_p99_under_gate: {'n': 200, 'p50': 0.72, 'p95': 0.771, 'p99': 0.798, 'max': 0.914, 'mean': 0.721, 'gate_p99_ms': 20.0, 'backend': 'postgresql', 'hsm': 'native-pkcs11'}",
+   "INFO       CI host, informational, not evidence                         info_latency_stale_to_quarantined_within_t_stale_plus_1s: {'n': 200, 'p50': 0.068, 'p95': 0.111, 'p99': 0.115, 'max': 0.116, 'mean': 0.067, 'not_quarantined': [], 'min_lag_s': 0.015, 'gate_max_s': 1.0, 't_stale_s': 15.0, 'definition': 'wall time the device reached QUARANTINED minus (its last accepted SCHR + T_stale); every device, not a percentile'}",
+   "PASS       SW-MEASURED (mutation control)                               control_schr_mutant_verifier_turns_fuzz_red: check pass=False, 77/1000 mutated records accepted; None",
+   "PASS       SW-MEASURED, emulated power loss (CI stack regression, not evidence) regression_powerloss_34_of_34_post_ack: {'crash_points': 34, 'crashed': 34, 'acked_then_crash_points': 34, 'acked_then_crash_points_lost': 0, 'acked_revocations_lost': 0, 'fail': 0, 'all_pass': True}",
+   "PASS       SW-MEASURED (mutation control)                               control_powerloss_norecovery_fails: {'crash_points': 5, 'crashed': 5, 'acked_then_crash_points': 5, 'acked_then_crash_points_lost': 5, 'acked_revocations_lost': 5, 'fail': 6, 'all_pass': False}",
+   "PASS       SW-MEASURED, SIGKILL (CI stack regression, not evidence)     regression_sigkill_window_all_post_commit_recover: {'runs': 64, 'killed': 5, 'window_kills_landed': 1, 'completed_before_kill': 59, 'post_commit': 64, 'post_commit_pass': 64, 'acked_but_lost': 0, 'revocations_lost': 0}",
+   "PASS       SW-MEASURED (mutation control)                               control_sigkill_norecovery_fails: {'runs': 64, 'killed': 5, 'window_kills_landed': 1, 'completed_before_kill': 59, 'post_commit': 64, 'post_commit_pass': 0, 'acked_but_lost': 0, 'revocations_lost': 64}",
+   "INFO       CI host, informational, not evidence                         info_sigkill_ack_ms: {'n': 64, 'p50': 4.17, 'p99': 5.09, 'max': 5.09}",
+   "11/11 correctness lines PASS, 0 UNOBSERVED, 0 FAIL (CI stack regression, not evidence)"
+  ]
+ },
+ "earlier_governed_runs": {
+  "47616852584": "296b979, 11/11 PASS; log embedded the event payload, extract committed",
+  "47619524635": "3d3fd16, 11/11 PASS; stamped then withdrawn (05122df) after the second review's code fix; full log committed",
+  "47621178307": "bba869e, 11/11 PASS (docs head of the withdrawn batch)"
+ },
+ "review2_fixes": {
+  "schr_stage_exit": "nightly-docker.sh r2() -> nightly_docker.py r2-stage; rc = r2_stage_rc (driver error / no harness JSON -> 1; harness exit, with latency-only exit 3 -> 0)",
+  "sigkill_recovery_mode": "rules kill_recovery_on, kill_mut_recovery_off"
+ },
+ "minutes": {
+  "tier": "SW-MEASURED cost figure (job start/end times from the Actions API); not evidence",
+  "this_run_job_min": 18.4,
+  "earlier_runs_job_min": {
+   "47573002281": {
+    "completed_at": "2026-12-05T22:11:11Z",
+    "conclusion": "failure",
+    "head_sha": "3a580310d7b55e5a3becae628fec7854ac4c86be",
+    "run": "47573002281",
+    "started_at": "2026-12-05T21:45:45Z",
+    "steps": [
+     {
+      "completed_at": "2026-12-05T21:51:27Z",
+      "conclusion": "success",
+      "name": "Build ztiot-r1:dev (layers cached in the free GitHub Actions cache)",
+      "started_at": "2026-12-05T21:47:32Z"
+     },
+     {
+      "completed_at": "2026-12-05T22:10:57Z",
+      "conclusion": "success",
+      "name": "Stack checks (test-grade CA and tokens, made here)",
+      "started_at": "2026-12-05T21:51:27Z"
+     },
+     {
+      "completed_at": "2026-12-05T22:10:57Z",
+      "conclusion": "failure",
+      "name": "Judge with nightly_docker.py",
+      "started_at": "2026-12-05T22:10:57Z"
+     },
+     {
+      "completed_at": "2026-12-05T22:11:00Z",
+      "conclusion": "success",
+      "name": "Post Build ztiot-r1:dev (layers cached in the free GitHub Actions cache)",
+      "started_at": "2026-12-05T22:10:58Z"
+     }
+    ]
+   },
+   "47576874120": {
+    "completed_at": "2026-12-05T22:47:15Z",
+    "conclusion": "failure",
+    "head_sha": "f0de1c62bb12e50d8ff0e8af0cf1ab7f5c9cc899",
+    "run": "47576874120",
+    "started_at": "2026-12-05T22:26:09Z",
+    "steps": [
+     {
+      "completed_at": "2026-12-05T22:28:32Z",
+      "conclusion": "success",
+      "name": "Build ztiot-r1:dev (layers cached in the free GitHub Actions cache)",
+      "started_at": "2026-12-05T22:27:31Z"
+     },
+     {
+      "completed_at": "2026-12-05T22:47:08Z",
+      "conclusion": "success",
+      "name": "Stack checks (test-grade CA and tokens, made here)",
+      "started_at": "2026-12-05T22:28:32Z"
+     },
+     {
+      "completed_at": "2026-12-05T22:47:08Z",
+      "conclusion": "failure",
+      "name": "Judge with nightly_docker.py",
+      "started_at": "2026-12-05T22:47:08Z"
+     },
+     {
+      "completed_at": "2026-12-05T22:47:12Z",
+      "conclusion": "success",
+      "name": "Post Build ztiot-r1:dev (layers cached in the free GitHub Actions cache)",
+      "started_at": "2026-12-05T22:47:10Z"
+     }
+    ]
+   },
+   "47580160964": {
+    "completed_at": "2026-12-05T23:25:20Z",
+    "conclusion": "success",
+    "head_sha": "c73633fed964948a595cdf67a36d6fea938d9468",
+    "run": "47580160964",
+    "started_at": "2026-12-05T23:01:50Z",
+    "steps": [
+     {
+      "completed_at": "2026-12-05T23:05:56Z",
+      "conclusion": "success",
+      "name": "Build ztiot-r1:dev (layers cached in the free GitHub Actions cache)",
+      "started_at": "2026-12-05T23:04:21Z"
+     },
+     {
+      "completed_at": "2026-12-05T23:25:05Z",
+      "conclusion": "success",
+      "name": "Stack checks (test-grade CA and tokens, made here)",
+      "started_at": "2026-12-05T23:05:56Z"
+     },
+     {
+      "completed_at": "2026-12-05T23:25:05Z",
+      "conclusion": "success",
+      "name": "Judge with nightly_docker.py",
+      "started_at": "2026-12-05T23:25:05Z"
+     },
+     {
+      "completed_at": "2026-12-05T23:25:08Z",
+      "conclusion": "success",
+      "name": "Post Build ztiot-r1:dev (layers cached in the free GitHub Actions cache)",
+      "started_at": "2026-12-05T23:25:07Z"
+     }
+    ]
+   },
+   "47582440716": {
+    "completed_at": "2026-12-05T23:47:56Z",
+    "conclusion": "success",
+    "head_sha": "430e3595f9d03a91567c972560d312392cdbdaf6",
+    "run": "47582440716",
+    "started_at": "2026-12-05T23:26:33Z",
+    "steps": [
+     {
+      "completed_at": "2026-12-05T23:29:11Z",
+      "conclusion": "success",
+      "name": "Build ztiot-r1:dev (layers cached in the free GitHub Actions cache)",
+      "started_at": "2026-12-05T23:28:05Z"
+     },
+     {
+      "completed_at": "2026-12-05T23:47:51Z",
+      "conclusion": "success",
+      "name": "Stack checks (test-grade CA and tokens, made here)",
+      "started_at": "2026-12-05T23:29:11Z"
+     },
+     {
+      "completed_at": "2026-12-05T23:47:51Z",
+      "conclusion": "success",
+      "name": "Judge with nightly_docker.py",
+      "started_at": "2026-12-05T23:47:51Z"
+     },
+     {
+      "completed_at": "2026-12-05T23:47:53Z",
+      "conclusion": "success",
+      "name": "Post Build ztiot-r1:dev (layers cached in the free GitHub Actions cache)",
+      "started_at": "2026-12-05T23:47:52Z"
+     }
+    ]
+   },
+   "47584703441": {
+    "completed_at": "2026-12-06T00:11:01Z",
+    "conclusion": "success",
+    "head_sha": "374fbc432ecb32f8a189736f6797ae6ec533002e",
+    "run": "47584703441",
+    "started_at": "2026-12-05T23:52:14Z",
+    "steps": [
+     {
+      "completed_at": "2026-12-05T23:54:53Z",
+      "conclusion": "success",
+      "name": "Build ztiot-r1:dev (layers cached in the free GitHub Actions cache)",
+      "started_at": "2026-12-05T23:53:44Z"
+     },
+     {
+      "completed_at": "2026-12-06T00:10:53Z",
+      "conclusion": "success",
+      "name": "Stack checks (test-grade CA and tokens, made here)",
+      "started_at": "2026-12-05T23:54:53Z"
+     },
+     {
+      "completed_at": "2026-12-06T00:10:53Z",
+      "conclusion": "success",
+      "name": "Judge with nightly_docker.py",
+      "started_at": "2026-12-06T00:10:53Z"
+     },
+     {
+      "completed_at": "2026-12-06T00:10:57Z",
+      "conclusion": "success",
+      "name": "Post Build ztiot-r1:dev (layers cached in the free GitHub Actions cache)",
+      "started_at": "2026-12-06T00:10:55Z"
+     }
+    ]
+   },
+   "47616852584": {
+    "completed_at": "2026-12-06T06:31:26Z",
+    "conclusion": "success",
+    "head_sha": "296b979841f3a9edf70f4e3813e892d4e131d30e",
+    "run": "47616852584",
+    "started_at": "2026-12-06T06:13:41Z",
+    "steps": [
+     {
+      "completed_at": "2026-12-06T06:15:33Z",
+      "conclusion": "success",
+      "name": "Build ztiot-r1:dev (layers cached in the free GitHub Actions cache)",
+      "started_at": "2026-12-06T06:14:59Z"
+     },
+     {
+      "completed_at": "2026-12-06T06:31:22Z",
+      "conclusion": "success",
+      "name": "Stack checks (test-grade CA and tokens, made here)",
+      "started_at": "2026-12-06T06:15:33Z"
+     },
+     {
+      "completed_at": "2026-12-06T06:31:22Z",
+      "conclusion": "success",
+      "name": "Judge with nightly_docker.py",
+      "started_at": "2026-12-06T06:31:22Z"
+     },
+     {
+      "completed_at": "2026-12-06T06:31:24Z",
+      "conclusion": "success",
+      "name": "Post Build ztiot-r1:dev (layers cached in the free GitHub Actions cache)",
+      "started_at": "2026-12-06T06:31:23Z"
+     }
+    ]
+   },
+   "47619524635": {
+    "completed_at": "2026-12-06T07:04:02Z",
+    "conclusion": "success",
+    "head_sha": "3d3fd163c5d26109a689da31d932be48df6d6a7f",
+    "run": "47619524635",
+    "started_at": "2026-12-06T06:45:45Z",
+    "steps": [
+     {
+      "completed_at": "2026-12-06T06:48:08Z",
+      "conclusion": "success",
+      "name": "Build ztiot-r1:dev (layers cached in the free GitHub Actions cache)",
+      "started_at": "2026-12-06T06:47:14Z"
+     },
+     {
+      "completed_at": "2026-12-06T07:03:53Z",
+      "conclusion": "success",
+      "name": "Stack checks (test-grade CA and tokens, made here)",
+      "started_at": "2026-12-06T06:48:08Z"
+     },
+     {
+      "completed_at": "2026-12-06T07:03:53Z",
+      "conclusion": "success",
+      "name": "Judge with nightly_docker.py",
+      "started_at": "2026-12-06T07:03:53Z"
+     },
+     {
+      "completed_at": "2026-12-06T07:03:57Z",
+      "conclusion": "success",
+      "name": "Post Build ztiot-r1:dev (layers cached in the free GitHub Actions cache)",
+      "started_at": "2026-12-06T07:03:55Z"
+     }
+    ]
+   },
+   "47627889878": {
+    "completed_at": "2026-12-06T08:44:58Z",
+    "conclusion": "success",
+    "head_sha": "05122df1b083653fa5815a39d6334636c944b3d8",
+    "run": "47627889878",
+    "started_at": "2026-12-06T08:26:34Z",
+    "steps": [
+     {
+      "completed_at": "2026-12-06T08:29:09Z",
+      "conclusion": "success",
+      "name": "Build ztiot-r1:dev (layers cached in the free GitHub Actions cache)",
+      "started_at": "2026-12-06T08:28:03Z"
+     },
+     {
+      "completed_at": "2026-12-06T08:44:50Z",
+      "conclusion": "success",
+      "name": "Stack checks (test-grade CA and tokens, made here)",
+      "started_at": "2026-12-06T08:29:09Z"
+     },
+     {
+      "completed_at": "2026-12-06T08:44:51Z",
+      "conclusion": "success",
+      "name": "Judge with nightly_docker.py",
+      "started_at": "2026-12-06T08:44:50Z"
+     },
+     {
+      "completed_at": "2026-12-06T08:44:54Z",
+      "conclusion": "success",
+      "name": "Post Build ztiot-r1:dev (layers cached in the free GitHub Actions cache)",
+      "started_at": "2026-12-06T08:44:53Z"
+     }
+    ]
+   },
+   "47621178307": {
+    "completed_at": "2026-12-06T07:28:56Z",
+    "conclusion": "success",
+    "head_sha": "bba869eb1a843639743670c634733e1daabb5335",
+    "run": "47621178307",
+    "started_at": "2026-12-06T07:06:20Z",
+    "steps": [
+     {
+      "completed_at": "2026-12-06T07:08:26Z",
+      "conclusion": "success",
+      "name": "Build ztiot-r1:dev (layers cached in the free GitHub Actions cache)",
+      "started_at": "2026-12-06T07:07:41Z"
+     },
+     {
+      "completed_at": "2026-12-06T07:28:51Z",
+      "conclusion": "success",
+      "name": "Stack checks (test-grade CA and tokens, made here)",
+      "started_at": "2026-12-06T07:08:26Z"
+     },
+     {
+      "completed_at": "2026-12-06T07:28:51Z",
+      "conclusion": "success",
+      "name": "Judge with nightly_docker.py",
+      "started_at": "2026-12-06T07:28:51Z"
+     },
+     {
+      "completed_at": "2026-12-06T07:28:54Z",
+      "conclusion": "success",
+      "name": "Post Build ztiot-r1:dev (layers cached in the free GitHub Actions cache)",
+      "started_at": "2026-12-06T07:28:52Z"
+     }
+    ]
+   }
+  },
+  "billed_estimate": "derived, not read from billing: GitHub rounds each job up to the whole minute, so a 21.1-min job bills 22 and a 23.5-min job 24. The billing API was not read (the token lacks the user scope).",
+  "cold_vs_warm": "cold: 25.43 job-min (run 47573002281, image build 235 s, empty GHA cache); warm: 17.75-23.5 job-min over the 8 later runs (builds 34-95 s)",
+  "month_estimate": "derived: 22-44 min/month steady state (1-2 pushes to the watched paths), 132-330 with 2-3 PRs touching the paths at 3-5 pushes each; under the 400 min/month stop line"
+ },
+ "suite": {
+  "env": "ZT_CI=1, Linux, Python 3.13, run alone, tree unchanged during the run (diff sha256 equal before/after)",
+  "run6_before_c7b3671": "1 failed, 1972 passed, 85 skipped: test_ai_defense needs matplotlib, which the rebuilt container lacked (ci.yml installs it); after installing it that test passed",
+  "run7_before_c7b3671": "1973 passed, 85 skipped, 0 failed",
+  "run8_at_c7b3671_tree": "1973 passed, 85 skipped, 0 failed (after removing 5 unused imports in r2_harness)",
+  "run9_at_3d3fd16_tree": "1973 passed, 85 skipped, 0 failed",
+  "run10_at_9f1902f_tree": "1990 passed, 85 skipped, 0 failed",
+  "tier": "SW-MEASURED"
+ },
+ "self_tests": {
+  "tier": "MOCKED (synthetic judge inputs)",
+  "green": "node 11/11; pytest 159 (test_nightly_docker + test_workflows_no_skipped_jobs)",
+  "per_rule": "53 judge rules; each has one planted defect that fails exactly that rule, and that defect passes when that rule alone is disabled (D1/D2)",
+  "red_before_fix": "the judge at 374fbc4 returned green on 6 of the review's probes (raw: red-old-judge-probes.txt)",
+  "negative_node": "provenance: true -> 1 of 10 fails; BUILDX_METADATA_PROVENANCE: min -> 1 of 10 fails",
+  "red_review2": "before 9f1902f: 18 pytest + 1 node test fail (red2-*.txt)",
+  "negative_review2": "r2_stage_rc forced to 0 -> 7 fail; SIGKILL recovery flags ignored -> 8 fail"
+ },
+ "withdrawn": [
+  "results/c04/430e359_20261205T234951Z.json (+ _raw): stale after the first review's fixes, and its job log embedded the GitHub event payload; withdrawn in 2e64afc, kept in history at a19f5cc",
+  "results/c04/3d3fd16_20261206T070544Z.json (+ _raw): stale after the second review's fix; withdrawn in 05122df, kept in history at 1e2a0aa"
+ ],
+ "not_done": [
+  "no timed run by design (owner decision 2026-12-06); no manual dispatch run",
+  "replay N is 961 (every admissible window of the 31 captures in git; 5 capture files rejected), not 1000: p2_fp_runs and p5_live_runs are laptop-only",
+  "SIGKILL window coverage on a GitHub runner is thin; a run with no window kill reports UNOBSERVED",
+  "power-loss pre-ack points (--n 40) are not run",
+  "the artifact (report.json) is not committed: the artifact host is not reachable from the build session; the job log carries the judge output",
+  "Actions billing API not read",
+  "WORKFLOW 7 base gate: waived by the owner for this first rollout (PR #71 comment 7454038803); the closing checks (post-merge push run, one manual run, clean logs) run after merge"
+ ],
+ "raw_dir": "05122df_20261206T084611Z_raw",
+ "raw_sha256": {
+  "hosted-job-log-47627889878.txt": "311aa03b001f2588d57631996e51cfcea12f0b46aa3ebbf162c1c4393eb538cb",
+  "registered-run-47616852584-judge-extract.txt": "b4b502bdc1adc61585a4dc4d384314842dc3d68bdc0999300fa6c39b3efb7e79",
+  "hosted-job-log-47619524635.txt": "64c44d7dc1e8e8ba9e2e9b624b74a076f220e7f91aa404ad06aaa6a5733b6b15",
+  "red2-pytest.txt": "9b68c2789636bb88894c72f39841bf24bba02a6ad1b0632a68cb6cf0e49bddef",
+  "red2-node.txt": "aeb456d2034bf301967d3d525e65831023165010abbd948d335485b76e84ec83",
+  "negative-r2-stage-swallowed.txt": "53612e0caac932f7fb5f5324f628c013b314746efa6c33aa0b332eea3d634470",
+  "negative-sigkill-recovery-flag-ignored.txt": "7afa613846d95ebd143a0076874bd5d7336c78fd4a63999685eeebb4ece22a96",
+  "suite-run10-pre-review2-commit.txt": "c8ff241a860b59620a5448c5d06205c1d86270bacac6c6a7fba9ef7294508e1c",
+  "green-node.txt": "6037c111cf2280f020245aea9ab5303bc0094719ee713ae02da6481977c21b21",
+  "green-pytest.txt": "fe14fe97c26591e2cda43509d45c4c85aee47305bdb65f832933957884978571",
+  "red-old-judge-probes.txt": "bc1d92f74a1eee9904e4d0b9226ef8d5c85069f51c43e5bbe37f0dd73137c6a3",
+  "negative-node-provenance-true.txt": "876b30c848923adad4f4be9ba2932092a21060cd345ae8b840347f8d6b2ca874",
+  "negative-node-metadata-provenance.txt": "78d66773a7cce040e12a90b79c0054da13de8a3377a282f9494f84a9d9c36e43",
+  "hosted-run-timings.jsonl.txt": "74d394f85821fd2e99c3da7e5eda3404ba7783c80b5ffad90d6a843e68b64b82",
+  "suite-run6-pre-fix-commit.txt": "c4b442bd9351f970cce7a04ab8da58563b73f2ad2eb680de36196ff5f19c1deb",
+  "suite-run6-rerun-ai_defense-after-matplotlib.txt": "2026bb2e68eaf8c031a6ac9b37ee09055e3adbd53d9dfe70ed1a09136ce2a747",
+  "suite-run7-pre-fix-commit.txt": "bab4852b1054b64a1fa72f5862a309a859cf0725bad7ecb7583198bfe844c327",
+  "suite-run8-pre-fix-commit.txt": "872c7d0588c7ab9829a31d2eccb0eda3ef9374502f7978be7d373d8f1a99dc65",
+  "suite-run9-pre-metadata-commit.txt": "ae2a22e02d471e447542066db6b65c189bfc796c722360001838b2807cb207ab"
+ },
+ "raw_sha256_of": "committed blob (LF line endings)"
+}

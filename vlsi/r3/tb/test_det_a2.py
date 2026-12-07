@@ -65,7 +65,7 @@ def replay(cal, ops, em=None):
 async def detector_path_a2(dut):
     cocotb.start_soon(Clock(dut.clk, 40, units="ns").start())
     for s in ("cal_load", "v_valid", "b0", "v_cm", "v_t", "clear_hist", "cal_median", "cal_mad",
-              "cal_k1", "cal_w", "cal_n", "cal_q", "cal_se2", "cal_sr2", "cal_con"):
+              "cal_k1", "cal_w", "cal_n", "cal_q", "cal_se2", "cal_sr2", "cal_con", "blk_sel"):
         getattr(dut, s).value = 0
     dut.rst_n.value = 0
     await ClockCycles(dut.clk, 3)

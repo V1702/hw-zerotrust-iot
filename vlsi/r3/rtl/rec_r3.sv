@@ -20,6 +20,13 @@
 //         COUNTER_FLOOR since reset, its 11-byte prefix differs from the previous record's, and
 //         the counter's low 32 bits would not wrap: no counter block repeats within a boot.
 //
+// CALIB (C-08 (c)(d)): arg bytes 20..27 must equal this programming's nonce `pnonce` (locked
+// `pn_lock`) and arg byte 28 bits 1:0 the core's blk_sel register; otherwise the frame is acked
+// REFUSED and nothing loads. A calibration recorded under an earlier programming carries that
+// programming's nonce, so it is refused: the output stays closed until a fresh CALIB for THIS
+// programming is accepted. The accepted block size goes to the detector as x_cal_blk (from the
+// authenticated arg, not the register). cal_arg, hence cfg_digest, covers both fields.
+//
 // The CMAC is the standard one (NIST SP 800-38B): L = AES_K(0), K1 = dbl(L), K2 = dbl(K1).
 // It is a MAC, not a signature. The engine borrows the shared AES core through `aes_*`.
 // No key and no CMAC subkey/chain register is connected to any output of this module
@@ -68,6 +75,11 @@ module rec_r3
     output logic [7:0]    x_cal_k1, x_cal_w, x_cal_n, x_cal_q,
     output logic [15:0]   x_cal_se2, x_cal_sr2,       // A-R3-3b: sigma_e^2, sigma_real^2 (Q8.8)
     output logic [31:0]   x_cal_con,                  // A-R3-5: CM-on centre c_on, signed Q.8 (arg 16..19)
+    output logic [1:0]    x_cal_blk,                  // C-08: block select of the accepted CALIB (arg 28)
+    output logic [63:0]   x_cal_pnonce,               // C-08: its nonce (arg 20..27; formal observation)
+    input  logic [63:0]   pnonce,                     // C-08 (d): this programming's nonce
+    input  logic          pn_lock,                    //   ... drawn (locked) and usable
+    input  logic [1:0]    blk_sel,                    // C-08 (c): the core's block-select register
     output logic          x_diag,              // DIAG frame executed; x_diag_open = arg byte 0 bit 0
     output logic          x_diag_open,
     input  logic          refuse,              // FSM: this verdict/clear is not allowed now
@@ -194,7 +206,8 @@ module rec_r3
             sh_start <= 1'b0; sh_blk <= '0; sh_iv <= '0;
             x_verdict <= 1'b0; x_verdict_code <= '0; x_clear <= 1'b0; x_calib <= 1'b0;
             x_cal_median <= '0; x_cal_mad <= '0; x_cal_k1 <= '0; x_cal_w <= '0;
-            x_cal_n <= '0; x_cal_q <= '0; x_cal_se2 <= '0; x_cal_sr2 <= '0; x_cal_con <= '0; x_diag <= 1'b0; x_diag_open <= 1'b0;
+            x_cal_n <= '0; x_cal_q <= '0; x_cal_se2 <= '0; x_cal_sr2 <= '0; x_cal_con <= '0;
+            x_cal_blk <= '0; x_cal_pnonce <= '0; x_diag <= 1'b0; x_diag_open <= 1'b0;
             cfg_digest <= '0; frame_body <= '0; frame_tag <= '0;
             frame_ready <= 1'b0; ack_body <= '0; ack_tag <= '0; ack_ready <= 1'b0;
             counter <= '0; failed_unlock_count <= '0; ctl_ignored <= 1'b0;
@@ -272,8 +285,12 @@ module rec_r3
                     case (m_type)
                         CTL_VERDICT: begin x_verdict <= 1'b1; x_verdict_code <= m_arg[255:248]; end
                         CTL_CLEAR:   x_clear <= 1'b1;
-                        CTL_CALIB: begin
+                        CTL_CALIB:
+                          if (!pn_lock || m_arg[95:32] != pnonce || m_arg[25:24] != blk_sel)
+                            status <= ST_REFUSED;          // another programming / block size
+                          else begin
                             x_calib <= 1'b1; cal_arg <= m_arg; want_cfg <= 1'b1;
+                            x_cal_blk <= m_arg[25:24]; x_cal_pnonce <= m_arg[95:32];
                             x_cal_median <= m_arg[255:224]; x_cal_mad <= m_arg[223:192];
                             x_cal_k1 <= m_arg[191:184]; x_cal_w <= m_arg[183:176];
                             x_cal_n <= m_arg[175:168]; x_cal_q <= m_arg[167:160];

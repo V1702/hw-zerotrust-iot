@@ -21,9 +21,11 @@
 // set against, so the z-threshold thr / sqrt(var_off) is the same in both modes:
 //   per-op gate : d^2 * var_off > thr^2 * v(T)          -> op_hit: THIS op's ciphertext is not
 //                 released (Claim 1 per-op gating). It feeds no rung.
-//   block rung 1: over N_BLK = 11 consecutive CM ops, S = sum d, V = sum v(T):
+//   block rung 1: over nblk = N_BLK << blk_sel = 11 / 22 / 44 / 88 consecutive CM ops (C-08 (c);
+//                 blk_sel is the core's register, locked at the first accepted CALIB and bound
+//                 into it), S = sum d, V = sum v(T):
 //                 S^2 * var_off > thr^2 * V             -> one rung-1 judgement per block
-//   rung 2 / margin count block judgements (W judgements = W * 11 ops); BOTH only at a block end.
+//   rung 2 / margin count block judgements (W judgements = W * nblk ops); BOTH only at a block end.
 //   severity: 0 clear, 1 per-op hit only, 2 block rung 1, 3 both rungs; det_state as CM off.
 //   A-R3-5: in CM mode d = B0 - c_on, c_on = the calibrated CM-on centre (mean of benign CM-on B0,
 //   signed int32 with 8 fractional bits; 0 = not loaded). d is Q.8, saturated to |d| <= 0xFFFFF
@@ -58,6 +60,7 @@ module detector_r3 (
     input  logic          v_cm,              // this op ran with dummy rounds
     input  logic [5:0]    v_t,               // this op's dummy total (public)
     input  logic          clear_hist,        // ALARM cleared / re-derive: forget history
+    input  logic [1:0]    blk_sel,           // C-08 (c): CM block = N_BLK << blk_sel ops
     output logic          calibrated,
     output logic          con_ok,            // calibrated AND a c_on is loaded: CM ops are judged
     output logic          judged,            // 1-cycle: this op's vector has been judged
@@ -81,10 +84,11 @@ module detector_r3 (
     output logic          ev_mq,             // margin_q rose here
     output logic [5:0]    ev_t,              // the op's dummy total (0 CM off)
     output logic signed [23:0] ev_d,         // the op's deviation, Q.8 (CM off: B0 - median)
-    output logic signed [24:0] ev_s,         // the block sum S, Q.8 (0 unless ev_blk)
-    output logic [25:0]   ev_v               // its variance, Q8.8: V (block end), v(T) (CM op), var_off (CM off)
+    output logic signed [27:0] ev_s,         // the block sum S, Q.8 (0 unless ev_blk)
+    output logic [30:0]   ev_v               // its variance, Q8.8: V (block end), v(T) (CM op), var_off (CM off)
 );
     localparam int N_BLK = 11;               // var_on / var_off <= 10.9 measured (A-R3-3b)
+    wire [6:0] nblk = 7'(N_BLK) << blk_sel;  // 11 / 22 / 44 / 88
 
     // E[m | T] in Q8.8, exact enumeration over lfsr_seed[17:0] (cm_model.em_table; T > 42 cannot
     // occur and maps to the maximum, m = 28). Checked against the generator by
@@ -134,25 +138,27 @@ module detector_r3 (
     logic [23:0]        c_v;
     logic [57:0]        c_lhs;
     logic [55:0]        c_rhs;
-    logic signed [24:0] s_acc, c_ss;      // |S| <= 11 * 0xFFFFF < 2^24
-    logic [23:0]        c_sa;
-    logic [25:0]        v_acc, c_vb;
-    logic [3:0]         bcnt;
+    logic signed [27:0] s_acc, c_ss;      // |S| <= 88 * 0xFFFFF < 2^27
+    logic [26:0]        c_sa;
+    logic [30:0]        v_acc, c_vb;      // V <= 88 * (2^24 - 1) < 2^31
+    logic [6:0]         bcnt;
     logic               c_blk, c_hit, c_sat;
     logic [5:0]         c_t;
-    logic [47:0]        c_s2;
-    logic [65:0]        c_lb;
-    logic [57:0]        c_rb;
+    logic [53:0]        c_s2;
+    logic [71:0]        c_lb;
+    logic [62:0]        c_rb;
     // A-R3-5: the CM deviation from the CM-on centre, Q.8
     wire signed [40:0]  dq    = $signed({b0[31], b0, 8'h0}) - $signed({{9{con[31]}}, con});
     wire        [40:0]  adq   = dq[40] ? -dq : dq;
     wire        [19:0]  dq20  = (adq > 41'hFFFFF) ? 20'hFFFFF : adq[19:0];
     wire  [15:0]        thr16 = (acc > 32'd65535) ? 16'hFFFF : acc[15:0];
     wire  [28:0]        em_se = em_q(v_t) * se2;
-    wire signed [24:0]  s_new = s_acc + 25'(c_sd);
-    wire  [25:0]        v_new = v_acc + 26'(c_v);
+    wire signed [27:0]  s_new = s_acc + 28'(c_sd);
+    wire  [30:0]        v_new = v_acc + 31'(c_v);
+    // >= : a block never overruns, even if blk_sel were to shrink mid-block (it is locked in r3_core)
+    wire                blk_last = (bcnt >= nblk - 7'd1);
     wire                cm_fin = cp[3];
-    wire                rb     = c_blk && ({8'h0, c_lb} > {c_rb, 16'h0});
+    wire                rb     = c_blk && ({7'h0, c_lb} > {c_rb, 16'h0});
     wire                r1_in  = cm_fin ? rb : r1;
     wire                cm_judge = calibrated && con_v && !cal_load && !clear_hist;
     // CM-off deviation as Q.8 for provenance, saturated to the 24-bit field
@@ -196,12 +202,12 @@ module detector_r3 (
             if (cp[0]) begin                                             // stage 1
                 c_lhs <= c_d2 * var_off;
                 c_rhs <= thr2 * c_v;
-                c_sa  <= s_new[24] ? 24'(-s_new) : 24'(s_new);
+                c_sa  <= s_new[27] ? 27'(-s_new) : 27'(s_new);
                 c_ss  <= s_new;
                 c_vb  <= v_new;
-                c_blk <= (bcnt == 4'(N_BLK - 1));
-                if (bcnt == 4'(N_BLK - 1)) begin s_acc <= '0; v_acc <= '0; bcnt <= '0; end
-                else begin s_acc <= s_new; v_acc <= v_new; bcnt <= bcnt + 4'd1; end
+                c_blk <= blk_last;
+                if (blk_last) begin s_acc <= '0; v_acc <= '0; bcnt <= '0; end
+                else begin s_acc <= s_new; v_acc <= v_new; bcnt <= bcnt + 7'd1; end
             end
             if (cp[1]) begin                                             // stage 2
                 c_hit <= ({14'h0, c_lhs} > {c_rhs, 16'h0}) || c_sat;
@@ -235,8 +241,8 @@ module detector_r3 (
                 ev_cm <= cm_fin;
                 ev_t  <= cm_fin ? c_t : 6'd0;
                 ev_d  <= cm_fin ? 24'(c_sd) : d_off;
-                ev_s  <= (cm_fin && c_blk) ? c_ss : 25'sd0;
-                ev_v  <= !cm_fin ? 26'(var_off) : c_blk ? c_vb : 26'(c_v);
+                ev_s  <= (cm_fin && c_blk) ? c_ss : 28'sd0;
+                ev_v  <= !cm_fin ? 31'(var_off) : c_blk ? c_vb : 31'(c_v);
             end
             judged <= (v_valid && !v_cm) || cm_fin;   // every vector is judged (uncalibrated: CLEAR)
             // an unjudged CM op (uncalibrated, clear, reload) keeps its ciphertext (fail closed)

@@ -9,8 +9,19 @@ rates drop: a MODEL of the waster) -> ALARM: output suppressed, key_is_zero 1, i
 CM datapath; the provenance ring holds the ALARM judgement (DIAG only) -> replayed / bad-MAC / out-of-order control frames -> CLEAR -> re-derive ->
 DEGRADED (known-PT ciphertext again: same data key) -> verdict TRUSTED -> TRUSTED, output open again.
 
+C-08 rebuild (all through the same lifecycle): the reference ring runs (REF_RATE) and the detector
+is calibrated on B0 + 2^15 - 16 R0, so a detector fed plain B0 alarms at once; the XADC register
+(sim model) reads and advances; the per-programming nonce reads 0 before it locks and is locked
+and nonzero after the KDF (the reference ring's rate is jittered during the PUF read: a MODEL of
+ring jitter); a CALIB with another programming's nonce, with the pre-rebuild arg (nonce 0), or
+with a block select other than the register's is REFUSED and leaves the output closed; blk_sel is
+writable before the first accepted CALIB, not while a control frame is in flight, and locked
+after it. Tests nonce_health_stuck / _dead / _glitch: a reference ring with no jitter, a dead one, or
+one that jitters but drops to 0 for a sample, never locks the nonce: no data op runs, every CALIB is REFUSED and the output stays closed.
+
 Tier: RTL-SIM. The rings are a model here; silicon is verify_r3's MEASURED-HW stage.
 """
+import dataclasses
 import json
 import os
 import struct
@@ -18,7 +29,7 @@ import sys
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import ClockCycles, FallingEdge, Timer
+from cocotb.triggers import ClockCycles, FallingEdge, RisingEdge, Timer
 from cocotb.utils import get_sim_time
 
 sys.path.insert(0, os.environ.get("R3_REPO", "/repo"))
@@ -29,7 +40,10 @@ DEVICE_ID = sim_profile.DEVICE_ID
 RATES = sim_profile.RATES                                        # counts / clk (R3_SIM model)
 PUF_LOG2 = int(os.environ.get("R3_PUF_LOG2", str(sim_profile.PUF_LOG2)))
 RTL_HASH = bytes.fromhex(os.environ["R3_RTL_HASH"])
-PER_OP = (0x0300, 0x0340, 0x0058, 0x0098, 0x009C, 0x1000, 0x00F0, 0x00F4, 0x0600, 0x00F8)  # diag_open only
+PER_OP = (0x0300, 0x0340, 0x0058, 0x0098, 0x009C, 0x1000, 0x00F0, 0x00F4, 0x0600, 0x00F8,
+          0x0354)                                                        # diag_open only (0x0354: R0, C-08)
+REF_RATE = 20                                                    # reference ring (C-08 (b)), counts / clk
+R0 = {}                                                          # the (constant-rate) per-op R0 seen
 # nonces ISSUED BY THE REAL VERIFIER in the host process that launched this sim (verify_r3);
 # a standalone run uses fixed ones (its frames then cannot pass a verifier's nonce step)
 NONCES = [bytes.fromhex(n) for n in os.environ.get("R3_NONCES", "").split(",") if n] or     [bytes(range(16)), bytes(range(16, 32)), bytes(range(32, 48))]
@@ -88,11 +102,138 @@ class Bus:
         raise AssertionError(f"status bit {bit} never set")
 
 
-def set_rates(dut, rates):
-    v = 0
+def set_rates(dut, rates, ref=REF_RATE):
+    v = (ref & 0xFF) << 128                                      # ring 16 = the reference ring
     for i, r in enumerate(rates):
         v |= (r & 0xFF) << (8 * i)
     dut.sim_rate.value = v
+
+
+async def jitter_ref(dut, stop):
+    """A MODEL of reference-ring jitter during the PUF read: the ring's rate wanders 18..22
+    counts/clk (xorshift, fixed seed); the 16 PUF rings stay constant (the PUF response is exact)."""
+    st = 0x2545F491
+    while not stop["done"]:
+        st ^= (st << 13) & 0xFFFFFFFF
+        st ^= st >> 17
+        st ^= (st << 5) & 0xFFFFFFFF
+        set_rates(dut, RATES, ref=18 + st % 5)
+        await ClockCycles(dut.clk, 97)
+    set_rates(dut, RATES)
+
+
+async def glitch_ref(dut, stop):
+    """A reference ring that jitters but drops out: rate 0 for 600 clks, 20 for 600, repeating (a
+    PUF sub-window is 2^8 clks, so at least one counted sample is 0 and the others change)."""
+    while not stop["done"]:
+        set_rates(dut, RATES, ref=0)
+        await ClockCycles(dut.clk, 600)
+        set_rates(dut, RATES, ref=20)
+        await ClockCycles(dut.clk, 600)
+    set_rates(dut, RATES)
+
+
+# Production-size nonce (#29 review): R3_NONCE_PROD=1 with R3_PUF_LOG2=16, R3_PUF_SUB_LOG2=8 gives the
+# production 256 samples per PUF run (r3_core default 18/10); only the nonce_prod_* tests run then.
+NONCE_PROD = os.environ.get("R3_NONCE_PROD") == "1"
+
+
+def stepped_ref(changes, zero_at=None, log=None):
+    """A reference ring whose counted samples change EXACTLY `changes` times in a PUF run: sample index k
+    (0-based) runs at rate 20 + (min(k, changes) & 1), optionally 0 for sample index `zero_at`. The rate for
+    the next window is set while the rings are stopped (sensor pring falling into P_STOP, inside the SETTLE
+    clocks before the sample is read), so every counted window sees one rate; `log` records what the DEVICE
+    sampled (ref_sub on ref_smp). Assumes the first pring fall after puf_start ends the warm-up window
+    (sensor_r3 P_S0 -> P_RUN -> P_STOP with pwarm); the callers' 256-sample / change-count asserts on the
+    device's own log fail loudly if that changes."""
+    def rate(k):
+        if zero_at is not None and k == zero_at:
+            return 0
+        return 20 + (min(k, changes) & 1)
+
+    async def run(dut, stop):
+        n, warm, prev = 0, True, 0
+        set_rates(dut, RATES, ref=rate(0))
+        while not stop["done"]:
+            await RisingEdge(dut.clk)
+            pring = int(dut.u_sens.pring.value)
+            if dut.puf_start.value == 1:
+                n, warm = 0, True
+                if log is not None:
+                    log.clear()
+                set_rates(dut, RATES, ref=rate(0))
+            if dut.ref_smp.value == 1:
+                if log is not None:
+                    log.append(int(dut.ref_sub.value))
+                n += 1
+            if prev == 1 and pring == 0:                 # a window just ended: rings stopped
+                set_rates(dut, RATES, ref=rate(0 if warm else n + 1))
+                warm = False
+            prev = pring
+        set_rates(dut, RATES)
+    return run
+
+
+async def boot_to_uncal(dut, ref_jitter, ref=REF_RATE, pattern=None):
+    """Reset, helper, PUF, KDF; returns (bus, keys) in UNCAL."""
+    cocotb.start_soon(Clock(dut.clk, 40, units="ns").start())
+    for s in ("bus_req", "bus_we", "bus_addr", "bus_wdata"):
+        getattr(dut, s).value = 0
+    set_rates(dut, RATES, ref)
+    dut.rst_n.value = 0
+    await ClockCycles(dut.clk, 5)
+    dut.rst_n.value = 1
+    bus = Bus(dut)
+    stop = {"done": False}
+    if ref_jitter:
+        cocotb.start_soon(jitter_ref(dut, stop))
+    if pattern is not None:
+        cocotb.start_soon(pattern(dut, stop))
+    hb = r3_ref.helper_bytes(sim_profile.helper())
+    await bus.wr(0x0040, struct.unpack(">I", hb[:4])[0])
+    await bus.wr(0x0044, struct.unpack(">I", hb[4:])[0])
+    await bus.wait_state(S["UNCAL"], limit=(1 << PUF_LOG2) * 4 + 200_000)
+    stop["done"] = True
+    await ClockCycles(dut.clk, 200)
+    return bus, r3_ref.derive(sim_profile.response(PUF_LOG2), DEVICE_ID)
+
+
+async def nonce_health(dut, name, ref, pattern=None, smp=None):
+    bus, keys = await boot_to_uncal(dut, ref_jitter=False, ref=ref, pattern=pattern)
+    ctl = Ctl(bus, keys["r3_ctl"])
+    st0 = await bus.rd(0x00C4)
+    hi, lo = await bus.rd(0x00C8), await bus.rd(0x00CC)
+    # the nonce the device HOLDS unlocked (its fold of the known sim samples: the guard under test
+    # is "locked", not the compare), the reset constant (the LFSR start) and 0
+    sub = int(os.environ.get("R3_PUF_SUB_LOG2", "8"))
+    held = r3_ref.pnonce_fold([(ref << sub) & 0x3FFF] * (1 << (PUF_LOG2 - sub))) if pattern is None else 1
+    res = {"c4": st0, "pnonce_read": hi << 32 | lo, "held_value": f"{held:016x}"}
+    if smp is not None:                                   # the stimulus the DEVICE sampled, for the judge
+        res["stim"] = {"samples": len(smp), "changes": sum(a != b for a, b in zip(smp, smp[1:])),
+                       "zeros": smp.count(0)}
+    for tag, n in (("held", held), ("reset_constant", r3_ref.PNONCE_INIT), ("zero", 0)):
+        cal = r3_ref.Calib(median=40000, mad=4, k1=8, w=16, n=4, q=3, se2_q=256, sr2_q=256, pnonce=n)
+        rec = await ctl.send(r3_ref.CTL_CALIB, cal.arg())
+        await ClockCycles(dut.clk, 400)
+        st = await bus.status()
+        res[tag] = {"ack": rec["status"], "calibrated": st >> 29 & 1, "out_open": st >> 30 & 1}
+    await bus.wr(0x0030, 1)                                           # workload on: no op may start
+    await ClockCycles(dut.clk, 3000)
+    res["ops"] = await bus.rd(0x0024)
+    exp = {"ack": r3_ref.ACK_REFUSED, "calibrated": 0, "out_open": 0}
+    assert st0 >> 3 & 1 == 0, f"nonce locked without a healthy source ({name}) {res}"
+    assert res["pnonce_read"] == 0, f"nonce readable before lock ({name}) {res}"
+    assert all(res[t] == exp for t in ("held", "reset_constant", "zero")), f"CALIB loaded with no healthy nonce ({name}) {res}"
+    assert res["ops"] == 0, f"data op before the nonce locked ({name}) {res}"
+    path = os.environ["R3_TB_RESULT"]
+    out = json.load(open(path)) if os.path.exists(path) else {}
+    out.setdefault("nonce_health", {})[name] = res
+    json.dump(out, open(path, "w"), indent=1)
+
+
+def b0d(b0):
+    """The detector input for an op of this run (R0 is constant: the sim rates are)."""
+    return r3_ref.b0_diff(b0, R0["r0"])
 
 
 class Ctl:
@@ -103,11 +244,13 @@ class Ctl:
         self.seq = 0
         self.log = []
 
-    async def send_raw(self, frame53):
+    async def send_raw(self, frame53, during=None):
         padded = frame53 + b"\x00" * (56 - len(frame53))
         for w in range(14):
             await self.bus.wr(0x0100 + 4 * w, struct.unpack(">I", padded[4 * w:4 * w + 4])[0])
         await self.bus.wr(0x0048, 1)                                  # doorbell
+        if during is not None:
+            await during()                                            # bus access while the frame is in flight
         await ClockCycles(self.bus.d.clk, 4)
         await self.bus.wait_bit(18)                                   # ack_ready
         ack = await self.bus.rd_bytes(0x0140, 31)
@@ -120,11 +263,11 @@ class Ctl:
         assert ok, f"ack MAC wrong {rec}"
         return rec
 
-    async def send(self, typ, arg=b"\x00" * 32, seq=None):
+    async def send(self, typ, arg=b"\x00" * 32, seq=None, during=None):
         if seq is None:
             self.seq += 1
             seq = self.seq
-        return await self.send_raw(r3_ref.ctl_frame(self.k, typ, seq, arg.ljust(32, b"\x00")))
+        return await self.send_raw(r3_ref.ctl_frame(self.k, typ, seq, arg.ljust(32, b"\x00")), during)
 
 
 async def check_freeze(bus, cal):
@@ -138,7 +281,7 @@ async def check_freeze(bus, cal):
             for i in range(n)]
     last = ents[-1]
     assert last["both"] and last["det_state"] == 2 and last["state"] == S["TRUSTED"], last
-    assert abs(last["b0"] - cal.median) > cal.k1 * cal.mad and last["dev"] == abs(last["b0"] - cal.median)
+    assert abs(b0d(last["b0"]) - cal.median) > cal.k1 * cal.mad and last["dev"] == abs(b0d(last["b0"]) - cal.median)
     assert [e["seq"] for e in ents] == list(range(last["seq"] - n + 1, last["seq"] + 1))
     for e in ents:
         if e["mask"] == 0x3FFF and e["nx"] == 14:
@@ -198,7 +341,7 @@ async def schr(bus, ctl, nonce):
     return frame
 
 
-@cocotb.test()
+@cocotb.test(skip=NONCE_PROD)
 async def lifecycle(dut):
     cocotb.start_soon(Clock(dut.clk, 40, units="ns").start())
     for s in ("bus_req", "bus_we", "bus_addr", "bus_wdata"):
@@ -209,6 +352,11 @@ async def lifecycle(dut):
     dut.rst_n.value = 1
     bus = Bus(dut)
     assert await bus.rd(0x0000) == 0x5233_0001
+    # C-08 (d): before the KDF the nonce is not locked and reads 0 (its LFSR state stays private)
+    pre = [await bus.rd(0x00C4), await bus.rd(0x00C8), await bus.rd(0x00CC)]
+    assert pre == [0, 0, 0], f"nonce readable before lock {pre}"
+    stop = {"done": False}
+    cocotb.start_soon(jitter_ref(dut, stop))
     await bus.rd(0x0F00, expect_err=1)                                # unmapped: SLVERR both ways
     await bus.wr(0x0F00, 0, expect_err=1)
     await bus.wr(0x0054, 0, expect_err=1)                             # read-only seq: no write decode
@@ -231,9 +379,23 @@ async def lifecycle(dut):
     await bus.wr(0x0040, 0xFFFFFFFF)                                  # locked: ignored
     assert await bus.rd(0x0040) == struct.unpack(">I", hb[:4])[0]
     await bus.wait_state(S["UNCAL"], limit=(1 << PUF_LOG2) * 4 + 200_000)
+    stop["done"] = True
+    await ClockCycles(dut.clk, 200)
     assert await bus.rd(0x0014) == 0, "key_is_zero set after the KDF"
     st = await bus.status()
     assert not (st >> 30 & 1), "output gate open while UNCAL"
+
+    # ---- C-08: XADC temperature register (sim model), nonce, block select
+    t0 = await bus.rd(0x00C0)
+    await ClockCycles(dut.clk, 200)
+    t1 = await bus.rd(0x00C0)
+    assert t0 & 0xFFF == 0x9C4 and t1 >> 16 != t0 >> 16, (hex(t0), hex(t1))
+    pnonce = (await bus.rd(0x00C8)) << 32 | await bus.rd(0x00CC)
+    assert pnonce != 0 and await bus.rd(0x00C4) == 0b1000, "nonce not locked / zero after the KDF"
+    await bus.wr(0x00C4, 2)
+    assert await bus.rd(0x00C4) == 0b1010                             # writable, unlocked
+    await bus.wr(0x00C4, 0)
+    OUT["rebuild"] = {"xadc": [t0, t1], "pnonce": f"{pnonce:016x}"}
 
     # ---- per-op data opens only on an AUTHENTICATED DIAG frame
     ctl = Ctl(bus, keys["r3_ctl"])
@@ -252,11 +414,16 @@ async def lifecycle(dut):
     xs, vec = await capture_op(bus)
     OUT["uncal_capture"] = {"x": xs, "vec": vec}
     assert vec == schr_v2.round_features(xs), (xs, vec)
+    # C-08 (b): R0 (DIAG-gated) is the reference ring over the same counted clocks as B0, exactly
+    R0["r0"] = await bus.rd(0x0354)
+    assert R0["r0"] > 0 and vec[0] * REF_RATE == R0["r0"] * sum(RATES), (vec[0], R0["r0"])
     b0s = []
     for _ in range(12):
         x2, v2 = await capture_op(bus)
         assert v2 == schr_v2.round_features(x2)
-        b0s.append(v2[0])
+        assert await bus.rd(0x0354) == R0["r0"]
+        b0s.append(b0d(v2[0]))                                        # the detector's input
+    OUT["rebuild"]["r0"] = R0["r0"]
     assert await bus.rd(0x0028) == 0 and await bus.rd(0x002C) > 0     # released 0, suppressed > 0
     assert [await bus.rd(0x0060 + 4 * i) for i in range(4)] == [0] * 4
 
@@ -280,15 +447,45 @@ async def lifecycle(dut):
     med = b0s[len(b0s) // 2]
     mad = max(1, sorted(abs(b - med) for b in b0s)[len(b0s) // 2])
     # A-R3-5: first a calibration WITHOUT the CM-on centre: TRUSTED opens, CM-on DEGRADED stays closed
-    cal0 = r3_ref.Calib(median=med, mad=mad, k1=8, w=16, n=4, q=3, se2_q=256, sr2_q=256)
-    rec = await ctl.send(r3_ref.CTL_CALIB, cal0.arg())
-    assert rec["status"] == r3_ref.ACK_EXECUTED
+    cal0 = r3_ref.Calib(median=med, mad=mad, k1=8, w=16, n=4, q=3, se2_q=256, sr2_q=256, pnonce=pnonce)
+    # C-08 (d)/(c): a calibration for another programming (nonce differs), the pre-rebuild arg
+    # (nonce 0) and a block select the register does not hold are all REFUSED; nothing loads
+    refused = {}
+    for name, bad_cal in (("other_programming", dataclasses.replace(cal0, pnonce=pnonce ^ (1 << 40))),
+                          ("pre_rebuild_arg", dataclasses.replace(cal0, pnonce=0)),
+                          ("blk_sel_mismatch", dataclasses.replace(cal0, blk_sel=1))):
+        rec = await ctl.send(r3_ref.CTL_CALIB, bad_cal.arg())
+        await ClockCycles(dut.clk, 400)
+        st = await bus.status()
+        refused[name] = {"ack": rec["status"], "calibrated": st >> 29 & 1, "out_open": st >> 30 & 1}
+        assert refused[name] == {"ack": r3_ref.ACK_REFUSED, "calibrated": 0, "out_open": 0}, (name, refused)
+    OUT["rebuild"]["refused"] = refused
+    # the accepted CALIB, with a blk_sel write issued while the frame is in flight (not yet
+    # locked: only the in-flight guard can stop it)
+    async def poke():
+        await bus.wait_bit(17)                                        # rec_busy: the frame is in flight
+        await bus.wr(0x00C4, 1)
+    rec = await ctl.send(r3_ref.CTL_CALIB, cal0.arg(), during=poke)
+    assert rec["status"] == r3_ref.ACK_EXECUTED, f"blk_sel written while a control frame was in flight {rec}"
+    assert await bus.rd(0x00C4) == 0b1100, "blk_sel written while a control frame was in flight"
+    for _ in range(200):                                              # CFG job after the ack: wait it out,
+        if not (await bus.status()) >> 17 & 1:                        # so only the lock guard is under test
+            break
+        await ClockCycles(dut.clk, 16)
+    await bus.wr(0x00C4, 3)                                           # locked now: ignored
+    assert await bus.rd(0x00C4) == 0b1100, "blk_sel writable after an accepted CALIB"
     await bus.wait_bit(29)                                            # calibrated (QUARANTINED holds)
     assert await bus.state() == S["QUAR"]
     rec = await ctl.send(r3_ref.CTL_VERDICT, bytes([r3_ref.V_TRUSTED]))
     assert rec["status"] == r3_ref.ACK_EXECUTED
     await bus.wait_state(S["TRUSTED"])
     await bus.wr(0x0030, 1)
+    # C-08 (b): calibrated on B0 + 2^15 - 16 R0 from these same (constant-rate) ops, benign ops stay
+    # TRUSTED and release: a detector fed any other input (e.g. plain B0) leaves TRUSTED at once
+    rel0 = await bus.rd(0x0028)
+    await ClockCycles(dut.clk, 3000)
+    dstate, drel = await bus.state(), await bus.rd(0x0028) - rel0
+    assert dstate == S["TRUSTED"] and drel > 0, f"detector input is not B0 + 2^15 - 16 R0 (state {dstate}, released {drel})"
     rec = await ctl.send(r3_ref.CTL_VERDICT, bytes([r3_ref.V_DEGRADED]))
     assert rec["status"] == r3_ref.ACK_EXECUTED
     await bus.wait_state(S["DEGRADED"])
@@ -301,7 +498,8 @@ async def lifecycle(dut):
     assert OUT["no_con_degraded"] == {**OUT["no_con_degraded"], "state": S["DEGRADED"], "cm": 1, "out_open": 0,
                                       "calibrated": 1, "released": 0} and OUT["no_con_degraded"]["ops"] > 0,         f"CM-on output open (or vacuous) without c_on {OUT['no_con_degraded']}"
     # then the full calibration: the sim rings are constant, so the CM-on centre is the median
-    cal = r3_ref.Calib(median=med, mad=mad, k1=8, w=16, n=4, q=3, se2_q=256, sr2_q=256, con_q=med * 256)
+    cal = r3_ref.Calib(median=med, mad=mad, k1=8, w=16, n=4, q=3, se2_q=256, sr2_q=256, con_q=med * 256,
+                       pnonce=pnonce)
     rec = await ctl.send(r3_ref.CTL_CALIB, cal.arg())
     assert rec["status"] == r3_ref.ACK_EXECUTED
     await bus.wait_bit(30)                                            # out_open: DEGRADED with c_on
@@ -419,7 +617,7 @@ async def lifecycle(dut):
             x2, v2 = await capture_op(bus)
         except AssertionError:                                        # per-op read refused:
             break                                                     # ALARM entry closed DIAG
-        cm_b0.append(v2[0])
+        cm_b0.append(b0d(v2[0]))
         dummies += (await bus.rd(0x0020)) & 0x3F
     OUT["cm_hold"] = {"ops": len(cm_b0), "b0": sorted(set(cm_b0)), "median": cal.median,
                       "dummies_seen": dummies, "state": await bus.state(),
@@ -450,3 +648,62 @@ async def lifecycle(dut):
     OUT["device_id"] = DEVICE_ID
     OUT["result"] = "pass"
     json.dump(OUT, open(os.environ["R3_TB_RESULT"], "w"), indent=1)
+
+
+@cocotb.test(skip=NONCE_PROD)
+async def nonce_health_stuck(dut):
+    """A reference ring with no jitter (constant rate): the nonce never locks."""
+    await nonce_health(dut, "stuck", REF_RATE)
+
+
+@cocotb.test(skip=NONCE_PROD)
+async def nonce_health_dead(dut):
+    """A dead reference ring (rate 0): the nonce never locks."""
+    await nonce_health(dut, "dead", 0)
+
+
+@cocotb.test(skip=NONCE_PROD)
+async def nonce_health_glitch(dut):
+    """A reference ring that jitters but gives a zero sample: the nonce never locks."""
+    await nonce_health(dut, "glitch", 20, pattern=glitch_ref)
+
+
+@cocotb.test(skip=not NONCE_PROD)
+async def nonce_prod_eight_changes_locks(dut):
+    """256 samples, exactly 8 changes (= NSMP/32), none 0: the nonce locks, and it is the host fold of the
+    samples the device took (host rule and RTL agree at the production size)."""
+    smp = []
+    bus, _ = await boot_to_uncal(dut, ref_jitter=False, pattern=stepped_ref(8, log=smp))
+    st0 = await bus.rd(0x00C4)
+    got = (await bus.rd(0x00C8)) << 32 | await bus.rd(0x00CC)
+    want = r3_ref.pnonce_fold(smp)
+    if want == 0:
+        want = 1
+    res = {"samples": len(smp), "changes": sum(a != b for a, b in zip(smp, smp[1:])), "c4": st0,
+           "pnonce": f"{got:016x}", "host_fold": f"{want:016x}", "host_healthy": r3_ref.pnonce_healthy(smp, 256)}
+    assert len(smp) == 256 and res["changes"] == 8 and res["host_healthy"], f"bench did not drive 256 samples / 8 changes {res}"
+    assert st0 >> 3 & 1 == 1, f"healthy 256-sample run did not lock {res}"
+    assert got == want, f"locked nonce is not the host fold of the samples {res}"
+    path = os.environ["R3_TB_RESULT"]
+    out = json.load(open(path)) if os.path.exists(path) else {}
+    out.setdefault("nonce_prod", {})["eight_changes"] = res
+    json.dump(out, open(path, "w"), indent=1)
+
+
+@cocotb.test(skip=not NONCE_PROD)
+async def nonce_prod_seven_changes_never_locks(dut):
+    """256 samples, 7 changes (one below NSMP/32), none 0: fail-closed, as nonce_health."""
+    smp = []
+    await nonce_health(dut, "prod_seven_changes", 20, pattern=stepped_ref(7, log=smp), smp=smp)
+    ch = sum(a != b for a, b in zip(smp, smp[1:]))
+    assert len(smp) == 256 and ch == 7 and all(smp) and not r3_ref.pnonce_healthy(smp, 256), \
+        f"bench did not drive 256 samples / 7 changes ({len(smp)}, {ch})"
+
+
+@cocotb.test(skip=not NONCE_PROD)
+async def nonce_prod_zero_sample_never_locks(dut):
+    """256 samples, >= 8 changes, but sample index 100 (0-based) is 0 (dead for one window): fail-closed."""
+    smp = []
+    await nonce_health(dut, "prod_zero_sample", 20, pattern=stepped_ref(9, zero_at=100, log=smp), smp=smp)
+    ch = sum(a != b for a, b in zip(smp, smp[1:]))
+    assert len(smp) == 256 and ch >= 8 and smp.count(0) == 1, f"bench did not drive one zero sample ({len(smp)}, {ch}, {smp.count(0)})"

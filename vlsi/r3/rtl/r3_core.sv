@@ -21,6 +21,22 @@
 // provenance event ring 0x0600..0x07FC + its count 0x00F8) reads only while `diag_open`, which only an authenticated CTL DIAG
 // frame sets (CMAC under k_ctl, exactly-once seq) and reset clears; closed, they answer bus_err.
 // Unauthenticated: rule state only (thr, state/detection bits, op count, sticky event counters).
+//
+// C-08 REBUILD. (a) XADC die temperature at 0x00C0 {t_cnt, 4'h0, code} (public, xadc_r3).
+// (b) A 17th ring, in its OWN one-ring bank u_ref (u_ro, the 16 PUF/sensor rings, keeps its
+//     netlist and locked placement), is a differential REFERENCE ring (sensor_r3): the detector input is
+//     B0 + 2^15 - 16 * R0, R0 = the reference ring's count over the op (per-op data: DIAG-gated
+//     0x0354). The offset keeps it positive (the calibration median is unsigned; on silicon
+//     B0 ~ 16 R0, so the plain difference sits around 0).
+// (c) blk_sel (0x00C4, CM block = 11 << blk_sel ops) is writable only until the first CALIB of
+//     this programming is accepted; the CALIB arg must repeat it, and the detector takes the
+//     block size from the accepted (authenticated) arg.
+// (d) A per-programming nonce `pnonce` (0x00C8 high, 0x00CC low; 0 until locked) is folded from
+//     the reference ring's counts at the PUF stop-then-read points, and locks at the KDF done only
+//     if that source passed its health test (0x00C4 bit 3 = pn_lock). A CALIB must carry the
+//     locked nonce (rec_r3); with no lock every CALIB is refused and the output stays closed.
+//     A calibration made for another programming loads only if that programming drew the same
+//     nonce: how unlikely that is depends on the ring's jitter (MEASURED-HW, L-07), not on RTL.
 `timescale 1ns/1ps
 `include "security_pkg.sv"
 
@@ -45,11 +61,15 @@ module r3_core #(
     output logic        bus_err,
     output logic [3:0]  state_o,
     output logic        alarm_o,
-    input  logic [127:0] sim_rate         // R3_SIM only (ro_bank model)
+    input  logic [135:0] sim_rate         // R3_SIM only (ro_bank model; [135:128] = reference ring)
 `ifdef R3_FORMAL
     , output logic f_pend_valid, f_judged, f_both, f_out_open, f_aes_zap, f_data_go,
       f_run_data, f_quiet, f_keys_ready, f_zero_aes, f_data_op, f_diag_open, f_x_diag, f_x_diag_open,
       f_calibrated, f_op_hit, f_cm_last, f_con_ok, f_cm_mode,
+      f_x_calib, f_pn_lock, f_pn_hok, f_blk_lock, f_ref_smp, f_puf_start, f_kdf_done,
+      output logic [13:0] f_ref_sub,
+      output logic [1:0] f_blk_sel, f_blk_cal, f_x_cal_blk,
+      output logic [63:0] f_pnonce, f_x_cal_pnonce,
       output logic [3:0] f_state,
       output logic [31:0] f_ct_released,
       output logic [127:0] f_ct_reg, f_pend_ct     // formal observation only (never built)
@@ -81,6 +101,8 @@ module r3_core #(
     logic        ring_en;
     logic [16*14-1:0] ro_cnt, ro_snap;
     logic [15:0]      ro_snap_ack;
+    logic [13:0]      ref_cnt, ref_snap;          // C-08 (b): the reference ring (u_ref)
+    logic             ref_snap_ack;
     logic             ro_snap_req;
     // A-R3-3: the counters count only in REAL-round windows (and in PUF mode). real_rnd is
     // delayed 2 clks to line up with the snapshot request (round_tick -> sensor -> snap_req), so
@@ -90,8 +112,12 @@ module r3_core #(
         if (!rst_n) begin rr_q <= 1'b0; cnt_gate <= 1'b0; end
         else begin rr_q <= real_rnd; cnt_gate <= rr_q || puf_busy; end
     ro_bank_r3 u_ro (.clk, .rst_n, .enable(ring_en), .count_en(cnt_gate), .cnt(ro_cnt),
-                     .snap_req(ro_snap_req), .snap(ro_snap), .snap_ack(ro_snap_ack), .sim_rate,
-                     .sim_ro_clk(16'h0));
+                     .snap_req(ro_snap_req), .snap(ro_snap), .snap_ack(ro_snap_ack),
+                     .sim_rate(sim_rate[127:0]), .sim_ro_clk(16'h0));
+    // same enable, count gate and snapshot request as the bank: it counts the same clks
+    ro_bank_r3 #(.N_RO(1)) u_ref (.clk, .rst_n, .enable(ring_en), .count_en(cnt_gate), .cnt(ref_cnt),
+                     .snap_req(ro_snap_req), .snap(ref_snap), .snap_ack(ref_snap_ack),
+                     .sim_rate(sim_rate[135:128]), .sim_ro_clk(1'b0));
 
     logic        aes_start, aes_done, aes_busy, round_tick;
     logic [3:0]  round_idx;
@@ -110,12 +136,15 @@ module r3_core #(
     logic        x_valid;
     logic [3:0]  x_idx;
     logic [15:0] x;
+    logic [17:0] ref_tot;
+    logic        ref_smp;
+    logic [13:0] ref_sub;                   // sensor_r3 CW = 14 (r3_core RCW)
     sensor_r3 #(.PUF_LOG2(PUF_LOG2), .SUB_LOG2(PUF_SUB_LOG2)) u_sens (
-        .clk, .rst_n, .cnt(ro_cnt), .snap_req(ro_snap_req), .snap(ro_snap),
-        .snap_ack(ro_snap_ack), .ring_en,
+        .clk, .rst_n, .cnt({ref_cnt, ro_cnt}), .snap_req(ro_snap_req), .snap({ref_snap, ro_snap}),
+        .snap_ack({ref_snap_ack, ro_snap_ack}), .ring_en,
         .op_start(aes_start && !rec_gnt), .round_tick(round_tick && data_op),
         .op_done(aes_done && data_op), .op_abort(aes_zap),
-        .x_valid, .x_idx, .x,
+        .x_valid, .x_idx, .x, .ref_tot, .ref_smp, .ref_sub,
         .puf_start, .puf_clr(resp_clr && !ENROL), .puf_busy, .puf_done(puf_done_s),
         .puf_cnt);
 
@@ -137,14 +166,24 @@ module r3_core #(
     logic        ev_push, ev_cm, ev_r1, ev_blk, ev_mq;
     logic [5:0]  ev_t;
     logic signed [23:0] ev_d;
-    logic signed [24:0] ev_s;
-    logic [25:0] ev_v;
+    logic signed [27:0] ev_s;
+    logic [30:0] ev_v;
     logic [1:0]  det_state, severity;
     logic [31:0] thr, last_dev, dbg_hist;
     logic [7:0]  dbg_wpos, dbg_mwin;
-    detector_r3 u_det (.clk, .rst_n, .cal_load(x_calib), .cal_median(x_cal_median),
+    // C-08 (b): differential detector input. ref_tot is final when the op's vector completes
+    // (its last window lands with x[13]) and holds until the next measured op starts.
+    localparam logic signed [31:0] REF_OFS = 32'sd32768;
+    wire signed [31:0] b0_diff = $signed(vec[159:128]) + REF_OFS - $signed({10'h0, ref_tot, 4'h0});
+    logic [17:0] ref_last;                    // R0 of the last completed vector (DIAG-gated)
+    always_ff @(posedge clk or negedge rst_n)
+        if (!rst_n) ref_last <= '0; else if (v_valid) ref_last <= ref_tot;
+    logic [1:0]  blk_sel, blk_cal, x_cal_blk;
+    logic        blk_lock;
+    wire  [1:0]  blk_det = blk_cal;           // the detector's block select: the accepted CALIB's
+    detector_r3 u_det (.clk, .rst_n, .cal_load(x_calib), .blk_sel(blk_det), .cal_median(x_cal_median),
         .cal_mad(x_cal_mad), .cal_k1(x_cal_k1), .cal_w(x_cal_w), .cal_n(x_cal_n),
-        .cal_q(x_cal_q), .cal_se2(x_cal_se2), .cal_sr2(x_cal_sr2), .cal_con(x_cal_con), .v_valid, .b0(vec[159:128]),
+        .cal_q(x_cal_q), .cal_se2(x_cal_se2), .cal_sr2(x_cal_sr2), .cal_con(x_cal_con), .v_valid, .b0(b0_diff),
         .v_cm(cm_last), .v_t(dummies_last), .clear_hist, .calibrated, .con_ok, .judged, .both, .op_hit, .op_det, .det_state, .severity, .margin_q, .thr, .last_dev, .dbg_hist, .dbg_wpos, .dbg_mwin,
         .ev_push, .ev_cm, .ev_r1, .ev_blk, .ev_mq, .ev_t, .ev_d, .ev_s, .ev_v);
 
@@ -164,6 +203,72 @@ module r3_core #(
             if (kdf_done) keys_ready <= 1'b1;
         end
     assign kdf_go = kdf_pending && !kdf_busy;
+
+    // ---- C-08 (d): per-programming nonce. Its entropy is the reference ring's jitter, read ONLY at
+    // the PUF stop-then-read points (rings stopped + settled: the static path's timing assumption
+    // holds; never a running read). Each counted sub-window's reference count is folded into a
+    // 64-bit LFSR (the reset constant is only its starting state). The nonce locks at the KDF done
+    // only if the source passed its health test: a full PUF run of samples (NSMP), none 0 (ring
+    // dead or stuck stopped) and >= NCHG sample-to-sample changes (jitter seen). Otherwise it never locks this
+    // programming: every CALIB is refused and the output stays shut (fail closed; P11). Locked, it
+    // never changes (a CLEAR re-derive keeps it) and is never 0, so a pre-rebuild arg (0) fails.
+    // Distinctness across programmings is a physical property: MEASURED-HW (L-07), not provable here.
+`ifdef R3_FORMAL
+    // formal abstraction (r3.sby core tasks): the sensor is cut (ref_smp / ref_sub free), so only the
+    // sample count matters; a 4-sample run keeps the lock reachable inside the bounded depths
+    localparam int NSMP = 4;
+`else
+    localparam int NSMP = 1 << (PUF_LOG2 - PUF_SUB_LOG2);
+`endif
+    localparam int RCW  = 14;                        // sensor_r3 CW: ref_sub width
+    localparam int NCHG = (NSMP >= 32) ? NSMP / 32 : 1;   // changes needed: 8 of 255 pairs at 256 samples
+    if (PUF_LOG2 <= PUF_SUB_LOG2) begin : g_bad_nsmp
+        $error("r3_core: the nonce health test needs >= 2 PUF sub-windows (PUF_LOG2 > PUF_SUB_LOG2)");
+    end
+    logic [63:0] pnonce;
+    /* verilator lint_off UNUSEDSIGNAL */
+    logic [63:0] x_cal_pnonce;              // the accepted arg's nonce: observed by P11 only
+    /* verilator lint_on UNUSEDSIGNAL */
+    logic        pn_lock, pn_dead;
+    logic [$clog2(NSMP+1)-1:0] pn_n, pn_chg;
+    logic [RCW-1:0] pn_last;
+    localparam logic [$clog2(NSMP+1)-1:0] PN_FULL = ($clog2(NSMP+1))'(NSMP);
+    localparam logic [$clog2(NSMP+1)-1:0] PN_CHG  = ($clog2(NSMP+1))'(NCHG);
+    // healthy = the LAST full PUF run: NSMP samples, none 0, >= NCHG sample-to-sample changes
+    wire         pn_hok = (pn_n == PN_FULL) && !pn_dead && (pn_chg >= PN_CHG);
+    always_ff @(posedge clk or negedge rst_n)
+        if (!rst_n) begin
+            pnonce <= 64'h9E37_79B9_7F4A_7C15; pn_lock <= 1'b0;
+            pn_n <= '0; pn_dead <= 1'b0; pn_chg <= '0; pn_last <= '0;
+        end else if (!pn_lock) begin
+            if (kdf_done && pn_hok) begin pn_lock <= 1'b1; if (pnonce == '0) pnonce <= 64'h1; end
+            else begin
+                // health is judged per PUF run (a re-run after a failed one starts clean); the
+                // fold keeps every sample of every run
+                if (puf_start) begin pn_n <= '0; pn_dead <= 1'b0; pn_chg <= '0; end
+                else if (ref_smp) begin
+                    if (pn_n != PN_FULL) pn_n <= pn_n + 1'b1;
+                    if (ref_sub == '0) pn_dead <= 1'b1;
+                    if (pn_n != '0 && ref_sub != pn_last && pn_chg != PN_FULL) pn_chg <= pn_chg + 1'b1;
+                end
+                if (ref_smp) begin
+                    pnonce <= {pnonce[62:0], pnonce[63] ^ pnonce[62] ^ pnonce[60] ^ pnonce[59]}
+                              ^ {{(64-RCW){1'b0}}, ref_sub};
+                    pn_last <= ref_sub;
+                end
+            end
+        end
+
+    // ---- C-08 (c): the block select. The register locks at the first accepted CALIB; the
+    // detector's size is the accepted arg's (equal to the register when it was accepted).
+    always_ff @(posedge clk or negedge rst_n)
+        if (!rst_n) begin blk_lock <= 1'b0; blk_cal <= '0; end
+        else if (x_calib) begin blk_lock <= 1'b1; blk_cal <= x_cal_blk; end
+
+    // ---- C-08 (a): XADC die temperature (public)
+    logic [11:0] xadc_temp;
+    logic [15:0] xadc_cnt;
+    xadc_r3 u_xadc (.clk, .rst_n, .temp(xadc_temp), .t_cnt(xadc_cnt));
 
     // ---- secure FSM
     logic x_verdict, x_clear;
@@ -196,6 +301,7 @@ module r3_core #(
         .mbox, .doorbell, .dev_state(state), .last4, .window_seq(seq), .det_state, .severity,
         .controller_state(ctl_state), .tamper(1'b0), .x_verdict, .x_verdict_code, .x_clear,
         .x_calib, .x_cal_median, .x_cal_mad, .x_cal_k1, .x_cal_w, .x_cal_n, .x_cal_q, .x_cal_se2, .x_cal_sr2, .x_cal_con,
+        .x_cal_blk, .x_cal_pnonce, .pnonce, .pn_lock, .blk_sel,
         .x_diag, .x_diag_open, .refuse,
         .cfg_digest, .frame_body, .frame_tag, .frame_ready, .ack_body, .ack_tag,
         .ack_ready, .counter, .failed_unlock_count(failed_unlock), .busy(rec_busy),
@@ -217,8 +323,9 @@ module r3_core #(
     wire kaes_valid = keys_ready && !zero_aes;
     // the one declassified bit of key evidence (design correction 2026-10-16)
     (* keep *) wire key_is_zero = (k_aes == '0);
+    // C-08 (d): no data op before the nonce locked (a programming whose nonce source failed runs none)
     assign data_go = run_data && !quiet && kaes_valid && !rec_gnt && !rec_req && !aes_busy
-                  && !data_op && !pend_valid && (wl_en || go_pulse);
+                  && !data_op && !pend_valid && (wl_en || go_pulse) && pn_lock;
 
     assign aes_start = rec_gnt ? rec_start : data_go;
     assign aes_key   = rec_gnt ? rec_key : k_aes;
@@ -370,8 +477,8 @@ module r3_core #(
     always_ff @(posedge clk)
         if (ev_hit && ev_cnt != '1)
             ev_mem[ev_cnt[3:0]] <= {ops_done, op_det, ev_r1, ev_blk, ev_mq, both, ev_cm, 2'b0, ev_t,
-                                    state, 14'h0, {{8{ev_d[23]}}, ev_d}, {{7{ev_s[24]}}, ev_s},
-                                    {6'h0, ev_v}};
+                                    state, 14'h0, {{8{ev_d[23]}}, ev_d}, {{4{ev_s[27]}}, ev_s},
+                                    {1'h0, ev_v}};
     wire [159:0] ev_ent  = ev_mem[bus_addr[8:5]];
     // ev_mem has no reset: an entry not written since reset reads 0 (as the freeze ring)
     wire         ev_live = (ev_cnt > 32'd15) || ({28'h0, bus_addr[8:5]} < ev_cnt);
@@ -387,6 +494,10 @@ module r3_core #(
     assign f_calibrated = calibrated; assign f_op_hit = op_hit; assign f_cm_last = cm_last;
     assign f_con_ok = con_ok; assign f_cm_mode = cm_mode; assign f_state = state;
     assign f_ct_released = ct_released;
+    assign f_x_calib = x_calib; assign f_pn_lock = pn_lock; assign f_pn_hok = pn_hok;
+    assign f_ref_smp = ref_smp; assign f_ref_sub = ref_sub; assign f_puf_start = puf_start; assign f_kdf_done = kdf_done; assign f_blk_lock = blk_lock;
+    assign f_blk_sel = blk_sel; assign f_blk_cal = blk_det; assign f_x_cal_blk = x_cal_blk;
+    assign f_pnonce = pnonce; assign f_x_cal_pnonce = x_cal_pnonce;
 `endif
 
     // ================================================================= register file
@@ -428,6 +539,7 @@ module r3_core #(
         else if (bus_addr == 16'h00F4) diag_rdata = {16'h0, sup_ts[47:32]};
         else if (bus_addr >= 16'h0600 && bus_addr < 16'h0800) diag_rdata = ev_rdata;
         else if (bus_addr == 16'h00F8) diag_rdata = ev_cnt;
+        else if (bus_addr == 16'h0354) diag_rdata = {14'h0, ref_last};
         else diag_hit = 1'b0;
         if (!diag_ok) diag_rdata = 32'h0;
     end
@@ -483,19 +595,24 @@ module r3_core #(
             16'h00E4: bus_rdata = margin_cnt;
             16'h00E8: bus_rdata = seq[63:32];
             16'h00EC: bus_rdata = {31'h0, diag_open};
+            16'h00C0: bus_rdata = {xadc_cnt, 4'h0, xadc_temp};
+            16'h00C4: bus_rdata = {28'h0, pn_lock, blk_lock, blk_sel};   // pn_lock: nonce source passed
+            16'h00C8: bus_rdata = pn_lock ? pnonce[63:32] : 32'h0;
+            16'h00CC: bus_rdata = pn_lock ? pnonce[31:0] : 32'h0;
             default:  bus_err = 1'b1;
         endcase
         // writes are judged by the WRITE map (write-only regs have no read decode)
         if (bus_we)
             bus_err = !((bus_addr >= 16'h0100 && bus_addr < 16'h0138)
                      || (bus_addr >= 16'h0070 && bus_addr < 16'h0080)
-                     || bus_addr inside {16'h0030, 16'h0040, 16'h0044, 16'h0048, 16'h0050, 16'h0080});
+                     || bus_addr inside {16'h0030, 16'h0040, 16'h0044, 16'h0048, 16'h0050, 16'h0080, 16'h00C4});
     end
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             wl_en <= 1'b0; stim_req <= 1'b0; go_pulse <= 1'b0; doorbell <= 1'b0; cap_arm <= 1'b0;
             pt_host <= '0; helper <= '0; helper_hi_w <= 1'b0; helper_locked <= 1'b0; mbox <= '0;
+            blk_sel <= '0;
         end else begin
             doorbell <= 1'b0; cap_arm <= 1'b0;
             if (data_go) go_pulse <= 1'b0;
@@ -518,6 +635,8 @@ module r3_core #(
                     16'h0048: doorbell <= 1'b1;
                     16'h0050: cap_arm  <= 1'b1;
                     16'h0080: go_pulse <= 1'b1;
+                    // C-08 (c): also not while a control frame is in flight (its decide and x_calib cycles)
+                    16'h00C4: if (!blk_lock && !rec_busy) blk_sel <= bus_wdata[1:0];
                     default: ;
                 endcase
             end

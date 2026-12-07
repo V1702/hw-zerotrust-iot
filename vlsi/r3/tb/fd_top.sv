@@ -24,12 +24,12 @@ module fd_top (
     logic ev_push, ev_cm, ev_r1, ev_blk, ev_mq;
     logic [5:0] ev_t;
     logic signed [23:0] ev_d;
-    logic signed [24:0] ev_s;
-    logic [25:0] ev_v;
+    logic signed [27:0] ev_s;
+    logic [30:0] ev_v;
     logic [1:0] det_state, severity;
     logic [31:0] thr, last_dev;
     detector_r3 u_det (.clk, .rst_n, .cal_load, .cal_median, .cal_mad, .cal_k1, .cal_w, .cal_n, .cal_q,
-        .cal_se2, .cal_sr2, .cal_con, .v_valid, .b0, .v_cm, .v_t, .clear_hist, .calibrated, .con_ok,
+        .cal_se2, .cal_sr2, .cal_con, .v_valid, .b0, .v_cm, .v_t, .clear_hist, .blk_sel(2'd0), .calibrated, .con_ok,
         .judged, .both, .op_hit, .op_det, .det_state, .severity, .margin_q, .thr, .last_dev,
         .dbg_hist, .dbg_wpos, .dbg_mwin, .ev_push, .ev_cm, .ev_r1, .ev_blk, .ev_mq, .ev_t, .ev_d, .ev_s, .ev_v);
     fsm_r3 u_fsm (.clk, .rst_n, .helper_set, .puf_done, .kdf_done, .calibrated, .con_ok, .both, .margin_q,

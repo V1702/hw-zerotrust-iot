@@ -1,0 +1,20 @@
+{
+ "phase": "c32",
+ "scope": "PR #76 (issue #75): full-suite evidence for the earlier code commits 1242127 and 7cae1ae (owner reviewer, A5)",
+ "git_sha": "6e819182f355d4421648466e648f3abfe2be87eb",
+ "batch_nonce": "fa516c93bbe7043a5759689af3d7e217",
+ "suite_reruns": {
+  "tier": "SW-MEASURED",
+  "env": "ZT_CI=1, Linux, Python 3.13, run alone, each on a clean detached checkout of the commit (0 porcelain lines)",
+  "note": "re-run after the commits on their exact trees; the runs before those commits kept only a tail (1242127) or no transcript (7cae1ae)",
+  "124212757b7a14630c1bc3940fa54749b1fbc653": "1846 passed, 85 skipped, 0 failed (suite-rerun-1242127.txt); the original pre-commit run's last lines say the same (suite-1242127-original-run-tail.txt)",
+  "7cae1aedb7c0ca545e2609ed473e4bbab9eca057": "1858 passed, 85 skipped, 0 failed (suite-rerun-7cae1ae.txt)"
+ },
+ "raw_dir": "6e81918_20261206T124032Z_raw",
+ "raw_sha256": {
+  "suite-rerun-1242127.txt": "5381b1cff09a89fee1f60fdc056cacc9c955d7e8b3b23093f159fac960d7e0ac",
+  "suite-rerun-7cae1ae.txt": "b9c33ccba7b58fec4ae6dde03de9e9c85aa1f8383edaca3d38e824339fabf007",
+  "suite-1242127-original-run-tail.txt": "4b5f993afc2412905481c2eb3e1effa27f7326c398e72221129d46e2997b0985"
+ },
+ "raw_sha256_of": "file bytes as committed"
+}

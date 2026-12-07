@@ -1,0 +1,50 @@
+{
+ "phase": "c32",
+ "scope": "PR #76 (issue #75): stamp-validator behaviour (RC-R3-13, note-1, note-2); no research measurement",
+ "git_sha": "07501e5bda73df06386324ce2a4b56956ffae8bc",
+ "batch_nonce": "129cf7d37e9d845c8344a259607eb0a2",
+ "suite": {
+  "tier": "SW-MEASURED",
+  "env": "ZT_CI=1, Linux, Python 3.13, run alone before code commit 07501e5; git diff sha256 equal before and after the run, and the committed tree is that diff",
+  "result": "========== 1862 passed, 85 skipped, 12 warnings in 848.04s (0:14:08) ===========",
+  "raw": "suite-pre-commit.txt"
+ },
+ "validator_unit_tests": {
+  "tier": "SW-SYNTHETIC (synthetic records on throwaway git repos)",
+  "result": "92 passed",
+  "raw": "focused-validator-tests.txt",
+  "guards_shown_failing_open_alone": [
+   "hash",
+   "exists",
+   "newer",
+   "place",
+   "covers",
+   "kept",
+   "authority",
+   "gone",
+   "phase-close strict_head"
+  ]
+ },
+ "pr71_head_cross_check": {
+  "tier": "SW-MEASURED (this validator on the real repository history)",
+  "pr71_head": "e340d8136325e468ad908cc4bc9fad3db0c7cada",
+  "result": "VALIDATOR FAIL, 33 FAIL lines: every results/ file deleted in 2e64afc (430e359 batch, 19) and 05122df (3d3fd16 batch, 14); rc 1",
+  "raw": "pr71-head-pr-history.txt"
+ },
+ "this_branch_pr_history": {
+  "tier": "SW-MEASURED",
+  "result": "VALIDATOR PASS, rc 0",
+  "raw": "this-branch-pr-history.txt"
+ },
+ "not_done": [
+  "suite counts of the earlier code commits 1242127 (1846 passed) and 7cae1ae (1858 passed) have no committed transcript and are not claimed as evidence"
+ ],
+ "raw_dir": "07501e5_20261206T115725Z_raw",
+ "raw_sha256": {
+  "suite-pre-commit.txt": "75ab5021d4f500c75dad913c5fa4a9af9e9273d35030b43e32acaeefbb294fd0",
+  "focused-validator-tests.txt": "4f20c3533d5e0506c9a4c5587d321852b00f678f3d126925e9d33952e0e2c35b",
+  "pr71-head-pr-history.txt": "eb1aa89770a6dcbb26cff2ef37bb5fb3f2235f9142b980c43f74dfcc4f7df9b1",
+  "this-branch-pr-history.txt": "1c0e2fd722a891592f2ec0f4a0fb0bb9457ed8a4e7202d97cc7cf224cc2ace57"
+ },
+ "raw_sha256_of": "file bytes as committed"
+}
