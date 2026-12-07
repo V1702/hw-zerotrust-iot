@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/r3/e842682_20261207T093052Z.json",
+  "sha256": "3178ea33deee0b28059ce48d7532df877cfd134f83cb413cbaf5e6228e962bf4",
+  "superseded_by": "results/r3/3a14813_20261207T131031Z.json",
+  "reason": "stale after code commit 256af60 (production-size nonce tests and controls) and the merge of phase-r3-fixes 650669a; the owner ruled it a development run, not C-08 gate evidence (PR #62 comment 7482775788, item 2). Replaced by the post-registration batch at 3a14813 (registration docs/prereg_r3_c08_rtl_gates.md)"
+}
