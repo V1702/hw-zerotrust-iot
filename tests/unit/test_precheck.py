@@ -121,6 +121,55 @@ def test_added_stamps_go_to_the_validator_grouped_by_git_sha(repo, monkeypatch):
     assert run(repo)[0] == 1
 
 
+H1, H2 = "a" * 64, "b" * 64
+
+
+def pointer(oid):
+    return f"version https://git-lfs.github.com/spec/v1\noid sha256:{oid}\nsize 123\n"
+
+
+def lfs_case(repo, monkeypatch, oid, listed):
+    """C-33: an added stamped file that CI sees as an LFS pointer, and a committed sha256 manifest."""
+    put(repo, "results/r3/x_raw/hw_a.json", pointer(oid))
+    put(repo, "results/r3/L03_raw_SHA256SUMS", f"{listed}  results/r3/x_raw/hw_a.json\n" if listed else "")
+    commit(repo)
+    calls = []
+
+    class V:
+        stamp_of = staticmethod(lambda p: (_ for _ in ()).throw(ValueError("a pointer reached the stamp parser")))
+        main = staticmethod(lambda argv: calls.append(argv) or 0)
+
+    monkeypatch.setattr(pc, "_validator", lambda: V)
+    code, report = run(repo)
+    return code, "\n".join(report), calls
+
+
+def test_lfs_pointer_stamp_passes_when_the_manifest_lists_its_hash(repo, monkeypatch):
+    code, report, calls = lfs_case(repo, monkeypatch, H1, H1)
+    assert code == 0, report
+    assert calls == [] and "1 LFS pointer(s) match a committed sha256 manifest" in report
+
+
+@pytest.mark.parametrize("listed", [H2, None], ids=["wrong-hash", "not-listed"])
+def test_lfs_pointer_stamp_fails_without_a_matching_manifest_line(repo, monkeypatch, listed):
+    code, report, _ = lfs_case(repo, monkeypatch, H1, listed)
+    assert code == 1 and "results/r3/x_raw/hw_a.json" in report and "no committed sha256 manifest" in report
+
+
+def test_a_json_that_only_looks_like_a_pointer_still_goes_to_the_validator(repo, monkeypatch):
+    put(repo, "results/r3/x_raw/hw_a.json", "{} " + pointer(H1))
+    put(repo, "results/r3/L03_raw_SHA256SUMS", f"{H1}  results/r3/x_raw/hw_a.json\n")
+    commit(repo)
+    calls = []
+
+    class V:
+        stamp_of = staticmethod(lambda p: ("sha1", None))
+        main = staticmethod(lambda argv: calls.append(argv) or 0)
+
+    monkeypatch.setattr(pc, "_validator", lambda: V)
+    assert run(repo)[0] == 0 and calls == [["--data-commits-ok", "results/r3/x_raw/hw_a.json"]]
+
+
 def test_forecast_reuse_when_inputs_equal_last_push(repo):
     git(repo, "branch", "pushed")
     put(repo, "docs/a.md", "edited\n")

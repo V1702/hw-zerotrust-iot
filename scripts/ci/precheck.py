@@ -10,6 +10,7 @@ CI never depends on you running this: reuse and the real checks run in the cloud
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -31,6 +32,28 @@ def _git(repo, *a, check=True):
 def _names(repo, base, filt, *specs):
     out = _git(repo, "diff", "--name-only", "-z", f"--diff-filter={filt}", base, "HEAD", "--", *specs)
     return [f for f in out.split("\0") if f]
+
+
+LFS_POINTER = re.compile(r"version https://git-lfs\.github\.com/spec/v1\r?\noid sha256:([0-9a-f]{64})\r?\nsize \d+\r?\n?")
+
+
+def lfs_pointer_stamps(repo, files):
+    """C-33: CI checks out without LFS, so a stamped raw file in LFS is a pointer there. Its oid is the file's sha256;
+    it passes only if a committed results/**/*_SHA256SUMS lists that path with that hash (the laptop checked the stamp
+    when it wrote the manifest). Returns (pointer paths, problems)."""
+    listed = {}
+    for m in filter(None, _git(repo, "ls-files", "-z", "--", "results/*_SHA256SUMS").split("\0")):
+        for line in _git(repo, "show", f"HEAD:{m}").splitlines():
+            h, _, p = line.partition(" ")
+            listed.setdefault(p.strip().lstrip("*"), set()).add(h)
+    pointers, why = [], []
+    for f in files:
+        ptr = LFS_POINTER.fullmatch((Path(repo) / f).read_bytes()[:300].decode("ascii", "replace"))
+        if ptr:
+            pointers.append(f)
+            if ptr.group(1) not in listed.get(f, ()):
+                why.append(f"stamps: {f} is an LFS pointer with no committed sha256 manifest line for its hash")
+    return pointers, why
 
 
 def _ruff():
@@ -115,6 +138,11 @@ def run(repo=ROOT, base="main", manifest=None, upstream=None, run_tests=True, ci
             rep.append("results/: append-only ok")
 
     stamps = _names(repo, mb, "A", *STAMP_PATHSPECS)
+    pointers, why = lfs_pointer_stamps(repo, stamps)
+    if pointers:
+        stamps = [f for f in stamps if f not in pointers]
+        rep += why or [f"stamps: {len(pointers)} LFS pointer(s) match a committed sha256 manifest"]
+        code = 1 if why else code
     if stamps:
         v, groups, cwd = _validator(), {}, os.getcwd()
         os.chdir(repo)
@@ -129,7 +157,7 @@ def run(repo=ROOT, base="main", manifest=None, upstream=None, run_tests=True, ci
         finally:
             os.chdir(cwd)
         code = 1 if rc else code
-    else:
+    elif not pointers:
         rep.append("stamps: no stamped result added")
 
     if not ci:
