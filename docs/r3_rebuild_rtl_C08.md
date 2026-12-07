@@ -45,38 +45,42 @@ CALIB arg: bytes 20..27 = `pnonce` (big-endian, bits 95:32), byte 28 bits 1:0 = 
 
 ## Gates and operating characteristic (C3)
 
-All gates are deterministic (no sampling): each must PASS on the unmutated RTL and FAIL on its own
-mutation control, with its own message or property. These are the criteria the evidence file is judged
-against; none was changed after a run.
+Registered in `docs/prereg_r3_c08_rtl_gates.md` (docs-only commit 3a14813, owner approval PR #62 comment
+7482775788), before the batch that is the C-08 gate evidence. All gates are deterministic (no sampling):
+each must PASS on the unmutated RTL and FAIL on its own mutation control, with its own message or property.
 
 | Gate | Pass | Control (must FAIL) |
 |---|---|---|
 | P11 / b11 (FORMAL) | proved / no cex to depth; lock cover reached | nonce_cmp_drop, nonce_lock_drop, blk_cmp_drop, blk_lock_drop, blk_busy_drop, pn_health_drop, pn_n_drop, pn_dead_drop, pn_var_drop, pn_read_drop, pn_gate_drop |
 | core bench (RTL-SIM) | all tests PASS | ref_drop, nonce_check_drop, nonce_lock_drop, blk_check_drop, blk_lock_drop, blk_busy_drop, pn_health_drop, pn_var_drop, pn_dead_drop, pn_read_drop, pn_gate_drop (each its own message) |
+| core bench, production size (RTL-SIM, NSMP 256, NCHG 8 at PUF 16/8) | 8 changes locks, nonce == host fold; 7 changes and a zero sample never lock | pn_chg_minus1, pn_chg_strict, pn_dead_set_drop |
 | det bench (RTL-SIM) | 22/44/88 replays bit-exact | blk_sel_ignored |
 | CDC bench + proof | 0 torn reads, ref totals exact, puf_fv proved | OLD RTL tears; puf_refrun |
 | crossing classes (`verify_r3`) | 17 rings x 5 = 85 for this build | pre-C-08 stamped results keep their 80 |
 
 ## Evidence
 
-- All numbers: `results/r3/e842682_20261207T093052Z.json` (stamped at e842682, OVERALL PASS 42/42; the earlier 6be30ba batch was withdrawn, see `results/retired/`). CI on the PR head: `nightly-formal.yml` (proofs, covers,
-  mutation matrix) and `nightly-r3-sim.yml` (benches, RTL-SIM controls, CDC).
-- Formal runs the nonce with 4 samples per PUF run (`R3_FORMAL`); the production 256-sample width, the
-  NSMP/32 rule and counter saturation are covered only by the host reference and its unit test, not by a
-  proof or a production-size bench run.
-- Formal batch run locally on the same RTL (all 37 runs) and judged by `scripts/ci/nightly_formal.py`:
-  54/54 lines PASS (none: 22/22 tasks, covers 8/8, 11/11, 2/2, 4/4, 2/2; every control fails its rule).
-  Not stamped; the stamped formal evidence is the `nightly-formal.yml` run on the PR head.
-- One `verify_r3` run at 6a61f28 FAILED one line (the CDC gate still expected 4 rings; the bench had 5,
-  all clean). The gate was corrected in 6be30ba and re-run; the stale 6a61f28 file was not committed
-  (validator: non-data paths changed since).
-- LUT: ESTIMATE from a Yosys `synth_xilinx` delta, not a Vivado number.
+- C-08 gate evidence: `results/r3/3a14813_20261207T131031Z.json` (stamped at 3a14813, the registration
+  commit; code at 256af60; OVERALL PASS 46/46, RTL-SIM / CDC, local pinned toolchain). It supersedes
+  `results/r3/e842682_20261207T093052Z.json` (42/42), which with the hosted formal 54/54 log the owner
+  ruled development runs, not gate evidence (PR #62 comment 7482775788, item 2; `results/retired/`).
+- Production-size nonce: the NSMP/NCHG health logic runs in RTL-SIM at 256 samples (PUF 16/8, NCHG 8),
+  with controls on both sides of the 8-change boundary and on the zero-sample term. Not exercised: the
+  18/10 sub-window width (1024 clks), and formal at 256 samples (formal uses 4, `R3_FORMAL`).
+- FORMAL: cited from the hosted `nightly-formal.yml` run on the PR head (log only, no committed result).
+- LUT: no figure is claimed. Routed LUTs vs 24,450 are measured at L-06 (#7).
+- A5 chronology (owner waiver, PR #62 comment 7482775788, item 1): no pre-commit suite transcript survives
+  for 5280d5b; for e842682 the standalone suite ran 09:16-09:30 UTC, after the 09:16:44 commit. For 256af60
+  the suite ran alone before the commit (12:55-13:08 UTC, same tree hash at start and end): 2128 passed,
+  84 skipped, 1 failed (test_ai_defense, `No module named 'matplotlib'` in this container). Closing check:
+  the suite run alone on the final PR head, output pasted on PR #62.
 
 ## Laptop hand-off (NOT done here)
 
 1. Vivado synth/impl with `vlsi/r3/syn/build_r3.tcl`; check the u_ref crossing report and routed LUTs vs 24,450.
 2. L-06: ref-ring placement / Pblock next to the sensing rings.
-3. L-07 (board): read `pnonce` over N programmings (all distinct, nonzero); XADC code vs JTAG hw_sysmon;
+3. L-07 (#8, board; split from C-08 by the owner, PR #62 comment 7482775788 item 3): read `pnonce` over N
+   programmings (all distinct, nonzero); XADC code vs JTAG hw_sysmon;
    ref-ring noise budget; PUF re-enrolment if the netlist moved.
 4. Host: `hw_stages` binds CALIB with `R3Board.bind_calib` (reads `pnonce`, sets/checks `blk_sel`). Not updated:
    `r3_gate` (its config identity changes per programming), `cm_check_c/d` and `freeze_runs` (old-bitstream
