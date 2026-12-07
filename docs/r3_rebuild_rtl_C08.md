@@ -1,7 +1,7 @@
 # R3 rebuild RTL (C-08, #29)
 
 Scope from `docs/r3_rebuild_scope_DRAFT.md`, items (a)-(d). Code commits 5280d5b (round 1) and 705c809, c9573be, 6a61f28, 6be30ba (review
-round 2; CI 6cd1beb). Evidence: `results/r3/6be30ba_20261206T175709Z.json`. Tiers: RTL-SIM and FORMAL only. Nothing here is MEASURED-HW; nothing was synthesised in Vivado or run on the board.
+round 2; CI 6cd1beb). Evidence: `results/r3/e842682_20261207T093052Z.json`. Tiers: RTL-SIM and FORMAL only. Nothing here is MEASURED-HW; nothing was synthesised in Vivado or run on the board.
 
 ## What changed
 
@@ -59,7 +59,7 @@ against; none was changed after a run.
 
 ## Evidence
 
-- All numbers: `results/r3/6be30ba_20261206T175709Z.json` (stamped at 6be30ba, OVERALL PASS 42/42). CI on the PR head: `nightly-formal.yml` (proofs, covers,
+- All numbers: `results/r3/e842682_20261207T093052Z.json` (stamped at e842682, OVERALL PASS 42/42; the earlier 6be30ba batch was withdrawn, see `results/retired/`). CI on the PR head: `nightly-formal.yml` (proofs, covers,
   mutation matrix) and `nightly-r3-sim.yml` (benches, RTL-SIM controls, CDC).
 - Formal runs the nonce with 4 samples per PUF run (`R3_FORMAL`); the production 256-sample width, the
   NSMP/32 rule and counter saturation are covered only by the host reference and its unit test, not by a
