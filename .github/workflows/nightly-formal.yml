@@ -3,7 +3,7 @@
 name: Nightly formal
 
 # C-03: P1/P1-path/P2/P2F/P3-P7, covers and the mutation matrix, judged by verify_r3.stage_formal.
-# Push/PR-triggered plus a manual button, no timed run (owner, 2026-12-06): ~81 runner-min a run; see docs/CI.md.
+# Push/PR-triggered plus a manual button, no timed run (owner, 2026-12-06): ~40 runner-min a run; see docs/CI.md.
 on:
   workflow_dispatch:
   push:
@@ -52,7 +52,7 @@ concurrency:
 jobs:
   formal:
     runs-on: ubuntu-24.04
-    timeout-minutes: 240 # ~90 min expected; the per-task 1200 s time-box lives in run_r3_formal.sh
+    timeout-minutes: 240 # ~45 min expected; the per-task 1200 s time-box lives in run_r3_formal.sh
     steps:
       - uses: actions/checkout@v4
         with:
@@ -77,7 +77,9 @@ jobs:
         run: bash scripts/ci/formal-image.sh 2>&1 | tee formal-out/image.log
       - name: Proofs, covers and mutation matrix
         if: ${{ steps.proof.outputs.hit != 'true' }}
-        run: bash scripts/ci/nightly-formal.sh formal-out $(python scripts/ci/nightly_formal.py --list)
+        shell: bash
+        # 3 containers at once on the 4-vCPU runner; 4 slows the longest proof towards the 1200 s time-box (docs/CI.md)
+        run: python scripts/ci/nightly_formal.py --list | xargs -P 3 -n 1 bash scripts/ci/nightly-formal.sh formal-out
       - name: Judge with verify_r3.stage_formal
         if: ${{ steps.proof.outputs.hit != 'true' }}
         shell: bash

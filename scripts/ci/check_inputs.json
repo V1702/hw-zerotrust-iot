@@ -26,33 +26,6 @@
    "scripts/ci/proof.py"
   ]
  },
- "formalfast": {
-  "include": [
-   ".github/workflows/formal-parallel-trial.yml",
-   "scripts/ci/nightly-formal*",
-   "scripts/ci/nightly_formal.py",
-   "scripts/ci/formal-image.sh",
-   "tests/unit/test_nightly_formal.py",
-   "vlsi/r3/formal/**",
-   "vlsi/r3/rtl/**",
-   "vlsi/rtl/security_pkg.sv",
-   "vlsi/rtl/crypto/aes_pkg.sv",
-   "vlsi/hostlink/rtl/**",
-   "vlsi/docker/Dockerfile.formal",
-   "vlsi/docker/Dockerfile.vlsi",
-   "vlsi/requirements-vlsi.txt",
-   "verify_r3.py",
-   "deployment/r2/**"
-  ],
-  "exclude": [],
-  "pins": [
-   ".github/workflows/formal-parallel-trial.yml",
-   "scripts/ci/check_inputs.json",
-   "scripts/ci/inputs_hash.py",
-   ".github/actions/proof/action.yml",
-   "scripts/ci/proof.py"
-  ]
- },
  "rtl": {
   "include": [
    ".github/workflows/nightly-rtl.yml",

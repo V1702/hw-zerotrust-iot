@@ -29,7 +29,7 @@ Reuse (above) makes an identical re-run cheap. This section makes the agent avoi
 |---|---|---|
 | Docs, comments, plan/report text only | `precheck.py` locally; one push | reuse: about 10 min, no formal or RTL run |
 | Small fix in a covered area (a test, a script, one module) | `precheck.py` and the affected tests locally; one push | `ci` about 20 min; formal and RTL reuse |
-| Change to a formal, RTL or Docker input | the matching local check if available; one push when it is final | that check runs for real (formal about 80 min, Docker about 25): unavoidable, so batch |
+| Change to a formal, RTL or Docker input | the matching local check if available; one push when it is final | that check runs for real (formal about 40 min, Docker about 25): unavoidable, so batch |
 | **Major feature or architectural change** | everything: full local suite, and let every CI check run for real, including formal | full cost, accepted |
 | Review comments | fix all of them, then **one** push | not one push per comment |
 
@@ -50,7 +50,7 @@ This policy is in addition to the mandatory rule above, not instead of it: reuse
 |---|---|---|---|---|
 | ci | `.github/workflows/ci.yml` | every PR into `main` or `phase-**`; manual | `lint-stamps` (ruff on changed `.py`, `results/` append-only: for PRs into `phase-*` in every commit (`validate_stamps --pr-history`, RC-R3-13; a recorded withdrawal passes), into `main` at the net diff, stamp validator per `git_sha`; records in `results/retired/` are not stamps; C-33: a raw file listed in a committed `results/**/*_SHA256SUMS` is checked by its sha256 instead of a stamp, using the LFS pointer's oid in CI (no LFS download) and the real bytes on the laptop, so both give the same verdict; an unlisted LFS pointer fails) + full unit suite in 3 shards (`ZT_CI=1`) | ~20 job-min (3 shards × 5-7 min + lint) |
 | Nightly RTL | `.github/workflows/nightly-rtl.yml` | every push to `phase-r3-fixes` (any file); PRs into `phase-**` touching RTL/testbench/Docker paths; manual (an external cron dispatched it until 2026-12-06) | cocotb RTL regression in Docker | ~4 job-min |
-| Nightly formal | `.github/workflows/nightly-formal.yml` (C-03, PR #69) | push to `phase-r3-fixes` or PRs into `phase-**` that touch the formal, RTL or tooling paths listed in the file; manual | SymbiYosys proofs, covers and the 24-mutant matrix, judged by `verify_r3.stage_formal` | ~81 job-min |
+| Nightly formal | `.github/workflows/nightly-formal.yml` (C-03, PR #69) | push to `phase-r3-fixes` or PRs into `phase-**` that touch the formal, RTL or tooling paths listed in the file; manual | SymbiYosys proofs, covers and the 24-mutant matrix, judged by `verify_r3.stage_formal` | ~40 job-min |
 | Nightly Docker | `.github/workflows/nightly-docker.yml` (C-04, PR #71) | push to `phase-r3-fixes` or PRs into `phase-**` that touch `deployment/**`, `core/zerotrust/**`, `core/hsm/**`, `gateway/**` or the job's own files; manual | CI stack **regression** checks (never durability, latency or gate evidence) with a TEST-GRADE SoftHSM CA made inside the job: launcher tests (`ZT_DOCKER_STACK=1`), SCHR fuzz 1000 + replay of every admissible capture window + the 39 required harness checks, emulated power loss (34 post-ack points), SIGKILL window campaign, and mutation controls that must go red; judged by `scripts/ci/nightly_docker.py judge` against the rules registered in `docs/prereg_c04_nightly_docker.md` | ~18-24 job-min warm, ~26 cold |
 
 Notes:
@@ -87,7 +87,7 @@ Where to see it on github.com:
 ## Minutes budget
 
 - Measured December 2026 (5 days): `ci` ~517 job-min, Nightly RTL ~64 job-min, so `ci` alone is on pace for ~3,100/month, over the Free plan's 2,000.
-- One formal run: 80.05 min job time, 81 billed (run 47540977164).
+- One formal run, one container at a time: 80.05 min job time (run 47540977164). Since 2026-12-07 three run at once on the same runner: 37-run list 42 and 44 job-min against 115 (baseline run 47798040931; trial in PR #89), all 54 judged lines identical, longest proof 494-574 s of the 1200 s time-box. Four at once was rejected: it slows single proofs up to 2x. This runs in one job, so rule 4 (no splitting across runners) is unchanged.
 - Nightly Docker (C-04), from job start/end times (`results/c04/05122df_20261206T084611Z.json`): cold 25.43 job-min (run 47573002281, image build 235 s), warm 17.75-23.5 job-min over 8 runs (builds 34-95 s with the GHA layer cache); the stack step is ~19 min. Billing rounds each job up to a whole minute (derived, not read from the billing API). Estimate ~130-330 min/month at the watched paths' change rate. Each push to a PR that touches those paths re-runs it, so batch pushes.
 - Keep **Settings → Billing → Actions spending limit at $0**: when the free minutes run out, runs stop instead of being charged.
 - Minutes here are taken from job start/end times; the billing API needs a token with the `user` scope, which the current `gh` token does not have.
