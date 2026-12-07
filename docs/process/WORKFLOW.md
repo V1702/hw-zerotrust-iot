@@ -38,6 +38,11 @@ results and command output pasted in the PR.
 - Conventional Commits. Author is the repo's configured identity. No AI attribution
   lines, trailers or footers anywhere.
 - Run the full test suite alone before every code commit.
+- CI (every branch, every session): follow `docs/CI.md` "MANDATORY" on the phase branch.
+  Run `python scripts/ci/precheck.py` before every push, batch pushes, keep the
+  proof-reuse steps in every workflow, and put a `CI plan:` line in every PR. Judge
+  `lint-stamps` only on PR runs. Git LFS: never a bare `git lfs pull`; fetch only the
+  paths you read with `git lfs pull -I "<path>" -X ""` (1 GB/month, repo public).
 - Commit order when results are produced: (1) code and config (including
   `config/r3_amendments.json`, which the analysis path reads), (2) data alone,
   (3) docs. A registration commit contains docs only.
@@ -67,7 +72,8 @@ results and command output pasted in the PR.
 - No deployed-system change during the window; the PKI scheduled task must have run
   clean before the window starts and is never disabled.
 - Raw files are hash-manifested at write time and pushed via Git LFS straight after
-  the session so the cloud can analyse them.
+  the session so the cloud can analyse them. The cloud reads them per path (`git lfs pull -I "<path>" -X ""`),
+  never with a full pull; CI checks them by their manifest sha256 (C-33).
 
 ## 6. Reporting in the PR
 
