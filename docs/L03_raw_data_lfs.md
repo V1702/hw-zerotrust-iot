@@ -38,12 +38,15 @@ stay in earlier commits; only the tip stores pointers.
 
 Every clone gets pointer files for these paths, with or without `git lfs`: the committed
 `.lfsconfig` sets `lfs.fetchexclude = *` (round 3), so no checkout downloads an LFS
-object. Tests and analysis code that read them (`factor3_runs`, check D, leg 1) pull
-their own paths first:
+object. Code that reads an LFS-backed file pulls that path first, for example one
+HL calibration run, or the whole set:
 
-    git lfs pull -I "<path or glob>" -X ""
+    git lfs pull -I "vlsi/reports/r1_hlcap_calib/run01.json" -X ""
+    git lfs pull -I "vlsi/reports/r1_hlcap_calib/**" -X ""
 
-`-X ""` clears the default exclude for that one command.
+`-X ""` clears the default exclude for that one command; without it nothing is fetched.
+The files that tests read (`factor3_runs`, check D, leg 1) are plain git (see above) and
+need no pull.
 
 ## Manifests
 
@@ -83,15 +86,15 @@ GitHub LFS free tier: 1 GB storage, 1 GB bandwidth per month.
   asset or an external store now. If storage passes ~800 MB, move a closed phase's
   raw set to a release asset and keep its sha256 lines in these manifests.
 
-## Withheld (owner ruling needed)
+## Withheld (ruled 2026-12-04; archive made 2026-12-07)
 
 21 files are not pushed: every `hw_enrolment.json` and `hw_puf_reliability.json` in
 the raw dirs. They hold raw per-boot PUF ring-oscillator counts. These counts are the
 device's PUF response and the input to key derivation. The production design
 deliberately exposes no raw-count interface. PR_ACCEPTANCE A forbids adding keys.
 Their sha256 hashes are in `L03_withheld_SHA256SUMS`, so the files can be checked
-later. A store for them (restricted storage, or LFS if the owner rules them
-test-grade) needs the owner's decision.
+later. Store: owner-held encrypted archive outside GitHub (ruling 1 below; evidence in
+"Current status").
 
 ## Not done
 
@@ -107,14 +110,14 @@ test-grade) needs the owner's decision.
    `results/r3/L03_withheld_SHA256SUMS`. After restoring, check them with
    `sha256sum -c results/r3/L03_withheld_SHA256SUMS`.
 2. **LFS quota: partial pulls.** No data pack. Fetch one set at a time, for example
-   `git lfs pull --include="vlsi/reports/r3_drift_leg1_*"` or
-   `git lfs pull --include="vlsi/reports/factor3_runs/**"`. A full `git lfs pull`
-   (267.1 MiB) is for phase close only.
-3. **CI: owner waiver for this PR (A6 only).** The ruling was recorded on the premise
-   that CI is off. It is not: see the next section. The waiver does not cover
-   PR_ACCEPTANCE E1/E2, and it needs re-confirming against the facts below.
+   `git lfs pull -I "vlsi/reports/r1_hlcap_calib/**" -X ""` (since round 3 `.lfsconfig`
+   excludes everything, so the `-X ""` is required). A full pull
+   (`git lfs pull -I "*" -X ""`, 267.1 MiB) is for phase close only.
+3. **CI: owner waiver for this PR (A6 only).** Historical: recorded on the premise that
+   CI is off. It was not (next section), and CI is green on the current head (see
+   "Current status"); no waiver remains open.
 
-## What CI actually did on this PR (run 47290894183, head `6ac1af0`)
+## Historical, round 1: what CI did on this PR (run 47290894183, head `6ac1af0`)
 
 The C-01 workflow (`ci.yml` on `phase-r3-fixes`) runs on every PR. It checks out with
 `lfs: false`, so every LFS path is a pointer file in CI.
@@ -136,7 +139,7 @@ The C-01 workflow (`ci.yml` on `phase-r3-fixes`) runs on every PR. It checks out
 - The remaining failures and errors (missing `config/r3_benign_gate.json`, `ca.env`,
   deployed-host preflight) are environmental and are not caused by this PR.
 
-## Stamps on archived raw files
+## Historical, round 1: stamps on archived raw files (resolved by C-33, #81)
 
 `ci.yml` runs `validate_stamps --data-commits-ok` on every added `results/*.json(l)` and
 `vlsi/reports/*.json(l)`. The 24 newly added raw captures were written before stamps
@@ -144,7 +147,8 @@ existed. With LFS hydrated the validator exits 1 (`no git_sha; no batch_nonce`: 
 SHA sits under `evidence`, not at top level). With pointers, as in CI, it crashes with
 a JSON decode error. Stamping them would change their bytes and break the manifest
 hashes; excluding them would weaken the guard. Neither was done. Their integrity record
-is `L03_raw_SHA256SUMS`. Owner decision needed.
+was `L03_raw_SHA256SUMS` (now `L03_raw_v2_SHA256SUMS`). Resolved: C-33 checks them by
+manifest sha256, and `lint-stamps` is green on the current head.
 
 ## Round 2 rulings applied (owner instruction: proceed with the best option)
 
@@ -154,7 +158,8 @@ is `L03_raw_SHA256SUMS`. Owner decision needed.
 - **(a) Stamps on archived raw captures: E2 waived for this PR only.** The 24 new `hw_*.json` captures
   predate stamps. Integrity record: `L03_raw_SHA256SUMS`. Follow-up (separate issue, C-01 file set): the
   validator skips paths listed in a hash manifest whose sha256 matches, with a negative test (listed file with a
-  wrong hash still fails). Until then this PR's stamp check stays red by design.
+  wrong hash still fails). Historical: that follow-up is C-33 (#81, merged `be61899`); the
+  waiver closed when `lint-stamps` went green on this PR (see "Current status").
 - **(e) Branch merged with `phase-r3-fixes`** (merge commit, no rewrite) so CI shards correctly.
 
 ## Round 3 (2026-12-07): base rule RC-R3-13, LFS default, waiver closing check
@@ -175,5 +180,16 @@ is `L03_raw_SHA256SUMS`. Owner decision needed.
   pointer's sha256 (no download). Evidence before C-33 merged: the throwaway merge with C-33's
   precheck printed `stamps: 24 LFS pointer(s) match a committed sha256 manifest`, `VALIDATOR PASS`,
   `PRECHECK OK`.
-- **Still the owner's:** the encrypted archive of the 21 withheld PUF files (b) and the laptop
-  suite (c).
+
+## Current status (round 3 response, 2026-12-07)
+
+Everything above marked "Historical" is superseded by this section.
+
+| Item | Status | Evidence |
+|---|---|---|
+| Current manifest | `results/r3/L03_raw_v2_SHA256SUMS`, 56 entries (31 LFS, 25 plain git). The 114-entry `L03_raw_SHA256SUMS` is historical (65 of its paths withdrawn) | this file, "Manifests" |
+| E2 waiver | **closed**: C-33 (#81) merged as `be61899`; `lint-stamps` green on this PR | PR comment 7475485889 |
+| CI on this PR's head | `lint-stamps`, `suite (0)`, `suite (1)`, `suite (2)` green | checks on the PR head |
+| Nightly jobs on the exact base | RTL, Formal and Docker green on `phase-r3-fixes` | PR comment with run links (round 3 response) |
+| (b) Encrypted archive of the 21 withheld PUF files | **done** by the owner: AES256 gpg, sha256 `4f2de326...fe911`, round trip 21/21 OK, two private copies | PR comment 7476395201 |
+| (c) Laptop full suite, run alone, Docker up | 2,130 passed, 5 failed, 4 errors, 60 skipped. The 9 non-passes are environment (worktree has no deployed `certs/`; Windows file name with `"`), none in files this PR changes; they pass in Nightly Docker / Linux CI | PR comment 7477896903 (replaces 7477043535); fix tracked in #84 (C-34), due before R3 close |
