@@ -1,0 +1,74 @@
+# TRIAL (docs/CI.md rules apply): same formal runs as nightly-formal.yml, several containers at once.
+# Not the deployed check. Delete this file once the result is folded into nightly-formal.yml or rejected.
+name: Formal parallel trial
+
+on:
+  pull_request:
+    branches: ['phase-**']
+    paths:
+      - '.github/workflows/formal-parallel-trial.yml'
+
+permissions:
+  contents: read
+  actions: read   # proof lookup (scripts/ci/proof.py)
+
+concurrency:
+  group: formal-parallel-trial-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  formal:
+    strategy:
+      fail-fast: false
+      matrix:
+        leg: [j2a, j2b, j3a, j3b]   # 2 and 3 containers at once, two samples each; sequential baseline: run 47798040931
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Reuse an earlier green run (identical inputs)
+        id: proof
+        uses: ./.github/actions/proof
+        with:
+          check: formalfast
+      - name: Build formal image
+        if: ${{ steps.proof.outputs.hit != 'true' }}
+        shell: bash
+        run: |
+          mkdir -p formal-out
+          bash scripts/ci/formal-image.sh 2>&1 | tee formal-out/image.log
+      - name: Proofs, covers and mutation matrix
+        if: ${{ steps.proof.outputs.hit != 'true' }}
+        shell: bash
+        env:
+          LEG: ${{ matrix.leg }}
+        run: |
+          jobs=${LEG:1:1}
+          echo "nproc=$(nproc) jobs=$jobs" | tee formal-out/jobs.txt
+          start=$(date +%s)
+          python scripts/ci/nightly_formal.py --list | xargs -P "$jobs" -n 1 bash scripts/ci/nightly-formal.sh formal-out
+          echo "wall_secs=$(($(date +%s) - start))" | tee -a formal-out/jobs.txt
+      - name: Judge with verify_r3.stage_formal
+        if: ${{ steps.proof.outputs.hit != 'true' }}
+        shell: bash
+        run: |
+          set -o pipefail
+          python scripts/ci/nightly_formal.py --dir formal-out | tee formal-out/verdict.txt
+          { echo '### Formal parallel trial'; echo '```'; cat formal-out/jobs.txt; tail -1 formal-out/verdict.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload formal results
+        if: ${{ always() && steps.proof.outputs.hit != 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: formal-trial-${{ matrix.leg }}
+          path: formal-out
+          if-no-files-found: error
+      - name: Record proof (success only)
+        continue-on-error: true  # the three legs share one key; later ones hit a name conflict
+        if: ${{ success() && steps.proof.outputs.hit != 'true' }}
+        uses: ./.github/actions/proof
+        with:
+          check: formalfast
+          mode: record
+          key: ${{ steps.proof.outputs.key }}
