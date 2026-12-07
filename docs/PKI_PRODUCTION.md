@@ -467,7 +467,7 @@ does not change that).
 - **Windows verification (2026-12-04, laptop, separate clone):** Git Bash native `ZT_PKI_LOG` path, PowerShell parse,
   `schtasks /Create /XML` import (disabled, never run, deleted) and the real Docker Desktop launch in `ensure_docker`
   were checked; evidence `results/c07/dc2c27f_20261204T115941Z.json`. The task is still not installed (L-02).
-- **Task:** `deployment/scripts/gen_pki_task_xml.py` renders `ZTIOT-PKI-Renewal.task.xml` (daily 09:00 + logon +5 min,
+- **Task:** `deployment/scripts/gen_pki_task_xml.py` renders `ZTIOT-PKI-Renewal.task.xml` (daily 13:00, per #3, + logon +5 min,
   StartWhenAvailable, runs on battery, `-File run_pki_renewal.ps1 -Mode Renew`, interactive user). Not S4U/SYSTEM:
   Docker Desktop and Git Bash are per-user.
 - **Install (L-02, laptop, owner go):** `python deployment/scripts/gen_pki_task_xml.py --repo-root "<repo>" --user "%USERDOMAIN%\%USERNAME%" --out "%TEMP%\ztiot-pki.xml"`
@@ -475,6 +475,6 @@ does not change that).
 - **Heads-up (hard rule, C-27 registration):** the R3 harness refuses to start if HEAD moved since registration
   (`docs/r3_board_session_preflight.md` §3, §7), and the renewal task runs scripts from the laptop checkout. Do NOT pull
   this change into the checkout Session A/B run from until Session B has ended (<= 2026-12-20); L-02 follows. The
-  registration is stamped and is not touched by this change. Once the host pulls this, the 09:00 run on about 2026-12-17 renews the gateway leaf (notAfter
+  registration is stamped and is not touched by this change. Once the host pulls this, the 13:00 run on about 2026-12-17 renews the gateway leaf (notAfter
   2027-01-31) and device_001..003 (2027-02-01) at 45 d. That can fall in the R3 Session B window (a later day, <= 2026-12-20),
   whose pre-flight forbids PKI changes: the owner should schedule L-02 / the pull around it.
