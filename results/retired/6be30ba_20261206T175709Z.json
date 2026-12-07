@@ -1,0 +1,10 @@
+{
+  "kind": "withdrawn",
+  "paths": [
+    "results/r3/6be30ba_20261206T175709Z.json",
+    "results/r3/6be30ba_20261206T175709Z_raw/"
+  ],
+  "kept_at": "0940c98620e0f7951ce67d223b8abc05913442a7",
+  "authority": "https://github.com/V1702/hw-zerotrust-iot/pull/62#issuecomment-7477882416",
+  "reason": "stale after two merges of phase-r3-fixes; its raw files carry the stamp under evidence, not at the top level, so they cannot pass the validator; replaced by results/r3/e842682_20261207T093052Z.json"
+}

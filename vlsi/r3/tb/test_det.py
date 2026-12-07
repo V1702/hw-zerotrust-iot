@@ -9,6 +9,9 @@ Segments (history cleared between them):
   power        a sustained small CM-on shift from c_on the 11-op block catches and the per-op gate does not
   random       random B0, mode runs of random length (mode switches clear the window), random T
   no_con       a calibration without c_on: every CM op held (op_hit), no window push
+  blk_sel      C-08 (c): blk_sel 1..3 (22 / 44 / 88-op blocks): the CM-on replay, a saturated 88-op block
+               (the widened S / V accumulators), and a sustained shift the 88-op block catches that the
+               11-op block misses at the same calibration
 Every judged op: both, op_hit, det_state, severity, last_dev, margin_q and the provenance outputs
 ev_* equal the reference; the judgement arrives 1 cycle after v_valid in CM off, 5 in CM on.
 Reported, not gated: the same CM-on replay centred on the CM-off median (no c_on term, reference only).
@@ -131,7 +134,7 @@ def replay_ref(cal, ops):
 async def detector_both_modes(dut):
     cocotb.start_soon(Clock(dut.clk, 40, units="ns").start())
     for s in ("cal_load", "v_valid", "b0", "v_cm", "v_t", "clear_hist", "cal_median", "cal_mad",
-              "cal_k1", "cal_w", "cal_n", "cal_q", "cal_se2", "cal_sr2", "cal_con"):
+              "cal_k1", "cal_w", "cal_n", "cal_q", "cal_se2", "cal_sr2", "cal_con", "blk_sel"):
         getattr(dut, s).value = 0
     dut.rst_n.value = 0
     await ClockCycles(dut.clk, 3)
@@ -166,13 +169,36 @@ async def detector_both_modes(dut):
     await load(dut, cal0)
     ref = r3_ref.DetectorRef(cal0)
     nc = await segment(dut, ref, "no_con", on_ops[:11 * 6], out)
+    # C-08 (c): selectable block size, bit-exact against the reference at every size
+    blk = {}
+    for sel in (1, 2, 3):
+        calb = r3_ref.Calib(**{**cal.__dict__, "blk_sel": sel})
+        dut.blk_sel.value = sel
+        await load(dut, calb)
+        ref = r3_ref.DetectorRef(calb)
+        size = r3_ref.block_size(sel)
+        st = await segment(dut, ref, f"blk{sel}_replay", on_ops[:size * 12], out)
+        blk[sel] = st
+    # 88 ops at the |d| saturation: S = 88 * 0xFFFFF (27 bits + sign), V summed over 88 ops
+    sat = await segment(dut, ref, "blk3_saturated", [(c + 70000, 1, 63)] * 88, out)
+    # a shift the 11-op block misses and the 88-op block catches (same calibration, same ops)
+    shift_ops = [(c + 5, 1, 21)] * 88          # block threshold per op: ~8.6 at 11 ops, ~3.0 at 88
+    s88 = await segment(dut, ref, "blk3_small_shift", shift_ops, out)
+    dut.blk_sel.value = 0
+    cal11 = r3_ref.Calib(**{**cal.__dict__, "blk_sel": 0})
+    await load(dut, cal11)
+    ref = r3_ref.DetectorRef(cal11)
+    s11 = await segment(dut, ref, "blk0_small_shift", shift_ops, out)
     out["median_centred_replay_ref_only"] = replay_ref(r3_ref.Calib(**{**cal.__dict__, "con_q": cal.median * 256}), on_ops)
 
     out["checks"] = {"on_replay_zero_block_hits": on["block_hits"] == 0,
                      "old_rule_fails_on_replay": old["r1_off"] > 0,
                      "boundary_nonvacuous": len(bnd) > 0,
                      "power_block_hits_per_op_silent": pw["block_hits"] > 0 and pw["op_hits"] == 0,
-                     "no_con_all_held": nc["op_hits"] == nc["ops"] and nc["block_hits"] == 0}
+                     "no_con_all_held": nc["op_hits"] == nc["ops"] and nc["block_hits"] == 0,
+                     "blk_sel_replays_judged": all(blk[s]["ops"] == r3_ref.block_size(s) * 12 for s in blk),
+                     "blk3_saturated_block_hits": sat["block_hits"] == 1,
+                     "blk3_catches_shift_blk0_misses": s88["block_hits"] > 0 and s11["block_hits"] == 0}
     json.dump(out, open(os.environ["R3_TB_RESULT"], "w"), indent=1)
     assert all(out["checks"].values()), out["checks"]
     out["result"] = "pass"

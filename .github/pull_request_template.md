@@ -20,6 +20,14 @@ Closes #<n> — backlog id **<ID>**.
 
 <!-- each guard shown failing with the guard disabled, plus its paired accepts-good case. -->
 
+## Review findings
+
+<!-- One row per review thread. The reviewer resolves a thread after verifying it; merge is blocked until all are resolved. "Outdated" alone is not proof. -->
+
+| Finding | Fix SHA or evidence | Thread |
+|---|---|---|
+|  |  |  |
+
 ## NOT done / NOT checked
 
 <!-- Before the first push: branch is up to date with phase-r3-fixes (git rev-list --count HEAD..origin/phase-r3-fixes = 0, or the base merged in), and python scripts/ci/precheck.py passed. Batch pushes (docs/CI.md MANDATORY). -->

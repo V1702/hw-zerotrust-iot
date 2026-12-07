@@ -10,7 +10,7 @@ import struct
 import subprocess
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
@@ -37,6 +37,7 @@ R_CT, R_PT, R_GO = 0x60, 0x70, 0x80
 R_STIM_TS_HI, R_ALARM_TS_HI, R_GATE_TS_HI, R_CAP_SEQ, R_RK_LOADED = 0x84, 0x88, 0x8C, 0x90, 0x94
 R_KEYLEAK = 0xA0                      # populated ONLY by the KEY_GUARD=0 mutant bitstream
 R_FZ_STATUS, R_FZ_COUNT, R_FZ = 0x98, 0x9C, 0x1000   # freeze ring: reads need diag_open
+R_XADC, R_BLK, R_PNONCE_HI, R_PNONCE_LO = 0xC0, 0xC4, 0xC8, 0xCC   # C-08 rebuild
 R_ALARM_CNT, R_MARGIN_CNT, R_SEQ_HI, R_DIAG = 0xE0, 0xE4, 0xE8, 0xEC   # sticky counters, seq[63:32]
 R_SUP_TS, R_SUP_TS_HI = 0xF0, 0xF4      # A-R3-3b: first CM per-op-gate suppression after onset (diag_open)
 R_EV_CNT, R_EV = 0xF8, 0x0600          # A-R3-4 (b): provenance event count + 16 x 32-byte ring (diag_open)
@@ -124,6 +125,21 @@ class R3Board:
     def rd_bytes(self, a: int, n: int) -> bytes:
         words = self.hl.read_block(a, (n + 3) // 4)
         return b"".join(struct.pack(">I", w) for w in words)[:n]
+
+    def bind_calib(self, cal: "r3_ref.Calib") -> "r3_ref.Calib":
+        """C-08: the calibration as THIS programming accepts it: the device's locked nonce, and the
+        calibration's block select written to the device first (writable only before the first
+        accepted CALIB). Raises if the nonce never locked (its source failed the health test: no
+        CALIB can load) or the device holds another block select."""
+        st = self.rd(R_BLK)
+        if not st >> 3 & 1:
+            raise RuntimeError("nonce not locked (reference-ring health test failed): no CALIB can load")
+        if not st >> 2 & 1:
+            self.wr(R_BLK, cal.blk_sel)
+            st = self.rd(R_BLK)
+        if st & 3 != cal.blk_sel:
+            raise RuntimeError(f"device blk_sel {st & 3} != calibration blk_sel {cal.blk_sel} (locked)")
+        return replace(cal, pnonce=self.rd(R_PNONCE_HI) << 32 | self.rd(R_PNONCE_LO))
 
     def status(self) -> Status:
         return Status(self.rd(R_STATUS))

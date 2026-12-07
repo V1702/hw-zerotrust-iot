@@ -13,13 +13,14 @@ SRCS_det = $(RTL)/detector_r3.sv
 TOP_det  = detector_r3
 SRCS_fd = $(RTL)/detector_r3.sv $(RTL)/fsm_r3.sv fd_top.sv
 TOP_fd  = fd_top
-SRCS_core = $(PKG)/security_pkg.sv $(PKG)/crypto/aes_pkg.sv $(RTL)/aes256_r3.sv 	$(RTL)/sha256_r3.sv $(RTL)/hkdf_r3.sv $(RTL)/ro_bank_r3.sv $(RTL)/sensor_r3.sv 	$(RTL)/feat_r3.sv $(RTL)/detector_r3.sv $(RTL)/puf_r3.sv $(RTL)/fsm_r3.sv 	$(RTL)/rec_r3.sv $(RTL)/waster_r3.sv $(RTL)/r3_core.sv
+SRCS_core = $(PKG)/security_pkg.sv $(PKG)/crypto/aes_pkg.sv $(RTL)/aes256_r3.sv 	$(RTL)/sha256_r3.sv $(RTL)/hkdf_r3.sv $(RTL)/ro_bank_r3.sv $(RTL)/sensor_r3.sv 	$(RTL)/feat_r3.sv $(RTL)/detector_r3.sv $(RTL)/puf_r3.sv $(RTL)/fsm_r3.sv 	$(RTL)/rec_r3.sv $(RTL)/waster_r3.sv $(RTL)/xadc_r3.sv $(RTL)/r3_core.sv
 TOP_core = r3_core
 DEFS_core = -DR3_SIM
 R3_PUF_LOG2 ?= 10
 export R3_PUF_LOG2
 # sim rings advance 31..47 counts/clk: a PUF sub-window must stay < 2^14 counts (47 x 2^8 = 12032)
 R3_PUF_SUB_LOG2 ?= 8
+export R3_PUF_SUB_LOG2
 R3_ENROL ?= 0
 ifeq ($(TB),core)
 COMPILE_ARGS += -Pr3_core.PUF_LOG2=$(R3_PUF_LOG2) -Pr3_core.PUF_SUB_LOG2=$(R3_PUF_SUB_LOG2) -Pr3_core.ENROL=$(R3_ENROL)
