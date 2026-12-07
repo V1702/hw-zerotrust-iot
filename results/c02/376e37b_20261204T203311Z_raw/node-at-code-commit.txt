@@ -1,0 +1,18 @@
+✔ creates a failure issue with a run link when no incident is open (2.547ms)
+✔ comments on the existing incident and leaves other issues and PRs alone (0.3621ms)
+✔ runs on RTL-only and testbench-only pull request changes (0.4614ms)
+✔ runs on every push to phase-r3-fixes, so a merge produces a run on the base (0.2527ms)
+✔ opens the incident for a failed scheduled regression (0.4884ms)
+✔ opens the incident for a cancelled (or timed out) scheduled regression (0.2384ms)
+✔ stays quiet for skipped or successful runs and for other events (0.2346ms)
+✔ bounds both jobs with a timeout and pins github-script to a commit (0.3714ms)
+✔ captures a failing self-test in the uploaded log directory (0.9244ms)
+✔ schedules 02:00 IST, uploads logs on failure and confines write access to scheduled failures (0.6889ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 126.1045

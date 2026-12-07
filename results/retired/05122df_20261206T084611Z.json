@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/c04/05122df_20261206T084611Z.json",
+  "sha256": "4a329bdd26148fc35c2f1c1cfe35003a313864ecf5ae40e95fa24ba888ddd2d3",
+  "superseded_by": "results/c04/e308fcd_20261206T133405Z.json",
+  "reason": "stale after the merge of phase-r3-fixes (C-32, RC-R3-13) into C-04-nightly-docker (6d3a7b9); restamped at e308fcd from hosted run 47653836780"
+}

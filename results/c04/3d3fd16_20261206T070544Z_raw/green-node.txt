@@ -1,0 +1,70 @@
+TAP version 13
+# Subtest: push/PR-triggered with a manual button and no timed run (owner, 2026-12-06)
+ok 1 - push/PR-triggered with a manual button and no timed run (owner, 2026-12-06)
+  ---
+  duration_ms: 0.92638
+  type: 'test'
+  ...
+# Subtest: push and pull_request watch the same paths, and those paths cover the stack
+ok 2 - push and pull_request watch the same paths, and those paths cover the stack
+  ---
+  duration_ms: 0.326493
+  type: 'test'
+  ...
+# Subtest: one job on the free runner: no job-level if, no alarm job, no write access
+ok 3 - one job on the free runner: no job-level if, no alarm job, no write access
+  ---
+  duration_ms: 0.784395
+  type: 'test'
+  ...
+# Subtest: bounded, and a newer push cancels the older run
+ok 4 - bounded, and a newer push cancels the older run
+  ---
+  duration_ms: 0.154018
+  type: 'test'
+  ...
+# Subtest: the secrets guard is the first step after checkout
+ok 5 - the secrets guard is the first step after checkout
+  ---
+  duration_ms: 0.278324
+  type: 'test'
+  ...
+# Subtest: test-grade token volumes are per run, and no secret is read from the repository
+ok 6 - test-grade token volumes are per run, and no secret is read from the repository
+  ---
+  duration_ms: 0.101204
+  type: 'test'
+  ...
+# Subtest: replay N comes from the feasibility step, which runs before any Docker build
+ok 7 - replay N comes from the feasibility step, which runs before any Docker build
+  ---
+  duration_ms: 0.950007
+  type: 'test'
+  ...
+# Subtest: the image build writes no provenance, so the job log never carries the event payload or PR body
+ok 8 - the image build writes no provenance, so the job log never carries the event payload or PR body
+  ---
+  duration_ms: 0.150966
+  type: 'test'
+  ...
+# Subtest: the collector judges, and results upload even on failure
+ok 9 - the collector judges, and results upload even on failure
+  ---
+  duration_ms: 0.284098
+  type: 'test'
+  ...
+# Subtest: the stack script runs every check and its negative control
+ok 10 - the stack script runs every check and its negative control
+  ---
+  duration_ms: 0.522998
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 58.962861

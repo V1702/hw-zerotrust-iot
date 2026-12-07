@@ -1,0 +1,6 @@
+--- RED (Makefile at c9b5154)
+FAILED tests/unit/test_cocotb_results.py::test_make_sim_ignores_an_older_results_xml[heartbeat-stale]
+FAILED tests/unit/test_cocotb_results.py::test_make_sim_ignores_an_older_results_xml[block-stale]
+FAILED tests/unit/test_cocotb_results.py::test_make_sim_ignores_an_older_results_xml[aes-stale]
+FAILED tests/unit/test_cocotb_results.py::test_make_sim_ignores_an_older_results_xml[sha-stale]
+======================== 4 failed, 10 passed in 6.81s =========================

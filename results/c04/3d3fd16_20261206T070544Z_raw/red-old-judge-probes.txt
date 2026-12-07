@@ -1,0 +1,8 @@
+# RED: the review's probes against the judge at 374fbc4 (before the fix)
+old judge (374fbc4) on probe 'missing launcher parametrisation': failed lines [] -> GREEN (defect missed)
+old judge (374fbc4) on probe '5 required SCHR checks missing': failed lines [] -> GREEN (defect missed)
+old judge (374fbc4) on probe 'ca_setup/launcher/powerloss_count stages rc=1': failed lines [] -> GREEN (defect missed)
+old judge (374fbc4) on probe 'inconsistent power-loss totals (40 points, 34 crashed)': failed lines ['durability_powerloss_34_of_34_post_ack'] -> red
+old judge (374fbc4) on probe 'short negative control (1 point)': failed lines [] -> GREEN (defect missed)
+old judge (374fbc4) on probe 'SIGKILL: no kill landed': failed lines [] -> GREEN (defect missed)
+old judge (374fbc4) on probe 'power-loss 35 points, all crashed, 34 acked': failed lines [] -> GREEN (defect missed)

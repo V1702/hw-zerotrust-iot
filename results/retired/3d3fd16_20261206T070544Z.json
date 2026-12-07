@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/c04/3d3fd16_20261206T070544Z.json",
+  "sha256": "16bc3b0a09836bdaf37a7032f95205a76af5df6177849fba6061ebac5e26d610",
+  "superseded_by": "results/c04/05122df_20261206T084611Z.json",
+  "reason": "stale after code commit 9f1902f (the second review's fixes); restamped at 05122df after amendment 1. Removed in 05122df and restored byte-identical from 1e2a0aa: the owner did not accept that withdrawal (PR #71, reviewer finding E1, comment 7455550244)"
+}

@@ -55,6 +55,8 @@ services:
       # process to SIGHUP (the broker reload is proven in R2 item 2's own lab)
       ZT_BROKER_RELOAD: "none"
       ZT_R2_LATENCY_RUNS: "${ZT_R2_LATENCY_RUNS:-1}"
+      # C-04: the replay N the CI feasibility step measured (all admissible tracked windows)
+      ZT_R2_REPLAY_N: "${ZT_R2_REPLAY_N:-1000}"
     command: ["python", "-m", "deployment.r2.r2_harness"]
     networks: [lab]
 

@@ -751,6 +751,106 @@
       "decided_by": "owner, batch L items K1 and K3 (reviewer prompt 2026-11-03), carried out in issue #52",
       "chosen_after_seeing_data": false,
       "text": "Two board sessions on 6698a72d on separate calendar days, each with its own measured power-off >= 60 min before programming (a pre-flight procedure, not a harness check), one programming and one hold-off, instead of the single 13.85 h session. Session A: hold-off 2.0 h (first 10 min marked recal_at_programming), 8 temperature plateaus (+-2.0 degC), 9 withheld-output recal cycles; 11 blocks, 9.95 h powered, 10.95 h with the power-off. Session B: hold-off 0.5 h, 72 seeded waster on/off pairs; 4 blocks, 3.15 h powered, 4.15 h with the power-off (the standalone row of the ladder pre-reg, section 4). The cooldown segment is dropped: nothing follows the waster, and nothing waster-heated precedes the temperature data. Session B starts only from the raw file of a complete, unstopped Session A that ran under the same registration and the same Session A plan SHA, on another calendar day (r3_session.A_RULES, one row per rule). K3: the effect-ladder criteria are UNCHANGED: primary d_min -3.0, PASS iff CI95 upper <= -1.5 and half-width <= 0.5; verdict check CP95 lower >= 0.95 over 72 on-minutes, NOT-EVALUABLE below 8.75 counts; pair seed 20261103 (the same pair order as the voided plan). Harness findings closed in the same code commit: #5 (lag-fallback sign tested directly), #7 (r3_session.final_attempt: the analysis must use only the attempt of each block that reached its checkpoint; wiring it into the analysis pipelines is C-11), #8 (tolerant reader, STOP record when programming does not complete, STOP on resume without a programmed record), #9 (OS-held single-instance lock), #12 (one mutation switch per guard rule). Session dates are the owner's to set before registration and are recorded in the docs, not here"
+    },
+    {
+      "id": "RC-R3-13",
+      "date": "2026-12-06",
+      "kind": "stamp-validator rule added (issue #75, C-32); no threshold, window or criterion changed",
+      "decided_by": "owner, 2026-12-06: the 3d3fd16 withdrawal in PR #71 is not accepted; results are retired by an append-only record instead (reviewer finding E1, comment 7455550244)",
+      "chosen_after_seeing_data": false,
+      "files": [
+        "vlsi/r3/host/validate_stamps.py",
+        "tests/unit/test_r3_validate_stamps.py",
+        ".github/workflows/ci.yml"
+      ],
+      "what_changed": [
+        "results/retired/*.json records, kind superseded or withdrawn; a record of another kind or missing a field fails closed",
+        "superseded: a stale stamp stays in results/ and passes (strict or --data-commits-ok) only when the record's sha256 is the file's, the replacement exists, and the replacement is stamped on a later commit that descends from the stale one; void, unstamped, malformed or non-ancestor stamps still fail",
+        "--pr-history BASE: every results/ path deleted or edited in a non-merge commit of BASE..HEAD must be back at HEAD byte-identical, or be named by a withdrawn record whose kept_at commit holds the same bytes and whose authority is the owner's disposition URL",
+        "CI lint-stamps runs --pr-history for PRs into phase-* and leaves results/retired/ out of the stamp list",
+        "Tests on throwaway repos; each of the six guards (hash, exists, newer, covers, kept, authority) is shown failing open with it alone removed"
+      ],
+      "unchanged": "Results stay append-only at the net diff; strict is the default; --data-commits-ok rules (RC-R3-10), the void list (RC-R3-8) and phase-close checks (RC-R3-5) are unchanged. Five withdrawals made before this rule (21a5b17, b317d73, 481764b, 562bc74, db8a489) have no record; the guard does not run on PRs into main until they are recorded"
+    },
+    {
+      "id": "RC-R3-13-note-1",
+      "date": "2026-12-06",
+      "amends": "RC-R3-13",
+      "kind": "hardening after review of PR #76, before any record exists; RC-R3-13 is not edited",
+      "decided_by": "reviewer REJECT on PR #76 (findings 1-3 blocking, 5-8 and 10 non-blocking)",
+      "chosen_after_seeing_data": false,
+      "files": [
+        "vlsi/r3/host/validate_stamps.py",
+        "tests/unit/test_r3_validate_stamps.py"
+      ],
+      "what_changed": [
+        "--pr-history reads paths NUL-separated (quoted names no longer slip through) and compares mode plus blob (a chmod is an edit)",
+        "merge commits are checked against their first (PR) parent; a change is excused only where the result is another parent's own change (its bytes, or a deletion of a file the merge base had)",
+        "withdrawn records: new guard 'gone' (a withdrawal never excuses a file still in the tree); kept_at must be a 40-hex ancestor of HEAD; authority must start with https://github.com/V1702/hw-zerotrust-iot/; a bare results/ prefix covers nothing",
+        "superseded records: new guard 'place' (the replacement resolves under results/, is not void and carries a batch_nonce); an unknown SHA is a problem line, not a crash",
+        "each new guard is shown failing open with it alone removed"
+      ],
+      "unchanged": "Everything else in RC-R3-13. Known limit: records are read from the working tree (CI checks out HEAD)"
+    },
+    {
+      "id": "RC-R3-13-note-2",
+      "date": "2026-12-06",
+      "amends": "RC-R3-13",
+      "kind": "correction after the owner's reviewer REJECT of PR #76 at 7cae1ae, before any record exists; RC-R3-13 and note-1 are not edited",
+      "decided_by": "reviewer REJECT on PR #76 (findings 1-3 code, 4 evidence)",
+      "chosen_after_seeing_data": false,
+      "files": [
+        "vlsi/r3/host/validate_stamps.py",
+        "tests/unit/test_r3_validate_stamps.py",
+        ".github/workflows/ci.yml"
+      ],
+      "what_changed": [
+        "phase close (check_close) calls check with strict_head: a supersession record never excuses the verify stamp; its git_sha must equal HEAD",
+        "--pr-history judges each path once, against its bytes before the range first touched it: an edit followed by a byte-identical restore passes, any other final bytes fail",
+        "CI lint-stamps: into phase-* the per-commit --pr-history replaces the net MDR check (it is stricter except for a recorded withdrawal); into main the net check stays",
+        "tests run the lint step itself, read from ci.yml, on throwaway repos: an unrecorded deletion of a base result fails, a recorded withdrawal passes, the same into main fails, an edit then exact restore passes"
+      ],
+      "unchanged": "Everything else in RC-R3-13 and note-1"
+    },
+    {
+      "id": "RC-R3-14",
+      "date": "2026-12-06",
+      "kind": "harness correction before any Session B data (C-12, issue #33, review finding 11); no threshold, window, criterion, plan or seed changed",
+      "decided_by": "builder for C-12 (#33); needs reviewer review and owner approval in the C-12 PR before Session B runs",
+      "chosen_after_seeing_data": false,
+      "files": [
+        "vlsi/r3/host/r3_session.py",
+        "tests/unit/test_r3_session.py"
+      ],
+      "what_changed": [
+        "finding 11: a readout in a Session B pair half (phase 'pair') starts only if it ends inside that half, using the longest readout so far in the run as its length; otherwise the harness waits, workload off, for the half boundary (r3_session._fits_half)",
+        "before: the phase was chosen at the readout's start, so the last readout of a half ran past the boundary (replay at scale 0.1: 144 of 144 boundaries straddled); after: 0, every half still read (>= 10 readouts per 6 s half in replay)",
+        "Session A has no pair phases: its readouts are unchanged (tested, rule on vs off)"
+      ],
+      "unchanged": "plan() and both plan SHA-256s (A 4d335fc0..., B ac33c956...), the STOP rules, the registered docs, the analysis code and the OC",
+      "limit": "the readout length is estimated from earlier readouts; a readout slower than every earlier one can still overrun its half. The raw file keeps t_s (readout end) per readout, so the analysis can find one"
+    },
+    {
+      "id": "RC-R3-14-note-1",
+      "date": "2026-12-06",
+      "amends": "RC-R3-14",
+      "kind": "correction after the reviewer REJECT of PR #77, before any Session B data; RC-R3-14 is not edited; no threshold, window, criterion, plan or seed changed",
+      "decided_by": "reviewer REJECT on PR #77 (comment 7460732313, finding 1); needs reviewer re-review and owner approval before Session B runs",
+      "chosen_after_seeing_data": false,
+      "files": [
+        "vlsi/r3/host/r3_session.py",
+        "tests/unit/test_r3_session.py"
+      ],
+      "what_changed": [
+        "RC-R3-14's wait-for-the-boundary rule (_fits_half) is a prediction from the longest earlier readout, not a guarantee: a readout slower than every earlier one is admitted and can still end past its half (reviewer reproduction, synthetic clock: reads of 2.0 s, 2.0 s, 3.5 s in a 6.0 s half; the third starts at 4.0 s, ends at 7.5 s, and was recorded under the old half as an ordinary readout). Reproduced as a failing test before this change",
+        "each pair-half readout whose actual end (block-relative, when the readout call returned) is past the end of its half is now tagged overran_half: true in the raw record (r3_session._overran). The record is kept, never dropped or edited",
+        "r3_session.valid_readouts(recs) is final_attempt(recs) without the tagged readouts; the C-11 analysis must read the raw through it, so an overrunning readout is in neither half",
+        "this replaces RC-R3-14's claim that the straddle is closed: a straddle is PREVENTED when the readout is no longer than the longest earlier one, and TAGGED and EXCLUDED when it is not",
+        "paired controls: a steady-readout replay flags nothing and valid_readouts drops nothing; with only _overran switched off the crossing readout stays in the valid set; the _fits_half controls of RC-R3-14 are unchanged"
+      ],
+      "consequence": "a half can have fewer valid readouts than before. A pair whose half has none is not a complete pair, and the ladder pre-reg's existing rule applies (fewer than 72 complete pairs is INCONCLUSIVE). No threshold or rule of that pre-reg is changed",
+      "unchanged": "plan() and both plan SHA-256s (A 4d335fc0..., B ac33c956...), the STOP rules, the registered docs, the analysis code and the OC",
+      "limit": "an overrun is not a STOP. How many overruns a board session produces is unknown until Session B runs; the raw carries every one"
     }
   ]
 }

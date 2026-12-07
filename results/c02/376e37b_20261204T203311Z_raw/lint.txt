@@ -1,0 +1,7 @@
+Unable to find image 'rhysd/actionlint:latest' locally
+1.7.12
+installed by building from source
+built with go1.26.1 compiler for linux/amd64
+actionlint exit=0
+bash -n exit=0
+diff --check exit=0

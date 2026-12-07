@@ -1,0 +1,66 @@
+{
+ "phase": "c02",
+ "scope": "issue #23: pre-commit full-suite records for three earlier PR #63 code commits",
+ "git_sha": "81f8f9b8df0181591ba0250443efac922ccefab3",
+ "batch_nonce": "a9ae4704ff5e4da49776b2dd843b25c4",
+ "source": {
+  "session_record": "rollout-2026-12-04T19-00-36-01a2413f-e707-76d1-8b92-2dea76d13494.jsonl",
+  "sha256": "e722c5a1ac27dce4b8373302ce74bebe05a1c0d4f287314fcda15a93c22e4142",
+  "kept": "on the laptop only, not in git"
+ },
+ "runs": {
+  "1d1bf38": {
+   "commit": "1d1bf386a323dc989e1a7cc165b15b28f8fff273",
+   "commit_time": "2026-12-04T19:33:46+05:30",
+   "suite_summary": "1815 passed, 75 skipped, 12 warnings in 1153.88s (0:19:13)",
+   "failed": 0,
+   "output_utc": "2026-12-04T13:58:01.431Z",
+   "commit_command_utc": "2026-12-04T13:58:10.976Z",
+   "during_run": "repository files were edited while the suite ran and tests were added after collection: NOT a suite of the committed code",
+   "tier": "SW-MEASURED",
+   "log": "1d1bf38.txt"
+  },
+  "d0a58e0": {
+   "commit": "d0a58e0426926b60ef7ecc2ba2f6ffa48d981b88",
+   "commit_time": "2026-12-04T19:58:34+05:30",
+   "suite_summary": "1822 passed, 75 skipped, 12 warnings in 1098.08s (0:18:18)",
+   "failed": 0,
+   "output_utc": "2026-12-04T14:27:29.500Z",
+   "commit_command_utc": "2026-12-04T14:27:37.268Z",
+   "during_run": "no repository file edit found in the session record between suite start and commit",
+   "tier": "SW-MEASURED",
+   "log": "d0a58e0.txt"
+  },
+  "c9b5154": {
+   "commit": "c9b51547650629381058ce657ec08bce5b872938",
+   "commit_time": "2026-12-04T21:18:29+05:30",
+   "suite_summary": "8 failed, 1821 passed, 72 skipped, 12 warnings in 1744.87s (0:29:04)",
+   "failed": 8,
+   "output_utc": "2026-12-04T15:47:47.417Z",
+   "commit_command_utc": "2026-12-04T15:48:27.682Z",
+   "during_run": "no repository file edit found in the session record while the suite ran; committed with 8 failing tests",
+   "tier": "SW-MEASURED",
+   "log": "c9b5154.txt"
+  }
+ },
+ "limits": [
+  "recovered after merge from the builder session record, not written at the time as a result file",
+  "output is as the session tool recorded it and may be truncated by that tool",
+  "suite and commit are matched by time and by edit commands in the record; file contents were not compared"
+ ],
+ "tree": {
+  "head": "81f8f9b8df0181591ba0250443efac922ccefab3",
+  "describe": "r2-followups-144-g81f8f9b",
+  "allowlist": [
+   ".gitignore",
+   "current_state.md"
+  ],
+  "allowlisted_diffs": {}
+ },
+ "raw_dir": "81f8f9b_20261205T051119Z_raw",
+ "raw_sha256": {
+  "1d1bf38.txt": "82c0e5687062a6d600fa4780895a5ba748f18a974b85f1d62b125c9c7eacf77d",
+  "d0a58e0.txt": "2d7210b32753882002dce769200fb991d5af40fea6c8e8c7213263cf67989dba",
+  "c9b5154.txt": "c306d40bf914b6638840aa404efe77859b796d433f18889dbe9ea43837ab1316"
+ }
+}

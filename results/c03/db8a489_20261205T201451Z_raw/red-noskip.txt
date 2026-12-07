@@ -1,0 +1,12 @@
+ℹ fail 2
+ℹ pass 3
+✖ failing tests:
+✖ one job only: no alarm job that shows as skipped on PRs, no write access (1.614ms)
+✖ push/PR-triggered with a manual button and no timed run (owner, 2026-12-06) (2.3314ms)
+ℹ fail 3
+ℹ pass 2
+✖ can be dispatched; no schedule line (owner, 2026-12-06) (1.2537ms)
+✖ captures a failing self-test in the uploaded log directory (0.7453ms)
+✖ failing tests:
+✖ one job only: no alarm job that shows as skipped on PRs, no write access (2.2733ms)
+========================= 1 failed, 1 passed in 0.17s =========================
