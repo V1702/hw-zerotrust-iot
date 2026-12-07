@@ -25,16 +25,29 @@ if os.environ.get("ZT_TEST_LIVE_WEBHOOK") != "1":
     os.environ.pop("ZT_ALERT_WEBHOOK_URL", None)
 
 
+def host_only_skip_reason(env, root):
+    """Why `host_only` tests are skipped here, or None to run them. C-01: a cloud
+    runner (ZT_CI=1) has no deployed host. C-34: a worktree has no git-ignored
+    certs/intermediate.crt, so the launcher and preflight tests cannot pass in it;
+    Nightly Docker (ZT_DOCKER_STACK=1) brings its own CA and still runs them."""
+    if env.get("ZT_CI") == "1":
+        return "skipped in CI"
+    if env.get("ZT_DOCKER_STACK") != "1" and not (root / "certs" / "intermediate.crt").is_file():
+        return "not the deployed checkout: certs/intermediate.crt absent"
+    return None
+
+
 def pytest_collection_modifyitems(config, items):
     """`quiet_host` tests failed full-suite runs under load (evidence in the
     marker's pytest.ini entry): skipped with the reason shown unless
     ZT_QUIET_HOST=1, so an unmeasured bar never reads as a passing one. Phase
     gates run the suite once with ZT_QUIET_HOST=1 on a quiet host."""
-    if os.environ.get("ZT_CI") == "1":     # C-01: a cloud runner has no deployed host, Docker CA volume or board
+    why = host_only_skip_reason(os.environ, Path(__file__).resolve().parent.parent)
+    if why:
         for item in items:
             m = item.get_closest_marker("host_only")
             if m:
-                item.add_marker(pytest.mark.skip(reason=f"host_only (skipped in CI): {m.args[0]}"))
+                item.add_marker(pytest.mark.skip(reason=f"host_only ({why}): {m.args[0]}"))
     if os.environ.get("ZT_QUIET_HOST") == "1":
         return
     skip = pytest.mark.skip(reason="load-sensitive wall-clock bar: quiet host only (ZT_QUIET_HOST=1, run alone)")
