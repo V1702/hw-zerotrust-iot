@@ -309,6 +309,45 @@ def stage_sim(raw: Path) -> list[dict]:
                       v["c4"] >> 3 & 1 == 0 and v["pnonce_read"] == 0 and v.get("ops") == 0
                       and all(v[t] == {"ack": 4, "calibrated": 0, "out_open": 0} for t in ("held", "reset_constant", "zero"))
                       for v in nh.values())), "RTL-SIM"))
+    # C-08 (d) at the PRODUCTION size (256 samples, NCHG 8; the default bench folds 4): a 16/8 PUF run, so
+    # NSMP = 2^(16-8) = 256 and NCHG = 8 as at the 18/10 build defaults (r3_core NSMP = 1 << (PUF_LOG2 -
+    # PUF_SUB_LOG2)); the 18/10 sub-window width (1024 clks) is not exercised
+    prod = {"R3_NONCE_PROD": "1", "R3_PUF_LOG2": "16", "R3_PUF_SUB_LOG2": "8"}
+    pr = run_sims.run("core", prod)
+    out["core_nonce_prod"] = pr
+    pres = pr.get("result") or {}
+    e8, nhp = (pres.get("nonce_prod") or {}).get("eight_changes"), pres.get("nonce_health") or {}
+    stim = {k: (nhp.get(k) or {}).get("stim") for k in ("prod_seven_changes", "prod_zero_sample")}
+    L.append(line("rtl_sim_nonce_health_production_size", "C-08 (d) NSMP/NCHG logic at the production size (256 "
+                  "samples, NCHG 8; not the 18/10 sub-window width): 8 sample changes, none 0, locks and the locked "
+                  "nonce == r3_ref.pnonce_fold of the 256 samples the device took; 7 changes (none 0), and >= 8 "
+                  "changes with one 0 sample, never lock, read 0, and a CALIB with the held nonce, the reset "
+                  "constant or 0 is REFUSED, output closed, no data op", {"eight_changes": e8, "fail_closed": nhp},
+                  bool(pr["pass"] and e8 and e8["samples"] == 256 and e8["changes"] == 8 and e8["host_healthy"]
+                       and e8["c4"] >> 3 & 1 and e8["pnonce"] == e8["host_fold"]
+                       and set(nhp) == {"prod_seven_changes", "prod_zero_sample"}
+                       and stim["prod_seven_changes"] == {"samples": 256, "changes": 7, "zeros": 0}
+                       and (stim["prod_zero_sample"] or {}).get("samples") == 256
+                       and stim["prod_zero_sample"]["changes"] >= 8 and stim["prod_zero_sample"]["zeros"] == 1
+                       and all(v["c4"] >> 3 & 1 == 0 and v["pnonce_read"] == 0 and v.get("ops") == 0
+                               and all(v[t] == {"ack": 4, "calibrated": 0, "out_open": 0} for t in ("held", "reset_constant", "zero"))
+                               for v in nhp.values())), "RTL-SIM"))
+    # production-size controls: the threshold one below (7: only the 7-change case can kill it), one above
+    # (`>`: the 8-change case must stop locking) and the zero-sample term dropped
+    for name, a_, b_, msg in (
+            ("pn_chg_minus1", "localparam int NCHG = (NSMP >= 32) ? NSMP / 32 : 1;",
+             "localparam int NCHG = (NSMP >= 32) ? NSMP / 32 - 1 : 1;",
+             "nonce locked without a healthy source (prod_seven_changes)"),
+            ("pn_chg_strict", "wire         pn_hok = (pn_n == PN_FULL) && !pn_dead && (pn_chg >= PN_CHG);",
+             "wire         pn_hok = (pn_n == PN_FULL) && !pn_dead && (pn_chg > PN_CHG);",
+             "healthy 256-sample run did not lock"),
+            ("pn_dead_set_drop", "if (ref_sub == '0) pn_dead <= 1'b1;", "if (1'b0) pn_dead <= 1'b1;",
+             "nonce locked without a healthy source (prod_zero_sample)")):
+        pm = run_sims.run_mutant("core", "r3_core.sv", a_, b_, prod)
+        out[f"core_mut_prod_{name}"] = pm
+        L.append(line(f"rtl_sim_mutation_core_prod_{name}_fails", f"C-08 production-size control {name}: the "
+                      f"256-sample core sim FAILS ({msg})", {"pass": pm.get("pass"), "error": pm.get("error")},
+                      pm.get("pass") is False and msg in (pm.get("log") or ""), "RTL-SIM"))
     # one guard per control; each must fail on ITS OWN assertion message (paired good case: the
     # unmutated bench above passes the same assertion)
     for name, f_, a_, b_, msg in (

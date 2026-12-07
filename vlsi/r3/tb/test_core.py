@@ -29,7 +29,7 @@ import sys
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import ClockCycles, FallingEdge, Timer
+from cocotb.triggers import ClockCycles, FallingEdge, RisingEdge, Timer
 from cocotb.utils import get_sim_time
 
 sys.path.insert(0, os.environ.get("R3_REPO", "/repo"))
@@ -133,6 +133,47 @@ async def glitch_ref(dut, stop):
     set_rates(dut, RATES)
 
 
+# Production-size nonce (#29 review): R3_NONCE_PROD=1 with R3_PUF_LOG2=16, R3_PUF_SUB_LOG2=8 gives the
+# production 256 samples per PUF run (r3_core default 18/10); only the nonce_prod_* tests run then.
+NONCE_PROD = os.environ.get("R3_NONCE_PROD") == "1"
+
+
+def stepped_ref(changes, zero_at=None, log=None):
+    """A reference ring whose counted samples change EXACTLY `changes` times in a PUF run: sample index k
+    (0-based) runs at rate 20 + (min(k, changes) & 1), optionally 0 for sample index `zero_at`. The rate for
+    the next window is set while the rings are stopped (sensor pring falling into P_STOP, inside the SETTLE
+    clocks before the sample is read), so every counted window sees one rate; `log` records what the DEVICE
+    sampled (ref_sub on ref_smp). Assumes the first pring fall after puf_start ends the warm-up window
+    (sensor_r3 P_S0 -> P_RUN -> P_STOP with pwarm); the callers' 256-sample / change-count asserts on the
+    device's own log fail loudly if that changes."""
+    def rate(k):
+        if zero_at is not None and k == zero_at:
+            return 0
+        return 20 + (min(k, changes) & 1)
+
+    async def run(dut, stop):
+        n, warm, prev = 0, True, 0
+        set_rates(dut, RATES, ref=rate(0))
+        while not stop["done"]:
+            await RisingEdge(dut.clk)
+            pring = int(dut.u_sens.pring.value)
+            if dut.puf_start.value == 1:
+                n, warm = 0, True
+                if log is not None:
+                    log.clear()
+                set_rates(dut, RATES, ref=rate(0))
+            if dut.ref_smp.value == 1:
+                if log is not None:
+                    log.append(int(dut.ref_sub.value))
+                n += 1
+            if prev == 1 and pring == 0:                 # a window just ended: rings stopped
+                set_rates(dut, RATES, ref=rate(0 if warm else n + 1))
+                warm = False
+            prev = pring
+        set_rates(dut, RATES)
+    return run
+
+
 async def boot_to_uncal(dut, ref_jitter, ref=REF_RATE, pattern=None):
     """Reset, helper, PUF, KDF; returns (bus, keys) in UNCAL."""
     cocotb.start_soon(Clock(dut.clk, 40, units="ns").start())
@@ -157,7 +198,7 @@ async def boot_to_uncal(dut, ref_jitter, ref=REF_RATE, pattern=None):
     return bus, r3_ref.derive(sim_profile.response(PUF_LOG2), DEVICE_ID)
 
 
-async def nonce_health(dut, name, ref, pattern=None):
+async def nonce_health(dut, name, ref, pattern=None, smp=None):
     bus, keys = await boot_to_uncal(dut, ref_jitter=False, ref=ref, pattern=pattern)
     ctl = Ctl(bus, keys["r3_ctl"])
     st0 = await bus.rd(0x00C4)
@@ -167,6 +208,9 @@ async def nonce_health(dut, name, ref, pattern=None):
     sub = int(os.environ.get("R3_PUF_SUB_LOG2", "8"))
     held = r3_ref.pnonce_fold([(ref << sub) & 0x3FFF] * (1 << (PUF_LOG2 - sub))) if pattern is None else 1
     res = {"c4": st0, "pnonce_read": hi << 32 | lo, "held_value": f"{held:016x}"}
+    if smp is not None:                                   # the stimulus the DEVICE sampled, for the judge
+        res["stim"] = {"samples": len(smp), "changes": sum(a != b for a, b in zip(smp, smp[1:])),
+                       "zeros": smp.count(0)}
     for tag, n in (("held", held), ("reset_constant", r3_ref.PNONCE_INIT), ("zero", 0)):
         cal = r3_ref.Calib(median=40000, mad=4, k1=8, w=16, n=4, q=3, se2_q=256, sr2_q=256, pnonce=n)
         rec = await ctl.send(r3_ref.CTL_CALIB, cal.arg())
@@ -297,7 +341,7 @@ async def schr(bus, ctl, nonce):
     return frame
 
 
-@cocotb.test()
+@cocotb.test(skip=NONCE_PROD)
 async def lifecycle(dut):
     cocotb.start_soon(Clock(dut.clk, 40, units="ns").start())
     for s in ("bus_req", "bus_we", "bus_addr", "bus_wdata"):
@@ -606,19 +650,60 @@ async def lifecycle(dut):
     json.dump(OUT, open(os.environ["R3_TB_RESULT"], "w"), indent=1)
 
 
-@cocotb.test()
+@cocotb.test(skip=NONCE_PROD)
 async def nonce_health_stuck(dut):
     """A reference ring with no jitter (constant rate): the nonce never locks."""
     await nonce_health(dut, "stuck", REF_RATE)
 
 
-@cocotb.test()
+@cocotb.test(skip=NONCE_PROD)
 async def nonce_health_dead(dut):
     """A dead reference ring (rate 0): the nonce never locks."""
     await nonce_health(dut, "dead", 0)
 
 
-@cocotb.test()
+@cocotb.test(skip=NONCE_PROD)
 async def nonce_health_glitch(dut):
     """A reference ring that jitters but gives a zero sample: the nonce never locks."""
     await nonce_health(dut, "glitch", 20, pattern=glitch_ref)
+
+
+@cocotb.test(skip=not NONCE_PROD)
+async def nonce_prod_eight_changes_locks(dut):
+    """256 samples, exactly 8 changes (= NSMP/32), none 0: the nonce locks, and it is the host fold of the
+    samples the device took (host rule and RTL agree at the production size)."""
+    smp = []
+    bus, _ = await boot_to_uncal(dut, ref_jitter=False, pattern=stepped_ref(8, log=smp))
+    st0 = await bus.rd(0x00C4)
+    got = (await bus.rd(0x00C8)) << 32 | await bus.rd(0x00CC)
+    want = r3_ref.pnonce_fold(smp)
+    if want == 0:
+        want = 1
+    res = {"samples": len(smp), "changes": sum(a != b for a, b in zip(smp, smp[1:])), "c4": st0,
+           "pnonce": f"{got:016x}", "host_fold": f"{want:016x}", "host_healthy": r3_ref.pnonce_healthy(smp, 256)}
+    assert len(smp) == 256 and res["changes"] == 8 and res["host_healthy"], f"bench did not drive 256 samples / 8 changes {res}"
+    assert st0 >> 3 & 1 == 1, f"healthy 256-sample run did not lock {res}"
+    assert got == want, f"locked nonce is not the host fold of the samples {res}"
+    path = os.environ["R3_TB_RESULT"]
+    out = json.load(open(path)) if os.path.exists(path) else {}
+    out.setdefault("nonce_prod", {})["eight_changes"] = res
+    json.dump(out, open(path, "w"), indent=1)
+
+
+@cocotb.test(skip=not NONCE_PROD)
+async def nonce_prod_seven_changes_never_locks(dut):
+    """256 samples, 7 changes (one below NSMP/32), none 0: fail-closed, as nonce_health."""
+    smp = []
+    await nonce_health(dut, "prod_seven_changes", 20, pattern=stepped_ref(7, log=smp), smp=smp)
+    ch = sum(a != b for a, b in zip(smp, smp[1:]))
+    assert len(smp) == 256 and ch == 7 and all(smp) and not r3_ref.pnonce_healthy(smp, 256), \
+        f"bench did not drive 256 samples / 7 changes ({len(smp)}, {ch})"
+
+
+@cocotb.test(skip=not NONCE_PROD)
+async def nonce_prod_zero_sample_never_locks(dut):
+    """256 samples, >= 8 changes, but sample index 100 (0-based) is 0 (dead for one window): fail-closed."""
+    smp = []
+    await nonce_health(dut, "prod_zero_sample", 20, pattern=stepped_ref(9, zero_at=100, log=smp), smp=smp)
+    ch = sum(a != b for a, b in zip(smp, smp[1:]))
+    assert len(smp) == 256 and ch >= 8 and smp.count(0) == 1, f"bench did not drive one zero sample ({len(smp)}, {ch}, {smp.count(0)})"
