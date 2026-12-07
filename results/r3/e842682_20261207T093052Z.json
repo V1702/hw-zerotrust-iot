@@ -1,9 +1,9 @@
 {
  "phase": "R3",
- "git_sha": "6be30ba26d9c7641fa6ef42ac8891e55bc6dd5a1",
- "utc": "20261206T175709Z",
- "batch_nonce": "fee62c14abeafffa",
- "raw_dir": "6be30ba_20261206T175709Z_raw",
+ "git_sha": "e8426826e498b5bde6366ea144ba3fdd59fbaa67",
+ "utc": "20261207T093052Z",
+ "batch_nonce": "fc0f741a6dc8c1e8",
+ "raw_dir": "e842682_20261207T093052Z_raw",
  "overall": "PASS",
  "lines": [
   {
@@ -714,8 +714,8 @@
    "actual": {
     "stamp_errors": [],
     "validate": {
-     "head": "6be30ba26d9c7641fa6ef42ac8891e55bc6dd5a1",
-     "nonce": "fee62c14abeafffa",
+     "head": "e8426826e498b5bde6366ea144ba3fdd59fbaa67",
+     "nonce": "fc0f741a6dc8c1e8",
      "files_checked": 2,
      "bad": [],
      "pass": true
@@ -729,8 +729,8 @@
    "expected": "validator FAILS with a planted stale-SHA file and with a stale-nonce file",
    "actual": {
     "stale_sha": {
-     "head": "6be30ba26d9c7641fa6ef42ac8891e55bc6dd5a1",
-     "nonce": "fee62c14abeafffa",
+     "head": "e8426826e498b5bde6366ea144ba3fdd59fbaa67",
+     "nonce": "fc0f741a6dc8c1e8",
      "files_checked": 3,
      "bad": [
       {
@@ -741,8 +741,8 @@
      "pass": false
     },
     "stale_nonce": {
-     "head": "6be30ba26d9c7641fa6ef42ac8891e55bc6dd5a1",
-     "nonce": "fee62c14abeafffa",
+     "head": "e8426826e498b5bde6366ea144ba3fdd59fbaa67",
+     "nonce": "fc0f741a6dc8c1e8",
      "files_checked": 3,
      "bad": [
       {
@@ -764,10 +764,10 @@
   "monotonic_counter_durable_across_power_loss": "NOT-DONE (R10 NV storage)",
   "masking_countermeasure": "NOT-DONE (CM datapath = random dummy rounds only)"
  },
- "elapsed_s": 2307.0,
+ "elapsed_s": 2516.0,
  "evidence": {
-  "git_sha": "6be30ba26d9c7641fa6ef42ac8891e55bc6dd5a1",
+  "git_sha": "e8426826e498b5bde6366ea144ba3fdd59fbaa67",
   "clean": true,
-  "batch_nonce": "fee62c14abeafffa"
+  "batch_nonce": "fc0f741a6dc8c1e8"
  }
 }
