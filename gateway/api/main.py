@@ -19,7 +19,6 @@ middleware below is transport-agnostic and runs identically in both cases.
 """
 from __future__ import annotations
 
-import json
 import os
 import time
 import uuid
@@ -205,7 +204,7 @@ async def gateway_middleware(request: Request, call_next):
     # --- dispatch + access log ---------------------------------------------- #
     try:
         response = await call_next(request)
-    except Exception as exc:  # noqa: BLE001 — convert to structured 500
+    except Exception:  # noqa: BLE001 — convert to structured 500
         logger.bind(request_id=request_id, identity=identity,
                     path=path).exception("unhandled_error")
         return JSONResponse(
