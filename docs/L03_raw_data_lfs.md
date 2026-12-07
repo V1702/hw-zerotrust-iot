@@ -36,22 +36,32 @@ Moved files keep their exact committed bytes: each was written from its git blob
 before being re-added through LFS. History was not rewritten: the old plain blobs
 stay in earlier commits; only the tip stores pointers.
 
-A clone without `git lfs` gets pointer files for these paths. Tests and analysis code
-that read them (`factor3_runs`, check D, leg 1) need `git lfs pull` first.
+Every clone gets pointer files for these paths, with or without `git lfs`: the committed
+`.lfsconfig` sets `lfs.fetchexclude = *` (round 3), so no checkout downloads an LFS
+object. Tests and analysis code that read them (`factor3_runs`, check D, leg 1) pull
+their own paths first:
+
+    git lfs pull -I "<path or glob>" -X ""
+
+`-X ""` clears the default exclude for that one command.
 
 ## Manifests
 
-- `results/r3/L03_raw_SHA256SUMS`: 56 lines, `sha256sum` format, one per manifested
-  file (31 in LFS, 25 plain git).
+- `results/r3/L03_raw_v2_SHA256SUMS`: **the current manifest.** 56 lines, `sha256sum`
+  format, one per manifested file (31 in LFS, 25 plain git).
   The leg 1 entry equals the registered `results/r3/drift_raw_manifest.jsonl` hash
   (`1aa050fc...`).
+- `results/r3/L03_raw_SHA256SUMS`: historical, the 114-line first manifest (d00d348),
+  kept byte-identical because `results/` is append-only. It still lists the 65 files
+  withdrawn in round 3; do not `sha256sum -c` it.
 - `results/r3/L03_withheld_SHA256SUMS`: 21 lines, see "Withheld". Hashes only.
 
-Verify in a clean clone:
+Verify in a clean clone (a full pull is 267.1 MiB of the 1 GB monthly bandwidth: only
+at phase close, or pull one set with `-I` and check its lines):
 
     git -c core.autocrlf=false clone --branch L-03-lfs-raw-data <repo> d && cd d
-    git lfs pull
-    sha256sum -c results/r3/L03_raw_SHA256SUMS
+    git lfs pull -I "*" -X ""
+    sha256sum -c results/r3/L03_raw_v2_SHA256SUMS
 
 Because every manifested file is `-text` (LFS or plain), and `results/` has its
 own `-text` rules, checkouts no longer convert their line endings, whatever `core.autocrlf` is set to. The two manifests are
@@ -64,8 +74,10 @@ GitHub LFS free tier: 1 GB storage, 1 GB bandwidth per month.
 - Storage: the tip holds 267.1 MiB. Objects pushed by earlier revisions of this PR
   (the removed simulation files, the reverted R1 capture, and the 24 legacy files kept plain) stay stored too: about
   462 MB counted across all commits on the branch.
-- Bandwidth: one full `git lfs pull` is 267.1 MiB, so about three full pulls a month
-  fit. Use `git lfs pull --include=<path>` to fetch one set.
+- Bandwidth: one full pull is 267.1 MiB, so about three full pulls a month fit. The
+  repo is public since 2026-12-07, so strangers' downloads count too; `.lfsconfig`
+  stops every default clone from downloading (strangers included, unless they override
+  it). Pull one set with `git lfs pull -I "<path>" -X ""`. CI never pulls LFS.
 - No single file is over quota (largest 82.1 MB,
   `vlsi/reports/r3_cm_check_raw/hw_calibration.json`). Nothing needs a release
   asset or an external store now. If storage passes ~800 MB, move a closed phase's
@@ -144,3 +156,24 @@ is `L03_raw_SHA256SUMS`. Owner decision needed.
   validator skips paths listed in a hash manifest whose sha256 matches, with a negative test (listed file with a
   wrong hash still fails). Until then this PR's stamp check stays red by design.
 - **(e) Branch merged with `phase-r3-fixes`** (merge commit, no rewrite) so CI shards correctly.
+
+## Round 3 (2026-12-07): base rule RC-R3-13, LFS default, waiver closing check
+
+- **New base rule.** After round 2, C-32 (RC-R3-13) made `lint-stamps` check every commit of a
+  PR into `phase-*`. A throwaway merge with the base failed on 66 paths edited or removed in
+  `dc8c801` (round-1 fix 1).
+- **65 files withdrawn** by owner ruling (comment linked as `authority` in
+  `results/retired/L03_scope_cut_dc8c801.json`). `kept_at` fbb9e75 still holds all of them
+  byte-for-byte. None is on the base.
+- **Manifest.** A withdrawal never excuses an edit, so `L03_raw_SHA256SUMS` is back to its d00d348
+  bytes and the 56-line manifest is `L03_raw_v2_SHA256SUMS`, same bytes as at round 2.
+- **`.lfsconfig`** (`lfs.fetchexclude = *`): no clone downloads LFS by default. Tested on a local
+  clone: without it the checkout fetched the object, with it the pointer stayed, and
+  `git lfs pull -I <file> -X ""` fetched exactly that file.
+- **E2 waiver closing check:** #80 (C-33) merged, then `lint-stamps` green on this PR's head.
+  C-33 accepts an LFS pointer only if a committed `*_SHA256SUMS` lists its path with the
+  pointer's sha256 (no download). Evidence before C-33 merged: the throwaway merge with C-33's
+  precheck printed `stamps: 24 LFS pointer(s) match a committed sha256 manifest`, `VALIDATOR PASS`,
+  `PRECHECK OK`.
+- **Still the owner's:** the encrypted archive of the 21 withheld PUF files (b) and the laptop
+  suite (c).
