@@ -1,4 +1,5 @@
 """precheck.py: the same lint/stamp verdict as CI, runnable anywhere, plus a forecast (plan Task 7)."""
+import hashlib
 import subprocess
 import sys
 from pathlib import Path
@@ -128,46 +129,47 @@ def pointer(oid):
     return f"version https://git-lfs.github.com/spec/v1\noid sha256:{oid}\nsize 123\n"
 
 
-def lfs_case(repo, monkeypatch, oid, listed):
-    """C-33: an added stamped file that CI sees as an LFS pointer, and a committed sha256 manifest."""
-    put(repo, "results/r3/x_raw/hw_a.json", pointer(oid))
+RAW = '{"legacy": "capture without a stamp"}\n'
+RAW_SHA = hashlib.sha256(RAW.encode()).hexdigest()
+
+
+def manifest_case(repo, monkeypatch, body, listed):
+    """C-33: an added stamped-path file (an LFS pointer in CI, the real bytes on the laptop) and a committed manifest."""
+    put(repo, "results/r3/x_raw/hw_a.json", body)
     put(repo, "results/r3/L03_raw_SHA256SUMS", f"{listed}  results/r3/x_raw/hw_a.json\n" if listed else "")
     commit(repo)
     calls = []
 
     class V:
-        stamp_of = staticmethod(lambda p: (_ for _ in ()).throw(ValueError("a pointer reached the stamp parser")))
-        main = staticmethod(lambda argv: calls.append(argv) or 0)
+        stamp_of = staticmethod(lambda p: ("sha1", None))
+        main = staticmethod(lambda argv: calls.append(argv) or 1)  # these files carry no stamp: the validator fails them
 
     monkeypatch.setattr(pc, "_validator", lambda: V)
     code, report = run(repo)
     return code, "\n".join(report), calls
 
 
-def test_lfs_pointer_stamp_passes_when_the_manifest_lists_its_hash(repo, monkeypatch):
-    code, report, calls = lfs_case(repo, monkeypatch, H1, H1)
+@pytest.mark.parametrize("body,listed", [(pointer(RAW_SHA), RAW_SHA), (RAW, RAW_SHA)], ids=["ci-pointer", "laptop-bytes"])
+def test_manifested_raw_file_passes_by_hash_in_ci_and_on_the_laptop(repo, monkeypatch, body, listed):
+    code, report, calls = manifest_case(repo, monkeypatch, body, listed)
     assert code == 0, report
-    assert calls == [] and "1 LFS pointer(s) match a committed sha256 manifest" in report
+    assert calls == [] and "1 hash-manifested raw file(s) match a committed sha256 manifest" in report
 
 
-@pytest.mark.parametrize("listed", [H2, None], ids=["wrong-hash", "not-listed"])
-def test_lfs_pointer_stamp_fails_without_a_matching_manifest_line(repo, monkeypatch, listed):
-    code, report, _ = lfs_case(repo, monkeypatch, H1, listed)
-    assert code == 1 and "results/r3/x_raw/hw_a.json" in report and "no committed sha256 manifest" in report
+@pytest.mark.parametrize("body", [pointer(RAW_SHA), RAW], ids=["ci-pointer", "laptop-bytes"])
+def test_manifested_raw_file_with_a_different_hash_fails(repo, monkeypatch, body):
+    code, report, calls = manifest_case(repo, monkeypatch, body, H2)
+    assert code == 1 and calls == [] and "results/r3/x_raw/hw_a.json: sha256 does not match its manifest line" in report
 
 
-def test_a_json_that_only_looks_like_a_pointer_still_goes_to_the_validator(repo, monkeypatch):
-    put(repo, "results/r3/x_raw/hw_a.json", "{} " + pointer(H1))
-    put(repo, "results/r3/L03_raw_SHA256SUMS", f"{H1}  results/r3/x_raw/hw_a.json\n")
-    commit(repo)
-    calls = []
+def test_unlisted_lfs_pointer_fails(repo, monkeypatch):
+    code, report, calls = manifest_case(repo, monkeypatch, pointer(H1), None)
+    assert code == 1 and calls == [] and "results/r3/x_raw/hw_a.json is an LFS pointer with no committed sha256 manifest line" in report
 
-    class V:
-        stamp_of = staticmethod(lambda p: ("sha1", None))
-        main = staticmethod(lambda argv: calls.append(argv) or 0)
 
-    monkeypatch.setattr(pc, "_validator", lambda: V)
-    assert run(repo)[0] == 0 and calls == [["--data-commits-ok", "results/r3/x_raw/hw_a.json"]]
+def test_unlisted_real_file_still_goes_to_the_validator(repo, monkeypatch):
+    code, _, calls = manifest_case(repo, monkeypatch, "{} " + pointer(H1), None)
+    assert code == 1 and calls == [["--data-commits-ok", "results/r3/x_raw/hw_a.json"]]
 
 
 def test_forecast_reuse_when_inputs_equal_last_push(repo):

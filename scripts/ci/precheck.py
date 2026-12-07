@@ -8,6 +8,7 @@ laptop paths, so it runs the same on the laptop and in a cloud session.
 CI never depends on you running this: reuse and the real checks run in the cloud regardless.
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -37,23 +38,28 @@ def _names(repo, base, filt, *specs):
 LFS_POINTER = re.compile(r"version https://git-lfs\.github\.com/spec/v1\r?\noid sha256:([0-9a-f]{64})\r?\nsize \d+\r?\n?")
 
 
-def lfs_pointer_stamps(repo, files):
-    """C-33: CI checks out without LFS, so a stamped raw file in LFS is a pointer there. Its oid is the file's sha256;
-    it passes only if a committed results/**/*_SHA256SUMS lists that path with that hash (the laptop checked the stamp
-    when it wrote the manifest). Returns (pointer paths, problems)."""
+def manifested_raw(repo, files):
+    """C-33 (owner ruling, PR #59 round 2): a raw file listed in a committed results/**/*_SHA256SUMS is checked by its
+    hash, not by the stamp validator (archived captures predate stamps; the manifest is their integrity record). CI has
+    no LFS, so there the file is a pointer whose oid is that sha256; on the laptop it is the real bytes: same verdict.
+    An unlisted LFS pointer fails (nothing to check it against). Returns (paths handled here, problems)."""
     listed = {}
     for m in filter(None, _git(repo, "ls-files", "-z", "--", "results/*_SHA256SUMS").split("\0")):
         for line in _git(repo, "show", f"HEAD:{m}").splitlines():
             h, _, p = line.partition(" ")
             listed.setdefault(p.strip().lstrip("*"), set()).add(h)
-    pointers, why = [], []
+    handled, why = [], []
     for f in files:
-        ptr = LFS_POINTER.fullmatch((Path(repo) / f).read_bytes()[:300].decode("ascii", "replace"))
-        if ptr:
-            pointers.append(f)
-            if ptr.group(1) not in listed.get(f, ()):
-                why.append(f"stamps: {f} is an LFS pointer with no committed sha256 manifest line for its hash")
-    return pointers, why
+        data = (Path(repo) / f).read_bytes()
+        ptr = LFS_POINTER.fullmatch(data[:300].decode("ascii", "replace"))
+        if f in listed:
+            handled.append(f)
+            if (ptr.group(1) if ptr else hashlib.sha256(data).hexdigest()) not in listed[f]:
+                why.append(f"stamps: {f}: sha256 does not match its manifest line")
+        elif ptr:
+            handled.append(f)
+            why.append(f"stamps: {f} is an LFS pointer with no committed sha256 manifest line")
+    return handled, why
 
 
 def _ruff():
@@ -138,10 +144,10 @@ def run(repo=ROOT, base="main", manifest=None, upstream=None, run_tests=True, ci
             rep.append("results/: append-only ok")
 
     stamps = _names(repo, mb, "A", *STAMP_PATHSPECS)
-    pointers, why = lfs_pointer_stamps(repo, stamps)
+    pointers, why = manifested_raw(repo, stamps)
     if pointers:
         stamps = [f for f in stamps if f not in pointers]
-        rep += why or [f"stamps: {len(pointers)} LFS pointer(s) match a committed sha256 manifest"]
+        rep += why or [f"stamps: {len(pointers)} hash-manifested raw file(s) match a committed sha256 manifest"]
         code = 1 if why else code
     if stamps:
         v, groups, cwd = _validator(), {}, os.getcwd()
