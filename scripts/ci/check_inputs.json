@@ -90,5 +90,29 @@
    ".github/actions/proof/action.yml",
    "scripts/ci/proof.py"
   ]
+ },
+ "r3sim": {
+  "include": [
+   ".github/workflows/nightly-r3-sim.yml",
+   "scripts/ci/formal-image.sh",
+   "vlsi/r3/**",
+   "vlsi/rtl/security_pkg.sv",
+   "vlsi/rtl/crypto/aes_pkg.sv",
+   "vlsi/docker/Dockerfile.formal",
+   "vlsi/docker/Dockerfile.vlsi",
+   "vlsi/requirements-vlsi.txt",
+   "verify_r3.py",
+   "core/**",
+   "config/**",
+   "requirements.txt"
+  ],
+  "exclude": [],
+  "pins": [
+   ".github/workflows/nightly-r3-sim.yml",
+   "scripts/ci/check_inputs.json",
+   "scripts/ci/inputs_hash.py",
+   ".github/actions/proof/action.yml",
+   "scripts/ci/proof.py"
+  ]
  }
 }

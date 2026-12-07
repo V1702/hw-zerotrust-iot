@@ -136,14 +136,14 @@ def _workflow_paths(name):
     return [m.strip("'\"") for m in re.findall(r"- (\S+)", block)]
 
 
-@pytest.mark.parametrize("check,wf", [("formal", "nightly-formal.yml"), ("rtl", "nightly-rtl.yml")])
+@pytest.mark.parametrize("check,wf", [("formal", "nightly-formal.yml"), ("rtl", "nightly-rtl.yml"), ("r3sim", "nightly-r3-sim.yml")])
 def test_manifest_covers_every_workflow_trigger_path(check, wf):
     listed = set(REAL[check]["include"]) | set(REAL[check]["pins"])
     missing = [p for p in _workflow_paths(wf) if p not in listed]
     assert not missing, f"{check}: workflow triggers on paths the manifest does not hash: {missing}"
 
 
-@pytest.mark.parametrize("check", ["formal", "rtl"])
+@pytest.mark.parametrize("check", ["formal", "rtl", "r3sim"])
 def test_touching_any_real_input_changes_the_digest(check):
     files = [f for f in tracked() if ih.selected(check, f, REAL)]
     assert files
