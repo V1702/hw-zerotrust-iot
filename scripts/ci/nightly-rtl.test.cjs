@@ -34,7 +34,7 @@ test('one job only: no alarm job that shows as skipped on PRs, no write access',
 });
 
 test('captures a failing self-test in the uploaded log directory', () => {
-  assert.match(workflow, /name: Verify workflow\n\s+shell: bash\n\s+run: \|\n\s+mkdir -p vlsi\/sim\n\s+node --test scripts\/ci\/nightly-rtl\.test\.cjs 2>&1 \| tee vlsi\/sim\/nightly-rtl-self-test\.log/);
+  assert.match(workflow, /name: Verify workflow\n(?:\s+if: .*\n)?\s+shell: bash\n\s+run: \|\n\s+mkdir -p vlsi\/sim\n\s+node --test scripts\/ci\/nightly-rtl\.test\.cjs 2>&1 \| tee vlsi\/sim\/nightly-rtl-self-test\.log/);
   assert.match(workflow, /path: vlsi\/sim\/\*\.log/);
-  assert.match(workflow, /if: \$\{\{ always\(\) \}\}\s*\n\s*uses: actions\/upload-artifact@/);
+  assert.match(workflow, /if: \$\{\{ always\(\) && steps\.proof\.outputs\.hit != 'true' \}\}\s*\n\s*uses: actions\/upload-artifact@/);
 });

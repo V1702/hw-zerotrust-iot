@@ -1,3 +1,5 @@
+# MANDATORY (owner, 2026-12-06): every billed workflow reuses identical green results (proof lookup first, Record proof last) per docs/CI.md.
+# Do not add a workflow or heavy step that skips this; tests/unit/test_workflows_use_proof_reuse.py fails it.
 name: Nightly Docker
 
 # C-04: the SW-MEASURED stack checks (launcher @DOCKER_STACK tests, SCHR fuzz + replay, power-loss and SIGKILL
@@ -51,13 +53,21 @@ jobs:
           persist-credentials: false
       - name: Secrets guard (fails on CA material, certs or PUF raw data in the checkout)
         run: python3 scripts/ci/nightly_docker.py guard
+      - name: Reuse an earlier green run (identical inputs)
+        id: proof
+        uses: ./.github/actions/proof
+        with:
+          check: docker
       - uses: actions/setup-python@v5
+        if: ${{ steps.proof.outputs.hit != 'true' }}
         with:
           python-version: "3.13"
           cache: pip
       - name: Install
+        if: ${{ steps.proof.outputs.hit != 'true' }}
         run: python -m pip install -q -r requirements.txt
       - name: Verify workflow and the collector
+        if: ${{ steps.proof.outputs.hit != 'true' }}
         shell: bash
         run: |
           mkdir -p docker-out
@@ -66,12 +76,15 @@ jobs:
           python -m pytest -q -p no:cacheprovider --noconftest tests/unit/test_nightly_docker.py 2>&1 | tee -a docker-out/self-test.txt
       - name: Replay feasibility (MEASURED-HW captures in git, before any Docker build)
         id: feasibility
+        if: ${{ steps.proof.outputs.hit != 'true' }}
         shell: bash
         run: |
           python scripts/ci/nightly_docker.py feasibility | tee docker-out/feasibility.json
           echo "replay_n=$(python -c 'import json; print(json.load(open("docker-out/feasibility.json"))["replay_n"])')" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-buildx-action@v3
+        if: ${{ steps.proof.outputs.hit != 'true' }}
       - name: Build ztiot-r1:dev (layers cached in the free GitHub Actions cache)
+        if: ${{ steps.proof.outputs.hit != 'true' }}
         uses: docker/build-push-action@v6
         env:
           # the Metadata group the action prints carries buildx's provenance record, which embeds the GitHub
@@ -86,16 +99,26 @@ jobs:
           cache-from: type=gha,scope=ztiot-r1
           cache-to: type=gha,mode=max,scope=ztiot-r1
       - name: Stack checks (test-grade CA and tokens, made here)
+        if: ${{ steps.proof.outputs.hit != 'true' }}
         run: bash scripts/ci/nightly-docker.sh docker-out "${{ steps.feasibility.outputs.replay_n }}"
       - name: Judge with nightly_docker.py
+        if: ${{ steps.proof.outputs.hit != 'true' }}
         shell: bash
         run: |
           python scripts/ci/nightly_docker.py judge --dir docker-out | tee docker-out/verdict.txt
           { echo '### Nightly Docker'; echo '```'; cat docker-out/stages.txt; tail -1 docker-out/verdict.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload stack results
-        if: ${{ always() }}
+        if: ${{ always() && steps.proof.outputs.hit != 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: nightly-docker
           path: docker-out
           if-no-files-found: error
+      - name: Record proof (success only)
+        continue-on-error: true  # a name-conflict from a racing run must not turn a green check red
+        if: ${{ success() && steps.proof.outputs.hit != 'true' }}
+        uses: ./.github/actions/proof
+        with:
+          check: docker
+          mode: record
+          key: ${{ steps.proof.outputs.key }}
