@@ -83,3 +83,50 @@ process). Nothing here is a deployment, latency or hardware claim.
   Making the argument required would touch every internal caller and is a candidate follow-up.
 - A mistyped `ZT_CERT_BOUND_TOKENS` value raises at start-up instead of reading as off.
 - No latency, rate or durability figure was measured, and none is claimed.
+
+## Owner decisions needed before L-17 turns the flag on
+
+| # | Decision | Default taken here | Why it matters |
+|---|---|---|---|
+| D1 | Operator and dashboard tokens vs the live `ZT_TRIAGE_UI=1` | none (flag off) | With the flag on, a token without `cnf` is refused on the data API. A browser operator cannot present a client certificate, so the dashboard data calls would 401. The `/ui` shell stays public. |
+| D2 | Rotation behaviour | a rotated leaf falls back to the per-source re-login pool once | Security over availability (a copied expired token must not open the pool). |
+| D3 | Keep `CERT_OPTIONAL` and bind the token, or build a separate mTLS-only listener | keep, bind | `CERT_REQUIRED` would make `/ui` unreachable. |
+| D4 | Bind the MQTT password token | not bound | The broker does not forward the client certificate; its own mTLS listener checks it. |
+| D5 | Make `peer_cert_der` a required argument | no (static call-site test) | Touches every internal caller. |
+| D6 | Re-check the certificate against the CRL on refresh | no | Pre-existing gap; the binding does not extend it. |
+| D7 | Pin TLS 1.3 on the listener | no | Separate change. |
+
+## L-17 carry-over (#18): what must be done on the laptop
+
+Nothing here has been run on the host stack. Everything above is SW-MEASURED in process.
+
+1. **Decide D1 first.** Do not set the flag while `ZT_TRIAGE_UI=1` is live until D1 is answered.
+2. **Launcher.** The Docker image `CMD` cannot take the protocol hook. Use `python -m gateway --check` (read
+   `ready` and the DEGRADED list), then `python -m gateway --serve`.
+3. **Trial scope.** Set the flag process-scoped only (`$env:ZT_CERT_BOUND_TOKENS='1'` in PowerShell 5.1). No `setx`
+   until the live test below passes and the owner approves. After any later `setx`, read the value back from the
+   `HKCU:\Environment` hive in a NEW shell (the hive trap).
+4. **Live acceptance, no mocks** (record each as pass/fail with output):
+   - login over real TLS with a device certificate returns a token carrying `cnf`;
+   - the same token over a different certificate: 401; with no certificate: 401;
+   - a forged `X-Client-Cert-CN` header changes nothing;
+   - `/ui/triage` shell still loads;
+   - refresh and revoke over the bound certificate work; revoke over another certificate does not;
+   - MQTT CONNECT via `/mqtt/user` still works, and the deployed broker config has `require_certificate`,
+     `use_identity_as_username` and `crlfile` (the repo file does; the deployed one is NOT checked);
+   - certificate rotation: the device recovers through the per-source pool (D2).
+5. **Rollout.** Every existing unbound token is refused once the flag is on: stagger device re-login.
+6. **Rollback.** Unset the flag and restart the gateway.
+7. **Windows.** Not during a hardware-leg window; the PKI scheduled task must have run clean; no deployed-system change
+   during a board window.
+
+## Commands to re-run on the laptop (numbers measured here at 136fb9a, before the flag was registered)
+
+```bash
+python -m pytest -q                                   # alone. Here: 2316 passed, 85 skipped, 0 failed
+python -m pytest -q tests/unit/test_c20_*.py tests/security/test_c20_peer_cert_transport.py
+ZT_CERT_BOUND_TOKENS=1 python -m pytest -q            # process-scoped; here 76 failures (46 failed + 30 errors),
+                                                      # each a login with no handshake cert; recount, do not trust
+python -m gateway --check
+python scripts/ci/precheck.py
+```
