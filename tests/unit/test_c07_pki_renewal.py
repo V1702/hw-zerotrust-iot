@@ -824,3 +824,32 @@ def test_the_summary_does_not_borrow_the_next_invocations_end():
 
 def test_the_task_runs_at_1300_as_issue_3_requires():
     assert "T13:00:00" in TEMPLATE.read_text(encoding="utf-8") and "T09:00:00" not in TEMPLATE.read_text(encoding="utf-8")
+
+
+# --- review round 4: a child tool's own START/END is not a new wrapper invocation ---- #
+_CHILD = ["--- 2026-12-04T09:00:30Z  src=task  tool=reissue_leaf.sh gateway  START",
+          "=== 2026-12-04T09:01:10Z  src=task  tool=reissue_leaf.sh gateway  rc=0  END"]
+
+
+def test_the_summary_accepts_a_renewal_whose_child_tools_logged_their_own_records():
+    """Real task run: wrapper START, child START/END pairs (src=task), wrapper END."""
+    assert _followups.renewal_run_logged([_GOOD[0], *_CHILD, _GOOD[1]], _ST)
+
+
+def test_the_child_record_fix_is_caught_with_the_broad_boundary(monkeypatch):
+    """Control: treating ANY '--- ' line as a boundary (the round-3 bug) rejects that real run."""
+    src = (ROOT / "deployment" / "r2" / "followups_r5_summary.py").read_text(encoding="utf-8")
+    assert "_WRAPPER_START" in src
+    guard = '_WRAPPER_START.match(ln.lstrip("\\ufeff"))'
+    assert guard in src
+    broad = src.replace(guard, 'ln.startswith("--- ")')
+    assert broad != src
+    ns = {"__name__": "mutant", "__file__": str(ROOT / "deployment" / "r2" / "followups_r5_summary.py")}
+    exec(compile(broad, "mutant", "exec"), ns)                 # noqa: S102 -- test-only mutant
+    assert not ns["renewal_run_logged"]([_GOOD[0], *_CHILD, _GOOD[1]], _ST)
+
+
+def test_an_adjacent_wrapper_run_is_still_a_boundary_with_child_records_around_it():
+    b = ["--- 2026-12-05T13:00:02+05:30  mode=Renew  START",
+         "=== 2026-12-05T13:02:00+05:30  mode=Renew  exit=0  attempt=1/3"]
+    assert not _followups.renewal_run_logged([_GOOD[0], *_CHILD, *b], _ST)

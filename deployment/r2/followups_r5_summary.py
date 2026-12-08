@@ -49,6 +49,7 @@ def volume(out: Path) -> None:
                                        "pass": len(tok) == 1 and other == []})
 
 
+_WRAPPER_START = re.compile(r"^--- \S+  mode=\S+  START$")      # the wrapper's format only; child tools write src=/tool=
 _RENEW_END = re.compile(r"^=== \S+  mode=Renew  exit=0  attempt=\d+/\d+$")
 
 
@@ -66,7 +67,7 @@ def renewal_run_logged(log: list[str], st: dict | None) -> bool:
     if at is None:
         return False
     for ln in log[at + 1:]:
-        if ln.lstrip("\ufeff").startswith("--- "):      # the next invocation began: stop
+        if _WRAPPER_START.match(ln.lstrip("\ufeff")):   # the next WRAPPER invocation began: stop
             return False
         if _RENEW_END.match(ln):
             return True
