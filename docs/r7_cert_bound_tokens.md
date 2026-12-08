@@ -91,7 +91,7 @@ process). Nothing here is a deployment, latency or hardware claim.
 | D1 | Operator and dashboard tokens vs the live `ZT_TRIAGE_UI=1` | none (flag off) | With the flag on, a token without `cnf` is refused on the data API. A browser operator cannot present a client certificate, so the dashboard data calls would 401. The `/ui` shell stays public. |
 | D2 | Rotation behaviour | a rotated leaf falls back to the per-source re-login pool once | Security over availability (a copied expired token must not open the pool). |
 | D3 | Keep `CERT_OPTIONAL` and bind the token, or build a separate mTLS-only listener | keep, bind | `CERT_REQUIRED` would make `/ui` unreachable. |
-| D4 | Bind the MQTT password token | not bound | The broker does not forward the client certificate; its own mTLS listener checks it. |
+| D4 | Bind the MQTT password token | not bound | The broker does not forward the client certificate; its own mTLS listener checks it. The R1 profile has `use_identity_as_username false`, so a copied JWT plus any valid certificate connects. Owner records the exception or asks for binding. |
 | D5 | Make `peer_cert_der` a required argument | no (static call-site test) | Touches every internal caller. |
 | D6 | Re-check the certificate against the CRL on refresh | no | Pre-existing gap; the binding does not extend it. |
 | D7 | Pin TLS 1.3 on the listener | no | Separate change. |
@@ -112,11 +112,24 @@ Nothing here has been run on the host stack. Everything above is SW-MEASURED in 
    - a forged `X-Client-Cert-CN` header changes nothing;
    - `/ui/triage` shell still loads;
    - refresh and revoke over the bound certificate work; revoke over another certificate does not;
-   - MQTT CONNECT via `/mqtt/user` still works, and the deployed broker config has `require_certificate`,
-     `use_identity_as_username` and `crlfile` (the repo file does; the deployed one is NOT checked);
+   - MQTT CONNECT via `/mqtt/user` still works. Identify which broker profile L-17 exercises. The R1 hardened
+     profile (`deployment/r1/mosquitto.r1.conf`, the one behind the go-auth `/mqtt/user` backend) has
+     `require_certificate true` and `crlfile`, but `use_identity_as_username false`: the client sends
+     username = device id and password = its gateway JWT, and `gateway/api/mqtt_auth.py` validates that JWT
+     WITHOUT the certificate binding. The two Phase-10 profiles (`config/mosquitto/*.conf`) set
+     `use_identity_as_username true`. The deployed broker config is NOT checked. So a copied JWT is still usable
+     as an MQTT password by a client that holds a valid certificate of its own; sender constraint covers the
+     HTTPS channel only until the owner decides D4;
    - certificate rotation: the device recovers through the per-source pool (D2).
 5. **Rollout.** Every existing unbound token is refused once the flag is on: stagger device re-login.
-6. **Rollback.** Unset the flag and restart the gateway.
+6. **Rollback.** Unset the flag and restart the gateway (`python -m gateway --serve`). The startup hook is only
+   installed when the flag is set, so after the restart no connection has a peer certificate: **every token that
+   carries `cnf` is refused (401), whatever the connection, and each device must log in again** (login with the flag
+   off works and issues an unbound token). Bound sessions are NOT preserved across a rollback. Re-enabling the flag
+   makes the old bound tokens work again (same signing key) and refuses unbound ones. Measured over real TLS
+   with the listener built by `uvicorn_tls_kwargs()`:
+   `tests/security/test_c20_peer_cert_transport.py::test_rollback_over_the_production_startup_config`. Whether the
+   signing key survives a real restart is NOT checked (the test restarts the listener in one process).
 7. **Windows.** Not during a hardware-leg window; the PKI scheduled task must have run clean; no deployed-system change
    during a board window.
 
@@ -125,8 +138,9 @@ Nothing here has been run on the host stack. Everything above is SW-MEASURED in 
 ```bash
 python -m pytest -q                                   # alone. Here: 2316 passed, 85 skipped, 0 failed
 python -m pytest -q tests/unit/test_c20_*.py tests/security/test_c20_peer_cert_transport.py
-ZT_CERT_BOUND_TOKENS=1 python -m pytest -q            # process-scoped; here 76 failures (46 failed + 30 errors),
-                                                      # each a login with no handshake cert; recount, do not trust
+ZT_CERT_BOUND_TOKENS=1 python -m pytest -q            # process-scoped; here 76 failures (46 failed + 30 errors at 3cadb18):
+                                                      # 75 logins through the in-process TestClient (no handshake) + the
+                                                      # exact-dict pin test_uvicorn_kwargs_unset_*; recount, do not trust
 python -m gateway --check
 python scripts/ci/precheck.py
 ```
