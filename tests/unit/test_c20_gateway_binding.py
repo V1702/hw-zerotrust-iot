@@ -148,6 +148,25 @@ def test_schr_channel_is_the_device_only_over_its_certificate(victim):
     assert at(victim.der).post("/api/v1/schr/challenge", json=body, headers=h).status_code == 200
 
 
+def _schr_frame(victim) -> str:
+    """A valid SCHR frame on a nonce drawn from the bearer-authenticated pool."""
+    r = at(victim.der).post("/api/v1/schr/challenge", json={"device_id": victim.id},
+                            headers=bearer(victim.token))
+    assert r.status_code == 200
+    return victim.stack.frame(victim.rd, nonce=bytes.fromhex(r.json()["nonce"])).hex()
+
+
+def test_schr_submit_is_authenticated_only_over_the_bound_certificate(victim):
+    h = bearer(victim.token)
+    # a thief holding the bearer is not the device: the frame is judged on the per-source
+    # pool, where the device's nonce is not, so it is refused ...
+    assert at(victim.thief_der).post("/api/v1/schr", json={"frame": _schr_frame(victim)},
+                                     headers=h).status_code == 400
+    # ... and the same request over the device's certificate is accepted (paired)
+    assert at(victim.der).post("/api/v1/schr", json={"frame": _schr_frame(victim)},
+                               headers=h).status_code == 200
+
+
 def test_the_live_websocket_needs_the_bound_certificate(victim):
     from starlette.websockets import WebSocketDisconnect
     path = f"/api/v1/monitoring/live/{victim.id}?token={victim.token}"
@@ -237,6 +256,13 @@ def test_mutation__revoke_route_unguarded(victim, monkeypatch):
 def test_mutation__schr_channel_unguarded(victim, monkeypatch):
     monkeypatch.setattr(schr_routes, "peer_cert_der", _as_victim(victim.der))
     r = at(victim.thief_der).post("/api/v1/schr/challenge", json={"device_id": victim.id},
+                                  headers=bearer(victim.token))
+    assert r.status_code == 200
+
+
+def test_mutation__schr_submit_unguarded(victim, monkeypatch):
+    monkeypatch.setattr(schr_routes, "peer_cert_der", _as_victim(victim.der))
+    r = at(victim.thief_der).post("/api/v1/schr", json={"frame": _schr_frame(victim)},
                                   headers=bearer(victim.token))
     assert r.status_code == 200
 

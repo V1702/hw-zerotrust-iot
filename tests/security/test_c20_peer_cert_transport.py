@@ -66,13 +66,19 @@ def _free_port() -> int:
 
 
 class Running:
-    def __init__(self, app, pki, hooked: bool, client_ca: str | None = None):
+    def __init__(self, app, pki, hooked: bool, client_ca: str | None = None,
+                 production: bool = False):
         self.port = _free_port()
-        kw = peer_cert_protocols() if hooked else {}
-        cfg = uvicorn.Config(
-            app, host="127.0.0.1", port=self.port, log_level="warning", lifespan="off",
-            ssl_certfile=pki["gateway_cert"], ssl_keyfile=pki["gateway_key"],
-            ssl_ca_certs=client_ca or pki["ca"], ssl_cert_reqs=ssl.CERT_OPTIONAL, **kw)
+        if production:      # exactly what ``python -m gateway`` passes to uvicorn.run
+            from gateway.startup import uvicorn_tls_kwargs
+            tls = uvicorn_tls_kwargs()
+        else:
+            tls = dict(ssl_certfile=pki["gateway_cert"], ssl_keyfile=pki["gateway_key"],
+                       ssl_ca_certs=client_ca or pki["ca"], ssl_cert_reqs=ssl.CERT_OPTIONAL,
+                       **(peer_cert_protocols() if hooked else {}))
+        self.tls = tls
+        cfg = uvicorn.Config(app, host="127.0.0.1", port=self.port, log_level="warning",
+                             lifespan="off", **tls)
         self.server = _Server(cfg)
         self.thread = threading.Thread(target=self.server.run, daemon=True)
 
@@ -256,3 +262,70 @@ def test_full_login_over_a_real_handshake_binds_the_token_and_refuses_a_thief(
         # a forged header changes nothing
         assert c.get("/api/v1/devices", headers={**h, "X-Client-Cert-CN": a.device_id}
                      ).status_code == 401
+
+
+# ----------------------- rollback, over the PRODUCTION startup config ------------------
+def test_rollback_over_the_production_startup_config(pki, tmp_path, monkeypatch):
+    """Flag on -> bound token. Flag unset and restart (``uvicorn_tls_kwargs()`` then has no
+    hook) -> that token is REFUSED (a fresh login is required) and a new login is unbound
+    and works. Flag on again -> the bound token works again; the unbound one does not.
+
+    The listener is built by ``gateway.startup.uvicorn_tls_kwargs()`` itself, the dict
+    ``python -m gateway`` hands to uvicorn, so the startup wiring is covered here."""
+    import os
+    from jose import jwt
+    from gateway.api.main import app
+    from tests.r2_support import gateway_stack, http_login
+
+    monkeypatch.setenv("GATEWAY_CA", os.environ["ZT_CA_CHAIN_PATH"])
+    monkeypatch.setenv("GATEWAY_CERT", pki["gateway_cert"])
+    monkeypatch.setenv("GATEWAY_KEY", pki["gateway_key"])
+    stack = gateway_stack()
+    rd = stack.provision("c20-rollback")
+    crt, key = tmp_path / "rb.crt", tmp_path / "rb.key"
+    crt.write_bytes(rd.cert_pem)
+    key.write_bytes(rd.device.private_key_pem())
+    cert = (str(crt), str(key))
+
+    def serve(flag: str | None):
+        if flag is None:
+            monkeypatch.delenv(cb.FLAG, raising=False)
+        else:
+            monkeypatch.setenv(cb.FLAG, flag)
+        return Running(app, pki, hooked=False, production=True)
+
+    def conn(srv, c=cert):
+        return httpx.Client(base_url=srv.url, verify=pki["ca"], cert=c, timeout=20)
+
+    # 1. flag on: the hook is in the startup kwargs, login binds, the owner is accepted
+    with serve("1") as srv:
+        assert "http" in srv.tls and "ws" in srv.tls
+        with conn(srv) as c:
+            r = http_login(c, stack, rd)
+            assert r.status_code == 200, r.text
+            bound = r.json()["access_token"]
+            assert "cnf" in jwt.get_unverified_claims(bound)
+            assert c.get("/api/v1/devices", headers={"Authorization": f"Bearer {bound}"}
+                         ).status_code == 200
+
+    # 2. ROLLBACK (flag unset, restart): no hook, so the bound token is refused even over
+    #    its own certificate; a fresh login works and is unbound
+    with serve(None) as srv:
+        assert "http" not in srv.tls and "ws" not in srv.tls
+        with conn(srv) as c:
+            assert c.get("/api/v1/devices", headers={"Authorization": f"Bearer {bound}"}
+                         ).status_code == 401
+            r = http_login(c, stack, rd)
+            assert r.status_code == 200, r.text
+            unbound = r.json()["access_token"]
+            assert "cnf" not in jwt.get_unverified_claims(unbound)
+            assert c.get("/api/v1/devices", headers={"Authorization": f"Bearer {unbound}"}
+                         ).status_code == 200
+
+    # 3. flag on again: the bound token works again, the unbound one is refused
+    with serve("1") as srv:
+        with conn(srv) as c:
+            assert c.get("/api/v1/devices", headers={"Authorization": f"Bearer {bound}"}
+                         ).status_code == 200
+            assert c.get("/api/v1/devices", headers={"Authorization": f"Bearer {unbound}"}
+                         ).status_code == 401
