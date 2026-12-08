@@ -100,6 +100,9 @@ ALL_DEPLOYMENT_FLAGS = (
     # (ZT_BOARD_SERIAL, ZT_BITSTREAM_SHA256); a serial alone is refused. HELD
     # unset, like ZT_BOARD_SERIAL.
     "ZT_BITSTREAM_SHA256",
+    # added by C-20 (R7): certificate-bound tokens. HELD unset (default off); L-17 decides
+    # when it goes live. 23 -> 24: a real new flag left out re-opens F1 by one entry.
+    "ZT_CERT_BOUND_TOKENS",
 )
 
 #: The literals shipped in the repo's dev ``.env``. Any of these still present

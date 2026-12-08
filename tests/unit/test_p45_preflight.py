@@ -36,7 +36,8 @@ def test_the_flag_inventory_covers_every_flag_that_changes_behaviour():
     union, and quoting "15" here would silently drop three live flags.
 
     **18 -> 19 at P4.6, 19 -> 22 at the v6 red-team remediation, 22 -> 23 at the R1 close-out
-    (ZT_BITSTREAM_SHA256, the registry pair key). All are
+    (ZT_BITSTREAM_SHA256, the registry pair key), 23 -> 24 at C-20 (ZT_CERT_BOUND_TOKENS,
+    certificate-bound tokens, held unset). All are
     updates, not relaxations.** F7's fix added ``ZT_READY_STRICT``; the
     remediation added ``ZT_WINDOW_ALERT_LONG``, ``ZT_WARMUP_ALERT`` and
     ``ZT_DESPECKLE``. Leaving a real new flag out of the inventory would
@@ -52,8 +53,9 @@ def test_the_flag_inventory_covers_every_flag_that_changes_behaviour():
 
     must_be_present = ("ZT_MODEL_VERSION", "ZT_WINDOW_ALERT", "ZT_TRIAGE_UI",
                        "ZT_WARMUP_EXCLUDE")
-    assert len(ALL_DEPLOYMENT_FLAGS) == 23
-    assert len(set(ALL_DEPLOYMENT_FLAGS)) == 23, "a name is duplicated"
+    assert len(ALL_DEPLOYMENT_FLAGS) == 24
+    assert len(set(ALL_DEPLOYMENT_FLAGS)) == 24, "a name is duplicated"
+    assert "ZT_CERT_BOUND_TOKENS" in ALL_DEPLOYMENT_FLAGS
     for f in must_be_present:
         assert f in ALL_DEPLOYMENT_FLAGS
     assert "ZT_READY_STRICT" in ALL_DEPLOYMENT_FLAGS, (
@@ -95,11 +97,11 @@ def test_the_live_run_records_every_flag_state_set_or_unset():
         "hand-written subset that drifts from the ledger")
     # The P2b pin stays satisfied on its own terms, unweakened.
     assert '"ZT_WARMUP_EXCLUDE": os.environ.get("ZT_WARMUP_EXCLUDE")' in src
-    # 23 since the R1 close-out added ZT_BITSTREAM_SHA256; 22 after the v6 red-team remediation added three (19 at P4.6). The count is asserted here only
+    # 24 since C-20 added ZT_CERT_BOUND_TOKENS; 23 since the R1 close-out added ZT_BITSTREAM_SHA256; 22 after the v6 red-team remediation added three (19 at P4.6). The count is asserted here only
     # to catch the inventory being emptied or bypassed; the guarantee that
     # matters is the line above -- the artefact is built FROM the inventory, so
     # it grows with it automatically and cannot fall behind again.
-    assert len(ALL_DEPLOYMENT_FLAGS) == 23
+    assert len(ALL_DEPLOYMENT_FLAGS) == 24
 
 
 # --------------------------------------------------------------------------- #
