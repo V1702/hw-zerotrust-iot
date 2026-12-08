@@ -42,6 +42,11 @@ async def _params(request: Request) -> dict:
 async def mqtt_user(request: Request) -> Response:
     p = await _params(request)
     username, token = str(p.get("username", "")), str(p.get("password", ""))
+    # NOT certificate-bound (C-20, listed as NOT done): the broker's go-auth backend does
+    # not forward the client certificate, so there is nothing to compare. The broker's own
+    # mTLS listener checks the certificate and the CRL before this runs. With
+    # ZT_CERT_BOUND_TOKENS set the token still verifies here (peer check not requested).
+    # tests/unit/test_c20_call_sites.py allow-lists this file by name.
     claims = get_auth_engine().validate_token(token) if token else None
     ok = bool(claims) and claims.get("sub") == username
     logger.info(f"MQTT CONNECT {username!r}: {'ALLOW' if ok else 'DENY'}")

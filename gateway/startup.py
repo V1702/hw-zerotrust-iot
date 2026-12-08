@@ -943,10 +943,13 @@ def uvicorn_tls_kwargs() -> dict:
     "split posture" recorded three times and fixed zero. The gateway now
     refuses to start instead of serving.
 
-    **``ssl_cert_reqs`` is unchanged, on purpose.** See the note below.
+    **``ssl_cert_reqs`` is unchanged, on purpose.** See the note below. C-20 adds the
+    ``http``/``ws`` protocol keys, and only when ``ZT_CERT_BOUND_TOKENS`` is set.
     """
+    from core.zerotrust.cert_binding import bound_tokens_enabled
     from core.zerotrust.mtls_config import (
         assert_pki_is_production_grade, resolve_trust_anchor)
+    from gateway.api.peer_cert import peer_cert_protocols
 
     paths = resolve_trust_anchor()
     # Refuse before a listener trusting the dev root can exist. Unset -> no-op.
@@ -955,22 +958,21 @@ def uvicorn_tls_kwargs() -> dict:
         "ssl_certfile": paths["cert"],
         "ssl_keyfile": paths["key"],
         "ssl_ca_certs": paths["ca"],
-        # ssl.CERT_OPTIONAL, NOT CERT_REQUIRED -- and the old comment claiming
-        # "mTLS required on device routes" was FALSE. Measured 2026-08-08:
-        # nothing enforces a client certificate at the route layer. The only
-        # consumer of client-cert identity is gateway/api/main.py:122, which
-        # reads the X-Client-Cert-CN *request header* -- attacker-controlled,
-        # never compared against the TLS peer certificate, and used only to key
-        # the rate limiter. Protected routes are gated by JWT bearer token.
+        # ssl.CERT_OPTIONAL, NOT CERT_REQUIRED. The old comment beside this line claimed
+        # "mTLS required on device routes"; that was FALSE (measured 2026-08-08): nothing
+        # enforced a client certificate, and the only consumer of client-cert identity
+        # read the X-Client-Cert-CN *request header*, which any client can set.
         #
-        # CERT_OPTIONAL is nonetheless load-bearing and is left alone: with
-        # ZT_TRIAGE_UI=1 (the one thing actually promoted) a browser opens /ui
-        # as a top-level navigation and cannot present a client certificate, so
-        # CERT_REQUIRED here would make the dashboard unreachable. Tightening
-        # it is a real finding with a real design behind it -- a separate
-        # mTLS-required listener for device routes -- and belongs in its own
-        # change, not bundled with this one. See PRODUCTION_CA_RESULT.md §P1.
+        # C-20 (R7) closes that without CERT_REQUIRED, which would still make the
+        # dashboard unreachable (with ZT_TRIAGE_UI=1 a browser opens /ui as a top-level
+        # navigation and cannot present a client certificate). Instead the handshake
+        # certificate is handed to the app (gateway/api/peer_cert.py) and device tokens
+        # are bound to it (RFC 8705 cnf / x5t#S256, core/zerotrust/cert_binding.py). The
+        # header is no longer read. All of it is OFF unless ZT_CERT_BOUND_TOKENS=1, so
+        # with the flag unset this dict is byte-identical to before; deploying it is L-17.
         "ssl_cert_reqs": ssl.CERT_OPTIONAL,
+        # the protocol classes that put the handshake certificate in the ASGI scope
+        **(peer_cert_protocols() if bound_tokens_enabled() else {}),
     }
 
 

@@ -4,10 +4,13 @@ Security posture (production deployment):
   * HTTPS only, TLS 1.3 — terminated by uvicorn with ``ssl_version`` pinned to
     TLS 1.3 (see ``gateway.startup.uvicorn_tls_kwargs``); plaintext is never
     served. HSTS is emitted on every response.
-  * mTLS for device endpoints — the TLS terminator requires + verifies a client
-    certificate against the Phase-3 CA chain. The verified subject CN is passed
-    to the app as the ``X-Client-Cert-CN`` header (trusted hop) and recorded on
-    the request state for the device routes.
+  * Client certificates (C-20, R7) — the listener asks for a client certificate
+    (``CERT_OPTIONAL``: the dashboard shell cannot present one) and verifies any
+    presented one against the Phase-3 CA chain. The handshake certificate is put in the
+    ASGI scope by ``gateway.api.peer_cert`` (never read from a header; the old
+    ``X-Client-Cert-CN`` header is ignored). With ``ZT_CERT_BOUND_TOKENS=1`` a device
+    token is bound to the certificate it logged in with (RFC 8705 ``cnf``) and is
+    accepted only on a connection presenting that certificate.
   * Rate limiting — 1000 requests/min per device (sliding window, per identity).
   * JWT auth middleware — every non-public route requires a valid RS256 bearer
     token issued by the gateway's AuthEngine.
@@ -30,6 +33,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from loguru import logger
 
+from gateway.api.peer_cert import peer_cert_der, peer_cn
 from gateway.api.routes import (
     admin, auth, dashboard, devices, metrics, monitoring, policies, schr)
 
@@ -99,11 +103,12 @@ app.add_middleware(
 
 
 def _client_identity(request: Request) -> str:
-    """Best identity available for LOGGING: device CN (mTLS) > device header > client
-    host. Every one of the first two is a request header any client can set -- it is
-    a claim, never a rate-limit key by itself (see :func:`_rate_keys`)."""
+    """Best identity available for LOGGING: the handshake certificate's CN > the
+    ``X-Device-ID`` header > client host. The header is a claim any client can set; the CN
+    is the certificate the TLS handshake verified. Neither is a rate-limit key by itself
+    (see :func:`_rate_keys`)."""
     return (
-        request.headers.get("X-Client-Cert-CN")
+        peer_cn(peer_cert_der(request))
         or request.headers.get("X-Device-ID")
         or (request.client.host if request.client else "anonymous")
     )
@@ -125,8 +130,7 @@ def _rate_keys(request: Request, claims: dict | None,
       (``AuthEngine.relogin_claims``) -> ``sub:<device>`` too: the device's own
       bucket, so its way back in is not shared with anyone on its source address;
     * everything else -> ``unauth:<source address>``, ONE pool per source that never
-      touches a device bucket. A claimed ``X-Device-ID`` / ``X-Client-Cert-CN`` is
-      logged, not counted.
+      touches a device bucket. A claimed ``X-Device-ID`` is logged, not counted.
     """
     if claims and claims.get("sub"):
         return [(f"sub:{claims['sub']}", RATE_LIMIT_PER_MIN)]
@@ -169,7 +173,8 @@ async def gateway_middleware(request: Request, call_next):
     request.state.request_id = request_id
     identity = _client_identity(request)
     request.state.identity = identity
-    request.state.client_cert_cn = request.headers.get("X-Client-Cert-CN")
+    peer = peer_cert_der(request)          # the handshake certificate, or None
+    request.state.client_cert_cn = peer_cn(peer)
     path = request.url.path
 
     # --- rate limiting: per authenticated device, else one pool per source ----- #
@@ -179,9 +184,9 @@ async def gateway_middleware(request: Request, call_next):
     claims = relogin = None
     if token:
         from gateway.api.dependencies import get_auth_engine
-        claims = get_auth_engine().validate_token(token)
+        claims = get_auth_engine().validate_token(token, peer_cert_der=peer)
         if claims is None and path in RELOGIN_PATHS:
-            relogin = get_auth_engine().relogin_claims(token)
+            relogin = get_auth_engine().relogin_claims(token, peer_cert_der=peer)
     if not _rate_check_and_count(_rate_keys(request, claims, relogin), time.time()):
         logger.bind(request_id=request_id, identity=identity).warning("rate_limited")
         return JSONResponse(

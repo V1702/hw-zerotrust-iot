@@ -25,6 +25,7 @@ from pydantic import BaseModel
 from core.zerotrust.nonce_store import NonceRateLimited
 from core.zerotrust.puf_registry import NotEnrolled
 from gateway.api.dependencies import get_auth_engine, get_schr_service
+from gateway.api.peer_cert import peer_cert_der
 
 router = APIRouter()
 
@@ -45,12 +46,14 @@ def channel_scope(request: Request, authorization: str, device_id: str) -> str |
     naming device X from any other identity (another device's bearer, no bearer, a
     forged ``X-Client-Cert-CN``) is refused, so there is no pool an outsider can
     fill and nothing of X's an outsider can evict. The ``X-Client-Cert-CN`` header
-    is NOT an identity here: the gateway does not enforce client certificates
-    (CERT_OPTIONAL, tests/security/test_trust_anchor.py), so any client can set it.
+    is NOT an identity (any client can set it, and it is no longer read at all). A
+    bearer bound to a certificate (C-20) counts only on a connection presenting that
+    certificate: a copied token does not open X's pool.
     (``/auth/challenge`` cannot require this -- it is the step that obtains the
     bearer -- and keeps per-source pools plus the per-bucket rate limit.)"""
     token = authorization[7:] if authorization.lower().startswith("bearer ") else ""
-    claims = get_auth_engine().validate_token(token) if token else None
+    claims = (get_auth_engine().validate_token(token, peer_cert_der=peer_cert_der(request))
+              if token else None)
     if claims is not None and claims.get("sub") == device_id:
         return ""
     return None
@@ -83,7 +86,8 @@ def submit(req: SubmitRequest, request: Request, authorization: str = Header(def
     except ValueError:
         return JSONResponse(status_code=400, content={"accepted": False})
     token = authorization[7:] if authorization.lower().startswith("bearer ") else ""
-    claims = get_auth_engine().validate_token(token) if token else None
+    claims = (get_auth_engine().validate_token(token, peer_cert_der=peer_cert_der(request))
+              if token else None)
     device = claims["sub"] if claims else None
     # the pool is chosen by the CHANNEL, never by the frame: a bearer-authenticated
     # channel draws from the pool a bearer-authenticated challenge filled; anything

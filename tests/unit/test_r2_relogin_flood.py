@@ -184,7 +184,7 @@ def test_mutation__a_login_pool_shared_with_the_device_locks_X_out(small_limits,
 def test_mutation__without_the_relogin_channel_a_same_source_flood_locks_X_out(
         small_limits, monkeypatch):
     from core.zerotrust import auth_engine as ae
-    monkeypatch.setattr(ae.AuthEngine, "relogin_claims", lambda self, token: None,
+    monkeypatch.setattr(ae.AuthEngine, "relogin_claims", lambda self, token, **kw: None,
                         raising=False)
     out = _relogin_under_flood("same_src", "relog-mut-samesrc")
     with pytest.raises(AssertionError):
