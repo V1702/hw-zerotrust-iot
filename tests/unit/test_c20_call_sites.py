@@ -24,14 +24,35 @@ ALLOWED = {
 
 
 def unguarded_calls(source: str) -> list[int]:
-    """Line numbers of calls to a bearer method that do not pass ``peer_cert_der=``."""
+    """Line numbers where gateway code could accept a bearer without the binding:
+
+    * a call to a bearer method without ``peer_cert_der=``;
+    * a bearer method taken as a value (alias, ``partial``) instead of called directly;
+    * ``getattr(obj, "<bearer method>")``;
+    * the ``UNCHECKED`` sentinel, which means "did not look at the connection";
+    * ``jwt.decode`` (a second way to read a token).
+    """
     bad = []
-    for node in ast.walk(ast.parse(source)):
-        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                and node.func.attr in BEARER_METHODS
-                and not any(k.arg == "peer_cert_der" for k in node.keywords)):
+    tree = ast.parse(source)
+    direct = {id(n.func) for n in ast.walk(tree) if isinstance(n, ast.Call)}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            if node.func.attr in BEARER_METHODS and not any(
+                    k.arg == "peer_cert_der" for k in node.keywords):
+                bad.append(node.lineno)
+            if node.func.attr == "decode" and getattr(node.func.value, "id", "") == "jwt":
+                bad.append(node.lineno)
+        elif isinstance(node, ast.Attribute) and node.attr in BEARER_METHODS \
+                and id(node) not in direct:
             bad.append(node.lineno)
-    return bad
+        if (isinstance(node, ast.Call) and getattr(node.func, "id", "") == "getattr"
+                and any(isinstance(a, ast.Constant) and a.value in BEARER_METHODS
+                        for a in node.args)):
+            bad.append(node.lineno)
+        if (isinstance(node, ast.Name) and node.id == "UNCHECKED") or \
+                (isinstance(node, ast.Attribute) and node.attr == "UNCHECKED"):
+            bad.append(node.lineno)
+    return sorted(set(bad))
 
 
 def test_every_gateway_bearer_check_passes_the_peer_certificate():
@@ -57,6 +78,12 @@ def test_the_allow_list_has_no_stale_entries():
     "engine.refresh_token(req.token)",
     "engine.revoke_token(token)",
     "get_auth_engine().validate_token(token, peer_cert_der=None) if x else engine.revoke_token(t)",
+    "v = engine.validate_token; v(token)",                        # alias
+    "functools.partial(engine.validate_token)(token)",           # partial
+    "getattr(engine, 'validate_token')(token, peer_cert_der=p)",  # getattr
+    "engine.validate_token(token, peer_cert_der=UNCHECKED)",     # explicit skip
+    "engine.validate_token(token, peer_cert_der=cb.UNCHECKED)",
+    "jwt.decode(token, key)",                                    # a second reader
 ])
 def test_the_checker_flags_a_call_without_the_argument(call):
     assert unguarded_calls(f"x = {call}\n")

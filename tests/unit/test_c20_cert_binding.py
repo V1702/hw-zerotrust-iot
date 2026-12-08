@@ -54,6 +54,7 @@ def test_matches_accepts_the_bound_certificate():
     ({"cnf": {"x5t#S256": ""}}, DER),
     ({"cnf": {"x5t#S256": 7}}, DER),
     ({"cnf": {"x5t#S256": HEX}}, DER),                         # hex is not the RFC encoding
+    ({"cnf": {"x5t#S256": "ünicode"}}, DER),                   # non-ASCII must refuse, not raise
 ])
 def test_matches_refuses(claims, der):
     assert cb.matches(claims, der) is False
@@ -66,7 +67,8 @@ def test_unchecked_is_a_distinct_sentinel_not_none():
 
 @pytest.mark.parametrize("value, expected", [
     (None, False), ("", False), ("0", False), ("no", False), ("1", True),
-    ("true", True), ("TRUE", True), (" 1 ", True),
+    ("true", True), ("TRUE", True), (" 1 ", True), ("True", True), ("yes", True),
+    ("on", True), ("False", False), ("off", False),
 ])
 def test_flag_is_read_at_call_time(monkeypatch, value, expected):
     if value is None:
@@ -74,3 +76,13 @@ def test_flag_is_read_at_call_time(monkeypatch, value, expected):
     else:
         monkeypatch.setenv("ZT_CERT_BOUND_TOKENS", value)
     assert cb.bound_tokens_enabled() is expected
+
+
+@pytest.mark.parametrize("value", ["maybe", "2", "enable", "tru"])
+def test_an_unrecognised_flag_value_is_refused_not_read_as_off(monkeypatch, value):
+    monkeypatch.setenv("ZT_CERT_BOUND_TOKENS", value)
+    with pytest.raises(ValueError):
+        cb.bound_tokens_enabled()
+    from gateway.startup import uvicorn_tls_kwargs
+    with pytest.raises(ValueError):        # the gateway refuses to start on a typo
+        uvicorn_tls_kwargs()

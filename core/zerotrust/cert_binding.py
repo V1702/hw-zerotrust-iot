@@ -27,10 +27,20 @@ X5T = "x5t#S256"
 FLAG = "ZT_CERT_BOUND_TOKENS"
 
 
+_ON = ("1", "true", "yes", "on")
+_OFF = ("", "0", "false", "no", "off")
+
+
 def bound_tokens_enabled() -> bool:
     """Login requires and binds a handshake certificate, and a token without ``cnf`` is
-    refused wherever the binding is checked. Read at call time so tests can set it."""
-    return os.environ.get(FLAG, "").strip() in ("1", "true", "TRUE")
+    refused wherever the binding is checked. Read at call time so tests can set it.
+    A set but unrecognised value raises: a typo must not silently turn the control off."""
+    v = os.environ.get(FLAG, "").strip().lower()
+    if v in _ON:
+        return True
+    if v in _OFF:
+        return False
+    raise ValueError(f"{FLAG}={v!r} is not one of {_ON + _OFF[1:]}")
 
 
 def thumbprint_hex(der: bytes) -> str:
@@ -57,4 +67,4 @@ def matches(claims: dict, peer_cert_der: bytes | None) -> bool:
     expected = cnf.get(X5T)
     if not isinstance(expected, str) or not expected:
         return False
-    return hmac.compare_digest(expected, x5t_s256(peer_cert_der))
+    return hmac.compare_digest(expected.encode(), x5t_s256(peer_cert_der).encode())
