@@ -76,7 +76,7 @@ Label the output SW-MEASURED (replay of recorded data). It is written under the 
 ## 6. Deployed system frozen during the window (SESSION-D4)
 
 - [ ] **HARD STOP ITEM: PKI run first.** The session starts only after the `\ZTIOT-PKI-Renewal` scheduled task's
-  **2026-11-04 09:00** run has completed and `logs/pki_lifecycle.log` shows a clean run: exit 0, no errors, and the
+  **10:00 run on the session day** (09:00 before 2026-12-09) has completed and `logs/pki_lifecycle.log` shows a clean run: exit 0, no errors, and the
   renewals it was due to make. Paste the log tail and the `schtasks /query /tn \ZTIOT-PKI-Renewal /v` output. If the
   run has not happened, failed, or renewed nothing it should have, there is no session. **Do not disable the task.**
 - [ ] **Owner check (manual).** Confirm that no PKI or deployed-system change is scheduled during the window. No
