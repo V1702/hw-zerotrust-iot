@@ -29,7 +29,7 @@ Session B refuses to start unless RAW_A is the raw of a complete, unstopped Sess
 SHA, hash-manifested to its last byte, and was run on another local calendar day (`r3_session.A_RULES`, one tested row each).
 
 **Session dates (owner, 2026-12-04): Session A on any day 2026-12-05..2026-12-13; Session B on a later calendar day, no later than 2026-12-20. Missing the window means an amendment, not a void.** Session A first. The earlier dates (2026-11-04/05)
-have passed. Start only after the `\ZTIOT-PKI-Renewal` task's 09:00 run that day has completed clean (SESSION-D4); the task is never disabled.
+have passed. Start only after the `\ZTIOT-PKI-Renewal` task's scheduled run that day (10:00 from 2026-12-09; it was 09:00, moved by the owner on 2026-12-08 because the laptop missed 09:00 two days running) has completed clean (SESSION-D4); the task is never disabled.
 
 ## Checkpoints, resume, guards
 
