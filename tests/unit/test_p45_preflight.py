@@ -17,7 +17,6 @@ trusted to mean, which is the axis every defect this project has found lives on.
 from __future__ import annotations
 
 import inspect
-import os
 from pathlib import Path
 
 import pytest
