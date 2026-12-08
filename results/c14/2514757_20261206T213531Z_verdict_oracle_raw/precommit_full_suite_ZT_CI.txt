@@ -1,0 +1,228 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-7.4.3, pluggy-1.7.0
+rootdir: /home/user/stage-wt
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-3.7.1, asyncio-0.21.1, cov-4.1.0
+asyncio: mode=Mode.AUTO
+collected 2258 items / 3 skipped
+
+tests/integration/test_alert_chain_e2e.py .....                          [  0%]
+tests/integration/test_dashboard_system_health.py ........               [  0%]
+tests/integration/test_e2e.py ....s.                                     [  0%]
+tests/integration/test_gateway_api.py .............                      [  1%]
+tests/integration/test_launcher.py .......sssssssss                      [  2%]
+tests/integration/test_metrics_endpoint.py .......                       [  2%]
+tests/integration/test_raw_frontend_live.py .....                        [  2%]
+tests/integration/test_triage_endpoints.py ..................            [  3%]
+tests/integration/test_triage_ui.py ..........                           [  3%]
+tests/security/test_crl_revocation.py ............                       [  4%]
+tests/security/test_penetration.py ....................                  [  5%]
+tests/security/test_pki_issuance.py sssssssssssssssssssssss              [  6%]
+tests/security/test_tls_verification.py ......sss...........ssss..ss.... [  7%]
+....                                                                     [  7%]
+tests/security/test_trust_anchor.py .........ss.s..                      [  8%]
+tests/unit/test_ai_defense.py .................ssssssss................. [ 10%]
+..............                                                           [ 11%]
+tests/unit/test_ai_inference.py .................                        [ 11%]
+tests/unit/test_ai_response.py ssssssss................                  [ 12%]
+tests/unit/test_alert_channels.py ..............                         [ 13%]
+tests/unit/test_alert_policy.py ....................................     [ 15%]
+tests/unit/test_alert_webhook.py ....................................    [ 16%]
+tests/unit/test_alert_webhook_probe.py .......                           [ 17%]
+tests/unit/test_attacked_capture.py ............                         [ 17%]
+tests/unit/test_attacked_capture_4b.py .............                     [ 18%]
+tests/unit/test_audit_g6_reproduction.py ........................        [ 19%]
+tests/unit/test_backup_restore.py sssssssss                              [ 19%]
+tests/unit/test_board_registry.py .......s...........................    [ 21%]
+tests/unit/test_broker_audit.py ....                                     [ 21%]
+tests/unit/test_broker_crl_stage.py .......                              [ 21%]
+tests/unit/test_capture_repair_4c.py ................                    [ 22%]
+tests/unit/test_check_pki.py ..s..........                               [ 22%]
+tests/unit/test_ci_inputs_hash.py ........................               [ 23%]
+tests/unit/test_ci_proof.py ................                             [ 24%]
+tests/unit/test_ci_shard.py ...                                          [ 24%]
+tests/unit/test_cocotb_results.py ..............                         [ 25%]
+tests/unit/test_crl_publisher_stage.py ......                            [ 25%]
+tests/unit/test_crl_readiness.py ..................                      [ 26%]
+tests/unit/test_evidence_stamp.py .....                                  [ 26%]
+tests/unit/test_feature_extractor_v2.py .........                        [ 27%]
+tests/unit/test_gateway_log_handlers.py ..                               [ 27%]
+tests/unit/test_hsm.py ...........................................       [ 29%]
+tests/unit/test_hsm_backend_select.py ...........................        [ 30%]
+tests/unit/test_hsm_token_probe.py ............                          [ 30%]
+tests/unit/test_live_gaps_closure.py .........                           [ 31%]
+tests/unit/test_minutes_report.py .....                                  [ 31%]
+tests/unit/test_model_registry.py ...............                        [ 32%]
+tests/unit/test_nightly_docker.py ...................................... [ 33%]
+........................................................................ [ 36%]
+...............................................                          [ 39%]
+tests/unit/test_nightly_formal.py ............                           [ 39%]
+tests/unit/test_p45_preflight.py ................                        [ 40%]
+tests/unit/test_p46_f3_arm_labelling.py .......                          [ 40%]
+tests/unit/test_p46_f5_preflight.py ........s...                         [ 41%]
+tests/unit/test_p46_f7_degraded.py ..........                            [ 41%]
+tests/unit/test_p46_f8_leaf_rotation.py ......ss                         [ 41%]
+tests/unit/test_p47_f12_half_armed_delivery.py ............              [ 42%]
+tests/unit/test_p48_f15_disclosure_monotonicity.py ...............       [ 43%]
+tests/unit/test_p5_harness.py ....                                       [ 43%]
+tests/unit/test_pki_lifecycle.py ...............ssssss......             [ 44%]
+tests/unit/test_powerloss_infra_guard.py ...                             [ 44%]
+tests/unit/test_precheck.py ...................                          [ 45%]
+tests/unit/test_quarantine_queue.py .................                    [ 46%]
+tests/unit/test_queue_volume.py ...............                          [ 46%]
+tests/unit/test_r1_trust.py ............................................ [ 48%]
+...                                                                      [ 48%]
+tests/unit/test_r2_ca_ledger.py ...................                      [ 49%]
+tests/unit/test_r2_crash_recovery.py ..........................          [ 50%]
+tests/unit/test_r2_hsm_and_mutants.py ...........                        [ 51%]
+tests/unit/test_r2_nonce_dos.py ................                         [ 52%]
+tests/unit/test_r2_puf.py ...........................                    [ 53%]
+tests/unit/test_r2_relogin_flood.py ......                               [ 53%]
+tests/unit/test_r2_schr.py ............................................. [ 55%]
+.                                                                        [ 55%]
+tests/unit/test_r3_calib_route_stage1.py .                               [ 55%]
+tests/unit/test_r3_calib_route_stage1b.py .                              [ 55%]
+tests/unit/test_r3_calib_route_stage1c.py .                              [ 55%]
+tests/unit/test_r3_calib_route_stage1d.py .                              [ 55%]
+tests/unit/test_r3_check_c_tail.py ...                                   [ 55%]
+tests/unit/test_r3_check_d_t_drift.py .....                              [ 56%]
+tests/unit/test_r3_cm_check.py ...                                       [ 56%]
+tests/unit/test_r3_cm_check_c.py ......                                  [ 56%]
+tests/unit/test_r3_cm_check_d.py ...................                     [ 57%]
+tests/unit/test_r3_cm_check_d_dryrun.py .....                            [ 57%]
+tests/unit/test_r3_cm_model.py ...                                       [ 57%]
+tests/unit/test_r3_cm_shift.py ....                                      [ 57%]
+tests/unit/test_r3_crl_defer_unreachable.py ...                          [ 58%]
+tests/unit/test_r3_detector_ref.py ..........                            [ 58%]
+tests/unit/test_r3_drift_char.py ........                                [ 58%]
+tests/unit/test_r3_drift_joint.py .................                      [ 59%]
+tests/unit/test_r3_drift_leg1_explore.py .                               [ 59%]
+tests/unit/test_r3_drift_legs.py ....................................... [ 61%]
+......................................                                   [ 63%]
+tests/unit/test_r3_drift_oc.py ........                                  [ 63%]
+tests/unit/test_r3_gate.py .........                                     [ 63%]
+tests/unit/test_r3_hw_ctl_opcode.py .                                    [ 63%]
+tests/unit/test_r3_payload_compare.py ......                             [ 64%]
+tests/unit/test_r3_prereg_oc.py .................                        [ 64%]
+tests/unit/test_r3_quiet_report.py ..                                    [ 65%]
+tests/unit/test_r3_r2_http_negatives_pool.py .......................     [ 66%]
+tests/unit/test_r3_rate_limit_bypass.py ...                              [ 66%]
+tests/unit/test_r3_refusal_before_crl.py .......                         [ 66%]
+tests/unit/test_r3_regime_char.py ............                           [ 67%]
+tests/unit/test_r3_rule_v2.py ...                                        [ 67%]
+tests/unit/test_r3_sanity_gates.py ....                                  [ 67%]
+tests/unit/test_r3_schr_v2.py .....................................      [ 68%]
+tests/unit/test_r3_schr_v3.py .......................................... [ 70%]
+.                                                                        [ 70%]
+tests/unit/test_r3_session.py .......................................... [ 72%]
+................                                                         [ 73%]
+tests/unit/test_r3_stamp_fail_closed.py ......                           [ 73%]
+tests/unit/test_r3_validate_stamps.py .................................. [ 75%]
+..........................................................               [ 77%]
+tests/unit/test_r3_verifier_pacing.py ..                                 [ 77%]
+tests/unit/test_r3_virtual_clock.py ...                                  [ 77%]
+tests/unit/test_r4_verdict_oracle.py ................................... [ 79%]
+.....................................                                    [ 81%]
+tests/unit/test_raw_ingest.py ....................                       [ 82%]
+tests/unit/test_readiness_broker_crl.py ........                         [ 82%]
+tests/unit/test_redteam_remediation.py ................................. [ 83%]
+...................                                                      [ 84%]
+tests/unit/test_result_store_clean_tree.py ...............               [ 85%]
+tests/unit/test_settings.py ................................             [ 86%]
+tests/unit/test_sidechannel.py .........................                 [ 87%]
+tests/unit/test_sqlite_synchronous_extra.py ...                          [ 88%]
+tests/unit/test_start_monitoring.py ............                         [ 88%]
+tests/unit/test_token_carrier.py ..............                          [ 89%]
+tests/unit/test_triage_band.py ...............................           [ 90%]
+tests/unit/test_triage_persist.py ................................       [ 91%]
+tests/unit/test_warmup_exclude.py ...................................... [ 93%]
+..                                                                       [ 93%]
+tests/unit/test_webhook_redaction.py ..............                      [ 94%]
+tests/unit/test_window_alert.py .........................                [ 95%]
+tests/unit/test_workflows_no_skipped_jobs.py ..                          [ 95%]
+tests/unit/test_workflows_use_proof_reuse.py ...                         [ 95%]
+tests/unit/test_zerotrust.py .....................................       [ 97%]
+tests/unit/test_zerotrust_policy.py .................................... [ 98%]
+........................                                                 [100%]
+
+=============================== warnings summary ===============================
+tests/integration/test_e2e.py: 1 warning
+tests/integration/test_metrics_endpoint.py: 1 warning
+tests/integration/test_raw_frontend_live.py: 1 warning
+tests/security/test_penetration.py: 2 warnings
+tests/unit/test_ai_defense.py: 3 warnings
+tests/unit/test_ai_inference.py: 1 warning
+tests/unit/test_start_monitoring.py: 1 warning
+tests/unit/test_window_alert.py: 1 warning
+  /home/user/venv/lib/python3.13/site-packages/tensorflow/lite/python/interpreter.py:457: UserWarning:     Warning: tf.lite.Interpreter is deprecated and is scheduled for deletion in
+      TF 2.20. Please use the LiteRT interpreter from the ai_edge_litert package.
+      See the [migration guide](https://ai.google.dev/edge/litert/migration)
+      for details.
+      
+    warnings.warn(_INTERPRETER_DELETION_WARNING)
+
+tests/unit/test_sidechannel.py::test_feature_dwt_short_signal
+  /home/user/venv/lib/python3.13/site-packages/pywt/_multilevel.py:43: UserWarning: Level value of 3 is too high: all coefficients will experience boundary effects.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [2] tests/integration/test_default_broker_revocation.py:46: docker engine not reachable
+SKIPPED [1] tests/integration/test_revocation_e2e_default_broker.py:32: docker / ztiot-r1:dev image not available
+SKIPPED [1] tests/integration/test_e2e.py:396: v1 is closed-set (8 classes); the UNKNOWN head does not exist
+SKIPPED [1] tests/integration/test_launcher.py:158: host_only (skipped in CI): needs Docker and the CA token volume; covered by the C-04 nightly Docker job
+SKIPPED [1] tests/integration/test_launcher.py:180: host_only (skipped in CI): needs Docker and the CA token volume; covered by the C-04 nightly Docker job
+SKIPPED [1] tests/integration/test_launcher.py:219: host_only (skipped in CI): needs Docker and the CA token volume; covered by the C-04 nightly Docker job
+SKIPPED [1] tests/integration/test_launcher.py:231: host_only (skipped in CI): needs Docker and the CA token volume; covered by the C-04 nightly Docker job
+SKIPPED [1] tests/integration/test_launcher.py:242: host_only (skipped in CI): needs Docker and the CA token volume; covered by the C-04 nightly Docker job
+SKIPPED [1] tests/integration/test_launcher.py:251: host_only (skipped in CI): needs Docker and the CA token volume; covered by the C-04 nightly Docker job
+SKIPPED [1] tests/integration/test_launcher.py:281: host_only (skipped in CI): needs Docker and the CA token volume; covered by the C-04 nightly Docker job
+SKIPPED [2] tests/integration/test_launcher.py:300: host_only (skipped in CI): needs Docker and the CA token volume; covered by the C-04 nightly Docker job
+SKIPPED [4] tests/security/test_pki_issuance.py:48: dev PKI not generated (run deployment/scripts/gen_pki.sh)
+SKIPPED [1] tests/security/test_pki_issuance.py:60: dev PKI not generated (run deployment/scripts/gen_pki.sh)
+SKIPPED [1] tests/security/test_pki_issuance.py:70: dev PKI not generated (run deployment/scripts/gen_pki.sh)
+SKIPPED [3] tests/security/test_pki_issuance.py:75: dev PKI not generated (run deployment/scripts/gen_pki.sh)
+SKIPPED [1] tests/security/test_pki_issuance.py:85: dev PKI not generated (run deployment/scripts/gen_pki.sh)
+SKIPPED [1] tests/security/test_pki_issuance.py:91: dev PKI not generated (run deployment/scripts/gen_pki.sh)
+SKIPPED [1] tests/security/test_pki_issuance.py:98: dev PKI not generated (run deployment/scripts/gen_pki.sh)
+SKIPPED [1] tests/security/test_pki_issuance.py:113: dev PKI not generated (run deployment/scripts/gen_pki.sh)
+SKIPPED [2] tests/security/test_pki_issuance.py:185: dev PKI not generated (run deployment/scripts/gen_pki.sh)
+SKIPPED [1] tests/security/test_pki_issuance.py:192: dev PKI not generated (run deployment/scripts/gen_pki.sh)
+SKIPPED [1] tests/security/test_pki_issuance.py:262: dev PKI not generated (run deployment/scripts/gen_pki.sh)
+SKIPPED [6] tests/security/test_pki_issuance.py:268: dev PKI not generated (run deployment/scripts/gen_pki.sh)
+SKIPPED [1] tests/security/test_tls_verification.py:213: dev PKI not generated
+SKIPPED [1] tests/security/test_tls_verification.py:229: dev PKI not generated
+SKIPPED [1] tests/security/test_tls_verification.py:282: dev PKI not generated
+SKIPPED [1] tests/security/test_tls_verification.py:311: dev PKI not generated
+SKIPPED [1] tests/security/test_tls_verification.py:316: dev PKI not generated
+SKIPPED [1] tests/security/test_tls_verification.py:324: dev PKI not generated
+SKIPPED [1] tests/security/test_tls_verification.py:333: dev PKI not generated
+SKIPPED [1] tests/security/test_tls_verification.py:358: dev PKI not generated
+SKIPPED [1] tests/security/test_tls_verification.py:369: dev PKI not generated
+SKIPPED [1] tests/security/test_trust_anchor.py:150: dev PKI not generated
+SKIPPED [1] tests/security/test_trust_anchor.py:165: dev PKI not generated
+SKIPPED [1] tests/security/test_trust_anchor.py:190: dev PKI not generated
+SKIPPED [16] tests/unit/test_ai_response.py:26: load-sensitive wall-clock bar: quiet host only (ZT_QUIET_HOST=1, run alone)
+SKIPPED [1] tests/unit/test_backup_restore.py:82: PowerShell not available
+SKIPPED [1] tests/unit/test_backup_restore.py:100: PowerShell not available
+SKIPPED [1] tests/unit/test_backup_restore.py:112: PowerShell not available
+SKIPPED [1] tests/unit/test_backup_restore.py:132: PowerShell not available
+SKIPPED [1] tests/unit/test_backup_restore.py:146: PowerShell not available
+SKIPPED [1] tests/unit/test_backup_restore.py:174: PowerShell not available
+SKIPPED [1] tests/unit/test_backup_restore.py:185: PowerShell not available
+SKIPPED [1] tests/unit/test_backup_restore.py:199: PowerShell not available
+SKIPPED [1] tests/unit/test_backup_restore.py:219: PowerShell not available
+SKIPPED [1] tests/unit/test_board_registry.py:143: vlsi/hostlink/build/hl_cap_top.bit not on this host
+SKIPPED [1] tests/unit/test_check_pki.py:92: dev PKI not generated
+SKIPPED [1] tests/unit/test_p46_f5_preflight.py:157: host_only (skipped in CI): needs the deployed host's PKI, queue DB and the IRREPLACEABLE P2 captures, none of which are in git
+SKIPPED [1] tests/unit/test_p46_f8_leaf_rotation.py:178: no local PKI; a fresh checkout has none (F5)
+SKIPPED [1] tests/unit/test_p46_f8_leaf_rotation.py:190: no local PKI; a fresh checkout has none (F5)
+SKIPPED [1] tests/unit/test_pki_lifecycle.py:161: no certs/ on this host; a fresh checkout has none
+SKIPPED [1] tests/unit/test_pki_lifecycle.py:168: no certs/ on this host; a fresh checkout has none
+SKIPPED [1] tests/unit/test_pki_lifecycle.py:175: no certs/ on this host; a fresh checkout has none
+SKIPPED [1] tests/unit/test_pki_lifecycle.py:181: no certs/ on this host; a fresh checkout has none
+SKIPPED [1] tests/unit/test_pki_lifecycle.py:188: no certs/ on this host; a fresh checkout has none
+SKIPPED [1] tests/unit/test_pki_lifecycle.py:203: Windows-only resolution
+========== 2177 passed, 84 skipped, 12 warnings in 625.94s (0:10:25) ===========
+rc=0

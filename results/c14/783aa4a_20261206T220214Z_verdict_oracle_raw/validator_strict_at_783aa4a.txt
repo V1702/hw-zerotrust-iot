@@ -1,0 +1,6 @@
+$ git rev-parse HEAD
+783aa4ae71ae5d3a8552cdb803b248d185296dde
+$ python -m vlsi.r3.host.validate_stamps <result>   (strict, at the code commit, before the data commit)
+PASS results/c14/783aa4a_20261206T220214Z_verdict_oracle.json 783aa4ae71 5926bbe2dfd8847ae862909e51d32301 
+VALIDATOR PASS
+rc=0

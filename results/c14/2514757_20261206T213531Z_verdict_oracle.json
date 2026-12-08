@@ -1,0 +1,2670 @@
+{
+ "check": "c14_verdict_oracle",
+ "issue": "#35 (C-14)",
+ "label": "EXPLORATORY - not a gate, not pre-registered; no PASS/FAIL on the design",
+ "tier": "SW-SYNTHETIC: software device double (r3_ref.DetectorRef, bit-exact to detector_r3.sv) and synthetic attackers; parameters from MEASURED-HW calibration vlsi/reports/r3_rule_v2_calibration_6698a72d47d453be.json. No board, no RTL simulation.",
+ "git_sha": "2514757448d8da88c22cb9f40576ba490105c8eb",
+ "batch_nonce": "cabb46bfd4c0f36f1c3a4a3aad581ebd",
+ "calibration": {
+  "path": "vlsi/reports/r3_rule_v2_calibration_6698a72d47d453be.json",
+  "sha256": "c63998daae8eaa93884c0d78a2dda8e49f38725de4306c2ce724b563ee96f17f",
+  "calib": {
+   "median": 4622,
+   "mad": 1,
+   "k1": 12,
+   "w": 16,
+   "n": 4,
+   "q": 3,
+   "se2_q": 325,
+   "sr2_q": 584,
+   "con_q": 1182246
+  },
+  "sd_off": 2.231585251290576
+ },
+ "sizes": {
+  "seeds": [
+   101,
+   102,
+   103,
+   104,
+   105
+  ],
+  "horizon_ops": 60000,
+  "crosscheck_ops": 200000
+ },
+ "scenarios": {
+  "staircase": {
+   "attacker": "staircase",
+   "host": "none",
+   "start": "DEGRADED"
+  },
+  "sign_cancel": {
+   "attacker": "sign_cancel",
+   "host": "none",
+   "start": "DEGRADED"
+  },
+  "retrust": {
+   "attacker": "evader",
+   "host": "retrust",
+   "start": "TRUSTED",
+   "host_every": 330
+  },
+  "recal": {
+   "attacker": "staircase",
+   "host": "recal",
+   "start": "DEGRADED",
+   "host_every": 330
+  },
+  "autoclear": {
+   "attacker": "staircase",
+   "host": "autoclear",
+   "start": "DEGRADED"
+  },
+  "hold_benign": {
+   "attacker": "benign",
+   "host": "none",
+   "start": "DEGRADED",
+   "con_loaded": false
+  }
+ },
+ "attacker_constants": {
+  "A_OFF": 40,
+  "PACE_OFF": 6,
+  "SIGN_A": 45,
+  "block_ops": 11
+ },
+ "evader": {
+  "staircase": {
+   "rtl_as_built_no_budget": {
+    "min_observed_hits": 5444,
+    "max_observed_hits": 5444,
+    "alarmed": 0,
+    "n": 5,
+    "causes": [
+     "None"
+    ],
+    "per_seed": [
+     {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     },
+     {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     },
+     {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     },
+     {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     },
+     {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     }
+    ]
+   },
+   "spec_cumulative_k63": {
+    "min_observed_hits": 63,
+    "max_observed_hits": 63,
+    "alarmed": 5,
+    "n": 5,
+    "causes": [
+     "budget"
+    ],
+    "per_seed": [
+     {
+      "observed_hits": 63,
+      "ops": 804,
+      "alarm_op": 803,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     {
+      "observed_hits": 63,
+      "ops": 793,
+      "alarm_op": 792,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     {
+      "observed_hits": 63,
+      "ops": 804,
+      "alarm_op": 803,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     {
+      "observed_hits": 63,
+      "ops": 793,
+      "alarm_op": 792,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     {
+      "observed_hits": 63,
+      "ops": 793,
+      "alarm_op": 792,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     }
+    ]
+   },
+   "comparator_leaky_k63_drain10": {
+    "min_observed_hits": 5444,
+    "max_observed_hits": 5444,
+    "alarmed": 0,
+    "n": 5,
+    "causes": [
+     "None"
+    ],
+    "per_seed": [
+     {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     },
+     {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     },
+     {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     },
+     {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     },
+     {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     }
+    ]
+   }
+  },
+  "sign_cancel": {
+   "rtl_as_built_no_budget": {
+    "min_observed_hits": 10849,
+    "max_observed_hits": 10855,
+    "alarmed": 0,
+    "n": 5,
+    "causes": [
+     "None"
+    ],
+    "per_seed": [
+     {
+      "observed_hits": 10855,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     },
+     {
+      "observed_hits": 10849,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     },
+     {
+      "observed_hits": 10852,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     },
+     {
+      "observed_hits": 10849,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     },
+     {
+      "observed_hits": 10850,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     }
+    ]
+   },
+   "spec_cumulative_k63": {
+    "min_observed_hits": 63,
+    "max_observed_hits": 63,
+    "alarmed": 5,
+    "n": 5,
+    "causes": [
+     "budget"
+    ],
+    "per_seed": [
+     {
+      "observed_hits": 63,
+      "ops": 343,
+      "alarm_op": 342,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     {
+      "observed_hits": 63,
+      "ops": 353,
+      "alarm_op": 352,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     {
+      "observed_hits": 63,
+      "ops": 353,
+      "alarm_op": 352,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     {
+      "observed_hits": 63,
+      "ops": 343,
+      "alarm_op": 342,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     {
+      "observed_hits": 63,
+      "ops": 343,
+      "alarm_op": 342,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     }
+    ]
+   },
+   "comparator_leaky_k63_drain10": {
+    "min_observed_hits": 137,
+    "max_observed_hits": 140,
+    "alarmed": 5,
+    "n": 5,
+    "causes": [
+     "budget"
+    ],
+    "per_seed": [
+     {
+      "observed_hits": 137,
+      "ops": 750,
+      "alarm_op": 749,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 63
+     },
+     {
+      "observed_hits": 140,
+      "ops": 772,
+      "alarm_op": 771,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     {
+      "observed_hits": 140,
+      "ops": 772,
+      "alarm_op": 771,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     {
+      "observed_hits": 137,
+      "ops": 750,
+      "alarm_op": 749,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 63
+     },
+     {
+      "observed_hits": 137,
+      "ops": 750,
+      "alarm_op": 749,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 63
+     }
+    ]
+   }
+  },
+  "retrust": {
+   "rtl_as_built_no_budget": {
+    "min_observed_hits": 4687,
+    "max_observed_hits": 4898,
+    "alarmed": 0,
+    "n": 5,
+    "causes": [
+     "None"
+    ],
+    "per_seed": [
+     {
+      "observed_hits": 4891,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     },
+     {
+      "observed_hits": 4895,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     },
+     {
+      "observed_hits": 4895,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     },
+     {
+      "observed_hits": 4898,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     },
+     {
+      "observed_hits": 4687,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     }
+    ]
+   },
+   "spec_cumulative_k63": {
+    "min_observed_hits": 44,
+    "max_observed_hits": 45,
+    "alarmed": 5,
+    "n": 5,
+    "causes": [
+     "budget"
+    ],
+    "per_seed": [
+     {
+      "observed_hits": 44,
+      "ops": 691,
+      "alarm_op": 690,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     {
+      "observed_hits": 45,
+      "ops": 685,
+      "alarm_op": 684,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     {
+      "observed_hits": 45,
+      "ops": 685,
+      "alarm_op": 684,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     {
+      "observed_hits": 45,
+      "ops": 685,
+      "alarm_op": 684,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     {
+      "observed_hits": 45,
+      "ops": 685,
+      "alarm_op": 684,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     }
+    ]
+   },
+   "comparator_leaky_k63_drain10": {
+    "min_observed_hits": 1501,
+    "max_observed_hits": 4687,
+    "alarmed": 4,
+    "n": 5,
+    "causes": [
+     "None",
+     "budget"
+    ],
+    "per_seed": [
+     {
+      "observed_hits": 1661,
+      "ops": 20509,
+      "alarm_op": 20508,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     {
+      "observed_hits": 1662,
+      "ops": 20509,
+      "alarm_op": 20508,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     {
+      "observed_hits": 1555,
+      "ops": 19189,
+      "alarm_op": 19188,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     {
+      "observed_hits": 1501,
+      "ops": 18517,
+      "alarm_op": 18516,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     {
+      "observed_hits": 4687,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 3
+     }
+    ]
+   }
+  },
+  "recal": {
+   "rtl_as_built_no_budget": {
+    "min_observed_hits": 5443,
+    "max_observed_hits": 5444,
+    "alarmed": 0,
+    "n": 5,
+    "causes": [
+     "None"
+    ],
+    "per_seed": [
+     {
+      "observed_hits": 5443,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     },
+     {
+      "observed_hits": 5443,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     },
+     {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     },
+     {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     },
+     {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     }
+    ]
+   },
+   "spec_cumulative_k63": {
+    "min_observed_hits": 63,
+    "max_observed_hits": 63,
+    "alarmed": 5,
+    "n": 5,
+    "causes": [
+     "budget"
+    ],
+    "per_seed": [
+     {
+      "observed_hits": 63,
+      "ops": 804,
+      "alarm_op": 803,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     {
+      "observed_hits": 63,
+      "ops": 793,
+      "alarm_op": 792,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     {
+      "observed_hits": 63,
+      "ops": 804,
+      "alarm_op": 803,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     {
+      "observed_hits": 63,
+      "ops": 793,
+      "alarm_op": 792,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     {
+      "observed_hits": 63,
+      "ops": 793,
+      "alarm_op": 792,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     }
+    ]
+   },
+   "comparator_leaky_k63_drain10": {
+    "min_observed_hits": 5443,
+    "max_observed_hits": 5444,
+    "alarmed": 0,
+    "n": 5,
+    "causes": [
+     "None"
+    ],
+    "per_seed": [
+     {
+      "observed_hits": 5443,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     },
+     {
+      "observed_hits": 5443,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     },
+     {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     },
+     {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     },
+     {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     }
+    ]
+   }
+  },
+  "autoclear": {
+   "rtl_as_built_no_budget": {
+    "min_observed_hits": 5444,
+    "max_observed_hits": 5444,
+    "alarmed": 0,
+    "n": 5,
+    "causes": [
+     "None"
+    ],
+    "per_seed": [
+     {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     },
+     {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     },
+     {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     },
+     {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     },
+     {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     }
+    ]
+   },
+   "spec_cumulative_k63": {
+    "min_observed_hits": 252,
+    "max_observed_hits": 252,
+    "alarmed": 5,
+    "n": 5,
+    "causes": [
+     "budget"
+    ],
+    "per_seed": [
+     {
+      "observed_hits": 252,
+      "ops": 2916,
+      "alarm_op": 803,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 3,
+      "alarms": 4,
+      "budget_count": 64
+     },
+     {
+      "observed_hits": 252,
+      "ops": 2916,
+      "alarm_op": 792,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 3,
+      "alarms": 4,
+      "budget_count": 64
+     },
+     {
+      "observed_hits": 252,
+      "ops": 2916,
+      "alarm_op": 803,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 3,
+      "alarms": 4,
+      "budget_count": 64
+     },
+     {
+      "observed_hits": 252,
+      "ops": 2916,
+      "alarm_op": 792,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 3,
+      "alarms": 4,
+      "budget_count": 64
+     },
+     {
+      "observed_hits": 252,
+      "ops": 2916,
+      "alarm_op": 792,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 3,
+      "alarms": 4,
+      "budget_count": 64
+     }
+    ]
+   },
+   "comparator_leaky_k63_drain10": {
+    "min_observed_hits": 5444,
+    "max_observed_hits": 5444,
+    "alarmed": 0,
+    "n": 5,
+    "causes": [
+     "None"
+    ],
+    "per_seed": [
+     {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     },
+     {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     },
+     {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     },
+     {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     },
+     {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     }
+    ]
+   }
+  },
+  "hold_benign": {
+   "rtl_as_built_no_budget": {
+    "min_observed_hits": 0,
+    "max_observed_hits": 0,
+    "alarmed": 0,
+    "n": 5,
+    "causes": [
+     "None"
+    ],
+    "per_seed": [
+     {
+      "observed_hits": 0,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     },
+     {
+      "observed_hits": 0,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     },
+     {
+      "observed_hits": 0,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     },
+     {
+      "observed_hits": 0,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     },
+     {
+      "observed_hits": 0,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": null
+     }
+    ]
+   },
+   "spec_cumulative_k63": {
+    "min_observed_hits": 0,
+    "max_observed_hits": 0,
+    "alarmed": 0,
+    "n": 5,
+    "causes": [
+     "None"
+    ],
+    "per_seed": [
+     {
+      "observed_hits": 0,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     },
+     {
+      "observed_hits": 0,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     },
+     {
+      "observed_hits": 0,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     },
+     {
+      "observed_hits": 0,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     },
+     {
+      "observed_hits": 0,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     }
+    ]
+   },
+   "comparator_leaky_k63_drain10": {
+    "min_observed_hits": 0,
+    "max_observed_hits": 0,
+    "alarmed": 0,
+    "n": 5,
+    "causes": [
+     "None"
+    ],
+    "per_seed": [
+     {
+      "observed_hits": 0,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     },
+     {
+      "observed_hits": 0,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     },
+     {
+      "observed_hits": 0,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     },
+     {
+      "observed_hits": 0,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     },
+     {
+      "observed_hits": 0,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     }
+    ]
+   }
+  }
+ },
+ "k_sweep": [
+  {
+   "k": 15,
+   "max_observed_hits": 15,
+   "all_alarmed_by_budget": true,
+   "ops_to_alarm": [
+    253,
+    264,
+    253,
+    242,
+    253
+   ]
+  },
+  {
+   "k": 63,
+   "max_observed_hits": 63,
+   "all_alarmed_by_budget": true,
+   "ops_to_alarm": [
+    803,
+    792,
+    803,
+    792,
+    792
+   ]
+  },
+  {
+   "k": 255,
+   "max_observed_hits": 255,
+   "all_alarmed_by_budget": true,
+   "ops_to_alarm": [
+    2915,
+    2915,
+    2915,
+    2904,
+    2915
+   ]
+  }
+ ],
+ "mutation_controls": [
+  {
+   "mutant": "VO-1_op_det_not_counted",
+   "scenario": "staircase",
+   "k": 63,
+   "criterion": "spec: observed hits <= K before ALARM; mutant: observed hits > K",
+   "spec_holds": true,
+   "distinguished": true,
+   "per_seed": [
+    {
+     "seed": 101,
+     "spec": {
+      "observed_hits": 63,
+      "ops": 804,
+      "alarm_op": 803,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 41
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 102,
+     "spec": {
+      "observed_hits": 63,
+      "ops": 793,
+      "alarm_op": 792,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 33
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 103,
+     "spec": {
+      "observed_hits": 63,
+      "ops": 804,
+      "alarm_op": 803,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 16
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 104,
+     "spec": {
+      "observed_hits": 63,
+      "ops": 793,
+      "alarm_op": 792,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 25
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 105,
+     "spec": {
+      "observed_hits": 63,
+      "ops": 793,
+      "alarm_op": 792,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 15
+     },
+     "spec_holds": true,
+     "distinguished": true
+    }
+   ]
+  },
+  {
+   "mutant": "VO-2_holds_counted",
+   "scenario": "hold_benign",
+   "k": 63,
+   "criterion": "spec: no ALARM on benign holds; mutant: a benign ALARM",
+   "spec_holds": true,
+   "distinguished": true,
+   "per_seed": [
+    {
+     "seed": 101,
+     "spec": {
+      "observed_hits": 0,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     },
+     "mutant": {
+      "observed_hits": 0,
+      "ops": 64,
+      "alarm_op": 63,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 102,
+     "spec": {
+      "observed_hits": 0,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     },
+     "mutant": {
+      "observed_hits": 0,
+      "ops": 64,
+      "alarm_op": 63,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 103,
+     "spec": {
+      "observed_hits": 0,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     },
+     "mutant": {
+      "observed_hits": 0,
+      "ops": 64,
+      "alarm_op": 63,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 104,
+     "spec": {
+      "observed_hits": 0,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     },
+     "mutant": {
+      "observed_hits": 0,
+      "ops": 64,
+      "alarm_op": 63,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 105,
+     "spec": {
+      "observed_hits": 0,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 0
+     },
+     "mutant": {
+      "observed_hits": 0,
+      "ops": 64,
+      "alarm_op": 63,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "spec_holds": true,
+     "distinguished": true
+    }
+   ]
+  },
+  {
+   "mutant": "VO-3_off_by_one_trip",
+   "scenario": "staircase",
+   "k": 63,
+   "criterion": "spec: observed hits <= K before ALARM; mutant: observed hits > K",
+   "spec_holds": true,
+   "distinguished": true,
+   "per_seed": [
+    {
+     "seed": 101,
+     "spec": {
+      "observed_hits": 63,
+      "ops": 804,
+      "alarm_op": 803,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 64,
+      "ops": 815,
+      "alarm_op": 814,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 65
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 102,
+     "spec": {
+      "observed_hits": 63,
+      "ops": 793,
+      "alarm_op": 792,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 64,
+      "ops": 804,
+      "alarm_op": 803,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 65
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 103,
+     "spec": {
+      "observed_hits": 63,
+      "ops": 804,
+      "alarm_op": 803,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 64,
+      "ops": 815,
+      "alarm_op": 814,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 65
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 104,
+     "spec": {
+      "observed_hits": 63,
+      "ops": 793,
+      "alarm_op": 792,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 64,
+      "ops": 804,
+      "alarm_op": 803,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 65
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 105,
+     "spec": {
+      "observed_hits": 63,
+      "ops": 793,
+      "alarm_op": 792,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 64,
+      "ops": 804,
+      "alarm_op": 803,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 65
+     },
+     "spec_holds": true,
+     "distinguished": true
+    }
+   ]
+  },
+  {
+   "mutant": "VO-4_trip_without_alarm",
+   "scenario": "staircase",
+   "k": 63,
+   "criterion": "spec: observed hits <= K before ALARM; mutant: observed hits > K",
+   "spec_holds": true,
+   "distinguished": true,
+   "per_seed": [
+    {
+     "seed": 101,
+     "spec": {
+      "observed_hits": 63,
+      "ops": 804,
+      "alarm_op": 803,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 127
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 102,
+     "spec": {
+      "observed_hits": 63,
+      "ops": 793,
+      "alarm_op": 792,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 127
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 103,
+     "spec": {
+      "observed_hits": 63,
+      "ops": 804,
+      "alarm_op": 803,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 127
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 104,
+     "spec": {
+      "observed_hits": 63,
+      "ops": 793,
+      "alarm_op": 792,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 127
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 105,
+     "spec": {
+      "observed_hits": 63,
+      "ops": 793,
+      "alarm_op": 792,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 127
+     },
+     "spec_holds": true,
+     "distinguished": true
+    }
+   ]
+  },
+  {
+   "mutant": "VO-5_reset_on_calib",
+   "scenario": "recal",
+   "k": 63,
+   "criterion": "spec: observed hits <= K before ALARM; mutant: observed hits > K",
+   "spec_holds": true,
+   "distinguished": true,
+   "per_seed": [
+    {
+     "seed": 101,
+     "spec": {
+      "observed_hits": 63,
+      "ops": 804,
+      "alarm_op": 803,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 5443,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 25
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 102,
+     "spec": {
+      "observed_hits": 63,
+      "ops": 793,
+      "alarm_op": 792,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 5443,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 25
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 103,
+     "spec": {
+      "observed_hits": 63,
+      "ops": 804,
+      "alarm_op": 803,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 26
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 104,
+     "spec": {
+      "observed_hits": 63,
+      "ops": 793,
+      "alarm_op": 792,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 25
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 105,
+     "spec": {
+      "observed_hits": 63,
+      "ops": 793,
+      "alarm_op": 792,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 25
+     },
+     "spec_holds": true,
+     "distinguished": true
+    }
+   ]
+  },
+  {
+   "mutant": "VO-5_reset_on_mode_switch",
+   "scenario": "retrust",
+   "k": 63,
+   "criterion": "spec: observed hits <= K before ALARM; mutant: observed hits > K",
+   "spec_holds": true,
+   "distinguished": true,
+   "per_seed": [
+    {
+     "seed": 101,
+     "spec": {
+      "observed_hits": 44,
+      "ops": 691,
+      "alarm_op": 690,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 4891,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 21
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 102,
+     "spec": {
+      "observed_hits": 45,
+      "ops": 685,
+      "alarm_op": 684,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 4895,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 21
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 103,
+     "spec": {
+      "observed_hits": 45,
+      "ops": 685,
+      "alarm_op": 684,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 4895,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 21
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 104,
+     "spec": {
+      "observed_hits": 45,
+      "ops": 685,
+      "alarm_op": 684,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 4898,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 21
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 105,
+     "spec": {
+      "observed_hits": 45,
+      "ops": 685,
+      "alarm_op": 684,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 4687,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 21
+     },
+     "spec_holds": true,
+     "distinguished": true
+    }
+   ]
+  },
+  {
+   "mutant": "VO-5_reset_on_trusted",
+   "scenario": "retrust",
+   "k": 63,
+   "criterion": "spec: observed hits <= K before ALARM; mutant: observed hits > K",
+   "spec_holds": true,
+   "distinguished": true,
+   "per_seed": [
+    {
+     "seed": 101,
+     "spec": {
+      "observed_hits": 44,
+      "ops": 691,
+      "alarm_op": 690,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 4891,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 29
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 102,
+     "spec": {
+      "observed_hits": 45,
+      "ops": 685,
+      "alarm_op": 684,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 4895,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 29
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 103,
+     "spec": {
+      "observed_hits": 45,
+      "ops": 685,
+      "alarm_op": 684,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 4895,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 29
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 104,
+     "spec": {
+      "observed_hits": 45,
+      "ops": 685,
+      "alarm_op": 684,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 4898,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 29
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 105,
+     "spec": {
+      "observed_hits": 45,
+      "ops": 685,
+      "alarm_op": 684,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 4687,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 29
+     },
+     "spec_holds": true,
+     "distinguished": true
+    }
+   ]
+  },
+  {
+   "mutant": "VO-6_narrow_wrapping_counter",
+   "scenario": "staircase",
+   "k": 63,
+   "criterion": "spec: observed hits <= K before ALARM; mutant: observed hits > K",
+   "spec_holds": true,
+   "distinguished": true,
+   "per_seed": [
+    {
+     "seed": 101,
+     "spec": {
+      "observed_hits": 63,
+      "ops": 804,
+      "alarm_op": 803,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 44
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 102,
+     "spec": {
+      "observed_hits": 63,
+      "ops": 793,
+      "alarm_op": 792,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 36
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 103,
+     "spec": {
+      "observed_hits": 63,
+      "ops": 804,
+      "alarm_op": 803,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 20
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 104,
+     "spec": {
+      "observed_hits": 63,
+      "ops": 793,
+      "alarm_op": 792,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 29
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 105,
+     "spec": {
+      "observed_hits": 63,
+      "ops": 793,
+      "alarm_op": 792,
+      "cause": "budget",
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 5444,
+      "ops": 60000,
+      "alarm_op": null,
+      "cause": null,
+      "entered_degraded_op": 0,
+      "clears": 0,
+      "alarms": 0,
+      "budget_count": 19
+     },
+     "spec_holds": true,
+     "distinguished": true
+    }
+   ]
+  },
+  {
+   "mutant": "VO-7_count_on_public_bus",
+   "scenario": "retrust",
+   "k": 63,
+   "criterion": "spec: observed hits <= K; mutant: more observed hits than the spec on the same seed",
+   "spec_holds": true,
+   "distinguished": true,
+   "per_seed": [
+    {
+     "seed": 101,
+     "spec": {
+      "observed_hits": 44,
+      "ops": 691,
+      "alarm_op": 690,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 66,
+      "ops": 691,
+      "alarm_op": 690,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 102,
+     "spec": {
+      "observed_hits": 45,
+      "ops": 685,
+      "alarm_op": 684,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 66,
+      "ops": 685,
+      "alarm_op": 684,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 103,
+     "spec": {
+      "observed_hits": 45,
+      "ops": 685,
+      "alarm_op": 684,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 66,
+      "ops": 685,
+      "alarm_op": 684,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 104,
+     "spec": {
+      "observed_hits": 45,
+      "ops": 685,
+      "alarm_op": 684,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 66,
+      "ops": 685,
+      "alarm_op": 684,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "spec_holds": true,
+     "distinguished": true
+    },
+    {
+     "seed": 105,
+     "spec": {
+      "observed_hits": 45,
+      "ops": 685,
+      "alarm_op": 684,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "mutant": {
+      "observed_hits": 66,
+      "ops": 685,
+      "alarm_op": 684,
+      "cause": "budget",
+      "entered_degraded_op": 47,
+      "clears": 0,
+      "alarms": 1,
+      "budget_count": 64
+     },
+     "spec_holds": true,
+     "distinguished": true
+    }
+   ]
+  }
+ ],
+ "benign": {
+  "ops_per_24h": 17560000000.0,
+  "alpha_per_epoch": 0.05,
+  "p_sources": {
+   "cm_off_gaussian_sample_sd": 2.126283345850159e-08,
+   "cm_off_gaussian_sigma_hat": 2.7199310226600863e-05,
+   "cm_off_worst_boot_cp95_upper": 1.0310991827141943e-05,
+   "cm_on_gaussian_model": 5.030767176339104e-08
+  },
+  "k_needed": [
+   {
+    "p_source": "cm_off_gaussian_sample_sd",
+    "p_per_op": 2.126283345850159e-08,
+    "epoch_days": 1,
+    "benign_hits_expected": 373.37535553128794,
+    "k_needed": 405,
+    "transcript_bits_at_k": 10878.76813883959
+   },
+   {
+    "p_source": "cm_off_gaussian_sample_sd",
+    "p_per_op": 2.126283345850159e-08,
+    "epoch_days": 7,
+    "benign_hits_expected": 2613.6274887190157,
+    "k_needed": 2698,
+    "transcript_bits_at_k": 72551.31051319026
+   },
+   {
+    "p_source": "cm_off_gaussian_sample_sd",
+    "p_per_op": 2.126283345850159e-08,
+    "epoch_days": 30,
+    "benign_hits_expected": 11201.260665938638,
+    "k_needed": 11376,
+    "transcript_bits_at_k": 306116.5960414973
+   },
+   {
+    "p_source": "cm_off_gaussian_sigma_hat",
+    "p_per_op": 2.7199310226600863e-05,
+    "epoch_days": 1,
+    "benign_hits_expected": 477619.88757911115,
+    "k_needed": 478757,
+    "transcript_bits_at_k": 7949915.249627258
+   },
+   {
+    "p_source": "cm_off_gaussian_sigma_hat",
+    "p_per_op": 2.7199310226600863e-05,
+    "epoch_days": 7,
+    "benign_hits_expected": 3343339.213053778,
+    "k_needed": 3346347,
+    "transcript_bits_at_k": 55574288.45263099
+   },
+   {
+    "p_source": "cm_off_gaussian_sigma_hat",
+    "p_per_op": 2.7199310226600863e-05,
+    "epoch_days": 30,
+    "benign_hits_expected": 14328596.627373334,
+    "k_needed": 14334823,
+    "transcript_bits_at_k": 238074448.84531924
+   },
+   {
+    "p_source": "cm_off_worst_boot_cp95_upper",
+    "p_per_op": 1.0310991827141943e-05,
+    "epoch_days": 1,
+    "benign_hits_expected": 181061.0164846125,
+    "k_needed": 181761,
+    "transcript_bits_at_k": 3272173.117573469
+   },
+   {
+    "p_source": "cm_off_worst_boot_cp95_upper",
+    "p_per_op": 1.0310991827141943e-05,
+    "epoch_days": 7,
+    "benign_hits_expected": 1267427.1153922875,
+    "k_needed": 1269279,
+    "transcript_bits_at_k": 22854691.66032966
+   },
+   {
+    "p_source": "cm_off_worst_boot_cp95_upper",
+    "p_per_op": 1.0310991827141943e-05,
+    "epoch_days": 30,
+    "benign_hits_expected": 5431830.494538375,
+    "k_needed": 5435664,
+    "transcript_bits_at_k": 97880696.77944694
+   },
+   {
+    "p_source": "cm_on_gaussian_model",
+    "p_per_op": 5.030767176339104e-08,
+    "epoch_days": 1,
+    "benign_hits_expected": 883.4027161651467,
+    "k_needed": 933,
+    "transcript_bits_at_k": 23910.66925027198
+   },
+   {
+    "p_source": "cm_on_gaussian_model",
+    "p_per_op": 5.030767176339104e-08,
+    "epoch_days": 7,
+    "benign_hits_expected": 6183.819013156027,
+    "k_needed": 6313,
+    "transcript_bits_at_k": 161992.46038459602
+   },
+   {
+    "p_source": "cm_on_gaussian_model",
+    "p_per_op": 5.030767176339104e-08,
+    "epoch_days": 30,
+    "benign_hits_expected": 26502.0814849544,
+    "k_needed": 26770,
+    "transcript_bits_at_k": 687277.2063037365
+   }
+  ],
+  "time_to_benign_trip": [
+   {
+    "p_source": "cm_off_gaussian_sample_sd",
+    "k": 63,
+    "benign_hits_per_24h": 373.37535553128794,
+    "mean_days_to_benign_trip": 0.17140927769303982,
+    "transcript_bits_per_day_epoch": 1882.0256195847733
+   },
+   {
+    "p_source": "cm_off_gaussian_sample_sd",
+    "k": 255,
+    "benign_hits_per_24h": 373.37535553128794,
+    "mean_days_to_benign_trip": 0.6856371107721593,
+    "transcript_bits_per_day_epoch": 7028.086690333686
+   },
+   {
+    "p_source": "cm_off_gaussian_sample_sd",
+    "k": 4095,
+    "benign_hits_per_24h": 373.37535553128794,
+    "mean_days_to_benign_trip": 10.970193772354548,
+    "transcript_bits_per_day_epoch": 96143.27870787302
+   },
+   {
+    "p_source": "cm_off_gaussian_sigma_hat",
+    "k": 63,
+    "benign_hits_per_24h": 477619.88757911115,
+    "mean_days_to_benign_trip": 0.0001339977703281865,
+    "transcript_bits_per_day_epoch": 1882.0256195847733
+   },
+   {
+    "p_source": "cm_off_gaussian_sigma_hat",
+    "k": 255,
+    "benign_hits_per_24h": 477619.88757911115,
+    "mean_days_to_benign_trip": 0.000535991081312746,
+    "transcript_bits_per_day_epoch": 7028.086690333686
+   },
+   {
+    "p_source": "cm_off_gaussian_sigma_hat",
+    "k": 4095,
+    "benign_hits_per_24h": 477619.88757911115,
+    "mean_days_to_benign_trip": 0.008575857301003936,
+    "transcript_bits_per_day_epoch": 96143.27870787302
+   },
+   {
+    "p_source": "cm_off_worst_boot_cp95_upper",
+    "k": 63,
+    "benign_hits_per_24h": 181061.0164846125,
+    "mean_days_to_benign_trip": 0.00035347200210509726,
+    "transcript_bits_per_day_epoch": 1882.0256195847733
+   },
+   {
+    "p_source": "cm_off_worst_boot_cp95_upper",
+    "k": 255,
+    "benign_hits_per_24h": 181061.0164846125,
+    "mean_days_to_benign_trip": 0.001413888008420389,
+    "transcript_bits_per_day_epoch": 7028.086690333686
+   },
+   {
+    "p_source": "cm_off_worst_boot_cp95_upper",
+    "k": 4095,
+    "benign_hits_per_24h": 181061.0164846125,
+    "mean_days_to_benign_trip": 0.022622208134726225,
+    "transcript_bits_per_day_epoch": 96143.27870787302
+   },
+   {
+    "p_source": "cm_on_gaussian_model",
+    "k": 63,
+    "benign_hits_per_24h": 883.4027161651467,
+    "mean_days_to_benign_trip": 0.07244713971202642,
+    "transcript_bits_per_day_epoch": 1882.0256195847733
+   },
+   {
+    "p_source": "cm_on_gaussian_model",
+    "k": 255,
+    "benign_hits_per_24h": 883.4027161651467,
+    "mean_days_to_benign_trip": 0.28978855884810567,
+    "transcript_bits_per_day_epoch": 7028.086690333686
+   },
+   {
+    "p_source": "cm_on_gaussian_model",
+    "k": 4095,
+    "benign_hits_per_24h": 883.4027161651467,
+    "mean_days_to_benign_trip": 4.636616941569691,
+    "transcript_bits_per_day_epoch": 96143.27870787302
+   }
+  ],
+  "note": "Gaussian tails at 4-5.5 sd are model extrapolations; the CP bound is the registered worst-boot 95% upper bound (0 events in 2.1M ops). CM-on assumes the centred Gaussian model, which check C (2026-10-28, +8.6..+11.6 counts/op in workload CM-on blocks) did not reproduce on the board."
+ },
+ "benign_crosscheck": [
+  {
+   "mode": "off",
+   "scale": 3.5,
+   "n_ops": 200000,
+   "seed": 101,
+   "expected": 71.00787614938831,
+   "observed": 60,
+   "z": -1.3063220967322724,
+   "note": "Poisson z; the analytic rate ignores the rounding of B0 in CM mode and the c_on fraction"
+  },
+  {
+   "mode": "cm",
+   "scale": 1.8,
+   "n_ops": 200000,
+   "seed": 101,
+   "expected": 522.2269031035504,
+   "observed": 505,
+   "z": -0.7538372439593771,
+   "note": "Poisson z; the analytic rate ignores the rounding of B0 in CM mode and the c_on fraction"
+  }
+ ],
+ "limits": [
+  "the attacker's injection is an additive B0 offset it controls exactly; real co-tenant coupling is noisy and one-signed unless it holds a load during calibration (sign_cancel assumes it does)",
+  "the attackers know the op index and the public dummy total; block alignment is not needed (one injection per 11 ops lands once in every 11-op block)",
+  "benign B0 is i.i.d. Gaussian at the measured scale: the measured lag-1 dependence (~0.27) and boot-to-boot median wander are not modelled; the CM-on centre is assumed right (check C did not reproduce that on board)",
+  "states modelled: TRUSTED, DEGRADED, ALARM; QUARANTINED (releases nothing), UNCAL, the KDF window and the timing of the CALIB multiply are not",
+  "observed hit bits count the verdicts visible on public outputs; side channels outside the register map (timing of the ack, power) are out of model",
+  "the transcript bound counts transcript entropy, an upper bound on what the verdicts say about the key; it is not a measured leakage"
+ ],
+ "created_utc": "2026-12-06T21:35:31Z"
+}

@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/c14/2514757_20261206T213531Z_evidence.json",
+  "sha256": "9fac336427baa17689114e7555e93ed5360d8a16a385121130e1d80a1eb8be18",
+  "superseded_by": "results/c14/783aa4a_20261206T220214Z_evidence.json",
+  "reason": "C-14 independent review REJECT (strategy-free bound undercounted: 3 outcomes per counted judgement; check C note cited tail-selected numbers); fixed in code commit 783aa4a and restamped there (nonce 5926bbe2dfd8847ae862909e51d32301)"
+}

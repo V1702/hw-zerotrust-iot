@@ -1,0 +1,68 @@
+{
+ "phase": "c14",
+ "scope": "issue #35 (C-14): process evidence for review-fix code commit 783aa4a and the simulation result of the same batch",
+ "tier": "SW-MEASURED (software test runs in a cloud container); the simulation it accompanies is SW-SYNTHETIC. No board",
+ "git_sha": "783aa4ae71ae5d3a8552cdb803b248d185296dde",
+ "batch_nonce": "5926bbe2dfd8847ae862909e51d32301",
+ "result": "results/c14/783aa4a_20261206T220214Z_verdict_oracle.json",
+ "result_sha256": "7d8e65901c2bdfd900d64fba58d823f7b8b72efa4493d2ca13a79d9016d63232",
+ "supersedes": {
+  "result": "results/c14/2514757_20261206T213531Z_verdict_oracle.json",
+  "evidence": "results/c14/2514757_20261206T213531Z_evidence.json",
+  "why": "independent review REJECT: the strategy-free bound counted one outcome per counted judgement (now 3: op_det only, ev_r1 only, both) and the benign note cited check C's tail-selected +8.6..+11.6 (now the corrected ~+4.4 / +2.37). Records in results/retired/ (RC-R3-13)."
+ },
+ "code_commit": {
+  "sha": "783aa4ae71ae5d3a8552cdb803b248d185296dde",
+  "parent": "43b04e7",
+  "tree": "82d5e1510387c356de3b650a063097add1dc5333"
+ },
+ "pre_commit_suite": {
+  "result": "2183 passed, 84 skipped, 12 warnings in 624.97s (0:10:24)",
+  "failed": [],
+  "how": "run alone (no other job running), ZT_CI=1, venv python 3.13, ZT_ALERT_WEBHOOK_URL / ZT_QUIET_HOST unset, ZT_TEST_LIVE_WEBHOOK unset, -p no:cacheprovider, in the main checkout with the change STAGED and no unstaged or untracked change, before the code commit",
+  "tree_recorded_before_run": "82d5e1510387c356de3b650a063097add1dc5333",
+  "tree_recorded_after_run": "82d5e1510387c356de3b650a063097add1dc5333",
+  "tree_of_the_commit": "82d5e1510387c356de3b650a063097add1dc5333",
+  "run_preceded_commit_and_matches_it": true,
+  "raw": "precommit_full_suite_ZT_CI.txt"
+ },
+ "base_suite": {
+  "base": "5affae9 (origin/phase-r3-fixes)",
+  "result": "2105 passed, 84 skipped (unchanged base; raw in results/c14/2514757_20261206T213531Z_verdict_oracle_raw/base_5affae9_full_suite_ZT_CI.txt)",
+  "note": "2183 - 2105 = 78 = the tests this branch adds"
+ },
+ "guard_off": {
+  "what": "each budget rule disabled in the PRODUCTION code (a copy in a separate worktree at 783aa4a), tests/unit/test_r4_verdict_oracle.py run; then the restored code run again",
+  "raw": "guard_off_783aa4a.txt",
+  "summary": {
+   "VO-1 op_det not counted": "35 failed, 43 passed in 6.82s",
+   "VO-2 holds counted": "6 failed, 72 passed in 4.84s",
+   "VO-3 trip one late": "22 failed, 56 passed in 5.15s",
+   "VO-4 trip does not enter ALARM": "20 failed, 58 passed in 6.94s",
+   "VO-4 tripping op released": "1 failed, 77 passed in 5.08s",
+   "VO-5 any event resets": "14 failed, 64 passed in 5.84s",
+   "VO-5 clear does not reset": "5 failed, 73 passed in 5.20s",
+   "VO-6 spec counter wraps": "2 failed, 76 passed in 5.18s",
+   "VO-7 count always public": "15 failed, 63 passed in 5.16s"
+  },
+  "restored": "78 passed in 5.15s"
+ },
+ "gitleaks": "gitleaks_code_commit_783aa4a.txt: gitleaks 8.30.1, git mode over origin/phase-r3-fixes..783aa4a (4 commits), --redact: no leaks found",
+ "validator": {
+  "strict_at_code_commit": "validator_strict_at_783aa4a.txt: PASS",
+  "planted_stale": "validator_planted_stale_at_783aa4a.txt: the result re-stamped with the previous code commit 2514757 FAILS strict (git_sha != HEAD) and --data-commits-ok (2 non-data paths changed since)",
+  "data_commits_ok": "run after the data and docs commits; output pasted in the PR"
+ },
+ "raw_sha256": {
+  "gitleaks_code_commit_783aa4a.txt": "86339bbae9a61077839953493ba98146686641abd03e0d2e9b2b71ae17aad34d",
+  "guard_off_783aa4a.txt": "7e97ff96adf9246514d0d04480f63b97d9c648ed950b7027f78cc12a5f537139",
+  "precommit_full_suite_ZT_CI.txt": "5b1b881babb0cadc4d4a3b0273923a518a56369f3ab521aaa3d705a723f3df54",
+  "validator_planted_stale_at_783aa4a.txt": "e33b5f00416491e9923eff5f021c13038c6f2dfe2096c712be4b078d8a19bafc",
+  "validator_strict_at_783aa4a.txt": "ca348a1516b9849b1e547219e64badb236f78100ca4302dfbea662bdf2cd2433"
+ },
+ "limits": [
+  "cloud container (Linux, no Docker, no board); host_only tests skipped under ZT_CI=1 as in CI",
+  "the suite ran on the staged tree in the main checkout: the tree hash, not a commit, proves the order; equality is checked above",
+  "ZT_QUIET_HOST=1 run not done"
+ ]
+}
