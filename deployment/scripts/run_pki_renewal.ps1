@@ -25,6 +25,9 @@ param(
     [ValidateSet('Check', 'Renew')] [string] $Mode = 'Renew'
 )
 
+# C-07: tag the manual tools' log lines (pki_log.sh) as coming from the task.
+$env:ZT_PKI_LOG_SOURCE = 'task'
+
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $Script   = Join-Path $RepoRoot 'deployment\scripts\pki_lifecycle.py'
 $LogDir   = Join-Path $RepoRoot 'logs'
@@ -40,7 +43,10 @@ $Status = Join-Path $LogDir 'pki_renewal_status.json'
 # status file is written BEFORE the work ("finished": null) and again after it; the
 # gateway's start-up check (gateway.startup.crl_startup_check) warns on a run that
 # never finished and on a failed one.
+# Only Renew runs write it: a manual -Mode Check status would look like a fresh
+# success and hide that the daily Renew run has stopped.
 function Write-Status($obj) {
+    if ($Mode -ne 'Renew') { return }
     $obj | ConvertTo-Json -Compress | Set-Content -Encoding utf8 -Path $Status
 }
 if (Test-Path $Status) {

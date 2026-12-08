@@ -1,0 +1,30 @@
+{
+ "git_sha": "87d83b8cc46201772851cb38ea32d1b61ccc5304",
+ "batch_nonce": "f195cf80b74efee0",
+ "item": "C-07 (#28)",
+ "evidence_tier": "SW-SYNTHETIC",
+ "environment": "cloud container, Python 3.13.18, Linux; NOT the deployed host; no latency/rate claim",
+ "note": "Restamp after the ruff fix in gateway/api/main.py (code commit 87d83b8). Replaces the a1075a5 stamp.",
+ "full_suite": {
+  "tree_git_sha": "87d83b8cc46201772851cb38ea32d1b61ccc5304",
+  "cmd": "ZT_CI=1 python -m pytest -q -p no:cacheprovider",
+  "summary": "========== 2210 passed, 85 skipped, 12 warnings in 936.97s (0:15:36) ==========",
+  "counts": {
+   "passed": 2210,
+   "failed": 0,
+   "skipped": 85
+  },
+  "log_sha256": "d1a045ad7c6902d578bad2c6aab6c72c1ec16d5638979b78e0c0896f64f98350",
+  "run_alone": true,
+  "wall_seconds": 936.97,
+  "skipped_reasons": "host_only (Docker CA volume, deployed host) per C-01; test_r3_gate.py: config/r3_benign_gate.json not in git (#57); Windows-only and no-certs/ cases"
+ },
+ "c07_tests": {
+  "file": "tests/unit/test_c07_pki_renewal.py",
+  "collected_at_this_head": 82
+ },
+ "supersedes": [
+  "results/c07/a1075a5_20261207T203555Z.json"
+ ],
+ "not_covered_here": "Windows-only checks (Git Bash cygpath, PowerShell, schtasks, Docker Desktop) stay as recorded in results/c07/dc2c27f_20261204T115941Z.json, which was stamped before the merge and is retired as stale; they are not re-run at this head."
+}

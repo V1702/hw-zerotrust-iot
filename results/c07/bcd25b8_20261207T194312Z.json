@@ -1,0 +1,31 @@
+{
+ "git_sha": "bcd25b825f5ca23b65a048741a6c36d181ed9e74",
+ "batch_nonce": "721c1fdf3cdc188d",
+ "item": "C-07 (#28)",
+ "evidence_tier": "SW-SYNTHETIC",
+ "environment": "cloud container, Python 3.13.18, Linux; NOT the deployed host; no latency/rate claim",
+ "note": "Restamp of PR #61 after merging phase-r3-fixes (bcd25b8). Replaces the two stamps made before the merge; their content is not repeated here, the old files stay (retired, not deleted). Log not committed; sha256 recorded.",
+ "full_suite": {
+  "tree_git_sha": "bcd25b825f5ca23b65a048741a6c36d181ed9e74",
+  "cmd": "ZT_CI=1 python -m pytest -q -rs -p no:cacheprovider -o log_cli=false --continue-on-collection-errors",
+  "summary": "========== 2204 passed, 85 skipped, 12 warnings in 1518.56s (0:25:18) ==========",
+  "counts": {
+   "passed": 2204,
+   "failed": 0,
+   "skipped": 85
+  },
+  "log_sha256": "a581b3f807d996132a37539d6e47af0db88ffa54f3451d0946b9b3064eb9968d",
+  "run_alone": true,
+  "wall_seconds": 1518.56,
+  "skipped_reasons": "host_only (Docker CA volume, deployed host) per C-01; test_r3_gate.py: config/r3_benign_gate.json not in git (#57); Windows-only and no-certs/ cases"
+ },
+ "c07_tests": {
+  "file": "tests/unit/test_c07_pki_renewal.py",
+  "collected_at_this_head": 76
+ },
+ "supersedes": [
+  "results/c07/b24e866_20261204T105231Z.json",
+  "results/c07/dc2c27f_20261204T115941Z.json"
+ ],
+ "not_covered_here": "Windows-only checks (Git Bash cygpath, PowerShell, schtasks, Docker Desktop) stay as recorded in results/c07/dc2c27f_20261204T115941Z.json, which was stamped before the merge and is retired as stale; they are not re-run at this head."
+}

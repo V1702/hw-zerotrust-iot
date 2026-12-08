@@ -19,7 +19,6 @@ middleware below is transport-agnostic and runs identically in both cases.
 """
 from __future__ import annotations
 
-import json
 import os
 import time
 import uuid
@@ -205,7 +204,7 @@ async def gateway_middleware(request: Request, call_next):
     # --- dispatch + access log ---------------------------------------------- #
     try:
         response = await call_next(request)
-    except Exception as exc:  # noqa: BLE001 — convert to structured 500
+    except Exception:  # noqa: BLE001 — convert to structured 500
         logger.bind(request_id=request_id, identity=identity,
                     path=path).exception("unhandled_error")
         return JSONResponse(
@@ -275,6 +274,18 @@ async def ready():
 @app.on_event("startup")
 async def _startup():
     logger.bind(event="startup").info("gateway starting")
+    import asyncio
+    from gateway.startup import crl_startup_check, RENEWAL_RECHECK_S
+
+    async def _renewal_watch():                # a gateway that stays up is checked too (C-07 review)
+        while True:
+            await asyncio.sleep(RENEWAL_RECHECK_S)
+            try:
+                await asyncio.to_thread(crl_startup_check)
+            except Exception as exc:           # noqa: BLE001 -- warn-only, never kills the loop
+                logger.bind(event="crl_startup_check").warning(f"!!! renewal re-check error: {exc}")
+
+    app.state.renewal_watch = asyncio.create_task(_renewal_watch())
 
 
 @app.on_event("shutdown")

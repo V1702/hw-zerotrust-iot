@@ -136,6 +136,12 @@ CRL_DEGRADED_HOURS = 24
 #: CRL inside 7 days means renewal has failed or not run for at least 5 days.
 CRL_WARN_DAYS = 7
 
+#: A daily task whose last finished run is older than this has MISSED runs (laptop off,
+#: nobody logged on, task disabled): 3 d = two missed days. Without it an old successful
+#: status was accepted forever, which is how the 2026-11-22..12-03 lapse went unseen.
+RENEWAL_STALE_DAYS = 3
+RENEWAL_RECHECK_S = 6 * 3600          # a long-running gateway re-runs crl_startup_check this often
+
 #: Written by deployment/scripts/run_pki_renewal.ps1 at the start and at the end
 #: of every scheduled run; read at start-up so a failed or killed renewal is seen.
 RENEWAL_STATUS = Path(__file__).resolve().parents[1] / "logs" / "pki_renewal_status.json"
@@ -738,14 +744,35 @@ def crl_startup_check(now=None, status_path: Path | None = None) -> dict:
     try:
         st = _json.loads(Path(sp).read_text(encoding="utf-8-sig"))
         out["renewal_status"] = st
-        if st.get("finished") is None:
+        if st.get("mode") == "Check":                         # written before the C-07 Windows fix
+            out["warnings"].append(f"the PKI renewal status was last written by a manual Check run, "
+                                   f"not the daily Renew run: renewal health unknown (see {sp})")
+        elif st.get("finished") is None:
             out["warnings"].append(f"the last PKI renewal run (started {st.get('started')}) "
                                    f"never finished: killed or logged off (see {sp})")
         elif st.get("exit") == 3:
             out["warnings"].append(f"the last PKI renewal run FAILED at {st.get('finished')} "
                                    f"(exit 3; logs/pki_lifecycle.log)")
+        else:
+            try:
+                fin = datetime.datetime.fromisoformat(str(st["finished"]))
+                if fin.tzinfo is None:
+                    fin = fin.replace(tzinfo=datetime.timezone.utc)
+                age = (now - fin).total_seconds() / 86400.0
+            except (ValueError, TypeError):
+                out["warnings"].append(f"the last PKI renewal run's finish time "
+                                       f"{st.get('finished')!r} is unreadable (see {sp})")
+            else:
+                out["renewal_last_finished_days_ago"] = round(age, 2)
+                if age > RENEWAL_STALE_DAYS:
+                    out["warnings"].append(
+                        f"no PKI renewal run has finished for {age:.1f} days (> {RENEWAL_STALE_DAYS} d): "
+                        f"the daily task is not running (logged off, shut down or disabled); "
+                        f"run `schtasks /Run /TN ZTIOT-PKI-Renewal` with Docker Desktop up")
     except FileNotFoundError:
         out["renewal_status"] = None
+        out["warnings"].append(f"no PKI renewal status file ({sp}): the daily task has never run "
+                               f"here or is not installed (docs/PKI_PRODUCTION.md, L-02)")
     except Exception as exc:                                  # noqa: BLE001
         out["warnings"].append(f"renewal status unreadable: {type(exc).__name__}")
     for w in out["warnings"]:

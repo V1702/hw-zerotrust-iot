@@ -23,6 +23,10 @@ ROOT="$(cd "${HERE}/../.." && pwd)"
 VOLUME="${ZT_CA_TOKEN_VOLUME:-ztiot-ca-token}"   # override ONLY for the fail-closed mutations
 _native() { if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi; }
 
+# C-07: every run is on the record in logs/pki_lifecycle.log, a Docker-down failure included.
+source "${HERE}/../scripts/pki_log.sh"
+pki_log_begin "ca.sh ${1:-}"
+
 docker info >/dev/null 2>&1 || { echo "ca.sh: FAIL CLOSED -- Docker is not running" >&2; exit 4; }
 [ -n "${ZT_CA_SKIP_PRECHECK:-}" ] || docker volume inspect "${VOLUME}" >/dev/null 2>&1 || {
     echo "ca.sh: FAIL CLOSED -- volume ${VOLUME} is missing; it is never auto-created" >&2; exit 4; }
