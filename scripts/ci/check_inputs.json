@@ -95,6 +95,8 @@
   "include": [
    ".github/workflows/nightly-r3-sim.yml",
    "scripts/ci/formal-image.sh",
+   "scripts/ci/r3sim_part.py",
+   "tests/unit/test_r3sim_covers_all_ratios.py",
    "vlsi/r3/**",
    "vlsi/rtl/security_pkg.sv",
    "vlsi/rtl/crypto/aes_pkg.sv",
