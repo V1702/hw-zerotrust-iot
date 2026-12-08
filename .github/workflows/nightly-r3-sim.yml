@@ -109,3 +109,4 @@ jobs:
         with:
           check: r3sim
           mode: record
+          key: ${{ steps.proof.outputs.key }}
