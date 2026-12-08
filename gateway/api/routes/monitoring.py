@@ -15,6 +15,7 @@ from gateway.api.dependencies import (
     get_alerter, get_sla_monitor, get_response_engine,
     get_device_registry, get_realtime_feed, get_auth_engine,
 )
+from gateway.api.peer_cert import peer_cert_der
 
 router = APIRouter()
 
@@ -72,7 +73,8 @@ async def live_stream(websocket: WebSocket, device: str, token: str = ""):
     handshakes cannot carry an Authorization header through every client). The
     socket is rejected before accept if the token is missing/invalid.
     """
-    claims = get_auth_engine().validate_token(token) if token else None
+    claims = (get_auth_engine().validate_token(token, peer_cert_der=peer_cert_der(websocket))
+              if token else None)
     if not claims:
         await websocket.close(code=4401)   # 4401: unauthenticated (app code)
         return
