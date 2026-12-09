@@ -46,6 +46,12 @@ The quoted pre-regs are:
   cover the window.
 - [ ] The RC-R3-8 host pre-flight passes: free RAM, no heavy tools, 0 Docker containers.
 - [ ] No Vivado GUI is open. The only JTAG client is the harness's `hw_sysmon` session.
+- [ ] `ZT_BATCH_NONCE` is set in the shell that runs `start` (fresh `secrets.token_hex(8)`, recorded before the start).
+  Session B and every resume reuse the same nonce. Unset, the start is refused (2026-12-09, first start).
+- [ ] The acquisition checkout holds `vlsi/r3/build/r3_prod.bit` and `r3_enrol.bit` (gitignored build outputs; copy
+  them from the build checkout with their `.provenance.json`, sha256 checked against both). The harness reads them
+  from its own checkout; enrolment boots `r3_enrol.bit` before the one prod programming.
+- [ ] With the board attached, `HwIO.__new__(HwIO).serial()` prints `210292B578F2A` (RC-R3-15; enumerates ports only).
 
 ## 5. Resume-from-checkpoint test (SW-MEASURED replay; never evidence for any gate)
 

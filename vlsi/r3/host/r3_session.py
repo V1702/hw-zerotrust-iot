@@ -510,7 +510,8 @@ class HwIO:
         from hl_driver import find_port                      # sys.path set up by r3_hw
         port = find_port()
         sn = next((p.serial_number or "" for p in list_ports.comports() if p.device == port), "")
-        return sn[:-1] if sn[-1:].upper() in ("A", "B") else sn      # FT2232 channel letter
+        # RC-R3-15: the link is FT2232 channel B; the board is registered by its channel-A (JTAG) serial, as SERIAL is
+        return sn[:-1] + "A" if sn[-1:].upper() in ("A", "B") else sn
 
     def bitstream_sha(self) -> str:
         return hashlib.sha256(BITSTREAM.read_bytes()).hexdigest()
