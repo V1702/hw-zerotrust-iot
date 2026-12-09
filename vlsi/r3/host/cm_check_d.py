@@ -25,7 +25,7 @@ from pathlib import Path
 import numpy as np
 
 from vlsi.r3.host import cm_check_c as C
-from vlsi.r3.host import cm_model, cm_shift, r3_ref, rule_v2
+from vlsi.r3.host import r3_ref, rule_v2
 
 REPO = Path(__file__).resolve().parents[3]
 CFG_PATH = REPO / "config" / "r3_cm_check_d.json"
@@ -262,7 +262,6 @@ def registers(b, cal: r3_ref.Calib) -> dict:
 
 def con_boot(R, cal0: r3_ref.Calib, n: int, P: dict, i: int) -> dict:
     """c_on boot: CALIB without c_on -> TRUSTED -> VERDICT DEGRADED (CM on, output closed, no rungs)."""
-    from vlsi.r3.host import r3_hw
     R.boot(R.prod, R.helper)
     b = R.board
     a = b.ctl(r3_ref.CTL_CALIB, cal0.arg())

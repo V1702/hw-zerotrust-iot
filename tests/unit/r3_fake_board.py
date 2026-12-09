@@ -7,7 +7,6 @@ clock. The real HwIO / R3Board / D.burst / frozen_window / DL.compact code runs 
 driver, pyserial, Vivado and JTAG timing. SW tier, never evidence of the board."""
 from __future__ import annotations
 
-import struct
 import time
 
 from vlsi.r3.host import r3_hw, r3_session as R
