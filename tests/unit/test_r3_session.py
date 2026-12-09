@@ -543,7 +543,7 @@ B_RULES = {                       # rule name -> (how Session A is spoiled, B's 
     "manifest": (_flip_a_byte, {}),
     "registration": (None, {"reg": "2" * 40}),
     "plan": (None, {}),
-    "separate_day": (None, {"today": time.strftime("%Y-%m-%d")}),
+    "separate_day": (None, {}),   # today = Session A's own recorded day, set in the test (not at import: midnight flake)
 }
 
 
@@ -555,6 +555,8 @@ def test_each_session_b_start_rule_refuses_and_not_with_that_rule_off(tmp_path, 
     a = _stopped_a(tmp_path / "a") if rule == "stopped" else _session_a(tmp_path / "a")
     if spoil:
         spoil(a)
+    if rule == "separate_day":
+        kw = {"today": R.read_records(a)[0]["date_local"]}
     if rule == "plan":
         monkeypatch.setattr(R, "RECAL_R_MIN", (2, 5, 10, 5, 10, 2, 10, 2, 6))        # the registered plan changed since A ran
     assert _b(tmp_path / "b", a, **kw) == (2, None)
