@@ -75,7 +75,7 @@ STOP that should happen, so it is kept as is.
 | T4 | QPC drift vs board crystal | budget: crystal vs wall -7.5 ppm -> 0.30 s in 39,420 s; QPC vs NTP wall measured on this host (scratchpad `qpc_drift.jsonl`, slope reported in the session report); readout latency <= 1.1 s; cyc_off at programming 0.64 s, removed. Total well under 10 s | false | VL | none | new (soak) |
 | T5 | `time.sleep` overshoot | blocks end on the clock, not on sleeps; the last readout may run past the block end by one readout (0.5 s) | - | H | none needed | yes |
 | T6 | 10.95 h duration, block arithmetic | 11 blocks; each starts after the previous checkpoint, so overheads add up (Session A at 3630.6 s for a 3600 s block) | - | H | none needed: the plan is per block | new (soak) |
-| T7 | Host sleep / hibernate | the session process sets nothing; the host power plan decides; USB may lose power | false or real | M on battery or lid close | FIXED: the `run`/`resume` process calls `SetThreadExecutionState(ES_CONTINUOUS \| ES_SYSTEM_REQUIRED)`; PRE-FLIGHT: lid stays open, AC in | new |
+| T7 | Host sleep / hibernate | the session process sets nothing; the host power plan decides; USB may lose power | false or real | H: this host entered S3 at 18:38-18:40 IST on 2026-12-09 (section 8) | FIXED: the `run`/`resume` process calls `SetThreadExecutionState(ES_CONTINUOUS \| ES_SYSTEM_REQUIRED)`; PRE-FLIGHT: lid stays open, AC in | new |
 | T8 | Session B pair half overrun | `_fits_half` / `_overran` (finding 11) | - | - | as tested | yes |
 
 ## 4. Host
@@ -135,5 +135,12 @@ owner approval.
   the only additions are `programmed.mono_t0` and `retry` records before a link-loss STOP.
 - Stopped Session A raw, read-only: sha256 still b1ea406b...a3c3; all 10,242 readouts pass the fixed same_boot; the
   torn value minus 2^32 is 0.194 s after the last readout.
-- QPC vs NTP wall clock on this host: |difference| under 1 us over the logged hours (scratchpad `qpc_drift.jsonl`),
-  so T4's budget is the crystal's -7.5 ppm (0.3 s) plus readout latency (< 1.2 s), against 10 s.
+- QPC vs the wall clock on this host, logged every 30 s for 1.46 h: 5.9 ppm before 18:38 IST (the wall clock
+  slewing: w32tm reported "not synchronized", root dispersion 7.9 s) and 0.002 ppm after; one wall jump of -3.77 s
+  relative to QPC when the host woke at 18:40:45. T4's budget: crystal -7.5 ppm (0.3 s in 9.8 h) + QPC rate
+  (<= 6 ppm, 0.2 s) + readout latency (< 1.2 s), against 10 s.
+- **Host S3 sleep happened during this session** (T7, measured): Power-Troubleshooter "returned from a low power
+  state" at 18:40:45 IST, with Kernel-General +114.9 s "synchronized with the hardware clock". Idle sleep and idle
+  hibernate are "never" on AC and DC on this host, so it was not an idle timeout (lid close, manual sleep, power
+  button or a battery action). `keep_awake` blocks idle sleep only. PRE-FLIGHT: lid action "Do nothing" on AC, lid
+  open, no manual sleep; the board is USB-powered, so S3 is a real power loss and a final STOP.
