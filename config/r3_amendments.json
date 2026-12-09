@@ -959,7 +959,27 @@
         "differential, no board: the same deterministic sessions on 3ce63f3 and on this code (ReplayIO over leg 1, no fault and each of the 11 registered STOP faults; and the live-register fake) give identical raw records and identical STOP reasons, except the new programmed.mono_t0 field and 'retry' records before a link-loss STOP"
       ],
       "unchanged": "RULES and their order, same_boot, RESUME_TOL_S, LINK_FAILS, SYSMON_FAILS, T_MIN/T_MAX, SERIAL, ID_CHECKS, plan() and both plan SHA-256s, ReplayIO, the registered criteria, the analysis code and its OC",
-      "limit": "the fake board models the RTL read decode, not the FTDI driver, pyserial, Vivado or JTAG timing; recover(), the sysmon restart, attach() and close() have not run on silicon (test plan H1 needs owner approval). A failure of programming before t0 is still a final STOP (owner decision). Die T margin to 50 degC with the closed box is unmeasured (test plan H2)"
+      "limit": "the fake board models the RTL read decode, not the FTDI driver, pyserial, Vivado or JTAG timing; recover(), the sysmon restart, attach() and close() have not run on silicon (test plan H1 needs owner approval). Die T margin to 50 degC with the closed box is unmeasured (test plan H2)"
+    },
+    {
+      "id": "RC-R3-18",
+      "kind": "owner ruling + harness change (C-36)",
+      "decided_by": "owner, 2026-12-09",
+      "data_seen": "none from any session; asked in the C-36 failure-mode report",
+      "files": [
+        "vlsi/r3/host/r3_session.py",
+        "tests/unit/test_r3_session.py",
+        "docs/r3_board_session_preflight.md"
+      ],
+      "what_changed": [
+        "a programming failure or interrupt before t0 is not a final STOP: Session.programme records an 'abort' (before_t0: true) and a manifest line, prints ABORTED, and start returns 4 (STOP stays 3)",
+        "resume_point refuses an aborted raw (void, never resumed); a fresh run is allowed after the pre-flight again, segment 0 included (board unpowered >= 60 min)"
+      ],
+      "evidence": [
+        "tests/unit/test_r3_session.py: a JTAG error at programming gives rc 4, an abort record and manifest line, no STOP and no programmed record; a fresh run afterwards ends; resume of the aborted raw is refused; an interrupt is recorded as abort and re-raised; with programme() unhandled (mutation) no abort is recorded"
+      ],
+      "unchanged": "every STOP rule after t0; one programming per session; never reprogram to recover a started session",
+      "limit": "the board state after a failed programming is unknown; the next run re-does the full pre-flight including the >= 60 min power-off"
     }
   ]
 }

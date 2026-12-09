@@ -49,7 +49,7 @@ STOP that should happen, so it is kept as is.
 | S16 | HEAD really moved (a checkout / commit in the run's worktree) | `_head_check` | STOP | real by rule | L | STOP text | PRE-FLIGHT: no git operations in the run worktree | yes |
 | S17 | Raw differs from its manifest on resume | `_resume` | STOP | real (tamper) or false (someone edited / an editor saved it) | VL | STOP text | PRE-FLIGHT: never open the raw in an editor | yes |
 | S18 | Second resume of a block | `resume_point` | STOP | real by rule | VL | STOP text | REAL | yes |
-| S19 | Programming fails (Vivado, JTAG, 11 programmings before t0) | `programme` | STOP before any data | false (no data yet) | L-M | STOP text | OWNER: should a failure before t0 count as final? | yes |
+| S19 | Programming fails (Vivado, JTAG, 11 programmings before t0) | `programme` | was a STOP before any data; now an `abort`, rc 4 | false (no data yet) | L-M | ABORTED text | FIXED (RC-R3-18): owner ruled it not final; fresh run after the pre-flight | yes |
 | S20 | Session B: Session A not clean / other day / plan | `session_a_problems` | REFUSED (nothing written) | real | - | REFUSED | REAL | yes |
 
 ## 2. Bus, USB, link
@@ -145,3 +145,8 @@ owner approval.
   hibernate are "never" on AC and DC on this host, so it was not an idle timeout (lid close, manual sleep, power
   button or a battery action). `keep_awake` blocks idle sleep only. PRE-FLIGHT: lid action "Do nothing" on AC, lid
   open, no manual sleep; the board is USB-powered, so S3 is a real power loss and a final STOP.
+
+## 9. Owner rulings (2026-12-09)
+
+- A programming failure or interrupt before t0 is not a final STOP (RC-R3-18): `abort` record, void raw, rc 4, fresh
+  run after the full pre-flight (>= 60 min power-off).

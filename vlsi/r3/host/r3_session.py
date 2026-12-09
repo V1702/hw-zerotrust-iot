@@ -355,12 +355,16 @@ class Session:
         return None
 
     def programme(self, io) -> float:
-        """Programming, once. Any failure or interrupt is recorded as a STOP first (finding 8): the board state is then
-        unknown, and reprogramming to find out is forbidden."""
+        """Programming, once. Any failure or interrupt is recorded first (finding 8). Owner ruling 2026-12-09: before t0
+        no data exists, so it is an `abort`, not a final STOP. The raw is void (never resumed); a fresh `run` is allowed
+        after the pre-flight again, segment 0 included (board unpowered >= 60 min)."""
         try:
             return io.program()
         except BaseException as exc:                              # noqa: BLE001 -- recorded, then re-raised if not an Exception
-            self.stop(f"programming did not complete: {type(exc).__name__}: {exc} (board state unknown; never reprogram to recover)", None)
+            why = f"programming did not complete: {type(exc).__name__}: {exc}"
+            self.rec.append({"kind": "abort", **self.stamp, "before_t0": True, "reason": why})
+            self.manifest_line(None, "abort")
+            print(f"ABORTED before t0 (not a STOP; this raw is void): {why}. Power the board off >= 60 min, then run again.", flush=True)
             if not isinstance(exc, Exception):
                 raise
             raise Stop("programming failed") from exc
@@ -453,6 +457,8 @@ def resume_point(recs: list[dict]) -> tuple[int, int, int]:
     """(next block, attempt, next readout index) after a crash. One resume per block; a STOP or an end is final."""
     if any(r["kind"] in ("stop", "end") for r in recs):
         raise Stop("the session already stopped or ended")
+    if any(r["kind"] == "abort" and r.get("before_t0") for r in recs):
+        raise Stop("programming aborted before t0: this raw is void; start a new run")
     cps = [r for r in recs if r["kind"] == "checkpoint"]
     nxt = cps[-1]["block"] + 1 if cps else 0
     if sum(r["kind"] == "resumed" and r["block"] == nxt for r in recs) >= 1:
@@ -760,8 +766,9 @@ def _start(io, raw_dir, scale, clock, stamp, reg_sha, session, after, today) -> 
         t0 = s.programme(io)
         base = dict(s._call(io.counters), cyc_off_s=s._call(io.cycles) / (DL.cm_check_c.CLK_MHZ * 1e6) - (clock() - t0))
     except Stop as e:
-        if "programming failed" not in str(e):                # programme() already recorded its own STOP
-            s.stop(str(e), None)
+        if "programming failed" in str(e):                    # programme() recorded the abort: not a STOP
+            return 4, raw
+        s.stop(str(e), None)
         return 3, raw
     s.rec.append({"kind": "programmed", "t0": t0, "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t0)), "counters": base,
                   "mono_t0": time.monotonic() - (clock() - t0)})      # RC-R3-17: QPC at t0, for resume_clock
