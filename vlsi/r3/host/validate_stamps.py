@@ -157,7 +157,7 @@ def _place(rec: dict, path: Path, sha: str, void: dict) -> str | None:
 
 
 SUPERSEDE_CHECKS = {      # RC-R3-13: each one alone must hold; the tests drop one at a time
-    "hash": lambda rec, path, sha, void: None if rec["sha256"] == sha256_of(path) else f"superseded record sha256 {rec['sha256'][:12]} is not this file's",
+    "hash": lambda rec, path, sha, void: None if rec["sha256"] in eol_hashes(path) else f"superseded record sha256 {rec['sha256'][:12]} is not this file's",
     "exists": lambda rec, path, sha, void: None if (REPO / rec["superseded_by"]).is_file() else f"replacement {rec['superseded_by']} is missing",
     "newer": _newer,
     "place": _place,
@@ -237,6 +237,16 @@ def uncommitted(paths: list[Path]) -> list[str]:
 
 def sha256_of(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def eol_hashes(path: Path) -> set[str]:
+    """RC-R3-13-note-3: a .json result's sha256 in its LF and its CRLF form, so a superseded record taken on a Windows
+    (autocrlf) checkout holds on CI's LF checkout and back. Other files (raw .jsonl, manifests) stay exact bytes."""
+    b = path.read_bytes()
+    if path.suffix != ".json":
+        return {hashlib.sha256(b).hexdigest()}
+    lf = b.replace(b"\r\n", b"\n")
+    return {hashlib.sha256(lf).hexdigest(), hashlib.sha256(lf.replace(b"\n", b"\r\n")).hexdigest()}
 
 
 def rel(path: Path) -> str:

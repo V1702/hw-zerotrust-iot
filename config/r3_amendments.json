@@ -874,6 +874,25 @@
       ],
       "unchanged": "SERIAL, ID_CHECKS, the STOP rules, ReplayIO, plan() and both plan SHA-256s (A 4d335fc0..., B ac33c956...), the registered criteria, the analysis code and its OC",
       "limit": "the audit is static plus equivalence with leg 1, not a hardware run of HwIO: readout(), counters(), cycles() and the attach()/resume path have not run on the board. A failure there after programming is a STOP (power or link loss after 3 failed calls), final for the registration"
+    },
+    {
+      "id": "RC-R3-13-note-3",
+      "date": "2026-12-09",
+      "amends": "RC-R3-13",
+      "kind": "correction after the reviewer REJECT of PR #95 at 7ddd148 (fix E2); RC-R3-13, note-1 and note-2 are not edited; no retired record is edited",
+      "decided_by": "reviewer REJECT on PR #95 (required fix 1, E2: repair the supersession hash chain); owner go on fixing the review, 2026-12-09",
+      "chosen_after_seeing_data": false,
+      "files": [
+        "vlsi/r3/host/validate_stamps.py",
+        "tests/unit/test_r3_validate_stamps.py"
+      ],
+      "what_changed": [
+        "the supersede 'hash' check hashed the working-tree bytes. results/*.json are committed LF and checked out CRLF on the Windows laptop (core.autocrlf=true), so a record written there (e420671: 04791e44..., a7f98fd: c8b2b09a...) names the CRLF form and fails on CI's or a clean clone's LF checkout (LF blobs 049d93f8..., 1061e3f8...)",
+        "the 'hash' check now accepts the record's sha256 if it is the file's sha256 in its LF or its CRLF form (validate_stamps.eol_hashes), for .json files only. Both existing records then hold on either checkout without being edited; new records name the LF (committed blob) form",
+        "tests: a CRLF record on an LF file and an LF record on a CRLF file pass, and fail with the tolerance off (exact bytes only); one changed content byte fails in either form; a non-.json file stays exact bytes"
+      ],
+      "unchanged": "sha256_of (exact bytes) and every other use of it: void hashes, the raw-file manifests, the 'exists', 'newer' and 'place' supersede checks, --pr-history and phase close (strict_head)",
+      "limit": "line endings are the only difference tolerated, and only for .json results; a JSON file cannot carry a raw CR byte, so no content is lost to the tolerance"
     }
   ]
 }
