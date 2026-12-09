@@ -17,6 +17,18 @@
 > a7f98fd -> 9f2c854 and 9f2c854 -> b1a1568 are identical in every field. e420671 -> a7f98fd has the same counts, pass
 > rates and verdicts, but 17 float values in h3_temp_step_oc differ (median_k, median_k_hw, resid_sd; largest relative
 > difference 2.4e-11). Criteria, plan SHAs and analysis code unchanged.
+> **Re-registered 2026-12-09 (C-36; owner approval given to the builder in the C-36 session on 2026-12-09, to be
+> confirmed on the PR):** the afc75b3 registration's Session A (started 14:46 IST, nonce 160c274394f7dcdb) STOPPED at
+> 16:09 IST in block 1 on a false "reprogram or power loss": a torn 48-bit cycle-counter read (the low word carried
+> between the two word reads, +2^32 counts). The board stayed powered and was never reprogrammed. By rule that STOP is
+> final for the afc75b3 registration; its raw (sha256 b1ea406b...a3c3) is kept uncommitted by owner decision and is not
+> used by any analysis. Harness `vlsi/r3/host/r3_session.py` and `r3_hw.py` at 19fc056, which carries RC-R3-16
+> (hi-lo-hi counter reads, steady session clock), RC-R3-17 (only a real board event stops a session: retry backoff and
+> link reopen, sysmon restart, resume on the monotonic clock, bounded read loops, host pre-flight, Session B half-fit
+> estimate) and RC-R3-18 (a programming failure before t0 is an abort, not a STOP; owner ruling). OC
+> `results/r3/19fc056_20261209T150911Z_prereg_oc.json` (nonce 616512aca1cabd86): identical to the b1a1568 stamp
+> apart from git_sha and batch_nonce. Criteria, plan SHAs (A 4d335fc0, B ac33c956), analysis code and the session
+> window unchanged.
 > No board time is authorised by registration alone. Any result is EXPLORATORY characterisation, MEASURED-HW, loaded dev host.
 
 ## Sessions (K1)
