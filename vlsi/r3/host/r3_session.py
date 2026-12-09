@@ -36,6 +36,15 @@ from vlsi.r3.host import prereg_oc_r3 as P
 from vlsi.r3.host import validate_stamps as V
 from vlsi.r3.host.cm_check_c import Recorder
 
+_W0, _M0 = time.time(), time.monotonic()
+
+
+def steady_clock() -> float:
+    """Epoch seconds that never step inside a process: the wall clock once, at import, plus time.monotonic(). A time-sync
+    step mid-run would otherwise move t_prog_s and trip same_boot (RC-R3-16). A resume is a new process and re-anchors."""
+    return _W0 + (time.monotonic() - _M0)
+
+
 BITSTREAM = V.REPO / "vlsi" / "r3" / "build" / "r3_prod.bit"
 BITSTREAM_SHA = "6698a72d47d453beb88803f3a0cd15f495862d8a1f3429dba287170d982e8ad8"
 SERIAL = "210292B578F2A"
@@ -279,7 +288,7 @@ def sha_prefix(path: Path, n: int) -> str:
 
 # --------------------------------------------------------------------------- runner
 class Session:
-    def __init__(self, raw: Path, io, stamp: dict, reg_sha: str, blocks: list[dict], clock=time.time):
+    def __init__(self, raw: Path, io, stamp: dict, reg_sha: str, blocks: list[dict], clock=steady_clock):
         self.raw, self.io, self.stamp, self.reg_sha, self.blocks, self.clock = raw, io, stamp, reg_sha, blocks, clock
         self.rec = Recorder(raw)
         self.hashlog = raw.with_name(raw.name + ".sha256.jsonl")
@@ -412,7 +421,7 @@ def resume_point(recs: list[dict]) -> tuple[int, int, int]:
     return nxt, attempt, i
 
 
-def resume_session(raw: Path, io, clock=time.time, blocks=None) -> int:
+def resume_session(raw: Path, io, clock=steady_clock, blocks=None) -> int:
     try:
         with single_instance():
             return _resume(raw, io, clock, blocks)
@@ -488,7 +497,7 @@ class HwIO:
         from vlsi.r3.host.regime_char import Sysmon
         hw_stages.enrolment(self.R)
         self.R.boot(self.R.prod, self.R.helper)
-        t0 = time.time()
+        t0 = steady_clock()
         self.b = self.R.board
         self.b.diag(True)
         a = self.b.ctl(r3_ref.CTL_VERDICT, bytes([r3_ref.V_QUARANTINED]))
@@ -619,7 +628,7 @@ def _replay_dir_ok(d: Path) -> bool:
     return not any(d.is_relative_to((V.REPO / x).resolve()) for x in ("results", "vlsi/reports"))
 
 
-def start_session(io, raw_dir: Path, scale: float = 1.0, clock=time.time, stamp: dict | None = None, reg_sha: str | None = None,
+def start_session(io, raw_dir: Path, scale: float = 1.0, clock=steady_clock, stamp: dict | None = None, reg_sha: str | None = None,
                   session: str = "A", after: Path | None = None, today: str | None = None) -> tuple[int, Path | None]:
     """Refusals (nothing written, nothing programmed) come first. Then stamp, raw header, one programming, the run."""
     try:

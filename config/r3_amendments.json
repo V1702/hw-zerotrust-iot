@@ -893,6 +893,33 @@
       ],
       "unchanged": "sha256_of (exact bytes) and every other use of it: void hashes, the raw-file manifests, the 'exists', 'newer' and 'place' supersede checks, --pr-history and phase close (strict_head)",
       "limit": "line endings are the only difference tolerated, and only for .json results; a JSON file cannot carry a raw CR byte, so no content is lost to the tolerance"
+    },
+    {
+      "id": "RC-R3-16",
+      "date": "2026-12-09",
+      "kind": "harness correction after a false STOP of Session A (L-04, issue #5); no threshold, window, criterion, plan or seed changed",
+      "decided_by": "owner go on 2026-12-09 (debug and fix the STOP, get the next attempt ready); needs reviewer review and owner merge before any new Session A",
+      "chosen_after_seeing_data": false,
+      "data_seen": "Session A at registration afc75b3 (nonce 160c274394f7dcdb, pid 7268) ran 14:46-16:09 IST 2026-12-09: block 0 (hold-off) checkpointed, STOP in block 1 at t=4982 s. Raw vlsi/reports/r3_sessionA_6698a72d47d453be_20261209T091624Z.jsonl, 11127334 bytes, sha256 b1ea406bc25da3db16f8bf467decec0b3aa9018024db5b17f7a8df31cce7a3c3 (= its manifest stop line). Only the hold-off readouts exist; no criterion was computed. The fix follows from the STOP record and the RTL, not from the readouts",
+      "files": [
+        "vlsi/r3/host/r3_hw.py",
+        "tests/unit/test_r3_hw_split_reads.py",
+        "vlsi/r3/host/r3_session.py",
+        "tests/unit/test_r3_session_clock.py"
+      ],
+      "what_changed": [
+        "STOP reason 'reprogram or power loss: cycle counter 128848862367 vs 4982 s since programming'. R3Board.cycles() read CYC_LO then CYC_HI as two bus reads. r3_core.sv decodes cyc[31:0] (0x0C) and cyc[47:32] (0x10) from the live counter with no latch, so a carry out of the low word between the two reads returns the high word +1: the counter read 2^32 cycles (171.8 s at 25 MHz) ahead and same_boot failed. The last readout before it had cyc0 = (28, 4289963921) (hi, lo) at t=4981.5 s; the STOP read was (29, 4294810783); minus 2^32 it is 4846862 cycles (0.19 s) after that readout, i.e. the true counter",
+        "R3Board.rd_hilo(hi, lo): hi-lo-hi, retried when the high word changed (the pattern seq64() already used). cycles(), seq64() and timestamps() (stim/alarm/gate/sup, also two live words) use it",
+        "tests: a counter that wraps between the two reads (the Session A values; reproduces 128848862367 on the old code), 50 reads across carries stay monotonic and never jump 2^32, and a timestamp that changes between word reads is never a mix of old and new; all three fail on the old code",
+        "second false-STOP path closed (owner go 2026-12-09): the session clock was time.time, so a Windows time-sync step of more than ~10 s mid-run (host NTP root dispersion was 8.3 s on 2026-12-09) would also read as a reprogram. r3_session.steady_clock() = the wall clock once at import + time.monotonic(): epoch-valued (t0, utc and t_s keep their meaning; a resume is a new process and re-anchors to the wall clock, so a host reboot does not by itself break resume) but never steps inside a run. Session, start_session, resume_session and HwIO.program's t0 use it; tests: a wall step of years does not move it, a +30 s wall step at t=4982 s does not trip the guard, and every board-path default is steady_clock (fail on the old code)"
+      ],
+      "evidence": [
+        "MEASURED (the stopped raw): the per-readout cyc0 comes from the freeze ring (both words written in one cycle, r3_core.sv fz_mem) and tracks host time at -7.5 ppm with max residual 0.64 s over 10242 readouts; projected over 10.95 h the offset stays near 0.5 s, inside RESUME_TOL_S 10 s. Only the two-read cycles() path jumped",
+        "the board stayed attached and powered after the STOP (FTDI present, 16:15 IST); it was not reprogrammed",
+        "static audit of every two-word host read in vlsi/r3/host: cycles, seq64, timestamps now hi-lo-hi; pnonce is fixed after pn_lock; hw_stages PER_OP only probes that SUP_TS/SUP_TS_HI refuse; the freeze-ring words are one snapshot"
+      ],
+      "unchanged": "same_boot, RESUME_TOL_S, SERIAL, ID_CHECKS, the STOP rules, ReplayIO, plan() and both plan SHA-256s (A 4d335fc0..., B ac33c956...), the registered criteria, the analysis code and its OC",
+      "limit": "the replay mock returns an exact cycle count, so no replay test could catch a torn read; the new tests model the live registers. A wall-clock step between a crash and its resume still counts against RESUME_TOL_S (the resume compares across processes). Host monotonic-vs-crystal drift is unmeasured on this host beyond the 83 min run (wall-vs-crystal -7.5 ppm); 100 ppm over 10.95 h would be 3.9 s, inside 10 s. readout(), counters() and attach()/resume have still not run past t=4982 s on the board"
     }
   ]
 }
