@@ -8,10 +8,13 @@
 > one-session plan of c8e4ec5 (`docs/r3_board_session_plan.md`, kept as the void record).
 > Analysis code `vlsi/r3/host/prereg_oc_r3.py` and harness `vlsi/r3/host/r3_session.py` at e420671; OC
 > `results/r3/e420671_20261203T195854Z_prereg_oc.json` (nonce bc0e3a4d749a8960); amendments SESSION-K1, RC-R3-12.
-> **Re-registered 2026-12-09 (C-35, owner go on issue #5):** harness `vlsi/r3/host/r3_session.py` at ea33d11, which carries
-> RC-R3-15 (HwIO.serial compared the board without its channel letter, so Session A's start was refused on 2026-12-09
-> before any data or programming). Criteria, plan SHAs and analysis code unchanged; the OC is re-stamped after this commit
-> (data only, superseding the a7f98fd stamp under RC-R3-13).
+> **Re-registered 2026-12-09 (C-35, #96; owner approval https://github.com/V1702/hw-zerotrust-iot/pull/95#issuecomment-7543908500):**
+> harness `vlsi/r3/host/r3_session.py` at ea33d11, which carries RC-R3-15 (HwIO.serial compared the board without its
+> channel letter, so Session A's start was refused on 2026-12-09 before any data or programming); stamp validator
+> `vlsi/r3/host/validate_stamps.py` at b1a1568, which carries RC-R3-13-note-3 (supersede hash, LF or CRLF form of a
+> .json result). OC `results/r3/b1a1568_20261209T080445Z_prereg_oc.json` (nonce c8e9333a0ea8ef62), identical in every
+> field to the earlier stamps it supersedes (e420671 -> a7f98fd -> 9f2c854 -> b1a1568). Criteria, plan SHAs and analysis
+> code unchanged.
 > No board time is authorised by registration alone. Any result is EXPLORATORY characterisation, MEASURED-HW, loaded dev host.
 
 ## Sessions (K1)
