@@ -594,3 +594,23 @@ def test_link_loss_right_after_programming_is_a_recorded_stop(tmp_path):
     io.counters = lambda: (_ for _ in ()).throw(OSError("link"))
     rc, raw = R.start_session(io, tmp_path, SCALE, io.clock, STAMP, REG)
     assert rc == 3 and R.read_records(raw)[-1]["kind"] == "stop"
+
+
+@pytest.mark.parametrize("ports, want", [
+    ([("COM3", "210292B578F2B")], True),                          # the host link is channel B of the registered board
+    ([("COM3", "999999B578F2B")], False),                         # another board
+    ([], False),                                                  # no board attached
+])
+def test_hw_serial_is_the_registered_channel_a_serial(monkeypatch, ports, want):
+    """RC-R3-15: HwIO.serial() on the real host path (only the port list is faked). On 2026-12-09 the board's channel-B
+    port read 210292B578F2B, the old code returned 210292B578F2, and start A refused against SERIAL 210292B578F2A."""
+    import types
+
+    from serial.tools import list_ports
+
+    from vlsi.r3.host import r3_hw  # noqa: F401 -- puts hl_driver on sys.path
+    import hl_driver
+    fake = [types.SimpleNamespace(device=d, serial_number=sn) for d, sn in ports]
+    monkeypatch.setattr(list_ports, "comports", lambda: fake)
+    monkeypatch.setattr(hl_driver, "find_port", lambda: fake[0].device if fake else None)
+    assert (R.HwIO.__new__(R.HwIO).serial() == R.SERIAL) is want

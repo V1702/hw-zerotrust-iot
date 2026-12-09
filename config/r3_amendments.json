@@ -851,6 +851,29 @@
       "consequence": "a half can have fewer valid readouts than before. A pair whose half has none is not a complete pair, and the ladder pre-reg's existing rule applies (fewer than 72 complete pairs is INCONCLUSIVE). No threshold or rule of that pre-reg is changed",
       "unchanged": "plan() and both plan SHA-256s (A 4d335fc0..., B ac33c956...), the STOP rules, the registered docs, the analysis code and the OC",
       "limit": "an overrun is not a STOP. How many overruns a board session produces is unknown until Session B runs; the raw carries every one"
+    },
+    {
+      "id": "RC-R3-15",
+      "date": "2026-12-09",
+      "kind": "harness correction before any Session A or B data (L-04, issue #5); no threshold, window, criterion, plan or seed changed",
+      "decided_by": "owner go on 2026-12-09 (fix and re-registration), after Session A's start was refused on the board; needs reviewer review and owner merge before Session A runs",
+      "chosen_after_seeing_data": false,
+      "data_seen": "none: both starts on 2026-12-09 were refused before any raw, stamp, manifest row or programming (start 1: ZT_BATCH_NONCE unset; start 2: this defect)",
+      "files": [
+        "vlsi/r3/host/r3_session.py",
+        "tests/unit/test_r3_session.py"
+      ],
+      "what_changed": [
+        "HwIO.serial() stripped the FT2232 channel letter from the host-link port's serial (channel B, 210292B578F2B -> 210292B578F2) but the start check and every block's identity check compare it with SERIAL 210292B578F2A, the board's channel-A (JTAG) serial as registered in boards.yaml and hw_stages.BOARD_SERIAL. The two could never be equal on the real board, so start A refused (2026-12-09 12:02 IST, 'board serial or bitstream hash mismatch')",
+        "HwIO.serial() now returns the channel-A serial (the channel letter replaced by A); another board's serial still differs and a missing port still returns an empty string",
+        "the replay tests use ReplayIO, which returns SERIAL directly, so HwIO.serial was never exercised; the new test drives HwIO.serial() with a faked port list (registered board -> match; another board, no board -> no match) and fails on the old code"
+      ],
+      "evidence": [
+        "MEASURED on host 2026-12-09 12:20 IST, registered board attached, nothing opened or programmed: HwIO.__new__(HwIO).serial() = '210292B578F2A' == SERIAL",
+        "static audit of every name HwIO uses on the board path (hw_stages.Run/enrolment/boot, R3Board open/diag/ctl/wait_state/set_workload/rd/cycles/status/close, Status state/cm/calibrated/out_open, r3_hw R_ALARM_CNT/R_MARGIN_CNT, r3_ref CTL_VERDICT/V_QUARANTINED/ACK_EXECUTED, cm_check_d.burst, drift_char.env_read, drift_legs CFG_PATH readout.burst_s/compact/same_boot/REPORTS, cm_check_c.CLK_MHZ, regime_char.Sysmon): every name resolves with a compatible signature; HwIO.program() is the leg 1 sequence of drift_legs (enrolment, boot prod with the helper, diag open, verdict QUARANTINED, wait_state), which ran on this board"
+      ],
+      "unchanged": "SERIAL, ID_CHECKS, the STOP rules, ReplayIO, plan() and both plan SHA-256s (A 4d335fc0..., B ac33c956...), the registered criteria, the analysis code and its OC",
+      "limit": "the audit is static plus equivalence with leg 1, not a hardware run of HwIO: readout(), counters(), cycles() and the attach()/resume path have not run on the board. A failure there after programming is a STOP (power or link loss after 3 failed calls), final for the registration"
     }
   ]
 }
