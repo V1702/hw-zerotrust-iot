@@ -3,6 +3,7 @@ programming, 1 h checkpointed blocks, resume without reprogramming.
   A: hold-off 2 h, temperature steps, withheld-output recal cycles.   B: hold-off 0.5 h, 72 waster on/off pairs; it
   starts only from a complete, unstopped Session A raw of the same registration and plan, on another calendar day.
 
+    python -m vlsi.r3.host.r3_session preflight           # every start check + the session tests; never programs (RC-R3-19)
     python -m vlsi.r3.host.r3_session start A|B [RAW_A]   # board: detached run (pid + log under vlsi/reports/)
     python -m vlsi.r3.host.r3_session run A|B [RAW_A]     # board: foreground (what `start` launches)
     python -m vlsi.r3.host.r3_session resume RAW          # board: after a host crash, no reprogram
@@ -48,6 +49,9 @@ def steady_clock() -> float:
 
 BITSTREAM = V.REPO / "vlsi" / "r3" / "build" / "r3_prod.bit"
 BITSTREAM_SHA = "6698a72d47d453beb88803f3a0cd15f495862d8a1f3429dba287170d982e8ad8"
+ENROL_BIT = BITSTREAM.with_name("r3_enrol.bit")
+SESSION_TESTS = ("tests/unit/test_r3_session.py", "tests/unit/test_r3_session_robust.py", "tests/unit/test_r3_session_soak.py",
+                 "tests/unit/test_r3_session_clock.py", "tests/unit/test_r3_hw_split_reads.py")
 SERIAL = "210292B578F2A"
 REG_DOCS = ("docs/prereg_r3_effect_ladder_v2.md", "docs/prereg_r3_temp_step_v2.md", "docs/r3_board_session_plan_v2.md")
 LOCK = Path(tempfile.gettempdir()) / "ztiot_r3_session.lock"     # outside the repo: never dirties the tree
@@ -451,6 +455,71 @@ def registration_sha() -> str:
     if len(sha) != 40 or V._git("diff", "--name-only", sha, "--", *REG_DOCS):           # vs the working tree: commits and edits
         raise RuntimeError("registered docs changed since the registration commit")
     return sha
+
+
+def run_checkout_problems() -> list[str]:
+    """RC-R3-19: a session starts only from a clean checkout of exactly its registration commit, so it runs the
+    registered harness and nothing older or newer (an older checkout is self-consistent with its own registration)."""
+    try:
+        reg = registration_sha()
+        head = V._git("rev-parse", "HEAD")
+        dirty = V._git("status", "--porcelain", "--untracked-files=no")
+    except Exception as exc:                                  # noqa: BLE001 -- any doubt refuses
+        return [f"checkout: {type(exc).__name__}: {exc}"]
+    why = []
+    if head != reg:
+        why.append(f"HEAD {head[:7]} is not the registration commit {reg[:7]}: run from a checkout of exactly that commit")
+    if dirty:
+        why.append(f"tracked files changed in the run checkout: {dirty.splitlines()[:3]}")
+    return why
+
+
+def _pf_nonce() -> str | None:
+    n = os.environ.get("ZT_BATCH_NONCE", "")
+    return None if len(n) == 16 and all(c in "0123456789abcdef" for c in n) else "ZT_BATCH_NONCE unset or not 16 hex chars (secrets.token_hex(8))"
+
+
+def _pf_bitstreams() -> str | None:
+    if not BITSTREAM.exists() or hashlib.sha256(BITSTREAM.read_bytes()).hexdigest() != BITSTREAM_SHA:
+        return f"{BITSTREAM.name} missing or its sha256 is not {BITSTREAM_SHA[:16]}"
+    if not ENROL_BIT.exists():
+        return f"{ENROL_BIT.name} missing (copy it with its .provenance.json from the build checkout)"
+    return None
+
+
+def _pf_serial() -> str | None:
+    sn = HwIO.__new__(HwIO).serial()                         # enumerates ports only: never opens, programs or resets
+    return None if sn == SERIAL else f"board serial {sn!r} is not {SERIAL}"
+
+
+def _pf_tests() -> str | None:
+    r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *SESSION_TESTS], cwd=V.REPO,
+                       capture_output=True, text=True)
+    return None if r.returncode == 0 else (r.stdout.strip().splitlines() or ["no output"])[-1]
+
+
+PREFLIGHT_CHECKS = {                      # RC-R3-19: `preflight` runs each; a check returns None (ok) or why it fails
+    "checkout": lambda: "; ".join(run_checkout_problems()) or None,
+    "nonce": _pf_nonce,
+    "host": lambda: "; ".join(DL.host_problems(DL.host_facts())) or None,
+    "session host": lambda: "; ".join(session_host_problems()) or None,
+    "bitstreams": _pf_bitstreams,
+    "board serial": _pf_serial,
+    "session tests": _pf_tests,
+}
+
+
+def preflight() -> int:
+    bad = 0
+    for name, check in PREFLIGHT_CHECKS.items():
+        try:
+            why = check()
+        except Exception as exc:                              # noqa: BLE001 -- a check that cannot run is a FAIL
+            why = f"{type(exc).__name__}: {exc}"
+        bad += why is not None
+        print(f"FAIL {name}: {why}" if why else f"ok   {name}", flush=True)
+    print("PREFLIGHT NO GO" if bad else "PREFLIGHT GO: start the session from this checkout", flush=True)
+    return 2 if bad else 0
 
 
 def resume_point(recs: list[dict]) -> tuple[int, int, int]:
@@ -860,6 +929,11 @@ def main(argv: list[str]) -> int:
         last = max(r.get("t_s", 0) for r in read_records(target))
         io = ReplayIO(now=last + 5.0)
         return resume_session(target, io, io.clock)
+    if cmd == "preflight":
+        return preflight()
+    if cmd in ("start", "run") and (why := run_checkout_problems()):
+        print("REFUSED: run checkout:", "; ".join(why))
+        return 2
     if cmd == "start":                                        # detached: survives the terminal and the agent session
         log = DL.REPORTS / f"r3_session_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.log"
         flags = (subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP) if sys.platform == "win32" else 0

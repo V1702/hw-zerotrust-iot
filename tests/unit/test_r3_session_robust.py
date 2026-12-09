@@ -4,6 +4,7 @@ The real HwIO -> R3Board -> D.burst -> frozen_window path runs over a live-regis
 (tests/unit/r3_fake_board.py). Each recovery has a test that fails with it switched off. SW tier, never evidence."""
 import json
 import time
+import types
 
 import pytest
 
@@ -290,6 +291,7 @@ def test_run_and_resume_keep_the_host_awake_and_check_the_session_preflight(monk
     monkeypatch.setattr(R.DL, "host_facts", lambda: {})
     monkeypatch.setattr(R, "session_host_problems", lambda resume=False: calls.append("pre") or [])
     monkeypatch.setattr(R, "keep_awake", lambda: calls.append("awake") or True)
+    monkeypatch.setattr(R, "run_checkout_problems", lambda: [])
 
     class IO:
         def attach(self):
@@ -372,5 +374,76 @@ def test_main_passes_resume_to_the_session_preflight(monkeypatch):
     monkeypatch.setattr(R.DL, "host_problems", lambda f: [])
     monkeypatch.setattr(R.DL, "host_facts", lambda: {})
     monkeypatch.setattr(R, "session_host_problems", lambda resume=False: seen.append(resume) or ["x"])
+    monkeypatch.setattr(R, "run_checkout_problems", lambda: [])
     R.main(["run", "A"]), R.main(["resume", "x.jsonl"])
     assert seen == [False, True]
+
+
+# --------------------------------------------------------------------------- the run is on the registered code only
+@pytest.mark.parametrize("head, reg, dirty, ok", [("a" * 40, "a" * 40, "", True), ("b" * 40, "a" * 40, "", False),
+                                                  ("a" * 40, "a" * 40, " M vlsi/r3/host/r3_session.py", False)])
+def test_the_run_checkout_must_be_the_registration_commit_and_clean(monkeypatch, head, reg, dirty, ok):
+    monkeypatch.setattr(R, "registration_sha", lambda: reg)
+    monkeypatch.setattr(R.V, "_git", lambda *a: head if a[:1] == ("rev-parse",) else dirty)
+    assert (R.run_checkout_problems() == []) is ok
+
+
+def test_a_registration_error_is_a_checkout_problem_not_a_traceback(monkeypatch):
+    monkeypatch.setattr(R, "registration_sha", lambda: (_ for _ in ()).throw(RuntimeError("registered docs changed")))
+    assert any("registered docs changed" in w for w in R.run_checkout_problems())
+
+
+def test_run_and_start_refuse_off_the_registration_commit(monkeypatch):
+    started = []
+    monkeypatch.setattr(R, "run_checkout_problems", lambda: ["HEAD x is not the registration commit y"])
+    monkeypatch.setattr(R.DL, "host_problems", lambda f: [])
+    monkeypatch.setattr(R.DL, "host_facts", lambda: {})
+    monkeypatch.setattr(R, "session_host_problems", lambda resume=False: [])
+    monkeypatch.setattr(R, "keep_awake", lambda: True)
+    monkeypatch.setattr(R, "start_session", lambda *a, **k: started.append(1) or (0, None))
+    monkeypatch.setattr(R.subprocess, "Popen", lambda *a, **k: started.append(2))
+    monkeypatch.setattr(R, "HwIO", lambda: types.SimpleNamespace(close=lambda: None))
+    assert R.main(["run", "A"]) == 2 and R.main(["start", "A"]) == 2 and started == []
+    monkeypatch.setattr(R, "run_checkout_problems", lambda: [])                    # control: the same run proceeds
+    assert R.main(["run", "A"]) == 0 and started == [1]
+
+
+PF = ("checkout", "nonce", "host", "session host", "bitstreams", "board serial", "session tests")
+
+
+def _preflight_ok(monkeypatch):
+    for name in PF:
+        monkeypatch.setitem(R.PREFLIGHT_CHECKS, name, lambda: None)
+
+
+def test_preflight_runs_every_check_and_says_go(monkeypatch, capsys):
+    _preflight_ok(monkeypatch)
+    assert tuple(R.PREFLIGHT_CHECKS) == PF
+    assert R.main(["preflight"]) == 0 and "PREFLIGHT GO" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("bad", PF)
+def test_any_failed_preflight_check_is_no_go(monkeypatch, capsys, bad):
+    _preflight_ok(monkeypatch)
+    monkeypatch.setitem(R.PREFLIGHT_CHECKS, bad, lambda: "broken")
+    assert R.main(["preflight"]) == 2
+    out = capsys.readouterr().out
+    assert "NO GO" in out and f"FAIL {bad}: broken" in out
+
+
+def test_a_preflight_check_that_raises_is_a_fail(monkeypatch, capsys):
+    _preflight_ok(monkeypatch)
+    monkeypatch.setitem(R.PREFLIGHT_CHECKS, "board serial", lambda: (_ for _ in ()).throw(OSError("no port")))
+    assert R.main(["preflight"]) == 2 and "FAIL board serial: OSError: no port" in capsys.readouterr().out
+
+
+def test_preflight_bitstream_check_hashes_both_files(monkeypatch, tmp_path):
+    prod, enrol = tmp_path / "p.bit", tmp_path / "e.bit"
+    prod.write_bytes(b"x")
+    monkeypatch.setattr(R, "BITSTREAM", prod)
+    monkeypatch.setattr(R, "ENROL_BIT", enrol)
+    assert "sha256" in R._pf_bitstreams()                                          # wrong hash
+    monkeypatch.setattr(R, "BITSTREAM_SHA", R.hashlib.sha256(b"x").hexdigest())
+    assert "e.bit missing" in R._pf_bitstreams()                                   # enrol missing
+    enrol.write_bytes(b"y")
+    assert R._pf_bitstreams() is None

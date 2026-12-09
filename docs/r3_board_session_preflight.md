@@ -61,6 +61,9 @@ The quoted pre-regs are:
   in it: no git operation, build or test run there until the end record. Free disk >= 2 GB (`run` refuses below).
 - [ ] **Box and fan (Session A §3).** The cardboard box and the fan are at the bench before segment 0; the fan is not
   powered from the laptop's USB.
+- [ ] **`preflight` GO (RC-R3-19).** In the run checkout, `python -m vlsi.r3.host.r3_session preflight` prints
+  `PREFLIGHT GO` (checkout = registration commit and clean, nonce, host, bitstreams, board serial, session tests).
+  Paste its output. `start` and `run` refuse off the registration commit in any case.
 - [ ] **Watcher.** `L04_handoff/session_watch3.ps1` relays the log and the raw's non-readout records; the owner is at
   the bench for the 8 step prompts.
 
