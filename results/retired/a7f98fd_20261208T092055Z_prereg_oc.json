@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/r3/a7f98fd_20261208T092055Z_prereg_oc.json",
+  "sha256": "c8b2b09a32bd3209d83d856fffeefb8eefe0c89d4598fcb410e1e704106c8330",
+  "superseded_by": "results/r3/9f2c854_20261209T070119Z_prereg_oc.json",
+  "reason": "stale after the C-35 re-registration 9f2c854 (docs only) on top of the RC-R3-15 harness fix ea33d11 (HwIO.serial channel letter; Session A's start refused 2026-12-09 before any data or programming); restamped at 9f2c854 with prereg_oc_r3.py unchanged and seeded: effect_ladder_oc and h3_temp_step_oc identical in every field, floats bit-identical (issue #5)"
+}
