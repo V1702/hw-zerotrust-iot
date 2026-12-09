@@ -288,7 +288,7 @@ def test_run_and_resume_keep_the_host_awake_and_check_the_session_preflight(monk
     calls = []
     monkeypatch.setattr(R.DL, "host_problems", lambda f: [])
     monkeypatch.setattr(R.DL, "host_facts", lambda: {})
-    monkeypatch.setattr(R, "session_host_problems", lambda: calls.append("pre") or [])
+    monkeypatch.setattr(R, "session_host_problems", lambda resume=False: calls.append("pre") or [])
     monkeypatch.setattr(R, "keep_awake", lambda: calls.append("awake") or True)
 
     class IO:
@@ -302,7 +302,7 @@ def test_run_and_resume_keep_the_host_awake_and_check_the_session_preflight(monk
     monkeypatch.setattr(R, "resume_session", lambda *a, **k: 0)
     assert R.main(cmd) == 0
     assert calls[:2] == ["pre", "awake"]
-    monkeypatch.setattr(R, "session_host_problems", lambda: ["on battery"])
+    monkeypatch.setattr(R, "session_host_problems", lambda resume=False: ["on battery"])
     assert R.main(cmd) == 2
 
 
@@ -319,3 +319,58 @@ def test_recorder_append_survives_a_briefly_held_file(tmp_path, monkeypatch):
     p = tmp_path / "r.jsonl"
     cm_check_c.Recorder(p).append({"kind": "x"})
     assert json.loads(p.read_text()) == {"kind": "x"} and n[0] == 3
+
+
+# --------------------------------------------------------------------------- Session B pair halves after a recovery
+def _session_b_halves(tmp_path, board, monkeypatch, scale=0.05):
+    """Session B on the fake board, a Vivado death in the waster segment; a restart costs 70 s x scale (longer than a
+    60 s x scale half). Returns the readout count of each pair half after the restart, by (pair, half)."""
+    monkeypatch.setattr(R, "session_a_problems", lambda *a: [])
+    board.sysmon_start_s = 70.0 * scale
+    io = F.hwio(board)
+    t_waster = board.t + 1800 * scale + 60.0 * scale * 20
+    board.events.append((t_waster, lambda bd: setattr(bd, "vivado_dead", True)))
+    a = tmp_path / "a" / "a.jsonl"                                   # the Session A rules are patched out; its bytes are hashed
+    a.parent.mkdir()
+    a.write_text("{}\n")
+    rc, raw = R.start_session(io, tmp_path, scale, io.clock, STAMP, REG, session="B", after=a, today="2099-01-01")
+    recs = recs_of(raw)
+    assert rc == 0 and recs[-1]["kind"] == "end", recs[-1]
+    rd = R.final_attempt(recs)                                        # the restart's own readout overran its half
+    at = next(i for i, r in enumerate(rd) if r["kind"] == "readout" and "sysmon_restart" in r["env"])
+    later = {}
+    for r in rd[at + 1:]:
+        if r["kind"] == "readout" and r.get("phase") == "pair" and not r.get("overran_half"):
+            later[(r["pair"], r["half"])] = later.get((r["pair"], r["half"]), 0) + 1
+    return later
+
+
+def test_a_slow_recovery_does_not_starve_the_later_session_b_halves(tmp_path, board, monkeypatch):
+    later = _session_b_halves(tmp_path, board, monkeypatch)
+    pairs = {p for p, _ in later}
+    assert len(pairs) > 40 and all(later.get((p, h), 0) >= 3 for p in sorted(pairs)[1:] for h in ("on", "off"))
+
+
+def test_with_recoveries_counted_in_the_estimate_the_later_halves_starve(tmp_path, board, monkeypatch):
+    monkeypatch.setattr(R, "_clean_readout", lambda x, retried: True)        # mutation: every readout sets est
+    later = _session_b_halves(tmp_path, board, monkeypatch)
+    assert sum(later.values()) < 5
+
+
+@pytest.mark.parametrize("resume, refused", [(False, True), (True, False)])
+def test_a_pending_reboot_refuses_a_run_but_never_a_resume(monkeypatch, resume, refused):
+    monkeypatch.setattr(R, "_ac_online", lambda: True)
+    monkeypatch.setattr(R, "_reboot_pending", lambda: True)
+    monkeypatch.setattr(R, "_free_bytes", lambda p: 10 ** 12)
+    assert bool(R.session_host_problems(resume=resume)) is refused
+    monkeypatch.setattr(R, "_ac_online", lambda: False)                  # AC and disk still apply on resume
+    assert any("battery" in w for w in R.session_host_problems(resume=resume))
+
+
+def test_main_passes_resume_to_the_session_preflight(monkeypatch):
+    seen = []
+    monkeypatch.setattr(R.DL, "host_problems", lambda f: [])
+    monkeypatch.setattr(R.DL, "host_facts", lambda: {})
+    monkeypatch.setattr(R, "session_host_problems", lambda resume=False: seen.append(resume) or ["x"])
+    R.main(["run", "A"]), R.main(["resume", "x.jsonl"])
+    assert seen == [False, True]

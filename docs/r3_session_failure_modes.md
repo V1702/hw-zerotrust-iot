@@ -77,13 +77,14 @@ STOP that should happen, so it is kept as is.
 | T6 | 10.95 h duration, block arithmetic | 11 blocks; each starts after the previous checkpoint, so overheads add up (Session A at 3630.6 s for a 3600 s block) | - | H | none needed: the plan is per block | new (soak) |
 | T7 | Host sleep / hibernate | the session process sets nothing; the host power plan decides; USB may lose power | false or real | H: this host entered S3 at 18:38-18:40 IST on 2026-12-09 (section 8) | FIXED: the `run`/`resume` process calls `SetThreadExecutionState(ES_CONTINUOUS \| ES_SYSTEM_REQUIRED)`; PRE-FLIGHT: lid stays open, AC in | new |
 | T8 | Session B pair half overrun | `_fits_half` / `_overran` (finding 11) | - | - | as tested | yes |
+| T9 | Session B: one slow recovery (retry backoff, Vivado restart) longer than a 60 s half enters the half-fit estimate | `est = max(est, ...)` in `Session.run` | no later readout fits any half: Session B ends with no data and no STOP | false (unusable data) | M once RC-R3-17's recoveries exist | none | FIXED: only readouts with no retry and no restart set `est` (`_clean_readout`) | new |
 
 ## 4. Host
 
 | ID | Trigger | Behaviour at 3ce63f3 | Real / false | Lik. | Fix / mitigation | Test today |
 |---|---|---|---|---|---|---|
 | H1 | On battery (52 -> 24 % in 30 min on 2026-12-09) | no check | false | H if not plugged in | FIXED: `run`/`resume` refuse unless on AC (session pre-flight); PRE-FLIGHT: AC adapter firmly in | new |
-| H2 | Windows Update reboot (default active hours end 17:00; a 09:00 start ends ~20:00) | no check | false | M | FIXED: refuse while a reboot is pending; PRE-FLIGHT: pause updates for 7 days, active hours 08:00-23:00 | new |
+| H2 | Windows Update reboot (default active hours end 17:00; a 09:00 start ends ~20:00) | no check | false | M: **a reboot was pending on this host on 2026-12-09** (real probe) | FIXED: `run` refuses while a reboot is pending (never `resume`); PRE-FLIGHT: reboot first, then pause updates for 7 days, active hours 08:00-23:00 | new |
 | H3 | Disk full on the raw's drive (raw ~90 MB in 10.95 h) | `Recorder.append` raises -> crash, resumable | false | VL | FIXED: refuse under 2 GB free | new |
 | H4 | Defender / another reader holds the raw at append | `open(...,'a')` PermissionError -> crash | false | L | FIXED: `Recorder.append` retries PermissionError 5 x 0.2 s; PRE-FLIGHT (OWNER): Defender exclusion for `vlsi/reports` | new |
 | H5 | CPU load from other tools (EDA, pytest, docker) | `host_problems` refuses at start; nothing during the run | false | M | PRE-FLIGHT: start nothing heavy during the run; backoff (S12) absorbs short stalls | yes (start) |

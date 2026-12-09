@@ -949,7 +949,9 @@
         "resume: the programmed record holds mono_t0 (QPC at t0); a resume within the same host boot measures time since programming on QPC, so a wall-clock step between a crash and its resume does not count against same_boot; after a host reboot the wall clock as before. The resumed record says which clock",
         "R3Board.rd_hilo bounded to 8 tries and D.burst's ops-settle loop to 1000 reads: both raised into _call instead of hanging forever",
         "cm_check_c.Recorder.append retries the open (only) on PermissionError, 5 x 0.2 s",
-        "run/resume only: session_host_problems refuses on battery, with a Windows reboot pending, or under 2 GB free where the raw is written; keep_awake sets ES_CONTINUOUS | ES_SYSTEM_REQUIRED on the run's main thread"
+        "run/resume only: session_host_problems refuses on battery, with a Windows reboot pending, or under 2 GB free where the raw is written; keep_awake sets ES_CONTINUOUS | ES_SYSTEM_REQUIRED on the run's main thread",
+        "a pending reboot refuses run only, never resume: clearing it needs a reboot, which can cut the board's USB power (a real STOP)",
+        "Session B half-fit estimate (finding 11): only a readout with no retry and no sysmon restart sets est. A recovery longer than a 60 s half (Vivado start) counted in est let no later readout fit any half: Session B ran to its end with 0 readouts per half and no STOP (shown on the fake board; the test fails with recoveries counted). The slow readout is still flagged overran_half and dropped"
       ],
       "evidence": [
         "tests/unit/test_r3_session_robust.py: each change has a test that fails with it switched off (backoff, reopen, ring STOP, serial, HEAD retries, sysmon restart, monotonic resume, rd_hilo / burst bounds, pre-flight rules, Recorder retry); a real power loss, a wrong board and 3 real sysmon failures still STOP",

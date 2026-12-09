@@ -36,6 +36,7 @@ class Board:
         self.down_until = 0.0                        # every access fails before this virtual time (a USB stall)
         self.frozen = False                          # fz_status bit 31: the ring froze (margin_q / ALARM)
         self.stuck_wl = False                        # a workload-off write that does not take
+        self.sysmon_start_s = 0.0                    # virtual time a new Sysmon (Vivado start + connect) costs
 
     # ------------------------------------------------------------------ virtual time
     def sleep(self, s: float) -> None:
@@ -160,7 +161,7 @@ def install(monkeypatch, board: Board) -> None:
     (D.burst, HwIO.wait) on the virtual clock."""
     from vlsi.r3.host import regime_char
     monkeypatch.setattr(r3_hw.R3Board, "open", classmethod(lambda cls: cls(Link(board))))
-    monkeypatch.setattr(regime_char, "Sysmon", lambda *a, **k: Sysmon(board))
+    monkeypatch.setattr(regime_char, "Sysmon", lambda *a, **k: (board.sleep(board.sysmon_start_s), Sysmon(board))[1])
     monkeypatch.setattr(time, "sleep", board.sleep)
 
 

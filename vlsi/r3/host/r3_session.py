@@ -276,6 +276,13 @@ def _overran(ph, rel_end: float) -> bool:
     return ph[2].get("phase") == "pair" and rel_end > ph[1] + 1e-6
 
 
+def _clean_readout(x: dict, retried: bool) -> bool:
+    """RC-R3-17: only a readout with no retry and no sysmon restart sets the half-fit estimate. A recovery can take longer
+    than a 60 s pair half (Vivado start), and counting it would let no later readout fit any half: Session B would run
+    to its end with no data and no STOP. The slow readout itself is still flagged overran_half and dropped (finding 11)."""
+    return not retried and "sysmon_restart" not in x["env"]
+
+
 def guard(st, base: dict, cnt: dict, cycles: int, t_prog_s: float, temps: list) -> str | None:
     """The STOP rules (RULES, in order) on one readout or checkpoint. None = carry on. base["cyc_off_s"]: cycle-counter
     seconds minus wall seconds at programming (the counter starts at configuration, t0 is taken after boot)."""
@@ -296,6 +303,7 @@ class Session:
     def __init__(self, raw: Path, io, stamp: dict, reg_sha: str, blocks: list[dict], clock=steady_clock):
         self.raw, self.io, self.stamp, self.reg_sha, self.blocks, self.clock = raw, io, stamp, reg_sha, blocks, clock
         self.rec = Recorder(raw)
+        self.retries = 0
         self.hashlog = raw.with_name(raw.name + ".sha256.jsonl")
 
     def manifest_line(self, block, what: str) -> None:
@@ -322,6 +330,7 @@ class Session:
                 raise Stop(f"on-die freeze ring froze ({exc}): margin_q or ALARM") from exc
             except Exception as exc:                              # noqa: BLE001 -- counted, then a STOP
                 err = f"{type(exc).__name__}: {exc}"
+                self.retries += 1
                 self.rec.append({"kind": "retry", "call": getattr(fn, "__name__", repr(fn)), "try": k + 1, "error": err,
                                  "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
                 if k + 1 < LINK_FAILS:
@@ -378,11 +387,13 @@ class Session:
                         self.rec.append({"kind": "instruction", "block": blk["id"], "t_s": self.clock() - t0, "text": ph[4], **ph[2]})
                         print("OPERATOR:", ph[4], flush=True)
                     t_r = self.clock() - t0
+                    r0 = self.retries
                     x = self._call(self.io.readout, ph[3])
                     over = _overran(ph, self.clock() - tb)
                     st, cnt, cyc = self._call(self.io.status), self._call(self.io.counters), self._call(self.io.cycles)
                     t_s = self.clock() - t0
-                    est = max(est, t_s - t_r)
+                    if _clean_readout(x, self.retries != r0):
+                        est = max(est, t_s - t_r)
                     temps.append(x["env"].get("temp_c"))
                     self.rec.append({"kind": "readout", "i": i, "t_s": t_s, "state": st.state, "cm": st.cm, "calibrated": st.calibrated,
                                      "out_open": st.out_open, "env": x["env"], "w": x["w"], "block": blk["id"], "attempt": attempt,
@@ -789,18 +800,21 @@ def _free_bytes(p: Path) -> int:
     return shutil.disk_usage(p).free
 
 
-SESSION_HOST_RULES = (
-    ("ac", lambda: None if _ac_online() else "on battery: the AC adapter must be in for the whole session"),
-    ("reboot", lambda: "a Windows reboot is pending: it would restart the host mid-session" if _reboot_pending() else None),
-    ("disk", lambda: None if (f := _free_bytes(DL.REPORTS)) >= DISK_MIN else f"free disk {f / 2 ** 30:.1f} GB < {DISK_MIN / 2 ** 30:.0f} GB"),
+SESSION_HOST_RULES = (                    # (name, rule, also on resume)
+    ("ac", lambda: None if _ac_online() else "on battery: the AC adapter must be in for the whole session", True),
+    ("reboot", lambda: "a Windows reboot is pending: it would restart the host mid-session" if _reboot_pending() else None, False),
+    ("disk", lambda: None if (f := _free_bytes(DL.REPORTS)) >= DISK_MIN else f"free disk {f / 2 ** 30:.1f} GB < {DISK_MIN / 2 ** 30:.0f} GB", True),
 )
 
 
-def session_host_problems() -> list[str]:
+def session_host_problems(resume: bool = False) -> list[str]:
     """RC-R3-17, run and resume only (on top of DL.host_problems): host events that would end a 10.95 h session. A probe
-    that fails is itself a problem (fail closed). One named rule each, so a mutation switches off one."""
+    that fails is itself a problem (fail closed). One named rule each, so a mutation switches off one. A pending reboot
+    is not checked on resume: clearing it needs a reboot, which can cut the board's USB power (a real STOP)."""
     why = []
-    for name, rule in SESSION_HOST_RULES:
+    for name, rule, on_resume in SESSION_HOST_RULES:
+        if resume and not on_resume:
+            continue
         try:
             w = rule()
         except Exception as exc:                                  # noqa: BLE001
@@ -847,7 +861,7 @@ def main(argv: list[str]) -> int:
         print(json.dumps({"pid": p.pid, "log": str(log)}))
         return 0
     if cmd in ("run", "resume"):
-        why = DL.host_problems(DL.host_facts()) + session_host_problems()
+        why = DL.host_problems(DL.host_facts()) + session_host_problems(resume=cmd == "resume")
         if why:
             print("REFUSED: host pre-flight:", "; ".join(why))
             return 2
