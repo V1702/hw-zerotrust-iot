@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/r3/19fc056_20261209T150911Z_prereg_oc.json",
+  "sha256": "3b5fcf77bc70371e34a0843013f9f5dd1a368cdc8f22f03d8a6476c3e8dcb3c4",
+  "superseded_by": "results/r3/5aa6b89_20261209T160250Z_prereg_oc.json",
+  "reason": "stale after the RC-R3-19 harness commit 5aa6b89 (run only at the registration commit; preflight command); restamped at 5aa6b89 with prereg_oc_r3.py unchanged and seeded: effect_ladder_oc and h3_temp_step_oc identical in every field, only git_sha and batch_nonce differ. sha256 is the committed LF form (RC-R3-13-note-3)"
+}

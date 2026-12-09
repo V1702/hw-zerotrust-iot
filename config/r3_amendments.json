@@ -893,6 +893,114 @@
       ],
       "unchanged": "sha256_of (exact bytes) and every other use of it: void hashes, the raw-file manifests, the 'exists', 'newer' and 'place' supersede checks, --pr-history and phase close (strict_head)",
       "limit": "line endings are the only difference tolerated, and only for .json results; a JSON file cannot carry a raw CR byte, so no content is lost to the tolerance"
+    },
+    {
+      "id": "RC-R3-16",
+      "date": "2026-12-09",
+      "kind": "harness correction after a false STOP of Session A (L-04, issue #5); no threshold, window, criterion, plan or seed changed",
+      "decided_by": "owner go on 2026-12-09 (debug and fix the STOP, get the next attempt ready); needs reviewer review and owner merge before any new Session A",
+      "chosen_after_seeing_data": false,
+      "data_seen": "Session A at registration afc75b3 (nonce 160c274394f7dcdb, pid 7268) ran 14:46-16:09 IST 2026-12-09: block 0 (hold-off) checkpointed, STOP in block 1 at t=4982 s. Raw vlsi/reports/r3_sessionA_6698a72d47d453be_20261209T091624Z.jsonl, 11127334 bytes, sha256 b1ea406bc25da3db16f8bf467decec0b3aa9018024db5b17f7a8df31cce7a3c3 (= its manifest stop line). Only the hold-off readouts exist; no criterion was computed. The fix follows from the STOP record and the RTL, not from the readouts",
+      "files": [
+        "vlsi/r3/host/r3_hw.py",
+        "tests/unit/test_r3_hw_split_reads.py",
+        "vlsi/r3/host/r3_session.py",
+        "tests/unit/test_r3_session_clock.py"
+      ],
+      "what_changed": [
+        "STOP reason 'reprogram or power loss: cycle counter 128848862367 vs 4982 s since programming'. R3Board.cycles() read CYC_LO then CYC_HI as two bus reads. r3_core.sv decodes cyc[31:0] (0x0C) and cyc[47:32] (0x10) from the live counter with no latch, so a carry out of the low word between the two reads returns the high word +1: the counter read 2^32 cycles (171.8 s at 25 MHz) ahead and same_boot failed. The last readout before it had cyc0 = (28, 4289963921) (hi, lo) at t=4981.5 s; the STOP read was (29, 4294810783); minus 2^32 it is 4846862 cycles (0.19 s) after that readout, i.e. the true counter",
+        "R3Board.rd_hilo(hi, lo): hi-lo-hi, retried when the high word changed (the pattern seq64() already used). cycles(), seq64() and timestamps() (stim/alarm/gate/sup, also two live words) use it",
+        "tests: a counter that wraps between the two reads (the Session A values; reproduces 128848862367 on the old code), 50 reads across carries stay monotonic and never jump 2^32, and a timestamp that changes between word reads is never a mix of old and new; all three fail on the old code",
+        "second false-STOP path closed (owner go 2026-12-09): the session clock was time.time, so a Windows time-sync step of more than ~10 s mid-run (host NTP root dispersion was 8.3 s on 2026-12-09) would also read as a reprogram. r3_session.steady_clock() = the wall clock once at import + time.monotonic(): epoch-valued (t0, utc and t_s keep their meaning; a resume is a new process and re-anchors to the wall clock, so a host reboot does not by itself break resume) but never steps inside a run. Session, start_session, resume_session and HwIO.program's t0 use it; tests: a wall step of years does not move it, a +30 s wall step at t=4982 s does not trip the guard, and every board-path default is steady_clock (fail on the old code)"
+      ],
+      "evidence": [
+        "MEASURED (the stopped raw): the per-readout cyc0 comes from the freeze ring (both words written in one cycle, r3_core.sv fz_mem) and tracks host time at -7.5 ppm with max residual 0.64 s over 10242 readouts; projected over 10.95 h the offset stays near 0.5 s, inside RESUME_TOL_S 10 s. Only the two-read cycles() path jumped",
+        "the board stayed attached and powered after the STOP (FTDI present, 16:15 IST); it was not reprogrammed",
+        "static audit of every two-word host read in vlsi/r3/host: cycles, seq64, timestamps now hi-lo-hi; pnonce is fixed after pn_lock; hw_stages PER_OP only probes that SUP_TS/SUP_TS_HI refuse; the freeze-ring words are one snapshot"
+      ],
+      "unchanged": "same_boot, RESUME_TOL_S, SERIAL, ID_CHECKS, the STOP rules, ReplayIO, plan() and both plan SHA-256s (A 4d335fc0..., B ac33c956...), the registered criteria, the analysis code and its OC",
+      "limit": "the replay mock returns an exact cycle count, so no replay test could catch a torn read; the new tests model the live registers. A wall-clock step between a crash and its resume still counts against RESUME_TOL_S (the resume compares across processes). Host monotonic-vs-crystal drift is unmeasured on this host beyond the 83 min run (wall-vs-crystal -7.5 ppm); 100 ppm over 10.95 h would be 3.9 s, inside 10 s. readout(), counters() and attach()/resume have still not run past t=4982 s on the board"
+    },
+    {
+      "id": "RC-R3-17",
+      "date": "2026-12-09",
+      "kind": "harness robustness after a from-scratch failure-mode analysis of the session code (L-04 / C-36, issue #5); no STOP rule, threshold, window, criterion, plan or seed changed",
+      "decided_by": "owner go on 2026-12-09 (analyse every way the session can stop, fix what is found, verify before completion); needs reviewer review and owner merge before any new Session A",
+      "chosen_after_seeing_data": false,
+      "data_seen": "the stopped Session A raw (sha256 b1ea406b...a3c3), read-only, for cadence, sysmon gaps and the same_boot residual only; no criterion was computed",
+      "files": [
+        "vlsi/r3/host/r3_session.py",
+        "vlsi/r3/host/r3_hw.py",
+        "vlsi/r3/host/cm_check_c.py",
+        "vlsi/r3/host/cm_check_d.py",
+        "tests/unit/r3_fake_board.py",
+        "tests/unit/test_r3_session_robust.py",
+        "tests/unit/test_r3_session_soak.py",
+        "tests/unit/test_r3_session.py",
+        "docs/r3_session_failure_modes.md",
+        "docs/r3_session_test_plan.md"
+      ],
+      "what_changed": [
+        "Session._call: 1 s then 2 s between the LINK_FAILS (3) tries, on the session's own wait, and HwIO.recover (reopen the host link, never programs) between tries; every failed try is a 'retry' record. Before, the 3 tries ran milliseconds apart on the same (possibly dead) handle, so a USB or scheduler stall of ~0.5 s was a STOP",
+        "a frozen freeze ring (cm_check_d.RingFrozen, the device's own margin_q / ALARM) is one STOP naming the ring, not 3 retries reported as 'power or link loss'",
+        "HwIO.serial raises on an enumeration miss (it returned '', an immediate identity STOP); a wrong serial still STOPs at once",
+        "the end HEAD check and the resume HEAD check: 3 git calls 5 s apart (one before; git failed under low memory on 2026-11-02)",
+        "a failed sysmon read restarts the Vivado sysmon process (JTAG reads only, never programs); the outcome is in that readout's env.sysmon_restart. SYSMON_FAILS consecutive failed reads still STOP",
+        "resume: the programmed record holds mono_t0 (QPC at t0); a resume within the same host boot measures time since programming on QPC, so a wall-clock step between a crash and its resume does not count against same_boot; after a host reboot the wall clock as before. The resumed record says which clock",
+        "R3Board.rd_hilo bounded to 8 tries and D.burst's ops-settle loop to 1000 reads: both raised into _call instead of hanging forever",
+        "cm_check_c.Recorder.append retries the open (only) on PermissionError, 5 x 0.2 s",
+        "run/resume only: session_host_problems refuses on battery, with a Windows reboot pending, or under 2 GB free where the raw is written; keep_awake sets ES_CONTINUOUS | ES_SYSTEM_REQUIRED on the run's main thread",
+        "a pending reboot refuses run only, never resume: clearing it needs a reboot, which can cut the board's USB power (a real STOP)",
+        "Session B half-fit estimate (finding 11): only a readout with no retry and no sysmon restart sets est. A recovery longer than a 60 s half (Vivado start) counted in est let no later readout fit any half: Session B ran to its end with 0 readouts per half and no STOP (shown on the fake board; the test fails with recoveries counted). The slow readout is still flagged overran_half and dropped"
+      ],
+      "evidence": [
+        "tests/unit/test_r3_session_robust.py: each change has a test that fails with it switched off (backoff, reopen, ring STOP, serial, HEAD retries, sysmon restart, monotonic resume, rd_hilo / burst bounds, pre-flight rules, Recorder retry); a real power loss, a wrong board and 3 real sysmon failures still STOP",
+        "tests/unit/test_r3_session_soak.py: the registered Session A plan over a live-register fake board with every fault at once (carries torn between word reads, NTP steps, bus errors, a USB stall, a dead handle, sysmon failures, a dead Vivado, a crash + resume in every block, a git failure) ends with 11 checkpoints and no STOP; the 4be10cf torn read, the wall clock as the session clock, and no backoff/reopen each STOP the same soak",
+        "differential, no board: the same deterministic sessions on 3ce63f3 and on this code (ReplayIO over leg 1, no fault and each of the 11 registered STOP faults; and the live-register fake) give identical raw records and identical STOP reasons, except the new programmed.mono_t0 field and 'retry' records before a link-loss STOP"
+      ],
+      "unchanged": "RULES and their order, same_boot, RESUME_TOL_S, LINK_FAILS, SYSMON_FAILS, T_MIN/T_MAX, SERIAL, ID_CHECKS, plan() and both plan SHA-256s, ReplayIO, the registered criteria, the analysis code and its OC",
+      "limit": "the fake board models the RTL read decode, not the FTDI driver, pyserial, Vivado or JTAG timing; recover(), the sysmon restart, attach() and close() have not run on silicon (test plan H1 needs owner approval). Die T margin to 50 degC with the closed box is unmeasured (test plan H2)"
+    },
+    {
+      "id": "RC-R3-18",
+      "kind": "owner ruling + harness change (C-36)",
+      "decided_by": "owner, 2026-12-09",
+      "data_seen": "none from any session; asked in the C-36 failure-mode report",
+      "files": [
+        "vlsi/r3/host/r3_session.py",
+        "tests/unit/test_r3_session.py",
+        "docs/r3_board_session_preflight.md"
+      ],
+      "what_changed": [
+        "a programming failure or interrupt before t0 is not a final STOP: Session.programme records an 'abort' (before_t0: true) and a manifest line, prints ABORTED, and start returns 4 (STOP stays 3)",
+        "resume_point refuses an aborted raw (void, never resumed); a fresh run is allowed after the pre-flight again, segment 0 included (board unpowered >= 60 min)"
+      ],
+      "evidence": [
+        "tests/unit/test_r3_session.py: a JTAG error at programming gives rc 4, an abort record and manifest line, no STOP and no programmed record; a fresh run afterwards ends; resume of the aborted raw is refused; an interrupt is recorded as abort and re-raised; with programme() unhandled (mutation) no abort is recorded"
+      ],
+      "unchanged": "every STOP rule after t0; one programming per session; never reprogram to recover a started session",
+      "limit": "the board state after a failed programming is unknown; the next run re-does the full pre-flight including the >= 60 min power-off"
+    },
+    {
+      "id": "RC-R3-19",
+      "kind": "harness change (C-36), owner request 2026-12-09",
+      "decided_by": "owner, 2026-12-09: the next session must start on the new code with every check passed",
+      "data_seen": "none",
+      "files": [
+        "vlsi/r3/host/r3_session.py",
+        "tests/unit/test_r3_session_robust.py",
+        "docs/r3_board_session_preflight.md"
+      ],
+      "what_changed": [
+        "start and run refuse unless HEAD is exactly the registration commit and no tracked file is changed (run_checkout_problems); start refuses before it detaches",
+        "new command `preflight`: checkout, ZT_BATCH_NONCE, host (RC-R3-8), session host (RC-R3-17), both bitstream files, board serial (port enumeration only, never programs) and the session test files; prints PREFLIGHT GO or NO GO",
+        "outside the repo: r3_prod.bit renamed in the old checkouts wt-A35 (afc75b3) and wt-C34 (5a313e8) so their older harnesses cannot start"
+      ],
+      "evidence": [
+        "tests/unit/test_r3_session_robust.py: HEAD off the registration commit or a changed tracked file is a problem; a registration error is a problem not a traceback; run and start refuse and start never launches (control: the same run proceeds); preflight says GO only when every check passes, NO GO naming each failed or raising check; the bitstream check fails on a wrong prod hash and a missing enrol file; with the main guard removed (mutation) the refusal test fails"
+      ],
+      "unchanged": "every STOP rule, the plan and its SHAs, the analysis code",
+      "limit": "the new code cannot stop an older checkout's harness: that is done by renaming the bitstream there (reversible)"
     }
   ]
 }

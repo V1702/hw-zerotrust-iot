@@ -3,6 +3,7 @@ programming, 1 h checkpointed blocks, resume without reprogramming.
   A: hold-off 2 h, temperature steps, withheld-output recal cycles.   B: hold-off 0.5 h, 72 waster on/off pairs; it
   starts only from a complete, unstopped Session A raw of the same registration and plan, on another calendar day.
 
+    python -m vlsi.r3.host.r3_session preflight           # every start check + the session tests; never programs (RC-R3-19)
     python -m vlsi.r3.host.r3_session start A|B [RAW_A]   # board: detached run (pid + log under vlsi/reports/)
     python -m vlsi.r3.host.r3_session run A|B [RAW_A]     # board: foreground (what `start` launches)
     python -m vlsi.r3.host.r3_session resume RAW          # board: after a host crash, no reprogram
@@ -23,6 +24,7 @@ import contextlib
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -36,8 +38,20 @@ from vlsi.r3.host import prereg_oc_r3 as P
 from vlsi.r3.host import validate_stamps as V
 from vlsi.r3.host.cm_check_c import Recorder
 
+_W0, _M0 = time.time(), time.monotonic()
+
+
+def steady_clock() -> float:
+    """Epoch seconds that never step inside a process: the wall clock once, at import, plus time.monotonic(). A time-sync
+    step mid-run would otherwise move t_prog_s and trip same_boot (RC-R3-16). A resume is a new process and re-anchors."""
+    return _W0 + (time.monotonic() - _M0)
+
+
 BITSTREAM = V.REPO / "vlsi" / "r3" / "build" / "r3_prod.bit"
 BITSTREAM_SHA = "6698a72d47d453beb88803f3a0cd15f495862d8a1f3429dba287170d982e8ad8"
+ENROL_BIT = BITSTREAM.with_name("r3_enrol.bit")
+SESSION_TESTS = ("tests/unit/test_r3_session.py", "tests/unit/test_r3_session_robust.py", "tests/unit/test_r3_session_soak.py",
+                 "tests/unit/test_r3_session_clock.py", "tests/unit/test_r3_hw_split_reads.py")
 SERIAL = "210292B578F2A"
 REG_DOCS = ("docs/prereg_r3_effect_ladder_v2.md", "docs/prereg_r3_temp_step_v2.md", "docs/r3_board_session_plan_v2.md")
 LOCK = Path(tempfile.gettempdir()) / "ztiot_r3_session.lock"     # outside the repo: never dirties the tree
@@ -49,6 +63,10 @@ RECAL_R_MIN = (2, 5, 10, 5, 10, 2, 10, 2, 5)
 SERVE_S = 15 * 60
 INSTR = {1: "WARM: enclosure fitted, fan off", 0: "BASE: enclosure removed, fan off", -1: "COOL: fan on, enclosure removed"}
 PAIR_BLOCKS = 3
+RETRY_WAIT_S = (1.0, 2.0)              # RC-R3-17: between the LINK_FAILS tries; a USB or scheduler stall passes, a lost board does not
+HEAD_TRIES, HEAD_WAIT_S = 3, 5.0       # RC-R3-17: the end HEAD check, as drift_legs.end_head_check
+MONO_AGREE_S = 300.0                   # RC-R3-17: resume on QPC only if it and the wall clock agree this well since t0
+DISK_MIN = 2 * 2 ** 30                 # RC-R3-17: free bytes where the raw is written (~90 MB per Session A)
 
 
 class Stop(Exception):
@@ -262,6 +280,13 @@ def _overran(ph, rel_end: float) -> bool:
     return ph[2].get("phase") == "pair" and rel_end > ph[1] + 1e-6
 
 
+def _clean_readout(x: dict, retried: bool) -> bool:
+    """RC-R3-17: only a readout with no retry and no sysmon restart sets the half-fit estimate. A recovery can take longer
+    than a 60 s pair half (Vivado start), and counting it would let no later readout fit any half: Session B would run
+    to its end with no data and no STOP. The slow readout itself is still flagged overran_half and dropped (finding 11)."""
+    return not retried and "sysmon_restart" not in x["env"]
+
+
 def guard(st, base: dict, cnt: dict, cycles: int, t_prog_s: float, temps: list) -> str | None:
     """The STOP rules (RULES, in order) on one readout or checkpoint. None = carry on. base["cyc_off_s"]: cycle-counter
     seconds minus wall seconds at programming (the counter starts at configuration, t0 is taken after boot)."""
@@ -279,9 +304,10 @@ def sha_prefix(path: Path, n: int) -> str:
 
 # --------------------------------------------------------------------------- runner
 class Session:
-    def __init__(self, raw: Path, io, stamp: dict, reg_sha: str, blocks: list[dict], clock=time.time):
+    def __init__(self, raw: Path, io, stamp: dict, reg_sha: str, blocks: list[dict], clock=steady_clock):
         self.raw, self.io, self.stamp, self.reg_sha, self.blocks, self.clock = raw, io, stamp, reg_sha, blocks, clock
         self.rec = Recorder(raw)
+        self.retries = 0
         self.hashlog = raw.with_name(raw.name + ".sha256.jsonl")
 
     def manifest_line(self, block, what: str) -> None:
@@ -295,16 +321,35 @@ class Session:
         return 3
 
     def _call(self, fn, *a):
-        """A board call that keeps failing is a lost link or lost power: STOP, never a retry with a reprogram."""
+        """A board call that keeps failing is a lost link or lost power: STOP, never a retry with a reprogram. RC-R3-17:
+        between tries a pause (RETRY_WAIT_S, on the session's own wait) and a host-link reopen (never programs); every
+        failed try is a `retry` record. A frozen freeze ring is the device's own margin_q / ALARM: a STOP at once."""
         err = None
-        for _ in range(LINK_FAILS):
+        for k in range(LINK_FAILS):
             try:
                 return fn(*a)
             except Stop:
                 raise
+            except DL.D.RingFrozen as exc:
+                raise Stop(f"on-die freeze ring froze ({exc}): margin_q or ALARM") from exc
             except Exception as exc:                              # noqa: BLE001 -- counted, then a STOP
                 err = f"{type(exc).__name__}: {exc}"
+                self.retries += 1
+                self.rec.append({"kind": "retry", "call": getattr(fn, "__name__", repr(fn)), "try": k + 1, "error": err,
+                                 "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
+                if k + 1 < LINK_FAILS:
+                    self.io.wait(RETRY_WAIT_S[k])
+                    self._recover()
         raise Stop(f"power or link loss: {LINK_FAILS} consecutive failures ({err})")
+
+    def _recover(self) -> None:
+        fn = getattr(self.io, "recover", None)
+        if fn is None:
+            return
+        try:
+            fn()
+        except Exception as exc:                                  # noqa: BLE001 -- recorded; the next try decides
+            self.rec.append({"kind": "recover_failed", "error": f"{type(exc).__name__}: {exc}"})
 
     def identity(self) -> str | None:
         for _, call, want, what in ID_CHECKS:
@@ -314,12 +359,16 @@ class Session:
         return None
 
     def programme(self, io) -> float:
-        """Programming, once. Any failure or interrupt is recorded as a STOP first (finding 8): the board state is then
-        unknown, and reprogramming to find out is forbidden."""
+        """Programming, once. Any failure or interrupt is recorded first (finding 8). Owner ruling 2026-12-09: before t0
+        no data exists, so it is an `abort`, not a final STOP. The raw is void (never resumed); a fresh `run` is allowed
+        after the pre-flight again, segment 0 included (board unpowered >= 60 min)."""
         try:
             return io.program()
         except BaseException as exc:                              # noqa: BLE001 -- recorded, then re-raised if not an Exception
-            self.stop(f"programming did not complete: {type(exc).__name__}: {exc} (board state unknown; never reprogram to recover)", None)
+            why = f"programming did not complete: {type(exc).__name__}: {exc}"
+            self.rec.append({"kind": "abort", **self.stamp, "before_t0": True, "reason": why})
+            self.manifest_line(None, "abort")
+            print(f"ABORTED before t0 (not a STOP; this raw is void): {why}. Power the board off >= 60 min, then run again.", flush=True)
             if not isinstance(exc, Exception):
                 raise
             raise Stop("programming failed") from exc
@@ -346,11 +395,13 @@ class Session:
                         self.rec.append({"kind": "instruction", "block": blk["id"], "t_s": self.clock() - t0, "text": ph[4], **ph[2]})
                         print("OPERATOR:", ph[4], flush=True)
                     t_r = self.clock() - t0
+                    r0 = self.retries
                     x = self._call(self.io.readout, ph[3])
                     over = _overran(ph, self.clock() - tb)
                     st, cnt, cyc = self._call(self.io.status), self._call(self.io.counters), self._call(self.io.cycles)
                     t_s = self.clock() - t0
-                    est = max(est, t_s - t_r)
+                    if _clean_readout(x, self.retries != r0):
+                        est = max(est, t_s - t_r)
                     temps.append(x["env"].get("temp_c"))
                     self.rec.append({"kind": "readout", "i": i, "t_s": t_s, "state": st.state, "cm": st.cm, "calibrated": st.calibrated,
                                      "out_open": st.out_open, "env": x["env"], "w": x["w"], "block": blk["id"], "attempt": attempt,
@@ -378,11 +429,18 @@ class Session:
         return 0
 
     def _head_check(self) -> dict:
-        try:
-            h = self.io.head()
-        except Exception as exc:                                  # noqa: BLE001 -- a failed git call counts as moved
-            return {"kind": "head_check", "git_sha_at_end": None, "ok": False, "error": f"{type(exc).__name__}: {exc}"}
-        return {"kind": "head_check", "git_sha_at_end": h, "ok": h == self.stamp["git_sha"]}
+        """RC-R3-17: HEAD_TRIES git calls, HEAD_WAIT_S apart (git failed under low memory on 2026-11-02); a git call that
+        keeps failing counts as moved."""
+        err = None
+        for k in range(HEAD_TRIES):
+            try:
+                h = self.io.head()
+                return {"kind": "head_check", "git_sha_at_end": h, "ok": h == self.stamp["git_sha"]}
+            except Exception as exc:                              # noqa: BLE001 -- retried, then a STOP
+                err = f"{type(exc).__name__}: {exc}"
+                if k + 1 < HEAD_TRIES:
+                    self.io.wait(HEAD_WAIT_S)
+        return {"kind": "head_check", "git_sha_at_end": None, "ok": False, "error": err}
 
 
 # --------------------------------------------------------------------------- start / resume
@@ -399,10 +457,77 @@ def registration_sha() -> str:
     return sha
 
 
+def run_checkout_problems() -> list[str]:
+    """RC-R3-19: a session starts only from a clean checkout of exactly its registration commit, so it runs the
+    registered harness and nothing older or newer (an older checkout is self-consistent with its own registration)."""
+    try:
+        reg = registration_sha()
+        head = V._git("rev-parse", "HEAD")
+        dirty = V._git("status", "--porcelain", "--untracked-files=no")
+    except Exception as exc:                                  # noqa: BLE001 -- any doubt refuses
+        return [f"checkout: {type(exc).__name__}: {exc}"]
+    why = []
+    if head != reg:
+        why.append(f"HEAD {head[:7]} is not the registration commit {reg[:7]}: run from a checkout of exactly that commit")
+    if dirty:
+        why.append(f"tracked files changed in the run checkout: {dirty.splitlines()[:3]}")
+    return why
+
+
+def _pf_nonce() -> str | None:
+    n = os.environ.get("ZT_BATCH_NONCE", "")
+    return None if len(n) == 16 and all(c in "0123456789abcdef" for c in n) else "ZT_BATCH_NONCE unset or not 16 hex chars (secrets.token_hex(8))"
+
+
+def _pf_bitstreams() -> str | None:
+    if not BITSTREAM.exists() or hashlib.sha256(BITSTREAM.read_bytes()).hexdigest() != BITSTREAM_SHA:
+        return f"{BITSTREAM.name} missing or its sha256 is not {BITSTREAM_SHA[:16]}"
+    if not ENROL_BIT.exists():
+        return f"{ENROL_BIT.name} missing (copy it with its .provenance.json from the build checkout)"
+    return None
+
+
+def _pf_serial() -> str | None:
+    sn = HwIO.__new__(HwIO).serial()                         # enumerates ports only: never opens, programs or resets
+    return None if sn == SERIAL else f"board serial {sn!r} is not {SERIAL}"
+
+
+def _pf_tests() -> str | None:
+    r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *SESSION_TESTS], cwd=V.REPO,
+                       capture_output=True, text=True)
+    return None if r.returncode == 0 else (r.stdout.strip().splitlines() or ["no output"])[-1]
+
+
+PREFLIGHT_CHECKS = {                      # RC-R3-19: `preflight` runs each; a check returns None (ok) or why it fails
+    "checkout": lambda: "; ".join(run_checkout_problems()) or None,
+    "nonce": _pf_nonce,
+    "host": lambda: "; ".join(DL.host_problems(DL.host_facts())) or None,
+    "session host": lambda: "; ".join(session_host_problems()) or None,
+    "bitstreams": _pf_bitstreams,
+    "board serial": _pf_serial,
+    "session tests": _pf_tests,
+}
+
+
+def preflight() -> int:
+    bad = 0
+    for name, check in PREFLIGHT_CHECKS.items():
+        try:
+            why = check()
+        except Exception as exc:                              # noqa: BLE001 -- a check that cannot run is a FAIL
+            why = f"{type(exc).__name__}: {exc}"
+        bad += why is not None
+        print(f"FAIL {name}: {why}" if why else f"ok   {name}", flush=True)
+    print("PREFLIGHT NO GO" if bad else "PREFLIGHT GO: start the session from this checkout", flush=True)
+    return 2 if bad else 0
+
+
 def resume_point(recs: list[dict]) -> tuple[int, int, int]:
     """(next block, attempt, next readout index) after a crash. One resume per block; a STOP or an end is final."""
     if any(r["kind"] in ("stop", "end") for r in recs):
         raise Stop("the session already stopped or ended")
+    if any(r["kind"] == "abort" and r.get("before_t0") for r in recs):
+        raise Stop("programming aborted before t0: this raw is void; start a new run")
     cps = [r for r in recs if r["kind"] == "checkpoint"]
     nxt = cps[-1]["block"] + 1 if cps else 0
     if sum(r["kind"] == "resumed" and r["block"] == nxt for r in recs) >= 1:
@@ -412,7 +537,22 @@ def resume_point(recs: list[dict]) -> tuple[int, int, int]:
     return nxt, attempt, i
 
 
-def resume_session(raw: Path, io, clock=time.time, blocks=None) -> int:
+def resume_clock(prog: dict, clock):
+    """RC-R3-17: a resume is a new process, so steady_clock re-anchors to the wall clock, and a time-sync step between the
+    crash and the resume would count against same_boot. QPC (time.monotonic) counts from host boot: while the host has
+    not rebooted since programming (QPC not behind mono_t0, and it agrees with the wall clock within MONO_AGREE_S),
+    time since programming is taken from it. After a reboot, or for a raw without mono_t0, the given clock."""
+    m0 = prog.get("mono_t0")
+    if clock is not steady_clock or m0 is None:
+        return clock
+    t0 = prog["t0"]
+    el = time.monotonic() - m0
+    if el < 0 or abs(el - (time.time() - t0)) > MONO_AGREE_S:
+        return clock
+    return lambda: t0 + (time.monotonic() - m0)
+
+
+def resume_session(raw: Path, io, clock=steady_clock, blocks=None) -> int:
     try:
         with single_instance():
             return _resume(raw, io, clock, blocks)
@@ -445,9 +585,11 @@ def _resume(raw: Path, io, clock, blocks) -> int:
     if blocks is None and start.get("plan_sha256") and plan_sha(s.blocks) != start["plan_sha256"]:
         return s.stop("the plan differs from the one this session started with", None)
     t0, base = prog["t0"], prog["counters"]
+    given = clock
+    s.clock = clock = resume_clock(prog, clock)
     blk = None
     try:
-        if io.head() != stamp["git_sha"]:
+        if not s._head_check()["ok"]:                     # RC-R3-17: retried as at the end
             raise Stop("HEAD moved since the session stamp")
         blk, attempt, i = resume_point(recs)
         why = s.identity()
@@ -456,7 +598,8 @@ def _resume(raw: Path, io, clock, blocks) -> int:
         if not DL.same_boot(s._call(io.cycles) - int(base.get("cyc_off_s", 0.0) * DL.cm_check_c.CLK_MHZ * 1e6), clock() - t0):
             raise Stop("reprogram or power loss: not the same boot on resume")
         rec.append({"kind": "abandoned_partial", "block": blk, "attempt": attempt - 1, "after_i": i - 1})
-        rec.append({"kind": "resumed", "block": blk, "attempt": attempt, "t_s": clock() - t0})
+        rec.append({"kind": "resumed", "block": blk, "attempt": attempt, "t_s": clock() - t0,
+                    "clock": "monotonic" if clock is not given else ("wall" if given is steady_clock else "given")})
     except Stop as e:
         return s.stop(str(e), blk)
     return s.run(t0, base, blk, attempt, i)
@@ -488,7 +631,7 @@ class HwIO:
         from vlsi.r3.host.regime_char import Sysmon
         hw_stages.enrolment(self.R)
         self.R.boot(self.R.prod, self.R.helper)
-        t0 = time.time()
+        t0 = steady_clock()
         self.b = self.R.board
         self.b.diag(True)
         a = self.b.ctl(r3_ref.CTL_VERDICT, bytes([r3_ref.V_QUARANTINED]))
@@ -505,11 +648,27 @@ class HwIO:
         self.b.set_workload(False)
         self.sm = Sysmon()
 
+    def recover(self) -> None:
+        """RC-R3-17, between tries of a failed board call: reopen the host link (a dead COM handle never heals; the port
+        is found again by VID/PID/channel, so a new COM number is fine). Never programs: a board that lost power or
+        configuration fails the SYNC here or same_boot at the next readout."""
+        from vlsi.r3.host import r3_hw
+        old = self.b
+        if old is None:
+            return
+        with contextlib.suppress(Exception):
+            old.close()
+        new = r3_hw.R3Board.open()                           # raises: self.b stays the closed handle, the next try fails
+        new.k_ctl, new.ctl_seq = old.k_ctl, old.ctl_seq
+        self.b = new
+
     def serial(self) -> str:
         from serial.tools import list_ports
         from hl_driver import find_port                      # sys.path set up by r3_hw
         port = find_port()
         sn = next((p.serial_number or "" for p in list_ports.comports() if p.device == port), "")
+        if not sn:                                           # RC-R3-17: an enumeration miss is retried, a wrong serial is not
+            raise RuntimeError("board not enumerated (no FT2232 channel-B port with a serial)")
         # RC-R3-15: the link is FT2232 channel B; the board is registered by its channel-A (JTAG) serial, as SERIAL is
         return sn[:-1] + "A" if sn[-1:].upper() in ("A", "B") else sn
 
@@ -519,7 +678,23 @@ class HwIO:
     def readout(self, stim: bool) -> dict:
         from vlsi.r3.host import cm_check_d as D, drift_char as C
         w = D.burst(_Stim(self.b, stim), json.loads(DL.CFG_PATH.read_text())["readout"]["burst_s"])
-        return {"w": DL.compact(w), "env": C.env_read(self.sm)}
+        env = C.env_read(self.sm)
+        if env["temp_c"] is None:
+            env["sysmon_restart"] = self._restart_sysmon()
+        return {"w": DL.compact(w), "env": env}
+
+    def _restart_sysmon(self) -> str:
+        """RC-R3-17: after a failed sysmon read, a new Vivado sysmon process (JTAG reads only, never programs). If Vivado
+        or hw_server died, every later read would fail and SYSMON_FAILS of them STOP. The outcome is in the readout's env."""
+        from vlsi.r3.host.regime_char import Sysmon
+        with contextlib.suppress(Exception):
+            self.sm.kill()
+        try:
+            self.sm = Sysmon()
+            return "ok"
+        except Exception as exc:                              # noqa: BLE001 -- the next read is a gap, the rule counts it
+            self.sm = None
+            return f"failed: {type(exc).__name__}: {exc}"
 
     def status(self):
         return self.b.status()
@@ -619,7 +794,7 @@ def _replay_dir_ok(d: Path) -> bool:
     return not any(d.is_relative_to((V.REPO / x).resolve()) for x in ("results", "vlsi/reports"))
 
 
-def start_session(io, raw_dir: Path, scale: float = 1.0, clock=time.time, stamp: dict | None = None, reg_sha: str | None = None,
+def start_session(io, raw_dir: Path, scale: float = 1.0, clock=steady_clock, stamp: dict | None = None, reg_sha: str | None = None,
                   session: str = "A", after: Path | None = None, today: str | None = None) -> tuple[int, Path | None]:
     """Refusals (nothing written, nothing programmed) come first. Then stamp, raw header, one programming, the run."""
     try:
@@ -641,7 +816,12 @@ def _start(io, raw_dir, scale, clock, stamp, reg_sha, session, after, today) -> 
     if session == "B" and (why := session_a_problems(after, reg_sha, scale, today)):
         print("REFUSED:", "; ".join(why))
         return 2, None
-    if io.serial() != SERIAL or io.bitstream_sha() != BITSTREAM_SHA:
+    try:
+        same = io.serial() == SERIAL and io.bitstream_sha() == BITSTREAM_SHA
+    except Exception as exc:                                  # noqa: BLE001 -- no board: refused, nothing written
+        print(f"REFUSED: board identity: {type(exc).__name__}: {exc}")
+        return 2, None
+    if not same:
         print("REFUSED: board serial or bitstream hash mismatch")
         return 2, None
     raw = raw_dir / f"r3_session{session}_{BITSTREAM_SHA[:16]}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.jsonl"
@@ -655,11 +835,78 @@ def _start(io, raw_dir, scale, clock, stamp, reg_sha, session, after, today) -> 
         t0 = s.programme(io)
         base = dict(s._call(io.counters), cyc_off_s=s._call(io.cycles) / (DL.cm_check_c.CLK_MHZ * 1e6) - (clock() - t0))
     except Stop as e:
-        if "programming failed" not in str(e):                # programme() already recorded its own STOP
-            s.stop(str(e), None)
+        if "programming failed" in str(e):                    # programme() recorded the abort: not a STOP
+            return 4, raw
+        s.stop(str(e), None)
         return 3, raw
-    s.rec.append({"kind": "programmed", "t0": t0, "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t0)), "counters": base})
+    s.rec.append({"kind": "programmed", "t0": t0, "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t0)), "counters": base,
+                  "mono_t0": time.monotonic() - (clock() - t0)})      # RC-R3-17: QPC at t0, for resume_clock
     return s.run(t0, base), raw
+
+
+def _ac_online() -> bool:
+    if sys.platform != "win32":
+        return True
+    import ctypes
+
+    class _S(ctypes.Structure):
+        _fields_ = [("ac", ctypes.c_ubyte), ("flag", ctypes.c_ubyte), ("pct", ctypes.c_ubyte), ("saver", ctypes.c_ubyte),
+                    ("life", ctypes.c_ulong), ("full", ctypes.c_ulong)]
+    s = _S()
+    if not ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(s)):
+        raise OSError("GetSystemPowerStatus failed")
+    return s.ac == 1
+
+
+def _reboot_pending() -> bool:
+    if sys.platform != "win32":
+        return False
+    import winreg
+    for k in (r"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired",
+              r"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending"):
+        try:
+            winreg.CloseKey(winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, k))
+            return True
+        except FileNotFoundError:
+            pass
+    return False
+
+
+def _free_bytes(p: Path) -> int:
+    return shutil.disk_usage(p).free
+
+
+SESSION_HOST_RULES = (                    # (name, rule, also on resume)
+    ("ac", lambda: None if _ac_online() else "on battery: the AC adapter must be in for the whole session", True),
+    ("reboot", lambda: "a Windows reboot is pending: it would restart the host mid-session" if _reboot_pending() else None, False),
+    ("disk", lambda: None if (f := _free_bytes(DL.REPORTS)) >= DISK_MIN else f"free disk {f / 2 ** 30:.1f} GB < {DISK_MIN / 2 ** 30:.0f} GB", True),
+)
+
+
+def session_host_problems(resume: bool = False) -> list[str]:
+    """RC-R3-17, run and resume only (on top of DL.host_problems): host events that would end a 10.95 h session. A probe
+    that fails is itself a problem (fail closed). One named rule each, so a mutation switches off one. A pending reboot
+    is not checked on resume: clearing it needs a reboot, which can cut the board's USB power (a real STOP)."""
+    why = []
+    for name, rule, on_resume in SESSION_HOST_RULES:
+        if resume and not on_resume:
+            continue
+        try:
+            w = rule()
+        except Exception as exc:                                  # noqa: BLE001
+            w = f"{name}: cannot check ({type(exc).__name__}: {exc})"
+        if w:
+            why.append(w)
+    return why
+
+
+def keep_awake() -> bool:
+    """RC-R3-17: no idle sleep while this process runs the board. Per thread: called on the run's main thread, which lives
+    as long as the run. Lid close and the power button still act (pre-flight)."""
+    if sys.platform != "win32":
+        return True
+    import ctypes
+    return bool(ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001))    # ES_CONTINUOUS | ES_SYSTEM_REQUIRED
 
 
 def main(argv: list[str]) -> int:
@@ -682,6 +929,11 @@ def main(argv: list[str]) -> int:
         last = max(r.get("t_s", 0) for r in read_records(target))
         io = ReplayIO(now=last + 5.0)
         return resume_session(target, io, io.clock)
+    if cmd == "preflight":
+        return preflight()
+    if cmd in ("start", "run") and (why := run_checkout_problems()):
+        print("REFUSED: run checkout:", "; ".join(why))
+        return 2
     if cmd == "start":                                        # detached: survives the terminal and the agent session
         log = DL.REPORTS / f"r3_session_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.log"
         flags = (subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP) if sys.platform == "win32" else 0
@@ -690,9 +942,12 @@ def main(argv: list[str]) -> int:
         print(json.dumps({"pid": p.pid, "log": str(log)}))
         return 0
     if cmd in ("run", "resume"):
-        why = DL.host_problems(DL.host_facts())
+        why = DL.host_problems(DL.host_facts()) + session_host_problems(resume=cmd == "resume")
         if why:
             print("REFUSED: host pre-flight:", "; ".join(why))
+            return 2
+        if not keep_awake():
+            print("REFUSED: SetThreadExecutionState failed: the host could sleep mid-session")
             return 2
         if cmd == "run" and (argv[1:2] not in (["A"], ["B"]) or (argv[1] == "B") != (len(argv) > 2)):
             print("usage: run A | run B RAW_A")
