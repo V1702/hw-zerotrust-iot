@@ -219,8 +219,12 @@ def burst(b, burst_s: float) -> dict:
     time.sleep(burst_s)
     b.set_workload(False)
     o = b.rd(r3_hw.R_OPS)
-    while (o2 := b.rd(r3_hw.R_OPS)) != o:
+    for _ in range(1000):                        # bounded (RC-R3-17): a workload that never stops raises, never hangs
+        if (o2 := b.rd(r3_hw.R_OPS)) == o:
+            break
         o = o2
+    else:
+        raise RuntimeError("ops still counting 1000 reads after the workload was switched off")
     if b.status().state == "ALARM":              # ALARM entry closed DIAG: re-open to save the frozen window
         b.diag(True)
     fz = frozen_window(b)

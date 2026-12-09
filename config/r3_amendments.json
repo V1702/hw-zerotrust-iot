@@ -920,6 +920,44 @@
       ],
       "unchanged": "same_boot, RESUME_TOL_S, SERIAL, ID_CHECKS, the STOP rules, ReplayIO, plan() and both plan SHA-256s (A 4d335fc0..., B ac33c956...), the registered criteria, the analysis code and its OC",
       "limit": "the replay mock returns an exact cycle count, so no replay test could catch a torn read; the new tests model the live registers. A wall-clock step between a crash and its resume still counts against RESUME_TOL_S (the resume compares across processes). Host monotonic-vs-crystal drift is unmeasured on this host beyond the 83 min run (wall-vs-crystal -7.5 ppm); 100 ppm over 10.95 h would be 3.9 s, inside 10 s. readout(), counters() and attach()/resume have still not run past t=4982 s on the board"
+    },
+    {
+      "id": "RC-R3-17",
+      "date": "2026-12-09",
+      "kind": "harness robustness after a from-scratch failure-mode analysis of the session code (L-04 / C-36, issue #5); no STOP rule, threshold, window, criterion, plan or seed changed",
+      "decided_by": "owner go on 2026-12-09 (analyse every way the session can stop, fix what is found, verify before completion); needs reviewer review and owner merge before any new Session A",
+      "chosen_after_seeing_data": false,
+      "data_seen": "the stopped Session A raw (sha256 b1ea406b...a3c3), read-only, for cadence, sysmon gaps and the same_boot residual only; no criterion was computed",
+      "files": [
+        "vlsi/r3/host/r3_session.py",
+        "vlsi/r3/host/r3_hw.py",
+        "vlsi/r3/host/cm_check_c.py",
+        "vlsi/r3/host/cm_check_d.py",
+        "tests/unit/r3_fake_board.py",
+        "tests/unit/test_r3_session_robust.py",
+        "tests/unit/test_r3_session_soak.py",
+        "tests/unit/test_r3_session.py",
+        "docs/r3_session_failure_modes.md",
+        "docs/r3_session_test_plan.md"
+      ],
+      "what_changed": [
+        "Session._call: 1 s then 2 s between the LINK_FAILS (3) tries, on the session's own wait, and HwIO.recover (reopen the host link, never programs) between tries; every failed try is a 'retry' record. Before, the 3 tries ran milliseconds apart on the same (possibly dead) handle, so a USB or scheduler stall of ~0.5 s was a STOP",
+        "a frozen freeze ring (cm_check_d.RingFrozen, the device's own margin_q / ALARM) is one STOP naming the ring, not 3 retries reported as 'power or link loss'",
+        "HwIO.serial raises on an enumeration miss (it returned '', an immediate identity STOP); a wrong serial still STOPs at once",
+        "the end HEAD check and the resume HEAD check: 3 git calls 5 s apart (one before; git failed under low memory on 2026-11-02)",
+        "a failed sysmon read restarts the Vivado sysmon process (JTAG reads only, never programs); the outcome is in that readout's env.sysmon_restart. SYSMON_FAILS consecutive failed reads still STOP",
+        "resume: the programmed record holds mono_t0 (QPC at t0); a resume within the same host boot measures time since programming on QPC, so a wall-clock step between a crash and its resume does not count against same_boot; after a host reboot the wall clock as before. The resumed record says which clock",
+        "R3Board.rd_hilo bounded to 8 tries and D.burst's ops-settle loop to 1000 reads: both raised into _call instead of hanging forever",
+        "cm_check_c.Recorder.append retries the open (only) on PermissionError, 5 x 0.2 s",
+        "run/resume only: session_host_problems refuses on battery, with a Windows reboot pending, or under 2 GB free where the raw is written; keep_awake sets ES_CONTINUOUS | ES_SYSTEM_REQUIRED on the run's main thread"
+      ],
+      "evidence": [
+        "tests/unit/test_r3_session_robust.py: each change has a test that fails with it switched off (backoff, reopen, ring STOP, serial, HEAD retries, sysmon restart, monotonic resume, rd_hilo / burst bounds, pre-flight rules, Recorder retry); a real power loss, a wrong board and 3 real sysmon failures still STOP",
+        "tests/unit/test_r3_session_soak.py: the registered Session A plan over a live-register fake board with every fault at once (carries torn between word reads, NTP steps, bus errors, a USB stall, a dead handle, sysmon failures, a dead Vivado, a crash + resume in every block, a git failure) ends with 11 checkpoints and no STOP; the 4be10cf torn read, the wall clock as the session clock, and no backoff/reopen each STOP the same soak",
+        "differential, no board: the same deterministic sessions on 3ce63f3 and on this code (ReplayIO over leg 1, no fault and each of the 11 registered STOP faults; and the live-register fake) give identical raw records and identical STOP reasons, except the new programmed.mono_t0 field and 'retry' records before a link-loss STOP"
+      ],
+      "unchanged": "RULES and their order, same_boot, RESUME_TOL_S, LINK_FAILS, SYSMON_FAILS, T_MIN/T_MAX, SERIAL, ID_CHECKS, plan() and both plan SHA-256s, ReplayIO, the registered criteria, the analysis code and its OC",
+      "limit": "the fake board models the RTL read decode, not the FTDI driver, pyserial, Vivado or JTAG timing; recover(), the sysmon restart, attach() and close() have not run on silicon (test plan H1 needs owner approval). A failure of programming before t0 is still a final STOP (owner decision). Die T margin to 50 degC with the closed box is unmeasured (test plan H2)"
     }
   ]
 }

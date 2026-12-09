@@ -23,6 +23,7 @@ import contextlib
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -58,6 +59,10 @@ RECAL_R_MIN = (2, 5, 10, 5, 10, 2, 10, 2, 5)
 SERVE_S = 15 * 60
 INSTR = {1: "WARM: enclosure fitted, fan off", 0: "BASE: enclosure removed, fan off", -1: "COOL: fan on, enclosure removed"}
 PAIR_BLOCKS = 3
+RETRY_WAIT_S = (1.0, 2.0)              # RC-R3-17: between the LINK_FAILS tries; a USB or scheduler stall passes, a lost board does not
+HEAD_TRIES, HEAD_WAIT_S = 3, 5.0       # RC-R3-17: the end HEAD check, as drift_legs.end_head_check
+MONO_AGREE_S = 300.0                   # RC-R3-17: resume on QPC only if it and the wall clock agree this well since t0
+DISK_MIN = 2 * 2 ** 30                 # RC-R3-17: free bytes where the raw is written (~90 MB per Session A)
 
 
 class Stop(Exception):
@@ -304,16 +309,34 @@ class Session:
         return 3
 
     def _call(self, fn, *a):
-        """A board call that keeps failing is a lost link or lost power: STOP, never a retry with a reprogram."""
+        """A board call that keeps failing is a lost link or lost power: STOP, never a retry with a reprogram. RC-R3-17:
+        between tries a pause (RETRY_WAIT_S, on the session's own wait) and a host-link reopen (never programs); every
+        failed try is a `retry` record. A frozen freeze ring is the device's own margin_q / ALARM: a STOP at once."""
         err = None
-        for _ in range(LINK_FAILS):
+        for k in range(LINK_FAILS):
             try:
                 return fn(*a)
             except Stop:
                 raise
+            except DL.D.RingFrozen as exc:
+                raise Stop(f"on-die freeze ring froze ({exc}): margin_q or ALARM") from exc
             except Exception as exc:                              # noqa: BLE001 -- counted, then a STOP
                 err = f"{type(exc).__name__}: {exc}"
+                self.rec.append({"kind": "retry", "call": getattr(fn, "__name__", repr(fn)), "try": k + 1, "error": err,
+                                 "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
+                if k + 1 < LINK_FAILS:
+                    self.io.wait(RETRY_WAIT_S[k])
+                    self._recover()
         raise Stop(f"power or link loss: {LINK_FAILS} consecutive failures ({err})")
+
+    def _recover(self) -> None:
+        fn = getattr(self.io, "recover", None)
+        if fn is None:
+            return
+        try:
+            fn()
+        except Exception as exc:                                  # noqa: BLE001 -- recorded; the next try decides
+            self.rec.append({"kind": "recover_failed", "error": f"{type(exc).__name__}: {exc}"})
 
     def identity(self) -> str | None:
         for _, call, want, what in ID_CHECKS:
@@ -387,11 +410,18 @@ class Session:
         return 0
 
     def _head_check(self) -> dict:
-        try:
-            h = self.io.head()
-        except Exception as exc:                                  # noqa: BLE001 -- a failed git call counts as moved
-            return {"kind": "head_check", "git_sha_at_end": None, "ok": False, "error": f"{type(exc).__name__}: {exc}"}
-        return {"kind": "head_check", "git_sha_at_end": h, "ok": h == self.stamp["git_sha"]}
+        """RC-R3-17: HEAD_TRIES git calls, HEAD_WAIT_S apart (git failed under low memory on 2026-11-02); a git call that
+        keeps failing counts as moved."""
+        err = None
+        for k in range(HEAD_TRIES):
+            try:
+                h = self.io.head()
+                return {"kind": "head_check", "git_sha_at_end": h, "ok": h == self.stamp["git_sha"]}
+            except Exception as exc:                              # noqa: BLE001 -- retried, then a STOP
+                err = f"{type(exc).__name__}: {exc}"
+                if k + 1 < HEAD_TRIES:
+                    self.io.wait(HEAD_WAIT_S)
+        return {"kind": "head_check", "git_sha_at_end": None, "ok": False, "error": err}
 
 
 # --------------------------------------------------------------------------- start / resume
@@ -419,6 +449,21 @@ def resume_point(recs: list[dict]) -> tuple[int, int, int]:
     i = max((r["i"] for r in recs if r["kind"] == "readout"), default=-1) + 1
     attempt = 1 + max((r["attempt"] for r in recs if r["kind"] in ("segment", "readout", "checkpoint")), default=-1)   # session-wide: a later crash must not reuse an attempt
     return nxt, attempt, i
+
+
+def resume_clock(prog: dict, clock):
+    """RC-R3-17: a resume is a new process, so steady_clock re-anchors to the wall clock, and a time-sync step between the
+    crash and the resume would count against same_boot. QPC (time.monotonic) counts from host boot: while the host has
+    not rebooted since programming (QPC not behind mono_t0, and it agrees with the wall clock within MONO_AGREE_S),
+    time since programming is taken from it. After a reboot, or for a raw without mono_t0, the given clock."""
+    m0 = prog.get("mono_t0")
+    if clock is not steady_clock or m0 is None:
+        return clock
+    t0 = prog["t0"]
+    el = time.monotonic() - m0
+    if el < 0 or abs(el - (time.time() - t0)) > MONO_AGREE_S:
+        return clock
+    return lambda: t0 + (time.monotonic() - m0)
 
 
 def resume_session(raw: Path, io, clock=steady_clock, blocks=None) -> int:
@@ -454,9 +499,11 @@ def _resume(raw: Path, io, clock, blocks) -> int:
     if blocks is None and start.get("plan_sha256") and plan_sha(s.blocks) != start["plan_sha256"]:
         return s.stop("the plan differs from the one this session started with", None)
     t0, base = prog["t0"], prog["counters"]
+    given = clock
+    s.clock = clock = resume_clock(prog, clock)
     blk = None
     try:
-        if io.head() != stamp["git_sha"]:
+        if not s._head_check()["ok"]:                     # RC-R3-17: retried as at the end
             raise Stop("HEAD moved since the session stamp")
         blk, attempt, i = resume_point(recs)
         why = s.identity()
@@ -465,7 +512,8 @@ def _resume(raw: Path, io, clock, blocks) -> int:
         if not DL.same_boot(s._call(io.cycles) - int(base.get("cyc_off_s", 0.0) * DL.cm_check_c.CLK_MHZ * 1e6), clock() - t0):
             raise Stop("reprogram or power loss: not the same boot on resume")
         rec.append({"kind": "abandoned_partial", "block": blk, "attempt": attempt - 1, "after_i": i - 1})
-        rec.append({"kind": "resumed", "block": blk, "attempt": attempt, "t_s": clock() - t0})
+        rec.append({"kind": "resumed", "block": blk, "attempt": attempt, "t_s": clock() - t0,
+                    "clock": "monotonic" if clock is not given else ("wall" if given is steady_clock else "given")})
     except Stop as e:
         return s.stop(str(e), blk)
     return s.run(t0, base, blk, attempt, i)
@@ -514,11 +562,27 @@ class HwIO:
         self.b.set_workload(False)
         self.sm = Sysmon()
 
+    def recover(self) -> None:
+        """RC-R3-17, between tries of a failed board call: reopen the host link (a dead COM handle never heals; the port
+        is found again by VID/PID/channel, so a new COM number is fine). Never programs: a board that lost power or
+        configuration fails the SYNC here or same_boot at the next readout."""
+        from vlsi.r3.host import r3_hw
+        old = self.b
+        if old is None:
+            return
+        with contextlib.suppress(Exception):
+            old.close()
+        new = r3_hw.R3Board.open()                           # raises: self.b stays the closed handle, the next try fails
+        new.k_ctl, new.ctl_seq = old.k_ctl, old.ctl_seq
+        self.b = new
+
     def serial(self) -> str:
         from serial.tools import list_ports
         from hl_driver import find_port                      # sys.path set up by r3_hw
         port = find_port()
         sn = next((p.serial_number or "" for p in list_ports.comports() if p.device == port), "")
+        if not sn:                                           # RC-R3-17: an enumeration miss is retried, a wrong serial is not
+            raise RuntimeError("board not enumerated (no FT2232 channel-B port with a serial)")
         # RC-R3-15: the link is FT2232 channel B; the board is registered by its channel-A (JTAG) serial, as SERIAL is
         return sn[:-1] + "A" if sn[-1:].upper() in ("A", "B") else sn
 
@@ -528,7 +592,23 @@ class HwIO:
     def readout(self, stim: bool) -> dict:
         from vlsi.r3.host import cm_check_d as D, drift_char as C
         w = D.burst(_Stim(self.b, stim), json.loads(DL.CFG_PATH.read_text())["readout"]["burst_s"])
-        return {"w": DL.compact(w), "env": C.env_read(self.sm)}
+        env = C.env_read(self.sm)
+        if env["temp_c"] is None:
+            env["sysmon_restart"] = self._restart_sysmon()
+        return {"w": DL.compact(w), "env": env}
+
+    def _restart_sysmon(self) -> str:
+        """RC-R3-17: after a failed sysmon read, a new Vivado sysmon process (JTAG reads only, never programs). If Vivado
+        or hw_server died, every later read would fail and SYSMON_FAILS of them STOP. The outcome is in the readout's env."""
+        from vlsi.r3.host.regime_char import Sysmon
+        with contextlib.suppress(Exception):
+            self.sm.kill()
+        try:
+            self.sm = Sysmon()
+            return "ok"
+        except Exception as exc:                              # noqa: BLE001 -- the next read is a gap, the rule counts it
+            self.sm = None
+            return f"failed: {type(exc).__name__}: {exc}"
 
     def status(self):
         return self.b.status()
@@ -650,7 +730,12 @@ def _start(io, raw_dir, scale, clock, stamp, reg_sha, session, after, today) -> 
     if session == "B" and (why := session_a_problems(after, reg_sha, scale, today)):
         print("REFUSED:", "; ".join(why))
         return 2, None
-    if io.serial() != SERIAL or io.bitstream_sha() != BITSTREAM_SHA:
+    try:
+        same = io.serial() == SERIAL and io.bitstream_sha() == BITSTREAM_SHA
+    except Exception as exc:                                  # noqa: BLE001 -- no board: refused, nothing written
+        print(f"REFUSED: board identity: {type(exc).__name__}: {exc}")
+        return 2, None
+    if not same:
         print("REFUSED: board serial or bitstream hash mismatch")
         return 2, None
     raw = raw_dir / f"r3_session{session}_{BITSTREAM_SHA[:16]}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.jsonl"
@@ -667,8 +752,71 @@ def _start(io, raw_dir, scale, clock, stamp, reg_sha, session, after, today) -> 
         if "programming failed" not in str(e):                # programme() already recorded its own STOP
             s.stop(str(e), None)
         return 3, raw
-    s.rec.append({"kind": "programmed", "t0": t0, "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t0)), "counters": base})
+    s.rec.append({"kind": "programmed", "t0": t0, "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t0)), "counters": base,
+                  "mono_t0": time.monotonic() - (clock() - t0)})      # RC-R3-17: QPC at t0, for resume_clock
     return s.run(t0, base), raw
+
+
+def _ac_online() -> bool:
+    if sys.platform != "win32":
+        return True
+    import ctypes
+
+    class _S(ctypes.Structure):
+        _fields_ = [("ac", ctypes.c_ubyte), ("flag", ctypes.c_ubyte), ("pct", ctypes.c_ubyte), ("saver", ctypes.c_ubyte),
+                    ("life", ctypes.c_ulong), ("full", ctypes.c_ulong)]
+    s = _S()
+    if not ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(s)):
+        raise OSError("GetSystemPowerStatus failed")
+    return s.ac == 1
+
+
+def _reboot_pending() -> bool:
+    if sys.platform != "win32":
+        return False
+    import winreg
+    for k in (r"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired",
+              r"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending"):
+        try:
+            winreg.CloseKey(winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, k))
+            return True
+        except FileNotFoundError:
+            pass
+    return False
+
+
+def _free_bytes(p: Path) -> int:
+    return shutil.disk_usage(p).free
+
+
+SESSION_HOST_RULES = (
+    ("ac", lambda: None if _ac_online() else "on battery: the AC adapter must be in for the whole session"),
+    ("reboot", lambda: "a Windows reboot is pending: it would restart the host mid-session" if _reboot_pending() else None),
+    ("disk", lambda: None if (f := _free_bytes(DL.REPORTS)) >= DISK_MIN else f"free disk {f / 2 ** 30:.1f} GB < {DISK_MIN / 2 ** 30:.0f} GB"),
+)
+
+
+def session_host_problems() -> list[str]:
+    """RC-R3-17, run and resume only (on top of DL.host_problems): host events that would end a 10.95 h session. A probe
+    that fails is itself a problem (fail closed). One named rule each, so a mutation switches off one."""
+    why = []
+    for name, rule in SESSION_HOST_RULES:
+        try:
+            w = rule()
+        except Exception as exc:                                  # noqa: BLE001
+            w = f"{name}: cannot check ({type(exc).__name__}: {exc})"
+        if w:
+            why.append(w)
+    return why
+
+
+def keep_awake() -> bool:
+    """RC-R3-17: no idle sleep while this process runs the board. Per thread: called on the run's main thread, which lives
+    as long as the run. Lid close and the power button still act (pre-flight)."""
+    if sys.platform != "win32":
+        return True
+    import ctypes
+    return bool(ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001))    # ES_CONTINUOUS | ES_SYSTEM_REQUIRED
 
 
 def main(argv: list[str]) -> int:
@@ -699,9 +847,12 @@ def main(argv: list[str]) -> int:
         print(json.dumps({"pid": p.pid, "log": str(log)}))
         return 0
     if cmd in ("run", "resume"):
-        why = DL.host_problems(DL.host_facts())
+        why = DL.host_problems(DL.host_facts()) + session_host_problems()
         if why:
             print("REFUSED: host pre-flight:", "; ".join(why))
+            return 2
+        if not keep_awake():
+            print("REFUSED: SetThreadExecutionState failed: the host could sleep mid-session")
             return 2
         if cmd == "run" and (argv[1:2] not in (["A"], ["B"]) or (argv[1] == "B") != (len(argv) > 2)):
             print("usage: run A | run B RAW_A")

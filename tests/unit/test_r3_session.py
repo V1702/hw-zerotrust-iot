@@ -599,7 +599,7 @@ def test_link_loss_right_after_programming_is_a_recorded_stop(tmp_path):
 @pytest.mark.parametrize("ports, want", [
     ([("COM3", "210292B578F2B")], True),                          # the host link is channel B of the registered board
     ([("COM3", "999999B578F2B")], False),                         # another board
-    ([], False),                                                  # no board attached
+    ([], None),                                                   # no board attached: raises, so _call retries it (RC-R3-17)
 ])
 def test_hw_serial_is_the_registered_channel_a_serial(monkeypatch, ports, want):
     """RC-R3-15: HwIO.serial() on the real host path (only the port list is faked). On 2026-12-09 the board's channel-B
@@ -613,4 +613,8 @@ def test_hw_serial_is_the_registered_channel_a_serial(monkeypatch, ports, want):
     fake = [types.SimpleNamespace(device=d, serial_number=sn) for d, sn in ports]
     monkeypatch.setattr(list_ports, "comports", lambda: fake)
     monkeypatch.setattr(hl_driver, "find_port", lambda: fake[0].device if fake else None)
+    if want is None:
+        with pytest.raises(RuntimeError, match="not enumerated"):
+            R.HwIO.__new__(R.HwIO).serial()
+        return
     assert (R.HwIO.__new__(R.HwIO).serial() == R.SERIAL) is want

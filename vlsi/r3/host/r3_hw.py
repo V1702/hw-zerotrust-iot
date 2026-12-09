@@ -145,12 +145,14 @@ class R3Board:
         return Status(self.rd(R_STATUS))
 
     def rd_hilo(self, hi_a: int, lo_a: int) -> int:
-        """A value split over two words and decoded live (no latch in r3_core): hi-lo-hi, retried on a carry (C-36)."""
-        while True:
+        """A value split over two words and decoded live (no latch in r3_core): hi-lo-hi, retried on a carry (C-36).
+        Bounded (RC-R3-17): a high word that changes on every try is a broken link, raised, never a silent hang."""
+        for _ in range(8):
             hi = self.rd(hi_a)
             lo = self.rd(lo_a)
             if self.rd(hi_a) == hi:
                 return (hi << 32) | lo
+        raise RuntimeError(f"0x{hi_a:02x}/0x{lo_a:02x}: high word changed on 8 reads in a row")
 
     def cycles(self) -> int:
         return self.rd_hilo(R_CYC_HI, R_CYC_LO)
