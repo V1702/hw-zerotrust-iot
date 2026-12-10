@@ -1,12 +1,14 @@
 """OWNER OVERRIDE (L-05, #6): start R3 Session B from the 2026-12-10 Session A raw, which holds a STOP + owner_override.
 Not part of the registration. Runs the registered r3_session code from wt-C36 (HEAD 604691d, clean) unchanged, with one
-refusal lifted: the "ended" start rule's STOP clause, and only when every STOP in raw A is IMMEDIATELY followed by its
-own owner_override record (one override per STOP). The end-record requirement and every other rule (manifest, registration, plan, separate day) stay. Raw B gets an
+refusal lifted: the "ended" start rule's STOP clause, for ONE raw only (sha256 RAW_A_SHA256) holding exactly one STOP,
+in block 5, immediately followed by its owner_override record. Any other raw with a STOP is refused as registered. The
+end-record requirement and every other rule (manifest, registration, plan, separate day) stay. Raw B gets an
 owner_override record right after its start record, so the deviation is visible in the data.
 
     python start_b.py check RAW_A   # no board, writes nothing: Session B start rules with and without the override
     python start_b.py start RAW_A   # detached Session B run (pid + log under wt-C36/vlsi/reports/), like `start B`
 """
+import hashlib
 import os
 import subprocess
 import sys
@@ -17,16 +19,28 @@ WT = Path(os.environ.get("ZT_R3_RUN_CHECKOUT", r"C:\Users\rajan\Documents\PROJEC
 sys.path.insert(0, str(WT))
 import vlsi.r3.host.r3_session as S
 
+RAW_A_SHA256 = "06b6b68d61d1a621087b4ed7f9513207362071896472cb182cca295418d1c025"   # L-04 Session A, PR #101
 TEXT = "owner override: Session B started from a Session A raw with a STOP (block 5 link loss) + owner_override; not preregistered"
 _unpatched_rules = S.A_RULES
+
+
+def _stop_problem(recs):
+    stops = [i for i, r in enumerate(recs) if r["kind"] == "stop"]
+    if len(stops) != 1:
+        return f"Session A has {len(stops)} STOPs; the override covers exactly one"
+    i = stops[0]
+    if recs[i].get("block") != 5 or [r["kind"] for r in recs[i + 1:i + 2]] != ["owner_override"]:
+        return "Session A's STOP is not the block-5 STOP immediately followed by its owner_override"
 
 
 def _a_ended_override(recs, hl, raw, reg_sha, scale, today):
     if not recs or recs[-1]["kind"] != "end":
         return "Session A did not end (no end record)"
-    kinds = [r["kind"] for r in recs]
-    if any(k == "stop" and kinds[i + 1:i + 2] != ["owner_override"] for i, k in enumerate(kinds)):
-        return "Session A has a STOP not immediately followed by its own owner_override"
+    if not any(r["kind"] == "stop" for r in recs):
+        return None
+    if raw is None or hashlib.sha256(Path(raw).read_bytes()).hexdigest() != RAW_A_SHA256:
+        return f"Session A has a STOP and is not the approved raw (sha256 {RAW_A_SHA256[:12]}...)"
+    return _stop_problem(recs)
 
 
 def patch():
@@ -42,12 +56,14 @@ def patch():
 
 
 def selfcheck():
-    end, stop, ovr = {"kind": "end"}, {"kind": "stop"}, {"kind": "owner_override"}
-    r = lambda recs: _a_ended_override(recs, None, None, None, None, None)
-    assert r([{"kind": "start"}, end]) is None
-    assert r([stop, ovr, end]) is None
-    assert r([stop, end]) and r([ovr, stop, end]) and r([stop, ovr]) and r([])
-    assert r([stop, stop, ovr, end]) and r([stop, {"kind": "resumed"}, ovr, end])     # review #101: one marker, two STOPs
+    end, ovr, res = {"kind": "end"}, {"kind": "owner_override"}, {"kind": "resumed"}
+    stop5, stop4 = {"kind": "stop", "block": 5}, {"kind": "stop", "block": 4}
+    assert _a_ended_override([{"kind": "start"}, end], None, None, None, None, None) is None     # clean A: as registered
+    assert _a_ended_override([stop5, ovr, end], None, None, None, None, None)                   # STOP, raw not the approved one
+    assert _stop_problem([stop5, ovr, res, end]) is None
+    assert _stop_problem([stop5, stop5, ovr, end]) and _stop_problem([stop5, ovr, stop5, ovr, end])    # review #101
+    assert _stop_problem([stop5, res, ovr, end]) and _stop_problem([stop4, ovr, end]) and _stop_problem([stop5, end])
+    assert _stop_problem([end])
 
 
 def main(argv):
