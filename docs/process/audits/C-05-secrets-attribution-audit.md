@@ -7,11 +7,11 @@ Backlog: C-05 (#26). Report only: nothing was rewritten. Rewrite decision facts 
 | Item | Value |
 |---|---|
 | Audit base (HEAD of `phase-r3-fixes` when scanned) | `f923993` |
-| Refs scanned | `--log-opts=--all`: all refs (2 local heads, 50 remote-tracking, 41 tags, 6 other refs), at HEAD `5fed536`, which includes the two C-05 commits. |
-| Commits scanned | 772 at base `f923993` (`git rev-list --all`, after `git fetch --unshallow`); 774 at HEAD `5fed536` (gitleaks section 2.0) |
+| Refs scanned | `--log-opts=--all`: all refs (2 local heads, 50 remote-tracking, 41 tags, 6 other refs), at HEAD `9509ac8`, which includes the three C-05 commits. |
+| Commits scanned | 772 at base `f923993` (`git rev-list --all`, after `git fetch --unshallow`); 775 at HEAD `9509ac8` (gitleaks section 2.0) |
 | Tags | 41 (11 annotated, 30 lightweight) |
 | Not fetched | `refs/pull/*` (PR refs not present in the clone) |
-| Secrets tool | gitleaks v8.30.1 (built from source with `go install github.com/zricethezav/gitleaks/v8@v8.30.1`; the version string was not stamped in). Default rules, no allowlist, no `.gitleaks.toml` in the repo. Substitute regex scanner also run (section 2.1). |
+| Secrets tool | gitleaks v8.30.1 (section 2.0). Default rules, no allowlist. Substitute regex scanner also run (section 2.1). |
 | Attribution tool | `git log --all --format=%B` with pattern matches on trailers, footers, session links and vendor names; annotated tag objects read separately. |
 | Raw output | Kept outside the repo (scratchpad). Nothing under `results/`. |
 
@@ -19,13 +19,31 @@ Backlog: C-05 (#26). Report only: nothing was rewritten. Rewrite decision facts 
 
 ### 2.0 Gitleaks (required by PR_ACCEPTANCE A)
 
-Command: `gitleaks git . --log-opts="--all" --redact=100 --report-format json --no-banner --exit-code 0`, run at HEAD `5fed536`. Raw report kept outside the repo.
+Tool: gitleaks v8.30.1, built from source (`go install github.com/zricethezav/gitleaks/v8@v8.30.1`); the version string was not stamped in. Default rules, no allowlist, no `.gitleaks.toml`.
 
-- Commits: gitleaks reports 702 commits scanned. The repo has 774 commits (711 non-merge, 63 merge). Why gitleaks scanned 702 was not investigated.
-- Result: **353 findings, all rule `generic-api-key`, all with the same matched value, the literal word `REDACTED`** (a placeholder in result files and code). Distinct fingerprints: 287 across 35 commits. Gitleaks flags the placeholder because the word is 8 letters and sits next to a key-like label. Classified as false positive. No other value was reported.
-- PR range (`--log-opts="f923993..HEAD"`, the two C-05 commits): 2 commits scanned, **0 findings**.
+**Correction.** An earlier version of this section said all 353 findings were `REDACTED` placeholders. That was wrong: the run had `--redact=100`, which replaces the secret field with the word `REDACTED` in the report. The unredacted run below replaces that claim. Raw reports are kept outside the repo.
 
-Gitleaks reports no live-looking credential in the history it scanned. Live status is still not verified (section 2.3).
+Commands at HEAD `9509ac8`:
+- All refs: `gitleaks git . --log-opts="--all" --report-format json --no-banner --exit-code 0`
+- PR range: `gitleaks git . --log-opts="f923993..HEAD" --report-format json --no-banner --exit-code 0`
+
+Results:
+- **All refs:** 703 commits scanned. 353 findings, all rule `generic-api-key`, 160 distinct values.
+- **Commit reconciliation:** 775 commits are reachable from all refs (712 non-merge, 63 merge). 709 non-merge commits add lines. Gitleaks reports 703 scanned. **The 6-commit gap is not explained.**
+- **PR range `f923993..9509ac8`:** 3 commits scanned, **0 findings**.
+
+Disposition of the 353 findings. Classes come from location and value shape. The distinct values were not reviewed one by one by a person.
+
+| Class | Findings | Distinct | Location | Disposition |
+|---|---|---|---|---|
+| A. 64-hex `"key"` field | 64 | 64 | `vlsi/r3/tb/vectors.json` | Deterministic AES/SHA test vectors from `vlsi/r3/tb/gen_vectors.py` (fixed seeds, `random.Random(0x5233)`). Public test material, not a deployed key. |
+| B. Device ID in a test harness | 11 | 1 | `deployment/r1/r1_harness.py:1643` and `results/r3_ab/*` | Device identifier passed to `revoke()` in a test. Not a credential. |
+| C. Prose `key metrics:` | 4 | 4 | `current_state.md` | False positive (prose). |
+| D. Raw log lines `key wipe:` / `credentials revoked:` | 72 | 11 | `results/r2_followups/*_raw/*` | Log output in committed result records. Not found in source outside results. |
+| E. 32-hex session key handle | 87 | 72 | `results/*`, `verify_r1_result.json` | Session identifier in result records. Not found in source outside results. |
+| F. 64-hex `auth_engine` field | 115 | 8 | `results/r2/*`, `verify_r2_result.json` | Digest/output field in result records. Not found in source outside results. |
+
+Not confirmed as non-secret: class D, E and F values were matched only by location and shape, and no live-system check was done. Live status is still unverified (section 2.3).
 
 ### 2.1 Substitute scanner (run in addition to gitleaks)
 
@@ -85,7 +103,7 @@ Identity census (author | committer): 734 commits `V1702 <174097224+V1702@users.
 - LFS objects: pointer files only. No `git lfs pull` was run (per CLAUDE.md and `.lfsconfig`).
 - `refs/pull/*`, dangling objects, reflogs.
 - Whether any scanned value is live (needs owner-held access).
-- gitleaks: 702 of 774 commits reported as scanned; the cause of the gap is not investigated (section 2.0).
+- gitleaks: 703 commits reported as scanned of 775 reachable; the 6-commit gap is not explained (section 2.0).
 - The full suite and CI on this branch: this audit makes no code commit, so the suite was not run. Precheck and CI are reported in the PR.
 
 ## 5. Rewrite decision facts for O-03 (no rewrite performed)
