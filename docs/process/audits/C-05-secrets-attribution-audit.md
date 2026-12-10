@@ -492,3 +492,7 @@ cff9e4592976bcf8c4bd562ef426519fb0597525
 4bced70db6be17945d22b3978812616d2271e058
 6e5ac42605302b7adfd154f77a131c32d8db6e8d
 563a879272b9dcc0a522e4bb2449970c9cc2978c
+
+## 6. Owner disposition (WORKFLOW §7.1, Formal)
+
+Owner accepted the Formal proof reuse from `28bd0e3` for the exact base `f923993`. Basis: the formal input hash is identical at both SHAs (`f7cda67bffd286221559bfafd9eb91848fcf88a57ab8d981a2186a028d82e67b`, from `scripts/ci/inputs_hash.py --rev <rev> formal`). The proof is Nightly Formal run `48371952626` (success) on `28bd0e3`. No Formal run was dispatched on `f923993`.
