@@ -54,14 +54,20 @@ def oe1_problems(raw_a):
         why.append(f"raw A unreadable: {exc}")
     if os.environ.get("ZT_BATCH_NONCE") != OE1_NONCE:
         why.append(f"ZT_BATCH_NONCE is not the OE-1 nonce {OE1_NONCE}")
-    used = [p.name for p in Path(S.DL.REPORTS).glob("r3_sessionB_*.jsonl") if not p.name.endswith(".sha256.jsonl")]
-    if used:
-        why.append(f"OE-1 is one-time and a Session B raw already exists: {used}; resume it with `r3_session resume`")
+    if used := _oe1_used(None, None, None, None, None, None):
+        why.append(used)
     return why
 
 
+def _oe1_used(recs, hl, raw, reg_sha, scale, today):
+    used = [p.name for p in Path(S.DL.REPORTS).glob("r3_sessionB_*.jsonl") if not p.name.endswith(".sha256.jsonl")]
+    if used:
+        return f"OE-1 is one-time and a Session B raw already exists: {used}; resume it with `r3_session resume`"
+
+
 def patch():
-    S.A_RULES = tuple((n, _a_ended_override if n == "ended" else f) for n, f in _unpatched_rules)
+    # A_RULES run inside the registered single-instance lock, before anything is written: one-time is rechecked there
+    S.A_RULES = tuple((n, _a_ended_override if n == "ended" else f) for n, f in _unpatched_rules) + (("oe1_one_time", _oe1_used),)
     orig = S.Recorder.append
 
     def append(self, rec):
