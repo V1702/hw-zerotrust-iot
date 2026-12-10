@@ -1,0 +1,14 @@
+{"block": null, "what": "start", "bytes": 555, "sha256": "dfd43231a84731c9184ca3f40efe021cc0bb1aae9194e3e474866b748afe5a9b"}
+{"block": 0, "what": "checkpoint", "bytes": 7812298, "sha256": "3612c8482ec1bae68077ec7ebf308d1e2ab5c0e71ced3df1436ca35eb9d3acd5"}
+{"block": 1, "what": "checkpoint", "bytes": 15659303, "sha256": "8afa7184206ba0d826b2a2c975ae31ae81e55c5e521a9a46fad8b0c4e42b7f3a"}
+{"block": 2, "what": "checkpoint", "bytes": 22831338, "sha256": "b591218d3d5bf6ecdb1cfcc8d3b65c4b7fe3b084feb3f5b5f7eca8bd2e385ca0"}
+{"block": 3, "what": "checkpoint", "bytes": 29790808, "sha256": "d9115893bd6a12eac62ab2b988fe4de6f74a96bbdf6a19b62210fbf7044826dc"}
+{"block": 4, "what": "checkpoint", "bytes": 36527053, "sha256": "2e23e89d2aee54e43f131529924299429b935f54466af5032dcc141ea75d9c18"}
+{"block": 5, "what": "stop", "bytes": 37746028, "sha256": "4069ed217849498bd5703cba838a607d0fcb5f699a3ec9d2c39c5438ddd4b55c"}
+{"block": 5, "what": "checkpoint", "bytes": 45159679, "sha256": "2849d93c952d926f7988a0d16ae3a99589f065f5c555f8a35a791e40de82ce1c"}
+{"block": 6, "what": "checkpoint", "bytes": 52358258, "sha256": "de9b8c2d0416e68de46b2ddd78d33467c319d519f260471ae6ad816c7157591c"}
+{"block": 7, "what": "checkpoint", "bytes": 58292428, "sha256": "20985d89958b8ee40072ac60a8a669ff9e1b81e31373f5c6302980f76a11c42c"}
+{"block": 8, "what": "checkpoint", "bytes": 64163410, "sha256": "43d99d791ffac6f3c4ef75510e8f8a15e85884f4fbe6e8b112d37d06457039ca"}
+{"block": 9, "what": "checkpoint", "bytes": 69919371, "sha256": "8b610668f46fb4bf1bc02efc86dde233f9bbca99a284e81294ba625da86a9631"}
+{"block": 10, "what": "checkpoint", "bytes": 75622483, "sha256": "5a6174a4b29eb5d33221a8d64ce14c3ae1f821bb8e81f870c4107cdb208d2df3"}
+{"block": null, "what": "end", "bytes": 75622713, "sha256": "06b6b68d61d1a621087b4ed7f9513207362071896472cb182cca295418d1c025"}
