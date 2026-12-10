@@ -34,9 +34,18 @@ Backlog: C-05 (#26). Report only: nothing was rewritten. Rewrite decision facts 
 | S4 | Webhook URL literals (2 commits) | `a60f319a98` (2026-08-10); `4e8eec9c1b` (2026-08-10) | `core/ai_defense/alert_webhook.py`, `alerter.py`, `monitoring_pipeline.py` (docstrings and comments; `a60f319a98` also touches `ZT_ALERT_WEBHOOK_URL` in tests and docs) | Placeholder hosts (`hooks.example`, `127.0.0.1`). Path and topic are redacted here and were not checked for a real value. | No (placeholder hosts) |
 | S5 | Pattern `ntfy.sh/<topic>` | none | all refs | 0 matches in all history. This does not prove the topic is absent under another host. | n/a |
 
-Remaining generic-assignment hits (about 213 hits, 115 distinct values): 69 are flagged by a placeholder heuristic (`example`, `dummy`, `test`, `${`, `getenv` and similar), and the rest are code identifiers, prose, or results-file text. Only two values passed an entropy filter (length at least 16, mixed letters and digits, entropy above 3.5): S2 and S3. Neither is a live credential.
+Remaining generic-assignment hits (about 213 hits, 115 distinct values). **Their classifications are heuristic and unresolved, not confirmed.** 69 hits are flagged by a placeholder pattern (`example`, `dummy`, `test`, `${`, `getenv` and similar). The rest were not individually reviewed. Only two values passed an entropy filter (length at least 16, mixed letters and digits, entropy above 3.5): S2 and S3. S3 is a false positive and S2 is a test fixture, both confirmed by reading the line. No other value was confirmed as either.
 
-Not checked: each of the 115 values individually; the values in `docs/r3_secret_inventory.md` (that file lists signal names, not literal values, so it was not used as a value list).
+Confirmed-finding index (redacted; full SHAs resolve with `git cat-file -e`):
+
+| Finding | Introducing commit | Path |
+|---|---|---|
+| S1 | `d8ccabce2f154c8fc5e2043909f265681f981ca9` | `tests/unit/test_r2_hsm_and_mutants.py` |
+| S2 | `0d43394ab` | `tests/unit/test_p5_harness.py` |
+| S3 | `faf8d6b96` | `current_state.md` |
+| S4 | `a60f319a98`, `4e8eec9c1b` | `core/ai_defense/` (placeholder hosts) |
+
+Not checked: each of the 115 values individually (unresolved, see above); the values in `docs/r3_secret_inventory.md` (that file lists signal names, not literal values, so it was not used as a value list).
 
 ### 2.3 Live status
 
