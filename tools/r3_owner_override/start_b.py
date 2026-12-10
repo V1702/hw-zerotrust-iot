@@ -1,7 +1,9 @@
 """OWNER OVERRIDE (L-05, #6): start R3 Session B from the 2026-12-10 Session A raw, which holds a STOP + owner_override.
 Not part of the registration. Runs the registered r3_session code from wt-C36 (HEAD 604691d, clean) unchanged, with one
 refusal lifted: the "ended" start rule's STOP clause, for ONE raw only (sha256 RAW_A_SHA256) holding exactly one STOP,
-in block 5, immediately followed by its owner_override record. Any other raw with a STOP is refused as registered. The
+in block 5, immediately followed by its owner_override record. Any other raw A (clean or not) is refused: a clean one uses the registered `start B`.
+The launch path also requires ZT_BATCH_NONCE == OE1_NONCE and refuses if any Session B raw already exists (OE-1 is
+one-time); a crashed Session B resumes with the registered `resume RAW_B`, which this does not touch. The
 end-record requirement and every other rule (manifest, registration, plan, separate day) stay. Raw B gets an
 owner_override record right after its start record, so the deviation is visible in the data.
 
@@ -20,6 +22,7 @@ sys.path.insert(0, str(WT))
 import vlsi.r3.host.r3_session as S
 
 RAW_A_SHA256 = "06b6b68d61d1a621087b4ed7f9513207362071896472cb182cca295418d1c025"   # L-04 Session A, PR #101
+OE1_NONCE = "f0ca4621b6e48937"
 TEXT = "owner override: Session B started from a Session A raw with a STOP (block 5 link loss) + owner_override; not preregistered"
 _unpatched_rules = S.A_RULES
 
@@ -36,11 +39,25 @@ def _stop_problem(recs):
 def _a_ended_override(recs, hl, raw, reg_sha, scale, today):
     if not recs or recs[-1]["kind"] != "end":
         return "Session A did not end (no end record)"
-    if not any(r["kind"] == "stop" for r in recs):
-        return None
     if raw is None or hashlib.sha256(Path(raw).read_bytes()).hexdigest() != RAW_A_SHA256:
         return f"Session A has a STOP and is not the approved raw (sha256 {RAW_A_SHA256[:12]}...)"
     return _stop_problem(recs)
+
+
+def oe1_problems(raw_a):
+    """Launch gate, before anything is written or programmed (review on #101/#102)."""
+    why = []
+    try:
+        if hashlib.sha256(Path(raw_a).read_bytes()).hexdigest() != RAW_A_SHA256:
+            why.append(f"raw A is not the OE-1 raw (sha256 {RAW_A_SHA256[:12]}...)")
+    except OSError as exc:
+        why.append(f"raw A unreadable: {exc}")
+    if os.environ.get("ZT_BATCH_NONCE") != OE1_NONCE:
+        why.append(f"ZT_BATCH_NONCE is not the OE-1 nonce {OE1_NONCE}")
+    used = [p.name for p in Path(S.DL.REPORTS).glob("r3_sessionB_*.jsonl") if not p.name.endswith(".sha256.jsonl")]
+    if used:
+        why.append(f"OE-1 is one-time and a Session B raw already exists: {used}; resume it with `r3_session resume`")
+    return why
 
 
 def patch():
@@ -58,7 +75,7 @@ def patch():
 def selfcheck():
     end, ovr, res = {"kind": "end"}, {"kind": "owner_override"}, {"kind": "resumed"}
     stop5, stop4 = {"kind": "stop", "block": 5}, {"kind": "stop", "block": 4}
-    assert _a_ended_override([{"kind": "start"}, end], None, None, None, None, None) is None     # clean A: as registered
+    assert _a_ended_override([{"kind": "start"}, end], None, None, None, None, None)            # clean A: not OE-1's raw
     assert _a_ended_override([stop5, ovr, end], None, None, None, None, None)                   # STOP, raw not the approved one
     assert _stop_problem([stop5, ovr, res, end]) is None
     assert _stop_problem([stop5, stop5, ovr, end]) and _stop_problem([stop5, ovr, stop5, ovr, end])    # review #101
@@ -79,7 +96,12 @@ def main(argv):
         patch()
         why = S.session_a_problems(raw_a, reg, 1.0, today)
         print("with override:   ", why or "OK")
-        return 1 if why else 0
+        gate = oe1_problems(raw_a)
+        print("OE-1 launch gate:", gate or "OK")
+        return 1 if why or gate else 0
+    if argv[0] in ("start", "_run") and (why := oe1_problems(raw_a)):
+        print("REFUSED (OE-1):", "; ".join(why), flush=True)
+        return 2
     if argv[0] == "start":                    # detached child re-runs this file, so the patch is in the child too
         log = S.DL.REPORTS / f"r3_session_override_B_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.log"
         flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP if sys.platform == "win32" else 0
