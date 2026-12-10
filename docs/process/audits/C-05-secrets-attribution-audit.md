@@ -7,17 +7,27 @@ Backlog: C-05 (#26). Report only: nothing was rewritten. Rewrite decision facts 
 | Item | Value |
 |---|---|
 | Audit base (HEAD of `phase-r3-fixes` when scanned) | `f923993` |
-| Refs scanned | `git log --all`: 99 refs (2 local heads, 50 remote-tracking, 41 tags, 6 other refs) |
-| Commits scanned | 772 (`git rev-list --all`, after `git fetch --unshallow`) |
+| Refs scanned | `--log-opts=--all`: all refs (2 local heads, 50 remote-tracking, 41 tags, 6 other refs), at HEAD `5fed536`, which includes the two C-05 commits. |
+| Commits scanned | 772 at base `f923993` (`git rev-list --all`, after `git fetch --unshallow`); 774 at HEAD `5fed536` (gitleaks section 2.0) |
 | Tags | 41 (11 annotated, 30 lightweight) |
 | Not fetched | `refs/pull/*` (PR refs not present in the clone) |
-| Secrets tool | **gitleaks was NOT run.** The release download host was denied by the agent proxy (HTTP 403) and no gitleaks image was on the host. A substitute scanner was used instead (section 2). This report does not say "gitleaks clean". |
+| Secrets tool | gitleaks v8.30.1 (built from source with `go install github.com/zricethezav/gitleaks/v8@v8.30.1`; the version string was not stamped in). Default rules, no allowlist, no `.gitleaks.toml` in the repo. Substitute regex scanner also run (section 2.1). |
 | Attribution tool | `git log --all --format=%B` with pattern matches on trailers, footers, session links and vendor names; annotated tag objects read separately. |
 | Raw output | Kept outside the repo (scratchpad). Nothing under `results/`. |
 
 ## 2. Secrets
 
-### 2.1 Substitute scanner (not gitleaks)
+### 2.0 Gitleaks (required by PR_ACCEPTANCE A)
+
+Command: `gitleaks git . --log-opts="--all" --redact=100 --report-format json --no-banner --exit-code 0`, run at HEAD `5fed536`. Raw report kept outside the repo.
+
+- Commits: gitleaks reports 702 commits scanned. The repo has 774 commits (711 non-merge, 63 merge). Why gitleaks scanned 702 was not investigated.
+- Result: **353 findings, all rule `generic-api-key`, all with the same matched value, the literal word `REDACTED`** (a placeholder in result files and code). Distinct fingerprints: 287 across 35 commits. Gitleaks flags the placeholder because the word is 8 letters and sits next to a key-like label. Classified as false positive. No other value was reported.
+- PR range (`--log-opts="f923993..HEAD"`, the two C-05 commits): 2 commits scanned, **0 findings**.
+
+Gitleaks reports no live-looking credential in the history it scanned. Live status is still not verified (section 2.3).
+
+### 2.1 Substitute scanner (run in addition to gitleaks)
 
 - Eight rule families: AWS access key IDs, PEM private-key headers, GitHub tokens, Slack tokens, JWTs, ntfy topic URLs, Slack/Discord webhook URLs, and generic `password|secret|token|api_key|pin|passphrase = value` assignments.
 - Input: every added line of `git log --all --reverse -p -U0` (about 930 MB of diff).
@@ -75,7 +85,7 @@ Identity census (author | committer): 734 commits `V1702 <174097224+V1702@users.
 - LFS objects: pointer files only. No `git lfs pull` was run (per CLAUDE.md and `.lfsconfig`).
 - `refs/pull/*`, dangling objects, reflogs.
 - Whether any scanned value is live (needs owner-held access).
-- gitleaks itself (not run).
+- gitleaks: 702 of 774 commits reported as scanned; the cause of the gap is not investigated (section 2.0).
 - The full suite and CI on this branch: this audit makes no code commit, so the suite was not run. Precheck and CI are reported in the PR.
 
 ## 5. Rewrite decision facts for O-03 (no rewrite performed)
