@@ -53,3 +53,11 @@ vlsi/reports/factor3_runs/**/*.csv -text
 results/r1/522def7_diag_capture_raw.json -text
 # L-03 manifests: sha256sum -c cannot read CRLF paths
 results/r3/L03_*_SHA256SUMS text eol=lf
+# L-04: R3 Session A/B raw is board-measured -> LFS (listed in results/r3/L04_*_SHA256SUMS for CI).
+# Its hash manifest and the session logs stay plain git, bytes unconverted.
+vlsi/reports/r3_sessionA_*.jsonl filter=lfs diff=lfs merge=lfs -text
+vlsi/reports/r3_sessionB_*.jsonl filter=lfs diff=lfs merge=lfs -text
+vlsi/reports/r3_sessionA_*.jsonl.sha256.jsonl !filter !diff !merge -text
+vlsi/reports/r3_sessionB_*.jsonl.sha256.jsonl !filter !diff !merge -text
+vlsi/reports/r3_session_*.log* -text
+results/r3/L04_*_SHA256SUMS text eol=lf
