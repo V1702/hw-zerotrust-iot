@@ -1,0 +1,6 @@
+{"block": null, "what": "start", "bytes": 811, "sha256": "4e82da6f2c0031cf09a9d4fb62232890ba49e6d44d68f98c5830e572ab74b8a7"}
+{"block": 0, "what": "checkpoint", "bytes": 3975956, "sha256": "56f943f11cc65991f1c3c5e8a377c638ca09c38d1cb667a1dafdbf53f9f59a31"}
+{"block": 1, "what": "checkpoint", "bytes": 10240757, "sha256": "178f9ab8da737958cc4c759c7bd663ae4c84dc79c701cc4563861013eb8e2702"}
+{"block": 2, "what": "checkpoint", "bytes": 16349556, "sha256": "0e4e14e30367d50a08c5e2653404e8748b674cd6bf866b6525f2ef9942e46a62"}
+{"block": 3, "what": "checkpoint", "bytes": 22382510, "sha256": "b378122185c4e156e71d7a9ada26214c9ec8162097c232fa91518d84cbf7d5e0"}
+{"block": null, "what": "end", "bytes": 22382740, "sha256": "80bde75c81ff66f7b027f7e28cc4d9168684715a30b4cb637f18b5a2e1e3194b"}
