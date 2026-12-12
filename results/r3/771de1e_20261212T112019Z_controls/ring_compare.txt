@@ -1,0 +1,21 @@
+# verify_r3.py ring_diff on committed per-net exports (51 loop nets: LOC, BEL, input pins, loads, full route)
+# git_sha 771de1ed4f2e3a7de1ba57b512e9f58c36292f36  batch_nonce dfcfbf7fc7b72d95
+# file sha256 (LF):
+09346445e6879754f5614de6b0e429940c61c0f2156119bf0ba2adde95dabd72  results/r3/771de1e_20261212T112019Z_raw/r3_prod_ring_loops.txt
+09346445e6879754f5614de6b0e429940c61c0f2156119bf0ba2adde95dabd72  results/r3/771de1e_20261212T112019Z_raw/r3_enrol_ring_loops.txt
+09346445e6879754f5614de6b0e429940c61c0f2156119bf0ba2adde95dabd72  results/r3/771de1e_20261212T112019Z_raw/r3_keyleak_ring_loops.txt
+90911dcf2c0772d7c38f563d3ffd9eefc1ddd27c6b5d8f77753377243b6e824a  results/r3/e240328_20261212T103917Z_raw/r3_prod_ring_loops.txt
+09346445e6879754f5614de6b0e429940c61c0f2156119bf0ba2adde95dabd72  results/r3/e240328_20261212T103917Z_raw/r3_enrol_ring_loops.txt
+09346445e6879754f5614de6b0e429940c61c0f2156119bf0ba2adde95dabd72  results/r3/e240328_20261212T103917Z_raw/r3_keyleak_ring_loops.txt
+8cde259988e1ee5e699de67c55437decc7065dcba3565ac39507c14c80ce0955  results/r3/771de1e_20261212T112019Z_controls/fa8d5e2_prod_ring_loops.txt
+8cde259988e1ee5e699de67c55437decc7065dcba3565ac39507c14c80ce0955  results/r3/771de1e_20261212T112019Z_controls/fa8d5e2_enrol_ring_loops.txt
+8cde259988e1ee5e699de67c55437decc7065dcba3565ac39507c14c80ce0955  results/r3/771de1e_20261212T112019Z_controls/968e887_prod_ring_loops.txt
+b97b5600d2fdc65fb272bb0d4250ee1fe35cb577aac7684f7b5989d6255b839e  results/r3/771de1e_20261212T112019Z_controls/968e887_enrol_ring_loops.txt
+
+this batch: 771de1e_prod vs 771de1e_enrol: 51 and 51 rows, 0 nets differ []
+this batch: 771de1e_prod vs 771de1e_keyleak: 51 and 51 rows, 0 nets differ []
+negative control: u_ref unlocked: 968e887_prod vs 968e887_enrol: 51 and 51 rows, 3 nets differ ['16/0: loc,bel,pins,loads,route', '16/1: loc,bel,pins,loads,route', '16/2: bel,loads,route']
+negative control: failed batch 1: e240328_prod vs e240328_enrol: 51 and 51 rows, 1 nets differ ['7/2: route']
+negative control: failed batch 1: e240328_prod vs e240328_keyleak: 51 and 51 rows, 1 nets differ ['7/2: route']
+48 PUF/sensing nets kept; u_ref was moved: 968e887_prod vs 771de1e_prod: 51 and 51 rows, 3 nets differ ['16/0: loc,loads,route', '16/1: loc,loads,route', '16/2: loc,loads,route']
+48 PUF/sensing nets kept; u_ref was moved: fa8d5e2_prod vs 771de1e_prod: 51 and 51 rows, 3 nets differ ['16/0: loc,loads,route', '16/1: loc,loads,route', '16/2: loc,loads,route']
