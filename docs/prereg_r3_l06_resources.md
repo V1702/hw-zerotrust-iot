@@ -20,3 +20,14 @@ These checks are deterministic, so there is no sampling error. Operating charact
 once only that rule is disabled.
 
 A missed target is recorded as FAIL. Any further constraint change is then a new commit with a new batch.
+
+## Batch 2
+
+The first batch, at e240328, is FAIL and is kept as `results/r3/e240328_20261212T103917Z.json`. One check missed its
+target: `ring_loops_identical_all_variants`, 1 of 51 nets. Prod routed the counter-clock branch of ring 7 net 2
+differently from enrol and keyleak. That net had no fixed route. Commit dead935 fixes it to the route that enrol and
+keyleak used, which is also the route in the 968e887 and fa8d5e2 builds.
+
+No target, check or test changes. Batch 2 is all three variants, built on the commit that adds this section, and it is
+judged by every check above. 38 loop nets still have no fixed route, so the comparison can fail again; a miss is
+recorded as FAIL.
