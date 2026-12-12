@@ -31,3 +31,27 @@ keyleak used, which is also the route in the 968e887 and fa8d5e2 builds.
 No target, check or test changes. Batch 2 is all three variants, built on the commit that adds this section, and it is
 judged by every check above. 38 loop nets still have no fixed route, so the comparison can fail again; a miss is
 recorded as FAIL.
+
+## Batch 3
+
+Round 2 of the review on PR #105 (review of 8e0e675) showed that the gate passed on incomplete input, and that batches
+1 and 2 were registered without a linked owner approval. The batch 2 result (771de1e, PASS) is kept and superseded by
+batch 3.
+
+No target is loosened. Four checks now also fail on missing input:
+
+| Check | Added requirement, for prod, enrol and keyleak |
+|---|---|
+| `ro_crossings_constrained_all_variants` | the 85 rows are exactly rings 0-16 x the 5 named classes; every column present and filled |
+| `ring_loops_identical_all_variants` | ring, net, LOC, BEL, pins, loads and route columns all present and filled |
+| `post_route_reports_committed` | all 8 reports and 2 exports of each variant present and not empty |
+| `post_route_builds_all_variants` | the routed checkpoint is present and not empty |
+
+- Code path: `verify_r3.py --stages resources` at 172384c. The full suite was run alone on that tree before the commit.
+- Data: all three variants, rebuilt on the commit that adds this section. Constraints are those of batch 2.
+- Seen before this registration: the batch 2 builds, judged with the new code, meet every rule except "built at HEAD".
+- Operating characteristic: deterministic checks, no sampling error. `tests/unit/test_r3_resources.py` shows for each
+  added requirement that the good build passes, the incomplete one fails, and it passes once only that requirement is off.
+- Reviewer review: round 2 on PR #105. Owner approval: [on #7](https://github.com/V1702/hw-zerotrust-iot/issues/7#issuecomment-7653528621), given before the builds.
+
+A missed target is recorded as FAIL.
