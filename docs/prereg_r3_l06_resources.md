@@ -55,3 +55,33 @@ No target is loosened. Four checks now also fail on missing input:
 - Reviewer review: round 2 on PR #105. Owner approval: [on #7](https://github.com/V1702/hw-zerotrust-iot/issues/7#issuecomment-7653528621), given before the builds.
 
 A missed target is recorded as FAIL.
+
+## Batch 4 (DRAFT: not registered, no build made)
+
+Waits for the reviewer's review of this section and the owner's approval. The registration commit then replaces this
+status with links to both, and the builds are made on that commit.
+
+Round 3 of the review on PR #105 (review of 41aedcc) showed that an empty or malformed export raised an exception before
+any check ran, so no FAIL was recorded. The batch 3 result (e35987d, PASS) is kept; batch 4 supersedes it once stamped.
+
+No target is loosened. Three changes:
+
+| Check | Change |
+|---|---|
+| `post_route_inputs_readable` (new) | build record, provenance and both exports of prod, enrol and keyleak are present, parse, and have every column; a miss names the variant and the file |
+| every `post_route_*` and `puf_ring_*` line judged from the build record | a missing or wrong-typed field is FAIL, not an exception. Prod's build record missing while another variant has one is FAIL; it was NOT-DONE. No build at all stays NOT-DONE |
+| `puf_ring_placement_locked`, bitstream hash | the lock flag must be exactly `true`; a missing bitstream no longer equals a null provenance hash |
+
+- Code path: `verify_r3.py --stages resources` at 27546c6. The full suite was run alone on that tree before the commit:
+  2584 passed, 77 skipped, 0 failed.
+- Data: all three variants, rebuilt on the registration commit. Constraints are those of batches 2 and 3. All checks above
+  apply.
+- Seen before this registration: the e35987d builds, judged by the new code with HEAD pinned to e35987d, pass all 12
+  resource lines.
+- Operating characteristic: deterministic checks, no sampling error. `tests/unit/test_r3_resources.py` breaks the four input
+  files in 14 ways, in each variant, and requires a FAIL naming that variant and file. Five of these also go through `main()`, which must write a
+  stamped batch with OVERALL FAIL.
+- Not checked: the contents of the 8 `.rpt` reports and of the checkpoint, only that they are present and not empty. FF,
+  BRAM, DSP and `puf_ring_placement_locked` are judged for prod only, as before.
+
+A missed target is recorded as FAIL.
