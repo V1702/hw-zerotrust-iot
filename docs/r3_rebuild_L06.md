@@ -1,12 +1,12 @@
 # R3 rebuild: Vivado synthesis and implementation (L-06, #7)
 
 Tier: **POST-ROUTE**. Nothing here was run on the board; the on-chip checks are L-07 (#8).
-Evidence: `results/r3/771de1e_20261212T112019Z.json` (nonce `dfcfbf7fc7b72d95`, `verify_r3.py --stages resources`,
+Evidence: `results/r3/e35987d_20261212T155155Z.json` (nonce `008851cf53b49c4f`, `verify_r3.py --stages resources`,
 OVERALL PASS). Its `_raw/` directory has the reports, hashed in the line `post_route_reports_committed`; its
-`_controls/` directory has the ring comparison and the test output. Targets were registered before the builds:
-`docs/prereg_r3_l06_resources.md`.
+`_controls/` directory has the ring comparison, the per-rule test output and the standalone full-suite record. Targets were registered before the builds:
+`docs/prereg_r3_l06_resources.md` (batch 3, with the owner approval linked).
 
-All three variants were built with `vlsi/r3/syn/build_r3.tcl` from a clean tree at 771de1e, Vivado 2026.1, xc7a50t-1.
+All three variants were built with `vlsi/r3/syn/build_r3.tcl` from a clean tree at e35987d, Vivado 2026.1, xc7a50t-1.
 
 | Check | Target | prod | enrol | keyleak |
 |---|---|---|---|---|
@@ -24,11 +24,15 @@ All three variants were built with `vlsi/r3/syn/build_r3.tcl` from a clean tree 
 
 | Variant | Bitstream sha256 | Routed checkpoint sha256 |
 |---|---|---|
-| prod | `8abbed7b692124b8954aa3491be94d3752a0496f33b47dd6540abaf6ba7c27fa` | `8215a3b01932fd6cb850cf4cdbb31fd28c73ee9f624e50ec343efc05403bcfdd` |
-| enrol | `6f2a0568ff9673730afe321033296dc6bc3684a20d7b028b6f985c3ddd465122` | `c2bc14f2b12a91123b5dd147d5909ac5de48df9671194c0afaaf20bc22c49d71` |
-| keyleak | `29b7081ffab338ced9e6473fbeb06f790f548b5325fc7156ff7f14746efdb22c` | `d9b017580677f2930387d69d7dab61fbd33286f6350bb8d90f2290be6a27215d` |
+| prod | `533acea567af2d49a177132192fb9d1a85b7cafce9a476ece4eababa1f6f5cdf` | `209ffb62a24dd1a74184305d0a4f70828f96e361a6c87b1db2d28e6617c71411` |
+| enrol | `be6aa2be8369035c349ae7593f5d8fb58df998e0d288d76e975bccf93d9ca2c0` | `8b4204003e15e38bded94dd5db9a0cf06977e4a727f370a2653e011c373dc317` |
+| keyleak | `7e65d0a37091b85855b01c88d1a23fab932399287b718c8541e0cb9f6dc36915` | `89769ab6de0d2d5087d1dd5b5521f88e950b6746cceb31a1d9f84aa8f32974fc` |
 
 keyleak has the key guard turned off (`KEY_GUARD=0`). It is the mutation control for the gate and must never be deployed.
+
+**Batch 3 repeats batch 2.** Review round 2 found that the gate accepted incomplete input. 172384c makes it fail on
+missing evidence, and the three variants were rebuilt with unchanged constraints. Each bitstream differs from its 771de1e
+counterpart in 6 bytes, all digits of the build time in the file header.
 
 ## Decision to rebuild
 
@@ -53,10 +57,11 @@ Each build writes `r3_<variant>_ring_loops.txt`: one row per loop net with LOC, 
 
 | Pair | Nets that differ, of 51 |
 |---|---|
-| 771de1e prod vs enrol, prod vs keyleak | 0, 0 |
+| e35987d prod vs enrol, prod vs keyleak | 0, 0 |
+| 771de1e vs e35987d: prod, enrol, keyleak | 0, 0, 0 |
 | Control: 968e887 prod vs enrol (`u_ref` unlocked) | 3, all `u_ref` |
 | Control: e240328 prod vs enrol, prod vs keyleak (failed batch) | 1, 1: ring 7 net 2, route |
-| 968e887 prod and fa8d5e2 prod vs 771de1e prod | 3, 3, all `u_ref` (it was moved) |
+| 968e887 prod vs e35987d prod | 3, all `u_ref` (it was moved) |
 
 The last row shows that the 48 PUF/sensing loop nets are unchanged from the first L-06 builds.
 
@@ -77,7 +82,7 @@ above, and `verify_r3.py` judges each row again.
 
 ## Note for L-07 (#8)
 
-- Use only the prod and enrol bitstreams above. The 968e887, fa8d5e2 and e240328 bitstreams are superseded
+- Use only the prod and enrol bitstreams above. The 968e887, fa8d5e2, e240328 and 771de1e bitstreams are superseded
   (`results/retired/`).
 - The reference ring is already placed and locked here. L-07 needs no further rebuild for it.
 - `u_ref` now runs close to rings 8 and 9. Coupling between them was not checked and needs a look on the board.
