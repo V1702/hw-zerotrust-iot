@@ -62,26 +62,31 @@ Waits for the reviewer's review of this section and the owner's approval. The re
 status with links to both, and the builds are made on that commit.
 
 Round 3 of the review on PR #105 (review of 41aedcc) showed that an empty or malformed export raised an exception before
-any check ran, so no FAIL was recorded. The batch 3 result (e35987d, PASS) is kept; batch 4 supersedes it once stamped.
+any check ran, so no FAIL was recorded. The review of the first draft (e3710ee) found two more such aborts, and boolean
+measurements that passed. The batch 3 result (e35987d, PASS) is kept; batch 4 supersedes it once stamped.
 
-No target is loosened. Three changes:
+No target is loosened. Changes:
 
 | Check | Change |
 |---|---|
-| `post_route_inputs_readable` (new) | build record, provenance and both exports of prod, enrol and keyleak are present, parse, and have every column; a miss names the variant and the file |
-| every `post_route_*` and `puf_ring_*` line judged from the build record | a missing or wrong-typed field is FAIL, not an exception. Prod's build record missing while another variant has one is FAIL; it was NOT-DONE. No build at all stays NOT-DONE |
+| `post_route_inputs_readable` (new) | for prod, enrol and keyleak: build record, provenance and both exports can be read and parsed; each export has exactly its expected columns, none repeated; the 16 counts in the build record are integers, WNS, WHS and BRAM tiles are finite numbers, and `ro_loc_locked` is a boolean. A miss names the variant and the file |
+| every line judged from the build record | a missing or wrong-typed field is FAIL, not an exception or a pass. Prod's build record missing while another variant has one is FAIL; it was NOT-DONE. No build at all stays NOT-DONE |
+| `post_route_reports_committed`, checkpoint, bitstream | a file that exists but cannot be read counts as missing |
+| `ring_loops_identical_all_variants` | a table without exactly the seven columns is FAIL |
+| `ro_crossings_constrained_all_variants` | exactly the nine columns; slack and requirement are finite numbers, requirement > 0 |
 | `puf_ring_placement_locked`, bitstream hash | the lock flag must be exactly `true`; a missing bitstream no longer equals a null provenance hash |
+| any other exception in the stage | recorded as a FAIL line, and the batch is still stamped |
 
-- Code path: `verify_r3.py --stages resources` at 27546c6. The full suite was run alone on that tree before the commit:
-  2584 passed, 77 skipped, 0 failed.
+- Code path: `verify_r3.py --stages resources` at 7335706. The full suite was run alone on that tree before the commit:
+  2699 passed, 77 skipped, 0 failed.
 - Data: all three variants, rebuilt on the registration commit. Constraints are those of batches 2 and 3. All checks above
   apply.
-- Seen before this registration: the e35987d builds, judged by the new code with HEAD pinned to e35987d, pass all 12
+- Seen before this registration: the e35987d builds, judged by this code with HEAD pinned to e35987d, pass all 12
   resource lines.
-- Operating characteristic: deterministic checks, no sampling error. `tests/unit/test_r3_resources.py` breaks the four input
-  files in 14 ways, in each variant, and requires a FAIL naming that variant and file. Five of these also go through `main()`, which must write a
-  stamped batch with OVERALL FAIL.
-- Not checked: the contents of the 8 `.rpt` reports and of the checkpoint, only that they are present and not empty. FF,
-  BRAM, DSP and `puf_ring_placement_locked` are judged for prod only, as before.
+- Operating characteristic: deterministic checks, no sampling error. `tests/unit/test_r3_resources.py` has, for each
+  change, a bad input that must FAIL. The good batch, unreadable files, unexpected columns and boolean measurements also go
+  through `main()`: the good batch returns 0 and stamps PASS, the others return 1 and stamp FAIL.
+- Not checked: the contents of the 8 `.rpt` reports and of the checkpoint, only that they can be read and are not empty.
+  The FF, BRAM and DSP budgets and the value of `ro_loc_locked` are judged for prod only, as before.
 
 A missed target is recorded as FAIL.
