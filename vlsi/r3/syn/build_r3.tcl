@@ -50,8 +50,8 @@ if {$have_loop} { r3_keepout_check; r3_route_apply $loop_tcl }
 # left the u_sens loop LUT unlocked (hw 59630ec: prod response != enrol in 3 of 4 groups).
 proc loop_nets {} {
     set r {}
-    foreach n [get_nets -hier -filter {NAME =~ u_core/u_ro/g_ring*}] {
-        if {[regexp {^u_core/u_ro/g_ring\[\d+\]\.ring\[\d+\]$} $n]} { lappend r $n }
+    foreach n [get_nets -hier -filter {NAME =~ u_core/u_ro/g_ring* || NAME =~ u_core/u_ref/g_ring*}] {
+        if {[regexp {^u_core/(u_ro|u_ref)/g_ring\[\d+\]\.ring\[\d+\]$} $n]} { lappend r $n }
     }
     return [lsort -unique $r]
 }

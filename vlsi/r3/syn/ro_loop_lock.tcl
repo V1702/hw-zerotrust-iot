@@ -1,4 +1,5 @@
-# ro_loop_lock.tcl -- net-keyed lock of the 16 PUF ring LOOP LUTs (sourced by build_r3.tcl).
+# ro_loop_lock.tcl -- net-keyed lock of the LOOP LUTs of the 16 PUF rings + the reference ring (sourced by build_r3.tcl).
+# Ring index 16 = the reference ring, u_core/u_ref/g_ring[0] (the same index as in r3_ro_xing.tcl).
 # The loop LUT names differ between variants (prod/enrol: u_sens/g_ring[i].ring_inferred_i_3,
 # keyleak: u_ro/g_ring[i].ring_inferred_i_3), so each LUT is found as the DRIVER of a loop net
 # u_core/u_ro/g_ring[i].ring[j] (j = 0, 1, 2), whose names are stable across variants. EVERY LUT input
@@ -9,8 +10,13 @@
 # Routes: nets whose ROUTE differed between variants get FIXED_ROUTE (only those, after placement).
 # Data file: lappend r3_loop [list ring j loc bel {src phys_pin ...}]; lappend r3_route [list net route]
 
+proc r3_loop_net {i j} {
+    if {$i == 16} { return "u_core/u_ref/g_ring\[0\].ring\[$j\]" }
+    return "u_core/u_ro/g_ring\[$i\].ring\[$j\]"
+}
+
 proc r3_loop_driver {i j} {
-    set n [get_nets -quiet "u_core/u_ro/g_ring\[$i\].ring\[$j\]"]
+    set n [get_nets -quiet [r3_loop_net $i $j]]
     if {[llength $n] != 1} { return "" }
     return [get_cells -quiet -of_objects [get_pins -quiet -leaf -of_objects $n -filter {DIRECTION == OUT}]]
 }
@@ -18,7 +24,7 @@ proc r3_loop_driver {i j} {
 # {i j cell} for every ring loop LUT, j = the loop net it drives
 proc r3_loop_luts {} {
     set r {}
-    for {set i 0} {$i < 16} {incr i} {
+    for {set i 0} {$i < 17} {incr i} {
         foreach j {0 1 2} { lappend r [list $i $j [r3_loop_driver $i $j]] }
     }
     return $r

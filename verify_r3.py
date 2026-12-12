@@ -527,6 +527,8 @@ def stage_cdc(raw: Path) -> list[dict]:
 #: reference ring (u_ref). Builds before C-08 had 80 (16 rings); their stamped results keep their own
 #: SHA and bitstream hash and are not re-judged by this predicate.
 XING_CLASSES = 17 * 5
+#: ring-loop LUTs r3_ro_loop.tcl locks: 3 per ring, the same 17 rings (48 before L-06 locked u_ref).
+LOOP_LUTS = 17 * 3
 
 
 def stage_resources(raw: Path) -> list[dict]:
@@ -565,12 +567,12 @@ def stage_resources(raw: Path) -> list[dict]:
         line("puf_ring_placement_locked", "rings LOC/BEL-locked in the production build", d["ro_loc_locked"],
              bool(d["ro_loc_locked"]), "POST-ROUTE"),
         line("puf_ring_loops_locked_all_variants",
-             "prod, enrol AND keyleak: every ring-loop cell LOC-fixed; the 48 net-keyed loop LUTs on the "
+             "prod, enrol AND keyleak: every ring-loop cell LOC-fixed; the 51 net-keyed loop LUTs (16 PUF rings + the reference ring) on the "
              "recorded LOC/BEL, every input on its recorded LUT pin, every listed loop net on its "
              "recorded FIXED_ROUTE (r3_ro_loop.tcl)",
              loops,
              all(r and r["loop_cells"] > 0 and r["loop_cells_loc_fixed"] == r["loop_cells"]
-                 and r["loop_luts"] == 48 and r["loop_luts_match"] == 48
+                 and r["loop_luts"] == LOOP_LUTS and r["loop_luts_match"] == LOOP_LUTS
                  and r["loop_pins"] > 0 and r["loop_pins_match"] == r["loop_pins"]
                  and r["loop_routes_fixed"] > 0 and r["loop_routes_match"] == r["loop_routes_fixed"]
                  for r in loops.values()),
