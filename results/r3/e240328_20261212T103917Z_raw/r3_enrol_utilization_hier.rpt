@@ -1,0 +1,52 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2026.1 (win64) Build 6511674 Tue Jun 16 11:02:23 MDT 2026
+| Date         : Sat Dec 12 15:54:57 2026
+| Host         : (redacted)
+| Command      : report_utilization -hierarchical -file build/r3_enrol_utilization_hier.rpt
+| Design       : r3_top
+| Device       : xc7a50tcsg324-1
+| Speed File   : -1
+| Design State : Routed
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++----------------+----------------------------+------------+------------+---------+------+-------+--------+--------+------------+
+|    Instance    |           Module           | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs  | RAMB36 | RAMB18 | DSP Blocks |
++----------------+----------------------------+------------+------------+---------+------+-------+--------+--------+------------+
+| r3_top         |                      (top) |      21579 |      20509 |    1070 |    0 | 20523 |      0 |      0 |         19 |
+|   (r3_top)     |                      (top) |         46 |         46 |       0 |    0 |    59 |      0 |      0 |          0 |
+|   u_bridge     |                  hl_bridge |       1018 |        728 |     290 |    0 |   682 |      0 |      0 |          0 |
+|     (u_bridge) |                  hl_bridge |        835 |        545 |     290 |    0 |   595 |      0 |      0 |          0 |
+|     u_rx       |                 hl_uart_rx |        102 |        102 |       0 |    0 |    49 |      0 |      0 |          0 |
+|     u_tx       |                 hl_uart_tx |         82 |         82 |       0 |    0 |    38 |      0 |      0 |          0 |
+|   u_cdc        |                axil_cdc_r3 |       1216 |       1216 |       0 |    0 |   233 |      0 |      0 |          0 |
+|   u_core       |                    r3_core |      19302 |      18522 |     780 |    0 | 19549 |      0 |      0 |         19 |
+|     (u_core)   |                    r3_core |       1859 |       1079 |     780 |    0 |  1995 |      0 |      0 |          0 |
+|     u_aes      |                  aes256_r3 |       1339 |       1339 |       0 |    0 |   816 |      0 |      0 |          0 |
+|     u_det      |                detector_r3 |        997 |        997 |       0 |    0 |   862 |      0 |      0 |         19 |
+|     u_feat     |                    feat_r3 |        488 |        488 |       0 |    0 |  1491 |      0 |      0 |          0 |
+|     u_fsm      |                     fsm_r3 |        869 |        869 |       0 |    0 |    15 |      0 |      0 |          0 |
+|     u_kdf      |                    hkdf_r3 |       2941 |       2941 |       0 |    0 |  3122 |      0 |      0 |          0 |
+|       (u_kdf)  |                    hkdf_r3 |        133 |        133 |       0 |    0 |  1815 |      0 |      0 |          0 |
+|       u_sha    |                sha256_r3_0 |       2811 |       2811 |       0 |    0 |  1307 |      0 |      0 |          0 |
+|     u_puf      |                     puf_r3 |         84 |         84 |       0 |    0 |    31 |      0 |      0 |          0 |
+|     u_rec      |                     rec_r3 |       6461 |       6461 |       0 |    0 |  7923 |      0 |      0 |          0 |
+|       (u_rec)  |                     rec_r3 |       5352 |       5352 |       0 |    0 |  6633 |      0 |      0 |          0 |
+|       u_psha   |                  sha256_r3 |       1109 |       1109 |       0 |    0 |  1290 |      0 |      0 |          0 |
+|     u_ref      | ro_bank_r3__parameterized0 |         27 |         27 |       0 |    0 |    66 |      0 |      0 |          0 |
+|     u_ro       |                 ro_bank_r3 |        408 |        408 |       0 |    0 |  1056 |      0 |      0 |          0 |
+|     u_sens     |                  sensor_r3 |       2221 |       2221 |       0 |    0 |  1342 |      0 |      0 |          0 |
+|     u_waste    |                  waster_r3 |       1722 |       1722 |       0 |    0 |   800 |      0 |      0 |          0 |
++----------------+----------------------------+------------+------------+---------+------+-------+--------+--------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+
