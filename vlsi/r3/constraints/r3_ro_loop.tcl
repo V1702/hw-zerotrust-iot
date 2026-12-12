@@ -60,6 +60,9 @@ lappend r3_route {{u_core/u_ro/g_ring[4].ring[2]} { { CLBLM_R_X7Y0/CLBLM_M_C CLB
 # A-R3-3 (2faa8f7 builds): ring 6 ring[0] routed differently in enrol and keyleak; fixed to the prod
 # route (the one every earlier build used).
 lappend r3_route {{u_core/u_ro/g_ring[6].ring[0]} { { CLBLL_L_X2Y1/CLBLL_L_B CLBLL_L_X2Y1/CLBLL_LOGIC_OUTS9 INT_L_X2Y1/BYP_ALT4 INT_L_X2Y1/BYP_BOUNCE4 INT_L_X2Y1/IMUX_L12 CLBLL_L_X2Y1/CLBLL_LL_B6 }  }}
+# 2026-12-12: prod at e240328 routed ring 7's counter-clock branch (SS6BEG2/NN2BEG1) differently from enrol, keyleak
+# and every earlier L-06 build; fixed to the route those share.
+lappend r3_route {{u_core/u_ro/g_ring[7].ring[2]} { { CLBLL_L_X2Y1/CLBLL_L_C CLBLL_L_X2Y1/CLBLL_LOGIC_OUTS10  { INT_L_X2Y1/SS2BEG2 INT_L_X2Y0/NN6BEG1 INT_L_X2Y6/SR1BEG1 INT_L_X2Y5/CLK_L0 CLBLL_L_X2Y5/CLBLL_L_CLK }  INT_L_X2Y1/SL1BEG2 INT_L_X2Y0/SS2BEG2 INT_L_X2Y1/IMUX_L26 CLBLL_L_X2Y1/CLBLL_L_B4 }  }}
 # L-06: ring 16 = the reference ring u_ref, next to sensing rings 8 and 9 (SLICE_X0Y9/X1Y9) as C-08 asked. Pins and
 # routes are those of the 968e887 prod build moved down 14 rows (same tile types: X4Y22 -> X4Y8). Its counter flop on
 # ring[2] is locked in r3_ro_loc.xdc.
