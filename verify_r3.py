@@ -545,7 +545,7 @@ BUILD_RULES = {
     "wns": lambda d: d["wns_ns"] >= 0,
     "whs": lambda d: d["whs_ns"] >= 0,
     "luts": lambda d: 0 <= d["slice_luts"] <= LUT_BUDGET,
-    "bitstream_hash": lambda d: d["bit_sha256"] == d["provenance"]["bitstream_sha256"],
+    "bitstream_hash": lambda d: d["bit_sha256"] is not None and d["bit_sha256"] == d["provenance"]["bitstream_sha256"],
     "checkpoint": lambda d: bool(d["dcp_sha256"]),
     "built_at_head": lambda d: d["provenance"]["git_head"] == d["head"],
     "built_clean": lambda d: d["provenance"]["dirty"] is False,
@@ -571,18 +571,25 @@ XING_RULES = {
 }
 
 
-def read_rows(p: Path) -> list[dict]:
-    """A build_r3.tcl per-row export: '|'-separated, header first."""
-    head, *rows = [x.split("|") for x in p.read_text().splitlines()]
+def read_rows(text: str) -> list[dict]:
+    """A build_r3.tcl per-row export: '|'-separated, header first. Empty or uneven input is a ValueError."""
+    head, *rows = [x.split("|") for x in text.splitlines()]
     return [dict(zip(head, r, strict=True)) for r in rows]
 
 
-def broken(rules: dict, d: dict | None) -> list[str]:
-    """Names of the rules d breaks; a missing build or field breaks the rule (fails closed)."""
+def read_object(text: str) -> dict:
+    d = json.loads(text)
+    if not isinstance(d, dict):
+        raise ValueError("top level is not an object")
+    return d
+
+
+def broken(rules: dict, d: dict) -> list[str]:
+    """Names of the rules d breaks; a missing field breaks the rule (fails closed)."""
     out = []
     for name, rule in rules.items():
         try:
-            ok = d is not None and rule(d)
+            ok = rule(d)
         except (KeyError, TypeError, ValueError):
             ok = False
         if not ok:
@@ -592,7 +599,7 @@ def broken(rules: dict, d: dict | None) -> list[str]:
 
 def ring_diff(a: list[dict], b: list[dict]) -> list[str]:
     """'ring/net: fields' for every loop net that differs; an incomplete table is itself a difference."""
-    A, B = ({(r["ring"], r["net"]): r for r in t} for t in (a, b))
+    A, B = ({(r.get("ring"), r.get("net")): r for r in t} for t in (a, b))
     want = {(str(i), str(j)) for i in range(LOOP_LUTS // 3) for j in range(3)}
     if any(len(t) != LOOP_LUTS or set(m) != want or not all(RING_COLS <= set(r) and all(r.values()) for r in t) for t, m in ((a, A), (b, B))):
         return ["incomplete table"]
@@ -600,19 +607,33 @@ def ring_diff(a: list[dict], b: list[dict]) -> list[str]:
             for i, j in sorted(want, key=lambda k: (int(k[0]), int(k[1]))) if A[i, j] != B[i, j]]
 
 
-def load_build(b: Path, v: str) -> dict | None:
+def load_build(b: Path, v: str) -> dict:
+    """One variant's build. A file that cannot be read or parsed goes into d["unreadable"] as {file: why}, never
+    an exception: the batch must still be recorded, as FAIL."""
     import hashlib
     sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() and p.stat().st_size else None  # noqa: E731
-    p = b / f"r3_{v}_build.json"
-    if not p.exists():
-        return None
-    d = json.loads(p.read_text())
-    prov, xing, ring = b / f"r3_{v}.bit.provenance.json", b / f"r3_{v}_xing_classes.txt", b / f"r3_{v}_ring_loops.txt"
-    d["provenance"] = json.loads(prov.read_text()) if prov.exists() else None
-    d["bit_sha256"], d["dcp_sha256"], d["head"] = sha(b / f"r3_{v}.bit"), sha(b / f"r3_{v}_routed.dcp"), git("rev-parse", "HEAD")
-    d["xing_rows"] = read_rows(xing) if xing.exists() else []
-    d["ring_rows"] = read_rows(ring) if ring.exists() else []
-    return d
+    bad = {}
+
+    def read(name, parse, default):
+        try:
+            return parse((b / name).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            bad[name] = getattr(e, "strerror", None) or f"{type(e).__name__}: {e}"   # strerror: no local path
+            return default
+
+    def table(name, cols):
+        rows = read(name, read_rows, [])
+        if name not in bad and not (rows and cols <= set(rows[0])):
+            bad[name] = f"missing columns: {sorted(cols - set(rows[0]))}" if rows else "no rows"
+        return rows
+
+    d = read(f"r3_{v}_build.json", read_object, {})
+    if not bad:
+        d["provenance"] = read(f"r3_{v}.bit.provenance.json", read_object, None)
+        d["bit_sha256"], d["dcp_sha256"], d["head"] = sha(b / f"r3_{v}.bit"), sha(b / f"r3_{v}_routed.dcp"), git("rev-parse", "HEAD")
+        d["xing_rows"] = table(f"r3_{v}_xing_classes.txt", XING_COLS)
+        d["ring_rows"] = table(f"r3_{v}_ring_loops.txt", RING_COLS)
+    return d | {"unreadable": bad}
 
 
 def copy_reports(b: Path, raw: Path) -> dict:
@@ -630,10 +651,10 @@ def copy_reports(b: Path, raw: Path) -> dict:
 
 def stage_resources(raw: Path) -> list[dict]:
     b = R3 / "build"
+    if not any((b / f"r3_{v}_build.json").exists() for v in VARIANTS):
+        return [line("post_route_resources", f"LUT <= {LUT_BUDGET}", "no build", None, "POST-ROUTE")]
     D = {v: load_build(b, v) for v in VARIANTS}
     d = D["prod"]
-    if d is None:
-        return [line("post_route_resources", f"LUT <= {LUT_BUDGET}", "no build", None, "POST-ROUTE")]
     reports = copy_reports(b, raw)
     missing = [f for v in VARIANTS for f in (f"r3_{v}_{x}" for x in REPORT_FILES) if f not in reports]
     (raw / "resources.json").write_text(json.dumps({"builds": D, "reports_sha256": reports}, indent=1))
@@ -641,25 +662,31 @@ def stage_resources(raw: Path) -> list[dict]:
     def every(name, expected, rules, keys):
         bad = {v: broken(rules, D[v]) for v in VARIANTS}
         return line(name, f"prod, enrol AND keyleak: {expected}",
-                    {v: {"broken_rules": bad[v], **{k: (D[v] or {}).get(k) for k in keys}} for v in VARIANTS},
+                    {v: {"broken_rules": bad[v], **{k: D[v].get(k) for k in keys}} for v in VARIANTS},
                     not any(bad.values()), "POST-ROUTE")
-    diffs = {v: ring_diff(d["ring_rows"], (D[v] or {"ring_rows": []})["ring_rows"]) for v in VARIANTS[1:]}
+
+    def prod(name, expected, actual, rule):
+        return line(name, expected, actual, not broken({name: rule}, d), "POST-ROUTE")
+    diffs = {v: ring_diff(d.get("ring_rows", []), D[v].get("ring_rows", [])) for v in VARIANTS[1:]}
+    unreadable = {v: D[v]["unreadable"] for v in VARIANTS if D[v]["unreadable"]}
     return [
-        line("post_route_LUT", f"<= {LUT_BUDGET}", d["slice_luts"], 0 <= d["slice_luts"] <= LUT_BUDGET, "POST-ROUTE"),
-        line("post_route_FF", f"<= {FF_BUDGET} (reported)", d["slice_registers"],
-             0 <= d["slice_registers"] <= FF_BUDGET, "POST-ROUTE"),
-        line("post_route_BRAM36", f"<= {BRAM_BUDGET} (reported)", d["block_ram_tile"],
-             0 <= d["block_ram_tile"] <= BRAM_BUDGET, "POST-ROUTE"),
-        line("post_route_DSP", f"<= {DSP_BUDGET} (reported; A-R3-3b detector products infer DSP48s)", d["dsps"],
-             0 <= d["dsps"] <= DSP_BUDGET, "POST-ROUTE"),
-        line("post_route_timing", "WNS >= 0 and WHS >= 0", {"wns": d["wns_ns"], "whs": d["whs_ns"]},
-             d["wns_ns"] >= 0 and d["whs_ns"] >= 0, "POST-ROUTE"),
+        line("post_route_inputs_readable", "prod, enrol AND keyleak: build record, provenance and both exports present and "
+             "parsed, every column there", unreadable, not unreadable, "POST-ROUTE"),
+        prod("post_route_LUT", f"<= {LUT_BUDGET}", d.get("slice_luts"), lambda d: 0 <= d["slice_luts"] <= LUT_BUDGET),
+        prod("post_route_FF", f"<= {FF_BUDGET} (reported)", d.get("slice_registers"),
+             lambda d: 0 <= d["slice_registers"] <= FF_BUDGET),
+        prod("post_route_BRAM36", f"<= {BRAM_BUDGET} (reported)", d.get("block_ram_tile"),
+             lambda d: 0 <= d["block_ram_tile"] <= BRAM_BUDGET),
+        prod("post_route_DSP", f"<= {DSP_BUDGET} (reported; A-R3-3b detector products infer DSP48s)", d.get("dsps"),
+             lambda d: 0 <= d["dsps"] <= DSP_BUDGET),
+        prod("post_route_timing", "WNS >= 0 and WHS >= 0", {"wns": d.get("wns_ns"), "whs": d.get("whs_ns")},
+             lambda d: d["wns_ns"] >= 0 and d["whs_ns"] >= 0),
         every("post_route_builds_all_variants",
               f"WNS >= 0, WHS >= 0, LUTs <= {LUT_BUDGET}, bitstream hash equals its provenance, "
               "routed checkpoint present, built clean at HEAD",
               BUILD_RULES, ("wns_ns", "whs_ns", "slice_luts", "bit_sha256", "dcp_sha256")),
-        line("puf_ring_placement_locked", "rings LOC/BEL-locked in the production build", d["ro_loc_locked"],
-             bool(d["ro_loc_locked"]), "POST-ROUTE"),
+        prod("puf_ring_placement_locked", "rings LOC/BEL-locked in the production build", d.get("ro_loc_locked"),
+             lambda d: d["ro_loc_locked"] is True),
         every("puf_ring_loops_locked_all_variants",
               f"every ring-loop cell LOC-fixed; the {LOOP_LUTS} net-keyed loop LUTs (16 PUF rings + the reference ring) on "
               "the recorded LOC/BEL, every input on its recorded LUT pin, every listed loop net on its "

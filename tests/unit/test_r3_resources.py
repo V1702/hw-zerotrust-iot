@@ -2,6 +2,7 @@
 passes once that rule alone is disabled (so it is that rule that caught it)."""
 import hashlib
 import json
+import sys
 
 import pytest
 
@@ -169,9 +170,8 @@ def test_crossing_column_missing_fails(stage, monkeypatch, col):
 def test_one_missing_or_empty_report_fails(stage, monkeypatch, name, variant):
     p = stage.build / f"r3_{variant}_{name}"
     rest = tuple(x for x in V.REPORT_FILES if x != name)
-    if name.endswith(".rpt"):       # an empty export is not a table: the other lines' business
-        p.write_text("")
-        assert stage()["post_route_reports_committed"] == "FAIL"
+    p.write_text("")
+    assert stage()["post_route_reports_committed"] == "FAIL"
     p.unlink()
     assert stage()["post_route_reports_committed"] == "FAIL"
     monkeypatch.setattr(V, "REPORT_FILES", rest)
@@ -185,3 +185,92 @@ def test_missing_checkpoint_fails(stage, monkeypatch, variant):
     assert stage()[BUILDS] == "FAIL"
     monkeypatch.setattr(V, "BUILD_RULES", {k: f for k, f in V.BUILD_RULES.items() if k != "checkpoint"})
     assert stage()[BUILDS] == "PASS"
+
+
+INPUTS = "post_route_inputs_readable"
+
+
+def edit(p, old, new):
+    t = p.read_text()
+    assert old in t
+    p.write_text(t.replace(old, new, 1))
+
+
+BAD_INPUTS = {     # id: (file, how it is broken, the line that must fail besides INPUTS)
+    "xing_empty": ("xing_classes.txt", lambda p: p.write_text(""), XINGS),
+    "xing_short_row": ("xing_classes.txt", lambda p: edit(p, "|5.000|1.2", ""), XINGS),
+    "xing_header": ("xing_classes.txt", lambda p: edit(p, "ring|", "rung|"), XINGS),
+    "xing_missing": ("xing_classes.txt", lambda p: p.unlink(), XINGS),
+    "ring_empty": ("ring_loops.txt", lambda p: p.write_text(""), "ring_loops_identical_all_variants"),
+    "ring_short_row": ("ring_loops.txt", lambda p: edit(p, "|{ r }", ""), "ring_loops_identical_all_variants"),
+    "ring_header": ("ring_loops.txt", lambda p: edit(p, "ring|", "rung|"), "ring_loops_identical_all_variants"),
+    "ring_not_text": ("ring_loops.txt", lambda p: p.write_bytes(b"\xff\xfe\x00"), "ring_loops_identical_all_variants"),
+    "ring_missing": ("ring_loops.txt", lambda p: p.unlink(), "ring_loops_identical_all_variants"),
+    "build_truncated": ("build.json", lambda p: p.write_text('{"wns_ns": 1.0'), BUILDS),
+    "build_not_object": ("build.json", lambda p: p.write_text("[]"), BUILDS),
+    "build_missing": ("build.json", lambda p: p.unlink(), BUILDS),
+    "provenance_empty": ("provenance", lambda p: p.write_text(""), BUILDS),
+    "provenance_missing": ("provenance", lambda p: p.unlink(), BUILDS),
+}
+
+
+def bad_input(build, variant, case):
+    f, spoil, name = BAD_INPUTS[case]
+    p = build / (f"r3_{variant}.bit.provenance.json" if f == "provenance" else f"r3_{variant}_{f}")
+    spoil(p)
+    return p.name, name
+
+
+@pytest.mark.parametrize("variant", V.VARIANTS)
+@pytest.mark.parametrize("case", BAD_INPUTS)
+def test_unreadable_input_is_a_fail_that_names_variant_and_file(stage, tmp_path, variant, case):
+    file, name = bad_input(stage.build, variant, case)
+    (tmp_path / "raw").mkdir()
+    got = {x["name"]: x for x in V.stage_resources(tmp_path / "raw")}
+    assert got[INPUTS]["verdict"] == got[name]["verdict"] == "FAIL"
+    assert list(got[INPUTS]["actual"]) == [variant] and list(got[INPUTS]["actual"][variant]) == [file]
+
+
+@pytest.mark.parametrize("field,name", [("slice_luts", "post_route_LUT"), ("slice_registers", "post_route_FF"),
+                                        ("block_ram_tile", "post_route_BRAM36"), ("dsps", "post_route_DSP"),
+                                        ("wns_ns", "post_route_timing"), ("ro_loc_locked", "puf_ring_placement_locked")])
+def test_field_missing_from_prod_fails_its_line(stage, field, name):
+    p = stage.build / "r3_prod_build.json"
+    d = json.loads(p.read_text())
+    del d[field]
+    p.write_text(json.dumps(d))
+    assert stage()[name] == "FAIL"
+
+
+def test_no_build_at_all_is_not_done(stage):
+    for v in V.VARIANTS:
+        (stage.build / f"r3_{v}_build.json").unlink()
+    assert stage() == {"post_route_resources": "NOT-DONE"}
+
+
+@pytest.mark.parametrize("case", ("xing_empty", "ring_empty", "xing_short_row", "ring_header", "build_truncated"))
+def test_failed_batch_is_stamped(stage, tmp_path, monkeypatch, case):
+    """main() writes the batch as OVERALL FAIL, with the evidence stamp valid, instead of aborting."""
+    bad_input(stage.build, "enrol", case)
+    monkeypatch.setattr(V, "REPO", tmp_path)
+    monkeypatch.setattr(V.EV, "head", lambda: HEAD)
+    monkeypatch.setattr(V.EV, "clean", lambda: True)
+    monkeypatch.setattr(sys, "argv", ["verify_r3.py", "--stages", "resources"])
+    assert V.main() == 1
+    (out,) = (tmp_path / "results" / "r3").glob("*.json")
+    d = json.loads(out.read_text())
+    assert d["overall"] == "FAIL" and d["evidence"]["git_sha"] == HEAD
+    verdicts = {x["name"]: x["verdict"] for x in d["lines"]}
+    assert verdicts[INPUTS] == "FAIL" and verdicts["evidence_stamped_and_validated"] == "PASS"
+
+
+def test_missing_bitstream_does_not_match_a_null_provenance_hash(stage):
+    write(stage.build, "enrol", prov={"bitstream_sha256": None})
+    (stage.build / "r3_enrol.bit").unlink()
+    assert stage()[BUILDS] == "FAIL"
+
+
+@pytest.mark.parametrize("value", (False, None, "x", -1))
+def test_placement_lock_must_be_true(stage, value):
+    write(stage.build, "prod", build={"ro_loc_locked": value})
+    assert stage()["puf_ring_placement_locked"] == "FAIL"
