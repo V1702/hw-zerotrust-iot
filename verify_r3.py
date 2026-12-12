@@ -526,9 +526,15 @@ def stage_cdc(raw: Path) -> list[dict]:
 #: ring<->clk crossing classes build_r3.tcl counts: 5 per ring, 16 sensing/PUF rings + the C-08
 #: reference ring (u_ref). Builds before C-08 had 80 (16 rings); their stamped results keep their own
 #: SHA and bitstream hash and are not re-judged by this predicate.
-XING_CLASSES = 17 * 5
+XING_KEYS = {(str(i), c) for i in range(17) for c in ("bin_to_gray", "snap_to_srd", "ack", "request", "count_gate")}
+XING_CLASSES = len(XING_KEYS)
 #: ring-loop LUTs r3_ro_loop.tcl locks: 3 per ring, the same 17 rings (48 before L-06 locked u_ref).
 LOOP_LUTS = 17 * 3
+# what build_r3.tcl writes per variant: the columns of its two exports, and every file the evidence must hold
+XING_COLS = {"ring", "class", "from", "to", "worst_startpoint", "worst_endpoint", "exception", "requirement_ns", "slack_ns"}
+RING_COLS = {"ring", "net", "loc", "bel", "pins", "loads", "route"}
+REPORT_FILES = ("timing_summary.rpt", "utilization.rpt", "utilization_hier.rpt", "drc.rpt", "clock_interaction.rpt",
+                "methodology.rpt", "bus_skew.rpt", "exceptions_ignored.rpt", "ring_loops.txt", "xing_classes.txt")
 
 
 VARIANTS = ("prod", "enrol", "keyleak")    # keyleak's mutation control needs prod's PUF too
@@ -540,6 +546,7 @@ BUILD_RULES = {
     "whs": lambda d: d["whs_ns"] >= 0,
     "luts": lambda d: 0 <= d["slice_luts"] <= LUT_BUDGET,
     "bitstream_hash": lambda d: d["bit_sha256"] == d["provenance"]["bitstream_sha256"],
+    "checkpoint": lambda d: bool(d["dcp_sha256"]),
     "built_at_head": lambda d: d["provenance"]["git_head"] == d["head"],
     "built_clean": lambda d: d["provenance"]["dirty"] is False,
 }
@@ -556,7 +563,8 @@ XING_RULES = {
     "ignored": lambda d: d["xing_exceptions_ignored"] == 0,
     "skew_violated": lambda d: d["bus_skew_violated"] == 0,
     "skew_met": lambda d: d["bus_skew_met"] > 0,
-    "rows": lambda d: len({(r["ring"], r["class"]) for r in d["xing_rows"]}) == len(d["xing_rows"]) == XING_CLASSES,
+    "rows": lambda d: {(r["ring"], r["class"]) for r in d["xing_rows"]} == XING_KEYS and len(d["xing_rows"]) == XING_CLASSES,
+    "rows_fields": lambda d: all(XING_COLS <= set(r) and all(r.values()) for r in d["xing_rows"]),
     "rows_exception": lambda d: all("datapath" in r["exception"].lower() and "max" in r["exception"].lower()
                                     for r in d["xing_rows"]),
     "rows_slack": lambda d: all(r["slack_ns"] and float(r["slack_ns"]) >= 0 for r in d["xing_rows"]),
@@ -586,7 +594,7 @@ def ring_diff(a: list[dict], b: list[dict]) -> list[str]:
     """'ring/net: fields' for every loop net that differs; an incomplete table is itself a difference."""
     A, B = ({(r["ring"], r["net"]): r for r in t} for t in (a, b))
     want = {(str(i), str(j)) for i in range(LOOP_LUTS // 3) for j in range(3)}
-    if any(len(t) != LOOP_LUTS or set(m) != want or not all(all(r.values()) for r in t) for t, m in ((a, A), (b, B))):
+    if any(len(t) != LOOP_LUTS or set(m) != want or not all(RING_COLS <= set(r) and all(r.values()) for r in t) for t, m in ((a, A), (b, B))):
         return ["incomplete table"]
     return [f"{i}/{j}: " + ",".join(f for f in A[i, j] if A[i, j][f] != B[i, j][f])
             for i, j in sorted(want, key=lambda k: (int(k[0]), int(k[1]))) if A[i, j] != B[i, j]]
@@ -594,7 +602,7 @@ def ring_diff(a: list[dict], b: list[dict]) -> list[str]:
 
 def load_build(b: Path, v: str) -> dict | None:
     import hashlib
-    sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else None  # noqa: E731
+    sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() and p.stat().st_size else None  # noqa: E731
     p = b / f"r3_{v}_build.json"
     if not p.exists():
         return None
@@ -608,14 +616,15 @@ def load_build(b: Path, v: str) -> dict | None:
 
 
 def copy_reports(b: Path, raw: Path) -> dict:
-    """Reports and exports into the raw dir, LF, the machine name redacted; {name: sha256}."""
+    """Reports and exports into the raw dir, LF, the machine name redacted; {name: sha256} of the non-empty ones."""
     import hashlib
     import re
     out = {}
     for p in sorted(x for v in VARIANTS for pat in (f"r3_{v}_*.rpt", f"r3_{v}_*.txt") for x in b.glob(pat)):
         t = re.sub(rb"(?m)^(\| Host\s+: ).*$", rb"\1(redacted)", p.read_bytes().replace(b"\r\n", b"\n"))
         (raw / p.name).write_bytes(t)
-        out[p.name] = hashlib.sha256(t).hexdigest()
+        if t.strip():
+            out[p.name] = hashlib.sha256(t).hexdigest()
     return out
 
 
@@ -626,6 +635,7 @@ def stage_resources(raw: Path) -> list[dict]:
     if d is None:
         return [line("post_route_resources", f"LUT <= {LUT_BUDGET}", "no build", None, "POST-ROUTE")]
     reports = copy_reports(b, raw)
+    missing = [f for v in VARIANTS for f in (f"r3_{v}_{x}" for x in REPORT_FILES) if f not in reports]
     (raw / "resources.json").write_text(json.dumps({"builds": D, "reports_sha256": reports}, indent=1))
 
     def every(name, expected, rules, keys):
@@ -645,7 +655,8 @@ def stage_resources(raw: Path) -> list[dict]:
         line("post_route_timing", "WNS >= 0 and WHS >= 0", {"wns": d["wns_ns"], "whs": d["whs_ns"]},
              d["wns_ns"] >= 0 and d["whs_ns"] >= 0, "POST-ROUTE"),
         every("post_route_builds_all_variants",
-              f"WNS >= 0, WHS >= 0, LUTs <= {LUT_BUDGET}, bitstream hash equals its provenance, built clean at HEAD",
+              f"WNS >= 0, WHS >= 0, LUTs <= {LUT_BUDGET}, bitstream hash equals its provenance, "
+              "routed checkpoint present, built clean at HEAD",
               BUILD_RULES, ("wns_ns", "whs_ns", "slice_luts", "bit_sha256", "dcp_sha256")),
         line("puf_ring_placement_locked", "rings LOC/BEL-locked in the production build", d["ro_loc_locked"],
              bool(d["ro_loc_locked"]), "POST-ROUTE"),
@@ -663,8 +674,9 @@ def stage_resources(raw: Path) -> list[dict]:
               "snap->srd, ack, req, count gate) timed under max_delay -datapath_only with slack >= 0, none ignored "
               "or overridden, every bus_skew met (r3_ro_xing.tcl; one row per class in r3_<variant>_xing_classes.txt)",
               XING_RULES, ("xing_paths", "xing_paths_ok", "xing_exceptions_ignored", "bus_skew_violated", "bus_skew_met")),
-        line("post_route_reports_committed", "sha256 of every report in the raw directory (LF, Host line redacted)",
-             reports, bool(reports), "POST-ROUTE"),
+        line("post_route_reports_committed", f"all {len(REPORT_FILES)} reports and exports of each variant, not empty; sha256 of "
+             "each copy in the raw directory (LF, Host line redacted)", {"missing": missing, "sha256": reports}, not missing,
+             "POST-ROUTE"),
     ]
 
 
