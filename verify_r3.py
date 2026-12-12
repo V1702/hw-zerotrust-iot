@@ -19,12 +19,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import secrets
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
+import traceback
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent
@@ -526,65 +528,225 @@ def stage_cdc(raw: Path) -> list[dict]:
 #: ring<->clk crossing classes build_r3.tcl counts: 5 per ring, 16 sensing/PUF rings + the C-08
 #: reference ring (u_ref). Builds before C-08 had 80 (16 rings); their stamped results keep their own
 #: SHA and bitstream hash and are not re-judged by this predicate.
-XING_CLASSES = 17 * 5
+XING_KEYS = {(str(i), c) for i in range(17) for c in ("bin_to_gray", "snap_to_srd", "ack", "request", "count_gate")}
+XING_CLASSES = len(XING_KEYS)
+#: ring-loop LUTs r3_ro_loop.tcl locks: 3 per ring, the same 17 rings (48 before L-06 locked u_ref).
+LOOP_LUTS = 17 * 3
+# what build_r3.tcl writes per variant: the columns of its two exports, and every file the evidence must hold
+XING_COLS = {"ring", "class", "from", "to", "worst_startpoint", "worst_endpoint", "exception", "requirement_ns", "slack_ns"}
+RING_COLS = {"ring", "net", "loc", "bel", "pins", "loads", "route"}
+# the measurements in r3_<variant>_build.json. A bool is an int in Python, so the types are checked by name.
+INT_FIELDS = ("slice_luts", "slice_registers", "dsps", "ro_loop_cells", "ro_loop_cells_loc_fixed", "ro_loop_luts",
+              "ro_loop_luts_match", "ro_loop_pins", "ro_loop_pins_match", "ro_loop_routes_fixed", "ro_loop_routes_match",
+              "xing_paths", "xing_paths_ok", "xing_exceptions_ignored", "bus_skew_violated", "bus_skew_met")
+NUMBER_FIELDS = ("wns_ns", "whs_ns", "block_ram_tile")     # Vivado counts half BRAM tiles
+REPORT_FILES = ("timing_summary.rpt", "utilization.rpt", "utilization_hier.rpt", "drc.rpt", "clock_interaction.rpt",
+                "methodology.rpt", "bus_skew.rpt", "exceptions_ignored.rpt", "ring_loops.txt", "xing_classes.txt")
+
+
+VARIANTS = ("prod", "enrol", "keyleak")    # keyleak's mutation control needs prod's PUF too
+
+# L-06: each rule alone must hold for EVERY variant; tests/unit/test_r3_resources.py breaks and disables them one at a time.
+# d = the variant's build json + provenance, bitstream hash, HEAD and the two per-row exports.
+BUILD_RULES = {
+    "wns": lambda d: d["wns_ns"] >= 0,
+    "whs": lambda d: d["whs_ns"] >= 0,
+    "luts": lambda d: 0 <= d["slice_luts"] <= LUT_BUDGET,
+    "bitstream_hash": lambda d: d["bit_sha256"] is not None and d["bit_sha256"] == d["provenance"]["bitstream_sha256"],
+    "checkpoint": lambda d: bool(d["dcp_sha256"]),
+    "built_at_head": lambda d: d["provenance"]["git_head"] == d["head"],
+    "built_clean": lambda d: d["provenance"]["dirty"] is False,
+}
+LOOP_RULES = {
+    "cells_fixed": lambda d: d["ro_loop_cells_loc_fixed"] == d["ro_loop_cells"] > 0,
+    "lut_count": lambda d: d["ro_loop_luts"] == LOOP_LUTS,
+    "luts_match": lambda d: d["ro_loop_luts_match"] == LOOP_LUTS,
+    "pins_match": lambda d: d["ro_loop_pins_match"] == d["ro_loop_pins"] > 0,
+    "routes_match": lambda d: d["ro_loop_routes_match"] == d["ro_loop_routes_fixed"] > 0,
+}
+XING_RULES = {
+    "count": lambda d: d["xing_paths"] == XING_CLASSES,
+    "count_ok": lambda d: d["xing_paths_ok"] == XING_CLASSES,
+    "ignored": lambda d: d["xing_exceptions_ignored"] == 0,
+    "skew_violated": lambda d: d["bus_skew_violated"] == 0,
+    "skew_met": lambda d: d["bus_skew_met"] > 0,
+    "rows": lambda d: {(r["ring"], r["class"]) for r in d["xing_rows"]} == XING_KEYS and len(d["xing_rows"]) == XING_CLASSES,
+    "rows_fields": lambda d: all(set(r) == XING_COLS and all(r.values()) for r in d["xing_rows"]),
+    "rows_exception": lambda d: all("datapath" in r["exception"].lower() and "max" in r["exception"].lower()
+                                    for r in d["xing_rows"]),
+    "rows_slack": lambda d: all(0 <= float(r["slack_ns"]) < math.inf for r in d["xing_rows"]),
+    "rows_requirement": lambda d: all(0 < float(r["requirement_ns"]) < math.inf for r in d["xing_rows"]),
+}
+
+
+def read_rows(text: str) -> list[dict]:
+    """A build_r3.tcl per-row export: '|'-separated, header first. Empty or uneven input, or a repeated column, is a ValueError."""
+    head, *rows = [[c.strip() for c in x.split("|")] for x in text.splitlines()]
+    if len(set(head)) != len(head):
+        raise ValueError(f"repeated column in {head}")
+    return [dict(zip(head, r, strict=True)) for r in rows]
+
+
+def read_object(text: str) -> dict:
+    d = json.loads(text)
+    if not isinstance(d, dict):
+        raise ValueError("top level is not an object")
+    return d
+
+
+def broken(rules: dict, d: dict) -> list[str]:
+    """Names of the rules d breaks; a missing field breaks the rule (fails closed)."""
+    out = []
+    for name, rule in rules.items():
+        try:
+            ok = rule(d)
+        except (KeyError, TypeError, ValueError):
+            ok = False
+        if not ok:
+            out.append(name)
+    return out
+
+
+def ring_diff(a: list[dict], b: list[dict]) -> list[str]:
+    """'ring/net: fields' for every loop net that differs; an incomplete table is itself a difference."""
+    A, B = ({(r.get("ring"), r.get("net")): r for r in t} for t in (a, b))
+    want = {(str(i), str(j)) for i in range(LOOP_LUTS // 3) for j in range(3)}
+    if any(len(t) != LOOP_LUTS or set(m) != want or not all(set(r) == RING_COLS and all(r.values()) for r in t) for t, m in ((a, A), (b, B))):
+        return ["incomplete table"]
+    return [f"{i}/{j}: " + ",".join(f for f in A[i, j] if A[i, j][f] != B[i, j][f])
+            for i, j in sorted(want, key=lambda k: (int(k[0]), int(k[1]))) if A[i, j] != B[i, j]]
+
+
+def digest(p: Path) -> str | None:
+    """sha256, or None if the file is missing, empty or cannot be read."""
+    import hashlib
+    try:
+        t = p.read_bytes()
+    except OSError:
+        return None
+    return hashlib.sha256(t).hexdigest() if t else None
+
+
+def load_build(b: Path, v: str) -> dict:
+    """One variant's build. A file that cannot be read or parsed goes into d["unreadable"] as {file: why}, never
+    an exception: the batch must still be recorded, as FAIL."""
+    bad = {}
+
+    def read(name, parse, default):
+        try:
+            return parse((b / name).read_text(encoding="utf-8"))
+        except (OSError, ValueError, RecursionError) as e:
+            bad[name] = getattr(e, "strerror", None) or f"{type(e).__name__}: {e}"   # strerror: no local path
+            return default
+
+    def table(name, cols):
+        rows = read(name, read_rows, [])
+        if name not in bad and not (rows and set(rows[0]) == cols):
+            bad[name] = (f"missing columns {sorted(cols - set(rows[0]))}, unexpected columns {sorted(set(rows[0]) - cols)}"
+                         if rows else "no rows")
+        return rows
+
+    record = f"r3_{v}_build.json"
+    d = read(record, read_object, {})
+    if not bad:
+        wrong = {k: repr(d.get(k)) for k in INT_FIELDS if type(d.get(k)) is not int}
+        wrong |= {k: repr(d.get(k)) for k in NUMBER_FIELDS if type(d.get(k)) not in (int, float) or not math.isfinite(d[k])}
+        if type(d.get("ro_loc_locked")) is not bool:
+            wrong["ro_loc_locked"] = repr(d.get("ro_loc_locked"))
+        if wrong:
+            bad[record] = f"missing or wrong type: {wrong}"
+            d |= dict.fromkeys(wrong)       # None: every rule that uses the field fails
+        d["provenance"] = read(f"r3_{v}.bit.provenance.json", read_object, None)
+        d["bit_sha256"], d["dcp_sha256"], d["head"] = digest(b / f"r3_{v}.bit"), digest(b / f"r3_{v}_routed.dcp"), git("rev-parse", "HEAD")
+        d["xing_rows"] = table(f"r3_{v}_xing_classes.txt", XING_COLS)
+        d["ring_rows"] = table(f"r3_{v}_ring_loops.txt", RING_COLS)
+    return d | {"unreadable": bad}
+
+
+def copy_reports(b: Path, raw: Path) -> dict:
+    """Reports and exports into the raw dir, LF, the machine name redacted; {name: sha256} of the non-empty ones.
+    One that cannot be read is left out, so it counts as missing."""
+    import hashlib
+    import re
+    out = {}
+    for p in sorted(x for v in VARIANTS for pat in (f"r3_{v}_*.rpt", f"r3_{v}_*.txt") for x in b.glob(pat)):
+        try:
+            t = p.read_bytes()
+        except OSError:
+            continue
+        t = re.sub(rb"(?m)^(\| Host\s+: ).*$", rb"\1(redacted)", t.replace(b"\r\n", b"\n"))
+        (raw / p.name).write_bytes(t)
+        if t.strip():
+            out[p.name] = hashlib.sha256(t).hexdigest()
+    return out
 
 
 def stage_resources(raw: Path) -> list[dict]:
-    import hashlib
     b = R3 / "build"
-    j = b / "r3_prod_build.json"
-    if not j.exists():
+    if not any((b / f"r3_{v}_build.json").exists() for v in VARIANTS):
         return [line("post_route_resources", f"LUT <= {LUT_BUDGET}", "no build", None, "POST-ROUTE")]
-    d = json.loads(j.read_text())
-    bit = b / "r3_prod.bit"
-    d["bitstream_sha256"] = hashlib.sha256(bit.read_bytes()).hexdigest() if bit.exists() else None
-    (raw / "resources.json").write_text(json.dumps(d, indent=1))
-    loops = {}
-    for v in ("prod", "enrol", "keyleak"):    # keyleak's mutation control needs prod's PUF too
-        p = b / f"r3_{v}_build.json"
-        e = json.loads(p.read_text()) if p.exists() else {}
-        loops[v] = {k: e.get(f"ro_{k}", -1) for k in ("loop_cells", "loop_cells_loc_fixed", "loop_luts",
-                                                     "loop_luts_match", "loop_pins", "loop_pins_match",
-                                                     "loop_routes_fixed", "loop_routes_match")} if e else None
-    xing = {}
-    for v in ("prod", "enrol", "keyleak"):
-        p = b / f"r3_{v}_build.json"
-        e = json.loads(p.read_text()) if p.exists() else {}
-        xing[v] = {k: e.get(k, -1) for k in ("xing_paths", "xing_paths_ok", "xing_exceptions_ignored",
-                                             "bus_skew_violated", "bus_skew_met")} if e else None
+    D = {v: load_build(b, v) for v in VARIANTS}
+    d = D["prod"]
+    reports = copy_reports(b, raw)
+    missing = [f for v in VARIANTS for f in (f"r3_{v}_{x}" for x in REPORT_FILES) if f not in reports]
+    (raw / "resources.json").write_text(json.dumps({"builds": D, "reports_sha256": reports}, indent=1))
+
+    def every(name, expected, rules, keys):
+        bad = {v: broken(rules, D[v]) for v in VARIANTS}
+        return line(name, f"prod, enrol AND keyleak: {expected}",
+                    {v: {"broken_rules": bad[v], **{k: D[v].get(k) for k in keys}} for v in VARIANTS},
+                    not any(bad.values()), "POST-ROUTE")
+
+    def prod(name, expected, actual, rule):
+        return line(name, expected, actual, not broken({name: rule}, d), "POST-ROUTE")
+    diffs = {v: ring_diff(d.get("ring_rows", []), D[v].get("ring_rows", [])) for v in VARIANTS[1:]}
+    unreadable = {v: D[v]["unreadable"] for v in VARIANTS if D[v]["unreadable"]}
     return [
-        line("post_route_LUT", f"<= {LUT_BUDGET}", d["slice_luts"], 0 <= d["slice_luts"] <= LUT_BUDGET, "POST-ROUTE"),
-        line("post_route_FF", f"<= {FF_BUDGET} (reported)", d["slice_registers"],
-             0 <= d["slice_registers"] <= FF_BUDGET, "POST-ROUTE"),
-        line("post_route_BRAM36", f"<= {BRAM_BUDGET} (reported)", d["block_ram_tile"],
-             0 <= d["block_ram_tile"] <= BRAM_BUDGET, "POST-ROUTE"),
-        line("post_route_DSP", f"<= {DSP_BUDGET} (reported; A-R3-3b detector products infer DSP48s)", d["dsps"],
-             0 <= d["dsps"] <= DSP_BUDGET, "POST-ROUTE"),
-        line("post_route_timing", "WNS >= 0 and WHS >= 0", {"wns": d["wns_ns"], "whs": d["whs_ns"]},
-             d["wns_ns"] >= 0 and d["whs_ns"] >= 0, "POST-ROUTE"),
-        line("puf_ring_placement_locked", "rings LOC/BEL-locked in the production build", d["ro_loc_locked"],
-             bool(d["ro_loc_locked"]), "POST-ROUTE"),
-        line("puf_ring_loops_locked_all_variants",
-             "prod, enrol AND keyleak: every ring-loop cell LOC-fixed; the 48 net-keyed loop LUTs on the "
-             "recorded LOC/BEL, every input on its recorded LUT pin, every listed loop net on its "
-             "recorded FIXED_ROUTE (r3_ro_loop.tcl)",
-             loops,
-             all(r and r["loop_cells"] > 0 and r["loop_cells_loc_fixed"] == r["loop_cells"]
-                 and r["loop_luts"] == 48 and r["loop_luts_match"] == 48
-                 and r["loop_pins"] > 0 and r["loop_pins_match"] == r["loop_pins"]
-                 and r["loop_routes_fixed"] > 0 and r["loop_routes_match"] == r["loop_routes_fixed"]
-                 for r in loops.values()),
-             "POST-ROUTE"),
-        line("ro_crossings_constrained_all_variants",
-             f"prod, enrol AND keyleak: all {XING_CLASSES} ring<->clk crossing classes (17 rings x bin->g_s1, "
-             "snap->srd, ack, req, count gate) timed under max_delay -datapath_only with slack >= 0, none ignored "
-             "or overridden, every bus_skew met (r3_ro_xing.tcl)",
-             xing,
-             all(r and r["xing_paths"] == XING_CLASSES and r["xing_paths_ok"] == XING_CLASSES
-                 and r["xing_exceptions_ignored"] == 0 and r["bus_skew_violated"] == 0
-                 and r["bus_skew_met"] > 0 for r in xing.values()),
+        line("post_route_inputs_readable", "prod, enrol AND keyleak: build record, provenance and both exports present and "
+             "parsed, exactly the expected columns, every measurement a finite number, the lock flag a boolean", unreadable, not unreadable, "POST-ROUTE"),
+        prod("post_route_LUT", f"<= {LUT_BUDGET}", d.get("slice_luts"), lambda d: 0 <= d["slice_luts"] <= LUT_BUDGET),
+        prod("post_route_FF", f"<= {FF_BUDGET} (reported)", d.get("slice_registers"),
+             lambda d: 0 <= d["slice_registers"] <= FF_BUDGET),
+        prod("post_route_BRAM36", f"<= {BRAM_BUDGET} (reported)", d.get("block_ram_tile"),
+             lambda d: 0 <= d["block_ram_tile"] <= BRAM_BUDGET),
+        prod("post_route_DSP", f"<= {DSP_BUDGET} (reported; A-R3-3b detector products infer DSP48s)", d.get("dsps"),
+             lambda d: 0 <= d["dsps"] <= DSP_BUDGET),
+        prod("post_route_timing", "WNS >= 0 and WHS >= 0", {"wns": d.get("wns_ns"), "whs": d.get("whs_ns")},
+             lambda d: d["wns_ns"] >= 0 and d["whs_ns"] >= 0),
+        every("post_route_builds_all_variants",
+              f"WNS >= 0, WHS >= 0, LUTs <= {LUT_BUDGET}, bitstream hash equals its provenance, "
+              "routed checkpoint present, built clean at HEAD",
+              BUILD_RULES, ("wns_ns", "whs_ns", "slice_luts", "bit_sha256", "dcp_sha256")),
+        prod("puf_ring_placement_locked", "rings LOC/BEL-locked in the production build", d.get("ro_loc_locked"),
+             lambda d: d["ro_loc_locked"] is True),
+        every("puf_ring_loops_locked_all_variants",
+              f"every ring-loop cell LOC-fixed; the {LOOP_LUTS} net-keyed loop LUTs (16 PUF rings + the reference ring) on "
+              "the recorded LOC/BEL, every input on its recorded LUT pin, every listed loop net on its "
+              "recorded FIXED_ROUTE (r3_ro_loop.tcl)",
+              LOOP_RULES, ("ro_loop_cells", "ro_loop_cells_loc_fixed", "ro_loop_luts", "ro_loop_luts_match", "ro_loop_pins",
+                           "ro_loop_pins_match", "ro_loop_routes_fixed", "ro_loop_routes_match")),
+        line("ring_loops_identical_all_variants",
+             f"all {LOOP_LUTS} loop nets: same LOC, BEL, input pins, loads and full route in enrol and keyleak as in prod "
+             "(r3_<variant>_ring_loops.txt)", {"differs_from_prod": diffs}, not any(diffs.values()), "POST-ROUTE"),
+        every("ro_crossings_constrained_all_variants",
+              f"all {XING_CLASSES} ring<->clk crossing classes (17 rings x bin->g_s1, "
+              "snap->srd, ack, req, count gate) timed under max_delay -datapath_only with slack >= 0, none ignored "
+              "or overridden, every bus_skew met (r3_ro_xing.tcl; one row per class in r3_<variant>_xing_classes.txt)",
+              XING_RULES, ("xing_paths", "xing_paths_ok", "xing_exceptions_ignored", "bus_skew_violated", "bus_skew_met")),
+        line("post_route_reports_committed", f"all {len(REPORT_FILES)} reports and exports of each variant, not empty; sha256 of "
+             "each copy in the raw directory (LF, Host line redacted)", {"missing": missing, "sha256": reports}, not missing,
              "POST-ROUTE"),
     ]
+
+
+def resources_or_fail(raw: Path) -> list[dict]:
+    """stage_resources; an exception nobody foresaw is a FAIL line, so the batch is still stamped."""
+    try:
+        return stage_resources(raw)
+    except Exception as e:                                     # noqa: BLE001 -- reported
+        traceback.print_exc()
+        (raw / "resources.json").write_text(json.dumps({"error": type(e).__name__}))
+        return [line("post_route_resources", "the stage runs to its end", type(e).__name__, False, "POST-ROUTE")]
 
 
 # --------------------------------------------------------------------------- #
@@ -611,7 +773,7 @@ def main() -> int:
     if "cdc" in stages:
         print("[r3] cdc (counter read discipline) ...", flush=True); lines += stage_cdc(raw)
     if "resources" in stages:
-        print("[r3] post-route resources ...", flush=True); lines += stage_resources(raw)
+        print("[r3] post-route resources ...", flush=True); lines += resources_or_fail(raw)
     if "hw" in stages:
         print("[r3] hardware ...", flush=True)
         from vlsi.r3.host import hw_stages

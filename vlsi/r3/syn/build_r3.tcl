@@ -50,8 +50,8 @@ if {$have_loop} { r3_keepout_check; r3_route_apply $loop_tcl }
 # left the u_sens loop LUT unlocked (hw 59630ec: prod response != enrol in 3 of 4 groups).
 proc loop_nets {} {
     set r {}
-    foreach n [get_nets -hier -filter {NAME =~ u_core/u_ro/g_ring*}] {
-        if {[regexp {^u_core/u_ro/g_ring\[\d+\]\.ring\[\d+\]$} $n]} { lappend r $n }
+    foreach n [get_nets -hier -filter {NAME =~ u_core/u_ro/g_ring* || NAME =~ u_core/u_ref/g_ring*}] {
+        if {[regexp {^u_core/(u_ro|u_ref)/g_ring\[\d+\]\.ring\[\d+\]$} $n]} { lappend r $n }
     }
     return [lsort -unique $r]
 }
@@ -97,6 +97,7 @@ if {$have_loop} {
     lassign [list 0 0 0 0 0 0] loop_luts loop_luts_match loop_pins loop_pins_match loop_routes loop_routes_match
 }
 write_checkpoint -force $out/${name}_routed.dcp
+r3_loop_export $out/${name}_ring_loops.txt
 report_timing_summary -file $out/${name}_timing_summary.rpt
 report_utilization    -file $out/${name}_utilization.rpt
 report_utilization -hierarchical -file $out/${name}_utilization_hier.rpt
@@ -108,18 +109,23 @@ report_exceptions -ignored -file $out/${name}_exceptions_ignored.rpt
 # Every crossing class of every ring must be timed under its max_delay -datapath_only (not cut,
 # not overridden) with slack >= 0, and no bus_skew may be violated.
 set xing_paths 0; set xing_ok_paths 0; set xing_bad {}
+# one row per class: its worst path, as judged below
+set xfp [open $out/${name}_xing_classes.txt w]
+puts $xfp "ring|class|from|to|worst_startpoint|worst_endpoint|exception|requirement_ns|slack_ns"
 for {set i 0} {$i < 17} {incr i} {
     # C-08 (b): 16 = the reference ring (u_ref), same five crossing classes
     if {$i < 16} { set r "u_core/u_ro/g_ring\[$i\]" } else { set r "u_core/u_ref/g_ring\[0\]" }
-    foreach {fr to} [list "${r}.bin_cnt_reg\[*\]" "${r}.g_s1_reg\[*\]" \
-                         "${r}.snap_r_reg\[*\]" {u_core/u_sens/srd_reg[*]} \
-                         "${r}.rq_h_reg" "${r}.ak_reg\[0\]" \
-                         {u_core/u_sens/snap_req_reg} "${r}.rq_reg\[0\]" \
-                         {u_core/cnt_gate_reg} "${r}.cq_reg\[0\]"] {
+    foreach {cls fr to} [list bin_to_gray "${r}.bin_cnt_reg\[*\]" "${r}.g_s1_reg\[*\]" \
+                         snap_to_srd "${r}.snap_r_reg\[*\]" {u_core/u_sens/srd_reg[*]} \
+                         ack "${r}.rq_h_reg" "${r}.ak_reg\[0\]" \
+                         request {u_core/u_sens/snap_req_reg} "${r}.rq_reg\[0\]" \
+                         count_gate {u_core/cnt_gate_reg} "${r}.cq_reg\[0\]"] {
         incr xing_paths
         set tp [get_timing_paths -quiet -from [get_cells $fr] -to [get_cells $to] -max_paths 1]
         set ex [expr {$tp eq "" ? "" : [get_property EXCEPTION $tp]}]
         set sl [expr {$tp eq "" ? "" : [get_property SLACK $tp]}]
+        set ends [expr {$tp eq "" ? [list "" "" ""] : [list [get_property STARTPOINT_PIN $tp] [get_property ENDPOINT_PIN $tp] [get_property REQUIREMENT $tp]]}]
+        puts $xfp "$i|$cls|$fr|$to|[lindex $ends 0]|[lindex $ends 1]|$ex|[lindex $ends 2]|$sl"
         if {[string match -nocase "*max*delay*datapath*" $ex] && $sl ne "" && $sl >= 0} {
             incr xing_ok_paths
         } else {
@@ -127,6 +133,7 @@ for {set i 0} {$i < 17} {incr i} {
         }
     }
 }
+close $xfp
 set bs_rpt [report_bus_skew -max_paths 100 -return_string]
 set bus_skew_violated [regexp -all {VIOLATED} $bs_rpt]
 set bus_skew_met [regexp -all {\(MET\)|\mMet\M} $bs_rpt]

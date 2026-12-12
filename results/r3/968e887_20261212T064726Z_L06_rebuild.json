@@ -1,0 +1,191 @@
+{
+ "git_sha": "968e887cd594e1f98ae945315624ad6483642d15",
+ "batch_nonce": "4968934514505cec",
+ "issue": "L-06 (#7)",
+ "tier": "POST-ROUTE",
+ "overall": "PASS",
+ "builds": {
+  "prod": {
+   "top": "r3_top",
+   "variant": "prod",
+   "enrol": 0,
+   "key_guard": 1,
+   "vivado_version": "2026.1",
+   "part": "xc7a50tcsg324-1",
+   "baud": 12000000,
+   "wns_ns": 1.662,
+   "whs_ns": 0.047,
+   "slice_luts": 21458,
+   "slice_registers": 20518,
+   "block_ram_tile": 0,
+   "dsps": 19,
+   "ro_loc_locked": true,
+   "ro_loop_cells": 64,
+   "ro_loop_cells_loc_fixed": 64,
+   "ro_loop_lock": true,
+   "ro_loop_luts": 48,
+   "ro_loop_luts_match": 48,
+   "ro_loop_pins": 64,
+   "ro_loop_pins_match": 64,
+   "ro_loop_routes_fixed": 9,
+   "ro_loop_routes_match": 9,
+   "ro_route_keepout_sites": 56,
+   "xing_paths": 85,
+   "xing_paths_ok": 85,
+   "xing_exceptions_ignored": 0,
+   "bus_skew_violated": 0,
+   "bus_skew_met": 476,
+   "ring_cells": 1457,
+   "waster_cells": 2400,
+   "provenance": {
+    "bitstream": "r3_prod.bit",
+    "bitstream_sha256": "bc1cd37342d906bcd5966f151bfbc2c40fe2abf09a2515d542795c4917ca98e8",
+    "git_describe_dirty": "r2-followups-398-g968e887cd594e1f98ae945315624ad6483642d15",
+    "git_head": "968e887cd594e1f98ae945315624ad6483642d15",
+    "dirty": false,
+    "git_status_porcelain": [],
+    "vivado_version": "2026.1",
+    "built_utc": "2026-12-12T05:51:11Z"
+   },
+   "bit_sha256": "bc1cd37342d906bcd5966f151bfbc2c40fe2abf09a2515d542795c4917ca98e8",
+   "criteria": {
+    "wns_ns >= 0": true,
+    "whs_ns >= 0": true,
+    "slice_luts <= 24450": true,
+    "85/85 crossings timed under max_delay -datapath_only, slack >= 0": true,
+    "0 crossing exceptions ignored": true,
+    "0 bus_skew violated, > 0 met": true,
+    "loop lock 0 mismatches (cells 64, LUTs 48, pins 64, routes 9)": true,
+    "bitstream sha256 equals provenance; clean tree at git_sha": true
+   },
+   "critical_warnings": [
+    "CRITICAL WARNING: [Common 17-55] 'set_property' expects at least one object. [vlsi/r3/constraints/r3_ro_loc.xdc:136]",
+    "CRITICAL WARNING: [Common 17-55] 'set_property' expects at least one object. [vlsi/r3/constraints/r3_ro_loc.xdc:137]"
+   ],
+   "errors": 0,
+   "methodology_critical": {
+    "TIMING-2": 17,
+    "TIMING-4": 17,
+    "TIMING-17": 851
+   }
+  },
+  "enrol": {
+   "top": "r3_top",
+   "variant": "enrol",
+   "enrol": 1,
+   "key_guard": 1,
+   "vivado_version": "2026.1",
+   "part": "xc7a50tcsg324-1",
+   "baud": 12000000,
+   "wns_ns": 1.403,
+   "whs_ns": 0.049,
+   "slice_luts": 21578,
+   "slice_registers": 20523,
+   "block_ram_tile": 0,
+   "dsps": 19,
+   "ro_loc_locked": true,
+   "ro_loop_cells": 64,
+   "ro_loop_cells_loc_fixed": 64,
+   "ro_loop_lock": true,
+   "ro_loop_luts": 48,
+   "ro_loop_luts_match": 48,
+   "ro_loop_pins": 64,
+   "ro_loop_pins_match": 64,
+   "ro_loop_routes_fixed": 9,
+   "ro_loop_routes_match": 9,
+   "ro_route_keepout_sites": 56,
+   "xing_paths": 85,
+   "xing_paths_ok": 85,
+   "xing_exceptions_ignored": 0,
+   "bus_skew_violated": 0,
+   "bus_skew_met": 476,
+   "ring_cells": 1457,
+   "waster_cells": 2400,
+   "provenance": {
+    "bitstream": "r3_enrol.bit",
+    "bitstream_sha256": "251976ef20de4476f02e4a2bbc706d4f50269fd80f80075cbcb09125f1482d3b",
+    "git_describe_dirty": "r2-followups-398-g968e887cd594e1f98ae945315624ad6483642d15",
+    "git_head": "968e887cd594e1f98ae945315624ad6483642d15",
+    "dirty": false,
+    "git_status_porcelain": [],
+    "vivado_version": "2026.1",
+    "built_utc": "2026-12-12T06:20:07Z"
+   },
+   "bit_sha256": "251976ef20de4476f02e4a2bbc706d4f50269fd80f80075cbcb09125f1482d3b",
+   "criteria": {
+    "wns_ns >= 0": true,
+    "whs_ns >= 0": true,
+    "slice_luts <= 24450": true,
+    "85/85 crossings timed under max_delay -datapath_only, slack >= 0": true,
+    "0 crossing exceptions ignored": true,
+    "0 bus_skew violated, > 0 met": true,
+    "loop lock 0 mismatches (cells 64, LUTs 48, pins 64, routes 9)": true,
+    "bitstream sha256 equals provenance; clean tree at git_sha": true
+   },
+   "critical_warnings": [
+    "CRITICAL WARNING: [Common 17-55] 'set_property' expects at least one object. [vlsi/r3/constraints/r3_ro_loc.xdc:136]",
+    "CRITICAL WARNING: [Common 17-55] 'set_property' expects at least one object. [vlsi/r3/constraints/r3_ro_loc.xdc:137]"
+   ],
+   "errors": 0,
+   "methodology_critical": {
+    "TIMING-2": 17,
+    "TIMING-4": 17,
+    "TIMING-17": 851
+   }
+  }
+ },
+ "stale_loc_warning": {
+  "cell": "u_core/u_ro/g_ring[0].ripple[0]_i_2",
+  "lines": "vlsi/r3/constraints/r3_ro_loc.xdc:136-137",
+  "present_in": {
+   "prod 968e887": 0,
+   "enrol 968e887": 0,
+   "prod 4f26323 (bitstream 6698a72d, 2026-10-28)": 0
+  },
+  "reset_inverter_now": {
+   "cell": "u_core/u_ro/g_ring[0].g_s1[13]_i_1",
+   "ref": "LUT1 INIT 2'h1",
+   "loads": "1056 CLR pins",
+   "loc": {
+    "prod": "SLICE_X3Y28",
+    "enrol": "SLICE_X3Y32"
+   }
+  },
+  "method": "get_cells on the routed checkpoints"
+ },
+ "ring_placement": {
+  "u_ro_loop_loc_bel_route_identical_prod_vs_enrol": true,
+  "u_ref": {
+   "prod": [
+    "0 SLICE_X4Y22 SLICEL.B6LUT",
+    "1 SLICE_X4Y22 SLICEL.C6LUT",
+    "2 SLICE_X5Y22 SLICEL.A6LUT"
+   ],
+   "enrol": [
+    "0 SLICE_X5Y22 SLICEL.C6LUT",
+    "1 SLICE_X5Y22 SLICEL.A5LUT",
+    "2 SLICE_X5Y22 SLICEL.D6LUT"
+   ]
+  },
+  "note": "u_ref (reference ring) loop is NOT locked: placement and route differ between variants; not an L-06 (#7) criterion"
+ },
+ "suite_sw_measured": "========= 2398 passed, 77 skipped, 12 warnings in 1445.83s (0:24:05) ==========",
+ "reports_sha256_lf": {
+  "results/r3/968e887_20261212T064726Z_L06_rebuild_raw/r3_prod_bus_skew.rpt": "e1cdad9bb9bf50973a0ce3e636410495699bfe875076866fee59bbf3f48fa446",
+  "results/r3/968e887_20261212T064726Z_L06_rebuild_raw/r3_prod_clock_interaction.rpt": "35680fc7b448bf7eb15db3b3107d051195f42442b2122ad7d1755d5a8f0b1c89",
+  "results/r3/968e887_20261212T064726Z_L06_rebuild_raw/r3_prod_drc.rpt": "9b3b90f25e419cf885ee50224dd4e97b797b36c48e58a5a0e2d5acc328d1fae8",
+  "results/r3/968e887_20261212T064726Z_L06_rebuild_raw/r3_prod_exceptions_ignored.rpt": "d14861b3284288706dd7d56f453ca8b6129af5143b0663098c3076bebf902f69",
+  "results/r3/968e887_20261212T064726Z_L06_rebuild_raw/r3_prod_methodology.rpt": "9100f8e03297fb0978a8e3e7411a79b4360d2825cfadf44e82eacea279f41f8a",
+  "results/r3/968e887_20261212T064726Z_L06_rebuild_raw/r3_prod_timing_summary.rpt": "57a49c3d2f37eafeebd30bbb213988c818b431710ee028cbb152b37bb5e797ed",
+  "results/r3/968e887_20261212T064726Z_L06_rebuild_raw/r3_prod_utilization.rpt": "047f3a878b38248522bf257257415c5336d9c32a4a854c5fe254d92451b042c2",
+  "results/r3/968e887_20261212T064726Z_L06_rebuild_raw/r3_prod_utilization_hier.rpt": "451df90b9ce0210807b6113380564faa445b2b5659d3594a9ad865a48dac0420",
+  "results/r3/968e887_20261212T064726Z_L06_rebuild_raw/r3_enrol_bus_skew.rpt": "a9efc4ebfb11a05427225769eb25c3a9142cec031400f9128ef70e2a74d15c17",
+  "results/r3/968e887_20261212T064726Z_L06_rebuild_raw/r3_enrol_clock_interaction.rpt": "1455ea8dc6f69bbe0a737bbcffc60696d01b199b989e9d9b3596532515c6e7dd",
+  "results/r3/968e887_20261212T064726Z_L06_rebuild_raw/r3_enrol_drc.rpt": "cec46deae68952170def4db7461e25d84962aa4dc8bcb1490488d2369344590b",
+  "results/r3/968e887_20261212T064726Z_L06_rebuild_raw/r3_enrol_exceptions_ignored.rpt": "6c68607f8a0134f5d25a1f1c6b9d7434a84ebc4b57ccf08fd813f520fc45d069",
+  "results/r3/968e887_20261212T064726Z_L06_rebuild_raw/r3_enrol_methodology.rpt": "3178120e2138eee239f633e9b8592b5108192f7426ecf6bfc1c61df0b313a5db",
+  "results/r3/968e887_20261212T064726Z_L06_rebuild_raw/r3_enrol_timing_summary.rpt": "39bfaaed905f638ada3d2ee2b9059bed2b299332bc2947f81e6c656038f75dfb",
+  "results/r3/968e887_20261212T064726Z_L06_rebuild_raw/r3_enrol_utilization.rpt": "f683fd330391aace3490721ff14019bbcf7acc32dda07b13e65df8cd65ad2199",
+  "results/r3/968e887_20261212T064726Z_L06_rebuild_raw/r3_enrol_utilization_hier.rpt": "7df60f0854f5caa99f0ffa570e74280dd2a67903ed7a493b05d3ad76bd2c96d7"
+ }
+}

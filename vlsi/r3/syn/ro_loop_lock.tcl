@@ -1,4 +1,5 @@
-# ro_loop_lock.tcl -- net-keyed lock of the 16 PUF ring LOOP LUTs (sourced by build_r3.tcl).
+# ro_loop_lock.tcl -- net-keyed lock of the LOOP LUTs of the 16 PUF rings + the reference ring (sourced by build_r3.tcl).
+# Ring index 16 = the reference ring, u_core/u_ref/g_ring[0] (the same index as in r3_ro_xing.tcl).
 # The loop LUT names differ between variants (prod/enrol: u_sens/g_ring[i].ring_inferred_i_3,
 # keyleak: u_ro/g_ring[i].ring_inferred_i_3), so each LUT is found as the DRIVER of a loop net
 # u_core/u_ro/g_ring[i].ring[j] (j = 0, 1, 2), whose names are stable across variants. EVERY LUT input
@@ -9,8 +10,13 @@
 # Routes: nets whose ROUTE differed between variants get FIXED_ROUTE (only those, after placement).
 # Data file: lappend r3_loop [list ring j loc bel {src phys_pin ...}]; lappend r3_route [list net route]
 
+proc r3_loop_net {i j} {
+    if {$i == 16} { return "u_core/u_ref/g_ring\[0\].ring\[$j\]" }
+    return "u_core/u_ro/g_ring\[$i\].ring\[$j\]"
+}
+
 proc r3_loop_driver {i j} {
-    set n [get_nets -quiet "u_core/u_ro/g_ring\[$i\].ring\[$j\]"]
+    set n [get_nets -quiet [r3_loop_net $i $j]]
     if {[llength $n] != 1} { return "" }
     return [get_cells -quiet -of_objects [get_pins -quiet -leaf -of_objects $n -filter {DIRECTION == OUT}]]
 }
@@ -18,7 +24,7 @@ proc r3_loop_driver {i j} {
 # {i j cell} for every ring loop LUT, j = the loop net it drives
 proc r3_loop_luts {} {
     set r {}
-    for {set i 0} {$i < 16} {incr i} {
+    for {set i 0} {$i < 17} {incr i} {
         foreach j {0 1 2} { lappend r [list $i $j [r3_loop_driver $i $j]] }
     }
     return $r
@@ -99,6 +105,23 @@ proc r3_loop_check {fname} {
         }
     }
     return [list $n $nm $p $pm]
+}
+
+# from a ROUTED design: one row per loop net (its driver LUT, input pins by source, load site pins, full route), so two
+# variants can be compared as text (verify_r3.py ring_diff)
+proc r3_loop_export {fname} {
+    set fp [open $fname w]
+    puts $fp "ring|net|loc|bel|pins|loads|route"
+    foreach e [r3_loop_luts] {
+        lassign $e i j c
+        set n [get_nets [r3_loop_net $i $j]]
+        set pins {}
+        foreach ip [r3_loop_inputs $i $c] { lappend pins "[lindex $ip 1]@[r3_phys_pin $c [lindex $ip 0]]" }
+        set loads {}
+        foreach p [get_pins -leaf -of_objects $n -filter {DIRECTION == IN}] { lappend loads [get_site_pins -of_objects $p] }
+        puts $fp "$i|$j|[get_property LOC $c]|[get_property BEL $c]|[lsort $pins]|[lsort $loads]|[string trim [get_property ROUTE $n]]"
+    }
+    close $fp
 }
 
 # append FIXED_ROUTE data for the given loop nets (from a ROUTED design)

@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/r3/fa8d5e2_20261212T080840Z_L06_rebuild.json",
+  "sha256": "000dcfb7c4de95430ffc8aa57c07c6d34f9410e41671e330f92dc884d6b87ad4",
+  "superseded_by": "results/r3/771de1e_20261212T112019Z.json",
+  "reason": "stale after code commit 533e7e2 (reference ring moved next to sensing rings 8 and 9); all three variants rebuilt and restamped at 771de1e. The fa8d5e2 bitstreams 95aca6d8 and 1d92038c are replaced and must not be used for L-07"
+}
