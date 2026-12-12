@@ -1,0 +1,22 @@
+# L-06 R3 rebuild: registration of the POST-ROUTE resource checks
+
+Issue #7, PR #105. Docs-only commit, made before the three builds it governs. Review of 960ca5e asked for per-row
+evidence and for `keyleak`; two checks are new and one is wider. No existing target changes.
+
+- Code path: `verify_r3.py --stages resources` (`stage_resources`) at 533e7e2.
+- Data: `prod`, `enrol` and `keyleak` from `vlsi/r3/syn/build_r3.tcl`, all built on the commit that adds this file.
+- The 968e887 and fa8d5e2 builds of this PR were seen before this registration. They have another reference-ring
+  placement and are not judged here.
+
+| Check | Target (prod, enrol AND keyleak) | New? |
+|---|---|---|
+| `post_route_builds_all_variants` | WNS >= 0, WHS >= 0, LUTs <= 24,450, bitstream hash equals its provenance, built clean at HEAD | new; was prod only |
+| `puf_ring_loops_locked_all_variants` | 51 LUTs, every pin and every listed route match | unchanged since fa8d5e2 |
+| `ring_loops_identical_all_variants` | 0 of 51 loop nets differ in LOC, BEL, pins, loads or full route | new |
+| `ro_crossings_constrained_all_variants` | 85 of 85 classes; now also re-judged from one committed row per class | wider |
+
+These checks are deterministic, so there is no sampling error. Operating characteristic:
+`tests/unit/test_r3_resources.py`. The good build passes; for each rule and each variant one bad value fails, and passes
+once only that rule is disabled.
+
+A missed target is recorded as FAIL. Any further constraint change is then a new commit with a new batch.
