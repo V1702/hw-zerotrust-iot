@@ -60,11 +60,12 @@ lappend r3_route {{u_core/u_ro/g_ring[4].ring[2]} { { CLBLM_R_X7Y0/CLBLM_M_C CLB
 # A-R3-3 (2faa8f7 builds): ring 6 ring[0] routed differently in enrol and keyleak; fixed to the prod
 # route (the one every earlier build used).
 lappend r3_route {{u_core/u_ro/g_ring[6].ring[0]} { { CLBLL_L_X2Y1/CLBLL_L_B CLBLL_L_X2Y1/CLBLL_LOGIC_OUTS9 INT_L_X2Y1/BYP_ALT4 INT_L_X2Y1/BYP_BOUNCE4 INT_L_X2Y1/IMUX_L12 CLBLL_L_X2Y1/CLBLL_LL_B6 }  }}
-# L-06: ring 16 = the reference ring u_ref, from the 968e887 prod build (bitstream bc1cd373); prod and enrol
-# placed and routed it differently. Its counter flop on ring[2] is locked in r3_ro_loc.xdc.
-lappend r3_loop {16 0 SLICE_X4Y22 SLICEL.B6LUT {u_core/u_sens/u_ro_i_1 A5 L2 A3}}
-lappend r3_loop {16 1 SLICE_X4Y22 SLICEL.C6LUT {L0 A6}}
-lappend r3_loop {16 2 SLICE_X5Y22 SLICEL.A6LUT {L1 A4}}
-lappend r3_route {{u_core/u_ref/g_ring[0].ring[0]} { { CLBLL_L_X4Y22/CLBLL_LL_B CLBLL_L_X4Y22/CLBLL_LOGIC_OUTS13 INT_L_X4Y22/IMUX_L35 CLBLL_L_X4Y22/CLBLL_LL_C6 }  }}
-lappend r3_route {{u_core/u_ref/g_ring[0].ring[1]} { { CLBLL_L_X4Y22/CLBLL_LL_C CLBLL_L_X4Y22/CLBLL_LOGIC_OUTS14 INT_L_X4Y22/FAN_ALT7 INT_L_X4Y22/FAN_BOUNCE7 INT_L_X4Y22/IMUX_L10 CLBLL_L_X4Y22/CLBLL_L_A4 }  }}
-lappend r3_route {{u_core/u_ref/g_ring[0].ring[2]} { { CLBLL_L_X4Y22/CLBLL_L_A CLBLL_L_X4Y22/CLBLL_LOGIC_OUTS8  { INT_L_X4Y22/WL1BEG_N3 INT_R_X3Y22/NN2BEG0 INT_R_X3Y24/WR1BEG1 INT_L_X2Y24/CLK_L1 CLBLL_L_X2Y24/CLBLL_LL_CLK }  INT_L_X4Y22/IMUX_L17 CLBLL_L_X4Y22/CLBLL_LL_B3 }  }}
+# L-06: ring 16 = the reference ring u_ref, next to sensing rings 8 and 9 (SLICE_X0Y9/X1Y9) as C-08 asked. Pins and
+# routes are those of the 968e887 prod build moved down 14 rows (same tile types: X4Y22 -> X4Y8). Its counter flop on
+# ring[2] is locked in r3_ro_loc.xdc.
+lappend r3_loop {16 0 SLICE_X4Y8 SLICEL.B6LUT {u_core/u_sens/u_ro_i_1 A5 L2 A3}}
+lappend r3_loop {16 1 SLICE_X4Y8 SLICEL.C6LUT {L0 A6}}
+lappend r3_loop {16 2 SLICE_X5Y8 SLICEL.A6LUT {L1 A4}}
+lappend r3_route {{u_core/u_ref/g_ring[0].ring[0]} { { CLBLL_L_X4Y8/CLBLL_LL_B CLBLL_L_X4Y8/CLBLL_LOGIC_OUTS13 INT_L_X4Y8/IMUX_L35 CLBLL_L_X4Y8/CLBLL_LL_C6 }  }}
+lappend r3_route {{u_core/u_ref/g_ring[0].ring[1]} { { CLBLL_L_X4Y8/CLBLL_LL_C CLBLL_L_X4Y8/CLBLL_LOGIC_OUTS14 INT_L_X4Y8/FAN_ALT7 INT_L_X4Y8/FAN_BOUNCE7 INT_L_X4Y8/IMUX_L10 CLBLL_L_X4Y8/CLBLL_L_A4 }  }}
+lappend r3_route {{u_core/u_ref/g_ring[0].ring[2]} { { CLBLL_L_X4Y8/CLBLL_L_A CLBLL_L_X4Y8/CLBLL_LOGIC_OUTS8  { INT_L_X4Y8/WL1BEG_N3 INT_R_X3Y8/NN2BEG0 INT_R_X3Y10/WR1BEG1 INT_L_X2Y10/CLK_L1 CLBLL_L_X2Y10/CLBLL_LL_CLK }  INT_L_X4Y8/IMUX_L17 CLBLL_L_X4Y8/CLBLL_LL_B3 }  }}

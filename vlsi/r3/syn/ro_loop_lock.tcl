@@ -107,6 +107,23 @@ proc r3_loop_check {fname} {
     return [list $n $nm $p $pm]
 }
 
+# from a ROUTED design: one row per loop net (its driver LUT, input pins by source, load site pins, full route), so two
+# variants can be compared as text (verify_r3.py ring_diff)
+proc r3_loop_export {fname} {
+    set fp [open $fname w]
+    puts $fp "ring|net|loc|bel|pins|loads|route"
+    foreach e [r3_loop_luts] {
+        lassign $e i j c
+        set n [get_nets [r3_loop_net $i $j]]
+        set pins {}
+        foreach ip [r3_loop_inputs $i $c] { lappend pins "[lindex $ip 1]@[r3_phys_pin $c [lindex $ip 0]]" }
+        set loads {}
+        foreach p [get_pins -leaf -of_objects $n -filter {DIRECTION == IN}] { lappend loads [get_site_pins -of_objects $p] }
+        puts $fp "$i|$j|[get_property LOC $c]|[get_property BEL $c]|[lsort $pins]|[lsort $loads]|[string trim [get_property ROUTE $n]]"
+    }
+    close $fp
+}
+
 # append FIXED_ROUTE data for the given loop nets (from a ROUTED design)
 proc r3_route_write {fname nets} {
     set fp [open $fname a]

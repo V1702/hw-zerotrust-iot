@@ -2147,4 +2147,4 @@ set_property BEL AFF [get_cells {u_core/u_ro/g_ring[9].ripple_reg[0]}]
 set_property LOC SLICE_X1Y11 [get_cells {u_core/u_ro/g_ring[9].ripple_reg[0]}]
 # L-06 (added by hand): the reference ring's first counter flop, a load of its loop net ring[2] (r3_ro_loop.tcl).
 set_property BEL AFF [get_cells {u_core/u_ref/g_ring[0].ripple_reg[0]}]
-set_property LOC SLICE_X0Y24 [get_cells {u_core/u_ref/g_ring[0].ripple_reg[0]}]
+set_property LOC SLICE_X0Y10 [get_cells {u_core/u_ref/g_ring[0].ripple_reg[0]}]

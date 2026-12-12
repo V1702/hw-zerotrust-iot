@@ -17,7 +17,7 @@ def test_reference_ring_routes_and_load_are_locked():
     routes = re.findall(r"^lappend r3_route \{\{u_core/u_ref/g_ring\[0\]\.ring\[(\d)\]\}", (CON / "r3_ro_loop.tcl").read_text(), re.M)
     assert sorted(routes) == ["0", "1", "2"]
     loc = (CON / "r3_ro_loc.xdc").read_text()       # ring[2] also clocks this flop: its fixed route needs the site
-    for prop in ("BEL AFF", "LOC SLICE_X0Y24"):
+    for prop in ("BEL AFF", "LOC SLICE_X0Y10"):
         assert f"set_property {prop} [get_cells {{u_core/u_ref/g_ring[0].ripple_reg[0]}}]" in loc
 
 
