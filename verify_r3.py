@@ -19,12 +19,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import secrets
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
+import traceback
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent
@@ -533,6 +535,11 @@ LOOP_LUTS = 17 * 3
 # what build_r3.tcl writes per variant: the columns of its two exports, and every file the evidence must hold
 XING_COLS = {"ring", "class", "from", "to", "worst_startpoint", "worst_endpoint", "exception", "requirement_ns", "slack_ns"}
 RING_COLS = {"ring", "net", "loc", "bel", "pins", "loads", "route"}
+# the measurements in r3_<variant>_build.json. A bool is an int in Python, so the types are checked by name.
+INT_FIELDS = ("slice_luts", "slice_registers", "dsps", "ro_loop_cells", "ro_loop_cells_loc_fixed", "ro_loop_luts",
+              "ro_loop_luts_match", "ro_loop_pins", "ro_loop_pins_match", "ro_loop_routes_fixed", "ro_loop_routes_match",
+              "xing_paths", "xing_paths_ok", "xing_exceptions_ignored", "bus_skew_violated", "bus_skew_met")
+NUMBER_FIELDS = ("wns_ns", "whs_ns", "block_ram_tile")     # Vivado counts half BRAM tiles
 REPORT_FILES = ("timing_summary.rpt", "utilization.rpt", "utilization_hier.rpt", "drc.rpt", "clock_interaction.rpt",
                 "methodology.rpt", "bus_skew.rpt", "exceptions_ignored.rpt", "ring_loops.txt", "xing_classes.txt")
 
@@ -564,16 +571,19 @@ XING_RULES = {
     "skew_violated": lambda d: d["bus_skew_violated"] == 0,
     "skew_met": lambda d: d["bus_skew_met"] > 0,
     "rows": lambda d: {(r["ring"], r["class"]) for r in d["xing_rows"]} == XING_KEYS and len(d["xing_rows"]) == XING_CLASSES,
-    "rows_fields": lambda d: all(XING_COLS <= set(r) and all(r.values()) for r in d["xing_rows"]),
+    "rows_fields": lambda d: all(set(r) == XING_COLS and all(r.values()) for r in d["xing_rows"]),
     "rows_exception": lambda d: all("datapath" in r["exception"].lower() and "max" in r["exception"].lower()
                                     for r in d["xing_rows"]),
-    "rows_slack": lambda d: all(r["slack_ns"] and float(r["slack_ns"]) >= 0 for r in d["xing_rows"]),
+    "rows_slack": lambda d: all(0 <= float(r["slack_ns"]) < math.inf for r in d["xing_rows"]),
+    "rows_requirement": lambda d: all(0 < float(r["requirement_ns"]) < math.inf for r in d["xing_rows"]),
 }
 
 
 def read_rows(text: str) -> list[dict]:
-    """A build_r3.tcl per-row export: '|'-separated, header first. Empty or uneven input is a ValueError."""
-    head, *rows = [x.split("|") for x in text.splitlines()]
+    """A build_r3.tcl per-row export: '|'-separated, header first. Empty or uneven input, or a repeated column, is a ValueError."""
+    head, *rows = [[c.strip() for c in x.split("|")] for x in text.splitlines()]
+    if len(set(head)) != len(head):
+        raise ValueError(f"repeated column in {head}")
     return [dict(zip(head, r, strict=True)) for r in rows]
 
 
@@ -601,48 +611,70 @@ def ring_diff(a: list[dict], b: list[dict]) -> list[str]:
     """'ring/net: fields' for every loop net that differs; an incomplete table is itself a difference."""
     A, B = ({(r.get("ring"), r.get("net")): r for r in t} for t in (a, b))
     want = {(str(i), str(j)) for i in range(LOOP_LUTS // 3) for j in range(3)}
-    if any(len(t) != LOOP_LUTS or set(m) != want or not all(RING_COLS <= set(r) and all(r.values()) for r in t) for t, m in ((a, A), (b, B))):
+    if any(len(t) != LOOP_LUTS or set(m) != want or not all(set(r) == RING_COLS and all(r.values()) for r in t) for t, m in ((a, A), (b, B))):
         return ["incomplete table"]
     return [f"{i}/{j}: " + ",".join(f for f in A[i, j] if A[i, j][f] != B[i, j][f])
             for i, j in sorted(want, key=lambda k: (int(k[0]), int(k[1]))) if A[i, j] != B[i, j]]
 
 
+def digest(p: Path) -> str | None:
+    """sha256, or None if the file is missing, empty or cannot be read."""
+    import hashlib
+    try:
+        t = p.read_bytes()
+    except OSError:
+        return None
+    return hashlib.sha256(t).hexdigest() if t else None
+
+
 def load_build(b: Path, v: str) -> dict:
     """One variant's build. A file that cannot be read or parsed goes into d["unreadable"] as {file: why}, never
     an exception: the batch must still be recorded, as FAIL."""
-    import hashlib
-    sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() and p.stat().st_size else None  # noqa: E731
     bad = {}
 
     def read(name, parse, default):
         try:
             return parse((b / name).read_text(encoding="utf-8"))
-        except (OSError, ValueError) as e:
+        except (OSError, ValueError, RecursionError) as e:
             bad[name] = getattr(e, "strerror", None) or f"{type(e).__name__}: {e}"   # strerror: no local path
             return default
 
     def table(name, cols):
         rows = read(name, read_rows, [])
-        if name not in bad and not (rows and cols <= set(rows[0])):
-            bad[name] = f"missing columns: {sorted(cols - set(rows[0]))}" if rows else "no rows"
+        if name not in bad and not (rows and set(rows[0]) == cols):
+            bad[name] = (f"missing columns {sorted(cols - set(rows[0]))}, unexpected columns {sorted(set(rows[0]) - cols)}"
+                         if rows else "no rows")
         return rows
 
-    d = read(f"r3_{v}_build.json", read_object, {})
+    record = f"r3_{v}_build.json"
+    d = read(record, read_object, {})
     if not bad:
+        wrong = {k: repr(d.get(k)) for k in INT_FIELDS if type(d.get(k)) is not int}
+        wrong |= {k: repr(d.get(k)) for k in NUMBER_FIELDS if type(d.get(k)) not in (int, float) or not math.isfinite(d[k])}
+        if type(d.get("ro_loc_locked")) is not bool:
+            wrong["ro_loc_locked"] = repr(d.get("ro_loc_locked"))
+        if wrong:
+            bad[record] = f"missing or wrong type: {wrong}"
+            d |= dict.fromkeys(wrong)       # None: every rule that uses the field fails
         d["provenance"] = read(f"r3_{v}.bit.provenance.json", read_object, None)
-        d["bit_sha256"], d["dcp_sha256"], d["head"] = sha(b / f"r3_{v}.bit"), sha(b / f"r3_{v}_routed.dcp"), git("rev-parse", "HEAD")
+        d["bit_sha256"], d["dcp_sha256"], d["head"] = digest(b / f"r3_{v}.bit"), digest(b / f"r3_{v}_routed.dcp"), git("rev-parse", "HEAD")
         d["xing_rows"] = table(f"r3_{v}_xing_classes.txt", XING_COLS)
         d["ring_rows"] = table(f"r3_{v}_ring_loops.txt", RING_COLS)
     return d | {"unreadable": bad}
 
 
 def copy_reports(b: Path, raw: Path) -> dict:
-    """Reports and exports into the raw dir, LF, the machine name redacted; {name: sha256} of the non-empty ones."""
+    """Reports and exports into the raw dir, LF, the machine name redacted; {name: sha256} of the non-empty ones.
+    One that cannot be read is left out, so it counts as missing."""
     import hashlib
     import re
     out = {}
     for p in sorted(x for v in VARIANTS for pat in (f"r3_{v}_*.rpt", f"r3_{v}_*.txt") for x in b.glob(pat)):
-        t = re.sub(rb"(?m)^(\| Host\s+: ).*$", rb"\1(redacted)", p.read_bytes().replace(b"\r\n", b"\n"))
+        try:
+            t = p.read_bytes()
+        except OSError:
+            continue
+        t = re.sub(rb"(?m)^(\| Host\s+: ).*$", rb"\1(redacted)", t.replace(b"\r\n", b"\n"))
         (raw / p.name).write_bytes(t)
         if t.strip():
             out[p.name] = hashlib.sha256(t).hexdigest()
@@ -671,7 +703,7 @@ def stage_resources(raw: Path) -> list[dict]:
     unreadable = {v: D[v]["unreadable"] for v in VARIANTS if D[v]["unreadable"]}
     return [
         line("post_route_inputs_readable", "prod, enrol AND keyleak: build record, provenance and both exports present and "
-             "parsed, every column there", unreadable, not unreadable, "POST-ROUTE"),
+             "parsed, exactly the expected columns, every measurement a finite number, the lock flag a boolean", unreadable, not unreadable, "POST-ROUTE"),
         prod("post_route_LUT", f"<= {LUT_BUDGET}", d.get("slice_luts"), lambda d: 0 <= d["slice_luts"] <= LUT_BUDGET),
         prod("post_route_FF", f"<= {FF_BUDGET} (reported)", d.get("slice_registers"),
              lambda d: 0 <= d["slice_registers"] <= FF_BUDGET),
@@ -707,6 +739,16 @@ def stage_resources(raw: Path) -> list[dict]:
     ]
 
 
+def resources_or_fail(raw: Path) -> list[dict]:
+    """stage_resources; an exception nobody foresaw is a FAIL line, so the batch is still stamped."""
+    try:
+        return stage_resources(raw)
+    except Exception as e:                                     # noqa: BLE001 -- reported
+        traceback.print_exc()
+        (raw / "resources.json").write_text(json.dumps({"error": type(e).__name__}))
+        return [line("post_route_resources", "the stage runs to its end", type(e).__name__, False, "POST-ROUTE")]
+
+
 # --------------------------------------------------------------------------- #
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -731,7 +773,7 @@ def main() -> int:
     if "cdc" in stages:
         print("[r3] cdc (counter read discipline) ...", flush=True); lines += stage_cdc(raw)
     if "resources" in stages:
-        print("[r3] post-route resources ...", flush=True); lines += stage_resources(raw)
+        print("[r3] post-route resources ...", flush=True); lines += resources_or_fail(raw)
     if "hw" in stages:
         print("[r3] hardware ...", flush=True)
         from vlsi.r3.host import hw_stages
