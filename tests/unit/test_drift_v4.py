@@ -1,0 +1,166 @@
+"""drift_v4: the L-08 temperature-conditioned drift slope judge and its OC (C-09, #30).
+Each refusal is shown firing, its accepts-good pair passes, and the temperature regressor can be switched off alone."""
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from vlsi.r3.host import drift_oc
+from vlsi.r3.host import drift_v4 as D
+
+REPO = Path(__file__).resolve().parents[2]
+SHA = "a" * 64
+
+
+def _cfg(**over):
+    cfg = json.loads((REPO / "config" / "r3_drift_legs_v4.json").read_text(encoding="utf-8"))
+    cfg["readout_period_s"] = 36.0                       # 150 readouts in a 90-min window: fast tests, same rule
+    cfg.update(over)
+    return cfg
+
+
+def _series(slope=0.0, k=0.42, noise=0.1, hours=4.0, period_s=36.0, seed=1, ramp=2.0):
+    """A leg: y = k*T + slope*t + noise, T a curved 90-min warm-up so T and t are correlated but not collinear."""
+    rng = np.random.default_rng(seed)
+    n = int(hours * 3600 / period_s)
+    t = np.arange(1, n + 1) * period_s / 3600
+    x = np.clip((t - (hours - 1.5)) / 1.5, 0, None)
+    T = 40.0 + ramp * x ** 2 + rng.normal(0, 0.02, n)
+    y = k * T + slope * t + rng.normal(0, noise, n)
+    return {"t_h": t, "y": y, "temp_c": T}
+
+
+def test_conditioned_slope_removes_temperature():
+    s = _series(slope=0.0, noise=0.05, period_s=3.6, seed=3)
+    out = D.conditioned_slope(s["t_h"], s["y"], s["temp_c"], 90)
+    assert abs(out["raw_slope"]) > 0.3 and abs(out["slope"]) < 0.05
+    assert out["k"] == pytest.approx(0.42, abs=0.05)
+
+
+def test_conditioned_slope_keeps_real_drift():
+    s = _series(slope=0.2, noise=0.05, period_s=3.6, seed=4)
+    out = D.conditioned_slope(s["t_h"], s["y"], s["temp_c"], 90)
+    assert out["slope"] == pytest.approx(0.2, abs=0.05)
+
+
+def test_conditioned_slope_matches_lstsq():
+    s = _series(slope=0.13, noise=0.3, seed=5)
+    w = s["t_h"] > s["t_h"][-1] - 1.5
+    X = np.column_stack([np.ones(w.sum()), s["temp_c"][w], s["t_h"][w]])
+    ref = np.linalg.lstsq(X, s["y"][w], rcond=None)[0]
+    out = D.conditioned_slope(s["t_h"], s["y"], s["temp_c"], 90)
+    assert out["slope"] == pytest.approx(ref[2]) and out["k"] == pytest.approx(ref[1])
+
+
+def test_collinear_temperature_is_not_evaluable():
+    s = _series()
+    T = 40.0 + 3.0 * s["t_h"]                                       # T exactly linear in t: k and slope cannot be separated
+    out = D.conditioned_slope(s["t_h"], s["y"], T, 90)
+    assert not np.isfinite(out["slope"])
+    assert D.judge_leg({"t_h": s["t_h"], "y": s["y"], "temp_c": T}, _cfg(), "1")["verdict"] == "INCONCLUSIVE"
+
+
+def test_leg_boundary():
+    s = _series(slope=0.10, noise=0.0, k=0.0, seed=6)
+    s["temp_c"] = 40.0 + np.random.default_rng(9).normal(0, 0.3, s["t_h"].size)    # T independent of t
+    assert D.judge_leg(s, _cfg(), "1")["verdict"] == "PASS"                         # |slope| = 0.10 exactly
+    s = _series(slope=0.1001, noise=0.0, k=0.0, seed=6)
+    s["temp_c"] = 40.0 + np.random.default_rng(9).normal(0, 0.3, s["t_h"].size)
+    assert D.judge_leg(s, _cfg(), "1")["verdict"] == "FAIL"
+    s = _series(slope=-0.1001, noise=0.0, k=0.0, seed=6)
+    s["temp_c"] = 40.0 + np.random.default_rng(9).normal(0, 0.3, s["t_h"].size)
+    assert D.judge_leg(s, _cfg(), "1")["verdict"] == "FAIL"                         # both signs
+
+
+def _drop(s, frac, seed=2):
+    """Remove frac of the readouts that fall in the final 90-min window."""
+    rng = np.random.default_rng(seed)
+    last = np.flatnonzero(s["t_h"] > s["t_h"][-1] - 1.5)
+    gone = rng.choice(last, size=int(round(frac * last.size)), replace=False)
+    keep = np.setdiff1d(np.arange(s["t_h"].size), gone)
+    return {k: v[keep] for k, v in s.items()}
+
+
+def test_leg_low_coverage_inconclusive():
+    s = _series(slope=0.0, noise=0.1, seed=7)
+    assert D.judge_leg(_drop(s, 0.10), _cfg(), "1")["verdict"] == "PASS"            # coverage 0.90: the bar is inclusive
+    out = D.judge_leg(_drop(s, 0.11), _cfg(), "1")
+    assert out["verdict"] == "INCONCLUSIVE" and out["coverage"] < 0.9               # even with slope 0 (Review Focus 1)
+
+
+def test_leg_nan_temperature_reduces_coverage():
+    s = _series(slope=0.0, noise=0.1, seed=7)
+    last = np.flatnonzero(s["t_h"] > s["t_h"][-1] - 1.5)
+    s["temp_c"][last[: int(0.15 * last.size)]] = np.nan                              # a dropped XADC read is a missing readout
+    out = D.judge_leg(s, _cfg(), "1")
+    assert out["verdict"] == "INCONCLUSIVE" and out["coverage"] == pytest.approx(0.85, abs=0.01)
+
+
+def test_leg_short_leg_is_inconclusive():
+    s = _series(slope=0.0, hours=3.0, seed=7)                                       # the leg stopped an hour early
+    assert D.judge_leg(s, _cfg(), "1")["verdict"] == "INCONCLUSIVE"
+
+
+def test_temperature_guard_off_mutation(monkeypatch):
+    s = _series(slope=0.0, noise=0.05, period_s=3.6, seed=3)
+    cfg = _cfg(readout_period_s=3.6)
+    assert D.judge_leg(s, cfg, "1")["verdict"] == "PASS"
+    monkeypatch.setattr(D, "TEMP_REGRESSOR", False)                                  # only the T term is off
+    out = D.judge_leg(s, cfg, "1")
+    assert out["verdict"] == "FAIL" and abs(out["slope"]) > 0.3
+
+
+def test_v4_config_copies_v3_rule():
+    v3 = json.loads((REPO / "config" / "r3_drift_legs_v3.json").read_text(encoding="utf-8"))
+    v4 = json.loads((REPO / "config" / "r3_drift_legs_v4.json").read_text(encoding="utf-8"))
+    for k in ("legs", "settle", "coverage_min"):
+        assert v4[k] == v3[k]
+    assert v4["version"] == 4 and v4["supersedes"].startswith("config/r3_drift_legs_v3.json")
+    assert v4["signal"] == "b0_diff" and v4["temperature"] == "xadc" and v4["gated_stat"] == "t_conditioned_slope"
+    assert v4["status"].startswith("DRAFT")
+    allowed = {"version", "status", "supersedes", "amendment", "prereg", "tier", "harness", "bitstream_sha256", "smoke",
+               "signal", "temperature", "gated_stat", "readout_period_s"}
+    changed = {k for k in set(v3) | set(v4) if v3.get(k) != v4.get(k)}
+    assert changed <= allowed, changed - allowed
+    assert "6698a72d" not in json.dumps({k: v for k, v in v4.items() if k != "supersedes"})
+
+
+def test_load_config_refuses_pending(tmp_path):
+    good = D.load_config()
+    assert good["gated_stat"] == "t_conditioned_slope"
+    p = tmp_path / "c.json"
+    p.write_text(json.dumps(dict(good, bitstream_sha256="PENDING-L-06")), encoding="utf-8")
+    with pytest.raises(D.DriftV4ConfigError):
+        D.load_config(p)
+    p.write_text(json.dumps(dict(good, gated_stat="raw_slope")), encoding="utf-8")
+    with pytest.raises(D.DriftV4ConfigError):
+        D.load_config(p)
+
+
+def _gens(sd, phi, rng):
+    return {"ar1": lambda n, b: drift_oc.ar1_series(phi, sd, n, b, rng)}
+
+
+def test_drift_v4_oc_plumbing_and_runnable_on_quiet_noise():
+    cfg = _cfg(readout_period_s=0.401)
+    rng = np.random.default_rng(11)
+    o = D.drift_v4_oc(_gens(0.3, 0.3, rng), {"sd_c": 0.3, "tau_min": 30.0, "lsb_c": 0.123}, cfg, rng, n_sim=250)
+    assert set(o["by_noise_model"]) == {"ar1"}
+    m = o["by_noise_model"]["ar1"]
+    assert m["p_pass_true_0"] >= 0.90 and m["p_pass_true_0.2"] <= 0.05 and o["runnable"] is True
+
+
+def test_drift_v4_oc_not_runnable_on_loud_noise():
+    cfg = _cfg(readout_period_s=0.401)
+    rng = np.random.default_rng(12)
+    o = D.drift_v4_oc(_gens(8.0, 0.5, rng), {"sd_c": 0.3, "tau_min": 30.0, "lsb_c": 0.123}, cfg, rng, n_sim=250)
+    assert o["runnable"] is False                                                    # a gate that cannot reasonably pass says so
+
+
+def test_drift_v4_oc_reports_raw_slope_pass_rate_with_temperature_leak():
+    cfg = _cfg(readout_period_s=0.401)
+    rng = np.random.default_rng(13)
+    o = D.drift_v4_oc(_gens(0.3, 0.3, rng), {"sd_c": 1.0, "tau_min": 60.0, "lsb_c": 0.123}, cfg, rng, n_sim=250)
+    m = o["by_noise_model"]["ar1"]
+    assert m["raw_p_pass_true_0"] < m["p_pass_true_0"]                               # the raw slope would have failed on T wander
