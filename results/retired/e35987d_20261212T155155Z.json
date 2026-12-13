@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/r3/e35987d_20261212T155155Z.json",
+  "sha256": "a5ebb67ff57fd800471ffd6aed7ea1d485dd8528d14654b6664624f6b45ed215",
+  "superseded_by": "results/r3/b685634_20261213T072637Z.json",
+  "reason": "stale after code commits 27546c6 and 7335706 (resource gate records unreadable, malformed or wrong-typed input as FAIL); all three variants rebuilt and restamped at b685634 with unchanged constraints. The e35987d bitstreams 533acea5, be6aa2be and 7e65d0a3 differ from the new ones only in the build date and time in the file header; use the b685634 files"
+}

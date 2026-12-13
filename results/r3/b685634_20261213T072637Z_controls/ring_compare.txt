@@ -1,0 +1,20 @@
+# verify_r3.py ring_diff on committed per-net exports (51 loop nets: LOC, BEL, input pins, loads, full route)
+# git_sha b6856342181535f7509695b1f32ec4e3cf40fd84  batch_nonce c3d9d6cebfe448f6
+# file sha256 (LF):
+09346445e6879754f5614de6b0e429940c61c0f2156119bf0ba2adde95dabd72  results/r3/b685634_20261213T072637Z_raw/r3_prod_ring_loops.txt
+09346445e6879754f5614de6b0e429940c61c0f2156119bf0ba2adde95dabd72  results/r3/b685634_20261213T072637Z_raw/r3_enrol_ring_loops.txt
+09346445e6879754f5614de6b0e429940c61c0f2156119bf0ba2adde95dabd72  results/r3/b685634_20261213T072637Z_raw/r3_keyleak_ring_loops.txt
+09346445e6879754f5614de6b0e429940c61c0f2156119bf0ba2adde95dabd72  results/r3/e35987d_20261212T155155Z_raw/r3_prod_ring_loops.txt
+09346445e6879754f5614de6b0e429940c61c0f2156119bf0ba2adde95dabd72  results/r3/e35987d_20261212T155155Z_raw/r3_enrol_ring_loops.txt
+09346445e6879754f5614de6b0e429940c61c0f2156119bf0ba2adde95dabd72  results/r3/e35987d_20261212T155155Z_raw/r3_keyleak_ring_loops.txt
+90911dcf2c0772d7c38f563d3ffd9eefc1ddd27c6b5d8f77753377243b6e824a  results/r3/e240328_20261212T103917Z_raw/r3_prod_ring_loops.txt
+09346445e6879754f5614de6b0e429940c61c0f2156119bf0ba2adde95dabd72  results/r3/e240328_20261212T103917Z_raw/r3_enrol_ring_loops.txt
+09346445e6879754f5614de6b0e429940c61c0f2156119bf0ba2adde95dabd72  results/r3/e240328_20261212T103917Z_raw/r3_keyleak_ring_loops.txt
+
+b685634 prod vs enrol: 0 differ
+b685634 prod vs keyleak: 0 differ
+e35987d vs b685634, prod: 0 differ
+e35987d vs b685634, enrol: 0 differ
+e35987d vs b685634, keyleak: 0 differ
+control, failed batch e240328 prod vs enrol: 1 differ ['7/2: route']
+control, failed batch e240328 prod vs keyleak: 1 differ ['7/2: route']
