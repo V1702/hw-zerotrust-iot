@@ -39,6 +39,12 @@ def _complete_ok(segs: list[dict], cfg: dict) -> bool:
     return len(segs) == cfg["segments"]
 
 
+def _sequence_ok(segs: list[dict]) -> bool:
+    """The ordered, distinct segment ids 0..len-1 (the count itself is _complete_ok): 24 copies of one segment are not 24 hours."""
+    ids = [s.get("segment") for s in segs]
+    return all(isinstance(i, int) and not isinstance(i, bool) for i in ids) and ids == list(range(len(ids)))
+
+
 def _restart_ok(seg: dict) -> bool:
     return seg.get("segment") == 0 or seg.get("resumed_from_checkpoint") is True
 
@@ -80,6 +86,8 @@ def judge_benign(segs: list[dict], cfg: dict) -> dict:
         return {"verdict": "FAIL", "reason": "a segment record is malformed (minute not 0/1, or more minutes than a segment)", **out}
     if not _complete_ok(segs, cfg):
         return {"verdict": "FAIL", "reason": f"segments: {len(segs)} of the registered {cfg['segments']}", **out}
+    if not _sequence_ok(segs):
+        return {"verdict": "FAIL", "reason": "segment ids are not the ordered distinct sequence 0..N-1 (duplicated, missing or out of order)", **out}
     if restarted:
         return {"verdict": "FAIL", "reason": "restarted from zero instead of resumed from checkpoint", "restarted_segments": restarted, **out}
     low = [s.get("segment", i) for i, s in enumerate(segs) if not _coverage_ok(s, cfg)]

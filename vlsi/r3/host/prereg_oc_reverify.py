@@ -70,8 +70,10 @@ def load_noise() -> dict:
 
 # ----------------------------------------------------------------------------- fixtures for the deterministic gates
 def _lock() -> dict:
+    """17 rings, 51 loop LUTs (3 each), 68 pins (4 each), 13 fixed routes (one on 13 of the rings)."""
     rings = [f"r{i}" for i in range(16)] + ["u_ref"]
-    return {r: {"luts": [f"SLICE_X{i}Y0/A6LUT"], "pins": ["I0", "I1", "I2"], "routes": [f"route{i}"]} for i, r in enumerate(rings)}
+    return {r: {"luts": [f"SLICE_X{i}Y{j}/A6LUT" for j in range(3)], "pins": [f"I{j}" for j in range(4)],
+                "routes": [f"route{i}"] if i < 13 else []} for i, r in enumerate(rings)}
 
 
 def _fc() -> list[dict]:
@@ -95,8 +97,10 @@ def _det(good: list[dict], bad: list[dict], source: str, **extra) -> dict:
             "tier": "SW-SYNTHETIC (planted fixtures; no probability)", **extra}
 
 
-def _stat(p_min: float, p_null: float, source: str, **detail) -> dict:
-    return {"kind": "statistical", "p_pass_min": float(p_min), "p_pass_null": float(p_null), "runnable": bool(O.runnable(p_min, p_null)),
+def _stat(p_min: float, p_null: float, source: str, runnable: bool | None = None, **detail) -> dict:
+    """runnable: the underlying check's own verdict, when it has one (it can only veto, never rescue, the two-probability test)."""
+    return {"kind": "statistical", "p_pass_min": float(p_min), "p_pass_null": float(p_null),
+            "runnable": bool(O.runnable(p_min, p_null)) and runnable is not False,
             "noise_source": source, "tier": "SW-SYNTHETIC", "detail": detail}
 
 
@@ -109,7 +113,14 @@ def _ring_lock(c, cfg):
     del gone["u_ref"]
     extra = copy.deepcopy(lock)
     extra["r_new"] = extra["r0"]
-    return _det([R.judge_ring_lock(lock, copy.deepcopy(lock))], [R.judge_ring_lock(lock, x) for x in (moved, gone, extra)], "planted ring-lock fixtures")
+    empty = {r: {} for r in lock}
+    counts = {k: cfg["ring_lock"][k] for k in ("loop_luts", "loop_pins", "fixed_routes")}
+    short = copy.deepcopy(lock)
+    short["r0"]["luts"].pop()
+    return _det([R.judge_ring_lock(lock, copy.deepcopy(lock), counts=counts)],
+                [R.judge_ring_lock(lock, x, counts=counts) for x in (moved, gone, extra)] + [R.judge_ring_lock(empty, copy.deepcopy(empty), counts=counts),
+                                                                                           R.judge_ring_lock(short, copy.deepcopy(short), counts=counts)],
+                "planted ring-lock fixtures")
 
 
 def _puf_enrol(c, cfg):
@@ -176,7 +187,7 @@ def _ref(c, cfg):
 def _cm(which):
     def f(c, cfg):
         o = R.cm_oc(which, c["cm_runs"])
-        return _stat(o["p_pass_correct"], o["p_pass_old_rule"], o["calibration_source"], requirements=o["requirements"], discriminable=o["discriminable"],
+        return _stat(o["p_pass_correct"], o["p_pass_old_rule"], o["calibration_source"], runnable=o["runnable"], requirements=o["requirements"], discriminable=o["discriminable"],
                      n_runs=o["n_runs"], null="the pre-A-R3-3b rule (the registered power check's own null)")
     return f
 
@@ -187,19 +198,37 @@ def _ladder_oc() -> dict | None:
     if not live:
         return None
     d = json.loads(live[-1].read_text(encoding="utf-8"))["effect_ladder_oc"]["oc"]
-    return {"file": str(live[-1].relative_to(V.REPO)), "p_pass_at_-12": d["d_-12"]["verdict_p_PASS"], "p_pass_at_0": d["d_0"]["verdict_p_PASS"]}
+    return {"file": str(live[-1].relative_to(V.REPO)), "oc": d,
+            "p_pass_at_-12": d["d_-12"]["verdict_p_PASS"], "p_pass_at_0": d["d_0"]["verdict_p_PASS"]}
+
+
+def check_e_oc(lad: dict | None, mds: dict) -> dict:
+    """The proposed rule (eligible effect + 72/72 on-die ALARM minutes + on-die == replay on every minute) at each rebuilt block size.
+    The only committed OC is the OLD detector's effect ladder at block size 0; a block size whose MDS has no ladder rung has no OC."""
+    per = {}
+    for blk, m in mds.items():
+        rung = (lad or {}).get("oc", {}).get(f"d_-{m:g}")
+        per[blk] = {"mds": m, "p_pass_at_mds": None if rung is None else rung["verdict_p_PASS"],
+                    "p_pass_at_zero": None if lad is None else lad["p_pass_at_0"]}
+    ok = all(v["p_pass_at_mds"] is not None and O.runnable(v["p_pass_at_mds"], v["p_pass_at_zero"]) for v in per.values())
+    return {"by_blk_sel": per, "runnable": bool(ok)}
 
 
 def _check_e(c, cfg):
     t = [True] * 72
     miss = [True] * 71 + [False]
     good = [R.judge_check_e(t, t, -12.0, 0, cfg)]
-    bad = [R.judge_check_e(miss, miss, -12.0, 0, cfg), R.judge_check_e(t, miss, -12.0, 0, cfg), R.judge_check_e(t[:71], t[:71], -12.0, 0, cfg)]
+    bad = [R.judge_check_e(miss, miss, -12.0, 0, cfg), R.judge_check_e(t, miss, -12.0, 0, cfg), R.judge_check_e(t[:71], t[:71], -12.0, 0, cfg),
+           R.judge_check_e(["False"] * 72, t, -12.0, 0, cfg)]
     lad = _ladder_oc()
+    oc = check_e_oc(lad, cfg["check_e"]["mds"])
     e = _det(good, bad, "planted minute records",
-             limit="the on-die verdict path is untested until L-07; the detector's alarm probability per minute is inherited from the effect-ladder OC below")
+             limit="the on-die verdict path is untested until L-07; the detector's alarm probability per minute is inherited from the effect-ladder OC below",
+             proposed_rule_oc=oc)
+    e["runnable"] = oc["runnable"]
     if lad:
-        e["inherited_oc"] = lad | {"runnable": O.runnable(lad["p_pass_at_-12"], lad["p_pass_at_0"])}
+        e["inherited_oc"] = {"file": lad["file"], "p_pass_at_-12": lad["p_pass_at_-12"], "p_pass_at_0": lad["p_pass_at_0"],
+                             "runnable": O.runnable(lad["p_pass_at_-12"], lad["p_pass_at_0"])}
         e["inherited_tier"] = "SW-SYNTHETIC planted effects on MEASURED-HW 6698a72d leg 1 (old detector); not evidence about the new bitstream"
     return e
 
@@ -243,13 +272,20 @@ def run_all(noise: dict, seed: int = SEED, n_sim: int = 10_000, cm_runs: int | N
 
 
 # ----------------------------------------------------------------------------- the "no gate that cannot fail / cannot pass" meta-test
+def _entry_ok(e: dict) -> bool:
+    """A statistical entry is runnable; a deterministic one needs both fixtures and, where it also carries an OC, that OC runnable."""
+    if e["kind"] == "statistical":
+        return bool(e["runnable"])
+    return bool(e["good_fixture_passes"] and e["bad_fixture_fails"] and e.get("runnable", True) is not False)
+
+
 def assert_no_gate_cannot_fail(entries: dict, bar: float = 0.05) -> None:
     bad = [n for n, e in entries.items() if (e["p_pass_null"] > bar if e["kind"] == "statistical" else e["bad_fixture_fails"] is not True)]
     assert not bad, f"gate(s) that cannot fail: {bad}"
 
 
 def assert_no_gate_cannot_pass(entries: dict, bar: float = 0.90) -> None:
-    bad = [n for n, e in entries.items() if (e["p_pass_min"] < bar if e["kind"] == "statistical" else e["good_fixture_passes"] is not True)]
+    bad = [n for n, e in entries.items() if (e["p_pass_min"] < bar if e["kind"] == "statistical" else (e["good_fixture_passes"] is not True or e.get("runnable", True) is False))]
     assert not bad, f"gate(s) that cannot reasonably pass: {bad}"
 
 
@@ -287,7 +323,7 @@ def main(argv: list[str]) -> int:
     entries = run_all(noise, SEED, a.n_sim, a.cm_runs)
     res = {"check": "r3_reverify_oc", "label": LABEL, "tier": TIER, "git_sha": head, "batch_nonce": secrets.token_hex(8), "seed": SEED, "n_sim": a.n_sim,
            "noise_sources": noise["sources"], "config_sha256": {n: hashlib.sha256((V.REPO / "config" / n).read_bytes()).hexdigest() for n in CONFIGS},
-           "all_runnable": all(e["runnable"] if e["kind"] == "statistical" else e["good_fixture_passes"] and e["bad_fixture_fails"] for e in entries.values()),
+           "all_runnable": all(_entry_ok(e) for e in entries.values()),
            "entries": entries}
     print(_write(Path(a.dry) if a.dry else V.REPO / "results" / "r3", head, datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"), res))
     return 0

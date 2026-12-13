@@ -555,3 +555,43 @@ def test_cm_oc_runs_the_registered_power_check(which):
     assert out["calibration_source"].startswith("6698a72d stand-in")
     assert out["p_pass_correct"] >= 0.95 and out["runnable"] is True
     assert out["requirements"] and all(out["requirements"].values())
+
+
+# ------------------------------------------------------------------ review of PR 106: false-PASS cases
+def _full_lock():
+    """17 rings, 51 loop LUTs (3 each), 68 pins (4 each), 13 fixed routes (one on 13 of the rings)."""
+    rings = [f"r{i}" for i in range(16)] + ["u_ref"]
+    return {r: {"luts": [f"SLICE_X{i}Y{j}/A6LUT" for j in range(3)], "pins": [f"I{j}" for j in range(4)],
+                "routes": [f"route{i}"] if i < 13 else []} for i, r in enumerate(rings)}
+
+
+def test_ring_lock_empty_records_fail():
+    empty = {r: {} for r in _lock()}
+    assert R.judge_ring_lock(empty, copy.deepcopy(empty))["verdict"] == "FAIL"
+    assert R.judge_ring_lock(_lock(), copy.deepcopy(_lock()))["verdict"] == "PASS"                 # accepts-good
+
+
+def test_ring_lock_counts_must_match_the_registered_totals():
+    lock, counts = _full_lock(), {"loop_luts": 51, "loop_pins": 68, "fixed_routes": 13}
+    assert R.judge_ring_lock(lock, copy.deepcopy(lock), counts=counts)["verdict"] == "PASS"       # accepts-good
+    short = copy.deepcopy(lock)
+    short["r0"]["luts"].pop()
+    out = R.judge_ring_lock(short, copy.deepcopy(short), counts=counts)
+    assert out["verdict"] == "FAIL" and out["count_mismatch"]["loop_luts"] == 50
+
+
+def test_ref_cancellation_flat_temperature_is_not_a_pass(cfg):
+    from vlsi.r3.host import prereg_oc_r3 as P
+    s = P.schedule(0.0, 0.0, 0.0, _resid(), np.random.default_rng(5))
+    assert R.judge_ref_cancellation(s, cfg, np.random.default_rng(6), 100)["verdict"] == "PASS"   # accepts-good
+    flat = dict(s, T=np.full_like(s["T"], 20.0))
+    out = R.judge_ref_cancellation(flat, cfg, np.random.default_rng(6), 100)
+    assert out["verdict"] != "PASS" and out["reason"]
+
+
+def test_check_e_string_values_are_not_alarms(cfg):
+    t = [True] * 72
+    assert R.judge_check_e(t, t, -12.0, 0, cfg)["verdict"] == "PASS"                              # accepts-good
+    for bad in (["False"] * 72, [1] * 72, [None] * 72):
+        assert R.judge_check_e(bad, t, -12.0, 0, cfg)["verdict"] == "FAIL"
+        assert R.judge_check_e(t, bad, -12.0, 0, cfg)["verdict"] == "FAIL"

@@ -144,3 +144,20 @@ def test_runnable_uses_worse_of_binomial_and_bootstrap(cfg):                    
     assert o["runnable"] is False
     assert o["decided_on"] == {"p_pass_min": min(o["binomial"]["p_pass_min"], o["bootstrap"]["p_pass_min"]),
                                "p_pass_null": max(o["binomial"]["p_pass_null"], o["bootstrap"]["p_pass_null"])}
+
+
+# ------------------------------------------------------------------ review of PR 106
+def test_duplicated_segment_zero_is_not_24_hours(cfg):
+    segs = [dict(_segs(cfg)[0]) for _ in range(cfg["segments"])]
+    out = B.judge_benign(segs, cfg)
+    assert out["verdict"] == "FAIL" and "distinct" in out["reason"]
+    assert B.judge_benign(_segs(cfg), cfg)["verdict"] == "PASS"                                  # accepts-good
+
+
+def test_segments_must_be_ordered_and_numbered(cfg):
+    segs = _segs(cfg)
+    assert B.judge_benign(list(reversed(segs)), cfg)["verdict"] == "FAIL"                        # out of order
+    anon = [{k: v for k, v in s.items() if k != "segment"} for s in segs]
+    assert B.judge_benign(anon, cfg)["verdict"] == "FAIL"                                        # no segment id
+    skipped = [dict(s, segment=s["segment"] + (s["segment"] > 5)) for s in segs]
+    assert B.judge_benign(skipped, cfg)["verdict"] == "FAIL"                                     # a gap in the ids

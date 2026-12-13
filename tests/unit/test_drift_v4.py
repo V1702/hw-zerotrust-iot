@@ -164,3 +164,15 @@ def test_drift_v4_oc_reports_raw_slope_pass_rate_with_temperature_leak():
     o = D.drift_v4_oc(_gens(0.3, 0.3, rng), {"sd_c": 1.0, "tau_min": 60.0, "lsb_c": 0.123}, cfg, rng, n_sim=250)
     m = o["by_noise_model"]["ar1"]
     assert m["raw_p_pass_true_0"] < m["p_pass_true_0"]                               # the raw slope would have failed on T wander
+
+
+# ------------------------------------------------------------------ review of PR 106
+def test_repeated_timestamps_do_not_inflate_coverage():
+    s = _series(slope=0.0, noise=0.05, seed=8)
+    assert D.judge_leg(s, _cfg(), "1")["verdict"] == "PASS"                                      # accepts-good
+    keep = np.isin(np.arange(s["t_h"].size), np.arange(s["t_h"].size - 4, s["t_h"].size))        # 4 distinct last readouts
+    idx = np.flatnonzero(keep)
+    rep = np.tile(idx, 40)
+    dup = {k: np.asarray(v)[rep] for k, v in s.items()}
+    out = D.judge_leg(dup, _cfg(), "1")
+    assert out["verdict"] == "INCONCLUSIVE" and out["coverage"] < 0.9

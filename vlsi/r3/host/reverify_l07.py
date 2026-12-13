@@ -57,13 +57,28 @@ def _verdict(ok: bool, **kw) -> dict:
     return {"verdict": "PASS" if ok else "FAIL", **kw}
 
 
-def judge_ring_lock(lock: dict, routed: dict, n_rings: int = 17, ref: str = "u_ref") -> dict:
-    """Every locked ring (16 PUF/sensing + the reference ring) is routed exactly as locked; nothing unlocked, nothing missing."""
+def _ring_rec_ok(r) -> bool:
+    """A ring record names its loop LUTs and pins (non-empty) and lists its fixed routes (possibly none)."""
+    return (isinstance(r, dict) and all(isinstance(r.get(k), list) for k in ("luts", "pins", "routes"))
+            and bool(r["luts"]) and bool(r["pins"]))
+
+
+def judge_ring_lock(lock: dict, routed: dict, n_rings: int = 17, ref: str = "u_ref", counts: dict | None = None) -> dict:
+    """Every locked ring (16 PUF/sensing + the reference ring) is routed exactly as locked; nothing unlocked, nothing missing.
+    Both exports must carry real records, and, when counts is given ({loop_luts, loop_pins, fixed_routes}), the registered totals."""
     incomplete = len(lock) != n_rings or ref not in lock
+    empty = sorted(r for r in {*lock, *routed} if not _ring_rec_ok(lock.get(r, routed.get(r))) or not _ring_rec_ok(routed.get(r, lock.get(r))))
     missing = sorted(r for r in lock if r not in routed)
     moved = sorted(r for r in lock if r in routed and routed[r] != lock[r])
     extra = sorted(r for r in routed if r not in lock)
-    return _verdict(not (incomplete or missing or moved or extra), missing=missing, moved=moved, extra=extra, lock_incomplete=incomplete)
+    mismatch = {}
+    if counts and not empty:
+        for key, field in (("loop_luts", "luts"), ("loop_pins", "pins"), ("fixed_routes", "routes")):
+            got = sum(len(r[field]) for r in lock.values())
+            if got != counts[key]:
+                mismatch[key] = got
+    return _verdict(not (incomplete or missing or moved or extra or empty or mismatch), missing=missing, moved=moved, extra=extra,
+                    lock_incomplete=incomplete, empty_records=empty, count_mismatch=mismatch)
 
 
 FAIL_CLOSED_RULES = {
@@ -284,9 +299,25 @@ def diff_k_check(s: dict, rng, n_boot: int = 300) -> dict:
     return {"k": float(k), "k_hw": float(np.diff(np.percentile(kb, [2.5, 97.5]))[0] / 2)}
 
 
+def _ref_not_estimable(s: dict) -> str | None:
+    """k is only estimable if the kept readouts cover the registered temperature-step span (half of it at least) with a full-rank design."""
+    kp = s["keep"]
+    m, T = s["m"][kp], s["T"][kp]
+    reg = (max(P.SCHEDULE) - min(P.SCHEDULE)) * P.STEP_C
+    if m.size < 4 or not np.all(np.isfinite(T)) or float(np.ptp(T)) < 0.5 * reg:
+        return f"temperature span {float(np.ptp(T)) if m.size else 0.0:.2f} degC is below half the registered step span ({reg:.2f} degC)"
+    if np.linalg.matrix_rank(np.column_stack([np.ones(m.size), m, T]), tol=1e-8 * max(float(np.ptp(T)), 1.0) * max(float(np.ptp(m)), 1.0)) < 3:
+        return "temperature is collinear with time and the constant (rank-deficient design)"
+    return None
+
+
 def judge_ref_cancellation(s: dict, cfg: dict, rng, n_boot: int = 300) -> dict:
     """b0_diff must not follow temperature: k_diff CI95 half-width <= k_hw_max AND |k_diff| CI95 upper <= k_upper_max."""
-    c, o = _section(cfg, "ref_cancellation"), diff_k_check(s, rng, n_boot)
+    c = _section(cfg, "ref_cancellation")
+    why = _ref_not_estimable(s)
+    if why:
+        return {"verdict": "INCONCLUSIVE", "reason": why}
+    o = diff_k_check(s, rng, n_boot)
     rules = {k: bool(g(o, c)) for k, g in REF_RULES.items()}
     return _verdict(all(rules.values()), rules=rules, **o)
 
@@ -344,6 +375,8 @@ def judge_check_e(on_die: list[bool], replay: list[bool], primary_mean: float, b
     if mds is None:
         raise ReverifyConfigError(f"no MDS registered for blk_sel {blk_sel}")
     n = len(on_die)
+    if not all(isinstance(v, (bool, np.bool_)) for v in (*on_die, *replay)):
+        return {"verdict": "FAIL", "reason": "on-die or replay minute is not a boolean record", "minutes": n}
     if len(replay) != n:
         return {"verdict": "FAIL", "reason": "on-die and replay minute counts differ", "minutes": n}
     if not _finite(primary_mean) or abs(primary_mean) < mds:

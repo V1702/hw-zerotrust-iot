@@ -84,7 +84,13 @@ def judge_leg(rec: dict, cfg: dict, leg: str) -> dict:
     end = float(L["duration_h"])
     expected = round(L["window_min"] * 60 / cfg["readout_period_s"])
     inwin = np.isfinite(t) & (t > end - L["window_min"] / 60) & (t <= end + 1e-9)
-    coverage = float((inwin & np.isfinite(y) & np.isfinite(T)).sum() / expected)
+    valid = inwin & np.isfinite(y) & np.isfinite(T)
+    # one readout per acquisition slot at the registered cadence: repeated timestamps are one readout, not many
+    slot = np.rint((t - (end - L["window_min"] / 60)) * 3600 / cfg["readout_period_s"]).astype(np.int64, copy=False) if t.size else t
+    first = np.zeros(t.size, bool)
+    first[np.flatnonzero(valid)[np.unique(slot[valid], return_index=True)[1]]] = True
+    coverage = float(first.sum() / expected)
+    t, y, T = t[first | ~valid], y[first | ~valid], T[first | ~valid]
     out = {"leg": leg, "coverage": coverage, "coverage_min": cfg["coverage_min"], "expected_readouts": expected}
     if round(coverage, 9) < cfg["coverage_min"]:
         return {"verdict": "INCONCLUSIVE", "reason": "coverage below the registered minimum", **out}

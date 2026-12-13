@@ -41,7 +41,10 @@ def test_no_gate_cannot_fail(entries):
 
 
 def test_no_gate_cannot_pass(entries):
-    M.assert_no_gate_cannot_pass(entries)
+    """check_e is the one known gap: no committed OC covers the rebuilt block sizes (see test_check_e_oc_*)."""
+    with pytest.raises(AssertionError, match=r"\['check_e'\]"):
+        M.assert_no_gate_cannot_pass(entries)
+    M.assert_no_gate_cannot_pass({k: v for k, v in entries.items() if k != "check_e"})
 
 
 def test_deterministic_entries_carry_both_fixtures(entries):
@@ -105,3 +108,36 @@ def test_main_dry_writes_stamped_json(monkeypatch, tmp_path):
     assert d["label"] == "OC of DRAFT pre-regs; not a gate" and set(d["entries"]) == set(R.CHECKS) | {"drift_v4", "benign_24h"}
     with pytest.raises(FileExistsError):                                              # opened with "x": a result is never overwritten
         M._write(tmp_path, d["git_sha"], f.name.split("_", 1)[1].split("_reverify")[0], d)
+
+
+# ------------------------------------------------------------------ review of PR 106
+def test_check_e_oc_needs_every_block_size_and_the_ladder():
+    mds = {"0": 8.75, "3": 3.3}
+    lad = {"p_pass_at_0": 0.0, "oc": {"d_-8.75": {"verdict_p_PASS": 0.95}, "d_-3.3": {"verdict_p_PASS": 0.95}}}
+    assert M.check_e_oc(lad, mds)["runnable"] is True                                              # accepts-good
+    no3 = {"p_pass_at_0": 0.0, "oc": {"d_-8.75": {"verdict_p_PASS": 0.95}}}
+    out = M.check_e_oc(no3, mds)
+    assert out["runnable"] is False and out["by_blk_sel"]["3"]["p_pass_at_mds"] is None
+    weak = {"p_pass_at_0": 0.0, "oc": {"d_-8.75": {"verdict_p_PASS": 0.25}, "d_-3.3": {"verdict_p_PASS": 0.95}}}
+    assert M.check_e_oc(weak, mds)["runnable"] is False
+    assert M.check_e_oc(None, mds)["runnable"] is False
+
+
+def test_check_e_entry_carries_the_proposed_rule_oc(entries):
+    e = entries["check_e"]
+    assert e["runnable"] is False and set(e["proposed_rule_oc"]["by_blk_sel"]) == {"0", "3"}
+    assert M._entry_ok(e) is False
+
+
+def test_cm_summary_cannot_override_a_rejected_power_check(monkeypatch):
+    fake = {"p_pass_correct": 1.0, "p_pass_old_rule": 0.0, "calibration_source": "x", "requirements": {"a": False}, "discriminable": {}, "n_runs": 5, "runnable": False}
+    monkeypatch.setattr(R, "cm_oc", lambda which, n=None: dict(fake))
+    cfg = R.load_config()
+    assert M.BUILDERS["check_c"]({"cm_runs": 5}, cfg)["runnable"] is False
+    monkeypatch.setattr(R, "cm_oc", lambda which, n=None: dict(fake, runnable=True))
+    assert M.BUILDERS["check_c"]({"cm_runs": 5}, cfg)["runnable"] is True                          # accepts-good
+    assert M._entry_ok({"kind": "statistical", "runnable": False}) is False
+
+
+def test_ring_lock_entry_has_empty_and_short_count_fixtures(entries):
+    assert entries["ring_lock"]["n_bad_fixtures"] == 5
