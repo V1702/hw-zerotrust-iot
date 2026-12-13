@@ -1,0 +1,411 @@
+{
+ "check": "r3_reverify_oc",
+ "label": "OC of DRAFT pre-regs; not a gate",
+ "tier": "SW-SYNTHETIC planted effects on MEASURED-HW noise from 6698a72d (leg 1, check D); the new bitstream's noise is unmeasured",
+ "git_sha": "31758bc9f698062bd20c21ccb42955eab41a8ac8",
+ "batch_nonce": "3d373e744d032d94",
+ "seed": 20261207,
+ "n_sim": 10000,
+ "noise_sources": {
+  "leg1_raw_sha256": "1aa050fc09dfdd48f541254853ce40f8563df1b82d9b0a2ef4dc43cfec75e66d",
+  "leg1": "MEASURED-HW 6698a72d leg 1 minute residuals, one quadratic removed",
+  "check_d": "MEASURED-HW 6698a72d check D readout residuals (CM-on 27 s, CM-off 600 s segments)",
+  "temperature": "leg 1 env.temp_c, quadratic removed; AR(1) sd and correlation time",
+  "scale": "x sqrt(2) = 1.414214: b0_diff has two independent rings' noise (conservative; no reference-ring noise is measured yet)"
+ },
+ "config_sha256": {
+  "r3_reverify_l07.json": "aa29a9965018f4a5aa64c0c8a82a06c89948e1cf3588eeade83acbac20b934f8",
+  "r3_cm_check_c_v2.json": "854a1db7b1416250b1abddc20f8b78c07d4aa58615842b4eb8d9916bac5f287f",
+  "r3_cm_check_d_v2.json": "b19f3a7ff4b3f0db09368e17b62dba6eeac7bc91ef78df0d7718f0cac8a8aaae",
+  "r3_drift_legs_v4.json": "863765145bc42e4d919d6654dd19c298e165ff9f071a21282b22fc2237225006",
+  "r3_benign_24h.json": "5d94871b0b18a5073c5670c6cba050c673696adc32aae2909e861bb0e27e351d"
+ },
+ "all_runnable": false,
+ "entries": {
+  "ring_lock": {
+   "kind": "deterministic",
+   "good_fixture_passes": true,
+   "bad_fixture_fails": true,
+   "n_bad_fixtures": 5,
+   "noise_source": "planted ring-lock fixtures",
+   "tier": "SW-SYNTHETIC (planted fixtures; no probability)"
+  },
+  "puf_enrol": {
+   "kind": "deterministic",
+   "good_fixture_passes": true,
+   "bad_fixture_fails": true,
+   "n_bad_fixtures": 3,
+   "noise_source": "planted enrolment records",
+   "tier": "SW-SYNTHETIC (planted fixtures; no probability)"
+  },
+  "puf_reliability": {
+   "kind": "statistical",
+   "p_pass_min": 0.9801888648295347,
+   "p_pass_null": 0.04897438881833526,
+   "runnable": true,
+   "noise_source": "binomial, independent boots; per-boot fail 0.001 vs 0.14",
+   "tier": "SW-SYNTHETIC",
+   "detail": {
+    "detects_fail_rate_ge": 0.13910834066826516,
+    "limit": "detects a per-boot fail rate >= detects_fail_rate_ge; not a reliability figure"
+   }
+  },
+  "calibration": {
+   "kind": "statistical",
+   "p_pass_min": 1.0,
+   "p_pass_null": 0.0,
+   "runnable": true,
+   "noise_source": "AR(1) phi 0.5 sd 1.64 (check D CM-on scale); centre carries its own error",
+   "tier": "SW-SYNTHETIC",
+   "detail": {
+    "p_pass_offset0_6": 0.1011,
+    "noise": {
+     "model": "AR(1)",
+     "phi": 0.5,
+     "sd": 1.64,
+     "ci": "batch means 256 (approximates cm_shift.mean_ci)"
+    }
+   }
+  },
+  "phase_a": {
+   "kind": "deterministic",
+   "good_fixture_passes": true,
+   "bad_fixture_fails": true,
+   "n_bad_fixtures": 4,
+   "noise_source": "planted regime-characterisation records; verdict mapping is PROPOSED D-12",
+   "tier": "SW-SYNTHETIC (planted fixtures; no probability)",
+   "limit": "the classification is on point estimates (|D_on| >= 3 counts/op); with CI half-widths of 0.1-0.3 it is deterministic in practice"
+  },
+  "fail_closed": {
+   "kind": "deterministic",
+   "good_fixture_passes": true,
+   "bad_fixture_fails": true,
+   "n_bad_fixtures": 3,
+   "noise_source": "planted fail-closed records, one rule broken at a time",
+   "tier": "SW-SYNTHETIC (planted fixtures; no probability)"
+  },
+  "recal_programming": {
+   "kind": "deterministic",
+   "good_fixture_passes": true,
+   "bad_fixture_fails": true,
+   "n_bad_fixtures": 3,
+   "noise_source": "planted programming records",
+   "tier": "SW-SYNTHETIC (planted fixtures; no probability)"
+  },
+  "nonce_distinct": {
+   "kind": "deterministic",
+   "good_fixture_passes": true,
+   "bad_fixture_fails": true,
+   "n_bad_fixtures": 4,
+   "noise_source": "planted nonce records",
+   "tier": "SW-SYNTHETIC (planted fixtures; no probability)",
+   "limit": "24 reads cannot show more than about 7 bits of entropy; no entropy figure is claimed; P(all distinct | 8-bit) = 0.329, 12-bit 0.935"
+  },
+  "xadc_vs_sysmon": {
+   "kind": "statistical",
+   "p_pass_min": 1.0,
+   "p_pass_null": 0.0,
+   "runnable": true,
+   "noise_source": "synthetic paired reads, LSB 0.1230 degC, per-read sd 0.15 degC; bias 0 vs 1.5 degC",
+   "tier": "SW-SYNTHETIC",
+   "detail": {
+    "noise": {
+     "sd_per_read_c": 0.15,
+     "lsb_c": 0.123,
+     "n_pairs": 200
+    }
+   }
+  },
+  "ref_cancellation": {
+   "kind": "statistical",
+   "p_pass_min": 0.228,
+   "p_pass_null": 0.0,
+   "runnable": false,
+   "noise_source": "leg 1 minute residuals x sqrt(2) on the registered 8-plateau temperature schedule",
+   "tier": "SW-SYNTHETIC",
+   "detail": {
+    "grid": {
+     "p_pass_k0": 0.228,
+     "p_pass_k0.21": 0.0336,
+     "p_pass_k0.42": 0.0
+    }
+   }
+  },
+  "check_c": {
+   "kind": "statistical",
+   "p_pass_min": 1.0,
+   "p_pass_null": 0.0,
+   "runnable": true,
+   "noise_source": "6698a72d stand-in (no calibration exists for the new bitstream before L-07)",
+   "tier": "SW-SYNTHETIC",
+   "detail": {
+    "requirements": {
+     "correct_passes": true,
+     "no_c_on_fails_or_substituted": true,
+     "carry_over_fails_or_substituted": true,
+     "old_rule_fails_or_substituted": true
+    },
+    "discriminable": {
+     "no_c_on": false,
+     "carry_over": false,
+     "old_rule": true
+    },
+    "n_runs": 1000,
+    "null": "the pre-A-R3-3b rule (the registered power check's own null)"
+   }
+  },
+  "check_d": {
+   "kind": "statistical",
+   "p_pass_min": 0.9969999999674057,
+   "p_pass_null": 0.0,
+   "runnable": true,
+   "noise_source": "6698a72d stand-in (no calibration exists for the new bitstream before L-07)",
+   "tier": "SW-SYNTHETIC",
+   "detail": {
+    "requirements": {
+     "correct_passes": true,
+     "old_rule_fails": true,
+     "no_c_on_fails_or_substituted": true,
+     "carry_over_fails_or_substituted": true,
+     "old_rule_fails_or_substituted": true,
+     "single_op_c_on_fails_or_substituted": true
+    },
+    "discriminable": {
+     "no_c_on": false,
+     "carry_over": false,
+     "old_rule": true,
+     "single_op_c_on": true
+    },
+    "n_runs": 1000,
+    "null": "the pre-A-R3-3b rule (the registered power check's own null)"
+   }
+  },
+  "check_e": {
+   "kind": "deterministic",
+   "good_fixture_passes": true,
+   "bad_fixture_fails": true,
+   "n_bad_fixtures": 4,
+   "noise_source": "planted minute records",
+   "tier": "SW-SYNTHETIC (planted fixtures; no probability)",
+   "limit": "the on-die verdict path is untested until L-07; the detector's alarm probability per minute is inherited from the effect-ladder OC below",
+   "proposed_rule_oc": {
+    "by_blk_sel": {
+     "0": {
+      "mds": 8.75,
+      "p_pass_at_mds": 0.25333333333333335,
+      "p_pass_at_zero": 0.0
+     },
+     "3": {
+      "mds": 3.3,
+      "p_pass_at_mds": null,
+      "p_pass_at_zero": 0.0
+     }
+    },
+    "runnable": false
+   },
+   "runnable": false,
+   "inherited_oc": {
+    "file": "results/r3/5aa6b89_20261209T160250Z_prereg_oc.json",
+    "p_pass_at_-12": 1.0,
+    "p_pass_at_0": 0.0,
+    "runnable": true
+   },
+   "inherited_tier": "SW-SYNTHETIC planted effects on MEASURED-HW 6698a72d leg 1 (old detector); not evidence about the new bitstream"
+  },
+  "drift_v4": {
+   "kind": "statistical",
+   "p_pass_min": 0.8242,
+   "p_pass_null": 0.0901,
+   "runnable": false,
+   "noise_source": "check D readout residuals x sqrt(2), CM-on and CM-off, AR(1) and moving-block bootstrap; AR(1) die temperature from leg 1",
+   "tier": "SW-SYNTHETIC",
+   "detail": {
+    "by_noise_model": {
+     "cm_on_ar1": {
+      "p_pass_true_0": 0.9986,
+      "p_pass_true_0.2": 0.001,
+      "raw_p_pass_true_0": 0.9661,
+      "stat_sd": 0.028981448826830337,
+      "median_t_vs_time_r2": 0.08589079495192675
+     },
+     "cm_on_mbb_1": {
+      "p_pass_true_0": 0.9991,
+      "p_pass_true_0.2": 0.0006,
+      "raw_p_pass_true_0": 0.9706,
+      "stat_sd": 0.02863960850370055,
+      "median_t_vs_time_r2": 0.08304208971471112
+     },
+     "cm_on_mbb_4": {
+      "p_pass_true_0": 0.999,
+      "p_pass_true_0.2": 0.0007,
+      "raw_p_pass_true_0": 0.9712,
+      "stat_sd": 0.02839683998075009,
+      "median_t_vs_time_r2": 0.08407329226110757
+     },
+     "cm_on_mbb_16": {
+      "p_pass_true_0": 0.9998,
+      "p_pass_true_0.2": 0.0002,
+      "raw_p_pass_true_0": 0.977,
+      "stat_sd": 0.02350175263012913,
+      "median_t_vs_time_r2": 0.08658797700503174
+     },
+     "cm_off_ar1": {
+      "p_pass_true_0": 0.9973,
+      "p_pass_true_0.2": 0.0015,
+      "raw_p_pass_true_0": 0.9585,
+      "stat_sd": 0.032302355182301117,
+      "median_t_vs_time_r2": 0.0856024484564825
+     },
+     "cm_off_mbb_1": {
+      "p_pass_true_0": 0.9996,
+      "p_pass_true_0.2": 0.0003,
+      "raw_p_pass_true_0": 0.973,
+      "stat_sd": 0.025610724215736475,
+      "median_t_vs_time_r2": 0.08547355982031779
+     },
+     "cm_off_mbb_16": {
+      "p_pass_true_0": 0.9662,
+      "p_pass_true_0.2": 0.0171,
+      "raw_p_pass_true_0": 0.9227,
+      "stat_sd": 0.04682136471469657,
+      "median_t_vs_time_r2": 0.08558542922691824
+     },
+     "cm_off_mbb_64": {
+      "p_pass_true_0": 0.8757,
+      "p_pass_true_0.2": 0.0637,
+      "raw_p_pass_true_0": 0.8457,
+      "stat_sd": 0.06538294975094035,
+      "median_t_vs_time_r2": 0.08400612550620323
+     },
+     "cm_off_mbb_256": {
+      "p_pass_true_0": 0.8242,
+      "p_pass_true_0.2": 0.0901,
+      "raw_p_pass_true_0": 0.8011,
+      "stat_sd": 0.07477579592914366,
+      "median_t_vs_time_r2": 0.08064901866674884
+     },
+     "cm_off_mbb_1024": {
+      "p_pass_true_0": 0.9925,
+      "p_pass_true_0.2": 0.0042,
+      "raw_p_pass_true_0": 0.9807,
+      "stat_sd": 0.03010594303252451,
+      "median_t_vs_time_r2": 0.08605630486301646
+     }
+    },
+    "temperature_model": {
+     "sd_c": 0.10345332592107795,
+     "tau_min": 9.076962657873734,
+     "lsb_c": 0.123,
+     "k": 0.42
+    },
+    "window_min": 90,
+    "limit": "noise above 27 s (CM-on) / 600 s (CM-off) is not observed; the OC is optimistic about slow noise"
+   }
+  },
+  "benign_24h": {
+   "kind": "statistical",
+   "p_pass_min": 0.99,
+   "p_pass_null": 0.0309,
+   "runnable": true,
+   "noise_source": "binomial and circular block bootstrap of minute-clustered alarms; registered assumption: independent minutes",
+   "tier": "SW-SYNTHETIC",
+   "detail": {
+    "limit": "the real clustering of benign false-ALARM minutes is unmeasured"
+   },
+   "registered_cluster_len": 1,
+   "clustering_sensitivity": {
+    "1": {
+     "runnable": true,
+     "p_pass_min": 0.99,
+     "p_pass_null": 0.0309,
+     "binomial": {
+      "n": 1440,
+      "k_max": 7,
+      "p_pass_min": 0.9905621762058927,
+      "p_pass_null": 0.024796081267977756
+     },
+     "bootstrap": {
+      "p_pass_min": 0.99,
+      "p_pass_null": 0.0309,
+      "cluster_len": 1,
+      "block_min": 30,
+      "n_sim": 10000
+     }
+    },
+    "2": {
+     "runnable": false,
+     "p_pass_min": 0.9199,
+     "p_pass_null": 0.098,
+     "binomial": {
+      "n": 1440,
+      "k_max": 7,
+      "p_pass_min": 0.9905621762058927,
+      "p_pass_null": 0.024796081267977756
+     },
+     "bootstrap": {
+      "p_pass_min": 0.9199,
+      "p_pass_null": 0.098,
+      "cluster_len": 2,
+      "block_min": 30,
+      "n_sim": 10000
+     }
+    },
+    "3": {
+     "runnable": false,
+     "p_pass_min": 0.9021,
+     "p_pass_null": 0.1611,
+     "binomial": {
+      "n": 1440,
+      "k_max": 7,
+      "p_pass_min": 0.9905621762058927,
+      "p_pass_null": 0.024796081267977756
+     },
+     "bootstrap": {
+      "p_pass_min": 0.9021,
+      "p_pass_null": 0.1611,
+      "cluster_len": 3,
+      "block_min": 30,
+      "n_sim": 10000
+     }
+    },
+    "5": {
+     "runnable": false,
+     "p_pass_min": 0.8279,
+     "p_pass_null": 0.2182,
+     "binomial": {
+      "n": 1440,
+      "k_max": 7,
+      "p_pass_min": 0.9905621762058927,
+      "p_pass_null": 0.024796081267977756
+     },
+     "bootstrap": {
+      "p_pass_min": 0.8279,
+      "p_pass_null": 0.2182,
+      "cluster_len": 5,
+      "block_min": 30,
+      "n_sim": 10000
+     }
+    },
+    "10": {
+     "runnable": false,
+     "p_pass_min": 0.7757,
+     "p_pass_null": 0.2319,
+     "binomial": {
+      "n": 1440,
+      "k_max": 7,
+      "p_pass_min": 0.9905621762058927,
+      "p_pass_null": 0.024796081267977756
+     },
+     "bootstrap": {
+      "p_pass_min": 0.7757,
+      "p_pass_null": 0.2319,
+      "cluster_len": 10,
+      "block_min": 30,
+      "n_sim": 10000
+     }
+    }
+   },
+   "fragile_to_clustering": true
+  }
+ }
+}
