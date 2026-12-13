@@ -151,3 +151,9 @@ def test_meta_test_honours_a_statistical_veto():
     e["c"]["runnable"] = True
     M.assert_no_gate_cannot_pass(e)
     M.assert_no_gate_cannot_fail(e)
+
+
+def test_load_noise_returns_every_input_the_builders_read():
+    n = M.load_noise()
+    assert {"leg1_resid", "drift", "temp_model", "check_e", "delta_stats", "sources"} <= set(n)
+    assert n["delta_stats"].shape[1] == 4 and set(n["check_e"]) == {"t", "y", "st", "k"}

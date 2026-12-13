@@ -65,7 +65,7 @@ def load_noise() -> dict:
     k = S.det_consts()
     return {"leg1_resid": P.leg1_minute_resid(g["t"], g["y"]) * DIFF_SCALE,
             "check_e": {"t": g["t"], "y": g["y"], "st": EO.stream_of(g["by_window"], k), "k": k},
-            "delta_stats": DJ.scale_delta_stats(DJ.window_stats(d["on_windows"], DL.em_model()[0]), DIFF_SCALE),
+            "delta_stats": DV.scale_delta_stats(DJ.window_stats(d["on_windows"], DL.em_model()[0]), DIFF_SCALE),
             "drift": {"cm_on": (on, DC.BLOCKS["on"]), "cm_off": (off, DC.BLOCKS["off"])},
             "temp_model": _temp_model(g),
             "sources": {"leg1_raw_sha256": g["sha256"], "leg1": "MEASURED-HW 6698a72d leg 1 minute residuals, one quadratic removed",
