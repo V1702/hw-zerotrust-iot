@@ -144,9 +144,18 @@ class R3Board:
     def status(self) -> Status:
         return Status(self.rd(R_STATUS))
 
+    def rd_hilo(self, hi_a: int, lo_a: int) -> int:
+        """A value split over two words and decoded live (no latch in r3_core): hi-lo-hi, retried on a carry (C-36).
+        Bounded (RC-R3-17): a high word that changes on every try is a broken link, raised, never a silent hang."""
+        for _ in range(8):
+            hi = self.rd(hi_a)
+            lo = self.rd(lo_a)
+            if self.rd(hi_a) == hi:
+                return (hi << 32) | lo
+        raise RuntimeError(f"0x{hi_a:02x}/0x{lo_a:02x}: high word changed on 8 reads in a row")
+
     def cycles(self) -> int:
-        lo = self.rd(R_CYC_LO)
-        return (self.rd(R_CYC_HI) << 32) | lo
+        return self.rd_hilo(R_CYC_HI, R_CYC_LO)
 
     def wait(self, pred, timeout_s: float, poll_s: float = 0.0):
         t0 = time.perf_counter()
@@ -200,11 +209,7 @@ class R3Board:
         assert a["status"] == r3_ref.ACK_EXECUTED and self.rd(R_DIAG) == int(open_), a
 
     def seq64(self) -> int:
-        while True:                              # hi-lo-hi: a carry between the reads is retried
-            hi = self.rd(R_SEQ_HI)
-            lo = self.rd(R_SEQ)
-            if self.rd(R_SEQ_HI) == hi:
-                return (hi << 32) | lo
+        return self.rd_hilo(R_SEQ_HI, R_SEQ)
 
     def schr(self, nonce: bytes, timeout_s: float = 2.0) -> tuple[dict, bytes]:
         ack = self.ctl(r3_ref.CTL_NONCE, nonce)
@@ -230,7 +235,7 @@ class R3Board:
 
     def timestamps(self, sup: bool = False) -> dict:
         def ts(lo, hi):
-            return (self.rd(hi) << 32) | self.rd(lo)
+            return self.rd_hilo(hi, lo)
         out = {"stim": ts(R_STIM_TS, R_STIM_TS_HI), "alarm": ts(R_ALARM_TS, R_ALARM_TS_HI),
                "gate": ts(R_GATE_TS, R_GATE_TS_HI)}
         if sup:                                    # needs diag_open

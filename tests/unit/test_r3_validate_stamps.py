@@ -465,6 +465,45 @@ def test_rc_r3_13_b_a_bad_record_fails_and_fails_open_with_its_guard_off(tmp_pat
     assert probs(old, data_commits_ok=True, void_log=void) == [[]]              # mutation: that guard off
 
 
+def _eol_file(old, eol: bytes) -> bytes:
+    """Rewrite the stale result as multi-line JSON with the given line ending; return its LF bytes."""
+    lf = (json.dumps(json.loads(old.read_text()), indent=1) + "\n").encode()
+    old.write_bytes(lf.replace(b"\n", eol))
+    return lf
+
+
+@pytest.mark.parametrize("rec_eol, file_eol", [(b"\r\n", b"\n"), (b"\n", b"\r\n")])
+def test_rc_r3_13_note3_a_record_matches_its_file_across_line_endings(tmp_path, monkeypatch, rec_eol, file_eol):
+    """A record taken on a CRLF checkout (Windows, autocrlf) holds for the LF checkout CI uses, and back.
+    Mutation: exact bytes only, the cross-checkout record fails."""
+    import hashlib
+    repo, old, new, rec, void, _ = _superseded_repo(tmp_path, monkeypatch)
+    lf = _eol_file(old, file_eol)
+    _record(rec, old, sha256=hashlib.sha256(lf.replace(b"\n", rec_eol)).hexdigest())
+    assert probs(old, data_commits_ok=True, void_log=void) == [[]]
+    monkeypatch.setattr(V, "eol_hashes", lambda p: {V.sha256_of(p)})
+    assert any("sha256" in w for w in probs(old, data_commits_ok=True, void_log=void)[0])
+
+
+@pytest.mark.parametrize("file_eol", [b"\n", b"\r\n"])
+def test_rc_r3_13_note3_a_changed_content_byte_still_fails_in_either_form(tmp_path, monkeypatch, file_eol):
+    import hashlib
+    repo, old, new, rec, void, _ = _superseded_repo(tmp_path, monkeypatch)
+    lf = _eol_file(old, b"\n")
+    _record(rec, old, sha256=hashlib.sha256(lf.replace(b"\n", b"\r\n")).hexdigest())
+    old.write_bytes(lf.replace(b'"batch_nonce"', b'"batch_nonCe"', 1).replace(b"\n", file_eol))
+    assert any("sha256" in w for w in probs(old, data_commits_ok=True, void_log=void)[0])
+
+
+def test_rc_r3_13_note3_only_json_is_line_ending_tolerant(tmp_path):
+    p = tmp_path / "raw.jsonl"
+    p.write_bytes(b"a\r\nb\r\n")
+    assert V.eol_hashes(p) == {V.sha256_of(p)}
+    j = tmp_path / "r.json"
+    j.write_bytes(b"{\r\n}\r\n")
+    assert len(V.eol_hashes(j)) == 2 and V.sha256_of(j) in V.eol_hashes(j)
+
+
 def test_rc_r3_13_c_a_record_never_excuses_a_void_or_unstamped_file(tmp_path, monkeypatch):
     repo, old, new, rec, void, _ = _superseded_repo(tmp_path, monkeypatch)
     _record(rec, old)

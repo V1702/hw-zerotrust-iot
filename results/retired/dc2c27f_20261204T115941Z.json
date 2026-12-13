@@ -1,0 +1,7 @@
+{
+ "kind": "superseded",
+ "file": "results/c07/dc2c27f_20261204T115941Z.json",
+ "sha256": "fe8a54141659e31231ef6f2c96ce7fa9d682475b515d3b9ba1120ff1e04566d9",
+ "superseded_by": "results/c07/bcd25b8_20261207T194312Z.json",
+ "reason": "stale after the merge of phase-r3-fixes (bcd25b8) into C-07-pki-renewal-fix: later code changed since this stamp; restamped at bcd25b8 from a full ZT_CI=1 run (2204 passed, 0 failed, 85 skipped)"
+}

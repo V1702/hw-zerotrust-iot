@@ -99,7 +99,7 @@ def test_startup_warns_inside_7_days(monkeypatch, tmp_path, delta, warns):
 
 
 @pytest.mark.parametrize("status,warns", [
-    ({"started": "t0", "finished": "t1", "exit": 0}, False),
+    ({"started": "t0", "finished": (NOW - datetime.timedelta(hours=3)).isoformat(), "exit": 0}, False),
     ({"started": "t0", "finished": None, "exit": None}, True),
     ({"started": "t0", "finished": "t1", "exit": 3}, True),
 ])

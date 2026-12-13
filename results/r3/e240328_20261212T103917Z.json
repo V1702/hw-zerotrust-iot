@@ -1,0 +1,275 @@
+{
+ "phase": "R3",
+ "git_sha": "e240328567b48ab2dff14aba3a51e0f1042d50b0",
+ "utc": "20261212T103917Z",
+ "batch_nonce": "9b0c7b9d13d05c55",
+ "raw_dir": "e240328_20261212T103917Z_raw",
+ "overall": "FAIL",
+ "lines": [
+  {
+   "name": "post_route_LUT",
+   "expected": "<= 24450",
+   "actual": 21434,
+   "verdict": "PASS",
+   "tier": "POST-ROUTE"
+  },
+  {
+   "name": "post_route_FF",
+   "expected": "<= 65200 (reported)",
+   "actual": 20518,
+   "verdict": "PASS",
+   "tier": "POST-ROUTE"
+  },
+  {
+   "name": "post_route_BRAM36",
+   "expected": "<= 75 (reported)",
+   "actual": 0,
+   "verdict": "PASS",
+   "tier": "POST-ROUTE"
+  },
+  {
+   "name": "post_route_DSP",
+   "expected": "<= 120 (reported; A-R3-3b detector products infer DSP48s)",
+   "actual": 19,
+   "verdict": "PASS",
+   "tier": "POST-ROUTE"
+  },
+  {
+   "name": "post_route_timing",
+   "expected": "WNS >= 0 and WHS >= 0",
+   "actual": {
+    "wns": 1.164,
+    "whs": 0.001
+   },
+   "verdict": "PASS",
+   "tier": "POST-ROUTE"
+  },
+  {
+   "name": "post_route_builds_all_variants",
+   "expected": "prod, enrol AND keyleak: WNS >= 0, WHS >= 0, LUTs <= 24450, bitstream hash equals its provenance, built clean at HEAD",
+   "actual": {
+    "prod": {
+     "broken_rules": [],
+     "wns_ns": 1.164,
+     "whs_ns": 0.001,
+     "slice_luts": 21434,
+     "bit_sha256": "6e3b44ff2f7eacb353d88bd3adc8a9d8261fdf88aa73ebf931acc1a45112fe0d",
+     "dcp_sha256": "aa6ec365b19320d28586d1e869fdde02e6658dceb67bb4a63687dde4180e433f"
+    },
+    "enrol": {
+     "broken_rules": [],
+     "wns_ns": 1.554,
+     "whs_ns": 0.047,
+     "slice_luts": 21579,
+     "bit_sha256": "8cca4790ea31dd46434af5059667cf5675b6a58b251e9c3044253c584794023c",
+     "dcp_sha256": "7dd278bc4502771cbd8d92b40e114bb49805aa7fbc47ea30f9e83b8d3bda3973"
+    },
+    "keyleak": {
+     "broken_rules": [],
+     "wns_ns": 1.299,
+     "whs_ns": 0.05,
+     "slice_luts": 21435,
+     "bit_sha256": "dde5fb3cc2570286aea4c9976083cf82ad4fa9ddfd03ff1559ba02e3ce2af304",
+     "dcp_sha256": "dc848dad9a43c3b5ca87c80bfde29c81e4706f62ca2d3ad5f1f56f6a09aeeec8"
+    }
+   },
+   "verdict": "PASS",
+   "tier": "POST-ROUTE"
+  },
+  {
+   "name": "puf_ring_placement_locked",
+   "expected": "rings LOC/BEL-locked in the production build",
+   "actual": true,
+   "verdict": "PASS",
+   "tier": "POST-ROUTE"
+  },
+  {
+   "name": "puf_ring_loops_locked_all_variants",
+   "expected": "prod, enrol AND keyleak: every ring-loop cell LOC-fixed; the 51 net-keyed loop LUTs (16 PUF rings + the reference ring) on the recorded LOC/BEL, every input on its recorded LUT pin, every listed loop net on its recorded FIXED_ROUTE (r3_ro_loop.tcl)",
+   "actual": {
+    "prod": {
+     "broken_rules": [],
+     "ro_loop_cells": 68,
+     "ro_loop_cells_loc_fixed": 68,
+     "ro_loop_luts": 51,
+     "ro_loop_luts_match": 51,
+     "ro_loop_pins": 68,
+     "ro_loop_pins_match": 68,
+     "ro_loop_routes_fixed": 12,
+     "ro_loop_routes_match": 12
+    },
+    "enrol": {
+     "broken_rules": [],
+     "ro_loop_cells": 68,
+     "ro_loop_cells_loc_fixed": 68,
+     "ro_loop_luts": 51,
+     "ro_loop_luts_match": 51,
+     "ro_loop_pins": 68,
+     "ro_loop_pins_match": 68,
+     "ro_loop_routes_fixed": 12,
+     "ro_loop_routes_match": 12
+    },
+    "keyleak": {
+     "broken_rules": [],
+     "ro_loop_cells": 68,
+     "ro_loop_cells_loc_fixed": 68,
+     "ro_loop_luts": 51,
+     "ro_loop_luts_match": 51,
+     "ro_loop_pins": 68,
+     "ro_loop_pins_match": 68,
+     "ro_loop_routes_fixed": 12,
+     "ro_loop_routes_match": 12
+    }
+   },
+   "verdict": "PASS",
+   "tier": "POST-ROUTE"
+  },
+  {
+   "name": "ring_loops_identical_all_variants",
+   "expected": "all 51 loop nets: same LOC, BEL, input pins, loads and full route in enrol and keyleak as in prod (r3_<variant>_ring_loops.txt)",
+   "actual": {
+    "differs_from_prod": {
+     "enrol": [
+      "7/2: route"
+     ],
+     "keyleak": [
+      "7/2: route"
+     ]
+    }
+   },
+   "verdict": "FAIL",
+   "tier": "POST-ROUTE"
+  },
+  {
+   "name": "ro_crossings_constrained_all_variants",
+   "expected": "prod, enrol AND keyleak: all 85 ring<->clk crossing classes (17 rings x bin->g_s1, snap->srd, ack, req, count gate) timed under max_delay -datapath_only with slack >= 0, none ignored or overridden, every bus_skew met (r3_ro_xing.tcl; one row per class in r3_<variant>_xing_classes.txt)",
+   "actual": {
+    "prod": {
+     "broken_rules": [],
+     "xing_paths": 85,
+     "xing_paths_ok": 85,
+     "xing_exceptions_ignored": 0,
+     "bus_skew_violated": 0,
+     "bus_skew_met": 476
+    },
+    "enrol": {
+     "broken_rules": [],
+     "xing_paths": 85,
+     "xing_paths_ok": 85,
+     "xing_exceptions_ignored": 0,
+     "bus_skew_violated": 0,
+     "bus_skew_met": 476
+    },
+    "keyleak": {
+     "broken_rules": [],
+     "xing_paths": 85,
+     "xing_paths_ok": 85,
+     "xing_exceptions_ignored": 0,
+     "bus_skew_violated": 0,
+     "bus_skew_met": 476
+    }
+   },
+   "verdict": "PASS",
+   "tier": "POST-ROUTE"
+  },
+  {
+   "name": "post_route_reports_committed",
+   "expected": "sha256 of every report in the raw directory (LF, Host line redacted)",
+   "actual": {
+    "r3_enrol_bus_skew.rpt": "3125bbe80bf87697eb7cad48b715d04181233cc21a4c45c0fe1fb7a5edf14ece",
+    "r3_enrol_clock_interaction.rpt": "64b91b0f9ffd5934408e203e028f1f1e1cd66436f918fa623ac6ea43d559b9ca",
+    "r3_enrol_drc.rpt": "cd0ae6401abcc5ef977f6cb92a8cc40b55407df75a74e76b7477881490594c17",
+    "r3_enrol_exceptions_ignored.rpt": "83a974a13f91c766c7769f6dd85872b80782b91fcc3552c064edc609fe8df297",
+    "r3_enrol_methodology.rpt": "736de2f71fd945cb726118d61f96d4f4e2cdcb23891d9a66b213ff031ff7f6c9",
+    "r3_enrol_ring_loops.txt": "09346445e6879754f5614de6b0e429940c61c0f2156119bf0ba2adde95dabd72",
+    "r3_enrol_timing_summary.rpt": "32cb6d0f8ed7522c06eff19e3b02473315499ba69b7ae5929baeafbf6d4be4a0",
+    "r3_enrol_utilization.rpt": "041e6f8159484dc0e6a8f2c4a628a6184174b2b2ab68aa0b66ae23746c03323d",
+    "r3_enrol_utilization_hier.rpt": "be60f0e4fd50539866e22c6cb568439f6c55c6e1a2eee572485c2b42c9e5b8df",
+    "r3_enrol_xing_classes.txt": "6785ece455bc4235e3e6af85ef73a27476cc13055ba1d858052a19f4ac7be727",
+    "r3_keyleak_bus_skew.rpt": "6b094e024e627a6bc3bf4ab0d8600fe2e9e9119a7eff5013646d30ae104e2b1a",
+    "r3_keyleak_clock_interaction.rpt": "645d9bca015c12ddd424c739269464ed263eb8ef5d0a5a4aa958eb6cd9c7f50a",
+    "r3_keyleak_drc.rpt": "1caae5c2d5b542cef97efed68ad6216baecf3d6a0c31d42eb4af739f036bc8d3",
+    "r3_keyleak_exceptions_ignored.rpt": "6c24c862a3fcaa90cb86e26af054e383357388520eb57ce2c350370157a25bd0",
+    "r3_keyleak_methodology.rpt": "cae2cdc3de80fa7ebf292a1ec21df89a707c67a6609bebef5ca6db90d11ad6db",
+    "r3_keyleak_ring_loops.txt": "09346445e6879754f5614de6b0e429940c61c0f2156119bf0ba2adde95dabd72",
+    "r3_keyleak_timing_summary.rpt": "d1848bc642115276f43043031c989084016bb1750a0acc4a85ca44cc2bc3ae88",
+    "r3_keyleak_utilization.rpt": "27d9e6dab48952edd4d3346f0840830401bd7d077b062fff78a45444122ca5dd",
+    "r3_keyleak_utilization_hier.rpt": "6cc50826ce48fbde31feea5dce7cac2c0bff6860e8ea0487998177c9204d7468",
+    "r3_keyleak_xing_classes.txt": "9f2022139a9af8156827b0808a9fc78b029b1181e7fd2dd6bd17944f31a86513",
+    "r3_prod_bus_skew.rpt": "cb2825314940b9019160b2e3fe418aa2e89b813df43d80b3f96bda174a946797",
+    "r3_prod_clock_interaction.rpt": "1eee55354c7e017be6af702fcea97075ffaf525d395350dd1c866dcfc00edfca",
+    "r3_prod_drc.rpt": "a952cd79de9e96b9bd19d1614995c99ee64fea37322a802b8382feb134324b28",
+    "r3_prod_exceptions_ignored.rpt": "cc32c56b07a10b03a7788555e0371b00656730aefc8d9c6598965fc1c82c0ea3",
+    "r3_prod_methodology.rpt": "a57c2ca73eeacb53ddaa6b978d11078e42e59ba367197eeb8f4053682592b9de",
+    "r3_prod_ring_loops.txt": "90911dcf2c0772d7c38f563d3ffd9eefc1ddd27c6b5d8f77753377243b6e824a",
+    "r3_prod_timing_summary.rpt": "8ccecc1a029c6fbd960ec998ff6e24ca668b7ce19786951127443d14b6d11dc5",
+    "r3_prod_utilization.rpt": "0afc9aae4cabf6a8c237ef34dd92a4c70f46650ad8ef05f11811a80116347c0a",
+    "r3_prod_utilization_hier.rpt": "97410fbb4bd9a1b300fa2fdde50b879034b020aa87779dc236f23ca8d566815d",
+    "r3_prod_xing_classes.txt": "977a0b7dc40ad8ace0ae2a50618d324a8bcfe82a9d93423b65fbf35739f8b9e3"
+   },
+   "verdict": "PASS",
+   "tier": "POST-ROUTE"
+  },
+  {
+   "name": "evidence_stamped_and_validated",
+   "expected": "every stage file sha==HEAD, clean, this nonce",
+   "actual": {
+    "stamp_errors": [],
+    "validate": {
+     "head": "e240328567b48ab2dff14aba3a51e0f1042d50b0",
+     "nonce": "9b0c7b9d13d05c55",
+     "files_checked": 1,
+     "bad": [],
+     "pass": true
+    }
+   },
+   "verdict": "PASS",
+   "tier": "SW-MEASURED"
+  },
+  {
+   "name": "evidence_stale_file_fails_validator",
+   "expected": "validator FAILS with a planted stale-SHA file and with a stale-nonce file",
+   "actual": {
+    "stale_sha": {
+     "head": "e240328567b48ab2dff14aba3a51e0f1042d50b0",
+     "nonce": "9b0c7b9d13d05c55",
+     "files_checked": 2,
+     "bad": [
+      {
+       "file": "planted_stale_sha.json",
+       "why": "git_sha '0000000000000000000000000000000000000000' != HEAD"
+      }
+     ],
+     "pass": false
+    },
+    "stale_nonce": {
+     "head": "e240328567b48ab2dff14aba3a51e0f1042d50b0",
+     "nonce": "9b0c7b9d13d05c55",
+     "files_checked": 2,
+     "bad": [
+      {
+       "file": "planted_stale_nonce.json",
+       "why": "batch_nonce 'ffffffffffffffff' != this run's"
+      }
+     ],
+     "pass": false
+    }
+   },
+   "verdict": "PASS",
+   "tier": "SW-MEASURED"
+  }
+ ],
+ "scope_not_done": {
+  "attack_efficacy_per_class_recall_fpr": "NOT-DONE (R4: held-out sessions, 95% CIs)",
+  "puf_inter_device_uniqueness": "NOT-DONE (single board)",
+  "bitstream_binding_anti_reflash": "NOT-DONE (R10: second_secret is a test constant)",
+  "monotonic_counter_durable_across_power_loss": "NOT-DONE (R10 NV storage)",
+  "masking_countermeasure": "NOT-DONE (CM datapath = random dummy rounds only)"
+ },
+ "elapsed_s": 1.1,
+ "evidence": {
+  "git_sha": "e240328567b48ab2dff14aba3a51e0f1042d50b0",
+  "clean": true,
+  "batch_nonce": "9b0c7b9d13d05c55"
+ }
+}

@@ -34,6 +34,14 @@ def test_record_proof_cannot_redden_a_check():
             assert "continue-on-error: true" in m.group(1), wf.name
 
 
+def test_every_record_step_passes_the_lookup_key():
+    # without `key:` the artifact has no proof name and continue-on-error hides it: reuse silently never happens
+    for wf in WORKFLOWS:
+        t = wf.read_text(encoding="utf-8")
+        keyed = re.findall(r"mode: record\n(?:\s+label: [^\n]*\n)?\s+key: \S", t)
+        assert len(keyed) == t.count("mode: record"), wf.name
+
+
 def test_workflows_say_where_the_rule_lives():
     for wf in WORKFLOWS:
         assert "docs/CI.md" in wf.read_text(encoding="utf-8")[:600], f"{wf.name}: header must point to docs/CI.md"

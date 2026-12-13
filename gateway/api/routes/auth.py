@@ -27,6 +27,7 @@ from pydantic import BaseModel, Field
 from core.zerotrust.nonce_store import NonceRateLimited
 from core.zerotrust.puf_registry import NotEnrolled
 from gateway.api.dependencies import get_auth_engine, get_device_registry
+from gateway.api.peer_cert import peer_cert_der
 
 router = APIRouter()
 
@@ -70,7 +71,8 @@ def _login_scope(request: Request, authorization: str, device_id: str) -> str:
     expired logs back in through a pool nobody else can reach, not even a client
     behind its own source address."""
     token = authorization[7:] if authorization.lower().startswith("bearer ") else ""
-    claims = get_auth_engine().relogin_claims(token) if token else None
+    claims = (get_auth_engine().relogin_claims(token, peer_cert_der=peer_cert_der(request))
+              if token else None)
     if claims is not None and claims.get("sub") == device_id:
         return ""
     return _source(request)
@@ -106,7 +108,8 @@ async def authenticate_device(req: DeviceAuthRequest, request: Request,
     auth = get_auth_engine()
     token = auth.authenticate_device(
         req.device_id, req.cert_pem.encode(), _hex(req.puf_nonce), _hex(req.puf_response),
-        source=_login_scope(request, authorization, req.device_id))
+        source=_login_scope(request, authorization, req.device_id),
+        peer_cert_der=peer_cert_der(request))
     if token is None:
         raise HTTPException(status_code=401, detail="authentication failed")
     get_device_registry().mark_trust(req.device_id, token.trust_level)
@@ -116,10 +119,11 @@ async def authenticate_device(req: DeviceAuthRequest, request: Request,
 
 
 @router.post("/refresh", response_model=TokenResponse)
-async def refresh_token(req: RefreshRequest):
+async def refresh_token(req: RefreshRequest, request: Request):
     """Exchange a still-valid token for a fresh one -- only if a valid fresh SCHR
-    newer than the token exists."""
-    new = get_auth_engine().refresh_token(req.token)
+    newer than the token exists. A bound token is refreshed only over its certificate,
+    and the new token is bound to it too."""
+    new = get_auth_engine().refresh_token(req.token, peer_cert_der=peer_cert_der(request))
     if new is None:
         raise HTTPException(status_code=401, detail="token invalid or expired")
     return TokenResponse(
@@ -128,21 +132,22 @@ async def refresh_token(req: RefreshRequest):
 
 
 @router.delete("/revoke")
-async def revoke_token(authorization: str = Header(default="")):
+async def revoke_token(request: Request, authorization: str = Header(default="")):
     """Revoke the bearer token (blacklists its jti, drops the session)."""
     token = authorization[7:] if authorization.lower().startswith("bearer ") else ""
     if not token:
         raise HTTPException(status_code=400, detail="bearer token required")
-    if not get_auth_engine().revoke_token(token):
+    if not get_auth_engine().revoke_token(token, peer_cert_der=peer_cert_der(request)):
         raise HTTPException(status_code=400, detail="token could not be revoked")
     return {"status": "revoked"}
 
 
 @router.get("/verify")
-async def verify_token(authorization: str = Header(default="")):
+async def verify_token(request: Request, authorization: str = Header(default="")):
     """Verify a bearer token and return its claims."""
     token = authorization[7:] if authorization.lower().startswith("bearer ") else ""
-    claims = get_auth_engine().validate_token(token) if token else None
+    claims = (get_auth_engine().validate_token(token, peer_cert_der=peer_cert_der(request))
+              if token else None)
     if not claims:
         raise HTTPException(status_code=401, detail="invalid token")
     return {

@@ -187,12 +187,12 @@ def test_forecast_run_when_formal_input_changed(repo):
     commit(repo)
     _, report = run(repo, upstream="pushed")
     text = "\n".join(report)
-    assert "formal: will run ~81 min" in text and "rtl: reuse likely" in text
+    assert "formal: will run ~45 min" in text and "rtl: reuse likely" in text
 
 
 def test_forecast_run_when_nothing_pushed_yet(repo):
     _, report = run(repo, upstream=None)
-    assert "formal: will run ~81 min" in "\n".join(report)
+    assert "formal: will run ~45 min" in "\n".join(report)
 
 
 def test_never_calls_gh_or_docker(repo, monkeypatch):

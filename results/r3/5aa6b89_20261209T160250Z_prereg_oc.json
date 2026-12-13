@@ -1,0 +1,154 @@
+{
+ "check": "r3_prereg_oc",
+ "label": "EXPLORATORY - not a gate; operating characteristics of DRAFT pre-regs",
+ "tier": "planted effects SW-SYNTHETIC on MEASURED-HW leg 1 readouts, offline, loaded dev host",
+ "git_sha": "5aa6b8917238f39d66d3022b4d3ad01b600d0e1f",
+ "batch_nonce": "b3e141644f9e3c05",
+ "leg1_raw_sha256": "1aa050fc09dfdd48f541254853ce40f8563df1b82d9b0a2ef4dc43cfec75e66d",
+ "effect_ladder_oc": {
+  "rule": {
+   "primary": "unchanged: PASS iff CI95 upper <= -1.5 and half-width <= 0.5",
+   "verdict": "minute unit (D2): PASS iff CP95 lower of on-minutes reaching ALARM >= 0.95 over 72 on-minutes; NOT-EVALUABLE if |primary mean| < 8.75; a minute reaches ALARM iff a readout has >= 4 hits among its contiguous blocks"
+  },
+  "n_pairs": 72,
+  "oc": {
+   "d_0": {
+    "primary_p_pass": 0.0,
+    "primary_hw_median": 0.0824778544714532,
+    "verdict_p_PASS": 0.0,
+    "verdict_p_FAIL": 0.0,
+    "verdict_p_NOT-EVALUABLE": 1.0,
+    "median_minutes_alarmed": 0.0,
+    "null_dT_pairmean_abs_median_C": 0.00346180138976937
+   },
+   "d_-3": {
+    "primary_p_pass": 1.0,
+    "primary_hw_median": 0.08256126834962257,
+    "verdict_p_PASS": 0.0,
+    "verdict_p_FAIL": 0.0,
+    "verdict_p_NOT-EVALUABLE": 1.0,
+    "median_minutes_alarmed": 0.0,
+    "null_dT_pairmean_abs_median_C": 0.0037625955753066956
+   },
+   "d_-8.75": {
+    "primary_p_pass": 1.0,
+    "primary_hw_median": 0.08250218758491379,
+    "verdict_p_PASS": 0.25333333333333335,
+    "verdict_p_FAIL": 0.23333333333333334,
+    "verdict_p_NOT-EVALUABLE": 0.5133333333333333,
+    "median_minutes_alarmed": 71.0,
+    "null_dT_pairmean_abs_median_C": 0.0037272972078423727
+   },
+   "d_-12": {
+    "primary_p_pass": 1.0,
+    "primary_hw_median": 0.08256653217380988,
+    "verdict_p_PASS": 1.0,
+    "verdict_p_FAIL": 0.0,
+    "verdict_p_NOT-EVALUABLE": 0.0,
+    "median_minutes_alarmed": 72.0,
+    "null_dT_pairmean_abs_median_C": 0.004247178520106636
+   },
+   "d_-164": {
+    "primary_p_pass": 1.0,
+    "primary_hw_median": 0.08233083291808826,
+    "verdict_p_PASS": 1.0,
+    "verdict_p_FAIL": 0.0,
+    "verdict_p_NOT-EVALUABLE": 0.0,
+    "median_minutes_alarmed": 72.0,
+    "null_dT_pairmean_abs_median_C": 0.003745878414346827
+   }
+  },
+  "runnable": true,
+  "n_sim": 300,
+  "seed": 20261103,
+  "verdict_tier": "MEASURED-HW raw, offline rule replay; the on-die verdict path is untested until check E",
+  "off_side": "removed (D2): the false-ALARM <= 1 % criterion moves to the R3 24 h benign gate",
+  "limit": "leg 1 had no waster (no heating modelled); blocks are readout-aligned, not die-aligned"
+ },
+ "h3_temp_step_oc": {
+  "rule": "C1 (RC-R3-12) k CI95 half-width <= 0.1 counts/degC; C2 (RC-R3-11) base approached from below minus from above: CI99 contains 0 and CI95 half-width <= 0.5 counts, on T delayed by the lag if |lag| >= 2 min; retired C2a (k_up vs k_dn) reported only; C3 lag reported; C4 held-out 10-min means within 2.0 counts",
+  "oc": {
+   "k_0.42": {
+    "p_k_pass": 0.99,
+    "p_hyst_pass": 0.99,
+    "p_heldout_pass": 1.0,
+    "p_approach_pass": 1.0,
+    "p_lag_within_1": 0.86,
+    "median_k_hw": 0.07696424082991776,
+    "median_k": 0.42836952528807076
+   },
+   "k_1": {
+    "p_k_pass": 0.965,
+    "p_hyst_pass": 0.99,
+    "p_heldout_pass": 1.0,
+    "p_approach_pass": 1.0,
+    "p_lag_within_1": 1.0,
+    "median_k_hw": 0.07811259735787263,
+    "median_k": 1.0023157735929176
+   },
+   "k_2.24": {
+    "p_k_pass": 0.925,
+    "p_hyst_pass": 0.98,
+    "p_heldout_pass": 1.0,
+    "p_approach_pass": 1.0,
+    "p_lag_within_1": 1.0,
+    "median_k_hw": 0.08000950663500761,
+    "median_k": 2.254262820865439
+   },
+   "k_2.24_lag_3": {
+    "p_k_pass": 0.785,
+    "p_hyst_pass": 0.995,
+    "p_heldout_pass": 1.0,
+    "p_approach_pass": 0.985,
+    "p_lag_within_1": 1.0,
+    "median_k_hw": 0.08857399321867354,
+    "median_k": 2.179937508540778
+   },
+   "ratchet_2.24_vs_1.12": {
+    "p_k_pass": 0.01,
+    "p_hyst_pass": 1.0,
+    "p_heldout_pass": 0.545,
+    "p_approach_pass": 0.015,
+    "p_lag_within_1": 1.0,
+    "median_k_hw": 0.13316438733956554,
+    "median_k": 1.5947554863344273
+   },
+   "offset_hyst_2.24_h_1": {
+    "p_k_pass": 0.0,
+    "p_hyst_pass": 1.0,
+    "p_heldout_pass": 0.43,
+    "p_approach_pass": 0.0,
+    "p_lag_within_1": 1.0,
+    "median_k_hw": 0.1818276307678457,
+    "median_k": 2.7985521621789493
+   },
+   "k_0": {
+    "p_k_pass": 0.98,
+    "p_hyst_pass": 0.0,
+    "p_heldout_pass": 1.0,
+    "p_approach_pass": 1.0,
+    "p_lag_within_1": 0.06,
+    "median_k_hw": 0.0776144266463285,
+    "median_k": -0.004387398405685071
+   },
+   "k_0.42_noise_x2": {
+    "p_k_pass": 0.0,
+    "p_hyst_pass": 0.25,
+    "p_heldout_pass": 0.88,
+    "p_approach_pass": 0.0,
+    "p_lag_within_1": 0.495,
+    "median_k_hw": 0.1576341688624555,
+    "median_k": 0.40536524223558756
+   }
+  },
+  "c1_runnable": true,
+  "resid_minutes": 201,
+  "resid_sd": 0.4125590014390372,
+  "n_sim": 200,
+  "n_boot": 200,
+  "step_C": 2.0,
+  "span_C": 4.0,
+  "tau_thermal_min": 5.0,
+  "limit": "leg 1 has 201 residual minutes, fewer than the 240-min schedule: used circularly"
+ }
+}

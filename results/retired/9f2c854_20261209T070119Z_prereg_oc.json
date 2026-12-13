@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/r3/9f2c854_20261209T070119Z_prereg_oc.json",
+  "sha256": "29d842187ec5c0dc9279d4bdd4e9ca583d13b52ff10324e18fd8034b45810719",
+  "superseded_by": "results/r3/b1a1568_20261209T080445Z_prereg_oc.json",
+  "reason": "stale after the RC-R3-13-note-3 validator fix b1a1568 (reviewer REJECT of PR #95, fix E2); restamped at b1a1568 with prereg_oc_r3.py unchanged and seeded: effect_ladder_oc and h3_temp_step_oc identical in every field, floats bit-identical. sha256 is the committed LF form (RC-R3-13-note-3) (issue #96)"
+}

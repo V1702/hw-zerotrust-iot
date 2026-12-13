@@ -1,0 +1,43 @@
+{
+ "git_sha": "dc2c27f813853499ab5268096fc8de436ff43cca",
+ "batch_nonce": "ac885838bcb76c32",
+ "item": "C-07 (#28)",
+ "evidence_tier": "SW-SYNTHETIC",
+ "environment": "owner laptop, Windows 11, Python 3.13.14, Windows PowerShell 5.1, Git Bash; separate clone; no latency/rate claim",
+ "note": "Windows verification of PR #61. Logs not committed; sha256 recorded. Scheduler/Docker checks are observations, not test counts.",
+ "new_tests_red_before_fix": {
+  "cmd": "python -m pytest -q tests/unit/test_c07_pki_renewal.py -k manual_check (tree aed31ea + tests only)",
+  "summary": [
+   "====================== 2 failed, 74 deselected in 1.40s ======================="
+  ],
+  "log_sha256": "8a7e1f4584c12dc3f638b7e66b366fe2e0db9ebd6ea379cc5de11bc37b182850"
+ },
+ "c07_files_after_fix": {
+  "cmd": "python -m pytest -q tests/unit/test_c07_pki_renewal.py tests/unit/test_crl_readiness.py",
+  "summary": [
+   "======================= 92 passed, 2 skipped in 11.01s ========================"
+  ],
+  "log_sha256": "3f53e6d3949a0af3ea37d1f75499e1a6a5d00eff70309879c29d445a12a667ec",
+  "skipped": "2 POSIX-only (PATH-stripping control, cygpath stub)"
+ },
+ "full_suite": {
+  "cmd": "ZT_CI=1 python -m pytest -q -rs -o log_cli=false --continue-on-collection-errors -p no:cacheprovider (run alone)",
+  "summary": [
+   "========= 1896 passed, 74 skipped, 12 warnings in 1358.81s (0:22:38) =========="
+  ],
+  "log_sha256": "c932c424030fda6af4bf3603963268b7b501321c8c6451558ef471af8dfb8c5f",
+  "counts": {
+   "passed": 1896,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 74
+  }
+ },
+ "windows_checks": {
+  "git_bash_native_log_path": "ZT_PKI_LOG=C:\\...\\Temp\\c07_check2\\pki_lifecycle.log; reissue_leaf.sh (no arg) rc=2; log has START and 'rc=2  END' lines",
+  "powershell_parse": "run_pki_renewal.ps1 errors=0; install_pki_schedule.ps1 errors=0 (PS 5.1, Parser.ParseFile, not executed)",
+  "schtasks_xml_import": "gen_pki_task_xml.py -> UTF-16 XML; schtasks /Create /XML as ZTIOT-C07-TEST rc=0, /DISABLE rc=0, never run (LastTaskResult 0x41303); daily 09:00 + logon PT5M triggers, StartWhenAvailable=True, battery flags False, IgnoreNew, PT3H, InteractiveToken/Limited; deleted rc=0",
+  "real_task_unchanged": "ZTIOT-PKI-Renewal /XML sha256 B7AE36E6...29AC before == after",
+  "docker_launch": "Docker Desktop already stopped (no processes); pki_lifecycle.ensure_docker() -> (True, 'docker up after waiting') in 31.9 s; docker info ServerVersion 29.10.1; no renewal run"
+ }
+}

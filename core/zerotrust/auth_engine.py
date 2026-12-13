@@ -32,6 +32,8 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
 from core.hsm.hsm_interface import HSMError
+from core.zerotrust import cert_binding
+from core.zerotrust.cert_binding import UNCHECKED
 from core.zerotrust.nonce_store import scoped
 from core.zerotrust.puf_registry import NotEnrolled
 
@@ -117,7 +119,8 @@ class AuthEngine:
     # --------------------------- public API -------------------------------- #
     def authenticate_device(self, device_id: str, cert_pem: bytes,
                             puf_nonce: bytes, puf_response: bytes,
-                            source: str = "") -> AuthToken | None:
+                            source: str = "",
+                            peer_cert_der: bytes | None = UNCHECKED) -> AuthToken | None:
         """Authenticate a device: certificate + PUF proof over a nonce THIS
         engine issued to it (``issue_challenge``).
 
@@ -127,10 +130,23 @@ class AuthEngine:
         empty, replayed, or for an unknown device; when the HSM is unavailable
         (fail closed); or when the device is rate-limited or denied by its
         trust state. ``trust_level`` is "hardware" iff a valid fresh SCHR also
-        exists, else "software"."""
+        exists, else "software".
+
+        ``peer_cert_der`` is the certificate the TLS handshake of THIS connection
+        presented (``None`` = none; ``UNCHECKED`` = the caller did not look). With
+        ``ZT_CERT_BOUND_TOKENS`` set it is required, must be the certificate in
+        ``cert_pem``, and the token is bound to it (RFC 8705 ``cnf``, C-20). With the
+        flag unset it is ignored and the token is as before."""
         if not self._rate_limit_check(device_id, source):
             self.log_auth_event(device_id, "rate_limited", False)
             logger.error(f"Auth rate-limited: device={device_id}")
+            return None
+
+        bind = cert_binding.bound_tokens_enabled()
+        # a missing handshake cert is not a guess at the PUF proof: it is refused
+        # before the attempt counter, so certificate-less traffic cannot lock a device out
+        if bind and not self._login_peer_present(peer_cert_der):
+            self.log_auth_event(device_id, "peer_cert_missing", False)
             return None
 
         self._record_attempt(device_id, source)
@@ -151,6 +167,11 @@ class AuthEngine:
             self.log_auth_event(device_id, "cert_invalid", False)
             return None
         cert_thumb = bytes.fromhex(result.thumbprint)
+        # 1b. the connection's handshake certificate IS this certificate (a completed
+        #     handshake alone proves nothing about revocation: the listener has no CRL)
+        if bind and not self._login_peer_is_cert(peer_cert_der, result.thumbprint):
+            self.log_auth_event(device_id, "peer_cert_mismatch", False)
+            return None
 
         # 2. PUF proof over the nonce we issued to this device
         try:
@@ -173,6 +194,7 @@ class AuthEngine:
             "cert_thumbprint": result.thumbprint,
             "schr_counter": schr.counter if schr else -1,
             "config_digest": schr.config_digest if schr else "",
+            **({cert_binding.CNF: cert_binding.cnf_claim(peer_cert_der)} if bind else {}),
         })
         claims = self.validate_token(token)
         jti = claims["jti"] if claims else uuid.uuid4().hex
@@ -184,8 +206,51 @@ class AuthEngine:
         return AuthToken(token=token, jti=jti, device_id=device_id,
                          trust_level=trust_level)
 
-    def validate_token(self, token: str):
-        """Validate a JWT. Returns its claims dict or ``None`` if invalid."""
+    # ---- certificate binding (C-20): one rule per method, so each can be switched off alone
+    @staticmethod
+    def _login_peer_present(peer) -> bool:
+        return isinstance(peer, (bytes, bytearray)) and len(peer) > 0
+
+    @staticmethod
+    def _login_peer_is_cert(peer, thumbprint_hex: str) -> bool:
+        return isinstance(peer, (bytes, bytearray)) and \
+            cert_binding.thumbprint_hex(bytes(peer)) == thumbprint_hex
+
+    @staticmethod
+    def _bound_matches(claims: dict, peer) -> bool:
+        return cert_binding.matches(claims, peer)
+
+    @staticmethod
+    def _unbound_allowed(claims: dict) -> bool:
+        return not cert_binding.bound_tokens_enabled()
+
+    @staticmethod
+    def _carried_cnf(claims: dict) -> dict:
+        return {cert_binding.CNF: claims[cert_binding.CNF]} if claims.get(cert_binding.CNF) else {}
+
+    def _binding_ok(self, claims: dict, peer) -> bool:
+        """A token that carries ``cnf`` is accepted only on its certificate, whatever the
+        flag says; one that does not is accepted only while the flag is unset.
+        ``UNCHECKED`` = the caller did not look at the connection (internal use)."""
+        if peer is UNCHECKED:
+            return True
+        if claims.get(cert_binding.CNF) is not None:
+            return self._bound_matches(claims, peer)
+        return self._unbound_allowed(claims)
+
+    # the re-login and revoke paths each get their own switch (mutation controls)
+    def _relogin_binding_ok(self, claims: dict, peer) -> bool:
+        return self._binding_ok(claims, peer)
+
+    def _revoke_binding_ok(self, claims: dict, peer) -> bool:
+        return self._binding_ok(claims, peer)
+
+    def validate_token(self, token: str, *, peer_cert_der=UNCHECKED):
+        """Validate a JWT. Returns its claims dict or ``None`` if invalid.
+
+        ``peer_cert_der`` (C-20): the handshake certificate of the connection the token
+        arrived on, ``None`` if it presented none. Pass it at every point that accepts a
+        bearer from the network; the default ``UNCHECKED`` is for internal callers only."""
         try:
             claims = jwt.decode(
                 token, self._pub_pem, algorithms=["RS256"],
@@ -204,9 +269,12 @@ class AuthEngine:
             if time.time() - float(claims.get("iat", 0)) > self._trust.credential_lifetime_s(sub):
                 logger.debug(f"Token rejected: older than the {sub} trust-state lifetime")
                 return None
+        if not self._binding_ok(claims, peer_cert_der):
+            logger.debug(f"Token rejected: not bound to this connection's certificate ({sub})")
+            return None
         return claims
 
-    def relogin_claims(self, token: str):
+    def relogin_claims(self, token: str, *, peer_cert_der=UNCHECKED):
         """Claims of a GENUINE bearer -- valid or expired up to ``RELOGIN_GRACE_S`` --
         for the RE-LOGIN path only (A-R2-6). It proves the caller is the device the
         token was issued to (or holds that device's token), so the device's own login
@@ -229,6 +297,10 @@ class AuthEngine:
         if time.time() - float(claims.get("exp", 0)) > RELOGIN_GRACE_S:
             return None
         if self._trust is not None and self._trust_denies(claims["sub"]):
+            return None
+        # a token bound to another certificate opens nothing here: after a leaf rotation
+        # the old token falls back to the per-source pool (decision recorded under C-20)
+        if not self._relogin_binding_ok(claims, peer_cert_der):
             return None
         return claims
 
@@ -254,11 +326,11 @@ class AuthEngine:
     def device_jtis(self, device_id: str) -> set[str]:
         return set(self._device_jtis.get(device_id, set()))
 
-    def refresh_token(self, token: str) -> AuthToken | None:
+    def refresh_token(self, token: str, *, peer_cert_der=UNCHECKED) -> AuthToken | None:
         """Issue a new token from a currently valid one -- ONLY if a valid fresh
         SCHR NEWER than the token exists (R2). A device that has stopped
         reporting cannot keep a credential alive by refreshing it."""
-        claims = self.validate_token(token)
+        claims = self.validate_token(token, peer_cert_der=peer_cert_der)
         if not claims:
             return None
         device_id = claims["sub"]
@@ -273,6 +345,7 @@ class AuthEngine:
             "cert_thumbprint": claims.get("cert_thumbprint", ""),
             "schr_counter": schr.counter,
             "config_digest": schr.config_digest,
+            **self._carried_cnf(claims),
         })
         new_claims = self.validate_token(new_token)
         jti = new_claims["jti"] if new_claims else uuid.uuid4().hex
@@ -286,8 +359,10 @@ class AuthEngine:
         return AuthToken(token=new_token, jti=jti, device_id=device_id,
                          trust_level="hardware")
 
-    def revoke_token(self, token: str) -> bool:
-        """Revoke a token by blacklisting its jti."""
+    def revoke_token(self, token: str, *, peer_cert_der=UNCHECKED) -> bool:
+        """Revoke a token by blacklisting its jti. A token bound to a certificate can be
+        revoked only over that certificate (a thief revoking it would be a denial of
+        service)."""
         try:
             claims = jwt.decode(
                 token, self._pub_pem, algorithms=["RS256"],
@@ -297,6 +372,8 @@ class AuthEngine:
             return False
         jti = claims.get("jti")
         if not jti:
+            return False
+        if not self._revoke_binding_ok(claims, peer_cert_der):
             return False
         self._revoked_jti.add(jti)
         device_id = claims.get("sub", "?")

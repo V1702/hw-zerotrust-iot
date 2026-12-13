@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/r3/771de1e_20261212T112019Z.json",
+  "sha256": "06236b38ab2f86fb6b270be43c9cbb3c7ca2d54a2e1d55bf267c72400cd628f1",
+  "superseded_by": "results/r3/e35987d_20261212T155155Z.json",
+  "reason": "stale after code commit 172384c (resource gate also fails on missing evidence); all three variants rebuilt and restamped at e35987d with unchanged constraints. The 771de1e bitstreams 8abbed7b, 6f2a0568 and 29b7081f differ from the new ones only in the build time in the file header; use the e35987d files"
+}

@@ -1,0 +1,30 @@
+{
+ "git_sha": "a1075a5bb6f9d75cbbc17f8332016350488123a5",
+ "batch_nonce": "2997c0a08182436d",
+ "item": "C-07 (#28)",
+ "evidence_tier": "SW-SYNTHETIC",
+ "environment": "cloud container, Python 3.13.18, Linux; NOT the deployed host; no latency/rate claim",
+ "note": "Restamp after review round 3 of PR #61 (code commit a1075a5). Replaces the bcd25b8 stamp.",
+ "full_suite": {
+  "tree_git_sha": "a1075a5bb6f9d75cbbc17f8332016350488123a5",
+  "cmd": "ZT_CI=1 python -m pytest -q -p no:cacheprovider",
+  "summary": "========== 2210 passed, 85 skipped, 12 warnings in 911.99s (0:15:11) ==========",
+  "counts": {
+   "passed": 2210,
+   "failed": 0,
+   "skipped": 85
+  },
+  "log_sha256": "0d4d4a92ac60f67db168f8d024d7b888494ee11b58e2ebb82ea1701b230aebb7",
+  "run_alone": true,
+  "wall_seconds": 911.99,
+  "skipped_reasons": "host_only (Docker CA volume, deployed host) per C-01; test_r3_gate.py: config/r3_benign_gate.json not in git (#57); Windows-only and no-certs/ cases"
+ },
+ "c07_tests": {
+  "file": "tests/unit/test_c07_pki_renewal.py",
+  "collected_at_this_head": 82
+ },
+ "supersedes": [
+  "results/c07/bcd25b8_20261207T194312Z.json"
+ ],
+ "not_covered_here": "Windows-only checks (Git Bash cygpath, PowerShell, schtasks, Docker Desktop) stay as recorded in results/c07/dc2c27f_20261204T115941Z.json, which was stamped before the merge and is retired as stale; they are not re-run at this head."
+}

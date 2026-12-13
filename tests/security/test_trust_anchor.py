@@ -199,25 +199,35 @@ def test_strict_unset_still_serves_the_dev_root(monkeypatch):
 # --------------------------------------------------------------------------- #
 # 4. The CERT_OPTIONAL finding, pinned as a fact rather than a claim
 # --------------------------------------------------------------------------- #
-def test_no_route_level_check_enforces_the_client_certificate():
-    """§2.7 P1's investigation, encoded so it cannot rot.
+def test_client_cert_identity_comes_from_the_handshake_never_the_header():
+    """§2.7 P1 pinned the OLD fact: the only consumer of client-certificate identity read
+    the X-Client-Cert-CN *header*, which any client can set. C-20 (R7) replaced it, and
+    this test pins the NEW fact in both halves so it cannot rot back:
 
-    The old comment beside ssl_cert_reqs said "mTLS required on device routes".
-    It was false: the only consumer of client-certificate identity reads the
-    X-Client-Cert-CN *header*, which any client can set, and compares it to
-    nothing. This test pins BOTH halves -- that the header is the only source,
-    and that nothing validates it -- so that if real enforcement is ever added
-    the test fails and the comment gets rewritten deliberately.
+    1. no gateway code reads the header as a value (it may still be NAMED in a comment);
+    2. the handshake certificate reaches the app only through gateway/api/peer_cert.py,
+       the one module allowed to touch the TLS object.
     """
-    main = open(os.path.join(REPO_ROOT, "gateway", "api", "main.py"),
-                encoding="utf-8").read()
-    assert 'request.headers.get("X-Client-Cert-CN")' in main
-    # No comparison of the header against the peer certificate exists.
-    for enforcing in ("getpeercert", "validate_client_certificate",
-                      "scope[\"transport\"]", "ssl_object"):
-        assert enforcing not in main, (
-            f"{enforcing!r} appeared in main.py -- route-level mTLS may now be "
-            "enforced; re-check the ssl_cert_reqs comment in startup.py")
+    import re
+    gateway = os.path.join(REPO_ROOT, "gateway")
+    reads_header = re.compile(r"""headers(\.get\(|\[)\s*["']X-Client-Cert-CN["']""", re.I)
+    touches_tls = ("getpeercert", "ssl_object", 'scope["transport"]', "get_extra_info")
+    for root, _, files in os.walk(gateway):
+        for name in files:
+            if not name.endswith(".py"):
+                continue
+            path = os.path.join(root, name)
+            src = open(path, encoding="utf-8").read()
+            rel = os.path.relpath(path, REPO_ROOT).replace(os.sep, "/")
+            assert not reads_header.search(src), (
+                f"{rel} reads the X-Client-Cert-CN header: a client can set it")
+            if rel != "gateway/api/peer_cert.py":
+                for needle in touches_tls:
+                    assert needle not in src, (
+                        f"{needle!r} in {rel}: only gateway/api/peer_cert.py may touch the "
+                        "TLS object")
+    main = open(os.path.join(gateway, "api", "main.py"), encoding="utf-8").read()
+    assert "peer_cert_der(request)" in main and "peer_cn(" in main
 
 
 def test_the_cert_reqs_comment_no_longer_claims_route_level_mtls():

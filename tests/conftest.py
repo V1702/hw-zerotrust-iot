@@ -21,6 +21,11 @@ import numpy as np
 # a test is delivered to the dev-fallback log, not POSTed over the network.
 # Tests that need a destination set their own (a local AlertReceiver).
 # --------------------------------------------------------------------------- #
+# C-07: manual PKI tools log to logs/pki_lifecycle.log (operational evidence); a suite
+# run must never write there, and must never wait for or launch Docker Desktop.
+os.environ.setdefault("ZT_PKI_LOG", os.path.join(tempfile.gettempdir(), "ztiot-test-pki_lifecycle.log"))
+os.environ.setdefault("ZT_DOCKER_WAIT_S", "0")
+
 if os.environ.get("ZT_TEST_LIVE_WEBHOOK") != "1":
     os.environ.pop("ZT_ALERT_WEBHOOK_URL", None)
 

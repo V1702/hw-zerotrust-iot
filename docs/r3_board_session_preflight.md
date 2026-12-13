@@ -46,6 +46,26 @@ The quoted pre-regs are:
   cover the window.
 - [ ] The RC-R3-8 host pre-flight passes: free RAM, no heavy tools, 0 Docker containers.
 - [ ] No Vivado GUI is open. The only JTAG client is the harness's `hw_sysmon` session.
+- [ ] `ZT_BATCH_NONCE` is set in the shell that runs `start` (fresh `secrets.token_hex(8)`, recorded before the start).
+  Session B and every resume reuse the same nonce. Unset, the start is refused (2026-12-09, first start).
+- [ ] The acquisition checkout holds `vlsi/r3/build/r3_prod.bit` and `r3_enrol.bit` (gitignored build outputs; copy
+  them from the build checkout with their `.provenance.json`, sha256 checked against both). The harness reads them
+  from its own checkout; enrolment boots `r3_enrol.bit` before the one prod programming.
+- [ ] With the board attached, `HwIO.__new__(HwIO).serial()` prints `210292B578F2A` (RC-R3-15; enumerates ports only).
+- [ ] **Host (C-36, measured 2026-12-09).** AC adapter in, battery not discharging. Lid open, and the lid-close action
+  "Do nothing" on AC (`powercfg /q SCHEME_CURRENT SUB_BUTTONS LIDACTION`): the host entered S3 on 2026-12-09 with idle
+  sleep set to never, and S3 can cut the board's USB power (a real STOP). No manual sleep for the whole window.
+- [ ] **Windows Update.** No reboot pending (reboot first if one is: `run` refuses while one is, RC-R3-17), then pause
+  updates for 7 days and set active hours 08:00-23:00.
+- [ ] **Run checkout.** The session runs from a checkout at exactly the registration commit, with nothing else running
+  in it: no git operation, build or test run there until the end record. Free disk >= 2 GB (`run` refuses below).
+- [ ] **Box and fan (Session A §3).** The cardboard box and the fan are at the bench before segment 0; the fan is not
+  powered from the laptop's USB.
+- [ ] **`preflight` GO (RC-R3-19).** In the run checkout, `python -m vlsi.r3.host.r3_session preflight` prints
+  `PREFLIGHT GO` (checkout = registration commit and clean, nonce, host, bitstreams, board serial, session tests).
+  Paste its output. `start` and `run` refuse off the registration commit in any case.
+- [ ] **Watcher.** `L04_handoff/session_watch3.ps1` relays the log and the raw's non-readout records; the owner is at
+  the bench for the 8 step prompts.
 
 ## 5. Resume-from-checkpoint test (SW-MEASURED replay; never evidence for any gate)
 
@@ -76,7 +96,7 @@ Label the output SW-MEASURED (replay of recorded data). It is written under the 
 ## 6. Deployed system frozen during the window (SESSION-D4)
 
 - [ ] **HARD STOP ITEM: PKI run first.** The session starts only after the `\ZTIOT-PKI-Renewal` scheduled task's
-  **2026-11-04 09:00** run has completed and `logs/pki_lifecycle.log` shows a clean run: exit 0, no errors, and the
+  **10:00 run on the session day** (09:00 before 2026-12-09) has completed and `logs/pki_lifecycle.log` shows a clean run: exit 0, no errors, and the
   renewals it was due to make. Paste the log tail and the `schtasks /query /tn \ZTIOT-PKI-Renewal /v` output. If the
   run has not happened, failed, or renewed nothing it should have, there is no session. **Do not disable the task.**
 - [ ] **Owner check (manual).** Confirm that no PKI or deployed-system change is scheduled during the window. No
@@ -96,6 +116,8 @@ Label the output SW-MEASURED (replay of recorded data). It is written under the 
 | second resume of the same block | STOP |
 | CPU-RESET pressed | STOP (BTNU only is the stimulus rule) |
 | corrupted ILA / readback | not a STOP. Recover as before; never reprogram |
+| programming fails or is interrupted before t0 | not a STOP (RC-R3-18, owner 2026-12-09): `abort` record, raw void, rc 4. Power the board off >= 60 min and repeat the pre-flight, then a fresh `start` |
+| host-link error, sysmon read failure, git failure at the HEAD check | not a STOP by itself: retried with backoff, link reopen or sysmon restart (RC-R3-17). STOP only when the retries fail |
 
 After any STOP, the blocks completed so far are reported. Every unfinished pre-reg is INCONCLUSIVE, and a new
 attempt needs a new registration.

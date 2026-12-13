@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/r3/e240328_20261212T103917Z.json",
+  "sha256": "ce58402959a88d15d241eb5b836ff45797a3468425e3e7f2b30ee71d29a5500b",
+  "superseded_by": "results/r3/771de1e_20261212T112019Z.json",
+  "reason": "FAIL result, kept: ring 7 net 2 was routed differently in prod than in enrol and keyleak. Stale after commit dead935, which fixes that route; all three variants rebuilt and restamped at 771de1e. The e240328 bitstreams 6e3b44ff, 8cca4790 and dde5fb3c must not be used for L-07"
+}

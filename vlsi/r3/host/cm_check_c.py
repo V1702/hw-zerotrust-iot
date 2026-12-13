@@ -201,7 +201,15 @@ class Recorder:
         path.parent.mkdir(parents=True, exist_ok=True)
 
     def append(self, rec: dict) -> None:
-        with open(self.path, "a", encoding="utf-8", newline="\n") as f:
+        for k in range(5):                        # RC-R3-17: a scanner or reader briefly holding the file; only the open
+            try:                                  # is retried, so a record is never written twice
+                f = open(self.path, "a", encoding="utf-8", newline="\n")
+                break
+            except PermissionError:
+                if k == 4:
+                    raise
+                time.sleep(0.2)
+        with f:
             f.write(json.dumps(rec, default=str) + "\n")
             f.flush()
             os.fsync(f.fileno())

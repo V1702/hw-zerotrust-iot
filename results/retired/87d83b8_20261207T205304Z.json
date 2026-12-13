@@ -1,0 +1,7 @@
+{
+ "kind": "superseded",
+ "file": "results/c07/87d83b8_20261207T205304Z.json",
+ "sha256": "73b3809d1a37443695b497a61433e9b622f450dec6d7cc194267c146bd774f51",
+ "superseded_by": "results/c07/839399b_20261208T071311Z.json",
+ "reason": "stale after the round-4 parser fix (839399b); restamped from a full ZT_CI=1 run (2213 passed, 0 failed, 85 skipped)"
+}

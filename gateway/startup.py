@@ -136,6 +136,12 @@ CRL_DEGRADED_HOURS = 24
 #: CRL inside 7 days means renewal has failed or not run for at least 5 days.
 CRL_WARN_DAYS = 7
 
+#: A daily task whose last finished run is older than this has MISSED runs (laptop off,
+#: nobody logged on, task disabled): 3 d = two missed days. Without it an old successful
+#: status was accepted forever, which is how the 2026-11-22..12-03 lapse went unseen.
+RENEWAL_STALE_DAYS = 3
+RENEWAL_RECHECK_S = 6 * 3600          # a long-running gateway re-runs crl_startup_check this often
+
 #: Written by deployment/scripts/run_pki_renewal.ps1 at the start and at the end
 #: of every scheduled run; read at start-up so a failed or killed renewal is seen.
 RENEWAL_STATUS = Path(__file__).resolve().parents[1] / "logs" / "pki_renewal_status.json"
@@ -738,14 +744,35 @@ def crl_startup_check(now=None, status_path: Path | None = None) -> dict:
     try:
         st = _json.loads(Path(sp).read_text(encoding="utf-8-sig"))
         out["renewal_status"] = st
-        if st.get("finished") is None:
+        if st.get("mode") == "Check":                         # written before the C-07 Windows fix
+            out["warnings"].append(f"the PKI renewal status was last written by a manual Check run, "
+                                   f"not the daily Renew run: renewal health unknown (see {sp})")
+        elif st.get("finished") is None:
             out["warnings"].append(f"the last PKI renewal run (started {st.get('started')}) "
                                    f"never finished: killed or logged off (see {sp})")
         elif st.get("exit") == 3:
             out["warnings"].append(f"the last PKI renewal run FAILED at {st.get('finished')} "
                                    f"(exit 3; logs/pki_lifecycle.log)")
+        else:
+            try:
+                fin = datetime.datetime.fromisoformat(str(st["finished"]))
+                if fin.tzinfo is None:
+                    fin = fin.replace(tzinfo=datetime.timezone.utc)
+                age = (now - fin).total_seconds() / 86400.0
+            except (ValueError, TypeError):
+                out["warnings"].append(f"the last PKI renewal run's finish time "
+                                       f"{st.get('finished')!r} is unreadable (see {sp})")
+            else:
+                out["renewal_last_finished_days_ago"] = round(age, 2)
+                if age > RENEWAL_STALE_DAYS:
+                    out["warnings"].append(
+                        f"no PKI renewal run has finished for {age:.1f} days (> {RENEWAL_STALE_DAYS} d): "
+                        f"the daily task is not running (logged off, shut down or disabled); "
+                        f"run `schtasks /Run /TN ZTIOT-PKI-Renewal` with Docker Desktop up")
     except FileNotFoundError:
         out["renewal_status"] = None
+        out["warnings"].append(f"no PKI renewal status file ({sp}): the daily task has never run "
+                               f"here or is not installed (docs/PKI_PRODUCTION.md, L-02)")
     except Exception as exc:                                  # noqa: BLE001
         out["warnings"].append(f"renewal status unreadable: {type(exc).__name__}")
     for w in out["warnings"]:
@@ -916,10 +943,13 @@ def uvicorn_tls_kwargs() -> dict:
     "split posture" recorded three times and fixed zero. The gateway now
     refuses to start instead of serving.
 
-    **``ssl_cert_reqs`` is unchanged, on purpose.** See the note below.
+    **``ssl_cert_reqs`` is unchanged, on purpose.** See the note below. C-20 adds the
+    ``http``/``ws`` protocol keys, and only when ``ZT_CERT_BOUND_TOKENS`` is set.
     """
+    from core.zerotrust.cert_binding import bound_tokens_enabled
     from core.zerotrust.mtls_config import (
         assert_pki_is_production_grade, resolve_trust_anchor)
+    from gateway.api.peer_cert import peer_cert_protocols
 
     paths = resolve_trust_anchor()
     # Refuse before a listener trusting the dev root can exist. Unset -> no-op.
@@ -928,22 +958,21 @@ def uvicorn_tls_kwargs() -> dict:
         "ssl_certfile": paths["cert"],
         "ssl_keyfile": paths["key"],
         "ssl_ca_certs": paths["ca"],
-        # ssl.CERT_OPTIONAL, NOT CERT_REQUIRED -- and the old comment claiming
-        # "mTLS required on device routes" was FALSE. Measured 2026-08-08:
-        # nothing enforces a client certificate at the route layer. The only
-        # consumer of client-cert identity is gateway/api/main.py:122, which
-        # reads the X-Client-Cert-CN *request header* -- attacker-controlled,
-        # never compared against the TLS peer certificate, and used only to key
-        # the rate limiter. Protected routes are gated by JWT bearer token.
+        # ssl.CERT_OPTIONAL, NOT CERT_REQUIRED. The old comment beside this line claimed
+        # "mTLS required on device routes"; that was FALSE (measured 2026-08-08): nothing
+        # enforced a client certificate, and the only consumer of client-cert identity
+        # read the X-Client-Cert-CN *request header*, which any client can set.
         #
-        # CERT_OPTIONAL is nonetheless load-bearing and is left alone: with
-        # ZT_TRIAGE_UI=1 (the one thing actually promoted) a browser opens /ui
-        # as a top-level navigation and cannot present a client certificate, so
-        # CERT_REQUIRED here would make the dashboard unreachable. Tightening
-        # it is a real finding with a real design behind it -- a separate
-        # mTLS-required listener for device routes -- and belongs in its own
-        # change, not bundled with this one. See PRODUCTION_CA_RESULT.md §P1.
+        # C-20 (R7) closes that without CERT_REQUIRED, which would still make the
+        # dashboard unreachable (with ZT_TRIAGE_UI=1 a browser opens /ui as a top-level
+        # navigation and cannot present a client certificate). Instead the handshake
+        # certificate is handed to the app (gateway/api/peer_cert.py) and device tokens
+        # are bound to it (RFC 8705 cnf / x5t#S256, core/zerotrust/cert_binding.py). The
+        # header is no longer read. All of it is OFF unless ZT_CERT_BOUND_TOKENS=1, so
+        # with the flag unset this dict is byte-identical to before; deploying it is L-17.
         "ssl_cert_reqs": ssl.CERT_OPTIONAL,
+        # the protocol classes that put the handshake certificate in the ASGI scope
+        **(peer_cert_protocols() if bound_tokens_enabled() else {}),
     }
 
 

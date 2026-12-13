@@ -1,0 +1,7 @@
+{
+ "kind": "superseded",
+ "file": "results/c07/a1075a5_20261207T203555Z.json",
+ "sha256": "06bc730ca4fcc3a6f3a481edc8a029a8ad767179acf175ddd23dc17e50e8862c",
+ "superseded_by": "results/c07/87d83b8_20261207T205304Z.json",
+ "reason": "stale after the ruff fix in gateway/api/main.py (87d83b8); restamped from a full ZT_CI=1 run (2210 passed, 0 failed, 85 skipped)"
+}

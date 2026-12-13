@@ -25,7 +25,7 @@ from pathlib import Path
 import numpy as np
 
 from vlsi.r3.host import cm_check_c as C
-from vlsi.r3.host import cm_model, cm_shift, r3_ref, rule_v2
+from vlsi.r3.host import r3_ref, rule_v2
 
 REPO = Path(__file__).resolve().parents[3]
 CFG_PATH = REPO / "config" / "r3_cm_check_d.json"
@@ -219,8 +219,12 @@ def burst(b, burst_s: float) -> dict:
     time.sleep(burst_s)
     b.set_workload(False)
     o = b.rd(r3_hw.R_OPS)
-    while (o2 := b.rd(r3_hw.R_OPS)) != o:
+    for _ in range(1000):                        # bounded (RC-R3-17): a workload that never stops raises, never hangs
+        if (o2 := b.rd(r3_hw.R_OPS)) == o:
+            break
         o = o2
+    else:
+        raise RuntimeError("ops still counting 1000 reads after the workload was switched off")
     if b.status().state == "ALARM":              # ALARM entry closed DIAG: re-open to save the frozen window
         b.diag(True)
     fz = frozen_window(b)
@@ -258,7 +262,6 @@ def registers(b, cal: r3_ref.Calib) -> dict:
 
 def con_boot(R, cal0: r3_ref.Calib, n: int, P: dict, i: int) -> dict:
     """c_on boot: CALIB without c_on -> TRUSTED -> VERDICT DEGRADED (CM on, output closed, no rungs)."""
-    from vlsi.r3.host import r3_hw
     R.boot(R.prod, R.helper)
     b = R.board
     a = b.ctl(r3_ref.CTL_CALIB, cal0.arg())

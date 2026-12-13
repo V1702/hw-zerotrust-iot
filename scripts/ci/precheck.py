@@ -22,7 +22,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import inputs_hash  # noqa: E402
 
-FORECAST_MIN = {"formal": 81, "rtl": 4, "suite": 20}  # measured job-minutes of a real run (docs/CI.md)
+FORECAST_MIN = {"formal": 45, "rtl": 4, "suite": 20}  # measured job-minutes of a real run (docs/CI.md)
 STAMP_PATHSPECS = ["results/*.json", "results/*.jsonl", "vlsi/reports/*.json", "vlsi/reports/*.jsonl", ":!results/retired/*"]
 
 

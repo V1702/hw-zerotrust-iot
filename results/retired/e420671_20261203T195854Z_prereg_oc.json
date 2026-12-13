@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/r3/e420671_20261203T195854Z_prereg_oc.json",
+  "sha256": "04791e44e836b7482695af858f3c0909b0b2a4568ce038f1f4abca88ce4284d2",
+  "superseded_by": "results/r3/a7f98fd_20261208T092055Z_prereg_oc.json",
+  "reason": "stale after PR #91 (docs-only re-registration 6796c6e, SESSION-D4 PKI gate 09:00->10:00) landed after 190 code commits since e420671; restamped at a7f98fd with prereg_oc_r3.py unchanged and seeded: effect_ladder_oc identical; h3_temp_step_oc identical in every pass rate, count and verdict, float medians differ at ~1e-13 relative (issue #5 comment 7511881526)"
+}

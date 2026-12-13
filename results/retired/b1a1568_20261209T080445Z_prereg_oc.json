@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/r3/b1a1568_20261209T080445Z_prereg_oc.json",
+  "sha256": "9ce603a7b58795c95348de4a0c7db5d804c1de1fdcf5ef0d655e75388229f199",
+  "superseded_by": "results/r3/19fc056_20261209T150911Z_prereg_oc.json",
+  "reason": "stale after the C-36 harness commits (RC-R3-16, RC-R3-17, RC-R3-18; last code commit 19fc056); restamped at 19fc056 with prereg_oc_r3.py unchanged and seeded: effect_ladder_oc and h3_temp_step_oc identical in every field, only git_sha and batch_nonce differ. sha256 is the committed LF form (RC-R3-13-note-3)"
+}

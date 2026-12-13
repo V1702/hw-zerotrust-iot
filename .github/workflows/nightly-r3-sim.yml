@@ -11,6 +11,8 @@ on:
     paths:
       - '.github/workflows/nightly-r3-sim.yml'
       - 'scripts/ci/formal-image.sh'
+      - 'scripts/ci/r3sim_part.py'
+      - 'tests/unit/test_r3sim_covers_all_ratios.py'
       - 'vlsi/r3/**'
       - 'vlsi/rtl/security_pkg.sv'
       - 'vlsi/rtl/crypto/aes_pkg.sv'
@@ -26,6 +28,8 @@ on:
     paths:
       - '.github/workflows/nightly-r3-sim.yml'
       - 'scripts/ci/formal-image.sh'
+      - 'scripts/ci/r3sim_part.py'
+      - 'tests/unit/test_r3sim_covers_all_ratios.py'
       - 'vlsi/r3/**'
       - 'vlsi/rtl/security_pkg.sv'
       - 'vlsi/rtl/crypto/aes_pkg.sv'
@@ -47,6 +51,12 @@ concurrency:
 
 jobs:
   sim:
+    # One runner per part: four CDC processes sharing 4 vCPUs took 47 min, the slowest ratio alone 28 (docs/CI.md).
+    # `cdc <ratio>` must list every verify_r3.CDC_RATIOS entry (tests/unit/test_r3sim_covers_all_ratios.py).
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [benches, cdc 1.5, cdc 2.58, cdc 4.0, cdc 0.7]
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     steps:
@@ -73,27 +83,30 @@ jobs:
         run: |
           mkdir -p r3-sim-out
           { bash scripts/ci/formal-image.sh && docker build -t ztiot-vlsi:v9-r3 vlsi/r3/tb; } 2>&1 | tee r3-sim-out/image.log
-      - name: RTL-SIM benches, mutation controls, CDC bench and proof (verify_r3 stages sim,cdc)
+      - name: RTL-SIM benches and mutation controls, or the CDC bench + proof at one ratio
         if: ${{ steps.proof.outputs.hit != 'true' }}
         shell: bash
+        env:
+          PART: ${{ matrix.part }}
         run: |
           set -o pipefail
-          python verify_r3.py --stages sim,cdc 2>&1 | tee r3-sim-out/verify_r3.log
-          { echo '### Nightly R3 sim'; echo '```'; tail -1 r3-sim-out/verify_r3.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          python scripts/ci/r3sim_part.py $PART 2>&1 | tee r3-sim-out/verify_r3.log
+          { echo "### Nightly R3 sim: $PART"; echo '```'; tail -1 r3-sim-out/verify_r3.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload results
         if: ${{ always() && steps.proof.outputs.hit != 'true' }}
         uses: actions/upload-artifact@v4
         with:
-          name: nightly-r3-sim
+          name: nightly-r3-sim-${{ strategy.job-index }}
           path: |
             r3-sim-out
             results/r3/*.json
             results/r3/*_raw
           if-no-files-found: error
       - name: Record proof (success only)
-        continue-on-error: true  # a name-conflict from a racing run must not turn a green check red
+        continue-on-error: true  # the parts share one key; a name-conflict must not turn a green check red
         if: ${{ success() && steps.proof.outputs.hit != 'true' }}
         uses: ./.github/actions/proof
         with:
           check: r3sim
           mode: record
+          key: ${{ steps.proof.outputs.key }}

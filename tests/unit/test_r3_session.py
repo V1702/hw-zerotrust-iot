@@ -427,18 +427,25 @@ def test_a_torn_line_inside_the_manifested_bytes_is_still_refused(tmp_path):
     assert R.resume_session(raw, io, io.clock) == 3
 
 
-def test_program_failure_leaves_a_stop_record_and_a_manifest_line(tmp_path, monkeypatch):
+def test_program_failure_is_an_abort_before_t0_not_a_stop(tmp_path, monkeypatch):
+    """Owner ruling 2026-12-09: a programming failure before t0 is not a final STOP. It is an `abort` record (no data
+    exists yet); the raw is void and a fresh `run` is allowed after the pre-flight again."""
     io = R.ReplayIO()
     io.program = lambda: (_ for _ in ()).throw(OSError("jtag gone"))
     rc, raw = R.start_session(io, tmp_path / "a", SCALE, io.clock, STAMP, REG)
     recs = R.read_records(raw)
-    assert rc == 3 and recs[-1]["kind"] == "stop" and "programming did not complete" in recs[-1]["reason"] and "jtag gone" in recs[-1]["reason"]
-    assert not any(r["kind"] == "programmed" for r in recs)
-    assert json.loads(raw.with_name(raw.name + ".sha256.jsonl").read_text().splitlines()[-1])["what"] == "stop"
+    assert rc == 4 and recs[-1]["kind"] == "abort" and recs[-1]["before_t0"] is True and "jtag gone" in recs[-1]["reason"]
+    assert not any(r["kind"] in ("programmed", "stop") for r in recs)
+    assert json.loads(raw.with_name(raw.name + ".sha256.jsonl").read_text().splitlines()[-1])["what"] == "abort"
+    io2 = R.ReplayIO()                                                                  # a fresh run afterwards is not refused
+    rc2, raw2 = R.start_session(io2, tmp_path / "c", SCALE, io2.clock, STAMP, REG)
+    assert rc2 == 0 and R.read_records(raw2)[-1]["kind"] == "end"
+    with pytest.raises(R.Stop, match="aborted"):                                       # the void raw is never resumed
+        R.resume_point(recs)
     monkeypatch.setattr(R.Session, "programme", lambda self, io: io.program())      # mutation: no handling, as before
     with pytest.raises(OSError):
         R.start_session(io, tmp_path / "b", SCALE, io.clock, STAMP, REG)
-    assert not any(r["kind"] == "stop" for r in R.read_records(raw_of(tmp_path / "b")))
+    assert not any(r["kind"] == "abort" for r in R.read_records(raw_of(tmp_path / "b")))
 
 
 def test_interrupt_during_programming_is_recorded_then_reraised(tmp_path):
@@ -446,7 +453,7 @@ def test_interrupt_during_programming_is_recorded_then_reraised(tmp_path):
     io.program = lambda: (_ for _ in ()).throw(KeyboardInterrupt())
     with pytest.raises(KeyboardInterrupt):
         R.start_session(io, tmp_path, SCALE, io.clock, STAMP, REG)
-    assert R.read_records(raw_of(tmp_path))[-1]["kind"] == "stop"
+    assert R.read_records(raw_of(tmp_path))[-1]["kind"] == "abort"
 
 
 def test_resume_with_no_programmed_record_is_a_stop_not_a_traceback(tmp_path):
@@ -536,7 +543,7 @@ B_RULES = {                       # rule name -> (how Session A is spoiled, B's 
     "manifest": (_flip_a_byte, {}),
     "registration": (None, {"reg": "2" * 40}),
     "plan": (None, {}),
-    "separate_day": (None, {"today": time.strftime("%Y-%m-%d")}),
+    "separate_day": (None, {}),   # today = Session A's own recorded day, set in the test (not at import: midnight flake)
 }
 
 
@@ -548,6 +555,8 @@ def test_each_session_b_start_rule_refuses_and_not_with_that_rule_off(tmp_path, 
     a = _stopped_a(tmp_path / "a") if rule == "stopped" else _session_a(tmp_path / "a")
     if spoil:
         spoil(a)
+    if rule == "separate_day":
+        kw = {"today": R.read_records(a)[0]["date_local"]}
     if rule == "plan":
         monkeypatch.setattr(R, "RECAL_R_MIN", (2, 5, 10, 5, 10, 2, 10, 2, 6))        # the registered plan changed since A ran
     assert _b(tmp_path / "b", a, **kw) == (2, None)
@@ -594,3 +603,27 @@ def test_link_loss_right_after_programming_is_a_recorded_stop(tmp_path):
     io.counters = lambda: (_ for _ in ()).throw(OSError("link"))
     rc, raw = R.start_session(io, tmp_path, SCALE, io.clock, STAMP, REG)
     assert rc == 3 and R.read_records(raw)[-1]["kind"] == "stop"
+
+
+@pytest.mark.parametrize("ports, want", [
+    ([("COM3", "210292B578F2B")], True),                          # the host link is channel B of the registered board
+    ([("COM3", "999999B578F2B")], False),                         # another board
+    ([], None),                                                   # no board attached: raises, so _call retries it (RC-R3-17)
+])
+def test_hw_serial_is_the_registered_channel_a_serial(monkeypatch, ports, want):
+    """RC-R3-15: HwIO.serial() on the real host path (only the port list is faked). On 2026-12-09 the board's channel-B
+    port read 210292B578F2B, the old code returned 210292B578F2, and start A refused against SERIAL 210292B578F2A."""
+    import types
+
+    from serial.tools import list_ports
+
+    from vlsi.r3.host import r3_hw  # noqa: F401 -- puts hl_driver on sys.path
+    import hl_driver
+    fake = [types.SimpleNamespace(device=d, serial_number=sn) for d, sn in ports]
+    monkeypatch.setattr(list_ports, "comports", lambda: fake)
+    monkeypatch.setattr(hl_driver, "find_port", lambda: fake[0].device if fake else None)
+    if want is None:
+        with pytest.raises(RuntimeError, match="not enumerated"):
+            R.HwIO.__new__(R.HwIO).serial()
+        return
+    assert (R.HwIO.__new__(R.HwIO).serial() == R.SERIAL) is want

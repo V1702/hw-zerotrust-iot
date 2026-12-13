@@ -1,0 +1,98 @@
+{
+ "git_sha": "b24e866e3c3006a3cf92214b1276681170cd9aa7",
+ "batch_nonce": "60cfca77d2f01969",
+ "item": "C-07 (#28)",
+ "evidence_tier": "SW-SYNTHETIC",
+ "environment": "cloud container, Python 3.13.18, Linux; NOT the deployed host; no latency/rate claim",
+ "note": "Test-count evidence for PR #61. Counts are parsed from the pytest summaries named below; sha256 of each full log recorded (logs not committed).",
+ "baseline_untouched_tree": {
+  "base": "8ccfc6cd940be9cf32dfd82f15f951410e043426",
+  "cmd": "python -m pytest -q --ignore=tests/unit/test_r3_gate.py",
+  "summary": [
+   "= 7 failed, 1804 passed, 74 skipped, 12 warnings, 4 errors in 779.96s (0:12:59) ="
+  ],
+  "log_sha256": "e0d02b6ba995d17b8578c2cbaef6fb67ab3254c53c4c845efd066b89b101dcd7",
+  "counts": {
+   "passed": 1804,
+   "failed": 7,
+   "errors": 4,
+   "skipped": 74
+  },
+  "why_failures": "Docker CA token volume absent, missing module, preflight test: container-only, same ids as after the change"
+ },
+ "new_tests_red_before_fix": {
+  "file": "tests/unit/test_c07_pki_renewal.py (first 46 tests)",
+  "summary": [
+   "======================== 24 failed, 22 passed in 0.46s ========================="
+  ],
+  "log_sha256": "709ae6c4b89e727ad1944d9014e9ebf7cb177d6f407674039bd1993984b631de",
+  "counts": {
+   "failed": 24,
+   "passed": 22
+  }
+ },
+ "after_first_change": {
+  "cmd": "python -m pytest -q --ignore=tests/unit/test_r3_gate.py",
+  "summary": [
+   "= 7 failed, 1857 passed, 74 skipped, 12 warnings, 4 errors in 738.67s (0:12:18) ="
+  ],
+  "log_sha256": "71867fd89fa5c893cdec5fd7978c57a6e0ed8b49fa6b16e9874c96b01f5c40a1",
+  "counts": {
+   "passed": 1857,
+   "failed": 7,
+   "errors": 4,
+   "skipped": 74
+  },
+  "failure_ids_identical_to_baseline": true
+ },
+ "code_tree_ci_mode": {
+  "tree_git_sha": "b24e866e3c3006a3cf92214b1276681170cd9aa7",
+  "cmd": "ZT_CI=1 python -m pytest -q -rs -o log_cli=false --continue-on-collection-errors",
+  "summary": [
+   "===== 1 failed, 1878 passed, 85 skipped, 12 warnings in 797.54s (0:13:17) ======"
+  ],
+  "log_sha256": "a628c257fc473004243f67d6d9db9e078aa620f9fb0f0bec35cbe2f5f54e4efd",
+  "counts": {
+   "passed": 1878,
+   "failed": 1,
+   "skipped": 85
+  },
+  "the_one_failure": "tests/unit/test_ai_defense.py::test_train_evaluate_save_convert: matplotlib not installed in this container (CI installs matplotlib==3.11.2)",
+  "rerun_after_installing_matplotlib_3_11_2": "tests/unit/test_ai_defense.py::test_train_evaluate_save_convert: 1 passed",
+  "effective_counts": {
+   "passed": 1879,
+   "failed": 0,
+   "skipped": 85
+  },
+  "skipped_reasons": "host_only (Docker CA volume, deployed host) per C-01; test_r3_gate.py: config/r3_benign_gate.json not in git (#57)"
+ },
+ "new_tests": {
+  "collected": 74,
+  "guard_disabled_controls": [
+   "test_leaf_boundary_is_caught_with_each_guard_disabled[constant_30-<lambda>-expected_misses0]",
+   "test_leaf_boundary_is_caught_with_each_guard_disabled[exclusive_compare-<lambda>-expected_misses1]",
+   "test_leaf_boundary_is_caught_with_each_guard_disabled[never_due-<lambda>-expected_misses2]",
+   "test_leaf_boundary_is_caught_with_each_guard_disabled[constant_60-<lambda>-expected_misses3]",
+   "test_the_crl_rule_is_caught_if_it_picks_up_the_leaf_comparison",
+   "test_slow_probes_cannot_stretch_the_wait_past_the_budget",
+   "test_the_budget_test_fails_if_probes_are_not_capped",
+   "test_the_docker_refusal_is_caught_with_its_guard_disabled",
+   "test_reissue_leaf_logging_is_caught_with_the_guard_removed",
+   "test_the_xml_input_guards_are_caught_each_with_its_guard_disabled[_BAD_CHARS-(?!)-C:\\\\x\" -Command \"y-H\\\\u]",
+   "test_the_xml_input_guards_are_caught_each_with_its_guard_disabled[_ABS_WINDOWS-^(?:[A-Za-z]:\\\\\\\\|\\\\\\\\\\\\\\\\)-\\\\\\\\srv\\\\share-H\\\\u]",
+   "test_the_xml_input_guards_are_caught_each_with_its_guard_disabled[_BLANK-(?!)-C:\\\\r-  ]",
+   "test_the_stale_check_is_caught_with_its_guard_disabled",
+   "test_the_label_guard_is_caught_with_the_sanitizer_disabled",
+   "test_wiring_check_fails_on_each_mutation[reissue_leaf.sh-^NAME=\"\\\\$\\\\{1:-\\\\}\"]",
+   "test_wiring_check_fails_on_each_mutation[ca.sh-^docker info]",
+   "test_task_xml_check_fails_on_each_mutation[no_logon_trigger-<lambda>-no at-logon trigger]",
+   "test_task_xml_check_fails_on_each_mutation[no_catch_up-<lambda>-StartWhenAvailable]",
+   "test_task_xml_check_fails_on_each_mutation[skips_on_battery-<lambda>-DisallowStartIfOnBatteries]",
+   "test_task_xml_check_fails_on_each_mutation[inline_command-<lambda>--File <runner>]",
+   "test_task_xml_check_fails_on_each_mutation[wrong_mode-<lambda>--File <runner>]",
+   "test_task_xml_check_fails_on_each_mutation[s4u_logon-<lambda>-interactive user token]",
+   "test_task_xml_check_fails_on_each_mutation[personal_path-<lambda>-personal path]",
+   "test_task_xml_check_fails_on_each_mutation[wrong_time-<lambda>-09:00]"
+  ]
+ }
+}
