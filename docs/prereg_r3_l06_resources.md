@@ -56,10 +56,11 @@ No target is loosened. Four checks now also fail on missing input:
 
 A missed target is recorded as FAIL.
 
-## Batch 4 (DRAFT: not registered, no build made)
+## Batch 4
 
-Waits for the reviewer's review of this section and the owner's approval. The registration commit then replaces this
-status with links to both, and the builds are made on that commit.
+Registered 2026-12-13, before its builds; criteria frozen. Reviewer review of this section at 06332a8:
+[accepted with one note](https://github.com/V1702/hw-zerotrust-iot/pull/105#pullrequestreview-6318241217). Owner approval:
+[on #7](https://github.com/V1702/hw-zerotrust-iot/issues/7#issuecomment-7667178519). The builds are made on the commit that adds this paragraph.
 
 Round 3 of the review on PR #105 (review of 41aedcc) showed that an empty or malformed export raised an exception before
 any check ran, so no FAIL was recorded. The review of the first draft (e3710ee) found two more such aborts, and boolean
@@ -70,7 +71,7 @@ No target is loosened. Changes:
 | Check | Change |
 |---|---|
 | `post_route_inputs_readable` (new) | for prod, enrol and keyleak: build record, provenance and both exports can be read and parsed; each export has exactly its expected columns, none repeated; the 16 counts in the build record are integers, WNS, WHS and BRAM tiles are finite numbers, and `ro_loc_locked` is a boolean. A miss names the variant and the file |
-| every line judged from the build record | a missing or wrong-typed field is FAIL, not an exception or a pass. Prod's build record missing while another variant has one is FAIL; it was NOT-DONE. No build at all stays NOT-DONE |
+| every line judged from the build record | a missing or wrong-typed field is FAIL, not an exception or a pass. Prod's build record missing while another variant has one is FAIL; it was NOT-DONE. No build at all stays NOT-DONE in the stage; a standalone `--stages resources` run then still stops with an error at the stale-stamp control, because there is no JSON to alter |
 | `post_route_reports_committed`, checkpoint, bitstream | a file that exists but cannot be read counts as missing |
 | `ring_loops_identical_all_variants` | a table without exactly the seven columns is FAIL |
 | `ro_crossings_constrained_all_variants` | exactly the nine columns; slack and requirement are finite numbers, requirement > 0 |
