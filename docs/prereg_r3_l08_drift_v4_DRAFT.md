@@ -1,6 +1,6 @@
-# DRAFT pre-registration: L-08 (#9) drift legs v4 (temperature-conditioned slope)
+# DRAFT pre-registration: L-08 (#9) drift legs v4 (temperature-conditioned slope, full leg verdict)
 
-**Status: DRAFT, NOT REGISTERED.** Issue: C-09 (#30). Needs owner approval of D-10 and a docs-only registration commit.
+**Status: DRAFT, NOT REGISTERED.** Issue: C-09 (#30). Owner rulings applied: D-10 (120 min window, 5 h legs), D-14 (joint OC of the full leg verdict).
 
 ## Registration header (filled at registration)
 
@@ -8,29 +8,35 @@
 |---|---|
 | Date registered | PENDING (owner) |
 | Criteria frozen at | PENDING |
-| Analysis code | `vlsi/r3/host/drift_v4.py` at `31758bc` (full SHA in the OC result) |
-| OC result | `results/r3/31758bc_20261213T164053Z_reverify_oc.json`, batch_nonce `3d373e744d032d94` (entry `drift_v4`) |
-| Config | `config/r3_drift_legs_v4.json` (from v3; `smoke.b0_range` and `harness` PENDING-L-07 / PENDING-L-08) |
+| Analysis code | `vlsi/r3/host/drift_v4.py`, `drift_joint.py`, `prereg_oc_reverify.py` at `020b8d6` (full SHA in the OC result) |
+| OC result | `results/r3/020b8d6_20261213T183440Z_reverify_oc.json`, batch_nonce `185400a6b816f0f5` (entry `drift_v4`) |
+| Config | `config/r3_drift_legs_v4.json` (legs 5 h, window 120 min, settle 0.1; `smoke.b0_range` PENDING-L-07, `harness` PENDING-L-08) |
 | Bitstream | prod `90aae4d388bdf94a74f020ad53a829c7c29cbd5316b004e05a4c6d5c1fe59c4a` |
-| Board time | 12 h |
+| Board time | 14 h (12 h in the first draft, +1 h on each of the two legs, D-10) |
 
-## Criterion
+## Criterion (the full leg verdict)
 
-Per leg, fit y = a + k*T + s*t over the final 90 min window (T = die temperature regressor). The leg passes iff |s| <= 0.1 counts/h and coverage >= 0.9 (otherwise INCONCLUSIVE). Coverage counts distinct acquisition slots at the registered cadence (repeated timestamps are one readout). **Scope gap (owner ruling D-14, PROPOSED):** v3's smoke test and the leg-1 delta/spread rule are retained in the L-08 harness but have no coded OC here, so the full leg verdict is NOT covered by this OC. Either the owner approves registering the conditioned-slope gate alone with the retained checks as deterministic harness guards (no probability claim), or a joint OC of the full leg verdict is built before registration. FAIL and INCONCLUSIVE both mean STOP, no retry on that bitstream.
+Per leg: coverage (distinct acquisition slots at the registered cadence, >= 0.9 of the window's slots, else INCONCLUSIVE; repeated timestamps count once) AND, on leg 1 (CM-on), the hourly-delta spread <= 0.03 counts per unit E[m|T] (`spread_only`, copied from v3) AND the conditioned slope |s| <= 0.1 counts/h over the final 120 min (fit y = a + k*T + s*t). Before leg 1, the smoke (live guard, no bad ops, b0 in the registered range, 300 s, >= 673 readouts, UNCAL cadence <= 0.446 s) must PASS; it is a deterministic gate. FAIL and INCONCLUSIVE both mean STOP, no retry on that bitstream.
 
-## OC (SW-SYNTHETIC, 6698a72d check-D residuals x sqrt(2), AR(1) die temperature sd 0.103 degC, tau 9.1 min)
+## OC (SW-SYNTHETIC, 6698a72d check-D residuals and CM-on windows x sqrt(2), AR(1) die temperature from leg 1)
 
-Worst case over noise models (`cm_off_mbb_256`): P(PASS | slope 0) = **0.8242**, P(PASS | slope 0.2/h) = **0.0901**. `cm_off_mbb_64`: 0.8757 / 0.0637. CM-on models and short-block CM-off models are runnable (e.g. `cm_on_ar1` 0.9986 / 0.001).
+Joint bar (RC-R3-3): P(leg PASS | flat) >= 0.95 and P(leg PASS | +-0.2/h) <= 0.05, worst over the noise models.
 
-**NOT RUNNABLE at the proposed values (D-10):** worst-case P(PASS | null slope) 0.824 < 0.90 and P(PASS | slope 0.2/h) 0.09 > 0.05. The raw (unconditioned) slope pass rate is about equal (0.80), so the temperature conditioning is not the cause; the slow component of the sqrt(2)-scaled noise is. No threshold was changed. **Owner ruling needed:** longer window, a tighter/looser slope bound, or accept the unscaled-noise OC.
+| Leg | P(leg PASS \| flat) | P(leg PASS \| 0.2/h) | Delta stable / 0.06 step caught | Runnable |
+|---|---|---|---|---|
+| 1 (slope AND delta spread) | **0.9658** (worst: `cm_off_mbb_256`) | **0.0342** | 1.0 / 1.0 | **yes** |
+| 2 (slope) | **0.9647** (worst: `cm_off_mbb_256`) | **0.0353** | n/a | **yes** |
+
+The first draft (90 min, 4 h) gave 0.8242 / 0.0901 on the slope alone and was not runnable; the 120 min window and 5 h legs, both from the RC-R3-3 candidate set, meet the bars. The smoke is OC'd on planted fixtures (good PASS; six rules broken one at a time FAIL; a PENDING `b0_range` is refused), not on noise.
+
+**Limits.** Noise above 27 s (CM-on) / 600 s (CM-off) is not observed. Hourly delta change is modelled as sampling only. The slope and delta parts are drawn independently, as in the v3 joint OC. There is no in-leg re-check (v4 has none). The smoke range is PENDING until the L-07 calibration centre exists.
 
 ## Owner actions
 
-1. Rule on D-10 (NOT RUNNABLE above).
-2. Supply the PENDING fields (`smoke.b0_range` after L-07, harness SHA).
-3. Rule on D-14 (retained criteria have no OC).
-4. Docs-only registration commit (sequence per D-13 in the L-07 doc).
+1. Accept the 5 h legs and 120 min window (+2 h of board time).
+2. Supply the PENDING fields after L-07 (`smoke.b0_range`) and the harness SHA through the pin amendment in `docs/prereg_r3_l07_reverify_DRAFT.md`.
+3. Docs-only registration commit.
 
 ## NOT done / NOT checked
 
-No board run; the v3 delta/spread rule and smoke are not re-OC'd; noise is from the old bitstream; slow-noise structure of the new bitstream is unmeasured.
+No board run; noise is from the old bitstream; the v3 harness's other data-quality guards (coverage hours, last-readout time, T anchor) are deterministic and not in this OC.

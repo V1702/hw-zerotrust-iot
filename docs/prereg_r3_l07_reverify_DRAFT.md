@@ -1,6 +1,6 @@
 # DRAFT pre-registration: L-07 (#8) on-board re-verification of the rebuilt bitstream
 
-**Status: DRAFT, NOT REGISTERED.** Nothing here binds until the owner approves D-1..D-14 and a docs-only registration commit follows. Issue: C-09 (#30). Plan: `docs/C09_R3_REVERIFY_PREREG_PLAN.md`.
+**Status: DRAFT, NOT REGISTERED.** Nothing here binds until the owner approves it and a docs-only registration commit follows. Issue: C-09 (#30). Plan: `docs/C09_R3_REVERIFY_PREREG_PLAN.md`. Owner rulings applied: D-7 (two cycles), D-13 (registration sequence), check E software OC (PR #106 threads).
 
 ## Registration header (filled at registration)
 
@@ -8,17 +8,17 @@
 |---|---|
 | Date registered | PENDING (owner) |
 | Criteria frozen at | PENDING (registration commit) |
-| Analysis code | `vlsi/r3/host/reverify_l07.py`, `oc_common.py`, `prereg_oc_reverify.py` at `31758bc` (the review-fix commit; full SHA in the OC result) |
-| OC result | `results/r3/31758bc_20261213T164053Z_reverify_oc.json`, batch_nonce `3d373e744d032d94`, n_sim 10000, seed 20261207 |
+| Analysis code | `vlsi/r3/host/reverify_l07.py`, `oc_common.py`, `check_e_oc.py`, `prereg_oc_reverify.py` at `020b8d6` (full SHA in the OC result) |
+| OC result | `results/r3/020b8d6_20261213T183440Z_reverify_oc.json`, batch_nonce `185400a6b816f0f5`, n_sim 10000, seed 20261207 |
 | Config | `config/r3_reverify_l07.json`, `r3_cm_check_c_v2.json`, `r3_cm_check_d_v2.json` (sha256 in the OC result) |
-| Board harness SHA | PENDING (see Registration sequence, D-13) |
+| Board harness SHA | PENDING, pinned by the amendment in "Registration sequence" before the first data |
 | Bitstreams (L-06 batch 4, b685634) | prod `90aae4d388bdf94a74f020ad53a829c7c29cbd5316b004e05a4c6d5c1fe59c4a`; enrol `5f547b33789fca19ec3f7592f3f29e91725bef12617f7b1f021353b335dffe4f`; keyleak is a mutation control, never judged here |
 | Board | serial 210292B578F2A |
-| Board time | about 28 h |
+| Board time | about 32 h (28 h in the first draft, +4 h for the second reference-ring cycle, D-7) |
 
 ## Evidence tier (read this first)
 
-Every probability below is **SW-SYNTHETIC**: planted effects on MEASURED-HW noise from the **old** bitstream 6698a72d (leg 1 and check D). The new bitstream's noise is unmeasured until L-07, so these figures bound the *gate design*, not the new hardware. `b0_diff` noise is scaled by sqrt(2) (conservative; no reference-ring noise is measured). L-04 raw (Session A STOPPED at block 5) and L-05 raw (owner exception OE-1) are committed but unanalysed, so they are not used. Deterministic gates carry no probability: each has a planted-bad fixture that must FAIL and a good fixture that must PASS.
+Every probability below is **SW-SYNTHETIC**: planted effects on MEASURED-HW noise from the **old** bitstream 6698a72d (leg 1 and check D). The new bitstream's noise is unmeasured until L-07, so these figures bound the *gate design*, not the new hardware. `b0_diff` noise is scaled by sqrt(2) (conservative; no reference-ring noise is measured). L-04 raw (Session A STOPPED at block 5) and L-05 raw (owner exception OE-1) are committed but unanalysed, so they are not used. Deterministic gates carry no probability: each has planted-bad fixtures that must FAIL and a good fixture that must PASS.
 
 ## Criteria and OC
 
@@ -26,7 +26,7 @@ RUNNABLE (RC-R3-1) means P(PASS | registered minimum effect) >= 0.90 and P(PASS 
 
 | Check | Criterion | P(PASS \| min effect) | P(PASS \| null) | Runnable | Tier |
 |---|---|---|---|---|---|
-| ring_lock | 17 rings (16 + `u_ref`), 51 loop LUTs, 68 pins, 13 fixed routes | fixtures: good PASS, 5 bad FAIL (moved, missing, extra, empty records, short LUT count) | n/a | yes | SW-SYNTHETIC |
+| ring_lock | exactly the 17 registered ring keys (0..15 and `u_ref`); every record names real LUTs and pins (non-empty strings); totals 51 LUTs, 68 pins, 13 fixed routes; both exports equal | fixtures: good PASS, 7 bad FAIL (moved, missing, extra, empty records, short LUT count, rogue key, `None` entries) | n/a | yes | SW-SYNTHETIC |
 | puf_enrol | enrolled, helper written, key non-zero (enrol bitstream) | fixtures: good PASS, 3 bad FAIL | n/a | yes | SW-SYNTHETIC |
 | puf_reliability | 20 boots, CP95 rule; detects a per-boot fail rate >= 0.139 (not a reliability figure) | 0.9802 | 0.0490 | yes | SW-SYNTHETIC |
 | calibration | blk_sel 0 and 3, >= 32768 ops, mean tol 0.5, CI half-width <= 0.15, abs bound 0.6 | 1.0 | 0.0 (offset 0.6: 0.1011) | yes | SW-SYNTHETIC |
@@ -34,39 +34,33 @@ RUNNABLE (RC-R3-1) means P(PASS | registered minimum effect) >= 0.90 and P(PASS 
 | fail_closed | uncal refused, no C_on, unlocked calib refused | fixtures: good PASS, 3 bad FAIL | n/a | yes | SW-SYNTHETIC |
 | recal_programming | 24 programmings, one rule broken at a time | fixtures: good PASS, 3 bad FAIL | n/a | yes | SW-SYNTHETIC |
 | nonce_distinct | 24 programmings all distinct and non-zero | fixtures: good PASS, 4 bad FAIL | n/a | yes | SW-SYNTHETIC |
-| xadc_vs_sysmon | |bias| <= 1.0 degC, >= 200 pairs | 1.0 | 0.0 (bias 1.5 degC) | yes | SW-SYNTHETIC |
-| **ref_cancellation** | k_hw <= 0.1, k upper <= 0.21 (k_phase_a 0.42) | **0.228** (k=0) | 0.0 (k=0.21: 0.0336; k=0.42: 0.0) | **NO** | SW-SYNTHETIC |
+| xadc_vs_sysmon | \|bias\| <= 1.0 degC, >= 200 pairs | 1.0 | 0.0 (bias 1.5 degC) | yes | SW-SYNTHETIC |
+| ref_cancellation (D-7) | **two** registered 8-plateau cycles (16 plateaus, 8 h); every plateau keeps >= 10 settled readings at its registered warm/base/cool level; k_hw <= 0.1, k upper <= 0.21 | **0.9855** (x sqrt(2) noise; 1.0 at x 1) | 0.0 at k=0.42; 0.025 at k=0.21 (0.0247 at x 1) | **yes** | SW-SYNTHETIC |
 | check_c (v2) | registered `power_check` on the 6698a72d stand-in calibration | 1.0 | 0.0 | yes | SW-SYNTHETIC |
 | check_d (v2) | same | 0.997 | 0.0 | yes | SW-SYNTHETIC |
-| **check_e** | 72 min, 72/72 on-die ALARM (CP95 lower 0.95), on-die == replay on every minute, eligible effect (MDS: blk 0 8.75, blk 3 3.3); malformed (non-boolean) records FAIL | fixtures: good PASS, 4 bad FAIL; OC of the full rule: blk 0 **0.253** at d=-8.75 (OLD detector, effect ladder), blk 3 **no OC** | 0.0 (d=0 is NOT-EVALUABLE) | **NO** | SW-SYNTHETIC |
+| check_e | 72 on-die ALARM minutes (CP95 lower 0.95), on-die == replay on every minute, eligible effect (MDS: blk 0 8.75, blk 3 3.3); non-boolean records FAIL | blk 0 **1.0**, blk 3 **1.0** at the eligible effect d = -12 | 0.0 at both (d = 0 is NOT-EVALUABLE) | **yes** | SW-SYNTHETIC |
 
-Limits stated in the result file: nonce_distinct cannot show more than about 7 bits of entropy from 24 reads and claims no entropy figure; check_e's on-die verdict path is untested until L-07; phase_a classifies on point estimates; checks C/D `harness` is PENDING-L-07 and their OC is the old harness's own `power_check` on a stand-in calibration.
+**ref_cancellation.** The first draft (one cycle) gave 0.228 at k=0 and was not runnable. Two cycles meet both bars at the conservative sqrt(2) noise; the schedule coverage is now part of the judge (a trace that is full rank but lacks the registered plateaus returns INCONCLUSIVE). Added board time: +4 h.
 
-## NOT RUNNABLE at the proposed values
+**check_e.** The OC is the registered rule replayed offline on leg 1's continuous op stream at both rebuilt block sizes (`vlsi/r3/host/check_e_oc.py`, software only). It is stated at the eligible effect d = -12, above both MDS. Right at the MDS the figures are lower and are reported, not hidden: blk 0 0.507, blk 3 0.097 (half the minutes fall under the MDS by construction, so a run that sits at the MDS is mostly NOT-EVALUABLE). The on-die == replay equality is deterministic and has no offline OC; the on-die verdict path itself is untested until L-07. The old-detector ladder (0.253 at the 8.75 MDS) is kept in the result for comparison only.
 
-**ref_cancellation (D-7).** P(PASS | k=0) = 0.228 against a bar of 0.90, so a perfect reference ring would still fail the gate about 77% of the time. Cause is probably the conservative sqrt(2) noise scaling (an earlier registered C1 on unscaled leg-1 noise had median k_hw 0.0776, p_k_pass 0.98); that is an inference, not a measurement. No threshold was changed. **Owner ruling needed:** accept an unscaled-noise OC, change the registered bound, or add plateaus/time.
+Limits stated in the result file: nonce_distinct cannot show more than about 7 bits of entropy from 24 reads and claims no entropy figure; phase_a classifies on point estimates; checks C/D `harness` is PENDING-L-07 and their OC is the old harness's own `power_check` on a stand-in calibration.
 
-**check_e (review finding).** No committed OC covers the proposed rule at both rebuilt block sizes: the only evidence is the OLD detector's effect ladder (blk 0, P(PASS) 0.253 at the 8.75 MDS, 1.0 at d=-12), and nothing exists for blk 3. The result file records this as `runnable: false` and `all_runnable: false`. **Owner ruling needed:** a detector OC at both block sizes on the rebuilt design (needs L-07 data or a re-synthesis go), or register check E with its limits stated and no probability claim.
+## Registration sequence (D-13, approved)
 
-## Registration sequence (D-13, PROPOSED)
+Issue #30 closes on a docs-only registration commit; #8 depends on #30, and the harness SHA exists only after the harness is built.
 
-Issue #30 closes on a docs-only registration commit, but its header needs the L-07 harness SHA, and #8 depends on #30. Proposed order: (1) the L-07 harness is built as a no-board-data change under #8 pre-work, reviewed and merged, and its SHA pinned; (2) the owner approves D-1..D-13; (3) the docs-only registration commit fills the header (harness SHA, criteria-frozen commit, OC path and nonce) and closes #30; (4) only then does board data collection start. The harness never runs before step 3. Needs owner approval.
-
-## Status rules
-
-FAIL and INCONCLUSIVE both mean STOP, with no retry on that bitstream. Nothing from the old bitstream is carried over.
-
-## Owner decisions (all PROPOSED)
-
-D-1..D-11 are listed in `docs/C09_R3_REVERIFY_PREREG_PLAN.md`; the ones that matter here: D-7 (ref_cancellation bound, NOT RUNNABLE above), check E OC (NOT RUNNABLE above), D-13 (registration sequence). **D-12 (new):** Phase A verdict mapping: NOT_REPRODUCED -> PASS; COMMON and CM_SPECIFIC -> FAIL; VOID and INCONCLUSIVE -> INCONCLUSIVE. The registered regime-char config has no PASS/FAIL.
-
-## Owner actions
-
-1. Approve or amend D-1..D-13.
-2. Rule on ref_cancellation (D-7) and on check E's missing OC.
-3. Supply or accept the PENDING fields (harness SHA per D-13, v2 `harness`, `smoke.b0_range` for L-08).
-4. Then the docs-only registration commit (DRAFT -> REGISTERED).
+1. **Registration commit (docs only).** Registers these criteria against the analysis code and OC stamp above. #30 closes on it. No board data is collected.
+2. **Harness build (no board data).** The L-07 harness is built and merged under #8 pre-work. This changes code paths, so the OC stamp at `020b8d6` becomes stale under the validator.
+3. **OC restamp.** The runner is rerun at the harness commit (it is seeded; the entries must be identical in every field except `git_sha` and `batch_nonce`), and the earlier result is retired with a `superseded` record, as for `19fc056` -> `5aa6b89` in `results/retired/`.
+4. **Harness-pin amendment (docs only).** The harness SHA and the restamped OC nonce are recorded in `docs/prereg_r3_l07_amendment_harness_pin.md`, not in `config/r3_amendments.json`: a `docs/**/*.md` path counts as data under RC-R3-10, while a config path counts as code and would stale the stamp again. The first board data is collected only after this commit.
 
 ## NOT done / NOT checked
 
-No board, Vivado or sim run; no MEASURED-HW figure for the new bitstream; nonce entropy beyond about 7 bits; the board harnesses.
+No board, Vivado or sim run; no MEASURED-HW figure for the new bitstream; nonce entropy beyond about 7 bits; the board harnesses; the on-die == replay equality at block sizes 0 and 3.
+
+## Owner actions
+
+1. Approve or amend the criteria above and D-12 (Phase A verdict mapping: NOT_REPRODUCED -> PASS; COMMON and CM_SPECIFIC -> FAIL; VOID and INCONCLUSIVE -> INCONCLUSIVE).
+2. Accept the two-cycle schedule and +4 h of board time (D-7).
+3. Docs-only registration commit, then the sequence above.
