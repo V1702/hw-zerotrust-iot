@@ -392,7 +392,6 @@ def test_diff_k_matches_temp_step_point_estimate():
 
 
 def test_ref_cancellation_k0_pass_k042_fail(cfg):
-    from vlsi.r3.host import prereg_oc_r3 as P
     rng = np.random.default_rng(11)
     rc = cfg["ref_cancellation"]
     ok = R.judge_ref_cancellation(R.schedule_cycles(rc, 0.0, _resid(), rng), cfg, np.random.default_rng(12), n_boot=300)
@@ -401,7 +400,6 @@ def test_ref_cancellation_k0_pass_k042_fail(cfg):
 
 
 def test_ref_cancellation_two_rules_are_separate(monkeypatch, cfg):
-    from vlsi.r3.host import prereg_oc_r3 as P
     s = R.schedule_cycles(cfg["ref_cancellation"], 0.42, _resid(), np.random.default_rng(13))
     monkeypatch.setitem(R.REF_RULES, "k_upper", lambda o, c: True)
     out = R.judge_ref_cancellation(s, cfg, np.random.default_rng(14), n_boot=300)
