@@ -8,15 +8,15 @@
 |---|---|
 | Date registered | PENDING (owner) |
 | Criteria frozen at | PENDING |
-| Analysis code | `vlsi/r3/host/benign_24h.py` at `92fa801fe23b8ff0ef1244c96d7436e01869fe63` |
-| OC result | `results/r3/92fa801_20261213T152246Z_reverify_oc.json`, batch_nonce `688d3920cb0d926f` (entry `benign_24h`) |
+| Analysis code | `vlsi/r3/host/benign_24h.py` at `31758bc` (full SHA in the OC result) |
+| OC result | `results/r3/31758bc_20261213T164053Z_reverify_oc.json`, batch_nonce `3d373e744d032d94` (entry `benign_24h`) |
 | Config | `config/r3_benign_24h.json` |
 | Bitstream | prod `90aae4d388bdf94a74f020ad53a829c7c29cbd5316b004e05a4c6d5c1fe59c4a` |
 | Board time | 24 h plus checkpoints (resume, never restart from zero) |
 
 ## Criterion
 
-24 segments of 60 min; coverage >= 0.9 of minutes else INCONCLUSIVE. A false-ALARM minute is any on-die ALARM in the minute. PASS iff the two-sided CP95 upper bound on the false-ALARM minute fraction is <= p_bar = 0.01 on the observed number of minutes. At n = 1440, k <= 7 passes and k = 8 fails; the minimum n for a zero-miss pass is 368. FAIL and INCONCLUSIVE both mean STOP, no retry on that bitstream. Incomplete, restarted or malformed runs are refused by the guards.
+24 segments of 60 min; coverage >= 0.9 of minutes else INCONCLUSIVE. A false-ALARM minute is any on-die ALARM in the minute. PASS iff the two-sided CP95 upper bound on the false-ALARM minute fraction is <= p_bar = 0.01 on the observed number of minutes. At n = 1440, k <= 7 passes and k = 8 fails; the minimum n for a zero-miss pass is 368. FAIL and INCONCLUSIVE both mean STOP, no retry on that bitstream. The segments must be the ordered, distinct ids 0..23 (24 copies of one segment, a gap or a reorder is a FAIL). Incomplete, restarted or malformed runs are refused by the guards.
 
 ## OC (SW-SYNTHETIC; decided on the worse of binomial and circular block bootstrap)
 
