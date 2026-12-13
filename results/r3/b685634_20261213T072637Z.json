@@ -1,0 +1,281 @@
+{
+ "phase": "R3",
+ "git_sha": "b6856342181535f7509695b1f32ec4e3cf40fd84",
+ "utc": "20261213T072637Z",
+ "batch_nonce": "c3d9d6cebfe448f6",
+ "raw_dir": "b685634_20261213T072637Z_raw",
+ "overall": "PASS",
+ "lines": [
+  {
+   "name": "post_route_inputs_readable",
+   "expected": "prod, enrol AND keyleak: build record, provenance and both exports present and parsed, exactly the expected columns, every measurement a finite number, the lock flag a boolean",
+   "actual": {},
+   "verdict": "PASS",
+   "tier": "POST-ROUTE"
+  },
+  {
+   "name": "post_route_LUT",
+   "expected": "<= 24450",
+   "actual": 21423,
+   "verdict": "PASS",
+   "tier": "POST-ROUTE"
+  },
+  {
+   "name": "post_route_FF",
+   "expected": "<= 65200 (reported)",
+   "actual": 20518,
+   "verdict": "PASS",
+   "tier": "POST-ROUTE"
+  },
+  {
+   "name": "post_route_BRAM36",
+   "expected": "<= 75 (reported)",
+   "actual": 0,
+   "verdict": "PASS",
+   "tier": "POST-ROUTE"
+  },
+  {
+   "name": "post_route_DSP",
+   "expected": "<= 120 (reported; A-R3-3b detector products infer DSP48s)",
+   "actual": 19,
+   "verdict": "PASS",
+   "tier": "POST-ROUTE"
+  },
+  {
+   "name": "post_route_timing",
+   "expected": "WNS >= 0 and WHS >= 0",
+   "actual": {
+    "wns": 1.404,
+    "whs": 0.05
+   },
+   "verdict": "PASS",
+   "tier": "POST-ROUTE"
+  },
+  {
+   "name": "post_route_builds_all_variants",
+   "expected": "prod, enrol AND keyleak: WNS >= 0, WHS >= 0, LUTs <= 24450, bitstream hash equals its provenance, routed checkpoint present, built clean at HEAD",
+   "actual": {
+    "prod": {
+     "broken_rules": [],
+     "wns_ns": 1.404,
+     "whs_ns": 0.05,
+     "slice_luts": 21423,
+     "bit_sha256": "90aae4d388bdf94a74f020ad53a829c7c29cbd5316b004e05a4c6d5c1fe59c4a",
+     "dcp_sha256": "b3585b0873593c16033384c083616cd7fa3d348e306f22f949e64e29544f4833"
+    },
+    "enrol": {
+     "broken_rules": [],
+     "wns_ns": 1.341,
+     "whs_ns": 0.05,
+     "slice_luts": 21602,
+     "bit_sha256": "5f547b33789fca19ec3f7592f3f29e91725bef12617f7b1f021353b335dffe4f",
+     "dcp_sha256": "7fb0d55aa79a37a310ece18fab9b997a68c62ce05bd54d9a08146878c06e5080"
+    },
+    "keyleak": {
+     "broken_rules": [],
+     "wns_ns": 1.351,
+     "whs_ns": 0.037,
+     "slice_luts": 21445,
+     "bit_sha256": "af7ee212e424e232946ad45259a572e27151757b3f7d0a4c8cdaedc32ce53065",
+     "dcp_sha256": "d06eb45861c2814d00ac4da2d039913bb944325619d34144b7d1c0be1ed1fdf5"
+    }
+   },
+   "verdict": "PASS",
+   "tier": "POST-ROUTE"
+  },
+  {
+   "name": "puf_ring_placement_locked",
+   "expected": "rings LOC/BEL-locked in the production build",
+   "actual": true,
+   "verdict": "PASS",
+   "tier": "POST-ROUTE"
+  },
+  {
+   "name": "puf_ring_loops_locked_all_variants",
+   "expected": "prod, enrol AND keyleak: every ring-loop cell LOC-fixed; the 51 net-keyed loop LUTs (16 PUF rings + the reference ring) on the recorded LOC/BEL, every input on its recorded LUT pin, every listed loop net on its recorded FIXED_ROUTE (r3_ro_loop.tcl)",
+   "actual": {
+    "prod": {
+     "broken_rules": [],
+     "ro_loop_cells": 68,
+     "ro_loop_cells_loc_fixed": 68,
+     "ro_loop_luts": 51,
+     "ro_loop_luts_match": 51,
+     "ro_loop_pins": 68,
+     "ro_loop_pins_match": 68,
+     "ro_loop_routes_fixed": 13,
+     "ro_loop_routes_match": 13
+    },
+    "enrol": {
+     "broken_rules": [],
+     "ro_loop_cells": 68,
+     "ro_loop_cells_loc_fixed": 68,
+     "ro_loop_luts": 51,
+     "ro_loop_luts_match": 51,
+     "ro_loop_pins": 68,
+     "ro_loop_pins_match": 68,
+     "ro_loop_routes_fixed": 13,
+     "ro_loop_routes_match": 13
+    },
+    "keyleak": {
+     "broken_rules": [],
+     "ro_loop_cells": 68,
+     "ro_loop_cells_loc_fixed": 68,
+     "ro_loop_luts": 51,
+     "ro_loop_luts_match": 51,
+     "ro_loop_pins": 68,
+     "ro_loop_pins_match": 68,
+     "ro_loop_routes_fixed": 13,
+     "ro_loop_routes_match": 13
+    }
+   },
+   "verdict": "PASS",
+   "tier": "POST-ROUTE"
+  },
+  {
+   "name": "ring_loops_identical_all_variants",
+   "expected": "all 51 loop nets: same LOC, BEL, input pins, loads and full route in enrol and keyleak as in prod (r3_<variant>_ring_loops.txt)",
+   "actual": {
+    "differs_from_prod": {
+     "enrol": [],
+     "keyleak": []
+    }
+   },
+   "verdict": "PASS",
+   "tier": "POST-ROUTE"
+  },
+  {
+   "name": "ro_crossings_constrained_all_variants",
+   "expected": "prod, enrol AND keyleak: all 85 ring<->clk crossing classes (17 rings x bin->g_s1, snap->srd, ack, req, count gate) timed under max_delay -datapath_only with slack >= 0, none ignored or overridden, every bus_skew met (r3_ro_xing.tcl; one row per class in r3_<variant>_xing_classes.txt)",
+   "actual": {
+    "prod": {
+     "broken_rules": [],
+     "xing_paths": 85,
+     "xing_paths_ok": 85,
+     "xing_exceptions_ignored": 0,
+     "bus_skew_violated": 0,
+     "bus_skew_met": 476
+    },
+    "enrol": {
+     "broken_rules": [],
+     "xing_paths": 85,
+     "xing_paths_ok": 85,
+     "xing_exceptions_ignored": 0,
+     "bus_skew_violated": 0,
+     "bus_skew_met": 476
+    },
+    "keyleak": {
+     "broken_rules": [],
+     "xing_paths": 85,
+     "xing_paths_ok": 85,
+     "xing_exceptions_ignored": 0,
+     "bus_skew_violated": 0,
+     "bus_skew_met": 476
+    }
+   },
+   "verdict": "PASS",
+   "tier": "POST-ROUTE"
+  },
+  {
+   "name": "post_route_reports_committed",
+   "expected": "all 10 reports and exports of each variant, not empty; sha256 of each copy in the raw directory (LF, Host line redacted)",
+   "actual": {
+    "missing": [],
+    "sha256": {
+     "r3_enrol_bus_skew.rpt": "63da0fc8c065a5361e306b8cc8d748e8296366836c1ffdb078089f97da4b5843",
+     "r3_enrol_clock_interaction.rpt": "6e65886e063b861dc83c8994027faccf6663601b1ed2bc1b9441dbbab278dd52",
+     "r3_enrol_drc.rpt": "f4a9944cd7ce2cd66ef4c675015ba549ad8e21f8e14c30598dd591619b105682",
+     "r3_enrol_exceptions_ignored.rpt": "b5480bcb1cc554ab52267c6ab51886df07593067dac25a55d8f9def4614adfee",
+     "r3_enrol_methodology.rpt": "de4339e0fb8d8b9c99d55897147668f6c44ccea8e78bb6bcf262d3fed2d2a238",
+     "r3_enrol_ring_loops.txt": "09346445e6879754f5614de6b0e429940c61c0f2156119bf0ba2adde95dabd72",
+     "r3_enrol_timing_summary.rpt": "544f55a2cd111d477432bda4f2952a89b44402907dd988e047b45d4f9d3300f3",
+     "r3_enrol_utilization.rpt": "da276a7984886b79f79dc9473ccddbae0919aca3f6e9b6ea3ff8528d6b9cd997",
+     "r3_enrol_utilization_hier.rpt": "1885ac2ada30e696a6c1a902128c3af66e081442591b172fd66b79bbf7ee4945",
+     "r3_enrol_xing_classes.txt": "f41f808b63a9d51b0d894595a1b94df99fe3a4058744c87a4193c66d88d6949b",
+     "r3_keyleak_bus_skew.rpt": "30ec491d1ebeed76029880ab0ebdea44fb1ab6142bb5a3b44fe651936a18faed",
+     "r3_keyleak_clock_interaction.rpt": "cd1a1bca8fc0c73f91c812ea2b1e01a1d0f710f75cc05416e3f857807635ea5d",
+     "r3_keyleak_drc.rpt": "75fad969b09c339b048e977f4ee2ba9bdd5a32e962ee73ecaec0ec32adfcd133",
+     "r3_keyleak_exceptions_ignored.rpt": "d557ebbfa27cc0ad8a822badf9c180e9befac62fefcfced9a29e5e829878d541",
+     "r3_keyleak_methodology.rpt": "731a9aca20f8691b00dca670e8d6709de5991dedf51df8b575b3ece2d9c88b5b",
+     "r3_keyleak_ring_loops.txt": "09346445e6879754f5614de6b0e429940c61c0f2156119bf0ba2adde95dabd72",
+     "r3_keyleak_timing_summary.rpt": "1cc8c6f457121ad228445febf0204a1eb52d2d93f6379e3fe91873b27bfb19dc",
+     "r3_keyleak_utilization.rpt": "6f84dfbab27d2d6b4c1320bd1d083a47d984626f4569f9aa65071a0f44c9b11c",
+     "r3_keyleak_utilization_hier.rpt": "7f7e7f4280eadc9c5fb74f85cdc8a07afb4b3166a2c5944048761f036e710096",
+     "r3_keyleak_xing_classes.txt": "521546334ff749c964756ff22511e29da001ca5254b4f243966abe362e74b503",
+     "r3_prod_bus_skew.rpt": "c7b3ba224d8e6c31f10f2069961238ace4c8734ff6c1d94ce5219c76ebaf30e7",
+     "r3_prod_clock_interaction.rpt": "a8d68c986f6440a52b5b5e0dccbccafe5468478a96d52bc061ac28d0e91bee5f",
+     "r3_prod_drc.rpt": "529a7187147db72ce8f844ad45cd6e5cd314c9ccd84eb2c572cd5fc287586887",
+     "r3_prod_exceptions_ignored.rpt": "c95c62a9191c9df826a04b9808a342fa3eacc19c24cb6e5e5babd53852ca8572",
+     "r3_prod_methodology.rpt": "20f8199bc4938f6bcfe7d247c5af6d671aba826bbacab001f77b542fca6dd3b3",
+     "r3_prod_ring_loops.txt": "09346445e6879754f5614de6b0e429940c61c0f2156119bf0ba2adde95dabd72",
+     "r3_prod_timing_summary.rpt": "724e798916e47de4c99c48cc47f19f7800219051ac1b5d87583ec5310dc8df3f",
+     "r3_prod_utilization.rpt": "9aedd2a376afaf1ab9af04e1db5bf19c82414246c8ac6bc132a9eb403ac038a0",
+     "r3_prod_utilization_hier.rpt": "8bfb5e0321de3b3c71d4c8644c8e59ec3ba7a8f26f4c5da6458ff00c5d3d3f58",
+     "r3_prod_xing_classes.txt": "6ea435ed998bc377493706e486fa3eb906980014d8377381a4ec6b878fec304e"
+    }
+   },
+   "verdict": "PASS",
+   "tier": "POST-ROUTE"
+  },
+  {
+   "name": "evidence_stamped_and_validated",
+   "expected": "every stage file sha==HEAD, clean, this nonce",
+   "actual": {
+    "stamp_errors": [],
+    "validate": {
+     "head": "b6856342181535f7509695b1f32ec4e3cf40fd84",
+     "nonce": "c3d9d6cebfe448f6",
+     "files_checked": 1,
+     "bad": [],
+     "pass": true
+    }
+   },
+   "verdict": "PASS",
+   "tier": "SW-MEASURED"
+  },
+  {
+   "name": "evidence_stale_file_fails_validator",
+   "expected": "validator FAILS with a planted stale-SHA file and with a stale-nonce file",
+   "actual": {
+    "stale_sha": {
+     "head": "b6856342181535f7509695b1f32ec4e3cf40fd84",
+     "nonce": "c3d9d6cebfe448f6",
+     "files_checked": 2,
+     "bad": [
+      {
+       "file": "planted_stale_sha.json",
+       "why": "git_sha '0000000000000000000000000000000000000000' != HEAD"
+      }
+     ],
+     "pass": false
+    },
+    "stale_nonce": {
+     "head": "b6856342181535f7509695b1f32ec4e3cf40fd84",
+     "nonce": "c3d9d6cebfe448f6",
+     "files_checked": 2,
+     "bad": [
+      {
+       "file": "planted_stale_nonce.json",
+       "why": "batch_nonce 'ffffffffffffffff' != this run's"
+      }
+     ],
+     "pass": false
+    }
+   },
+   "verdict": "PASS",
+   "tier": "SW-MEASURED"
+  }
+ ],
+ "scope_not_done": {
+  "attack_efficacy_per_class_recall_fpr": "NOT-DONE (R4: held-out sessions, 95% CIs)",
+  "puf_inter_device_uniqueness": "NOT-DONE (single board)",
+  "bitstream_binding_anti_reflash": "NOT-DONE (R10: second_secret is a test constant)",
+  "monotonic_counter_durable_across_power_loss": "NOT-DONE (R10 NV storage)",
+  "masking_countermeasure": "NOT-DONE (CM datapath = random dummy rounds only)"
+ },
+ "elapsed_s": 1.0,
+ "evidence": {
+  "git_sha": "b6856342181535f7509695b1f32ec4e3cf40fd84",
+  "clean": true,
+  "batch_nonce": "c3d9d6cebfe448f6"
+ }
+}

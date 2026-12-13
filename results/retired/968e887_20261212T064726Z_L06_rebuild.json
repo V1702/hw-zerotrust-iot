@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/r3/968e887_20261212T064726Z_L06_rebuild.json",
+  "sha256": "cf1bfbe3ff404c97d2aea02b242b3941221dcf9033601d472db45d8617b73b00",
+  "superseded_by": "results/r3/fa8d5e2_20261212T080840Z_L06_rebuild.json",
+  "reason": "stale after code commit fa8d5e2 (reference ring u_ref locked, two dead LOC lines dropped); prod and enrol rebuilt and restamped at fa8d5e2. The 968e887 bitstreams bc1cd373 and 251976ef are replaced and must not be used for L-07"
+}

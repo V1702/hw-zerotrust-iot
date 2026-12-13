@@ -1,0 +1,172 @@
+{
+ "git_sha": "fa8d5e20c05c78694e1ac0cfcb42d7b5a419d7ec",
+ "batch_nonce": "7e9046e55ae20ac6",
+ "issue": "L-06 (#7)",
+ "tier": "POST-ROUTE",
+ "overall": "PASS",
+ "builds": {
+  "prod": {
+   "top": "r3_top",
+   "variant": "prod",
+   "enrol": 0,
+   "key_guard": 1,
+   "vivado_version": "2026.1",
+   "part": "xc7a50tcsg324-1",
+   "baud": 12000000,
+   "wns_ns": 1.356,
+   "whs_ns": 0.005,
+   "slice_luts": 21458,
+   "slice_registers": 20518,
+   "block_ram_tile": 0,
+   "dsps": 19,
+   "ro_loc_locked": true,
+   "ro_loop_cells": 68,
+   "ro_loop_cells_loc_fixed": 68,
+   "ro_loop_lock": true,
+   "ro_loop_luts": 51,
+   "ro_loop_luts_match": 51,
+   "ro_loop_pins": 68,
+   "ro_loop_pins_match": 68,
+   "ro_loop_routes_fixed": 12,
+   "ro_loop_routes_match": 12,
+   "ro_route_keepout_sites": 64,
+   "xing_paths": 85,
+   "xing_paths_ok": 85,
+   "xing_exceptions_ignored": 0,
+   "bus_skew_violated": 0,
+   "bus_skew_met": 476,
+   "ring_cells": 1457,
+   "waster_cells": 2400,
+   "provenance": {
+    "bitstream": "r3_prod.bit",
+    "bitstream_sha256": "95aca6d8ccd8548901b13aaf69d07ed14cb345b0045e31c467465ef34e97f156",
+    "git_describe_dirty": "r2-followups-401-gfa8d5e20c05c78694e1ac0cfcb42d7b5a419d7ec",
+    "git_head": "fa8d5e20c05c78694e1ac0cfcb42d7b5a419d7ec",
+    "dirty": false,
+    "git_status_porcelain": [],
+    "vivado_version": "2026.1",
+    "built_utc": "2026-12-12T07:48:32Z"
+   },
+   "bit_sha256": "95aca6d8ccd8548901b13aaf69d07ed14cb345b0045e31c467465ef34e97f156",
+   "criteria": {
+    "wns_ns >= 0": true,
+    "whs_ns >= 0": true,
+    "slice_luts <= 24450": true,
+    "85/85 crossings timed under max_delay -datapath_only, slack >= 0": true,
+    "0 crossing exceptions ignored": true,
+    "0 bus_skew violated, > 0 met": true,
+    "loop lock 0 mismatches (17 rings: cells 68, LUTs 51, pins 68, routes 12)": true,
+    "bitstream sha256 equals provenance; clean tree at git_sha": true
+   },
+   "critical_warnings": [],
+   "errors": 0,
+   "methodology_critical": {
+    "TIMING-2": 17,
+    "TIMING-4": 17,
+    "TIMING-17": 851
+   }
+  },
+  "enrol": {
+   "top": "r3_top",
+   "variant": "enrol",
+   "enrol": 1,
+   "key_guard": 1,
+   "vivado_version": "2026.1",
+   "part": "xc7a50tcsg324-1",
+   "baud": 12000000,
+   "wns_ns": 1.407,
+   "whs_ns": 0.001,
+   "slice_luts": 21576,
+   "slice_registers": 20523,
+   "block_ram_tile": 0,
+   "dsps": 19,
+   "ro_loc_locked": true,
+   "ro_loop_cells": 68,
+   "ro_loop_cells_loc_fixed": 68,
+   "ro_loop_lock": true,
+   "ro_loop_luts": 51,
+   "ro_loop_luts_match": 51,
+   "ro_loop_pins": 68,
+   "ro_loop_pins_match": 68,
+   "ro_loop_routes_fixed": 12,
+   "ro_loop_routes_match": 12,
+   "ro_route_keepout_sites": 64,
+   "xing_paths": 85,
+   "xing_paths_ok": 85,
+   "xing_exceptions_ignored": 0,
+   "bus_skew_violated": 0,
+   "bus_skew_met": 476,
+   "ring_cells": 1457,
+   "waster_cells": 2400,
+   "provenance": {
+    "bitstream": "r3_enrol.bit",
+    "bitstream_sha256": "1d92038c3eed468ad5d5f380e50da9fac6c69850d671527b6fbbc417800e819e",
+    "git_describe_dirty": "r2-followups-401-gfa8d5e20c05c78694e1ac0cfcb42d7b5a419d7ec",
+    "git_head": "fa8d5e20c05c78694e1ac0cfcb42d7b5a419d7ec",
+    "dirty": false,
+    "git_status_porcelain": [],
+    "vivado_version": "2026.1",
+    "built_utc": "2026-12-12T08:04:45Z"
+   },
+   "bit_sha256": "1d92038c3eed468ad5d5f380e50da9fac6c69850d671527b6fbbc417800e819e",
+   "criteria": {
+    "wns_ns >= 0": true,
+    "whs_ns >= 0": true,
+    "slice_luts <= 24450": true,
+    "85/85 crossings timed under max_delay -datapath_only, slack >= 0": true,
+    "0 crossing exceptions ignored": true,
+    "0 bus_skew violated, > 0 met": true,
+    "loop lock 0 mismatches (17 rings: cells 68, LUTs 51, pins 68, routes 12)": true,
+    "bitstream sha256 equals provenance; clean tree at git_sha": true
+   },
+   "critical_warnings": [],
+   "errors": 0,
+   "methodology_critical": {
+    "TIMING-2": 17,
+    "TIMING-4": 17,
+    "TIMING-17": 851
+   }
+  }
+ },
+ "ring_placement": {
+  "compared": "LOC, BEL, input pins, loads and full ROUTE of the 51 loop nets (bank/ring/net) on the routed checkpoints",
+  "nets_differing_prod_vs_enrol": [],
+  "negative_control_unlocked_968e887_pair_differs_at": [
+   "u_ref/0/0",
+   "u_ref/0/1",
+   "u_ref/0/2"
+  ],
+  "puf_ring_nets_moved_vs_968e887": [],
+  "u_ref": {
+   "prod": [
+    "SLICE_X4Y22 SLICEL.B6LUT",
+    "SLICE_X4Y22 SLICEL.C6LUT",
+    "SLICE_X5Y22 SLICEL.A6LUT"
+   ],
+   "enrol": [
+    "SLICE_X4Y22 SLICEL.B6LUT",
+    "SLICE_X4Y22 SLICEL.C6LUT",
+    "SLICE_X5Y22 SLICEL.A6LUT"
+   ]
+  }
+ },
+ "suite_sw_measured": "========= 2401 passed, 77 skipped, 12 warnings in 1498.47s (0:24:58) ==========",
+ "reports_sha256_lf": {
+  "results/r3/fa8d5e2_20261212T080840Z_L06_rebuild_raw/r3_prod_bus_skew.rpt": "a537915f2a718c255f0865d114859d8fdbd9efcf806f2678f70df681e81b0678",
+  "results/r3/fa8d5e2_20261212T080840Z_L06_rebuild_raw/r3_prod_clock_interaction.rpt": "c35194e9ba43c294863a034f703c62b3c49d7625bb2fde267cc04a2f39d173bd",
+  "results/r3/fa8d5e2_20261212T080840Z_L06_rebuild_raw/r3_prod_drc.rpt": "5523ee84f1ba92f90bb0a7822eb46ff24cb3feb4281053e4ddaa5e5c97dbe462",
+  "results/r3/fa8d5e2_20261212T080840Z_L06_rebuild_raw/r3_prod_exceptions_ignored.rpt": "935b656a101ee8e51a0a4dd5a0b8641cdb39448e372e0696337f2dc80250fe8c",
+  "results/r3/fa8d5e2_20261212T080840Z_L06_rebuild_raw/r3_prod_methodology.rpt": "07b213e938be2f19f36857a5e237ce8664310c2125e46f4731f8202ebd077efd",
+  "results/r3/fa8d5e2_20261212T080840Z_L06_rebuild_raw/r3_prod_timing_summary.rpt": "91957032eef5683fdb5391a0b30c3bf11fa4af9377531dbb82af30e21b84969a",
+  "results/r3/fa8d5e2_20261212T080840Z_L06_rebuild_raw/r3_prod_utilization.rpt": "0583484da681b4511b7d3b96305de07c74e4716071824ebb31473b58cc7cc29c",
+  "results/r3/fa8d5e2_20261212T080840Z_L06_rebuild_raw/r3_prod_utilization_hier.rpt": "2630cd9ba19ac6d77d9696a6c5ef31ba78a6c2c9b2cfcf961ca4bbce213d68be",
+  "results/r3/fa8d5e2_20261212T080840Z_L06_rebuild_raw/r3_enrol_bus_skew.rpt": "e2c24f6f1ad77ee600005beec9433f7e1f19d8bd06dc143d6d3a83108516c921",
+  "results/r3/fa8d5e2_20261212T080840Z_L06_rebuild_raw/r3_enrol_clock_interaction.rpt": "6f42963e895fa8e930452b150f393813d994f9d995536e8894cee39fe880b23f",
+  "results/r3/fa8d5e2_20261212T080840Z_L06_rebuild_raw/r3_enrol_drc.rpt": "f5f3f9d5d32d94f1f506fd79f0e510f21d6aab2986ec82bb42fecf9855220484",
+  "results/r3/fa8d5e2_20261212T080840Z_L06_rebuild_raw/r3_enrol_exceptions_ignored.rpt": "b186e6679b8a7e9aa29bf7b837c7a1be264c1558cd3f21a04226c46d7f2c9b74",
+  "results/r3/fa8d5e2_20261212T080840Z_L06_rebuild_raw/r3_enrol_methodology.rpt": "4dc1a136907e24839714f2f6e44f87c7c4a9faee4f7ba666cc0c53540242ef17",
+  "results/r3/fa8d5e2_20261212T080840Z_L06_rebuild_raw/r3_enrol_timing_summary.rpt": "ec90203b0a59fab9b3479fdfc8818e254471c3e6fb744df98faa00142a93b53a",
+  "results/r3/fa8d5e2_20261212T080840Z_L06_rebuild_raw/r3_enrol_utilization.rpt": "32589e64bb3ce278fc16b172e1679ebec34003551ebd770a1830cd2b3087541e",
+  "results/r3/fa8d5e2_20261212T080840Z_L06_rebuild_raw/r3_enrol_utilization_hier.rpt": "b574ca0102546e2036747ec2b3adae9de52509517a4e8a172695456572ffa477"
+ }
+}

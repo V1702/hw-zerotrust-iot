@@ -1,0 +1,18 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2026.1 (win64) Build 6511674 Tue Jun 16 11:02:23 MDT 2026
+| Date         : Sat Dec 12 16:49:22 2026
+| Host         : (redacted)
+| Command      : report_exceptions -ignored -file build/r3_keyleak_exceptions_ignored.rpt
+| Design       : r3_top
+| Device       : 7a50t-csg324
+| Speed File   : -1  PRODUCTION 1.23 2018-06-13
+| Design State : Routed
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Exceptions Report
+
+Position  From                  Through         To                    Setup           Hold            Status                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               
+--------  --------------------  --------------  --------------------  --------------  --------------  ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+148       [get_clocks ro_div*]  *               [get_clocks clk_25m]  max_dpo=20      -               Totally overridden path by DPO 12 - DPO 14 - DPO 16 - DPO 20 - DPO 22 - DPO 24 - DPO 28 - DPO 30 - DPO 32 - DPO 36 - DPO 38 - DPO 40 - DPO 44 - DPO 46 - DPO 48 - DPO 52 - DPO 54 - DPO 56 - DPO 60 - DPO 62 - DPO 64 - DPO 68 - DPO 70 - DPO 72 - DPO 76 - DPO 78 - DPO 80 - DPO 84 - DPO 86 - DPO 88 - DPO 92 - DPO 94 - DPO 96 - DPO 100 - DPO 102 - DPO 104 - DPO 108 - DPO 110 - DPO 112 - DPO 116 - DPO 118 - DPO 120 - DPO 124 - DPO 126 - DPO 128 - DPO 132 - DPO 134 - DPO 136 - DPO 140 - DPO 142 - DPO 144
+

@@ -1,0 +1,77 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2026.1 (win64) Build 6511674 Tue Jun 16 11:02:23 MDT 2026
+| Date         : Sat Dec 12 16:48:59 2026
+| Host         : (redacted)
+| Command      : report_clock_interaction -delay_type min_max -file build/r3_keyleak_clock_interaction.rpt
+| Design       : r3_top
+| Device       : 7a50t-csg324
+| Speed File   : -1  PRODUCTION 1.23 2018-06-13
+| Design State : Routed
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Clock Interaction Report
+
+Clock Interaction Table
+-----------------------
+
+                            WNS                            TNS Failing  TNS Total    WNS Path         WHS                            THS Failing  THS Total    WHS Path         Clock-Pair           Inter-Clock              
+From Clock    To Clock      Clock Edges  WNS(ns)  TNS(ns)    Endpoints    Endpoints  Requirement(ns)  Clock Edges  WHS(ns)  THS(ns)    Endpoints    Endpoints  Requirement(ns)  Classification       Constraints              
+------------  ------------  -----------  -------  -------  -----------  -----------  ---------------  -----------  -------  -------  -----------  -----------  ---------------  -------------------  -----------------------  
+clk_100m      clk_100m      rise - rise     1.86     0.00            0         4695            10.00  rise - rise     0.07     0.00            0         4695             0.00  Clean                Timed                    
+clk_100m      clk_25m       rise - rise     5.07     0.00            0          105            10.00                                           0          105                   Ignored              Max Delay Datapath Only  
+clk_25m       clk_100m      rise - rise     6.23     0.00            0           36            10.00                                           0           36                   Ignored              Max Delay Datapath Only  
+clk_25m       clk_25m       rise - rise    16.91     0.00            0        60353            40.00  rise - rise     0.04     0.00            0        60353             0.00  Clean                Timed                    
+clk_25m       ro_div0       rise - rise     1.64     0.00            0           35             5.00                                           0           35                   Ignored              Max Delay Datapath Only  
+clk_25m       ro_div1       rise - rise     1.80     0.00            0           35             5.00                                           0           35                   Ignored              Max Delay Datapath Only  
+clk_25m       ro_div10      rise - rise     2.82     0.00            0           35             5.00                                           0           35                   Ignored              Max Delay Datapath Only  
+clk_25m       ro_div11      rise - rise     3.28     0.00            0           35             5.00                                           0           35                   Ignored              Max Delay Datapath Only  
+clk_25m       ro_div12      rise - rise     1.91     0.00            0           35             5.00                                           0           35                   Ignored              Max Delay Datapath Only  
+clk_25m       ro_div13      rise - rise     1.96     0.00            0           35             5.00                                           0           35                   Ignored              Max Delay Datapath Only  
+clk_25m       ro_div14      rise - rise     2.71     0.00            0           35             5.00                                           0           35                   Ignored              Max Delay Datapath Only  
+clk_25m       ro_div15      rise - rise     1.70     0.00            0           35             5.00                                           0           35                   Ignored              Max Delay Datapath Only  
+clk_25m       ro_div16      rise - rise     3.10     0.00            0           35             5.00                                           0           35                   Ignored              Max Delay Datapath Only  
+clk_25m       ro_div2       rise - rise     2.06     0.00            0           35             5.00                                           0           35                   Ignored              Max Delay Datapath Only  
+clk_25m       ro_div3       rise - rise     1.92     0.00            0           35             5.00                                           0           35                   Ignored              Max Delay Datapath Only  
+clk_25m       ro_div4       rise - rise     1.69     0.00            0           35             5.00                                           0           35                   Ignored              Max Delay Datapath Only  
+clk_25m       ro_div5       rise - rise     1.39     0.00            0           35             5.00                                           0           35                   Ignored              Max Delay Datapath Only  
+clk_25m       ro_div6       rise - rise     3.25     0.00            0           35             5.00                                           0           35                   Ignored              Max Delay Datapath Only  
+clk_25m       ro_div7       rise - rise     2.97     0.00            0           35             5.00                                           0           35                   Ignored              Max Delay Datapath Only  
+clk_25m       ro_div8       rise - rise     2.72     0.00            0           35             5.00                                           0           35                   Ignored              Max Delay Datapath Only  
+clk_25m       ro_div9       rise - rise     3.08     0.00            0           35             5.00                                           0           35                   Ignored              Max Delay Datapath Only  
+ro_div0       clk_25m       rise - rise     2.59     0.00            0           29             5.00                                           0           29                   Ignored              Max Delay Datapath Only  
+ro_div0       ro_div0       rise - rise     2.53     0.00            0           59             5.00  rise - rise     0.25     0.00            0           59             0.00  Clean                Timed                    
+ro_div1       clk_25m       rise - rise     2.10     0.00            0           29             5.00                                           0           29                   Ignored              Max Delay Datapath Only  
+ro_div1       ro_div1       rise - rise     1.67     0.00            0           59             5.00  rise - rise     0.12     0.00            0           59             0.00  Clean                Timed                    
+ro_div10      clk_25m       rise - rise     2.74     0.00            0           29             5.00                                           0           29                   Ignored              Max Delay Datapath Only  
+ro_div10      ro_div10      rise - rise     2.24     0.00            0           59             5.00  rise - rise     0.18     0.00            0           59             0.00  Clean                Timed                    
+ro_div11      clk_25m       rise - rise     2.87     0.00            0           29             5.00                                           0           29                   Ignored              Max Delay Datapath Only  
+ro_div11      ro_div11      rise - rise     1.71     0.00            0           59             5.00  rise - rise     0.18     0.00            0           59             0.00  Clean                Timed                    
+ro_div12      clk_25m       rise - rise     2.67     0.00            0           29             5.00                                           0           29                   Ignored              Max Delay Datapath Only  
+ro_div12      ro_div12      rise - rise     1.35     0.00            0           59             5.00  rise - rise     0.24     0.00            0           59             0.00  Clean                Timed                    
+ro_div13      clk_25m       rise - rise     2.82     0.00            0           29             5.00                                           0           29                   Ignored              Max Delay Datapath Only  
+ro_div13      ro_div13      rise - rise     1.58     0.00            0           59             5.00  rise - rise     0.25     0.00            0           59             0.00  Clean                Timed                    
+ro_div14      clk_25m       rise - rise     2.55     0.00            0           29             5.00                                           0           29                   Ignored              Max Delay Datapath Only  
+ro_div14      ro_div14      rise - rise     1.96     0.00            0           59             5.00  rise - rise     0.25     0.00            0           59             0.00  Clean                Timed                    
+ro_div15      clk_25m       rise - rise     2.77     0.00            0           29             5.00                                           0           29                   Ignored              Max Delay Datapath Only  
+ro_div15      ro_div15      rise - rise     2.68     0.00            0           59             5.00  rise - rise     0.21     0.00            0           59             0.00  Clean                Timed                    
+ro_div16      clk_25m       rise - rise     2.65     0.00            0           29             5.00                                           0           29                   Ignored              Max Delay Datapath Only  
+ro_div16      ro_div16      rise - rise     2.07     0.00            0           59             5.00  rise - rise     0.16     0.00            0           59             0.00  Clean                Timed                    
+ro_div2       clk_25m       rise - rise     2.80     0.00            0           29             5.00                                           0           29                   Ignored              Max Delay Datapath Only  
+ro_div2       ro_div2       rise - rise     2.63     0.00            0           59             5.00  rise - rise     0.16     0.00            0           59             0.00  Clean                Timed                    
+ro_div3       clk_25m       rise - rise     2.84     0.00            0           29             5.00                                           0           29                   Ignored              Max Delay Datapath Only  
+ro_div3       ro_div3       rise - rise     2.51     0.00            0           59             5.00  rise - rise     0.12     0.00            0           59             0.00  Clean                Timed                    
+ro_div4       clk_25m       rise - rise     2.97     0.00            0           29             5.00                                           0           29                   Ignored              Max Delay Datapath Only  
+ro_div4       ro_div4       rise - rise     2.32     0.00            0           59             5.00  rise - rise     0.12     0.00            0           59             0.00  Clean                Timed                    
+ro_div5       clk_25m       rise - rise     2.79     0.00            0           29             5.00                                           0           29                   Ignored              Max Delay Datapath Only  
+ro_div5       ro_div5       rise - rise     2.11     0.00            0           59             5.00  rise - rise     0.13     0.00            0           59             0.00  Clean                Timed                    
+ro_div6       clk_25m       rise - rise     2.69     0.00            0           29             5.00                                           0           29                   Ignored              Max Delay Datapath Only  
+ro_div6       ro_div6       rise - rise     1.38     0.00            0           59             5.00  rise - rise     0.17     0.00            0           59             0.00  Clean                Timed                    
+ro_div7       clk_25m       rise - rise     2.67     0.00            0           29             5.00                                           0           29                   Ignored              Max Delay Datapath Only  
+ro_div7       ro_div7       rise - rise     1.36     0.00            0           59             5.00  rise - rise     0.16     0.00            0           59             0.00  Clean                Timed                    
+ro_div8       clk_25m       rise - rise     2.63     0.00            0           29             5.00                                           0           29                   Ignored              Max Delay Datapath Only  
+ro_div8       ro_div8       rise - rise     2.25     0.00            0           59             5.00  rise - rise     0.20     0.00            0           59             0.00  Clean                Timed                    
+ro_div9       clk_25m       rise - rise     2.62     0.00            0           29             5.00                                           0           29                   Ignored              Max Delay Datapath Only  
+ro_div9       ro_div9       rise - rise     1.72     0.00            0           59             5.00  rise - rise     0.14     0.00            0           59             0.00  Clean                Timed                    
+
+
