@@ -260,7 +260,10 @@ def _drift(c, cfg):
              "pending_refused": DV.judge_smoke(good, dcfg)["verdict"] == "FAIL"}
     ok = bool(smoke["good_passes"] and smoke["bad_fail"] and smoke["pending_refused"])
     return _stat(pf, pb, "check D readout residuals and CM-on windows x sqrt(2), AR(1) and moving-block bootstrap; AR(1) die temperature from leg 1", runnable=all(v["runnable"] for v in legs.values()) and ok,
-                 by_leg=legs, smoke_fixtures=smoke, window_min=dcfg["legs"]["1"]["window_min"], duration_h=dcfg["legs"]["1"]["duration_h"], temperature_model=c["noise"]["temp_model"],
+                 by_leg=legs, smoke_fixtures=smoke,
+                 conditional_on={"smoke": "the rates are P(slope and delta | smoke PASS): the smoke is a deterministic gate (fixtures, not noise); the full leg verdict cannot "
+                                          "PASS until its b0_range is registered (PENDING until the L-07 calibration centre exists)",
+                                 "full_verdict_runnable_now": False, "owner_ruling_needed": "accept the deterministic smoke as a separate gate, rates labelled conditional"}, window_min=dcfg["legs"]["1"]["window_min"], duration_h=dcfg["legs"]["1"]["duration_h"], temperature_model=c["noise"]["temp_model"],
                  limit="noise above 27 s (CM-on) / 600 s (CM-off) is not observed; hour-to-hour delta change is modelled as sampling only; the smoke range is PENDING until L-07 and "
                        "is OC'd on fixtures, not on noise; no in-leg re-check (v4 has none)")
 
@@ -282,7 +285,7 @@ def _benign(c, cfg):
               runnable=False, limit="the real clustering of benign false-ALARM minutes is unmeasured until L-07/L-08")
     e |= {"registered_cluster_len": None, "reason_not_runnable": "D-11: the cluster length is measured from L-07/L-08 benign minutes and registered with a margin before L-09 is sized; "
                                                                 "the figures here at cluster length 1 are the independent-minute reference only",
-          "clustering_sensitivity": sens, "sizing_by_cluster_len": sizing, "event_rule_candidate": {"merge_min": 5, "status": "CANDIDATE, owner approval needed: changes the quantity limited (events, not minutes)",
+          "clustering_sensitivity": sens, "sizing_by_cluster_len": sizing, "event_rule_candidate": {"merge_min": 5, "minute_cap_factor": BN.EVENT_MINUTE_CAP_FACTOR, "status": "CANDIDATE, owner approval needed: changes the quantity limited (events, not minutes)",
                                                                                                  "oc_by_cluster_len": events},
           "staged_registration": ["1 L-07/L-08 collect benign minutes (no gate)", "2 estimate_cluster_len, register_cluster_len(margin) -> docs-only amendment pin",
                                   "3 size_segments at the registered length -> L-09 hours", "4 L-09 gate runs on the pinned size"],

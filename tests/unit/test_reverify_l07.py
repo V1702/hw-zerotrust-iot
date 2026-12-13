@@ -652,3 +652,18 @@ def test_ref_cancellation_requires_the_configured_number_of_cycles(cfg):
     two = {**cfg, "ref_cancellation": {**cfg["ref_cancellation"], "cycles": 2}}
     assert R.judge_ref_cancellation(_cycle_sched(cycles=1), two, np.random.default_rng(6), 100)["verdict"] == "INCONCLUSIVE"
     assert R.judge_ref_cancellation(_cycle_sched(cycles=2), two, np.random.default_rng(6), 100)["verdict"] == "PASS"
+
+
+def test_ref_cancellation_counts_distinct_minutes_and_checks_plateau_timing(cfg):
+    """Review round 3: ten copies of one timestamp per plateau are one reading; a reading must lie inside its plateau's minutes."""
+    cfg = {**cfg, "ref_cancellation": {**cfg["ref_cancellation"], "cycles": 1}}
+    good = _cycle_sched()
+    n_pl = len(R.REG_SCHEDULE)
+    dup_m = np.concatenate([np.full(10, p * 30 + 5.0) for p in range(n_pl)])
+    lvl = np.repeat([R.REG_SCHEDULE[p] * 2.0 for p in range(n_pl)], 10) + 20.0
+    dup = {"m": dup_m, "T": lvl, "y": np.zeros(dup_m.size), "keep": np.ones(dup_m.size, bool), "plateau": np.repeat(np.arange(n_pl), 10)}
+    out = R.judge_ref_cancellation(dup, cfg, np.random.default_rng(6), 100)
+    assert out["verdict"] == "INCONCLUSIVE" and "distinct" in out["reason"]
+    shifted = {**good, "m": good["m"] + 30.0 * len(R.REG_SCHEDULE)}                 # right plateau labels, minutes outside the registered cycle
+    assert R.judge_ref_cancellation(shifted, cfg, np.random.default_rng(6), 100)["verdict"] == "INCONCLUSIVE"
+    assert R.judge_ref_cancellation(good, cfg, np.random.default_rng(6), 100)["verdict"] == "PASS"                # accepts-good

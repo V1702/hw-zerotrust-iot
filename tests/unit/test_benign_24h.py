@@ -208,7 +208,7 @@ def test_merge_events_joins_alarms_within_the_window():
 
 
 def test_event_rule_accepts_good_and_fails_a_burst_of_events(cfg):
-    assert B.judge_benign_events(_segs(cfg, alarms=set(range(100, 120))), cfg, 5)["verdict"] == "PASS"       # one 20-minute burst is one event
+    assert B.judge_benign_events(_segs(cfg, alarms=set(range(100, 110))), cfg, 5)["verdict"] == "PASS"       # one 10-minute burst is one event
     spread = {i * 100 for i in range(10)}
     out = B.judge_benign_events(_segs(cfg, alarms=spread), cfg, 5)
     assert out["verdict"] == "FAIL" and out["events"] == 10 and out["alarm_minutes"] == 10
@@ -240,3 +240,14 @@ def test_event_rule_sizing_scales_with_the_cluster_length_and_is_runnable(cfg):
     assert s["segments"] is not None and s["segments"] > 24 and s["runnable"] is True and s["rule"] == "events"
     s1 = B.size_segments(cfg, 1, np.random.default_rng(6), n_sim=2000, rule="events", candidates=(24, 48))
     assert s1["segments"] == 24
+
+
+def test_event_rule_fails_sustained_alarm_and_a_long_event_bound_by_the_minute_cap(cfg):
+    """Review round 3: all minutes ALARM merged into ONE event and passed. The candidate also caps the alarm minutes at factor x p_bar x n."""
+    n = cfg["segments"] * cfg["segment_min"]
+    every = B.judge_benign_events(_segs(cfg, alarms=set(range(n))), cfg, 5, cluster_len=2)
+    assert every["verdict"] == "FAIL" and every["events"] == 1 and every["alarm_minutes"] == n and "minute_cap" in every
+    cap = every["minute_cap"]
+    assert cap == int(B.EVENT_MINUTE_CAP_FACTOR * cfg["p_bar"] * n)
+    assert B.judge_benign_events(_segs(cfg, alarms=set(range(100, 100 + cap))), cfg, 5, cluster_len=2)["verdict"] == "PASS"     # at the cap
+    assert B.judge_benign_events(_segs(cfg, alarms=set(range(100, 101 + cap))), cfg, 5, cluster_len=2)["verdict"] == "FAIL"     # one over

@@ -156,6 +156,9 @@ def size_segments(cfg: dict, cluster_len: int, rng, n_sim: int = 10_000, candida
     return {"segments": None, "runnable": False, "cluster_len": cluster_len, "rule": rule, "tried": tried}
 
 
+EVENT_MINUTE_CAP_FACTOR = 2.0     # CANDIDATE: an event rule alone bounds events, so one sustained alarm is one event; the minute total is capped too
+
+
 def merge_events(flags, merge_min: int) -> list[dict]:
     """An event starts at an alarm minute more than merge_min - 1 minutes after the previous alarm minute; alarms within the window belong to it."""
     out, last = [], None
@@ -178,8 +181,9 @@ def judge_benign_events(segs: list[dict], cfg: dict, merge_min: int = 5, cluster
     n, k = int(flags.size), len(ev)
     up = cp(k, n)[1] if n else 1.0
     bar = cfg["p_bar"] / cluster_len
-    return {"verdict": "PASS" if n and round(up, 12) <= bar else "FAIL", "n": n, "events": k, "alarm_minutes": int(flags.sum()), "merge_min": merge_min,
-            "cp95_upper": up, "p_bar": cfg["p_bar"], "p_event_bar": bar, "cluster_len": cluster_len}
+    cap, mins = int(EVENT_MINUTE_CAP_FACTOR * cfg["p_bar"] * n), int(flags.sum())
+    return {"verdict": "PASS" if n and round(up, 12) <= bar and mins <= cap else "FAIL", "n": n, "events": k, "alarm_minutes": mins, "merge_min": merge_min,
+            "cp95_upper": up, "p_bar": cfg["p_bar"], "p_event_bar": bar, "cluster_len": cluster_len, "minute_cap": cap}
 
 
 def event_oc(cfg: dict, cluster_len: int, rng, n_sim: int = 10_000, merge_min: int = 5) -> dict:
@@ -187,6 +191,7 @@ def event_oc(cfg: dict, cluster_len: int, rng, n_sim: int = 10_000, merge_min: i
     (circular block bootstrap, as benign_oc)."""
     n = cfg["segments"] * cfg["segment_min"]
     kmax = k_max(n, cfg["p_bar"] / cluster_len)
+    cap = int(EVENT_MINUTE_CAP_FACTOR * cfg["p_bar"] * n)
     out = {}
     for key, p in (("p_pass_min", cfg["p_ok"]), ("p_pass_null", cfg["p_bar"])):
         tpl = _template(100 * n, p, cluster_len, rng)
@@ -195,6 +200,6 @@ def event_oc(cfg: dict, cluster_len: int, rng, n_sim: int = 10_000, merge_min: i
         ok = 0
         for row in starts:
             series = np.concatenate([np.take(tpl, np.arange(s, s + blk), mode="wrap") for s in row])[:n]
-            ok += len(merge_events(series, merge_min)) <= kmax
+            ok += len(merge_events(series, merge_min)) <= kmax and series.sum() <= cap
         out[key] = ok / n_sim
     return {**out, "cluster_len": cluster_len, "merge_min": merge_min, "k_max": kmax, "n_sim": n_sim, "runnable": runnable(out["p_pass_min"], out["p_pass_null"])}

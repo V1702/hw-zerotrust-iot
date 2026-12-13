@@ -119,7 +119,7 @@ def test_main_dry_writes_stamped_json(monkeypatch, tmp_path):
 # ------------------------------------------------------------------ review of PR 106
 def test_check_e_entry_carries_the_proposed_rule_oc(entries):
     e = entries["check_e"]
-    assert set(e["proposed_rule_oc"]["by_blk_sel"]) == {"0", "3"} and e["runnable"] is e["proposed_rule_oc"]["runnable"]
+    assert set(e["proposed_rule_oc"]["by_scale"]["x1.414"]) == {"0", "3"} and e["runnable"] is e["proposed_rule_oc"]["runnable"]
     assert M._entry_ok(e) is (e["good_fixture_passes"] and e["bad_fixture_fails"] and e["runnable"])
 
 

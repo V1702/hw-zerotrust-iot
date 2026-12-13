@@ -173,18 +173,22 @@ def judge_smoke(rec: dict, cfg: dict) -> dict:
     fails = []
     if rec.get("live_guard") is not True:
         fails.append("the live guard was disabled")
-    if not isinstance(rec.get("bad_ops"), int) or rec["bad_ops"] != 0:
+    if not isinstance(rec.get("bad_ops"), int) or isinstance(rec.get("bad_ops"), bool) or rec["bad_ops"] != 0:
         fails.append(f"bad ops: {rec.get('bad_ops')}")
+    def num(v):
+        return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
     b0 = rec.get("b0")
-    if not (isinstance(b0, list) and len(b0) == 2 and rng[0] <= b0[0] <= b0[1] <= rng[1]):
+    if not (isinstance(b0, list) and len(b0) == 2 and all(num(v) for v in b0) and rng[0] <= b0[0] <= b0[1] <= rng[1]):
         fails.append(f"b0 {b0} outside {rng}")
     d = rec.get("duration_s")
-    if not isinstance(d, (int, float)) or d < S["duration_s"] - 2 * cfg["readout"]["burst_s"]:
+    if not num(d) or d < S["duration_s"] - 2 * cfg["readout"]["burst_s"]:
         fails.append(f"ran {d} s of {S['duration_s']} s")
-    if not isinstance(rec.get("n_readouts"), int) or rec["n_readouts"] < S["min_readouts"]:
-        fails.append(f"{rec.get('n_readouts')} readouts, need {S['min_readouts']}")
+    nr = rec.get("n_readouts")
+    if not isinstance(nr, int) or isinstance(nr, bool) or nr < S["min_readouts"]:
+        fails.append(f"{nr} readouts, need {S['min_readouts']}")
     c = rec.get("cadence_s")
-    if not isinstance(c, (int, float)) or c > S["max_cadence_s"]:
+    if not num(c) or c <= 0 or c > S["max_cadence_s"]:
         fails.append(f"cadence {c} s, limit {S['max_cadence_s']} s")
     return {"verdict": "FAIL" if fails else "PASS", "fails": fails}
 

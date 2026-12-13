@@ -64,5 +64,52 @@ def test_check_e_oc_not_runnable_when_a_block_size_cannot_detect(leg):
 
 def test_check_e_oc_runnable_on_a_quiet_detector(leg):
     t, y, st = leg
-    o = E.check_e_oc(t, y, st, K, R.load_config(), n_sim=12)
-    assert o["runnable"] is True and set(o["by_blk_sel"]) == {"0", "3"}
+    o = E.check_e_oc(t, y, st, {**K, "thr": 6.0}, R.load_config(), n_sim=12, n_report=6)
+    assert o["runnable"] is True and o["decision_scale"] == "x1.414" and set(o["by_scale"]) == {"x1", "x1.414"}
+    assert set(o["by_scale"]["x1.414"]) == {"0", "3"}
+
+
+def test_check_e_oc_decision_is_taken_at_the_differential_noise_scale(leg):
+    """A detector that sees -12 counts at one ring's noise but not at the diluted -8.5 is NOT runnable: the decision scale is x sqrt(2)."""
+    t, y, st = leg
+    o = E.check_e_oc(t, y, st, {**K, "thr": 18.0}, R.load_config(), n_sim=20, n_report=6)   # thr 18: blk 0 alarms reliably at -12 counts, not at the diluted -8.5
+    assert o["by_scale"]["x1"]["0"]["p_pass_at_eligible"] >= 0.9 > o["by_scale"]["x1.414"]["0"]["p_pass_at_eligible"] and o["runnable"] is False
+
+
+def test_stream_is_a_contiguous_synthetic_stream_with_no_snapshot_gap_structure():
+    """Review round 3: the measured snapshots are 13e6 cycles apart; concatenating them made artificial blocks. The stream is generated."""
+    t, y, st = _leg(ops=61)
+    assert st["b"].size == 61 * len(t) and abs(float(st["b"].mean())) < 0.1
+    assert st["v"].size == st["b"].size
+    z = st["b"] / np.sqrt(st["v"])
+    edge = np.arange(61, z.size, 61)                       # the first op after each readout boundary is not special
+    assert abs(float(z[edge].mean())) < 0.1 and 0.9 < float(z.std()) < 1.1
+
+
+def test_replay_matches_the_rebuilt_detector_reference_block_for_block():
+    """The offline replay equals r3_ref.DetectorRef (the software reference of detector_r3.sv) on the same CM-on op stream, both block sizes."""
+    from vlsi.r3.host import r3_ref
+    rng = np.random.default_rng(11)
+    sr2_q, se2_q, k1, c = 303, 361, 10, 100
+    k = {"thr": float(k1), "sr2": sr2_q / 256, "se2": se2_q / 256, "var_off": sr2_q / 256 + 2 * se2_q / 256, "em": np.array(r3_ref.EM_Q, float) / 256}
+    agree = total = 0
+    for blk_sel, nblk in ((0, 11), (3, 88)):
+        for d in (0.0, -2.0, -6.0):
+            for _ in range(150):
+                n_ops = nblk * 40
+                t = rng.integers(0, 43, n_ops)
+                v = k["sr2"] + k["em"][t] * k["se2"]
+                b = np.rint(c + d + rng.normal(0, np.sqrt(v) * 1.2)).astype(int)
+                det = r3_ref.DetectorRef(r3_ref.Calib(median=c, mad=1, k1=k1, w=16, n=4, q=3, se2_q=se2_q, sr2_q=sr2_q, con_q=c * 256, blk_sel=blk_sel))
+                ref = any(det.op(int(x), True, int(tt))["both"] for x, tt in zip(b, t))
+                st = {"b": (b - c).astype(float), "v": v, "op_at": np.array([0, n_ops])}
+                mine = E.minute_alarmed(st, k, 0, 1, 0.0, 0.0, nblk)
+                agree += ref == mine
+                total += 1
+    assert agree == total, f"replay disagrees with DetectorRef on {total - agree} of {total} streams"
+
+
+def test_differential_noise_is_x_sqrt2_with_the_effect_diluted_not_the_calibration():
+    """b0_diff noise is sqrt(2) x one ring's; the rebuilt detector calibrates on b0_diff, so the hit statistic is scale-free and the effect is d / sqrt(2)."""
+    assert E.effective_effect(-12.0, np.sqrt(2.0)) == pytest.approx(-12.0 / np.sqrt(2.0))
+    assert E.effective_effect(-12.0, 1.0) == -12.0

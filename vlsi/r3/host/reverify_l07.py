@@ -320,10 +320,12 @@ def _ref_not_estimable(s: dict, c: dict) -> str | None:
         return "no plateau index: the schedule coverage cannot be checked"
     pl = np.asarray(plat)[kp]
     n_exp = len(REG_SCHEDULE) * int(c.get("cycles", 1))
-    got = {int(p): int((pl == p).sum()) for p in np.unique(pl)}
+    # distinct settled acquisition minutes per plateau, each inside its own registered 30-minute window (a repeated timestamp is one reading)
+    got = {int(p): int(np.unique(m[(pl == p) & (m >= p * P.PLATEAU_MIN) & (m < (p + 1) * P.PLATEAU_MIN)]).size) for p in np.unique(pl)}
     short = [p for p in range(n_exp) if got.get(p, 0) < MIN_KEPT_PER_PLATEAU]
     if short or set(got) - set(range(n_exp)):
-        return f"plateau coverage: {len(got)} plateaus kept of the {n_exp} registered ({int(c.get('cycles', 1))} cycle(s)); short or unexpected: {short or sorted(set(got) - set(range(n_exp)))}"
+        return (f"plateau coverage: need {MIN_KEPT_PER_PLATEAU} distinct settled minutes inside each of the {n_exp} registered plateaus "
+                f"({int(c.get('cycles', 1))} cycle(s)); short or unexpected: {short or sorted(set(got) - set(range(n_exp)))}")
     lvl = np.array([REG_SCHEDULE[p % len(REG_SCHEDULE)] for p in range(n_exp)])
     mean = np.array([T[pl == p].mean() for p in range(n_exp)])
     base, half = mean[lvl == 0].mean(), 0.5 * P.STEP_C

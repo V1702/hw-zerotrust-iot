@@ -245,3 +245,13 @@ def test_judge_smoke_good_and_each_rule_alone():
 def test_judge_smoke_refuses_a_pending_range():
     out = D.judge_smoke(_smoke(), _cfg())                                                    # the registered config still has b0_range PENDING
     assert out["verdict"] == "FAIL" and "PENDING" in out["reason"]
+
+
+def test_judge_smoke_refuses_non_finite_or_non_numeric_evidence_field_by_field():
+    """Review round 3: NaN duration/cadence made both comparisons false, so the smoke passed."""
+    cfg = _cfg(smoke={"duration_s": 300, "min_readouts": 673, "b0_range": [0.0, 3.0], "max_cadence_s": 0.446})
+    assert D.judge_smoke(_smoke(), cfg)["verdict"] == "PASS"
+    for field, vals in (("duration_s", (float("nan"), float("inf"), True, "300")), ("cadence_s", (float("nan"), float("inf"), -1.0, True)),
+                        ("n_readouts", (True, 800.0)), ("b0", ([float("nan"), 2.0], [1.0, float("nan")]))):
+        for v in vals:
+            assert D.judge_smoke(_smoke(**{field: v}), cfg)["verdict"] == "FAIL", (field, v)
