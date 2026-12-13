@@ -71,7 +71,7 @@ def load_noise() -> dict:
 # ----------------------------------------------------------------------------- fixtures for the deterministic gates
 def _lock() -> dict:
     """17 rings, 51 loop LUTs (3 each), 68 pins (4 each), 13 fixed routes (one on 13 of the rings)."""
-    rings = [f"r{i}" for i in range(16)] + ["u_ref"]
+    rings = [str(i) for i in range(16)] + ["u_ref"]
     return {r: {"luts": [f"SLICE_X{i}Y{j}/A6LUT" for j in range(3)], "pins": [f"I{j}" for j in range(4)],
                 "routes": [f"route{i}"] if i < 13 else []} for i, r in enumerate(rings)}
 
@@ -108,18 +108,21 @@ def _stat(p_min: float, p_null: float, source: str, runnable: bool | None = None
 def _ring_lock(c, cfg):
     lock = _lock()
     moved = copy.deepcopy(lock)
-    moved["u_ref"]["luts"] = ["SLICE_X9Y9/A6LUT"]
+    moved["u_ref"]["luts"] = ["SLICE_X9Y9/A6LUT"] * 3
     gone = copy.deepcopy(lock)
     del gone["u_ref"]
     extra = copy.deepcopy(lock)
-    extra["r_new"] = extra["r0"]
+    extra["r_new"] = extra["0"]
     empty = {r: {} for r in lock}
     counts = {k: cfg["ring_lock"][k] for k in ("loop_luts", "loop_pins", "fixed_routes")}
+    keys = cfg["ring_lock"]["ring_keys"]
+    rogue = {("rogue" if k == "5" else k): v for k, v in lock.items()}
+    nones = {k: {"luts": [None] * 3, "pins": [None] * 4, "routes": []} for k in lock}
     short = copy.deepcopy(lock)
-    short["r0"]["luts"].pop()
-    return _det([R.judge_ring_lock(lock, copy.deepcopy(lock), counts=counts)],
-                [R.judge_ring_lock(lock, x, counts=counts) for x in (moved, gone, extra)] + [R.judge_ring_lock(empty, copy.deepcopy(empty), counts=counts),
-                                                                                           R.judge_ring_lock(short, copy.deepcopy(short), counts=counts)],
+    short["0"]["luts"].pop()
+    return _det([R.judge_ring_lock(lock, copy.deepcopy(lock), counts=counts, keys=keys)],
+                [R.judge_ring_lock(lock, x, counts=counts, keys=keys) for x in (moved, gone, extra)]
+                + [R.judge_ring_lock(x, copy.deepcopy(x), counts=counts, keys=keys) for x in (empty, short, rogue, nones)],
                 "planted ring-lock fixtures")
 
 
@@ -179,9 +182,14 @@ def _xadc(c, cfg):
 
 
 def _ref(c, cfg):
-    o = R.ref_oc(c["noise"]["leg1_resid"], cfg["ref_cancellation"], c["rng"], c["n_sim"])
-    kp = f"p_pass_k{cfg['ref_cancellation']['k_phase_a']:g}"
-    return _stat(o["p_pass_k0"], o[kp], "leg 1 minute residuals x sqrt(2) on the registered 8-plateau temperature schedule", grid={k: v for k, v in o.items() if k.startswith("p_pass")})
+    """D-7: the registered cycles, at the conservative x sqrt(2) noise (the decision) and at x 1 (reported)."""
+    rc = cfg["ref_cancellation"]
+    kp = f"p_pass_k{rc['k_phase_a']:g}"
+    hi = R.ref_oc(c["noise"]["leg1_resid"], rc, c["rng"], c["n_sim"])
+    lo = R.ref_oc(c["noise"]["leg1_resid"] / DIFF_SCALE, rc, c["rng"], c["n_sim"])
+    plateau_h = P.PLATEAU_MIN * len(P.SCHEDULE) * rc["cycles"] / 60
+    return _stat(hi["p_pass_k0"], hi[kp], f"leg 1 minute residuals x sqrt(2) on the registered 8-plateau schedule, {rc['cycles']} cycles", runnable=lo["runnable"],
+                 grid=hi, grid_unscaled_noise=lo, cycles=rc["cycles"], schedule_hours=plateau_h, added_board_hours_vs_one_cycle=plateau_h - plateau_h / rc["cycles"])
 
 
 def _cm(which):
@@ -285,7 +293,7 @@ def assert_no_gate_cannot_fail(entries: dict, bar: float = 0.05) -> None:
 
 
 def assert_no_gate_cannot_pass(entries: dict, bar: float = 0.90) -> None:
-    bad = [n for n, e in entries.items() if (e["p_pass_min"] < bar if e["kind"] == "statistical" else (e["good_fixture_passes"] is not True or e.get("runnable", True) is False))]
+    bad = [n for n, e in entries.items() if (e["p_pass_min"] < bar or e.get("runnable", True) is False if e["kind"] == "statistical" else (e["good_fixture_passes"] is not True or e.get("runnable", True) is False))]
     assert not bad, f"gate(s) that cannot reasonably pass: {bad}"
 
 

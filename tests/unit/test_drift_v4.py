@@ -16,6 +16,8 @@ SHA = "a" * 64
 def _cfg(**over):
     cfg = json.loads((REPO / "config" / "r3_drift_legs_v4.json").read_text(encoding="utf-8"))
     cfg["readout_period_s"] = 36.0                       # 150 readouts in a 90-min window: fast tests, same rule
+    for g in cfg["legs"].values():                       # the judge's mechanics are tested on a 4 h / 90 min leg; test_v4_config_registers_D10 pins the registered numbers
+        g.update(duration_h=4.0, window_min=90)
     cfg.update(over)
     return cfg
 
@@ -114,12 +116,14 @@ def test_temperature_guard_off_mutation(monkeypatch):
 def test_v4_config_copies_v3_rule():
     v3 = json.loads((REPO / "config" / "r3_drift_legs_v3.json").read_text(encoding="utf-8"))
     v4 = json.loads((REPO / "config" / "r3_drift_legs_v4.json").read_text(encoding="utf-8"))
-    for k in ("legs", "settle", "coverage_min"):
+    for k in ("settle", "coverage_min"):
         assert v4[k] == v3[k]
+    for leg in ("1", "2"):                                                           # D-10 changes the duration and window only
+        assert {k: v for k, v in v4["legs"][leg].items() if k not in ("duration_h", "window_min")} == {k: v for k, v in v3["legs"][leg].items() if k not in ("duration_h", "window_min")}
     assert v4["version"] == 4 and v4["supersedes"].startswith("config/r3_drift_legs_v3.json")
     assert v4["signal"] == "b0_diff" and v4["temperature"] == "xadc" and v4["gated_stat"] == "t_conditioned_slope"
     assert v4["status"].startswith("DRAFT")
-    allowed = {"version", "status", "supersedes", "amendment", "prereg", "tier", "harness", "bitstream_sha256", "smoke",
+    allowed = {"version", "status", "legs", "supersedes", "amendment", "prereg", "tier", "harness", "bitstream_sha256", "smoke",
                "signal", "temperature", "gated_stat", "readout_period_s"}
     changed = {k for k in set(v3) | set(v4) if v3.get(k) != v4.get(k)}
     assert changed <= allowed, changed - allowed
@@ -176,3 +180,9 @@ def test_repeated_timestamps_do_not_inflate_coverage():
     dup = {k: np.asarray(v)[rep] for k, v in s.items()}
     out = D.judge_leg(dup, _cfg(), "1")
     assert out["verdict"] == "INCONCLUSIVE" and out["coverage"] < 0.9
+
+
+def test_v4_config_registers_D10():
+    v4 = json.loads((REPO / "config" / "r3_drift_legs_v4.json").read_text(encoding="utf-8"))
+    assert all(g["duration_h"] == 5.0 and g["window_min"] == 120 for g in v4["legs"].values()) and v4["settle"] == 0.1
+    assert 120 in drift_oc.WINDOWS_MIN and 5.0 in drift_oc.LEGS_H                    # inside the RC-R3-3 candidate set

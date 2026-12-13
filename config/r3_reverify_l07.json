@@ -7,7 +7,7 @@
  "enrol_bitstream_sha256": "5f547b33789fca19ec3f7592f3f29e91725bef12617f7b1f021353b335dffe4f",
  "bitstream_source": "results/r3/b685634_20261213T072637Z.json (L-06 batch 4, prod and enrol; keyleak is a mutation control and is never judged here)",
  "board_serial": "210292B578F2A",
- "ring_lock": {"n_rings": 17, "ref_ring": "u_ref", "loop_luts": 51, "loop_pins": 68, "fixed_routes": 13},
+ "ring_lock": {"n_rings": 17, "ref_ring": "u_ref", "ring_keys": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "u_ref"], "loop_luts": 51, "loop_pins": 68, "fixed_routes": 13},
  "puf_enrol": {"variant": "enrol", "n_enrolments": 1},
  "puf_reliability": {"n_boots": 20},
  "calibration": {"blk_sel": [0, 3], "ops_min": 32768, "mean_tol": 0.5, "hw_max": 0.15, "abs_bound": 0.6},
@@ -16,7 +16,7 @@
  "recal_programming": {"n_programmings": 24},
  "nonce_distinct": {"n_programmings": 24},
  "xadc_vs_sysmon": {"xadc_tol_c": 1.0, "xadc_lsb_c": 0.1230, "n_pairs_min": 200},
- "ref_cancellation": {"k_hw_max": 0.10, "k_upper_max": 0.21, "k_phase_a": 0.42},
+ "ref_cancellation": {"cycles": 2, "k_hw_max": 0.10, "k_upper_max": 0.21, "k_phase_a": 0.42},
  "check_c": {"config": "config/r3_cm_check_c_v2.json"},
  "check_d": {"config": "config/r3_cm_check_d_v2.json"},
  "check_e": {"e_minutes": 72, "e_lo_bar": 0.95, "mds": {"0": 8.75, "3": 3.30}}

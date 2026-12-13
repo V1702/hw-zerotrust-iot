@@ -394,14 +394,15 @@ def test_diff_k_matches_temp_step_point_estimate():
 def test_ref_cancellation_k0_pass_k042_fail(cfg):
     from vlsi.r3.host import prereg_oc_r3 as P
     rng = np.random.default_rng(11)
-    ok = R.judge_ref_cancellation(P.schedule(0.0, 0.0, 0.0, _resid(), rng), cfg, np.random.default_rng(12), n_boot=300)
-    bad = R.judge_ref_cancellation(P.schedule(0.42, 0.42, 0.0, _resid(), rng), cfg, np.random.default_rng(12), n_boot=300)
+    rc = cfg["ref_cancellation"]
+    ok = R.judge_ref_cancellation(R.schedule_cycles(rc, 0.0, _resid(), rng), cfg, np.random.default_rng(12), n_boot=300)
+    bad = R.judge_ref_cancellation(R.schedule_cycles(rc, 0.42, _resid(), rng), cfg, np.random.default_rng(12), n_boot=300)
     assert ok["verdict"] == "PASS" and bad["verdict"] == "FAIL"
 
 
 def test_ref_cancellation_two_rules_are_separate(monkeypatch, cfg):
     from vlsi.r3.host import prereg_oc_r3 as P
-    s = P.schedule(0.42, 0.42, 0.0, _resid(), np.random.default_rng(13))
+    s = R.schedule_cycles(cfg["ref_cancellation"], 0.42, _resid(), np.random.default_rng(13))
     monkeypatch.setitem(R.REF_RULES, "k_upper", lambda o, c: True)
     out = R.judge_ref_cancellation(s, cfg, np.random.default_rng(14), n_boot=300)
     assert out["verdict"] == "PASS" and out["rules"]["k_hw"] is True               # only the upper bound was off
@@ -581,8 +582,7 @@ def test_ring_lock_counts_must_match_the_registered_totals():
 
 
 def test_ref_cancellation_flat_temperature_is_not_a_pass(cfg):
-    from vlsi.r3.host import prereg_oc_r3 as P
-    s = P.schedule(0.0, 0.0, 0.0, _resid(), np.random.default_rng(5))
+    s = R.schedule_cycles(cfg["ref_cancellation"], 0.0, _resid(), np.random.default_rng(5))
     assert R.judge_ref_cancellation(s, cfg, np.random.default_rng(6), 100)["verdict"] == "PASS"   # accepts-good
     flat = dict(s, T=np.full_like(s["T"], 20.0))
     out = R.judge_ref_cancellation(flat, cfg, np.random.default_rng(6), 100)
@@ -595,3 +595,62 @@ def test_check_e_string_values_are_not_alarms(cfg):
     for bad in (["False"] * 72, [1] * 72, [None] * 72):
         assert R.judge_check_e(bad, t, -12.0, 0, cfg)["verdict"] == "FAIL"
         assert R.judge_check_e(t, bad, -12.0, 0, cfg)["verdict"] == "FAIL"
+
+
+# ------------------------------------------------------------------ review round 2 of PR 106
+def _keys():
+    return [str(i) for i in range(16)] + ["u_ref"]
+
+
+def _kfull():
+    return {k: v for k, v in zip(_keys(), _full_lock().values())}
+
+
+def test_ring_lock_authoritative_keys_are_enforced():
+    counts, keys = {"loop_luts": 51, "loop_pins": 68, "fixed_routes": 13}, _keys()
+    lock = _kfull()
+    assert R.judge_ring_lock(lock, copy.deepcopy(lock), counts=counts, keys=keys)["verdict"] == "PASS"       # accepts-good
+    swapped = {("rogue" if k == "5" else k): v for k, v in lock.items()}
+    out = R.judge_ring_lock(swapped, copy.deepcopy(swapped), counts=counts, keys=keys)
+    assert out["verdict"] == "FAIL" and out["key_mismatch"] == {"missing": ["5"], "extra": ["rogue"]}
+
+
+def test_ring_lock_none_or_blank_entries_fail_even_when_exports_match():
+    counts, keys = {"loop_luts": 51, "loop_pins": 68, "fixed_routes": 13}, _keys()
+    for bad in (None, "", 7):
+        lock = _kfull()
+        for r in lock.values():
+            r["luts"], r["pins"], r["routes"] = [bad] * len(r["luts"]), [bad] * len(r["pins"]), [bad] * len(r["routes"])
+        assert R.judge_ring_lock(lock, copy.deepcopy(lock), counts=counts, keys=keys)["verdict"] == "FAIL"
+
+
+def _cycle_sched(k=0.0, cycles=1, seed=5, resid_sd=0.3):
+    from vlsi.r3.host import prereg_oc_r3 as P
+    return _with_cycles(cycles, lambda: P.schedule(k, k, 0.0, _resid(sd=resid_sd), np.random.default_rng(seed)))
+
+
+def _with_cycles(cycles, fn):
+    from vlsi.r3.host import prereg_oc_r3 as P
+    old = P.SCHEDULE
+    P.SCHEDULE = tuple(old) * cycles
+    try:
+        return fn()
+    finally:
+        P.SCHEDULE = old
+
+
+def test_ref_cancellation_needs_every_registered_plateau(cfg):
+    cfg = {**cfg, "ref_cancellation": {**cfg["ref_cancellation"], "cycles": 1}}
+    good = _cycle_sched()
+    assert R.judge_ref_cancellation(good, cfg, np.random.default_rng(6), 100)["verdict"] == "PASS"             # accepts-good
+    # four kept readings at 20, 25, 20, 25 degC and a flat response: full rank, wide span, but no schedule
+    m = np.array([0.0, 10.0, 20.0, 30.0])
+    short = {"m": m, "T": np.array([20.0, 25.0, 20.0, 25.0]), "y": np.zeros(4), "keep": np.ones(4, bool), "plateau": np.arange(4)}
+    out = R.judge_ref_cancellation(short, cfg, np.random.default_rng(6), 100)
+    assert out["verdict"] == "INCONCLUSIVE" and "plateau" in out["reason"]
+
+
+def test_ref_cancellation_requires_the_configured_number_of_cycles(cfg):
+    two = {**cfg, "ref_cancellation": {**cfg["ref_cancellation"], "cycles": 2}}
+    assert R.judge_ref_cancellation(_cycle_sched(cycles=1), two, np.random.default_rng(6), 100)["verdict"] == "INCONCLUSIVE"
+    assert R.judge_ref_cancellation(_cycle_sched(cycles=2), two, np.random.default_rng(6), 100)["verdict"] == "PASS"

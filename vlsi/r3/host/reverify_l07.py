@@ -57,28 +57,35 @@ def _verdict(ok: bool, **kw) -> dict:
     return {"verdict": "PASS" if ok else "FAIL", **kw}
 
 
+def _names_ok(v) -> bool:
+    return isinstance(v, list) and all(isinstance(x, str) and x.strip() for x in v)
+
+
 def _ring_rec_ok(r) -> bool:
-    """A ring record names its loop LUTs and pins (non-empty) and lists its fixed routes (possibly none)."""
-    return (isinstance(r, dict) and all(isinstance(r.get(k), list) for k in ("luts", "pins", "routes"))
-            and bool(r["luts"]) and bool(r["pins"]))
+    """A ring record names its loop LUTs and pins (non-empty strings) and lists its fixed routes (strings, possibly none)."""
+    return isinstance(r, dict) and all(_names_ok(r.get(k)) for k in ("luts", "pins", "routes")) and bool(r["luts"]) and bool(r["pins"])
 
 
-def judge_ring_lock(lock: dict, routed: dict, n_rings: int = 17, ref: str = "u_ref", counts: dict | None = None) -> dict:
+def judge_ring_lock(lock: dict, routed: dict, n_rings: int = 17, ref: str = "u_ref", counts: dict | None = None, keys: list | None = None) -> dict:
     """Every locked ring (16 PUF/sensing + the reference ring) is routed exactly as locked; nothing unlocked, nothing missing.
-    Both exports must carry real records, and, when counts is given ({loop_luts, loop_pins, fixed_routes}), the registered totals."""
+    Both exports must carry real records; with keys the rings must be exactly the registered ones, with counts the registered totals."""
     incomplete = len(lock) != n_rings or ref not in lock
     empty = sorted(r for r in {*lock, *routed} if not _ring_rec_ok(lock.get(r, routed.get(r))) or not _ring_rec_ok(routed.get(r, lock.get(r))))
     missing = sorted(r for r in lock if r not in routed)
     moved = sorted(r for r in lock if r in routed and routed[r] != lock[r])
     extra = sorted(r for r in routed if r not in lock)
+    key_bad = {}
+    if keys is not None:
+        key_bad = {"missing": sorted(set(keys) - set(lock)), "extra": sorted(set(lock) - set(keys))}
+        key_bad = key_bad if key_bad["missing"] or key_bad["extra"] else {}
     mismatch = {}
     if counts and not empty:
         for key, field in (("loop_luts", "luts"), ("loop_pins", "pins"), ("fixed_routes", "routes")):
             got = sum(len(r[field]) for r in lock.values())
             if got != counts[key]:
                 mismatch[key] = got
-    return _verdict(not (incomplete or missing or moved or extra or empty or mismatch), missing=missing, moved=moved, extra=extra,
-                    lock_incomplete=incomplete, empty_records=empty, count_mismatch=mismatch)
+    return _verdict(not (incomplete or missing or moved or extra or empty or mismatch or key_bad), missing=missing, moved=moved, extra=extra,
+                    lock_incomplete=incomplete, empty_records=empty, count_mismatch=mismatch, key_mismatch=key_bad)
 
 
 FAIL_CLOSED_RULES = {
@@ -299,13 +306,29 @@ def diff_k_check(s: dict, rng, n_boot: int = 300) -> dict:
     return {"k": float(k), "k_hw": float(np.diff(np.percentile(kb, [2.5, 97.5]))[0] / 2)}
 
 
-def _ref_not_estimable(s: dict) -> str | None:
-    """k is only estimable if the kept readouts cover the registered temperature-step span (half of it at least) with a full-rank design."""
+REG_SCHEDULE = tuple(P.SCHEDULE)           # the registered plateau levels of one cycle, fixed at import
+MIN_KEPT_PER_PLATEAU = 10                   # settled readings a plateau must keep (of 30)
+
+
+def _ref_not_estimable(s: dict, c: dict) -> str | None:
+    """k is only estimable if every plateau of every registered cycle kept settled readings, each at its registered level (warm above
+    base above cool by half a step at least), and the design is full rank."""
     kp = s["keep"]
     m, T = s["m"][kp], s["T"][kp]
-    reg = (max(P.SCHEDULE) - min(P.SCHEDULE)) * P.STEP_C
-    if m.size < 4 or not np.all(np.isfinite(T)) or float(np.ptp(T)) < 0.5 * reg:
-        return f"temperature span {float(np.ptp(T)) if m.size else 0.0:.2f} degC is below half the registered step span ({reg:.2f} degC)"
+    plat = s.get("plateau")
+    if plat is None:
+        return "no plateau index: the schedule coverage cannot be checked"
+    pl = np.asarray(plat)[kp]
+    n_exp = len(REG_SCHEDULE) * int(c.get("cycles", 1))
+    got = {int(p): int((pl == p).sum()) for p in np.unique(pl)}
+    short = [p for p in range(n_exp) if got.get(p, 0) < MIN_KEPT_PER_PLATEAU]
+    if short or set(got) - set(range(n_exp)):
+        return f"plateau coverage: {len(got)} plateaus kept of the {n_exp} registered ({int(c.get('cycles', 1))} cycle(s)); short or unexpected: {short or sorted(set(got) - set(range(n_exp)))}"
+    lvl = np.array([REG_SCHEDULE[p % len(REG_SCHEDULE)] for p in range(n_exp)])
+    mean = np.array([T[pl == p].mean() for p in range(n_exp)])
+    base, half = mean[lvl == 0].mean(), 0.5 * P.STEP_C
+    if not (np.all(mean[lvl > 0] >= base + half) and np.all(mean[lvl < 0] <= base - half)):
+        return "plateau temperatures do not follow the registered warm/base/cool levels"
     if np.linalg.matrix_rank(np.column_stack([np.ones(m.size), m, T]), tol=1e-8 * max(float(np.ptp(T)), 1.0) * max(float(np.ptp(m)), 1.0)) < 3:
         return "temperature is collinear with time and the constant (rank-deficient design)"
     return None
@@ -314,7 +337,7 @@ def _ref_not_estimable(s: dict) -> str | None:
 def judge_ref_cancellation(s: dict, cfg: dict, rng, n_boot: int = 300) -> dict:
     """b0_diff must not follow temperature: k_diff CI95 half-width <= k_hw_max AND |k_diff| CI95 upper <= k_upper_max."""
     c = _section(cfg, "ref_cancellation")
-    why = _ref_not_estimable(s)
+    why = _ref_not_estimable(s, c)
     if why:
         return {"verdict": "INCONCLUSIVE", "reason": why}
     o = diff_k_check(s, rng, n_boot)
@@ -322,12 +345,21 @@ def judge_ref_cancellation(s: dict, cfg: dict, rng, n_boot: int = 300) -> dict:
     return _verdict(all(rules.values()), rules=rules, **o)
 
 
+def schedule_cycles(c: dict, k: float, resid: np.ndarray, rng, k_dn: float | None = None) -> dict:
+    """prereg_oc_r3.schedule over c['cycles'] repeats of the registered 8-plateau cycle (it reads the module's SCHEDULE)."""
+    old = P.SCHEDULE
+    P.SCHEDULE = REG_SCHEDULE * int(c.get("cycles", 1))
+    try:
+        return P.schedule(k, k if k_dn is None else k_dn, 0.0, resid, rng)
+    finally:
+        P.SCHEDULE = old
+
+
 def ref_oc(resid: np.ndarray, c: dict, rng, n_sim: int = 1000, n_boot: int = 200) -> dict:
-    """k grid (0, k_upper_max, k_phase_a). Pass at k = 0, fail at Phase A's k; the middle point is reported without a bar."""
+    """k grid (0, k_upper_max, k_phase_a) on the registered cycles. Pass at k = 0, fail at Phase A's k; the middle point is reported without a bar."""
     ps = {}
     for name, k in (("k0", 0.0), (f"k{c['k_upper_max']:g}", c["k_upper_max"]), (f"k{c['k_phase_a']:g}", c["k_phase_a"])):
-        ps[f"p_pass_{name}"] = float(np.mean([judge_ref_cancellation(P.schedule(k, k, 0.0, resid, rng),
-                                                                      {"ref_cancellation": c}, rng, n_boot)["verdict"] == "PASS"
+        ps[f"p_pass_{name}"] = float(np.mean([judge_ref_cancellation(schedule_cycles(c, k, resid, rng), {"ref_cancellation": c}, rng, n_boot)["verdict"] == "PASS"
                                               for _ in range(n_sim)]))
     ps["runnable"] = runnable(ps["p_pass_k0"], ps[f"p_pass_k{c['k_phase_a']:g}"], 0.95, 0.05)
     return ps

@@ -161,3 +161,14 @@ def test_segments_must_be_ordered_and_numbered(cfg):
     assert B.judge_benign(anon, cfg)["verdict"] == "FAIL"                                        # no segment id
     skipped = [dict(s, segment=s["segment"] + (s["segment"] > 5)) for s in segs]
     assert B.judge_benign(skipped, cfg)["verdict"] == "FAIL"                                     # a gap in the ids
+
+
+def test_malformed_segment_id_with_an_alarm_fails_cleanly(cfg):
+    segs = _segs(cfg, alarms={70})
+    segs[1]["segment"] = "1"                                                  # an alarm in a segment whose id is a string
+    out = B.judge_benign(segs, cfg)
+    assert out["verdict"] == "FAIL" and "segment" in out["reason"]
+    for bad in (None, True, 1.0):
+        segs = _segs(cfg, alarms={70})
+        segs[1]["segment"] = bad
+        assert B.judge_benign(segs, cfg)["verdict"] == "FAIL"

@@ -140,4 +140,13 @@ def test_cm_summary_cannot_override_a_rejected_power_check(monkeypatch):
 
 
 def test_ring_lock_entry_has_empty_and_short_count_fixtures(entries):
-    assert entries["ring_lock"]["n_bad_fixtures"] == 5
+    assert entries["ring_lock"]["n_bad_fixtures"] == 7
+
+
+def test_meta_test_honours_a_statistical_veto():
+    e = {"c": {"kind": "statistical", "p_pass_min": 0.98, "p_pass_null": 0.01, "runnable": False}}
+    with pytest.raises(AssertionError, match="cannot reasonably pass"):
+        M.assert_no_gate_cannot_pass(e)
+    e["c"]["runnable"] = True
+    M.assert_no_gate_cannot_pass(e)
+    M.assert_no_gate_cannot_fail(e)

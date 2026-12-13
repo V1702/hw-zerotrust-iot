@@ -1,9 +1,9 @@
 {
   "check": "r3_drift_legs",
   "version": 4,
-  "status": "DRAFT (C-09, #30): L-08 drift legs on the L-06 prod bitstream, gated on the temperature-conditioned slope of b0_diff. Not registered until the owner approves D-10 and a docs-only registration commit follows. Legs, settle and coverage are copied from v3 unchanged.",
+  "status": "DRAFT (C-09, #30): L-08 drift legs on the L-06 prod bitstream, gated on the temperature-conditioned slope of b0_diff. Not registered until the owner approves D-10 and a docs-only registration commit follows. Settle and coverage are copied from v3 unchanged; the legs are 5 h with a 120 min window (owner ruling D-10, both from the RC-R3-3 candidate set).",
   "supersedes": "config/r3_drift_legs_v3.json (v3, frozen, never run: it was registered for 6698a72d)",
-  "amendment": "none: a new registration for a new bitstream and signal; no registered criterion is changed (RC-R3-3's rule is copied)",
+  "amendment": "D-10: window 90 -> 120 min and legs 4 -> 5 h, both inside the RC-R3-3 candidate set (WINDOWS_MIN, LEGS_H); the 0.1 counts/h bound is unchanged",
   "prereg": "docs/prereg_r3_l08_drift_v4_DRAFT.md",
   "tier": "MEASURED-HW, loaded dev host",
   "harness": "PENDING-L-08: vlsi/r3/host/drift_legs.py is the old-bitstream harness (b0, no XADC T); L-08 builds the new one and its SHA goes in the registration header",
@@ -29,18 +29,18 @@
     "1": {
       "state": "QUARANTINED",
       "cm": true,
-      "duration_h": 4.0,
+      "duration_h": 5.0,
       "rule": "slope",
-      "window_min": 90,
+      "window_min": 120,
       "delta": true,
       "delta_rule": "spread_only"
     },
     "2": {
       "state": "UNCAL",
       "cm": false,
-      "duration_h": 4.0,
+      "duration_h": 5.0,
       "rule": "slope",
-      "window_min": 90,
+      "window_min": 120,
       "delta": false
     }
   },

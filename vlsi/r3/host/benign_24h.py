@@ -76,6 +76,8 @@ def minutes_from_segments(segs: list[dict], cfg: dict) -> tuple[np.ndarray, list
 def judge_benign(segs: list[dict], cfg: dict) -> dict:
     """Order: protocol FAIL (segment count, restart from zero, malformed record), coverage INCONCLUSIVE, then the CP95 bound.
     Fewer segments than registered is a FAIL even when the clean minutes alone would meet the bound."""
+    if not all(isinstance(s.get("segment"), int) and not isinstance(s.get("segment"), bool) for s in segs):
+        return {"verdict": "FAIL", "reason": "a segment id is missing or not an integer", "n": 0, "k": 0, "events": [], "p_bar": cfg["p_bar"]}
     ok_form = all(_well_formed(s, cfg) for s in segs)
     flags, events = minutes_from_segments([s for s in segs if _well_formed(s, cfg)], cfg)
     n, k = int(flags.size), int(flags.sum())
