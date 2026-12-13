@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/r3/92fa801_20261213T152246Z_reverify_oc.json",
+  "sha256": "497350b0d22e4fc2bb9df335b82e255b18589228707dcaf4e9891cf0633c9f9e",
+  "superseded_by": "results/r3/31758bc_20261213T164053Z_reverify_oc.json",
+  "reason": "stale after the C-09 review-fix commit 31758bc: the judges changed (ring-lock record and count validation, ref-cancellation estimability, check E boolean validation, benign segment sequence, drift distinct-slot coverage), the C/D summary now carries the underlying power-check verdict, and check E now reports its missing OC at the rebuilt block sizes. Not a restamp: entries differ (ring_lock 5 bad fixtures, check_e runnable false, all_runnable false remains). The stale file is kept, never deleted."
+}
