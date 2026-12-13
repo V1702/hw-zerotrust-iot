@@ -274,7 +274,8 @@ def _benign(c, cfg):
     for L in CLUSTER_LENS:
         o = BN.benign_oc(bcfg, L, np.random.default_rng([SEED, L]), c["n_sim"])
         sens[str(L)] = {"runnable": o["runnable"], **o["decided_on"], "binomial": o["binomial"], "bootstrap": o["bootstrap"]}
-        sizing[str(L)] = BN.size_segments(bcfg, L, np.random.default_rng([SEED, 7, L]), c["n_sim"])
+        sizing[str(L)] = {"minutes": BN.size_segments(bcfg, L, np.random.default_rng([SEED, 7, L]), c["n_sim"], rule="minutes"),
+                          "events": BN.size_segments(bcfg, L, np.random.default_rng([SEED, 8, L]), min(c["n_sim"], 2000), rule="events")}
         events[str(L)] = BN.event_oc(bcfg, L, np.random.default_rng([SEED, 9, L]), min(c["n_sim"], 2000), 5)
     base = sens["1"]
     e = _stat(base["p_pass_min"], base["p_pass_null"], "binomial and circular block bootstrap of minute-clustered alarms; independence is NOT the registered basis (D-11)",

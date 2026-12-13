@@ -218,3 +218,25 @@ def test_event_rule_accepts_good_and_fails_a_burst_of_events(cfg):
 def test_event_rule_oc_is_reported_per_cluster_length(cfg):
     o = B.event_oc(cfg, 3, np.random.default_rng(4), n_sim=2000, merge_min=5)
     assert 0.0 <= o["p_pass_null"] <= o["p_pass_min"] <= 1.0 and o["merge_min"] == 5
+
+
+def test_minute_rule_cannot_be_fixed_by_more_hours_under_clustering(cfg):
+    """P(PASS | rate p_bar) tends to Phi(-1.96 / sqrt(L)), independent of n: 0.083 at L = 2. Sizing the minute rule up never reaches 0.05."""
+    s = B.size_segments(cfg, 2, np.random.default_rng(5), n_sim=2000, rule="minutes")
+    assert s["segments"] is None and all(v["p_pass_null"] > 0.05 for v in s["tried"].values())
+
+
+def test_event_rule_bound_is_p_bar_over_the_registered_cluster_length(cfg):
+    one = B.judge_benign_events(_segs(cfg, alarms={10, 700}), cfg, 5, cluster_len=1)
+    three = B.judge_benign_events(_segs(cfg, alarms={10, 700}), cfg, 5, cluster_len=3)
+    assert one["verdict"] == "PASS" and three["p_event_bar"] == pytest.approx(cfg["p_bar"] / 3)
+    big = {m for i in range(5) for m in (i * 200, i * 200 + 1, i * 200 + 2)}          # 5 events of 3 minutes: 15 minutes, rate 1.04 percent
+    assert B.judge_benign_events(_segs(cfg, alarms=big), cfg, 5, cluster_len=3)["verdict"] == "FAIL"
+    assert B.judge_benign_events(_segs(cfg, alarms=big), cfg, 5, cluster_len=1)["verdict"] in ("PASS", "FAIL")
+
+
+def test_event_rule_sizing_scales_with_the_cluster_length_and_is_runnable(cfg):
+    s = B.size_segments(cfg, 3, np.random.default_rng(6), n_sim=2000, rule="events", candidates=(24, 48, 72, 96, 144))
+    assert s["segments"] is not None and s["segments"] > 24 and s["runnable"] is True and s["rule"] == "events"
+    s1 = B.size_segments(cfg, 1, np.random.default_rng(6), n_sim=2000, rule="events", candidates=(24, 48))
+    assert s1["segments"] == 24

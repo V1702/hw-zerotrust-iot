@@ -68,7 +68,7 @@ def test_benign_entry_reports_clustering_sensitivity(entries):
     b = entries["benign_24h"]
     assert b["registered_cluster_len"] is None and b["runnable"] is False                     # D-11: not runnable until the length is measured
     assert set(b["clustering_sensitivity"]) >= {"1", "2", "5", "10"} and set(b["sizing_by_cluster_len"]) == set(b["event_rule_candidate"]["oc_by_cluster_len"])
-    assert b["sizing_by_cluster_len"]["1"]["segments"] == 24 and len(b["staged_registration"]) == 4
+    assert b["sizing_by_cluster_len"]["1"]["minutes"]["segments"] == 24 and len(b["staged_registration"]) == 4
     assert b["clustering_sensitivity"]["10"]["runnable"] is False                 # dependence breaks the gate, and the entry says so
     assert b["fragile_to_clustering"] is True
 

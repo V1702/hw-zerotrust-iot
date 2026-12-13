@@ -138,15 +138,22 @@ def register_cluster_len(est: dict, margin: float) -> int:
     return max(int(np.ceil(est["mean_run_len"] * margin - 1e-9)), 1)
 
 
-def size_segments(cfg: dict, cluster_len: int, rng, n_sim: int = 10_000, candidates=(24, 36, 48, 72, 96, 144)) -> dict:
-    """The smallest registered-hour count (60-min segments) at which the minute rule is RUNNABLE at this cluster length, or None."""
+def size_segments(cfg: dict, cluster_len: int, rng, n_sim: int = 10_000, candidates=(24, 36, 48, 72, 96, 144, 240, 480), rule: str = "minutes") -> dict:
+    """The smallest registered-hour count (60-min segments) at which the rule is RUNNABLE at this cluster length, or None. rule 'minutes' is the
+    registered minute rule; 'events' is the cluster-aware candidate (event_oc, bound p_bar / cluster_len). P(PASS | p_bar) of the minute rule tends
+    to Phi(-1.96 / sqrt(L)) whatever n, so more hours never fix it under clustering; the event rule's hours scale with L instead."""
     tried = {}
     for seg in candidates:
-        o = benign_oc({**cfg, "segments": seg}, cluster_len, rng, n_sim)
-        tried[str(seg)] = {"p_pass_min": o["decided_on"]["p_pass_min"], "p_pass_null": o["decided_on"]["p_pass_null"], "runnable": o["runnable"]}
+        c = {**cfg, "segments": seg}
+        if rule == "events":
+            o = event_oc(c, cluster_len, rng, n_sim, 5)
+            tried[str(seg)] = {"p_pass_min": o["p_pass_min"], "p_pass_null": o["p_pass_null"], "runnable": o["runnable"]}
+        else:
+            o = benign_oc(c, cluster_len, rng, n_sim)
+            tried[str(seg)] = {"p_pass_min": o["decided_on"]["p_pass_min"], "p_pass_null": o["decided_on"]["p_pass_null"], "runnable": o["runnable"]}
         if o["runnable"]:
-            return {"segments": seg, "hours": seg * cfg["segment_min"] / 60, "runnable": True, "cluster_len": cluster_len, "tried": tried}
-    return {"segments": None, "runnable": False, "cluster_len": cluster_len, "tried": tried}
+            return {"segments": seg, "hours": seg * cfg["segment_min"] / 60, "runnable": True, "cluster_len": cluster_len, "rule": rule, "tried": tried}
+    return {"segments": None, "runnable": False, "cluster_len": cluster_len, "rule": rule, "tried": tried}
 
 
 def merge_events(flags, merge_min: int) -> list[dict]:
@@ -159,9 +166,10 @@ def merge_events(flags, merge_min: int) -> list[dict]:
     return out
 
 
-def judge_benign_events(segs: list[dict], cfg: dict, merge_min: int = 5) -> dict:
+def judge_benign_events(segs: list[dict], cfg: dict, merge_min: int = 5, cluster_len: int = 1) -> dict:
     """CANDIDATE (not registered; the 1 % limit of #10 is on minutes, so this changes the quantity limited and needs the owner): the run's
-    protocol guards as judge_benign, then PASS iff the CP95 upper bound on events per minute, alarms within merge_min minutes being one event, is <= p_bar."""
+    protocol guards as judge_benign, then PASS iff the CP95 upper bound on events per minute, alarms within merge_min minutes being one event, is
+    <= p_bar / cluster_len (the registered cluster length: an event stands for cluster_len alarm minutes, so the minute rate stays under p_bar)."""
     base = judge_benign(segs, cfg)
     if base["verdict"] != "PASS" and base.get("reason"):
         return base
@@ -169,14 +177,16 @@ def judge_benign_events(segs: list[dict], cfg: dict, merge_min: int = 5) -> dict
     ev = merge_events(flags, merge_min)
     n, k = int(flags.size), len(ev)
     up = cp(k, n)[1] if n else 1.0
-    return {"verdict": "PASS" if n and round(up, 12) <= cfg["p_bar"] else "FAIL", "n": n, "events": k, "alarm_minutes": int(flags.sum()), "merge_min": merge_min,
-            "cp95_upper": up, "p_bar": cfg["p_bar"]}
+    bar = cfg["p_bar"] / cluster_len
+    return {"verdict": "PASS" if n and round(up, 12) <= bar else "FAIL", "n": n, "events": k, "alarm_minutes": int(flags.sum()), "merge_min": merge_min,
+            "cp95_upper": up, "p_bar": cfg["p_bar"], "p_event_bar": bar, "cluster_len": cluster_len}
 
 
 def event_oc(cfg: dict, cluster_len: int, rng, n_sim: int = 10_000, merge_min: int = 5) -> dict:
-    """P(PASS) of the event rule at true minute rates p_ok and p_bar on planted clustered minutes (circular block bootstrap, as benign_oc)."""
+    """P(PASS) of the event rule (bound p_bar / cluster_len on events per minute) at true minute rates p_ok and p_bar on planted clustered minutes
+    (circular block bootstrap, as benign_oc)."""
     n = cfg["segments"] * cfg["segment_min"]
-    kmax = k_max(n, cfg["p_bar"])
+    kmax = k_max(n, cfg["p_bar"] / cluster_len)
     out = {}
     for key, p in (("p_pass_min", cfg["p_ok"]), ("p_pass_null", cfg["p_bar"])):
         tpl = _template(100 * n, p, cluster_len, rng)
