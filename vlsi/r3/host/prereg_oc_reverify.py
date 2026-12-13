@@ -23,7 +23,10 @@ import numpy as np
 
 from vlsi.r3.host import benign_24h as BN
 from vlsi.r3.host import calib_route_stage1 as S
+from vlsi.r3.host import check_e_oc as EO
 from vlsi.r3.host import drift_char as DC
+from vlsi.r3.host import drift_joint as DJ
+from vlsi.r3.host import drift_legs as DL
 from vlsi.r3.host import drift_oc
 from vlsi.r3.host import drift_v4 as DV
 from vlsi.r3.host import oc_common as O
@@ -59,7 +62,10 @@ def load_noise() -> dict:
     d = DC.load_check_d()
     on = [x * DIFF_SCALE for x in drift_oc.residuals_at(d["on_segs"], d["on_period_s"], drift_oc.PERIOD_S)[0]]
     off = [x * DIFF_SCALE for x in drift_oc.residuals_at(d["off_segs"], d["off_period_s"], drift_oc.PERIOD_S)[0]]
+    k = S.det_consts()
     return {"leg1_resid": P.leg1_minute_resid(g["t"], g["y"]) * DIFF_SCALE,
+            "check_e": {"t": g["t"], "y": g["y"], "st": EO.stream_of(g["by_window"], k), "k": k},
+            "delta_stats": DJ.scale_delta_stats(DJ.window_stats(d["on_windows"], DL.em_model()[0]), DIFF_SCALE),
             "drift": {"cm_on": (on, DC.BLOCKS["on"]), "cm_off": (off, DC.BLOCKS["off"])},
             "temp_model": _temp_model(g),
             "sources": {"leg1_raw_sha256": g["sha256"], "leg1": "MEASURED-HW 6698a72d leg 1 minute residuals, one quadratic removed",
@@ -210,18 +216,6 @@ def _ladder_oc() -> dict | None:
             "p_pass_at_-12": d["d_-12"]["verdict_p_PASS"], "p_pass_at_0": d["d_0"]["verdict_p_PASS"]}
 
 
-def check_e_oc(lad: dict | None, mds: dict) -> dict:
-    """The proposed rule (eligible effect + 72/72 on-die ALARM minutes + on-die == replay on every minute) at each rebuilt block size.
-    The only committed OC is the OLD detector's effect ladder at block size 0; a block size whose MDS has no ladder rung has no OC."""
-    per = {}
-    for blk, m in mds.items():
-        rung = (lad or {}).get("oc", {}).get(f"d_-{m:g}")
-        per[blk] = {"mds": m, "p_pass_at_mds": None if rung is None else rung["verdict_p_PASS"],
-                    "p_pass_at_zero": None if lad is None else lad["p_pass_at_0"]}
-    ok = all(v["p_pass_at_mds"] is not None and O.runnable(v["p_pass_at_mds"], v["p_pass_at_zero"]) for v in per.values())
-    return {"by_blk_sel": per, "runnable": bool(ok)}
-
-
 def _check_e(c, cfg):
     t = [True] * 72
     miss = [True] * 71 + [False]
@@ -229,9 +223,10 @@ def _check_e(c, cfg):
     bad = [R.judge_check_e(miss, miss, -12.0, 0, cfg), R.judge_check_e(t, miss, -12.0, 0, cfg), R.judge_check_e(t[:71], t[:71], -12.0, 0, cfg),
            R.judge_check_e(["False"] * 72, t, -12.0, 0, cfg)]
     lad = _ladder_oc()
-    oc = check_e_oc(lad, cfg["check_e"]["mds"])
+    ce = c["noise"]["check_e"]
+    oc = EO.check_e_oc(ce["t"], ce["y"], ce["st"], ce["k"], cfg, min(c["n_sim"], EO.N_SIM))
     e = _det(good, bad, "planted minute records",
-             limit="the on-die verdict path is untested until L-07; the detector's alarm probability per minute is inherited from the effect-ladder OC below",
+             limit="the on-die verdict path is untested until L-07; proposed_rule_oc replays the rebuilt rule offline at both block sizes (software only); the OLD-detector ladder is kept below for comparison",
              proposed_rule_oc=oc)
     e["runnable"] = oc["runnable"]
     if lad:
@@ -241,26 +236,56 @@ def _check_e(c, cfg):
     return e
 
 
+def _smoke_fixture_cfg(dcfg: dict) -> dict:
+    return {**dcfg, "smoke": {**dcfg["smoke"], "b0_range": [0.0, 3.0]}}
+
+
 def _drift(c, cfg):
+    """D-14: the FULL leg verdict. Leg 1 = smoke (deterministic, fixtures) AND coverage (deterministic, judge_leg) AND delta spread AND the
+    conditioned slope; leg 2 = the slope. The two probabilistic parts are drawn independently, as in the v3 joint OC."""
     dcfg, gens = DV.load_config(), {}
     for mode, (segs, blocks) in c["noise"]["drift"].items():
         gens |= {f"{mode}_{k}": g for k, g in drift_oc.noise_models(segs, blocks, c["rng"]).items()}
-    o = DV.drift_v4_oc(gens, c["noise"]["temp_model"], dcfg, c["rng"], c["n_sim"])
-    return _stat(o["worst_p_pass_true_0"], o["worst_p_pass_true_0.2"], "check D readout residuals x sqrt(2), CM-on and CM-off, AR(1) and moving-block bootstrap; AR(1) die temperature from leg 1",
-                 by_noise_model=o["by_noise_model"], temperature_model=o["temperature_model"], window_min=o["window_min"],
-                 limit="noise above 27 s (CM-on) / 600 s (CM-off) is not observed; the OC is optimistic about slow noise")
+    off = {k: g for k, g in gens.items() if k.startswith("cm_off")} or gens
+    legs = {"1": DV.joint_leg_oc(gens, c["noise"]["temp_model"], dcfg, c["rng"], c["n_sim"], c["noise"]["delta_stats"], "1"),
+            "2": DV.joint_leg_oc(off, c["noise"]["temp_model"], dcfg, c["rng"], c["n_sim"], None, "2")}
+    pf = min(v["worst_p_leg_pass_flat"] for v in legs.values())
+    pb = max(v["worst_p_leg_pass_slope_0.2"] for v in legs.values())
+    sc = _smoke_fixture_cfg(dcfg)
+    good = {"live_guard": True, "n_readouts": 800, "duration_s": 300.0, "cadence_s": 0.40, "b0": [1.0, 2.0], "bad_ops": 0}
+    smoke = {"good_passes": DV.judge_smoke(good, sc)["verdict"] == "PASS",
+             "bad_fail": all(DV.judge_smoke({**good, **b}, sc)["verdict"] == "FAIL" for b in ({"live_guard": False}, {"n_readouts": 600}, {"duration_s": 250.0}, {"cadence_s": 0.5},
+                                                                                              {"b0": [1.0, 9.0]}, {"bad_ops": 2})),
+             "registered_range": dcfg["smoke"]["b0_range"] if isinstance(dcfg["smoke"]["b0_range"], str) else "set",
+             "pending_refused": DV.judge_smoke(good, dcfg)["verdict"] == "FAIL"}
+    ok = bool(smoke["good_passes"] and smoke["bad_fail"] and smoke["pending_refused"])
+    return _stat(pf, pb, "check D readout residuals and CM-on windows x sqrt(2), AR(1) and moving-block bootstrap; AR(1) die temperature from leg 1", runnable=all(v["runnable"] for v in legs.values()) and ok,
+                 by_leg=legs, smoke_fixtures=smoke, window_min=dcfg["legs"]["1"]["window_min"], duration_h=dcfg["legs"]["1"]["duration_h"], temperature_model=c["noise"]["temp_model"],
+                 limit="noise above 27 s (CM-on) / 600 s (CM-off) is not observed; hour-to-hour delta change is modelled as sampling only; the smoke range is PENDING until L-07 and "
+                       "is OC'd on fixtures, not on noise; no in-leg re-check (v4 has none)")
 
 
 def _benign(c, cfg):
+    """D-11 (owner ruling): independence is not accepted. The cluster length is measured from the benign minutes of L-07/L-08, registered with a
+    stated margin, and L-09 is sized against it. This entry is the OC of that PROCEDURE (sizing table per cluster length, event-counting candidate);
+    it stays not runnable until the cluster length exists."""
     bcfg = BN.load_config()
-    sens = {}
+    sens, sizing, events = {}, {}, {}
     for L in CLUSTER_LENS:
         o = BN.benign_oc(bcfg, L, np.random.default_rng([SEED, L]), c["n_sim"])
         sens[str(L)] = {"runnable": o["runnable"], **o["decided_on"], "binomial": o["binomial"], "bootstrap": o["bootstrap"]}
+        sizing[str(L)] = BN.size_segments(bcfg, L, np.random.default_rng([SEED, 7, L]), c["n_sim"])
+        events[str(L)] = BN.event_oc(bcfg, L, np.random.default_rng([SEED, 9, L]), min(c["n_sim"], 2000), 5)
     base = sens["1"]
-    e = _stat(base["p_pass_min"], base["p_pass_null"], "binomial and circular block bootstrap of minute-clustered alarms; registered assumption: independent minutes",
-              limit="the real clustering of benign false-ALARM minutes is unmeasured")
-    e |= {"registered_cluster_len": 1, "clustering_sensitivity": sens, "fragile_to_clustering": any(not v["runnable"] for v in sens.values())}
+    e = _stat(base["p_pass_min"], base["p_pass_null"], "binomial and circular block bootstrap of minute-clustered alarms; independence is NOT the registered basis (D-11)",
+              runnable=False, limit="the real clustering of benign false-ALARM minutes is unmeasured until L-07/L-08")
+    e |= {"registered_cluster_len": None, "reason_not_runnable": "D-11: the cluster length is measured from L-07/L-08 benign minutes and registered with a margin before L-09 is sized; "
+                                                                "the figures here at cluster length 1 are the independent-minute reference only",
+          "clustering_sensitivity": sens, "sizing_by_cluster_len": sizing, "event_rule_candidate": {"merge_min": 5, "status": "CANDIDATE, owner approval needed: changes the quantity limited (events, not minutes)",
+                                                                                                 "oc_by_cluster_len": events},
+          "staged_registration": ["1 L-07/L-08 collect benign minutes (no gate)", "2 estimate_cluster_len, register_cluster_len(margin) -> docs-only amendment pin",
+                                  "3 size_segments at the registered length -> L-09 hours", "4 L-09 gate runs on the pinned size"],
+          "fragile_to_clustering": any(not v["runnable"] for v in sens.values())}
     return e
 
 

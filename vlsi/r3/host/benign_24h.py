@@ -117,3 +117,74 @@ def benign_oc(cfg: dict, cluster_len: int, rng, n_sim: int = 10_000) -> dict:
     boot |= {"cluster_len": cluster_len, "block_min": cfg["bootstrap_block_min"], "n_sim": n_sim}
     worse = {"p_pass_min": min(binom["p_pass_min"], boot["p_pass_min"]), "p_pass_null": max(binom["p_pass_null"], boot["p_pass_null"])}
     return {"binomial": binom, "bootstrap": boot, "decided_on": worse, "runnable": runnable(worse["p_pass_min"], worse["p_pass_null"])}
+
+
+# ---------------------------------------------------------------- D-11: measured clustering, sizing, and the event-counting candidate
+MIN_ALARM_MINUTES = 10          # fewer alarm minutes than this cannot register a cluster length
+
+
+def estimate_cluster_len(flags) -> dict:
+    """Mean length of the runs of consecutive ALARM minutes in benign minutes (from L-07/L-08): the registered clustering is measured, not assumed."""
+    f = np.asarray(flags, int)
+    k = int(f.sum())
+    runs = int(((f[1:] == 1) & (f[:-1] == 0)).sum() + (1 if f.size and f[0] == 1 else 0))
+    return {"n": int(f.size), "alarm_minutes": k, "runs": runs, "mean_run_len": (k / runs) if runs else None, "estimable": bool(k >= MIN_ALARM_MINUTES and runs)}
+
+
+def register_cluster_len(est: dict, margin: float) -> int:
+    """The cluster length L-09 is sized against: the measured mean run, times a stated margin, rounded up, at least 1."""
+    if not est.get("estimable"):
+        raise BenignConfigError("the benign minutes do not show enough alarms to register a cluster length")
+    return max(int(np.ceil(est["mean_run_len"] * margin - 1e-9)), 1)
+
+
+def size_segments(cfg: dict, cluster_len: int, rng, n_sim: int = 10_000, candidates=(24, 36, 48, 72, 96, 144)) -> dict:
+    """The smallest registered-hour count (60-min segments) at which the minute rule is RUNNABLE at this cluster length, or None."""
+    tried = {}
+    for seg in candidates:
+        o = benign_oc({**cfg, "segments": seg}, cluster_len, rng, n_sim)
+        tried[str(seg)] = {"p_pass_min": o["decided_on"]["p_pass_min"], "p_pass_null": o["decided_on"]["p_pass_null"], "runnable": o["runnable"]}
+        if o["runnable"]:
+            return {"segments": seg, "hours": seg * cfg["segment_min"] / 60, "runnable": True, "cluster_len": cluster_len, "tried": tried}
+    return {"segments": None, "runnable": False, "cluster_len": cluster_len, "tried": tried}
+
+
+def merge_events(flags, merge_min: int) -> list[dict]:
+    """An event starts at an alarm minute more than merge_min - 1 minutes after the previous alarm minute; alarms within the window belong to it."""
+    out, last = [], None
+    for m in np.flatnonzero(np.asarray(flags, int)):
+        if last is None or m - last >= merge_min:
+            out.append({"minute": int(m)})
+        last = int(m)
+    return out
+
+
+def judge_benign_events(segs: list[dict], cfg: dict, merge_min: int = 5) -> dict:
+    """CANDIDATE (not registered; the 1 % limit of #10 is on minutes, so this changes the quantity limited and needs the owner): the run's
+    protocol guards as judge_benign, then PASS iff the CP95 upper bound on events per minute, alarms within merge_min minutes being one event, is <= p_bar."""
+    base = judge_benign(segs, cfg)
+    if base["verdict"] != "PASS" and base.get("reason"):
+        return base
+    flags, _ = minutes_from_segments(segs, cfg)
+    ev = merge_events(flags, merge_min)
+    n, k = int(flags.size), len(ev)
+    up = cp(k, n)[1] if n else 1.0
+    return {"verdict": "PASS" if n and round(up, 12) <= cfg["p_bar"] else "FAIL", "n": n, "events": k, "alarm_minutes": int(flags.sum()), "merge_min": merge_min,
+            "cp95_upper": up, "p_bar": cfg["p_bar"]}
+
+
+def event_oc(cfg: dict, cluster_len: int, rng, n_sim: int = 10_000, merge_min: int = 5) -> dict:
+    """P(PASS) of the event rule at true minute rates p_ok and p_bar on planted clustered minutes (circular block bootstrap, as benign_oc)."""
+    n = cfg["segments"] * cfg["segment_min"]
+    kmax = k_max(n, cfg["p_bar"])
+    out = {}
+    for key, p in (("p_pass_min", cfg["p_ok"]), ("p_pass_null", cfg["p_bar"])):
+        tpl = _template(100 * n, p, cluster_len, rng)
+        blk = cfg["bootstrap_block_min"]
+        starts = rng.integers(0, tpl.size, size=(n_sim, -(-n // blk)))
+        ok = 0
+        for row in starts:
+            series = np.concatenate([np.take(tpl, np.arange(s, s + blk), mode="wrap") for s in row])[:n]
+            ok += len(merge_events(series, merge_min)) <= kmax
+        out[key] = ok / n_sim
+    return {**out, "cluster_len": cluster_len, "merge_min": merge_min, "k_max": kmax, "n_sim": n_sim, "runnable": runnable(out["p_pass_min"], out["p_pass_null"])}

@@ -186,3 +186,62 @@ def test_v4_config_registers_D10():
     v4 = json.loads((REPO / "config" / "r3_drift_legs_v4.json").read_text(encoding="utf-8"))
     assert all(g["duration_h"] == 5.0 and g["window_min"] == 120 for g in v4["legs"].values()) and v4["settle"] == 0.1
     assert 120 in drift_oc.WINDOWS_MIN and 5.0 in drift_oc.LEGS_H                    # inside the RC-R3-3 candidate set
+
+
+# ------------------------------------------------------------------ review round 2: D-14 the full leg verdict (smoke, delta spread, slope)
+def _delta_stats(noise_sd, n=1500, seed=0, delta=0.1, k=5):
+    """Check-D-like windows: (sxx, sxy, syy, n) with z = delta*x + noise."""
+    rng = np.random.default_rng(seed)
+    out = []
+    for _ in range(n):
+        x = rng.normal(0, 1, k)
+        x -= x.mean()
+        z = delta * x + rng.normal(0, noise_sd, k)
+        z -= z.mean()
+        out.append((x @ x, x @ z, z @ z, k))
+    return np.array(out)
+
+
+def _joint(stats, sd=0.3, n_sim=300, leg="1", **cfg_over):
+    cfg = _cfg(readout_period_s=0.401, **cfg_over)
+    rng = np.random.default_rng(21)
+    return D.joint_leg_oc(_gens(sd, 0.3, rng), {"sd_c": 0.3, "tau_min": 30.0, "lsb_c": 0.123}, cfg, rng, n_sim, stats, leg, nw_hour=400)
+
+
+def test_joint_leg_oc_quiet_is_runnable_and_catches_the_delta_step():
+    o = _joint(_delta_stats(0.05))
+    m = o["by_noise_model"]["ar1"]
+    assert m["p_leg_pass_flat"] >= 0.95 and m["p_leg_pass_slope_0.2"] <= 0.05 and m["p_step_caught"] >= 0.95 and o["runnable"] is True
+
+
+def test_joint_leg_oc_a_noisy_delta_alone_fails_the_leg():
+    o = _joint(_delta_stats(6.0))
+    assert o["by_noise_model"]["ar1"]["p_stable"] < 0.95 and o["runnable"] is False        # the slope part is quiet; the delta part decides
+
+
+def test_joint_leg_oc_leg2_has_no_delta_component():
+    o = _joint(None, leg="2")
+    m = o["by_noise_model"]["ar1"]
+    assert m["p_stable"] == 1.0 and o["delta_component"] is False and o["runnable"] is True
+
+
+def test_joint_leg_oc_scaled_delta_noise_is_harsher():
+    st = _delta_stats(0.3)
+    a, b = _joint(st)["by_noise_model"]["ar1"]["p_stable"], _joint(D.scale_delta_stats(st, 3.0))["by_noise_model"]["ar1"]["p_stable"]
+    assert b <= a
+
+
+def _smoke(**o):
+    return {"live_guard": True, "n_readouts": 800, "duration_s": 300.0, "cadence_s": 0.40, "b0": [1.0, 2.0], "bad_ops": 0, **o}
+
+
+def test_judge_smoke_good_and_each_rule_alone():
+    cfg = _cfg(smoke={"duration_s": 300, "min_readouts": 673, "b0_range": [0.0, 3.0], "max_cadence_s": 0.446})
+    assert D.judge_smoke(_smoke(), cfg)["verdict"] == "PASS"                                 # accepts-good
+    for bad in ({"live_guard": False}, {"n_readouts": 600}, {"duration_s": 250.0}, {"cadence_s": 0.5}, {"b0": [1.0, 9.0]}, {"bad_ops": 2}):
+        assert D.judge_smoke(_smoke(**bad), cfg)["verdict"] == "FAIL", bad
+
+
+def test_judge_smoke_refuses_a_pending_range():
+    out = D.judge_smoke(_smoke(), _cfg())                                                    # the registered config still has b0_range PENDING
+    assert out["verdict"] == "FAIL" and "PENDING" in out["reason"]

@@ -172,3 +172,49 @@ def test_malformed_segment_id_with_an_alarm_fails_cleanly(cfg):
         segs = _segs(cfg, alarms={70})
         segs[1]["segment"] = bad
         assert B.judge_benign(segs, cfg)["verdict"] == "FAIL"
+
+
+# ------------------------------------------------------------------ review round 2: D-11 measured clustering, sizing, the event-counting candidate
+def test_estimate_cluster_len_from_benign_minutes():
+    flags = np.zeros(600, int)
+    for s in (10, 100, 300, 450):
+        flags[s:s + 3] = 1                                              # four runs of three minutes
+    est = B.estimate_cluster_len(flags)
+    assert est["alarm_minutes"] == 12 and est["runs"] == 4 and est["mean_run_len"] == 3.0 and est["estimable"] is True
+    assert B.estimate_cluster_len(np.zeros(600, int))["estimable"] is False          # no alarms: nothing to measure
+    assert B.estimate_cluster_len(np.array([1, 0, 1, 0, 0, 1] + [0] * 50))["estimable"] is False   # too few alarm minutes to register a length
+
+
+def test_register_cluster_len_adds_the_margin_and_never_goes_below_one():
+    assert B.register_cluster_len({"estimable": True, "mean_run_len": 3.0}, margin=1.5) == 5
+    assert B.register_cluster_len({"estimable": True, "mean_run_len": 1.0}, margin=1.0) == 1
+    with pytest.raises(B.BenignConfigError):
+        B.register_cluster_len({"estimable": False}, margin=1.5)
+
+
+def test_size_segments_grows_with_the_cluster_length(cfg):
+    rng = np.random.default_rng(3)
+    s1 = B.size_segments(cfg, 1, rng, n_sim=2000)
+    s3 = B.size_segments(cfg, 3, np.random.default_rng(3), n_sim=2000)
+    assert s1["segments"] == 24 and s1["runnable"] is True                           # the registered 24 h holds at independence
+    assert s3["segments"] is None or s3["segments"] > 24                             # clustering never makes the run shorter
+
+
+def test_merge_events_joins_alarms_within_the_window():
+    f = np.zeros(60, int)
+    f[[5, 7, 10, 30]] = 1
+    assert [e["minute"] for e in B.merge_events(f, 5)] == [5, 30]                    # 5,7,10 are within 5 min of the previous alarm
+    assert [e["minute"] for e in B.merge_events(f, 1)] == [5, 7, 10, 30]             # a window of 1 merges nothing
+
+
+def test_event_rule_accepts_good_and_fails_a_burst_of_events(cfg):
+    assert B.judge_benign_events(_segs(cfg, alarms=set(range(100, 120))), cfg, 5)["verdict"] == "PASS"       # one 20-minute burst is one event
+    spread = {i * 100 for i in range(10)}
+    out = B.judge_benign_events(_segs(cfg, alarms=spread), cfg, 5)
+    assert out["verdict"] == "FAIL" and out["events"] == 10 and out["alarm_minutes"] == 10
+    assert B.judge_benign_events(_segs(cfg, alarms=spread)[:5], cfg, 5)["verdict"] == "FAIL"                  # the same protocol guards apply
+
+
+def test_event_rule_oc_is_reported_per_cluster_length(cfg):
+    o = B.event_oc(cfg, 3, np.random.default_rng(4), n_sim=2000, merge_min=5)
+    assert 0.0 <= o["p_pass_null"] <= o["p_pass_min"] <= 1.0 and o["merge_min"] == 5

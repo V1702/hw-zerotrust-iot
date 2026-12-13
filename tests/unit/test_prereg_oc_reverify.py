@@ -12,7 +12,11 @@ from vlsi.r3.host import reverify_l07 as R
 def _noise():
     rng = np.random.default_rng(1)
     segs = [drift_ar1(rng, 0.5, 0.3, 40_000) for _ in range(4)]
-    return {"leg1_resid": rng.normal(0, 0.3, 900), "drift": {"cm_on": (segs, (1, 16))},
+    from tests.unit.test_check_e_oc import K, _leg
+    t, y, st = _leg(hours=3.0, period_s=2.0, seed=3)
+    from tests.unit.test_drift_v4 import _delta_stats
+    return {"leg1_resid": rng.normal(0, 0.3, 900), "drift": {"cm_on": (segs, (1, 16)), "cm_off": (segs, (1, 16))},
+            "check_e": {"t": t, "y": y, "st": st, "k": K}, "delta_stats": _delta_stats(0.05, n=400),
             "temp_model": {"sd_c": 0.3, "tau_min": 30.0, "lsb_c": 0.123, "k": 0.42},
             "sources": {"leg1_resid": "synthetic test fixture", "drift": "synthetic test fixture"}}
 
@@ -41,10 +45,10 @@ def test_no_gate_cannot_fail(entries):
 
 
 def test_no_gate_cannot_pass(entries):
-    """check_e is the one known gap: no committed OC covers the rebuilt block sizes (see test_check_e_oc_*)."""
-    with pytest.raises(AssertionError, match=r"\['check_e'\]"):
+    """On quiet synthetic noise every gate can pass except the staged one: benign_24h waits for a measured cluster length (D-11)."""
+    with pytest.raises(AssertionError, match=r"\['benign_24h'\]"):
         M.assert_no_gate_cannot_pass(entries)
-    M.assert_no_gate_cannot_pass({k: v for k, v in entries.items() if k != "check_e"})
+    M.assert_no_gate_cannot_pass({k: v for k, v in entries.items() if k != "benign_24h"})
 
 
 def test_deterministic_entries_carry_both_fixtures(entries):
@@ -62,7 +66,9 @@ def test_statistical_entries_carry_the_two_probabilities(entries):
 
 def test_benign_entry_reports_clustering_sensitivity(entries):
     b = entries["benign_24h"]
-    assert b["registered_cluster_len"] == 1 and set(b["clustering_sensitivity"]) >= {"1", "2", "5", "10"}
+    assert b["registered_cluster_len"] is None and b["runnable"] is False                     # D-11: not runnable until the length is measured
+    assert set(b["clustering_sensitivity"]) >= {"1", "2", "5", "10"} and set(b["sizing_by_cluster_len"]) == set(b["event_rule_candidate"]["oc_by_cluster_len"])
+    assert b["sizing_by_cluster_len"]["1"]["segments"] == 24 and len(b["staged_registration"]) == 4
     assert b["clustering_sensitivity"]["10"]["runnable"] is False                 # dependence breaks the gate, and the entry says so
     assert b["fragile_to_clustering"] is True
 
@@ -111,22 +117,17 @@ def test_main_dry_writes_stamped_json(monkeypatch, tmp_path):
 
 
 # ------------------------------------------------------------------ review of PR 106
-def test_check_e_oc_needs_every_block_size_and_the_ladder():
-    mds = {"0": 8.75, "3": 3.3}
-    lad = {"p_pass_at_0": 0.0, "oc": {"d_-8.75": {"verdict_p_PASS": 0.95}, "d_-3.3": {"verdict_p_PASS": 0.95}}}
-    assert M.check_e_oc(lad, mds)["runnable"] is True                                              # accepts-good
-    no3 = {"p_pass_at_0": 0.0, "oc": {"d_-8.75": {"verdict_p_PASS": 0.95}}}
-    out = M.check_e_oc(no3, mds)
-    assert out["runnable"] is False and out["by_blk_sel"]["3"]["p_pass_at_mds"] is None
-    weak = {"p_pass_at_0": 0.0, "oc": {"d_-8.75": {"verdict_p_PASS": 0.25}, "d_-3.3": {"verdict_p_PASS": 0.95}}}
-    assert M.check_e_oc(weak, mds)["runnable"] is False
-    assert M.check_e_oc(None, mds)["runnable"] is False
-
-
 def test_check_e_entry_carries_the_proposed_rule_oc(entries):
     e = entries["check_e"]
-    assert e["runnable"] is False and set(e["proposed_rule_oc"]["by_blk_sel"]) == {"0", "3"}
-    assert M._entry_ok(e) is False
+    assert set(e["proposed_rule_oc"]["by_blk_sel"]) == {"0", "3"} and e["runnable"] is e["proposed_rule_oc"]["runnable"]
+    assert M._entry_ok(e) is (e["good_fixture_passes"] and e["bad_fixture_fails"] and e["runnable"])
+
+
+def test_drift_entry_is_the_full_leg_verdict(entries):
+    e = entries["drift_v4"]
+    assert set(e["detail"]["by_leg"]) == {"1", "2"} and e["detail"]["by_leg"]["1"]["delta_component"] is True and e["detail"]["by_leg"]["2"]["delta_component"] is False
+    sm = e["detail"]["smoke_fixtures"]
+    assert sm["good_passes"] and sm["bad_fail"] and sm["pending_refused"]
 
 
 def test_cm_summary_cannot_override_a_rejected_power_check(monkeypatch):
