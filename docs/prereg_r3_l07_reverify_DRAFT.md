@@ -8,8 +8,8 @@
 |---|---|
 | Date registered | PENDING (owner) |
 | Criteria frozen at | PENDING (registration commit) |
-| Analysis code | `vlsi/r3/host/reverify_l07.py`, `oc_common.py`, `check_e_oc.py`, `prereg_oc_reverify.py` at `020b8d6` (full SHA in the OC result) |
-| OC result | `results/r3/020b8d6_20261213T183440Z_reverify_oc.json`, batch_nonce `185400a6b816f0f5`, n_sim 10000, seed 20261207 |
+| Analysis code | `vlsi/r3/host/reverify_l07.py`, `oc_common.py`, `check_e_oc.py`, `prereg_oc_reverify.py` at `0275ce3` (full SHA in the OC result) |
+| OC result | `results/r3/0275ce3_20261213T195538Z_reverify_oc.json`, batch_nonce `9d767226b465d6a4`, n_sim 10000, seed 20261207 |
 | Config | `config/r3_reverify_l07.json`, `r3_cm_check_c_v2.json`, `r3_cm_check_d_v2.json` (sha256 in the OC result) |
 | Board harness SHA | PENDING, pinned by the amendment in "Registration sequence" before the first data |
 | Bitstreams (L-06 batch 4, b685634) | prod `90aae4d388bdf94a74f020ad53a829c7c29cbd5316b004e05a4c6d5c1fe59c4a`; enrol `5f547b33789fca19ec3f7592f3f29e91725bef12617f7b1f021353b335dffe4f`; keyleak is a mutation control, never judged here |
@@ -42,7 +42,7 @@ RUNNABLE (RC-R3-1) means P(PASS | registered minimum effect) >= 0.90 and P(PASS 
 
 **ref_cancellation.** The first draft (one cycle) gave 0.228 at k=0 and was not runnable. Two cycles meet both bars at the conservative sqrt(2) noise; the schedule coverage is now part of the judge (a trace that is full rank but lacks the registered plateaus returns INCONCLUSIVE). Added board time: +4 h.
 
-**check_e.** The OC is the registered rule replayed offline on leg 1's continuous op stream at both rebuilt block sizes (`vlsi/r3/host/check_e_oc.py`, software only). It is stated at the eligible effect d = -12, above both MDS. Right at the MDS the figures are lower and are reported, not hidden: blk 0 0.507, blk 3 0.097 (half the minutes fall under the MDS by construction, so a run that sits at the MDS is mostly NOT-EVALUABLE). The on-die == replay equality is deterministic and has no offline OC; the on-die verdict path itself is untested until L-07. The old-detector ladder (0.253 at the 8.75 MDS) is kept in the result for comparison only.
+**check_e.** The OC replays the registered rule offline at both rebuilt block sizes on a SYNTHETIC CONTIGUOUS op stream (`vlsi/r3/host/check_e_oc.py`, software only): the measured snapshots are ~1.3e7 cycles apart and hold 61 ops, so they cannot be joined into 88-op blocks. The stream keeps the measured op counts and op types and draws independent noise from the calibrated variance (no autocorrelation is claimed). The replay equals `r3_ref.DetectorRef` stream for stream (`test_replay_matches_the_rebuilt_detector_reference_block_for_block`, 1800 streams, 0 disagreements). The rebuilt path judges b0_diff, sqrt(2) x one ring's noise and calibrated on it, so the detector sees the effect diluted to d/sqrt(2); the decision is taken at that scale. At the eligible effect d = -12 counts, 10000 sims per bar: blk 0 1.0 / 0.0 and blk 3 1.0 / 0.0 at x sqrt(2) (same at x1). The MDS rung is reported without a bar (2000 sims): x1 0.506 (blk 0) and 0.488 (blk 3); at x sqrt(2) 0.0 for both, because -12/sqrt(2) is below the registered blk 0 MDS 8.75 in calibrated-noise units; so a run planted at the MDS itself is not expected to PASS. The on-die == replay equality is deterministic and has no offline OC; the on-die verdict path is untested until L-07. **Owner:** confirm d = -12 counts is the registered stimulus for check E.
 
 Limits stated in the result file: nonce_distinct cannot show more than about 7 bits of entropy from 24 reads and claims no entropy figure; phase_a classifies on point estimates; checks C/D `harness` is PENDING-L-07 and their OC is the old harness's own `power_check` on a stand-in calibration.
 
@@ -51,9 +51,9 @@ Limits stated in the result file: nonce_distinct cannot show more than about 7 b
 Issue #30 closes on a docs-only registration commit; #8 depends on #30, and the harness SHA exists only after the harness is built.
 
 1. **Registration commit (docs only).** Registers these criteria against the analysis code and OC stamp above. #30 closes on it. No board data is collected.
-2. **Harness build (no board data).** The L-07 harness is built and merged under #8 pre-work. This changes code paths, so the OC stamp at `020b8d6` becomes stale under the validator.
+2. **Harness build (no board data).** The L-07 harness is built and merged under #8 pre-work. This changes code paths, so the OC stamp at `0275ce3` becomes stale under the validator.
 3. **OC restamp.** The runner is rerun at the harness commit (it is seeded; the entries must be identical in every field except `git_sha` and `batch_nonce`), and the earlier result is retired with a `superseded` record, as for `19fc056` -> `5aa6b89` in `results/retired/`.
-4. **Harness-pin amendment (docs only).** The harness SHA and the restamped OC nonce are recorded in `docs/prereg_r3_l07_amendment_harness_pin.md`, not in `config/r3_amendments.json`: a `docs/**/*.md` path counts as data under RC-R3-10, while a config path counts as code and would stale the stamp again. The first board data is collected only after this commit.
+4. **Harness-pin amendment (docs only).** The harness SHA and the restamped OC nonce are recorded in `docs/prereg_r3_l07_amendment_harness_pin.md`. **Owner confirmation needed:** the D-13 ruling names `config/r3_amendments.json`, but a config path counts as code under RC-R3-10 and would stale the stamp again, so the pin goes in a docs Markdown file (alternative: the JSON amendment is committed BEFORE the OC restamp, so the restamp covers it). Reason for the docs location: a `docs/**/*.md` path counts as data under RC-R3-10, while a config path counts as code and would stale the stamp again. The first board data is collected only after this commit.
 
 ## NOT done / NOT checked
 
