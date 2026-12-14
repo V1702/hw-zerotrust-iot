@@ -8,8 +8,8 @@
 |---|---|
 | Date registered | PENDING (owner) |
 | Criteria frozen at | PENDING (registration commit) |
-| Analysis code | `vlsi/r3/host/reverify_l07.py`, `oc_common.py`, `check_e_oc.py`, `prereg_oc_reverify.py` at `dd3bcd0` (full SHA in the OC result) |
-| OC result | `results/r3/dd3bcd0_20261214T060545Z_reverify_oc.json`, batch_nonce `020c5064b3103626`, n_sim 10000, seed 20261207 |
+| Analysis code | `vlsi/r3/host/reverify_l07.py`, `oc_common.py`, `check_e_oc.py`, `prereg_oc_reverify.py` at `fd1b68a` (full SHA in the OC result) |
+| OC result | `results/r3/fd1b68a_20261214T072134Z_reverify_oc.json`, batch_nonce `7be7175a0e0a0799`, n_sim 10000, seed 20261207 |
 | Config | `config/r3_reverify_l07.json`, `r3_cm_check_c_v2.json`, `r3_cm_check_d_v2.json` (sha256 in the OC result) |
 | Board harness SHA | PENDING, pinned by the amendment in "Registration sequence" before the first data |
 | Bitstreams (L-06 batch 4, b685634) | prod `90aae4d388bdf94a74f020ad53a829c7c29cbd5316b004e05a4c6d5c1fe59c4a`; enrol `5f547b33789fca19ec3f7592f3f29e91725bef12617f7b1f021353b335dffe4f`; keyleak is a mutation control, never judged here |
@@ -51,7 +51,7 @@ Limits stated in the result file: nonce_distinct cannot show more than about 7 b
 Issue #30 closes on a docs-only registration commit; #8 depends on #30, and the harness SHA exists only after the harness is built.
 
 1. **Registration commit (docs only).** Registers these criteria against the analysis code and OC stamp above. #30 closes on it. No board data is collected.
-2. **Harness build (no board data).** The L-07 harness is built and merged under #8 pre-work. This changes code paths, so the OC stamp at `dd3bcd0` becomes stale under the validator.
+2. **Harness build (no board data).** The L-07 harness is built and merged under #8 pre-work. This changes code paths, so the OC stamp at `fd1b68a` becomes stale under the validator.
 3. **OC restamp.** The runner is rerun at the harness commit (it is seeded; the entries must be identical in every field except `git_sha` and `batch_nonce`), and the earlier result is retired with a `superseded` record, as for `19fc056` -> `5aa6b89` in `results/retired/`.
 4. **Harness-pin amendment (docs only).** The harness SHA and the restamped OC nonce are recorded in `docs/prereg_r3_l07_amendment_harness_pin.md`. **Owner confirmation needed:** the D-13 ruling names `config/r3_amendments.json`, but a config path counts as code under RC-R3-10 and would stale the stamp again, so the pin goes in a docs Markdown file (alternative: the JSON amendment is committed BEFORE the OC restamp, so the restamp covers it). Reason for the docs location: a `docs/**/*.md` path counts as data under RC-R3-10, while a config path counts as code and would stale the stamp again. The first board data is collected only after this commit.
 
