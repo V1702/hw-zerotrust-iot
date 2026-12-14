@@ -9,8 +9,7 @@ Makefile    text eol=lf
 *.conf      text eol=lf
 
 # the sha256 of a pre-registration is recorded in every run: same bytes in the index and the checkout
-config/r3_cm_check_d.json text eol=lf
-config/r3_drift_legs_v3.json text eol=lf
+config/r3_*.json text eol=lf
 # RC-R3-5: a raw file's sha256 is in the manifest, and core.autocrlf=true would change its bytes on checkout
 vlsi/reports/r3_drift_smoke_*.jsonl text eol=lf
 vlsi/reports/r3_drift_leg*.jsonl text eol=lf

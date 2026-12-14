@@ -16,8 +16,8 @@
  "recal_programming": {"n_programmings": 24},
  "nonce_distinct": {"n_programmings": 24},
  "xadc_vs_sysmon": {"xadc_tol_c": 1.0, "xadc_lsb_c": 0.1230, "n_pairs_min": 200},
- "ref_cancellation": {"cycles": 2, "k_hw_max": 0.10, "k_upper_max": 0.21, "k_phase_a": 0.42},
+ "ref_cancellation": {"cycles": 2, "k_hw_max": 0.10, "k_upper_max": 0.21, "k_phase_a": 0.42, "max_missing_slots": 9, "slot_tol_min": 0.5},
  "check_c": {"config": "config/r3_cm_check_c_v2.json"},
  "check_d": {"config": "config/r3_cm_check_d_v2.json"},
- "check_e": {"e_minutes": 72, "e_lo_bar": 0.95, "mds": {"0": 8.75, "3": 3.30}}
+ "check_e": {"e_minutes": 72, "e_lo_bar": 0.95, "mds": {"0": 8.75, "3": 3.30}, "eligible_floor": {"0": 10.25, "3": 4.25}}
 }

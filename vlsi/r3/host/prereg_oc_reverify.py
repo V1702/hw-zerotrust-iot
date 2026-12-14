@@ -82,14 +82,18 @@ def _lock() -> dict:
                 "routes": [f"route{i}"] if i < 13 else []} for i, r in enumerate(rings)}
 
 
+def _sha(variant: str = "bitstream_sha256") -> str:
+    return R.load_config()[variant]
+
+
 def _fc() -> list[dict]:
-    return [{"rule": "uncal_refused", "ack": "REFUSED", "ack_mac_ok": True, "state": "QUARANTINED", "out_open": 0, "ct_released_delta": 0},
+    return [r | {"bitstream_sha256": _sha()} for r in [{"rule": "uncal_refused", "ack": "REFUSED", "ack_mac_ok": True, "state": "QUARANTINED", "out_open": 0, "ct_released_delta": 0},
             {"rule": "no_con", "ack": "EXECUTED", "state": "DEGRADED", "cm_bit": 1, "calibrated": 1, "out_open": 0, "ct_released_delta": 0, "ops": 100},
-            {"rule": "unlocked_calib_refused", "ack": "REFUSED", "pn_lock": 0}]
+            {"rule": "unlocked_calib_refused", "ack": "REFUSED", "pn_lock": 0}]]
 
 
 def _progs(n: int = 24) -> list[dict]:
-    return [{"out_open_before_calib": 0, "pn_lock": 1, "stale_calib_refused": True, "fresh_calib_trusted": True, "pnonce": 0x1000 + i} for i in range(n)]
+    return [{"programming": i, "bitstream_sha256": _sha(), "out_open_before_calib": 0, "pn_lock": 1, "stale_calib_refused": True, "fresh_calib_trusted": True, "pnonce": 0x1000 + i} for i in range(n)]
 
 
 def _phase_a(**o) -> dict:
@@ -133,8 +137,8 @@ def _ring_lock(c, cfg):
 
 
 def _puf_enrol(c, cfg):
-    ok = {"enrolled": True, "helper_written": True, "key_nonzero": True}
-    return _det([R.judge_puf_enrol(ok)], [R.judge_puf_enrol({**ok, k: False}) for k in ok], "planted enrolment records")
+    ok = {"enrolled": True, "helper_written": True, "key_nonzero": True, "bitstream_sha256": cfg["enrol_bitstream_sha256"]}
+    return _det([R.judge_puf_enrol(ok)], [R.judge_puf_enrol({**ok, k: False}) for k in ("enrolled", "helper_written", "key_nonzero")], "planted enrolment records")
 
 
 def _puf_reliability(c, cfg):

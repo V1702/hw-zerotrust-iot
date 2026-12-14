@@ -12,6 +12,8 @@ from vlsi.r3.host import reverify_l07 as R
 
 REPO = Path(__file__).resolve().parents[2]
 GOOD = "a" * 64
+SHA = {"bitstream_sha256": R.load_config()["bitstream_sha256"]}       # every record names its bitstream
+ENROL = {"bitstream_sha256": R.load_config()["enrol_bitstream_sha256"]}
 
 
 def _cfg(tmp_path, **over):
@@ -82,8 +84,7 @@ def test_committed_config_is_draft_and_pinned():
 
 # ------------------------------------------------------------------ Task 3: deterministic judges
 def _lock():
-    rings = [f"r{i}" for i in range(16)] + ["u_ref"]
-    return {r: {"luts": [f"SLICE_X{i}Y0/A6LUT"], "pins": ["I0", "I1", "I2"], "routes": [f"route{i}"]} for i, r in enumerate(rings)}
+    return _full_lock()
 
 
 def test_ring_lock_pass_and_moved_lut_fails():
@@ -112,16 +113,16 @@ def test_ring_lock_needs_the_17th_ring_in_the_lock_itself():
 def test_ring_lock_unlocked_extra_ring_fails():
     lock = _lock()
     routed = copy.deepcopy(lock)
-    routed["r_new"] = routed["r0"]
+    routed["r_new"] = routed["0"]
     assert R.judge_ring_lock(lock, routed)["verdict"] == "FAIL"
 
 
 def _good_fc():
-    return [
+    return [r | SHA for r in [
         {"rule": "uncal_refused", "ack": "REFUSED", "ack_mac_ok": True, "state": "QUARANTINED", "out_open": 0, "ct_released_delta": 0},
         {"rule": "no_con", "ack": "EXECUTED", "state": "DEGRADED", "cm_bit": 1, "calibrated": 1, "out_open": 0, "ct_released_delta": 0, "ops": 100},
         {"rule": "unlocked_calib_refused", "ack": "REFUSED", "pn_lock": 0},
-    ]
+    ]]
 
 
 def test_fail_closed_good_passes():
@@ -161,7 +162,7 @@ def test_fail_closed_per_rule_guard_off_mutation(monkeypatch, rule, field, bad):
 
 
 def _prog(i, **over):
-    p = {"i": i, "out_open_before_calib": 0, "pn_lock": 1, "stale_calib_refused": True, "fresh_calib_trusted": True, "pnonce": 0x1000 + i}
+    p = {"programming": i, **SHA, "out_open_before_calib": 0, "pn_lock": 1, "stale_calib_refused": True, "fresh_calib_trusted": True, "pnonce": 0x1000 + i}
     p.update(over)
     return p
 
@@ -236,11 +237,11 @@ def test_nonce_guard_off_mutation(monkeypatch):
 
 
 def test_puf_enrol_all_three_must_hold():
-    good = {"enrolled": True, "helper_written": True, "key_nonzero": True}
+    good = {"enrolled": True, "helper_written": True, "key_nonzero": True, **ENROL}
     assert R.judge_puf_enrol(good)["verdict"] == "PASS"
-    for k in good:
+    for k in ("enrolled", "helper_written", "key_nonzero"):
         assert R.judge_puf_enrol({**good, k: False})["verdict"] == "FAIL"
-    assert R.judge_puf_enrol({"enrolled": True})["verdict"] == "FAIL"           # a missing field is a failure
+    assert R.judge_puf_enrol({"enrolled": True, **ENROL})["verdict"] == "FAIL"           # a missing field is a failure
 
 
 # ------------------------------------------------------------------ Task 4: statistical judges and OC
@@ -251,12 +252,12 @@ def cfg(tmp_path):
 
 
 def test_puf_20_of_20_boundary():
-    good = [{"key_is_zero": 0, "ack_mac_ok": True} for _ in range(20)]
+    good = [{"boot": i, **SHA, "key_is_zero": 0, "ack_mac_ok": True} for i in range(20)]
     assert R.judge_puf(good, 20)["verdict"] == "PASS"
-    assert R.judge_puf(good[:19] + [{"key_is_zero": 0, "ack_mac_ok": False}], 20)["verdict"] == "FAIL"
+    assert R.judge_puf(good[:19] + [{**good[19], "ack_mac_ok": False}], 20)["verdict"] == "FAIL"
     assert R.judge_puf(good[:19], 20)["verdict"] == "FAIL"                                          # short run
-    assert R.judge_puf(good[:19] + [{"key_is_zero": 1, "ack_mac_ok": True}], 20)["verdict"] == "FAIL"
-    assert R.judge_puf(good[:19] + [{"ack_mac_ok": True}], 20)["verdict"] == "FAIL"                 # a missing field is a failure
+    assert R.judge_puf(good[:19] + [{**good[19], "key_is_zero": 1}], 20)["verdict"] == "FAIL"
+    assert R.judge_puf(good[:19] + [{"boot": 19, **SHA, "ack_mac_ok": True}], 20)["verdict"] == "FAIL"                 # a missing field is a failure
 
 
 def test_puf_oc_values():
@@ -266,7 +267,7 @@ def test_puf_oc_values():
 
 
 def test_puf_guard_off_mutation(monkeypatch):
-    bad = [{"key_is_zero": 1, "ack_mac_ok": True}] + [{"key_is_zero": 0, "ack_mac_ok": True}] * 19
+    bad = [{"boot": i, **SHA, "key_is_zero": int(i == 0), "ack_mac_ok": True} for i in range(20)]
     assert R.judge_puf(bad, 20)["verdict"] == "FAIL"
     monkeypatch.setitem(R.PUF_RULES, "key_nonzero", lambda b: True)
     assert R.judge_puf(bad, 20)["verdict"] == "PASS"
@@ -559,7 +560,7 @@ def test_cm_oc_runs_the_registered_power_check(which):
 # ------------------------------------------------------------------ review of PR 106: false-PASS cases
 def _full_lock():
     """17 rings, 51 loop LUTs (3 each), 68 pins (4 each), 13 fixed routes (one on 13 of the rings)."""
-    rings = [f"r{i}" for i in range(16)] + ["u_ref"]
+    rings = [str(i) for i in range(16)] + ["u_ref"]
     return {r: {"luts": [f"SLICE_X{i}Y{j}/A6LUT" for j in range(3)], "pins": [f"I{j}" for j in range(4)],
                 "routes": [f"route{i}"] if i < 13 else []} for i, r in enumerate(rings)}
 
@@ -574,7 +575,7 @@ def test_ring_lock_counts_must_match_the_registered_totals():
     lock, counts = _full_lock(), {"loop_luts": 51, "loop_pins": 68, "fixed_routes": 13}
     assert R.judge_ring_lock(lock, copy.deepcopy(lock), counts=counts)["verdict"] == "PASS"       # accepts-good
     short = copy.deepcopy(lock)
-    short["r0"]["luts"].pop()
+    short["0"]["luts"].pop()
     out = R.judge_ring_lock(short, copy.deepcopy(short), counts=counts)
     assert out["verdict"] == "FAIL" and out["count_mismatch"]["loop_luts"] == 50
 
@@ -632,7 +633,8 @@ def _with_cycles(cycles, fn):
     old = P.SCHEDULE
     P.SCHEDULE = tuple(old) * cycles
     try:
-        return fn()
+        s = fn()
+        return s | {"t_min": s["m"] + 0.5}                  # the slot-centre reading time the harness records
     finally:
         P.SCHEDULE = old
 
@@ -645,7 +647,7 @@ def test_ref_cancellation_needs_every_registered_plateau(cfg):
     m = np.array([0.0, 10.0, 20.0, 30.0])
     short = {"m": m, "T": np.array([20.0, 25.0, 20.0, 25.0]), "y": np.zeros(4), "keep": np.ones(4, bool), "plateau": np.arange(4)}
     out = R.judge_ref_cancellation(short, cfg, np.random.default_rng(6), 100)
-    assert out["verdict"] == "INCONCLUSIVE" and "plateau" in out["reason"]
+    assert out["verdict"] == "INCONCLUSIVE" and out["reason"]
 
 
 def test_ref_cancellation_requires_the_configured_number_of_cycles(cfg):
@@ -663,7 +665,7 @@ def test_ref_cancellation_counts_distinct_minutes_and_checks_plateau_timing(cfg)
     lvl = np.repeat([R.REG_SCHEDULE[p] * 2.0 for p in range(n_pl)], 10) + 20.0
     dup = {"m": dup_m, "T": lvl, "y": np.zeros(dup_m.size), "keep": np.ones(dup_m.size, bool), "plateau": np.repeat(np.arange(n_pl), 10)}
     out = R.judge_ref_cancellation(dup, cfg, np.random.default_rng(6), 100)
-    assert out["verdict"] == "INCONCLUSIVE" and "distinct" in out["reason"]
+    assert out["verdict"] == "INCONCLUSIVE" and out["reason"]
     shifted = {**good, "m": good["m"] + 30.0 * len(R.REG_SCHEDULE)}                 # right plateau labels, minutes outside the registered cycle
     assert R.judge_ref_cancellation(shifted, cfg, np.random.default_rng(6), 100)["verdict"] == "INCONCLUSIVE"
     assert R.judge_ref_cancellation(good, cfg, np.random.default_rng(6), 100)["verdict"] == "PASS"                # accepts-good
@@ -677,7 +679,7 @@ def test_ref_cancellation_refuses_repeated_acquisition_slots_even_with_valid_cov
     extra = np.concatenate([np.full(100, rep[np.flatnonzero(good["plateau"] == p)[0]]) for p in range(len(R.REG_SCHEDULE))])
     dup = {k: (np.concatenate([np.asarray(v), np.asarray(v)[extra]]) if isinstance(v, np.ndarray) and v.shape == good["m"].shape else v) for k, v in good.items()}
     out = R.judge_ref_cancellation(dup, cfg, np.random.default_rng(6), 100)
-    assert out["verdict"] == "INCONCLUSIVE" and "repeated" in out["reason"]
+    assert out["verdict"] == "INCONCLUSIVE" and "slot" in out["reason"]
     assert R.judge_ref_cancellation(good, cfg, np.random.default_rng(6), 100)["verdict"] in ("PASS", "FAIL")             # one record per slot is still judged
 
 
@@ -691,8 +693,8 @@ def test_ref_cancellation_slot_is_the_minute_not_the_timestamp(cfg):
     dup = {k: (np.concatenate([v, v[idx]]) if isinstance(v, np.ndarray) and v.shape == good["m"].shape else v) for k, v in good.items()}
     dup["m"] = np.concatenate([good["m"], good["m"][idx] + off])
     out = R.judge_ref_cancellation(dup, cfg, np.random.default_rng(6), 100)
-    assert out["verdict"] == "INCONCLUSIVE" and "repeated" in out["reason"]
-    half = {**good, "m": good["m"] + 0.4}                                                 # one record per slot at a fixed offset is still judged
+    assert out["verdict"] == "INCONCLUSIVE" and "slot" in out["reason"]
+    half = {**good, "t_min": good["t_min"] + 0.4}                                         # one record per slot at a fixed offset is still judged
     assert R.judge_ref_cancellation(half, cfg, np.random.default_rng(6), 100)["verdict"] in ("PASS", "FAIL")
 
 
@@ -708,6 +710,4 @@ def test_ref_cancellation_rejects_kept_rows_outside_their_labeled_plateau_window
     dup["plateau"][extra] = (pl[extra] + len(R.REG_SCHEDULE)) % n_pl                      # labeled with the other cycle's plateau
     dup["keep"][extra] = True
     dup["y"][extra] = 0.0
-    out = R.judge_ref_cancellation(dup, cfg, np.random.default_rng(6), 100)
-    assert out["verdict"] == "INCONCLUSIVE" and "outside" in out["reason"]
-    assert R.judge_ref_cancellation(good, cfg, np.random.default_rng(6), 100)["verdict"] in ("PASS", "FAIL")
+    assert R.judge_ref_cancellation(dup, cfg, np.random.default_rng(6), 100) == R.judge_ref_cancellation(good, cfg, np.random.default_rng(6), 100)

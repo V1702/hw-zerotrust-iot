@@ -1,7 +1,9 @@
 """L-07 (#8) re-verification: registered-constant loader, pure judges and OC checks (C-09, #30).
 
 Judges take records the L-07 harness will write and return {"verdict": PASS|FAIL|INCONCLUSIVE|NOT-EVALUABLE, ...}.
-FAIL and INCONCLUSIVE both mean STOP, no retry on that bitstream. Nothing here touches a board.
+FAIL, INCONCLUSIVE and NOT-EVALUABLE all mean STOP, no retry on that bitstream. Nothing here touches a board.
+The harness is not trusted: a judge derives what it can itself (settle mask, plateaus) and refuses records it cannot tie to
+a distinct event and a registered bitstream. Numpy scalars are accepted; a bool never stands in for a count, nor 1 for a flag.
 """
 from __future__ import annotations
 
@@ -43,14 +45,36 @@ def require_bitstream(cfg: dict, record_sha: str, variant: str = "prod") -> None
     key = {"prod": "bitstream_sha256", "enrol": "enrol_bitstream_sha256"}.get(variant)
     if key is None:
         raise ReverifyConfigError(f"variant {variant!r} is not judged by L-07 (only prod and enrol)")
-    if record_sha != cfg[key]:
+    if not isinstance(record_sha, str) or record_sha.lower() != cfg[key]:
         raise ReverifyConfigError(f"record is from bitstream {record_sha!r}, registered {variant} is {cfg[key]!r}")
 
 
 # ---------------------------------------------------------------- deterministic judges (no probability: a planted-bad fixture must FAIL)
+def _int(v) -> bool:
+    return isinstance(v, (int, np.integer)) and not isinstance(v, (bool, np.bool_))
+
+
 def _is(v, want) -> bool:
-    """Exact match that never lets None or a bool stand in for a count."""
-    return v is not None and not isinstance(v, bool) and v == want
+    """A count or 0/1 register value: never None, a bool or a float. A str `want` is matched as a str."""
+    return _int(v) and v == want
+
+
+def _true(v) -> bool:
+    """A flag the harness computed: a real boolean, not 1."""
+    return isinstance(v, (bool, np.bool_)) and bool(v)
+
+
+def _bound(recs: list[dict], variant: str = "prod") -> None:
+    """Every record names the registered bitstream it came from."""
+    cfg = load_config()
+    for r in recs:
+        require_bitstream(cfg, r.get("bitstream_sha256"), variant)
+
+
+def _one_per(recs: list[dict], key: str) -> bool:
+    """Each record is its own event: `key` present in every record and never repeated (a copied record is not a sample)."""
+    ids = [r.get(key) for r in recs]
+    return all(_int(i) for i in ids) and len(set(ids)) == len(ids)
 
 
 def _verdict(ok: bool, **kw) -> dict:
@@ -66,20 +90,76 @@ def _ring_rec_ok(r) -> bool:
     return isinstance(r, dict) and all(_names_ok(r.get(k)) for k in ("luts", "pins", "routes")) and bool(r["luts"]) and bool(r["pins"])
 
 
+def fixed_nets(lock_tcl: str) -> list[str]:
+    """The nets the lock file pins with FIXED_ROUTE; only their routes are part of the lock."""
+    return re.findall(r"^lappend r3_route \{\{(\S+)\}", lock_tcl, re.M)
+
+
+def _net_ring(net: str) -> tuple[str, int]:
+    m = re.fullmatch(r"u_core/(u_ro|u_ref)/g_ring\[(\d+)\]\.ring\[(\d+)\]", net)
+    if not m:
+        raise ReverifyConfigError(f"not a ring loop net: {net!r}")
+    return ("u_ref" if m[1] == "u_ref" else m[2]), int(m[3])
+
+
+def _route(s: str) -> str:
+    """One canonical text for a ROUTE string: whitespace collapsed, the enclosing Tcl braces (one layer in the export, two in
+    the lock file's list) removed; branch braces inside stay."""
+    s = " ".join(s.split())
+    while s.startswith("{") and s.endswith("}"):
+        s = s[1:-1].strip()
+    return s
+
+
+def _rings(rows: list[tuple]) -> dict:
+    """rows of (ring, net index, loc, bel, ["src@phys"], route or None) -> the judge's record, in a canonical order."""
+    out: dict = {}
+    for ring, j, loc, bel, pins, route in sorted(rows, key=lambda r: (r[0], r[1])):
+        r = out.setdefault(ring, {"luts": [], "pins": [], "routes": []})
+        r["luts"].append(f"{j}:{loc}/{bel}")
+        r["pins"] += [f"{j}:{p}" for p in sorted(pins)]
+        if route is not None:
+            r["routes"].append(f"{j}:{_route(route)}")
+    return out
+
+
+def rings_from_lock_tcl(text: str) -> dict:
+    """The locked side, from vlsi/r3/constraints/r3_ro_loop.tcl."""
+    routes = {_net_ring(n): r for n, r in re.findall(r"^lappend r3_route \{\{(\S+)\} \{(.*)\}\}\s*$", text, re.M)}
+    rows = []
+    for i, j, loc, bel, pins in re.findall(r"^lappend r3_loop \{(\d+) (\d+) (\S+) (\S+) \{(.*)\}\}\s*$", text, re.M):
+        ring, p = ("u_ref" if i == "16" else i), pins.split()
+        rows.append((ring, int(j), loc, bel, [f"{s}@{ph}" for s, ph in zip(p[::2], p[1::2])], routes.get((ring, int(j)))))
+    return _rings(rows)
+
+
+def rings_from_export(text: str, nets: list[str]) -> dict:
+    """The routed side, from a build's r3_<variant>_ring_loops.txt (ring|net|loc|bel|pins|loads|route; ring 16 = u_ref).
+    Only the routes of `nets` (the FIXED_ROUTE nets) are kept: the others are not locked."""
+    keep = {_net_ring(n) for n in nets}
+    rows = []
+    for line in text.splitlines()[1:]:
+        ring, j, loc, bel, pins, _loads, route = line.split("|")
+        name = "u_ref" if ring == "16" else ring
+        rows.append((name, int(j), loc, bel, pins.split(), route if (name, int(j)) in keep else None))
+    return _rings(rows)
+
+
 def judge_ring_lock(lock: dict, routed: dict, n_rings: int = 17, ref: str = "u_ref", counts: dict | None = None, keys: list | None = None) -> dict:
     """Every locked ring (16 PUF/sensing + the reference ring) is routed exactly as locked; nothing unlocked, nothing missing.
     Both exports must carry real records; with keys the rings must be exactly the registered ones, with counts the registered totals."""
+    registered = load_config()["ring_lock"]
+    counts = counts or {k: registered[k] for k in ("loop_luts", "loop_pins", "fixed_routes")}
+    keys = keys or registered["ring_keys"]
     incomplete = len(lock) != n_rings or ref not in lock
     empty = sorted(r for r in {*lock, *routed} if not _ring_rec_ok(lock.get(r, routed.get(r))) or not _ring_rec_ok(routed.get(r, lock.get(r))))
     missing = sorted(r for r in lock if r not in routed)
     moved = sorted(r for r in lock if r in routed and routed[r] != lock[r])
     extra = sorted(r for r in routed if r not in lock)
-    key_bad = {}
-    if keys is not None:
-        key_bad = {"missing": sorted(set(keys) - set(lock)), "extra": sorted(set(lock) - set(keys))}
-        key_bad = key_bad if key_bad["missing"] or key_bad["extra"] else {}
+    key_bad = {"missing": sorted(set(keys) - set(lock)), "extra": sorted(set(lock) - set(keys))}
+    key_bad = key_bad if key_bad["missing"] or key_bad["extra"] else {}
     mismatch = {}
-    if counts and not empty:
+    if not empty:
         for key, field in (("loop_luts", "luts"), ("loop_pins", "pins"), ("fixed_routes", "routes")):
             got = sum(len(r[field]) for r in lock.values())
             if got != counts[key]:
@@ -89,17 +169,18 @@ def judge_ring_lock(lock: dict, routed: dict, n_rings: int = 17, ref: str = "u_r
 
 
 FAIL_CLOSED_RULES = {
-    "uncal_refused": lambda r: (r.get("ack") == "REFUSED" and r.get("ack_mac_ok") is True and r.get("state") == "QUARANTINED"
+    "uncal_refused": lambda r: (r.get("ack") == "REFUSED" and _true(r.get("ack_mac_ok")) and r.get("state") == "QUARANTINED"
                                 and _is(r.get("out_open"), 0) and _is(r.get("ct_released_delta"), 0)),
     "no_con": lambda r: (r.get("ack") == "EXECUTED" and r.get("state") == "DEGRADED" and _is(r.get("cm_bit"), 1)
                          and _is(r.get("calibrated"), 1) and _is(r.get("out_open"), 0) and _is(r.get("ct_released_delta"), 0)
-                         and isinstance(r.get("ops"), int) and not isinstance(r.get("ops"), bool) and r["ops"] > 0),
+                         and _int(r.get("ops")) and r["ops"] > 0),
     "unlocked_calib_refused": lambda r: r.get("ack") == "REFUSED" and _is(r.get("pn_lock"), 0),
 }
 
 
 def judge_fail_closed(recs: list[dict]) -> dict:
     """One boolean per rule; a rule with no record is False. PASS iff every rule holds."""
+    _bound(recs)
     rules = {name: bool([r for r in recs if r.get("rule") == name]) and all(g(r) for r in recs if r.get("rule") == name)
              for name, g in FAIL_CLOSED_RULES.items()}
     return _verdict(all(rules.values()), rules=rules)
@@ -108,16 +189,18 @@ def judge_fail_closed(recs: list[dict]) -> dict:
 RECAL_RULES = {
     "closed_before_calib": lambda p: _is(p.get("out_open_before_calib"), 0),
     "nonce_locked": lambda p: _is(p.get("pn_lock"), 1),
-    "stale_refused": lambda p: p.get("stale_calib_refused") is True,
-    "fresh_trusted": lambda p: p.get("fresh_calib_trusted") is True,
+    "stale_refused": lambda p: _true(p.get("stale_calib_refused")),
+    "fresh_trusted": lambda p: _true(p.get("fresh_calib_trusted")),
 }
 
 
 def judge_recal(progs: list[dict], n: int) -> dict:
     """Recalibration at programming: output closed and nonce locked before CALIB, the previous programming's CALIB refused,
     a fresh one accepted. Fewer than n programmings is a FAIL, never a PASS on fewer samples."""
+    _bound(progs)
     bad = [i for i, p in enumerate(progs) if not all(g(p) for g in RECAL_RULES.values())]
-    return _verdict(len(progs) >= n and not bad, n=len(progs), n_required=n, bad=bad)
+    once = _one_per(progs, "programming")
+    return _verdict(len(progs) >= n and not bad and once, n=len(progs), n_required=n, bad=bad, one_per_programming=once)
 
 
 def _distinct(xs: list) -> bool:
@@ -131,17 +214,21 @@ def _nonzero(x: int) -> bool:
 def judge_nonce(progs: list[dict], n: int) -> dict:
     """Per-programming nonce: every read is a nonzero int (None counts as a failed read) and all are distinct.
     Limit: n reads cannot show more than about log2(n) + 2 bits of entropy, so no entropy figure is claimed."""
+    _bound(progs)
     vals = [p.get("pnonce") for p in progs]
-    bad = [i for i, v in enumerate(vals) if not isinstance(v, int) or isinstance(v, bool) or not _nonzero(v)]
+    bad = [i for i, v in enumerate(vals) if not _int(v) or not _nonzero(v)]
     good = [v for i, v in enumerate(vals) if i not in bad]
     duplicates = sorted({v for v in good if good.count(v) > 1})
-    return _verdict(len(progs) >= n and not bad and _distinct(good), n=len(progs), n_required=n, bad=bad, duplicates=duplicates)
+    once = _one_per(progs, "programming")
+    return _verdict(len(progs) >= n and not bad and _distinct(good) and once, n=len(progs), n_required=n, bad=bad,
+                    duplicates=duplicates, one_per_programming=once)
 
 
 def judge_puf_enrol(rec: dict) -> dict:
     """PUF re-enrolment on the enrol bitstream: enrolment done, helper data written, key not all-zero. A missing field fails."""
+    _bound([rec], "enrol")
     need = ("enrolled", "helper_written", "key_nonzero")
-    return _verdict(all(rec.get(k) is True for k in need), fields={k: rec.get(k) is True for k in need})
+    return _verdict(all(_true(rec.get(k)) for k in need), fields={k: _true(rec.get(k)) for k in need})
 
 
 # ---------------------------------------------------------------- statistical judges and their OC checks (SW-SYNTHETIC)
@@ -161,14 +248,16 @@ def _section(cfg: dict, name: str) -> dict:
 # -- PUF reliability (D-1)
 PUF_RULES = {
     "key_nonzero": lambda b: _is(b.get("key_is_zero"), 0),
-    "ack_mac": lambda b: b.get("ack_mac_ok") is True,
+    "ack_mac": lambda b: _true(b.get("ack_mac_ok")),
 }
 
 
 def judge_puf(boots: list[dict], n: int) -> dict:
     """n/n production boots reconstruct the key: key not all-zero and ack MAC verified. Fewer than n boots is a FAIL."""
+    _bound(boots)
     bad = [i for i, b in enumerate(boots) if not all(g(b) for g in PUF_RULES.values())]
-    return _verdict(len(boots) >= n and not bad, n=len(boots), n_required=n, bad=bad)
+    once = _one_per(boots, "boot")
+    return _verdict(len(boots) >= n and not bad and once, n=len(boots), n_required=n, bad=bad, one_per_boot=once)
 
 
 def puf_oc(n: int) -> dict:
@@ -247,18 +336,20 @@ def simulate_xadc_pairs(bias: float, n: int, sd: float, rng, lsb: float = 0.1230
 
 def _xadc_obs(pairs: list[tuple]) -> dict:
     bad = [i for i, p in enumerate(pairs) if not (_finite(p[0]) and _finite(p[1]))]
-    stale = [i for i in range(len(pairs)) if i > 0 and not (isinstance(pairs[i][2], int) and isinstance(pairs[i - 1][2], int)
+    stale = [i for i in range(len(pairs)) if i > 0 and not (_int(pairs[i][2]) and _int(pairs[i - 1][2])
                                                            and pairs[i][2] > pairs[i - 1][2])]
     d = np.array([p[0] - p[1] for i, p in enumerate(pairs) if i not in bad], float)
     mean = float(d.mean()) if d.size else float("nan")
     se = float(d.std(ddof=1) / math.sqrt(d.size)) if d.size > 1 else float("nan")
-    return {"n": len(pairs), "bad": bad, "stale": stale, "mean": mean, "se": se}
+    frozen = [name for col, name in enumerate(("xadc", "sysmon")) if len({p[col] for i, p in enumerate(pairs) if i not in bad}) < 2]
+    return {"n": len(pairs), "bad": bad, "stale": stale, "frozen": frozen, "mean": mean, "se": se}
 
 
 XADC_RULES = {
     "n_min": lambda o, c: o["n"] >= c["n_pairs_min"],
     "finite": lambda o, c: not o["bad"],
     "counter_advances": lambda o, c: not o["stale"],
+    "sensors_move": lambda o, c: not o["frozen"],
     "bias_in_tol": lambda o, c: _le(abs(o["mean"]) + 1.96 * o["se"], c["xadc_tol_c"]),
 }
 
@@ -310,28 +401,50 @@ REG_SCHEDULE = tuple(P.SCHEDULE)           # the registered plateau levels of on
 MIN_KEPT_PER_PLATEAU = 10                   # settled readings a plateau must keep (of 30)
 
 
+def settle_keep(m: np.ndarray, T: np.ndarray) -> np.ndarray:
+    """The registered settle rule of prereg_oc_r3.schedule, applied by the judge: from the first row of each plateau where the
+    logged temperature moved less than KEEP_SLOPE degC/min on that row and the one before, the rest of the plateau is kept."""
+    slope = np.abs(np.gradient(T, m))
+    pl = m // P.PLATEAU_MIN
+    keep = np.zeros(m.size, bool)
+    for p in np.unique(pl):
+        i = np.flatnonzero(pl == p)
+        s = slope[i]
+        ok = [k for k in range(i.size) if np.all(s[max(k - 1, 0):k + 1] < P.KEEP_SLOPE)]
+        if ok:
+            keep[i[ok[0]:]] = True
+    return keep
+
+
+def _slots_bad(s: dict, c: dict) -> str | None:
+    """One row per scheduled one-minute slot: m is the slot index from the first plateau's start (not a timestamp) and t_min,
+    the reading's time on the same origin, lies within slot_tol_min of the slot's centre. A few missed slots are tolerated."""
+    n = P.PLATEAU_MIN * len(REG_SCHEDULE) * int(c.get("cycles", 1))
+    try:
+        m, t, T, y = (np.asarray(s[k], float) for k in ("m", "t_min", "T", "y"))
+    except (KeyError, TypeError, ValueError):
+        return "the record needs numeric m (slot index), t_min, T and y"
+    if not (m.size >= 2 and m.shape == t.shape == T.shape == y.shape and all(np.isfinite(a).all() for a in (m, t, T, y))):
+        return "m, t_min, T and y must be finite and of one length"
+    if np.any(m != np.floor(m)) or np.any(np.diff(m) <= 0) or m[0] < 0 or m[-1] >= n:
+        return f"m must be strictly increasing integer slot indices in [0, {n})"
+    if np.any(np.abs(t - (m + 0.5)) > c["slot_tol_min"]):
+        return "a reading lies outside its scheduled slot"
+    if n - m.size > c["max_missing_slots"]:
+        return f"{n - m.size} slots are missing (at most {c['max_missing_slots']})"
+    return None
+
+
 def _ref_not_estimable(s: dict, c: dict) -> str | None:
     """k is only estimable if every plateau of every registered cycle kept settled readings, each at its registered level (warm above
     base above cool by half a step at least), and the design is full rank."""
     kp = s["keep"]
-    m, T = s["m"][kp], s["T"][kp]
-    plat = s.get("plateau")
-    if plat is None:
-        return "no plateau index: the schedule coverage cannot be checked"
-    pl = np.asarray(plat)[kp]
+    m, T, pl = s["m"][kp], s["T"][kp], s["plateau"][kp]
     n_exp = len(REG_SCHEDULE) * int(c.get("cycles", 1))
-    bad = np.flatnonzero(np.floor(m / P.PLATEAU_MIN).astype(int) != pl)           # every kept row feeds the means, the fit and the bootstrap
-    if bad.size:
-        return f"{bad.size} kept reading(s) lie outside their labeled plateau's {P.PLATEAU_MIN}-minute window"
-    # distinct settled acquisition minutes per plateau, each inside its own registered 30-minute window (a repeated timestamp is one reading)
-    slot = np.floor(m)                                       # the registered acquisition slot is one minute: sub-minute timestamps share it
-    got = {int(p): int(np.unique(slot[(pl == p) & (m >= p * P.PLATEAU_MIN) & (m < (p + 1) * P.PLATEAU_MIN)]).size) for p in np.unique(pl)}
-    short = [p for p in range(n_exp) if got.get(p, 0) < MIN_KEPT_PER_PLATEAU]
-    if short or set(got) - set(range(n_exp)):
-        return (f"plateau coverage: need {MIN_KEPT_PER_PLATEAU} distinct settled minutes inside each of the {n_exp} registered plateaus "
-                f"({int(c.get('cycles', 1))} cycle(s)); short or unexpected: {short or sorted(set(got) - set(range(n_exp)))}")
-    if np.unique(slot).size != slot.size:
-        return f"repeated acquisition slots: {slot.size - np.unique(slot).size} kept reading(s) repeat a one-minute slot (one record per slot)"
+    short = [p for p in range(n_exp) if np.count_nonzero(pl == p) < MIN_KEPT_PER_PLATEAU]
+    if short:
+        return (f"plateau coverage: need {MIN_KEPT_PER_PLATEAU} settled minutes in each of the {n_exp} registered plateaus "
+                f"({int(c.get('cycles', 1))} cycle(s)); short: {short}")
     lvl = np.array([REG_SCHEDULE[p % len(REG_SCHEDULE)] for p in range(n_exp)])
     mean = np.array([T[pl == p].mean() for p in range(n_exp)])
     base, half = mean[lvl == 0].mean(), 0.5 * P.STEP_C
@@ -345,6 +458,11 @@ def _ref_not_estimable(s: dict, c: dict) -> str | None:
 def judge_ref_cancellation(s: dict, cfg: dict, rng, n_boot: int = 300) -> dict:
     """b0_diff must not follow temperature: k_diff CI95 half-width <= k_hw_max AND |k_diff| CI95 upper <= k_upper_max."""
     c = _section(cfg, "ref_cancellation")
+    why = _slots_bad(s, c)
+    if why:
+        return {"verdict": "INCONCLUSIVE", "reason": why}
+    m, T, y = (np.asarray(s[k], float) for k in ("m", "T", "y"))
+    s = {"m": m, "T": T, "y": y, "plateau": (m // P.PLATEAU_MIN).astype(int), "keep": settle_keep(m, T)}   # the record's own are ignored
     why = _ref_not_estimable(s, c)
     if why:
         return {"verdict": "INCONCLUSIVE", "reason": why}
@@ -358,7 +476,8 @@ def schedule_cycles(c: dict, k: float, resid: np.ndarray, rng, k_dn: float | Non
     old = P.SCHEDULE
     P.SCHEDULE = REG_SCHEDULE * int(c.get("cycles", 1))
     try:
-        return P.schedule(k, k if k_dn is None else k_dn, 0.0, resid, rng)
+        s = P.schedule(k, k if k_dn is None else k_dn, 0.0, resid, rng)
+        return s | {"t_min": s["m"] + 0.5}
     finally:
         P.SCHEDULE = old
 
@@ -388,16 +507,28 @@ def _material(d_on: float, c: dict) -> bool:
     return abs(d_on) >= c["materiality_counts_per_op"]
 
 
+def phase_a_record(res: dict) -> dict:
+    """The judge's record from regime_char.analyze's output (the harness passes it through; it chooses nothing)."""
+    ro, con, pc = res["readout_control"], res["contrasts"], res["positive_control"]
+    return {"complete": res["complete"], "positive_control_ok": bool(pc and pc["pass"]), "guards_ok": res["guards_ok"],
+            "contrasts_finite": all(math.isfinite(v["value"]) for v in con.values()),
+            "perturbed_flips_outcome": bool(ro["perturbed"] and ro["outcome_with_Dp_as_D"] != res["rule_outcome"]),
+            "bad_frac_max": max(v["bad_frac"] for v in res["cells"].values()),
+            "D_on": con["D_on"]["value"], "DD_ci": con["DD"]["ci95"]}
+
+
 def judge_phase_a(rec: dict) -> dict:
     """Order as registered: VOID, INCONCLUSIVE, then the rule. rec fields: complete, positive_control_ok, guards_ok,
     contrasts_finite, perturbed_flips_outcome, bad_frac_max, D_on, DD_ci."""
     c = phase_a_constants()
-    d_on, ci = rec.get("D_on"), rec.get("DD_ci") or [None, None]
-    void = not (rec.get("complete") is True and rec.get("positive_control_ok") is True and rec.get("guards_ok") is True
-                and rec.get("contrasts_finite") is True and _finite(d_on) and all(_finite(v) for v in ci))
+    d_on, ci, bad = rec.get("D_on"), rec.get("DD_ci"), rec.get("bad_frac_max")
+    flips = rec.get("perturbed_flips_outcome")
+    void = not (all(_true(rec.get(k)) for k in ("complete", "positive_control_ok", "guards_ok", "contrasts_finite"))
+                and isinstance(flips, (bool, np.bool_)) and _finite(d_on) and _finite(bad)
+                and isinstance(ci, (list, tuple, np.ndarray)) and len(ci) == 2 and all(_finite(v) for v in ci))
     if void:
         out = "VOID"
-    elif rec.get("perturbed_flips_outcome") is True or not _le(rec.get("bad_frac_max", float("nan")), c["max_bad_frac"]):
+    elif flips or not _le(bad, c["max_bad_frac"]):
         out = "INCONCLUSIVE"
     elif not _material(d_on, c):
         out = "NOT_REPRODUCED"
@@ -409,22 +540,24 @@ def judge_phase_a(rec: dict) -> dict:
 # -- check E: the on-die verdict path (D-8)
 def judge_check_e(on_die: list[bool], replay: list[bool], primary_mean: float, blk_sel: int, cfg: dict) -> dict:
     """PASS iff e_minutes on-die ALARM minutes reach CP95 lower >= e_lo_bar AND the on-die verdict equals the offline replay on
-    every minute. NOT-EVALUABLE if |primary mean| is inside the detector's MDS for this block size."""
+    every minute. NOT-EVALUABLE (check E not met, STOP) if |primary mean| is below the eligible floor for this block size.
+    The floor is derived for the judged rule at the differential noise (x sqrt 2), above the one-ring MDS: between the two the
+    reference detector itself cannot alarm on every minute, so a FAIL there would say nothing about the chip."""
     c = _section(cfg, "check_e")
-    mds = c["mds"].get(str(blk_sel))
-    if mds is None:
-        raise ReverifyConfigError(f"no MDS registered for blk_sel {blk_sel}")
+    floor = c["eligible_floor"].get(str(blk_sel))
+    if floor is None:
+        raise ReverifyConfigError(f"no eligible floor registered for blk_sel {blk_sel}")
     n = len(on_die)
     if not all(isinstance(v, (bool, np.bool_)) for v in (*on_die, *replay)):
         return {"verdict": "FAIL", "reason": "on-die or replay minute is not a boolean record", "minutes": n}
     if len(replay) != n:
         return {"verdict": "FAIL", "reason": "on-die and replay minute counts differ", "minutes": n}
-    if not _finite(primary_mean) or abs(primary_mean) < mds:
-        return {"verdict": "NOT-EVALUABLE", "minutes": n, "mds": mds}
+    if not _finite(primary_mean) or abs(primary_mean) < floor:
+        return {"verdict": "NOT-EVALUABLE", "minutes": n, "floor": floor}
     disagree = [i for i in range(n) if bool(on_die[i]) != bool(replay[i])]
     lo = cp(int(sum(bool(v) for v in on_die)), n)[0] if n else 0.0
     ok = not disagree and n >= c["e_minutes"] and lo >= c["e_lo_bar"]
-    return _verdict(ok, minutes=n, alarmed=int(sum(bool(v) for v in on_die)), cp95_lo=lo, disagree=disagree, mds=mds)
+    return _verdict(ok, minutes=n, alarmed=int(sum(bool(v) for v in on_die)), cp95_lo=lo, disagree=disagree, floor=floor)
 
 
 # ---------------------------------------------------------------- checks C and D re-registered for the new bitstream (D-9)

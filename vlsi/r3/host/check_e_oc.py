@@ -90,7 +90,8 @@ def ladder(t, y, st: dict, k: dict, cfg: dict, blk_sel: int, n_sim: int = N_SIM,
     y, t_ = np.asarray(y, float), np.asarray(t, float)
     trend = np.polyval(np.polyfit(t_, y, 2), t_)
     y = trend + diff_scale * (y - trend)                                                # b0_diff readout noise: diff_scale x one ring's
-    for d, n in ((0.0, n_sim), (ELIGIBLE_D, n_sim), (-mds, min(n_report, n_sim))):
+    floor = cfg["check_e"]["eligible_floor"][str(blk_sel)]
+    for d, n in ((0.0, n_sim), (ELIGIBLE_D, n_sim), (-floor, n_sim), (-mds, min(n_report, n_sim))):
         v = {"PASS": 0, "FAIL": 0, "NOT-EVALUABLE": 0}
         alarmed = []
         for _ in range(n):
@@ -102,16 +103,17 @@ def ladder(t, y, st: dict, k: dict, cfg: dict, blk_sel: int, n_sim: int = N_SIM,
                                                                          "effective_d": effective_effect(d, diff_scale)}
     return {"blk_sel": blk_sel, "block_ops": block_size(blk_sel), "mds": mds, "diff_scale": diff_scale, "oc": out, "n_sim": n_sim, "n_pairs": P.N_PAIRS,
             "p_pass_at_eligible": out[f"d_{ELIGIBLE_D:g}"]["p_PASS"], "p_pass_at_zero": out["d_0"]["p_PASS"],
-            "p_pass_at_mds": out[f"d_{-mds:g}"]["p_PASS"]}
+            "p_pass_at_mds": out[f"d_{-mds:g}"]["p_PASS"], "floor": floor, "p_fail_at_floor": out[f"d_{-floor:g}"]["p_FAIL"]}
 
 
 def check_e_oc(t, y, st: dict, k: dict, cfg: dict, n_sim: int = N_SIM, n_report: int = N_SIM_REPORT) -> dict:
-    """RUNNABLE iff, at every registered block size and at the decision scale sqrt(2), P(PASS | eligible effect) >= 0.90 and
-    P(PASS | no effect) <= 0.05. The one-ring scale (x1) is reported beside it."""
+    """RUNNABLE iff, at every registered block size and at the decision scale sqrt(2), P(PASS | eligible effect) >= 0.90,
+    P(PASS | no effect) <= 0.05 and P(FAIL | effect at the eligible floor) <= 0.05 (a FAIL of the reference replay is a false
+    STOP). The one-ring scale (x1) is reported beside it."""
     by, dec = {}, DIFF_SCALES[-1]
     for scale in DIFF_SCALES:
         by[f"x{scale:.4g}"] = {str(b): ladder(t, y, st, k, cfg, int(b), n_sim, diff_scale=scale, n_report=n_report) for b in cfg["check_e"]["mds"]}
-    ok = all(v["p_pass_at_eligible"] >= 0.90 and v["p_pass_at_zero"] <= 0.05 for v in by[f"x{dec:.4g}"].values())
+    ok = all(v["p_pass_at_eligible"] >= 0.90 and v["p_pass_at_zero"] <= 0.05 and v["p_fail_at_floor"] <= 0.05 for v in by[f"x{dec:.4g}"].values())
     return {"by_scale": by, "decision_scale": f"x{dec:.4g}", "eligible_effect": ELIGIBLE_D, "runnable": bool(ok),
             "limit": "the on-die == replay equality is deterministic and not in this OC; ops are independent draws of the calibrated variance (no autocorrelation "
                      "claimed); leg 1 had no waster; blocks are cut from a synthetic contiguous stream, not die-aligned"}
