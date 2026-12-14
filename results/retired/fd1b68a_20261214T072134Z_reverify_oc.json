@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/r3/fd1b68a_20261214T072134Z_reverify_oc.json",
+  "sha256": "aa46c11cdb7f0022ef46672cf0f45527d8566b68661755f1557a977ee1fbd545",
+  "superseded_by": "results/r3/be3dda8_20261214T103236Z_reverify_oc.json",
+  "reason": "Judges hardened and check E eligibility floor derived before registration (a66a25c, be3dda8). Kept, never deleted."
+}
