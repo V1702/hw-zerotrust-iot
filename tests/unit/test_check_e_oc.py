@@ -101,9 +101,13 @@ def test_replay_matches_the_rebuilt_detector_reference_block_for_block():
                 v = k["sr2"] + k["em"][t] * k["se2"]
                 b = np.rint(c + d + rng.normal(0, np.sqrt(v) * 1.2)).astype(int)
                 det = r3_ref.DetectorRef(r3_ref.Calib(median=c, mad=1, k1=k1, w=16, n=4, q=3, se2_q=se2_q, sr2_q=sr2_q, con_q=c * 256, blk_sel=blk_sel))
-                ref = any(det.op(int(x), True, int(tt))["both"] for x, tt in zip(b, t))
+                evs = [det.op(int(x), True, int(tt)) for x, tt in zip(b, t)]
+                ref = any(e["both"] for e in evs)
+                ref_hits = [bool(e["block_hit"]) for e in evs if e["block"]]
                 st = {"b": (b - c).astype(float), "v": v, "op_at": np.array([0, n_ops])}
                 mine = E.minute_alarmed(st, k, 0, 1, 0.0, 0.0, nblk)
+                hits = E.block_hits(st, k, 0, 1, 0.0, 0.0, nblk)
+                assert hits.tolist() == ref_hits, "block-for-block hit sequence differs from DetectorRef"
                 agree += ref == mine
                 total += 1
     assert agree == total, f"replay disagrees with DetectorRef on {total - agree} of {total} streams"

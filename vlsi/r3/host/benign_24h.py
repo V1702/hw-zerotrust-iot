@@ -156,7 +156,7 @@ def size_segments(cfg: dict, cluster_len: int, rng, n_sim: int = 10_000, candida
     return {"segments": None, "runnable": False, "cluster_len": cluster_len, "rule": rule, "tried": tried}
 
 
-EVENT_MINUTE_CAP_FACTOR = 2.0     # CANDIDATE: an event rule alone bounds events, so one sustained alarm is one event; the minute total is capped too
+EVENT_MINUTE_CAP_FACTOR = 1.0     # CANDIDATE: an event rule alone bounds events, so one long alarm is one event; the observed minute rate must also stay <= p_bar (#10)
 
 
 def merge_events(flags, merge_min: int) -> list[dict]:

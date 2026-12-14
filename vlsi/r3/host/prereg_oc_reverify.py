@@ -259,7 +259,8 @@ def _drift(c, cfg):
              "registered_range": dcfg["smoke"]["b0_range"] if isinstance(dcfg["smoke"]["b0_range"], str) else "set",
              "pending_refused": DV.judge_smoke(good, dcfg)["verdict"] == "FAIL"}
     ok = bool(smoke["good_passes"] and smoke["bad_fail"] and smoke["pending_refused"])
-    return _stat(pf, pb, "check D readout residuals and CM-on windows x sqrt(2), AR(1) and moving-block bootstrap; AR(1) die temperature from leg 1", runnable=all(v["runnable"] for v in legs.values()) and ok,
+    return _stat(pf, pb, "check D readout residuals and CM-on windows x sqrt(2), AR(1) and moving-block bootstrap; AR(1) die temperature from leg 1", runnable=False,
+                 conditional_runnable=bool(all(v["runnable"] for v in legs.values()) and ok),
                  by_leg=legs, smoke_fixtures=smoke,
                  conditional_on={"smoke": "the rates are P(slope and delta | smoke PASS): the smoke is a deterministic gate (fixtures, not noise); the full leg verdict cannot "
                                           "PASS until its b0_range is registered (PENDING until the L-07 calibration centre exists)",

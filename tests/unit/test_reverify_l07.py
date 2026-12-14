@@ -667,3 +667,15 @@ def test_ref_cancellation_counts_distinct_minutes_and_checks_plateau_timing(cfg)
     shifted = {**good, "m": good["m"] + 30.0 * len(R.REG_SCHEDULE)}                 # right plateau labels, minutes outside the registered cycle
     assert R.judge_ref_cancellation(shifted, cfg, np.random.default_rng(6), 100)["verdict"] == "INCONCLUSIVE"
     assert R.judge_ref_cancellation(good, cfg, np.random.default_rng(6), 100)["verdict"] == "PASS"                # accepts-good
+
+
+def test_ref_cancellation_refuses_repeated_acquisition_slots_even_with_valid_coverage(cfg):
+    """Review round 3b: 100 copies of one low-response minute per plateau flipped FAIL to PASS on the same 160 distinct minutes."""
+    cfg = {**cfg, "ref_cancellation": {**cfg["ref_cancellation"], "cycles": 1}}
+    good = _cycle_sched(k=0.4)
+    rep = np.arange(good["m"].size)
+    extra = np.concatenate([np.full(100, rep[np.flatnonzero(good["plateau"] == p)[0]]) for p in range(len(R.REG_SCHEDULE))])
+    dup = {k: (np.concatenate([np.asarray(v), np.asarray(v)[extra]]) if isinstance(v, np.ndarray) and v.shape == good["m"].shape else v) for k, v in good.items()}
+    out = R.judge_ref_cancellation(dup, cfg, np.random.default_rng(6), 100)
+    assert out["verdict"] == "INCONCLUSIVE" and "repeated" in out["reason"]
+    assert R.judge_ref_cancellation(good, cfg, np.random.default_rng(6), 100)["verdict"] in ("PASS", "FAIL")             # one record per slot is still judged

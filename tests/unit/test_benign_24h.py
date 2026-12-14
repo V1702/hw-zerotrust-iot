@@ -248,6 +248,16 @@ def test_event_rule_fails_sustained_alarm_and_a_long_event_bound_by_the_minute_c
     every = B.judge_benign_events(_segs(cfg, alarms=set(range(n))), cfg, 5, cluster_len=2)
     assert every["verdict"] == "FAIL" and every["events"] == 1 and every["alarm_minutes"] == n and "minute_cap" in every
     cap = every["minute_cap"]
-    assert cap == int(B.EVENT_MINUTE_CAP_FACTOR * cfg["p_bar"] * n)
+    assert cap == int(B.EVENT_MINUTE_CAP_FACTOR * cfg["p_bar"] * n) and B.EVENT_MINUTE_CAP_FACTOR == 1.0
     assert B.judge_benign_events(_segs(cfg, alarms=set(range(100, 100 + cap))), cfg, 5, cluster_len=2)["verdict"] == "PASS"     # at the cap
     assert B.judge_benign_events(_segs(cfg, alarms=set(range(100, 101 + cap))), cfg, 5, cluster_len=2)["verdict"] == "FAIL"     # one over
+
+
+def test_event_rule_enforces_the_one_percent_minute_rate_against_one_long_event(cfg):
+    """Review round 3b: 30 alarm minutes of 2160 (1.39 %) are ONE event, under a 2x cap of 43 minutes; the minute rate must stay <= p_bar."""
+    cfg = {**cfg, "segments": 36}
+    segs = _segs(cfg, alarms=set(range(30)))
+    out = B.judge_benign_events(segs, cfg, 5, cluster_len=2)
+    assert out["events"] == 1 and out["alarm_minutes"] / out["n"] > cfg["p_bar"] and out["verdict"] == "FAIL"
+    ok = B.judge_benign_events(_segs(cfg, alarms=set(range(21))), cfg, 5, cluster_len=2)                  # 21 / 2160 = 0.97 %
+    assert ok["verdict"] == "PASS" and ok["alarm_minutes"] / ok["n"] <= cfg["p_bar"]

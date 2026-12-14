@@ -46,16 +46,22 @@ def stream_of(by_window: list[list[dict]], k: dict, seed: int = SEED) -> dict:
     return {"b": b, "v": v, "op_at": np.concatenate([[0], np.cumsum([x.size for x in t])])}
 
 
-def minute_alarmed(st: dict, k: dict, i0: int, i1: int, c: float, d: float, nblk: int) -> bool:
-    """ALARM iff N_ALARM block hits fall in WIN consecutive blocks of the minute's op stream (readouts i0..i1-1, ops offset by d, centre c)."""
+def block_hits(st: dict, k: dict, i0: int, i1: int, c: float, d: float, nblk: int) -> np.ndarray:
+    """Rung-1 hit of every full block of the minute's op stream (readouts i0..i1-1, ops offset by d, centre c)."""
     a, z = st["op_at"][i0], st["op_at"][i1]
     n = (z - a) // nblk
-    if n < N_ALARM:
-        return False
     sl = slice(a, a + n * nblk)
     s = st["b"][sl].reshape(n, nblk).sum(1) + nblk * (d - c)
     vb = st["v"][sl].reshape(n, nblk).sum(1)
-    hit = (s * s * k["var_off"] > k["thr"] ** 2 * vb).astype(int)
+    return s * s * k["var_off"] > k["thr"] ** 2 * vb
+
+
+def minute_alarmed(st: dict, k: dict, i0: int, i1: int, c: float, d: float, nblk: int) -> bool:
+    """ALARM iff N_ALARM block hits fall in WIN consecutive blocks of the minute's op stream."""
+    hit = block_hits(st, k, i0, i1, c, d, nblk).astype(int)
+    n = hit.size
+    if n < N_ALARM:
+        return False
     cs = np.concatenate([[0], np.cumsum(hit)])
     w = min(WIN, n)
     return bool(np.any(cs[w:] - cs[:-w] >= N_ALARM))

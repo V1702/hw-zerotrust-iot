@@ -326,6 +326,8 @@ def _ref_not_estimable(s: dict, c: dict) -> str | None:
     if short or set(got) - set(range(n_exp)):
         return (f"plateau coverage: need {MIN_KEPT_PER_PLATEAU} distinct settled minutes inside each of the {n_exp} registered plateaus "
                 f"({int(c.get('cycles', 1))} cycle(s)); short or unexpected: {short or sorted(set(got) - set(range(n_exp)))}")
+    if np.unique(m).size != m.size:
+        return f"repeated acquisition slots: {m.size - np.unique(m).size} kept reading(s) repeat a minute (one record per slot)"
     lvl = np.array([REG_SCHEDULE[p % len(REG_SCHEDULE)] for p in range(n_exp)])
     mean = np.array([T[pl == p].mean() for p in range(n_exp)])
     base, half = mean[lvl == 0].mean(), 0.5 * P.STEP_C
