@@ -8,8 +8,8 @@
 |---|---|
 | Date registered | PENDING (owner) |
 | Criteria frozen at | PENDING |
-| Analysis code | `vlsi/r3/host/benign_24h.py`, `prereg_oc_reverify.py` at `be3dda8` (full SHA in the OC result) |
-| OC result | `results/r3/be3dda8_20261214T103236Z_reverify_oc.json`, batch_nonce `37818bf060eec660` (entry `benign_24h`) |
+| Analysis code | `vlsi/r3/host/benign_24h.py`, `prereg_oc_reverify.py` at `26b8a59` (full SHA in the OC result) |
+| OC result | `results/r3/26b8a59_20261214T115313Z_reverify_oc.json`, batch_nonce `bd549fa8952fd69c` (entry `benign_24h`) |
 | Config | `config/r3_benign_24h.json` |
 | Bitstream | prod `90aae4d388bdf94a74f020ad53a829c7c29cbd5316b004e05a4c6d5c1fe59c4a` |
 | Registered cluster length and margin | PENDING (measured in L-07/L-08, pinned by amendment) |
