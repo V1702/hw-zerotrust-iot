@@ -8,8 +8,8 @@
 |---|---|
 | Date registered | PENDING (owner) |
 | Criteria frozen at | PENDING |
-| Analysis code | `vlsi/r3/host/drift_v4.py`, `drift_joint.py`, `prereg_oc_reverify.py` at `cff46b2` (full SHA in the OC result) |
-| OC result | `results/r3/cff46b2_20261214T044803Z_reverify_oc.json`, batch_nonce `7556100145e4ba2f` (entry `drift_v4`) |
+| Analysis code | `vlsi/r3/host/drift_v4.py`, `drift_joint.py`, `prereg_oc_reverify.py` at `dd3bcd0` (full SHA in the OC result) |
+| OC result | `results/r3/dd3bcd0_20261214T060545Z_reverify_oc.json`, batch_nonce `020c5064b3103626` (entry `drift_v4`) |
 | Config | `config/r3_drift_legs_v4.json` (legs 5 h, window 120 min, settle 0.1; `smoke.b0_range` PENDING-L-07, `harness` PENDING-L-08) |
 | Bitstream | prod `90aae4d388bdf94a74f020ad53a829c7c29cbd5316b004e05a4c6d5c1fe59c4a` |
 | Board time | 14 h (12 h in the first draft, +1 h on each of the two legs, D-10) |

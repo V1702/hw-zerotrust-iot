@@ -8,8 +8,8 @@
 |---|---|
 | Date registered | PENDING (owner) |
 | Criteria frozen at | PENDING |
-| Analysis code | `vlsi/r3/host/benign_24h.py`, `prereg_oc_reverify.py` at `cff46b2` (full SHA in the OC result) |
-| OC result | `results/r3/cff46b2_20261214T044803Z_reverify_oc.json`, batch_nonce `7556100145e4ba2f` (entry `benign_24h`) |
+| Analysis code | `vlsi/r3/host/benign_24h.py`, `prereg_oc_reverify.py` at `dd3bcd0` (full SHA in the OC result) |
+| OC result | `results/r3/dd3bcd0_20261214T060545Z_reverify_oc.json`, batch_nonce `020c5064b3103626` (entry `benign_24h`) |
 | Config | `config/r3_benign_24h.json` |
 | Bitstream | prod `90aae4d388bdf94a74f020ad53a829c7c29cbd5316b004e05a4c6d5c1fe59c4a` |
 | Registered cluster length and margin | PENDING (measured in L-07/L-08, pinned by amendment) |
@@ -28,7 +28,7 @@
 
 **Finding.** Under clustering the minute rule cannot be repaired by more hours: P(PASS | rate p_bar) tends to Phi(-1.96 / sqrt(L)) whatever n (0.083 at L = 2, 0.161 at L = 3), so it stays above the 0.05 bar. The sizing in the result confirms it: no hour count up to 480 makes the minute rule runnable at L >= 2.
 
-**Event rule (CANDIDATE, needs owner approval).** It also requires the observed alarm-minute rate to stay <= p_bar (cap = p_bar x n, `EVENT_MINUTE_CAP_FACTOR` = 1.0): an event rule alone passes one long alarm as a single event (review round 3), so the rule is event bound AND observed minute rate; a sustained-ALARM control and a 30-minute event in 36 h (1.39 %) both FAIL. This is an observed-rate limit, not a confidence bound on the minute rate; the owner decides whether that suffices for #10. Alarms within 5 minutes form one event; PASS iff the CP95 upper bound on events per minute is <= p_bar / L, with L the registered cluster length, so the minute rate stays under 1%. This changes the quantity limited (events, not minutes), which is why it is not registered by this draft. Its hours scale with L.
+**Event rule (CANDIDATE, needs owner approval).** It also requires the observed alarm-minute rate to stay <= p_bar (cap = p_bar x n, `EVENT_MINUTE_CAP_FACTOR` = 1.0): an event rule alone passes one long alarm as a single event (review round 3), so the rule is event bound AND observed minute rate (neither is a confidence bound on the minute rate, see below); a sustained-ALARM control and a 30-minute event in 36 h (1.39 %) both FAIL. This is an observed-rate limit, not a confidence bound on the minute rate; the owner decides whether that suffices for #10. Alarms within 5 minutes form one event; PASS iff the CP95 upper bound on events per minute is <= p_bar / L, with L the registered cluster length. Neither condition is a 95% confidence bound on the minute rate, which #10 requires: at 21 alarm minutes in 36 h the observed rate is 0.97% but even the independent-minute CP95 upper bound is 1.48%, and clustered minutes need a dependence-aware bound. **The candidate stays staged until it has a validated 95% bound on the minute rate or the owner amends #10's confidence requirement.** This changes the quantity limited (events, not minutes), which is why it is not registered by this draft. Its hours scale with L.
 
 ## OC (SW-SYNTHETIC; circular block bootstrap of planted clustered minutes, n_sim 10000 for the minute rule, 2000 for the event rule)
 
