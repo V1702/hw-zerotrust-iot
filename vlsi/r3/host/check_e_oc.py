@@ -24,6 +24,8 @@ ELIGIBLE_D = -12.0            # counts: the effect ladder's rung above both regi
 N_SIM = 10_000                # the registered bars (d = 0 and the eligible effect): RC-R3-1
 N_SIM_REPORT = 2_000          # the MDS rung is reported without a bar
 DIFF_SCALES = (1.0, 2.0 ** 0.5)
+SWEEP_GRIDS = {0: (7.0, 13.0), 3: (2.5, 8.0)}    # counts, 0.25 steps: brackets each block size's cliff
+SWEEP_STREAMS, SWEEP_RUNS, SWEEP_STEP = 4, 60, 0.25
 SEED = 20261213
 
 
@@ -90,7 +92,8 @@ def ladder(t, y, st: dict, k: dict, cfg: dict, blk_sel: int, n_sim: int = N_SIM,
     y, t_ = np.asarray(y, float), np.asarray(t, float)
     trend = np.polyval(np.polyfit(t_, y, 2), t_)
     y = trend + diff_scale * (y - trend)                                                # b0_diff readout noise: diff_scale x one ring's
-    for d, n in ((0.0, n_sim), (ELIGIBLE_D, n_sim), (-mds, min(n_report, n_sim))):
+    floor = cfg["check_e"]["eligible_floor"][str(blk_sel)]
+    for d, n in ((0.0, n_sim), (ELIGIBLE_D, n_sim), (-floor, n_sim), (-mds, min(n_report, n_sim))):
         v = {"PASS": 0, "FAIL": 0, "NOT-EVALUABLE": 0}
         alarmed = []
         for _ in range(n):
@@ -102,16 +105,40 @@ def ladder(t, y, st: dict, k: dict, cfg: dict, blk_sel: int, n_sim: int = N_SIM,
                                                                          "effective_d": effective_effect(d, diff_scale)}
     return {"blk_sel": blk_sel, "block_ops": block_size(blk_sel), "mds": mds, "diff_scale": diff_scale, "oc": out, "n_sim": n_sim, "n_pairs": P.N_PAIRS,
             "p_pass_at_eligible": out[f"d_{ELIGIBLE_D:g}"]["p_PASS"], "p_pass_at_zero": out["d_0"]["p_PASS"],
-            "p_pass_at_mds": out[f"d_{-mds:g}"]["p_PASS"]}
+            "p_pass_at_mds": out[f"d_{-mds:g}"]["p_PASS"], "floor": floor, "p_fail_at_floor": out[f"d_{-floor:g}"]["p_FAIL"]}
+
+
+def all_alarmed_rate(t, y, by_window, k: dict, blk_sel: int, d: float) -> float:
+    """P(every one of the N_PAIRS minutes reaches ALARM) at |effect| d counts and noise x sqrt(2), over SWEEP_STREAMS
+    independent synthetic streams x SWEEP_RUNS window starts."""
+    t, y = np.asarray(t, float), np.asarray(y, float)
+    trend = np.polyval(np.polyfit(t, y, 2), t)
+    y2, scale = trend + DIFF_SCALES[-1] * (y - trend), DIFF_SCALES[-1]
+    hits = 0
+    for seed in range(SWEEP_STREAMS):
+        st = stream_of(by_window, k, seed=2000 + seed)
+        rng = np.random.default_rng([11, blk_sel, seed, int(d * 100)])
+        hits += sum(all(pairs_run(t, y2, st, k, rng, -d, block_size(blk_sel), d_alarm=-d / scale)["alarmed"]) for _ in range(SWEEP_RUNS))
+    return hits / (SWEEP_STREAMS * SWEEP_RUNS)
+
+
+def floor_sweep(t, y, by_window, k: dict, blk_sel: int) -> dict:
+    """The eligibility floor's derivation: the first grid effect from which every run of every stream alarms on all minutes."""
+    lo, hi = SWEEP_GRIDS[blk_sel]
+    rates = {float(d): all_alarmed_rate(t, y, by_window, k, blk_sel, float(d)) for d in np.arange(lo, hi + SWEEP_STEP / 2, SWEEP_STEP)}
+    ok = [d for d in rates if all(rates[x] == 1.0 for x in rates if x >= d)]
+    return {"blk_sel": blk_sel, "p_all_alarmed_by_effect": {f"{d:g}": r for d, r in rates.items()}, "derived_floor": min(ok) if ok else None,
+            "n_streams": SWEEP_STREAMS, "n_runs": SWEEP_RUNS, "diff_scale": DIFF_SCALES[-1]}
 
 
 def check_e_oc(t, y, st: dict, k: dict, cfg: dict, n_sim: int = N_SIM, n_report: int = N_SIM_REPORT) -> dict:
-    """RUNNABLE iff, at every registered block size and at the decision scale sqrt(2), P(PASS | eligible effect) >= 0.90 and
-    P(PASS | no effect) <= 0.05. The one-ring scale (x1) is reported beside it."""
+    """RUNNABLE iff, at every registered block size and at the decision scale sqrt(2), P(PASS | eligible effect) >= 0.90,
+    P(PASS | no effect) <= 0.05 and P(FAIL | effect at the eligible floor) <= 0.05 (a FAIL of the reference replay is a false
+    STOP). The one-ring scale (x1) is reported beside it."""
     by, dec = {}, DIFF_SCALES[-1]
     for scale in DIFF_SCALES:
         by[f"x{scale:.4g}"] = {str(b): ladder(t, y, st, k, cfg, int(b), n_sim, diff_scale=scale, n_report=n_report) for b in cfg["check_e"]["mds"]}
-    ok = all(v["p_pass_at_eligible"] >= 0.90 and v["p_pass_at_zero"] <= 0.05 for v in by[f"x{dec:.4g}"].values())
+    ok = all(v["p_pass_at_eligible"] >= 0.90 and v["p_pass_at_zero"] <= 0.05 and v["p_fail_at_floor"] <= 0.05 for v in by[f"x{dec:.4g}"].values())
     return {"by_scale": by, "decision_scale": f"x{dec:.4g}", "eligible_effect": ELIGIBLE_D, "runnable": bool(ok),
             "limit": "the on-die == replay equality is deterministic and not in this OC; ops are independent draws of the calibrated variance (no autocorrelation "
                      "claimed); leg 1 had no waster; blocks are cut from a synthetic contiguous stream, not die-aligned"}

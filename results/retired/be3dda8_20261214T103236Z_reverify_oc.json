@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/r3/be3dda8_20261214T103236Z_reverify_oc.json",
+  "sha256": "17b7fae3534b14d6fe8c05bd189009195de1384ea013b42911323fcb5256d307",
+  "superseded_by": "results/r3/26b8a59_20261214T115313Z_reverify_oc.json",
+  "reason": "OC restamped after inherited_oc.file was fixed to forward slashes (26b8a59); entries otherwise identical. Kept, never deleted."
+}
