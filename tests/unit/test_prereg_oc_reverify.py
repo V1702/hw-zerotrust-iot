@@ -158,7 +158,7 @@ def test_meta_test_honours_a_statistical_veto():
 def test_load_noise_returns_every_input_the_builders_read():
     n = M.load_noise()
     assert {"leg1_resid", "drift", "temp_model", "check_e", "delta_stats", "sources"} <= set(n)
-    assert n["delta_stats"].shape[1] == 4 and set(n["check_e"]) == {"t", "y", "st", "k"}
+    assert n["delta_stats"].shape[1] == 4 and set(n["check_e"]) == {"t", "y", "st", "k", "by_window"}
 
 
 def test_drift_entry_full_verdict_is_not_runnable_while_the_smoke_range_is_pending():

@@ -209,6 +209,16 @@ def test_check_e_floor_gives_no_false_stop_and_catches_a_defective_detector():
         assert set(verdicts(-12.0, blk, dict(k, thr=k["thr"] * 3))) == {"FAIL"}
 
 
+@pytest.mark.parametrize("blk", [0, 3])
+def test_registered_floor_is_what_the_sweep_derives(blk):
+    """The floor is not a chosen number: every run alarms at it, and not every run does one grid step below."""
+    from vlsi.r3.host import check_e_oc as EO
+    ce = RUN.load_noise()["check_e"]
+    floor = CFG["check_e"]["eligible_floor"][str(blk)]
+    rate = lambda d: EO.all_alarmed_rate(ce["t"], ce["y"], ce["by_window"], ce["k"], blk, d)
+    assert rate(floor) == 1.0 and rate(floor + EO.SWEEP_STEP) == 1.0 and rate(floor - EO.SWEEP_STEP) < 1.0
+
+
 # ------------------------------------------------------------------ each new guard does the work: switched off alone, the bad input passes
 def test_guard_off_bitstream_binding(monkeypatch):
     bad = _boots(bitstream_sha256="a" * 64)

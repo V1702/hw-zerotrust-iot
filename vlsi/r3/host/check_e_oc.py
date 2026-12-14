@@ -24,6 +24,8 @@ ELIGIBLE_D = -12.0            # counts: the effect ladder's rung above both regi
 N_SIM = 10_000                # the registered bars (d = 0 and the eligible effect): RC-R3-1
 N_SIM_REPORT = 2_000          # the MDS rung is reported without a bar
 DIFF_SCALES = (1.0, 2.0 ** 0.5)
+SWEEP_GRIDS = {0: (7.0, 13.0), 3: (2.5, 8.0)}    # counts, 0.25 steps: brackets each block size's cliff
+SWEEP_STREAMS, SWEEP_RUNS, SWEEP_STEP = 4, 60, 0.25
 SEED = 20261213
 
 
@@ -104,6 +106,29 @@ def ladder(t, y, st: dict, k: dict, cfg: dict, blk_sel: int, n_sim: int = N_SIM,
     return {"blk_sel": blk_sel, "block_ops": block_size(blk_sel), "mds": mds, "diff_scale": diff_scale, "oc": out, "n_sim": n_sim, "n_pairs": P.N_PAIRS,
             "p_pass_at_eligible": out[f"d_{ELIGIBLE_D:g}"]["p_PASS"], "p_pass_at_zero": out["d_0"]["p_PASS"],
             "p_pass_at_mds": out[f"d_{-mds:g}"]["p_PASS"], "floor": floor, "p_fail_at_floor": out[f"d_{-floor:g}"]["p_FAIL"]}
+
+
+def all_alarmed_rate(t, y, by_window, k: dict, blk_sel: int, d: float) -> float:
+    """P(every one of the N_PAIRS minutes reaches ALARM) at |effect| d counts and noise x sqrt(2), over SWEEP_STREAMS
+    independent synthetic streams x SWEEP_RUNS window starts."""
+    t, y = np.asarray(t, float), np.asarray(y, float)
+    trend = np.polyval(np.polyfit(t, y, 2), t)
+    y2, scale = trend + DIFF_SCALES[-1] * (y - trend), DIFF_SCALES[-1]
+    hits = 0
+    for seed in range(SWEEP_STREAMS):
+        st = stream_of(by_window, k, seed=2000 + seed)
+        rng = np.random.default_rng([11, blk_sel, seed, int(d * 100)])
+        hits += sum(all(pairs_run(t, y2, st, k, rng, -d, block_size(blk_sel), d_alarm=-d / scale)["alarmed"]) for _ in range(SWEEP_RUNS))
+    return hits / (SWEEP_STREAMS * SWEEP_RUNS)
+
+
+def floor_sweep(t, y, by_window, k: dict, blk_sel: int) -> dict:
+    """The eligibility floor's derivation: the first grid effect from which every run of every stream alarms on all minutes."""
+    lo, hi = SWEEP_GRIDS[blk_sel]
+    rates = {float(d): all_alarmed_rate(t, y, by_window, k, blk_sel, float(d)) for d in np.arange(lo, hi + SWEEP_STEP / 2, SWEEP_STEP)}
+    ok = [d for d in rates if all(rates[x] == 1.0 for x in rates if x >= d)]
+    return {"blk_sel": blk_sel, "p_all_alarmed_by_effect": {f"{d:g}": r for d, r in rates.items()}, "derived_floor": min(ok) if ok else None,
+            "n_streams": SWEEP_STREAMS, "n_runs": SWEEP_RUNS, "diff_scale": DIFF_SCALES[-1]}
 
 
 def check_e_oc(t, y, st: dict, k: dict, cfg: dict, n_sim: int = N_SIM, n_report: int = N_SIM_REPORT) -> dict:

@@ -64,7 +64,7 @@ def load_noise() -> dict:
     off = [x * DIFF_SCALE for x in drift_oc.residuals_at(d["off_segs"], d["off_period_s"], drift_oc.PERIOD_S)[0]]
     k = S.det_consts()
     return {"leg1_resid": P.leg1_minute_resid(g["t"], g["y"]) * DIFF_SCALE,
-            "check_e": {"t": g["t"], "y": g["y"], "st": EO.stream_of(g["by_window"], k), "k": k},
+            "check_e": {"t": g["t"], "y": g["y"], "st": EO.stream_of(g["by_window"], k), "k": k, "by_window": g["by_window"]},
             "delta_stats": DV.scale_delta_stats(DJ.window_stats(d["on_windows"], DL.em_model()[0]), DIFF_SCALE),
             "drift": {"cm_on": (on, DC.BLOCKS["on"]), "cm_off": (off, DC.BLOCKS["off"])},
             "temp_model": _temp_model(g),
@@ -233,6 +233,10 @@ def _check_e(c, cfg):
              limit="the on-die verdict path is untested until L-07; proposed_rule_oc replays the rebuilt rule offline at both block sizes (software only); the OLD-detector ladder is kept below for comparison",
              proposed_rule_oc=oc)
     e["runnable"] = oc["runnable"]
+    if "by_window" in ce:          # load_noise always has it; only a synthetic test fixture lacks the per-readout windows
+        sweep = {str(b): EO.floor_sweep(ce["t"], ce["y"], ce["by_window"], ce["k"], int(b)) for b in cfg["check_e"]["eligible_floor"]}
+        e["floor_derivation"] = sweep
+        e["runnable"] = oc["runnable"] and all(v["derived_floor"] == cfg["check_e"]["eligible_floor"][b] for b, v in sweep.items())
     if lad:
         e["inherited_oc"] = {"file": lad["file"], "p_pass_at_-12": lad["p_pass_at_-12"], "p_pass_at_0": lad["p_pass_at_0"],
                              "runnable": O.runnable(lad["p_pass_at_-12"], lad["p_pass_at_0"])}
