@@ -205,7 +205,7 @@ def test_smoke_stops_resumes_is_labelled_and_never_judged(tmp_path):
         return rigs[-1]
 
     assert L.smoke(make, tmp_path / "smoke", STAMP) == 0 and len(rigs) == 2
-    raw = next((tmp_path / "smoke").glob("*.jsonl"))
+    (raw,) = (p for p in (tmp_path / "smoke").glob("*.jsonl") if not p.name.endswith(".sha256.jsonl"))
     assert all(r["label"] == L.SMOKE_LABEL for r in S.read_records(raw))
     with pytest.raises(ValueError, match="never judged"):
         A.final_records(raw)
