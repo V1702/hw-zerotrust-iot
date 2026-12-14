@@ -38,7 +38,7 @@ This file is a plan. It registers nothing and authorises no board time.
 ## Harness (C-40): B1 only
 
 `python -m vlsi.r3.host.l07_session {start|run} B1 | resume RAW | smoke`, then `python -m vlsi.r3.host.l07_analyze RAW`.
-B2..B6 are not built and are refused.
+B2..B6 are not built and are refused (#111, C-41).
 
 Host error vs STOP: a board that does not answer in time or does not reach its state (`TimeoutError`), or a re-read
 enrol response that differs from the enrolment commitment, is a final STOP. Everything else (programming tool, serial
