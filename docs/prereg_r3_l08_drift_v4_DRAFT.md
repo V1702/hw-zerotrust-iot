@@ -36,7 +36,7 @@ The first draft (90 min, 4 h) gave 0.8242 / 0.0901 on the slope alone and was no
 ## Owner actions
 
 1. Accept the 5 h legs and 120 min window (+2 h of board time).
-2. Supply the PENDING fields after L-07 (`smoke.b0_range`) and the harness SHA through the pin amendment in `docs/prereg_r3_l07_reverify_DRAFT.md`.
+2. Supply the PENDING fields after L-07 (`smoke.b0_range`) and the harness SHA through the pin amendment in `docs/prereg_r3_l07_reverify.md`.
 3. Docs-only registration commit.
 
 ## NOT done / NOT checked

@@ -1,13 +1,38 @@
-# DRAFT pre-registration: L-07 (#8) on-board re-verification of the rebuilt bitstream
+# Pre-registration: L-07 (#8) on-board re-verification of the rebuilt bitstream
 
-**Status: DRAFT, NOT REGISTERED.** Nothing here binds until the owner approves it and a docs-only registration commit follows. Issue: C-09 (#30). Plan: `docs/C09_R3_REVERIFY_PREREG_PLAN.md`. Owner rulings applied: D-7 (two cycles), D-13 (registration sequence), check E software OC (PR #106 threads).
+**Status: REGISTERED 2026-12-14** by owner ruling (all recommended), issue C-40 (#109) for #8. Plan: `docs/L07_ONBOARD_REVERIFY_PLAN.md`. Drafted under C-09 (#30): `docs/C09_R3_REVERIFY_PREREG_PLAN.md`. Where the text below says PROPOSED or "awaits the owner", the rulings here decide. Only this L-07 pre-registration is registered; the L-08 and L-09 drafts stay DRAFT.
+
+## Owner rulings (2026-12-14, before any board data)
+
+1. The criteria below are approved, with two reference-ring cycles (+4 h, D-7).
+2. Check E stimulus: **waster on** (`stim_req` = 1, the only setting the chip has). d = -12 counts is the OC's example of an eligible effect, not a board setting. The waster's effect on b0_diff on this bitstream is unmeasured; the reference ring may cancel much of it.
+3. Check E floor 10.25 (blk 0) / 4.25 (blk 3); NOT-EVALUABLE = STOP, no rerun on this bitstream.
+4. The floor is re-derived on the L-07 calibration before any check E data. The registered floor stays in force; if the re-derived floor is higher, STOP check E before judged data. No config edit.
+5. Check E pre-check: 10 minutes, not judged; |mean effect| must be at least floor + 2 counts (margin not derived). If short, halt before the judged minutes and ask the owner (not an automatic STOP).
+6. Settle skip 12 minutes per plateau, registered with the thermal time constant unmeasured.
+7. D-12 approved: NOT_REPRODUCED -> PASS; COMMON, CM_SPECIFIC -> FAIL; VOID, INCONCLUSIVE -> INCONCLUSIVE.
+8. D-13 pin location: `docs/prereg_r3_l07_amendment_harness_pin.md`.
+9. D-11 and D-14 stay open (L-09, L-08). L-07 still records the calibration centre and the benign minute flags.
+10. Day boundaries: B1..B6 as in the plan, each a registered session boundary. Each day: re-enrol, program prod once, reload the committed calibration bound to that programming's nonce without re-measuring it. Only B1 judges enrolment. Reprogrammings that a segment registers (enrolment, the PUF, recalibration and check D boots) are not a STOP.
+11. Check C and D calibrations follow their configs as written (committed and registered in `config/boards.yaml` before any evaluation op); the OC is restamped afterwards.
+
+**Board smoke test (ruled 2026-12-14, allowed once before the harness pin):** about 30 minutes, only to show the harness talks to the board, programs it, writes records with the right fields, and stops and resumes. No judged data: no verdicts, no comparison of readings with thresholds, no change to any rule, threshold or config because of what it shows. Output goes outside `results/`, is labelled SMOKE - NOT EVIDENCE and is never reused. A bug it finds is fixed through its own issue, review and merge, then restamp and pin.
+
+## Corrections before data (2026-12-14, after registration; no board data exists)
+
+Found while building the harness (C-40): the freeze ring holds raw B0, while the rebuilt detector judges b0_diff. The owner replied "procced and do what is best for the project" to these four recommendations; they apply from here.
+
+12. **Reading b0_diff** (calibration, ref_cancellation `y`, check C/D, check E pre-check): a probe CALIB (median 0, threshold above the b0_diff range, `con_q` = 0), so the ring's deviation word is b0_diff (RTL-SIM: `vlsi/r3/tb/test_l07_readout.py`; unmeasured on the board). Phase A stays on raw B0, uncalibrated, as registered. Under the probe the output is open and the detector cannot alarm: it never overlaps fail_closed or check E's judged minutes, and the "calibrated or output open = STOP" guard does not apply while it is loaded. blk_sel locks at a programming's first CALIB, so the probe carries that programming's blk_sel.
+13. **Check E "on-die == replay"**: a block is up to 88 ops and the ring holds 64, so replay is of the chip's decision from the event ring's logged S, V and hit sequence. It checks the decision logic, not the sensor sums.
+14. **Harness pin for B1 alone**, with a second pin before B2.
+15. **Board smoke**: each pinned harness stage may have its own smoke before its pin, within the same limits.
 
 ## Registration header (filled at registration)
 
 | Field | Value |
 |---|---|
-| Date registered | PENDING (owner) |
-| Criteria frozen at | PENDING (registration commit) |
+| Date registered | 2026-12-14 |
+| Criteria frozen at | the commit that gives this file its registered name (`git log --diff-filter=A -- docs/prereg_r3_l07_reverify.md`) |
 | Analysis code | `vlsi/r3/host/reverify_l07.py`, `oc_common.py`, `check_e_oc.py`, `prereg_oc_reverify.py` at `91c6e12` (full SHA in the OC result) |
 | OC result | `results/r3/91c6e12_20261214T142851Z_reverify_oc.json`, batch_nonce `c3e22a250bb68d7f`, n_sim 10000, seed 20261207 |
 | Config | `config/r3_reverify_l07.json`, `r3_cm_check_c_v2.json`, `r3_cm_check_d_v2.json` (sha256 in the OC result) |
