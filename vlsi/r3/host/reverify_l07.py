@@ -321,13 +321,14 @@ def _ref_not_estimable(s: dict, c: dict) -> str | None:
     pl = np.asarray(plat)[kp]
     n_exp = len(REG_SCHEDULE) * int(c.get("cycles", 1))
     # distinct settled acquisition minutes per plateau, each inside its own registered 30-minute window (a repeated timestamp is one reading)
-    got = {int(p): int(np.unique(m[(pl == p) & (m >= p * P.PLATEAU_MIN) & (m < (p + 1) * P.PLATEAU_MIN)]).size) for p in np.unique(pl)}
+    slot = np.floor(m)                                       # the registered acquisition slot is one minute: sub-minute timestamps share it
+    got = {int(p): int(np.unique(slot[(pl == p) & (m >= p * P.PLATEAU_MIN) & (m < (p + 1) * P.PLATEAU_MIN)]).size) for p in np.unique(pl)}
     short = [p for p in range(n_exp) if got.get(p, 0) < MIN_KEPT_PER_PLATEAU]
     if short or set(got) - set(range(n_exp)):
         return (f"plateau coverage: need {MIN_KEPT_PER_PLATEAU} distinct settled minutes inside each of the {n_exp} registered plateaus "
                 f"({int(c.get('cycles', 1))} cycle(s)); short or unexpected: {short or sorted(set(got) - set(range(n_exp)))}")
-    if np.unique(m).size != m.size:
-        return f"repeated acquisition slots: {m.size - np.unique(m).size} kept reading(s) repeat a minute (one record per slot)"
+    if np.unique(slot).size != slot.size:
+        return f"repeated acquisition slots: {slot.size - np.unique(slot).size} kept reading(s) repeat a one-minute slot (one record per slot)"
     lvl = np.array([REG_SCHEDULE[p % len(REG_SCHEDULE)] for p in range(n_exp)])
     mean = np.array([T[pl == p].mean() for p in range(n_exp)])
     base, half = mean[lvl == 0].mean(), 0.5 * P.STEP_C

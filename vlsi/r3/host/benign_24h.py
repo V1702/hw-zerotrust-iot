@@ -172,7 +172,8 @@ def merge_events(flags, merge_min: int) -> list[dict]:
 def judge_benign_events(segs: list[dict], cfg: dict, merge_min: int = 5, cluster_len: int = 1) -> dict:
     """CANDIDATE (not registered; the 1 % limit of #10 is on minutes, so this changes the quantity limited and needs the owner): the run's
     protocol guards as judge_benign, then PASS iff the CP95 upper bound on events per minute, alarms within merge_min minutes being one event, is
-    <= p_bar / cluster_len (the registered cluster length: an event stands for cluster_len alarm minutes, so the minute rate stays under p_bar)."""
+    <= p_bar / cluster_len (the registered cluster length) AND the OBSERVED alarm-minute rate is <= p_bar. Neither is a 95 % bound on the minute rate
+    (#10 asks for one): the candidate stays staged until it has a validated bound or the owner amends #10."""
     base = judge_benign(segs, cfg)
     if base["verdict"] != "PASS" and base.get("reason"):
         return base

@@ -679,3 +679,18 @@ def test_ref_cancellation_refuses_repeated_acquisition_slots_even_with_valid_cov
     out = R.judge_ref_cancellation(dup, cfg, np.random.default_rng(6), 100)
     assert out["verdict"] == "INCONCLUSIVE" and "repeated" in out["reason"]
     assert R.judge_ref_cancellation(good, cfg, np.random.default_rng(6), 100)["verdict"] in ("PASS", "FAIL")             # one record per slot is still judged
+
+
+def test_ref_cancellation_slot_is_the_minute_not_the_timestamp(cfg):
+    """Review round 4: copies of one reading at timestamps 0.001-0.100 min later share its one-minute slot and flipped FAIL to PASS."""
+    cfg = {**cfg, "ref_cancellation": {**cfg["ref_cancellation"], "cycles": 1}}
+    good = _cycle_sched(k=0.4)
+    first = [np.flatnonzero(good["plateau"] == p)[0] for p in range(len(R.REG_SCHEDULE))]
+    idx = np.concatenate([np.full(100, i) for i in first])
+    off = np.tile(np.linspace(0.001, 0.1, 100), len(first))
+    dup = {k: (np.concatenate([v, v[idx]]) if isinstance(v, np.ndarray) and v.shape == good["m"].shape else v) for k, v in good.items()}
+    dup["m"] = np.concatenate([good["m"], good["m"][idx] + off])
+    out = R.judge_ref_cancellation(dup, cfg, np.random.default_rng(6), 100)
+    assert out["verdict"] == "INCONCLUSIVE" and "repeated" in out["reason"]
+    half = {**good, "m": good["m"] + 0.4}                                                 # one record per slot at a fixed offset is still judged
+    assert R.judge_ref_cancellation(half, cfg, np.random.default_rng(6), 100)["verdict"] in ("PASS", "FAIL")
