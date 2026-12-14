@@ -18,6 +18,15 @@
 
 **Board smoke test (ruled 2026-12-14, allowed once before the harness pin):** about 30 minutes, only to show the harness talks to the board, programs it, writes records with the right fields, and stops and resumes. No judged data: no verdicts, no comparison of readings with thresholds, no change to any rule, threshold or config because of what it shows. Output goes outside `results/`, is labelled SMOKE - NOT EVIDENCE and is never reused. A bug it finds is fixed through its own issue, review and merge, then restamp and pin.
 
+## Corrections before data (2026-12-14, after registration; no board data exists)
+
+Found while building the harness (C-40): the freeze ring holds raw B0, while the rebuilt detector judges b0_diff. The owner replied "procced and do what is best for the project" to these four recommendations; they apply from here.
+
+12. **Reading b0_diff** (calibration, ref_cancellation `y`, check C/D, check E pre-check): a probe CALIB (median 0, threshold above the b0_diff range, `con_q` = 0), so the ring's deviation word is b0_diff (RTL-SIM: `vlsi/r3/tb/test_l07_readout.py`; unmeasured on the board). Phase A stays on raw B0, uncalibrated, as registered. Under the probe the output is open and the detector cannot alarm: it never overlaps fail_closed or check E's judged minutes, and the "calibrated or output open = STOP" guard does not apply while it is loaded. blk_sel locks at a programming's first CALIB, so the probe carries that programming's blk_sel.
+13. **Check E "on-die == replay"**: a block is up to 88 ops and the ring holds 64, so replay is of the chip's decision from the event ring's logged S, V and hit sequence. It checks the decision logic, not the sensor sums.
+14. **Harness pin for B1 alone**, with a second pin before B2.
+15. **Board smoke**: each pinned harness stage may have its own smoke before its pin, within the same limits.
+
 ## Registration header (filled at registration)
 
 | Field | Value |
