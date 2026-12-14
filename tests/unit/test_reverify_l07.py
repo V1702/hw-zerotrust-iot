@@ -694,3 +694,20 @@ def test_ref_cancellation_slot_is_the_minute_not_the_timestamp(cfg):
     assert out["verdict"] == "INCONCLUSIVE" and "repeated" in out["reason"]
     half = {**good, "m": good["m"] + 0.4}                                                 # one record per slot at a fixed offset is still judged
     assert R.judge_ref_cancellation(half, cfg, np.random.default_rng(6), 100)["verdict"] in ("PASS", "FAIL")
+
+
+def test_ref_cancellation_rejects_kept_rows_outside_their_labeled_plateau_window(cfg):
+    """Review round 5: zero-response rows from unkept minutes, tagged with the other cycle's plateau, passed coverage (which excluded them) but fed the fit."""
+    cfg = {**cfg, "ref_cancellation": {**cfg["ref_cancellation"], "cycles": 2}}
+    good = _cycle_sched(k=0.4, cycles=2)
+    n_pl = len(R.REG_SCHEDULE) * 2
+    pl = good["plateau"]
+    extra = np.concatenate([np.flatnonzero((pl == p) & ~good["keep"])[:20] for p in range(n_pl)])
+    assert extra.size > 100
+    dup = {**good, "plateau": pl.copy(), "keep": good["keep"].copy(), "y": good["y"].copy()}
+    dup["plateau"][extra] = (pl[extra] + len(R.REG_SCHEDULE)) % n_pl                      # labeled with the other cycle's plateau
+    dup["keep"][extra] = True
+    dup["y"][extra] = 0.0
+    out = R.judge_ref_cancellation(dup, cfg, np.random.default_rng(6), 100)
+    assert out["verdict"] == "INCONCLUSIVE" and "outside" in out["reason"]
+    assert R.judge_ref_cancellation(good, cfg, np.random.default_rng(6), 100)["verdict"] in ("PASS", "FAIL")

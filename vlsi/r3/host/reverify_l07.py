@@ -320,6 +320,9 @@ def _ref_not_estimable(s: dict, c: dict) -> str | None:
         return "no plateau index: the schedule coverage cannot be checked"
     pl = np.asarray(plat)[kp]
     n_exp = len(REG_SCHEDULE) * int(c.get("cycles", 1))
+    bad = np.flatnonzero(np.floor(m / P.PLATEAU_MIN).astype(int) != pl)           # every kept row feeds the means, the fit and the bootstrap
+    if bad.size:
+        return f"{bad.size} kept reading(s) lie outside their labeled plateau's {P.PLATEAU_MIN}-minute window"
     # distinct settled acquisition minutes per plateau, each inside its own registered 30-minute window (a repeated timestamp is one reading)
     slot = np.floor(m)                                       # the registered acquisition slot is one minute: sub-minute timestamps share it
     got = {int(p): int(np.unique(slot[(pl == p) & (m >= p * P.PLATEAU_MIN) & (m < (p + 1) * P.PLATEAU_MIN)]).size) for p in np.unique(pl)}
