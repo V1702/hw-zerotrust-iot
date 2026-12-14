@@ -255,3 +255,8 @@ def test_guard_off_eligible_floor():
     low = {**CFG, "check_e": {**CFG["check_e"], "eligible_floor": {"0": 0.0, "3": 0.0}}}
     assert R.judge_check_e(t, t, -9.0, 0, CFG)["verdict"] == "NOT-EVALUABLE"
     assert R.judge_check_e(t, t, -9.0, 0, low)["verdict"] == "PASS"
+
+
+def test_oc_result_paths_are_posix_on_every_host():
+    from vlsi.r3.host import prereg_oc_reverify as PO
+    assert "\\" not in PO._ladder_oc()["file"]

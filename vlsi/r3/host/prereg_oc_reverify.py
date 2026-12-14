@@ -216,7 +216,7 @@ def _ladder_oc() -> dict | None:
     if not live:
         return None
     d = json.loads(live[-1].read_text(encoding="utf-8"))["effect_ladder_oc"]["oc"]
-    return {"file": str(live[-1].relative_to(V.REPO)), "oc": d,
+    return {"file": V.rel(live[-1]), "oc": d,
             "p_pass_at_-12": d["d_-12"]["verdict_p_PASS"], "p_pass_at_0": d["d_0"]["verdict_p_PASS"]}
 
 
