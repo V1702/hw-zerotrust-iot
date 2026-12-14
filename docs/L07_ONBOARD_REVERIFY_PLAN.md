@@ -100,10 +100,10 @@ HARNESS COMMIT = the merge commit of PR #110 on phase-r3-fixes.
 
 SETUP (PowerShell, from the main checkout)
   git fetch origin
-  $H = git log origin/phase-r3-fixes --merges --grep "#110" -1 --format=%H
+  $H = gh pr view 110 --json mergeCommit -q .mergeCommit.oid
   git worktree add ../wt-L07 -b L-07-r3-l07-board $H
   cd ../wt-L07
-  git merge-base --is-ancestor 91c6e12 HEAD; if ($LASTEXITCODE) { "STOP" }
+  git merge-base --is-ancestor 91c6e12 HEAD; if ($LASTEXITCODE) { throw "STOP: 91c6e12 is not an ancestor" }
   New-Item -ItemType Directory -Force vlsi\r3\build | Out-Null
   foreach ($f in "r3_prod.bit","r3_prod.bit.provenance.json","r3_enrol.bit","r3_enrol.bit.provenance.json","r3_prod_ring_loops.txt") { Copy-Item "..\wt-L06\vlsi\r3\build\$f" vlsi\r3\build\ }
   python -m pytest tests/unit/test_l07_session.py -q        # must pass, else stop
@@ -125,8 +125,9 @@ ORDER. Ask me before any step not listed.
     on a harness that failed smoke. A board or bitstream fault is not a harness bug: stop and tell me.
  4. OC RESTAMP (Python 3.13.14, numpy 2.4.2, scipy 1.17.1; duration not recorded):
       python -m vlsi.r3.host.prereg_oc_reverify
-    Compare "entries" with results/r3/91c6e12_20261214T142851Z_reverify_oc.json: identical, else STOP. Commit the new
-    file alone. Then add results/retired/91c6e12_20261214T142851Z_reverify_oc.json, a "superseded" record in the same
+    Every field except git_sha and batch_nonce must equal the old result; must print identical, else STOP:
+      python -c "import json,sys; a,b=[json.load(open(f,encoding='utf-8')) for f in sys.argv[1:]]; [x.pop(k) for x in (a,b) for k in ('git_sha','batch_nonce')]; print('identical' if a==b else 'STOP')" results/r3/91c6e12_20261214T142851Z_reverify_oc.json results/r3/<new file>
+    Commit the new file alone. Then add results/retired/91c6e12_20261214T142851Z_reverify_oc.json, a "superseded" record in the same
     form as the other *_reverify_oc.json files there, and commit it.
  5. PIN (docs only): docs/prereg_r3_l07_amendment_harness_pin.md with: segment B1 only; harness commit $H; restamped OC
     file and batch_nonce; the smoke (date, exit code, "not evidence"). Commit, then push L-07-r3-l07-board.
@@ -136,9 +137,9 @@ ORDER. Ask me before any step not listed.
       python -m vlsi.r3.host.l07_session start B1
     It detaches and prints pid and log. READ THE LOG within a minute: a refusal by the child appears only there.
     Status: ..\L07_STATUS.md. Raw: vlsi/reports/r3_l07_B1_*.jsonl. Run nothing else on the host until the end record.
- 7. RESUME, only after a host error (exit 4) or a crash, once per block, same checkout, same nonce. It runs in the
-    foreground, so keep that terminal open:
-      python -m vlsi.r3.host.l07_session resume vlsi\reports\<raw>.jsonl
+ 7. RESUME, only after a host error (exit 4) or a crash, once per block, same checkout, same nonce. resume does not
+    detach by itself, and losing its shell spends the block's one resume, so launch it separately:
+      Start-Process python -ArgumentList '-m','vlsi.r3.host.l07_session','resume','vlsi\reports\<raw>.jsonl' -WindowStyle Hidden -RedirectStandardOutput ..\L07_resume.log -RedirectStandardError ..\L07_resume.err.log
 
 STOP RULES (pre-flight section 7; no retry on this bitstream)
   Board power loss, any reprogramming the harness did not do, CPU-RESET, checkpoint sha mismatch, a second resume of one
