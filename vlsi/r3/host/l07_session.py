@@ -21,7 +21,8 @@ import time
 from pathlib import Path
 
 from vlsi.r3.host import drift_legs as DL
-from vlsi.r3.host import r3_ref, r3_session as S
+from vlsi.r3.host import r3_ref
+from vlsi.r3.host import r3_session as S
 from vlsi.r3.host.cm_check_c import Recorder
 
 REPO = Path(__file__).resolve().parents[3]
@@ -74,7 +75,11 @@ def keys_from(counts: list[list[int]], helper: list[list[int]]) -> dict:
 
 
 def b_ring_lock(ctx: Ctx) -> None:
-    from vlsi.r3.host.reverify_l07 import fixed_nets, rings_from_export, rings_from_lock_tcl
+    from vlsi.r3.host.reverify_l07 import (
+        fixed_nets,
+        rings_from_export,
+        rings_from_lock_tcl,
+    )
     tcl = (REPO / "vlsi" / "r3" / "constraints" / "r3_ro_loop.tcl").read_text(encoding="utf-8")
     export = ctx.rig.build_file("r3_prod_ring_loops.txt")
     ctx.put("ring_export", sha256=hashlib.sha256(export).hexdigest(), bitstream_sha256=ctx.rig.sha("prod"))

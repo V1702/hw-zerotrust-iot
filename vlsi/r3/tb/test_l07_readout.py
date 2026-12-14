@@ -10,10 +10,10 @@ import json
 import os
 
 import cocotb
+import test_core as tc
 from cocotb.triggers import ClockCycles
 
-import test_core as tc
-from vlsi.r3.host import r3_ref, sim_profile
+from vlsi.r3.host import r3_ref
 
 OUT = {}
 

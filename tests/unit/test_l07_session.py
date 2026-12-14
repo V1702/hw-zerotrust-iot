@@ -1,6 +1,5 @@
 """L-07 harness, segment B1, against a fake board (no hardware; never evidence for any gate)."""
 import hashlib
-import json
 from pathlib import Path
 
 import pytest
