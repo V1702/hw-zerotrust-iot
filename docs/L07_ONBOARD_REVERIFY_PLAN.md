@@ -91,6 +91,8 @@ never edit a raw file, never change a rule after data.
 
 ## Prompt for the fresh L-07 session
 
+**SUPERSEDED 2026-12-14:** the rulings below are given (`docs/prereg_r3_l07_reverify.md`). Start from `current_state.md` and PR #110; first step: re-review the fix commit.
+
 ```
 Start L-07 (#8). First read docs/L07_ONBOARD_REVERIFY_PLAN.md, the #8 comments,
 docs/prereg_r3_l07_reverify.md and docs/r3_board_session_preflight.md.
