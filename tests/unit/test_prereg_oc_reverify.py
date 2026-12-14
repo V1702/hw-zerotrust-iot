@@ -45,10 +45,12 @@ def test_no_gate_cannot_fail(entries):
 
 
 def test_no_gate_cannot_pass(entries):
-    """On quiet synthetic noise every gate can pass except the staged one: benign_24h waits for a measured cluster length (D-11)."""
-    with pytest.raises(AssertionError, match=r"\['benign_24h'\]"):
+    """On quiet synthetic noise every gate can pass except the two staged ones: benign_24h waits for a measured cluster length (D-11) and drift_v4's
+    full verdict waits for the smoke b0_range (D-14); the conditional slope/delta rates are reported beside it."""
+    with pytest.raises(AssertionError, match=r"\['drift_v4', 'benign_24h'\]"):
         M.assert_no_gate_cannot_pass(entries)
-    M.assert_no_gate_cannot_pass({k: v for k, v in entries.items() if k != "benign_24h"})
+    M.assert_no_gate_cannot_pass({k: v for k, v in entries.items() if k not in ("benign_24h", "drift_v4")})
+    assert entries["drift_v4"]["detail"]["conditional_runnable"] is True
 
 
 def test_deterministic_entries_carry_both_fixtures(entries):
