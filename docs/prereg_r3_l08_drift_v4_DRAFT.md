@@ -8,8 +8,8 @@
 |---|---|
 | Date registered | PENDING (owner) |
 | Criteria frozen at | PENDING |
-| Analysis code | `vlsi/r3/host/drift_v4.py`, `drift_joint.py`, `prereg_oc_reverify.py` at `0275ce3` (full SHA in the OC result) |
-| OC result | `results/r3/0275ce3_20261213T195538Z_reverify_oc.json`, batch_nonce `9d767226b465d6a4` (entry `drift_v4`) |
+| Analysis code | `vlsi/r3/host/drift_v4.py`, `drift_joint.py`, `prereg_oc_reverify.py` at `cff46b2` (full SHA in the OC result) |
+| OC result | `results/r3/cff46b2_20261214T044803Z_reverify_oc.json`, batch_nonce `7556100145e4ba2f` (entry `drift_v4`) |
 | Config | `config/r3_drift_legs_v4.json` (legs 5 h, window 120 min, settle 0.1; `smoke.b0_range` PENDING-L-07, `harness` PENDING-L-08) |
 | Bitstream | prod `90aae4d388bdf94a74f020ad53a829c7c29cbd5316b004e05a4c6d5c1fe59c4a` |
 | Board time | 14 h (12 h in the first draft, +1 h on each of the two legs, D-10) |
@@ -29,7 +29,7 @@ Joint bar (RC-R3-3): P(leg PASS | flat) >= 0.95 and P(leg PASS | +-0.2/h) <= 0.0
 
 The first draft (90 min, 4 h) gave 0.8242 / 0.0901 on the slope alone and was not runnable; the 120 min window and 5 h legs, both from the RC-R3-3 candidate set, meet the bars. The smoke is OC'd on planted fixtures (good PASS; six rules broken one at a time FAIL; a PENDING `b0_range` is refused), not on noise.
 
-**Smoke.** The slope and delta rates are conditional on the smoke passing. The smoke is a deterministic gate (fixtures, not noise) whose `b0_range` is PENDING, so the full leg verdict cannot PASS until it is registered. **Owner ruling needed:** accept the smoke as a separate deterministic gate with the rates labelled conditional.
+**Smoke.** The slope and delta rates are conditional on the smoke passing and are reported as `conditional_runnable`; the entry's own `runnable` (the FULL leg verdict) is false until the smoke range is registered. The smoke is a deterministic gate (fixtures, not noise) whose `b0_range` is PENDING, so the full leg verdict cannot PASS until it is registered. **Owner ruling needed:** accept the smoke as a separate deterministic gate with the rates labelled conditional.
 
 **Limits.** Noise above 27 s (CM-on) / 600 s (CM-off) is not observed. Hourly delta change is modelled as sampling only. The slope and delta parts are drawn independently, as in the v3 joint OC. There is no in-leg re-check (v4 has none). The smoke range is PENDING until the L-07 calibration centre exists.
 
