@@ -704,7 +704,8 @@ def test_ref_cancellation_rejects_kept_rows_outside_their_labeled_plateau_window
     good = _cycle_sched(k=0.4, cycles=2)
     n_pl = len(R.REG_SCHEDULE) * 2
     pl = good["plateau"]
-    extra = np.concatenate([np.flatnonzero((pl == p) & ~good["keep"])[:20] for p in range(n_pl)])
+    skipped = ~R.settle_keep(good["m"], cfg["ref_cancellation"]["skip_min"])           # the rows the judge itself drops
+    extra = np.concatenate([np.flatnonzero((pl == p) & skipped)[:20] for p in range(n_pl)])
     assert extra.size > 100
     dup = {**good, "plateau": pl.copy(), "keep": good["keep"].copy(), "y": good["y"].copy()}
     dup["plateau"][extra] = (pl[extra] + len(R.REG_SCHEDULE)) % n_pl                      # labeled with the other cycle's plateau

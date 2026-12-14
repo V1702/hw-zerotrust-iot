@@ -32,10 +32,42 @@ def _ref(s):
 
 
 # ------------------------------------------------------------------ ref cancellation: the judge computes the settle mask itself
+def test_settle_mask_is_the_registered_skip_whatever_the_temperature_does():
+    skip = CFG["ref_cancellation"]["skip_min"]
+    m = np.delete(np.arange(480.0), 100)
+    assert np.array_equal(R.settle_keep(m, skip), m % P.PLATEAU_MIN >= skip)
+    assert P.PLATEAU_MIN - skip >= R.MIN_KEPT_PER_PLATEAU and skip >= 2 * P.TAU_TH_MIN                        # longer (15) left too few minutes to be runnable
+
+
 @pytest.mark.parametrize("seed", range(5))
-def test_settle_mask_equals_the_registered_schedule_rule(seed):
-    s = _trace(0.2, seed)
-    assert np.array_equal(R.settle_keep(s["m"], s["T"]), s["keep"])
+def test_temperature_noise_does_not_stop_an_honest_run(seed):
+    s = _trace(0.0, seed)
+    s["T"] = np.round(s["T"] + np.random.default_rng(seed + 100).normal(0, 0.2, len(s["m"])), 1)
+    assert _ref(s)["verdict"] == "PASS"
+
+
+def test_a_stuck_readout_is_not_perfect_cancellation(monkeypatch):
+    s = _trace()
+    s["y"] = np.full(len(s["m"]), 7.0)
+    assert _ref(s)["verdict"] == "FAIL"
+    ops = np.full(32768, 100.0)
+    ci = lambda a: (100.0, 100.0)
+    assert R.judge_calibration(ops, 100.0, CFG["calibration"], ci_fn=ci)["verdict"] == "FAIL"
+    monkeypatch.setattr(R, "_stuck", lambda x: False)                           # guard off: both pass
+    assert _ref(s)["verdict"] == "PASS"
+    assert R.judge_calibration(ops, 100.0, CFG["calibration"], ci_fn=ci)["verdict"] == "PASS"
+
+
+def test_base_plateaus_that_wander_are_inconclusive(monkeypatch):
+    s = _trace()
+    pl = (s["m"] // P.PLATEAU_MIN).astype(int)
+    shift = np.zeros(len(pl))
+    for i, p in enumerate(p for p in range(16) if P.SCHEDULE[p % 8] == 0):
+        shift[pl == p] = 8.0 if i % 2 == 0 else -8.0
+    s["T"] = s["T"] + shift
+    assert _ref(s)["verdict"] == "INCONCLUSIVE"
+    monkeypatch.setattr(R, "_levels_follow", lambda mean, lvl: True)
+    assert _ref(s)["verdict"] != "INCONCLUSIVE"
 
 
 def test_a_hand_picked_keep_mask_changes_nothing():
@@ -169,6 +201,34 @@ def test_phase_a_record_from_the_committed_analysis():
 @pytest.mark.parametrize("over", [{"DD_ci": [0.1]}, {"DD_ci": None}, {"bad_frac_max": None}])
 def test_phase_a_malformed_record_is_void_not_a_crash(over):
     assert R.judge_phase_a(RUN._phase_a(D_on=4.0, **over))["outcome"] == "VOID"
+
+
+def test_phase_a_record_with_no_cells_is_void_not_a_crash():
+    res = _phase_a_result()
+    res["cells"] = {}
+    assert R.judge_phase_a(R.phase_a_record(res))["outcome"] == "VOID"
+
+
+def test_guard_off_type_checks(monkeypatch):
+    slip = _boots(key_is_zero=False, ack_mac_ok=1)
+    assert R.judge_puf(slip, 20)["verdict"] == "FAIL"
+    monkeypatch.setattr(R, "_int", lambda v: isinstance(v, (int, np.integer)))
+    monkeypatch.setattr(R, "_true", bool)
+    monkeypatch.setitem(R.PUF_RULES, "mac_ok", lambda b: bool(b.get("ack_mac_ok")))
+    assert R.judge_puf(slip, 20)["verdict"] == "PASS"
+
+
+def test_guard_off_phase_a_shape(monkeypatch):
+    rec = RUN._phase_a(guards_ok="no")
+    assert R.judge_phase_a(rec)["outcome"] == "VOID"
+    monkeypatch.setattr(R, "_true", lambda v: True)
+    assert R.judge_phase_a(rec)["outcome"] != "VOID"
+
+
+def test_guard_off_ring_lock_registered_totals():
+    junk = {str(r): {"luts": ["x"], "pins": ["y"], "routes": []} for r in [*range(16), "u_ref"]}
+    lax = R.judge_ring_lock(junk, copy.deepcopy(junk), counts={"loop_luts": 17, "loop_pins": 17, "fixed_routes": 0}, keys=list(junk))
+    assert lax["verdict"] == "PASS"                                              # the registered defaults are what refuse it
 
 
 def test_phase_a_accepts_numpy_record():

@@ -297,6 +297,8 @@ def judge_calibration(ops: np.ndarray, centre: float, cfg: dict, ci_fn=None, rng
     x = np.asarray(ops, float)
     if not np.isfinite(x).all():
         return {"verdict": "FAIL", "reason": "non-finite op in the record"}
+    if _stuck(x):
+        return {"verdict": "FAIL", "reason": "the readout never changes"}
     if ci_fn is None:
         from vlsi.r3.host import cm_shift
         r = rng or np.random.default_rng(4242)
@@ -378,6 +380,7 @@ def xadc_oc(c: dict, rng, n_sim: int = 10_000, sd: float = 0.15) -> dict:
 REF_RULES = {
     "k_hw": lambda o, c: _le(o["k_hw"], c["k_hw_max"]),
     "k_upper": lambda o, c: _le(abs(o["k"]) + o["k_hw"], c["k_upper_max"]),
+    "readout_moves": lambda o, c: not o["stuck"],
 }
 
 
@@ -401,19 +404,10 @@ REG_SCHEDULE = tuple(P.SCHEDULE)           # the registered plateau levels of on
 MIN_KEPT_PER_PLATEAU = 10                   # settled readings a plateau must keep (of 30)
 
 
-def settle_keep(m: np.ndarray, T: np.ndarray) -> np.ndarray:
-    """The registered settle rule of prereg_oc_r3.schedule, applied by the judge: from the first row of each plateau where the
-    logged temperature moved less than KEEP_SLOPE degC/min on that row and the one before, the rest of the plateau is kept."""
-    slope = np.abs(np.gradient(T, m))
-    pl = m // P.PLATEAU_MIN
-    keep = np.zeros(m.size, bool)
-    for p in np.unique(pl):
-        i = np.flatnonzero(pl == p)
-        s = slope[i]
-        ok = [k for k in range(i.size) if np.all(s[max(k - 1, 0):k + 1] < P.KEEP_SLOPE)]
-        if ok:
-            keep[i[ok[0]:]] = True
-    return keep
+def settle_keep(m: np.ndarray, skip_min: int) -> np.ndarray:
+    """A fixed registered skip from each plateau start. A slope test on the logged temperature turned a few hundredths of a
+    degree of sensor noise into INCONCLUSIVE; a skip by slot index cannot be moved by noise."""
+    return m % P.PLATEAU_MIN >= skip_min
 
 
 def _slots_bad(s: dict, c: dict) -> str | None:
@@ -435,6 +429,19 @@ def _slots_bad(s: dict, c: dict) -> str | None:
     return None
 
 
+def _levels_follow(mean: np.ndarray, lvl: np.ndarray) -> bool:
+    """Every warm (cool) plateau is half a step above (below) the nearest base plateau on each side: local, so slow ambient
+    drift over hours passes while a wandering base does not."""
+    base = np.flatnonzero(lvl == 0)
+    return all(lvl[p] * (mean[p] - mean[b]) >= 0.5 * P.STEP_C
+               for p in np.flatnonzero(lvl) for b in (*base[base < p][-1:], *base[base > p][:1]))
+
+
+def _stuck(x: np.ndarray) -> bool:
+    """A readout that never changes is a dead path, not a quiet one."""
+    return bool(np.ptp(x) == 0)
+
+
 def _ref_not_estimable(s: dict, c: dict) -> str | None:
     """k is only estimable if every plateau of every registered cycle kept settled readings, each at its registered level (warm above
     base above cool by half a step at least), and the design is full rank."""
@@ -447,8 +454,7 @@ def _ref_not_estimable(s: dict, c: dict) -> str | None:
                 f"({int(c.get('cycles', 1))} cycle(s)); short: {short}")
     lvl = np.array([REG_SCHEDULE[p % len(REG_SCHEDULE)] for p in range(n_exp)])
     mean = np.array([T[pl == p].mean() for p in range(n_exp)])
-    base, half = mean[lvl == 0].mean(), 0.5 * P.STEP_C
-    if not (np.all(mean[lvl > 0] >= base + half) and np.all(mean[lvl < 0] <= base - half)):
+    if not _levels_follow(mean, lvl):
         return "plateau temperatures do not follow the registered warm/base/cool levels"
     if np.linalg.matrix_rank(np.column_stack([np.ones(m.size), m, T]), tol=1e-8 * max(float(np.ptp(T)), 1.0) * max(float(np.ptp(m)), 1.0)) < 3:
         return "temperature is collinear with time and the constant (rank-deficient design)"
@@ -462,11 +468,11 @@ def judge_ref_cancellation(s: dict, cfg: dict, rng, n_boot: int = 300) -> dict:
     if why:
         return {"verdict": "INCONCLUSIVE", "reason": why}
     m, T, y = (np.asarray(s[k], float) for k in ("m", "T", "y"))
-    s = {"m": m, "T": T, "y": y, "plateau": (m // P.PLATEAU_MIN).astype(int), "keep": settle_keep(m, T)}   # the record's own are ignored
+    s = {"m": m, "T": T, "y": y, "plateau": (m // P.PLATEAU_MIN).astype(int), "keep": settle_keep(m, c["skip_min"])}   # the record's own are ignored
     why = _ref_not_estimable(s, c)
     if why:
         return {"verdict": "INCONCLUSIVE", "reason": why}
-    o = diff_k_check(s, rng, n_boot)
+    o = diff_k_check(s, rng, n_boot) | {"stuck": _stuck(y[s["keep"]])}
     rules = {k: bool(g(o, c)) for k, g in REF_RULES.items()}
     return _verdict(all(rules.values()), rules=rules, **o)
 
@@ -484,9 +490,14 @@ def schedule_cycles(c: dict, k: float, resid: np.ndarray, rng, k_dn: float | Non
 
 def ref_oc(resid: np.ndarray, c: dict, rng, n_sim: int = 1000, n_boot: int = 200) -> dict:
     """k grid (0, k_upper_max, k_phase_a) on the registered cycles. Pass at k = 0, fail at Phase A's k; the middle point is reported without a bar."""
+    def one(k):     # sensor noise on the logged T, rounded as the harness logs it: the OC must see what the board shows
+        s = schedule_cycles(c, k, resid, rng)
+        s["T"] = np.round(s["T"] + rng.normal(0, c["t_noise_c"], s["T"].size), 1)
+        return s
+
     ps = {}
     for name, k in (("k0", 0.0), (f"k{c['k_upper_max']:g}", c["k_upper_max"]), (f"k{c['k_phase_a']:g}", c["k_phase_a"])):
-        ps[f"p_pass_{name}"] = float(np.mean([judge_ref_cancellation(schedule_cycles(c, k, resid, rng), {"ref_cancellation": c}, rng, n_boot)["verdict"] == "PASS"
+        ps[f"p_pass_{name}"] = float(np.mean([judge_ref_cancellation(one(k), {"ref_cancellation": c}, rng, n_boot)["verdict"] == "PASS"
                                               for _ in range(n_sim)]))
     ps["runnable"] = runnable(ps["p_pass_k0"], ps[f"p_pass_k{c['k_phase_a']:g}"], 0.95, 0.05)
     return ps
@@ -513,7 +524,7 @@ def phase_a_record(res: dict) -> dict:
     return {"complete": res["complete"], "positive_control_ok": bool(pc and pc["pass"]), "guards_ok": res["guards_ok"],
             "contrasts_finite": all(math.isfinite(v["value"]) for v in con.values()),
             "perturbed_flips_outcome": bool(ro["perturbed"] and ro["outcome_with_Dp_as_D"] != res["rule_outcome"]),
-            "bad_frac_max": max(v["bad_frac"] for v in res["cells"].values()),
+            "bad_frac_max": max((v["bad_frac"] for v in res["cells"].values()), default=None),
             "D_on": con["D_on"]["value"], "DD_ci": con["DD"]["ci95"]}
 
 
