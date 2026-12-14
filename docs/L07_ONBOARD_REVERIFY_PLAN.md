@@ -35,6 +35,17 @@ This file is a plan. It registers nothing and authorises no board time.
 | S2 | Harness, under its own backlog issue (a harness PR cannot close #8): one segment per row below; v2 harness for checks C and D; records exactly as the draft's "Record contract"; replay and crash tests | merged PR |
 | S3 | Registration commit (docs only), OC restamp at the harness commit, docs-only harness pin (D-13 order as written in the draft) | commits |
 
+## Harness (C-40): B1 only
+
+`python -m vlsi.r3.host.l07_session {start|run} B1 | resume RAW | smoke`, then `python -m vlsi.r3.host.l07_analyze RAW`.
+B2..B6 are not built and are refused.
+
+Host error vs STOP: a board that does not answer in time or does not reach its state (`TimeoutError`), or a re-read
+enrol response that differs from the enrolment commitment, is a final STOP. Everything else (programming tool, serial
+link, register bus error, ID mismatch) is a host error: exit 4, one `resume` per block, then STOP. The acknowledge wait is
+2 s, so a stalled host can cause a STOP: run nothing else. A resume from another checkout, with another board or other
+build files is refused and writes nothing.
+
 ## Board days (ESTIMATE, from the 6698a72d campaign, ±30 %; not measured on the new bitstream)
 
 Source: `docs/r3_rebuild_scope_DRAFT.md` section 3, plus 4 h for the second reference cycle (D-7). Total about 32 h.

@@ -10,6 +10,7 @@ from vlsi.r3.host import r3_hw, r3_ref
 from vlsi.r3.host import r3_session as S
 from vlsi.r3.host.hw_stages import DEVICE_ID
 
+REAL_EXPORT_SHA = L.export_sha
 STAMP = {"git_sha": "0" * 40, "batch_nonce": "fake"}
 COUNTS = [100_000 + 731 * i for i in range(16)]
 TCL = (L.REPO / "vlsi" / "r3" / "constraints" / "r3_ro_loop.tcl").read_text(encoding="utf-8")
@@ -28,6 +29,11 @@ def export() -> bytes:
             pins = " ".join(p.split(":", 1)[1] for p in ring["pins"] if p.split(":", 1)[0] == j)
             lines.append(f"{i}|{j}|{loc}|{bel}|{pins}|x|{routes.get(j, 'r')}")
     return "\n".join(lines).encode()
+
+
+@pytest.fixture(autouse=True)
+def fake_export_is_the_build(monkeypatch):
+    monkeypatch.setattr(L, "export_sha", lambda: hashlib.sha256(export()).hexdigest())
 
 
 class Board:
@@ -130,10 +136,27 @@ def test_second_resume_of_a_block_stops(tmp_path):
     assert L.resume_segment(rig, raw, head=STAMP["git_sha"]) == 3 and rig.boots == []
 
 
-def test_moved_head_stops(tmp_path):
+def test_wrong_checkout_or_board_on_resume_refuses_without_burning_the_segment(tmp_path):
     raw = crash_after(tmp_path, FIRST_PROD_BOOT + 3)
-    rig = Rig()
-    assert L.resume_segment(rig, raw, head="1" * 40) == 3 and rig.boots == []
+    before = raw.read_bytes()
+    for rig, head in ((Rig(), "1" * 40), (Rig(serial="X"), STAMP["git_sha"])):
+        assert L.resume_segment(rig, raw, head=head) == 2 and rig.boots == [] and raw.read_bytes() == before
+    assert L.resume_segment(Rig(), raw, head=STAMP["git_sha"]) == 0 and verdicts(raw) == ALL_PASS
+
+
+def test_a_changed_response_on_resume_stops(tmp_path, monkeypatch):
+    raw = crash_after(tmp_path, FIRST_PROD_BOOT + 3)
+    real = L.keys_from
+    monkeypatch.setattr(L, "keys_from", lambda c, h: (real(c, h)[0], "other"))
+    assert L.resume_segment(Rig(), raw, head=STAMP["git_sha"]) == 3
+    assert "commitment" in S.read_records(raw)[-1]["reason"]
+
+
+def test_an_export_that_is_not_the_build_refuses_before_writing(tmp_path, monkeypatch):
+    monkeypatch.setattr(L, "export_sha", REAL_EXPORT_SHA)
+    assert len(L.export_sha()) == 64
+    rc, raw = run(tmp_path, Rig())
+    assert rc == 2 and not raw.exists()
 
 
 @pytest.mark.parametrize("cycles,rc", [(2000, 0), (10, 3)])

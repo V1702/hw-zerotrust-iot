@@ -51,7 +51,8 @@ def main(argv: list[str]) -> int:
     head = S.V._git("rev-parse", "HEAD")
     res = {"check": "r3_l07_B1", "git_sha": head, "batch_nonce": secrets.token_hex(8), "tier": "MEASURED-HW",
            "raw": raw.relative_to(L.REPO).as_posix(), "raw_sha256": hashlib.sha256(raw.read_bytes()).hexdigest(),
-           "run_git_sha": S.read_records(raw)[0]["git_sha"], "checks": checks}
+           "run_git_sha": S.read_records(raw)[0]["git_sha"], "run_batch_nonce": S.read_records(raw)[0]["batch_nonce"],
+           "checks": checks}
     p = L.REPO / "results" / "r3" / f"{head[:7]}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}_l07_b1.json"
     p.write_text(json.dumps(res, indent=1, default=str) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps({c: v["verdict"] for c, v in checks.items()}), p.relative_to(L.REPO))
