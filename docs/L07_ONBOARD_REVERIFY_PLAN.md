@@ -1,6 +1,6 @@
 # L-07 (#8) on-board re-verification: staged plan
 
-Read with `docs/prereg_r3_l07_reverify_DRAFT.md` (criteria, record contract) and `docs/r3_board_session_preflight.md`.
+Read with `docs/prereg_r3_l07_reverify.md` (criteria, record contract) and `docs/r3_board_session_preflight.md`.
 This file is a plan. It registers nothing and authorises no board time.
 
 ## Rules that do not bend
@@ -82,7 +82,7 @@ never edit a raw file, never change a rule after data.
 
 ```
 Start L-07 (#8). First read docs/L07_ONBOARD_REVERIFY_PLAN.md, the #8 comments,
-docs/prereg_r3_l07_reverify_DRAFT.md and docs/r3_board_session_preflight.md.
+docs/prereg_r3_l07_reverify.md and docs/r3_board_session_preflight.md.
 Verify `git merge-base --is-ancestor 91c6e12 HEAD` and run the L-07 tests; if either fails, stop.
 Use the merged judges as they are. Do not rewrite or copy them.
 Ask me for the owner rulings listed in the plan before building anything that depends on them.
