@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/r3/31758bc_20261213T164053Z_reverify_oc.json",
+  "sha256": "488902a0dc9757b0e07dc0c78bdc7f1080614822624ed7315e9670b7722c8b55",
+  "superseded_by": "results/r3/020b8d6_20261213T183440Z_reverify_oc.json",
+  "reason": "stale after the review round 2 commits (ring-lock authoritative keys, ref-cancellation plateau coverage and two cycles, D-10 120 min / 5 h legs, D-14 joint leg OC and smoke judge, D-11 cluster-aware event rule, check E offline OC at both block sizes). Not a restamp: the entries differ (ref_cancellation, check_e, drift_v4 and benign_24h changed). The stale file is kept, never deleted."
+}

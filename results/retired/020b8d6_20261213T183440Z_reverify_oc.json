@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/r3/020b8d6_20261213T183440Z_reverify_oc.json",
+  "sha256": "927a189540ab46389fa3d77ba928f530ec757dc7f9012808e1f150b17fb72ebb",
+  "superseded_by": "results/r3/0275ce3_20261213T195538Z_reverify_oc.json",
+  "reason": "stale after the review round 3 commits (distinct-minute plateau coverage, finite smoke fields, event-rule minute cap, synthetic-stream Check E OC at 10000 sims with the differential-noise scale). Not a restamp: the check_e, benign_24h and drift_v4 entries changed. Kept, never deleted."
+}

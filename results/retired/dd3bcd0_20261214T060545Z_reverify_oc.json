@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/r3/dd3bcd0_20261214T060545Z_reverify_oc.json",
+  "sha256": "1c3f0e00cedc6d33cbe379c8cfdb43f7d4e61da289617302af78eb2b92b37e35",
+  "superseded_by": "results/r3/fd1b68a_20261214T072134Z_reverify_oc.json",
+  "reason": "stale after the review round 5 code commit (ref-cancellation rejects kept readings outside their labeled plateau window). Kept, never deleted."
+}

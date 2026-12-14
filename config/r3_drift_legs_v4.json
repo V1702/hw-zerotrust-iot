@@ -1,0 +1,51 @@
+{
+  "check": "r3_drift_legs",
+  "version": 4,
+  "status": "DRAFT (C-09, #30): L-08 drift legs on the L-06 prod bitstream, gated on the temperature-conditioned slope of b0_diff. Not registered until the owner approves D-10 and a docs-only registration commit follows. Settle and coverage are copied from v3 unchanged; the legs are 5 h with a 120 min window (owner ruling D-10, both from the RC-R3-3 candidate set).",
+  "supersedes": "config/r3_drift_legs_v3.json (v3, frozen, never run: it was registered for 6698a72d)",
+  "amendment": "D-10: window 90 -> 120 min and legs 4 -> 5 h, both inside the RC-R3-3 candidate set (WINDOWS_MIN, LEGS_H); the 0.1 counts/h bound is unchanged",
+  "prereg": "docs/prereg_r3_l08_drift_v4_DRAFT.md",
+  "tier": "MEASURED-HW, loaded dev host",
+  "harness": "PENDING-L-08: vlsi/r3/host/drift_legs.py is the old-bitstream harness (b0, no XADC T); L-08 builds the new one and its SHA goes in the registration header",
+  "bitstream": "vlsi/r3/build/r3_prod.bit",
+  "bitstream_sha256": "90aae4d388bdf94a74f020ad53a829c7c29cbd5316b004e05a4c6d5c1fe59c4a",
+  "settle": 0.1,
+  "coverage_min": 0.9,
+  "power_off_min_s": 3600,
+  "power_on_to_start_max_s": 1800,
+  "start_temp_tol_c": 2.0,
+  "readout": {
+    "burst_s": 0.25,
+    "drop_last": 2,
+    "max_bad_frac": 0.001
+  },
+  "smoke": {
+    "duration_s": 300,
+    "min_readouts": 673,
+    "b0_range": "PENDING-L-07: a b0_diff range around the L-07 calibration centre, filled by amendment before data (v3 had a b0 range for the previous bitstream)",
+    "max_cadence_s": 0.446
+  },
+  "legs": {
+    "1": {
+      "state": "QUARANTINED",
+      "cm": true,
+      "duration_h": 5.0,
+      "rule": "slope",
+      "window_min": 120,
+      "delta": true,
+      "delta_rule": "spread_only"
+    },
+    "2": {
+      "state": "UNCAL",
+      "cm": false,
+      "duration_h": 5.0,
+      "rule": "slope",
+      "window_min": 120,
+      "delta": false
+    }
+  },
+  "signal": "b0_diff",
+  "temperature": "xadc",
+  "gated_stat": "t_conditioned_slope",
+  "readout_period_s": 0.401
+}

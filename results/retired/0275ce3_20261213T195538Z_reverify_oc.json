@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/r3/0275ce3_20261213T195538Z_reverify_oc.json",
+  "sha256": "f8b797fc04940f8c7d8ac5b7b22e414ef493826834653047ad644beeac8538c1",
+  "superseded_by": "results/r3/cff46b2_20261214T044803Z_reverify_oc.json",
+  "reason": "stale after the review round 3b commits (one record per ref-cancellation slot, event-rule observed minute rate <= p_bar, drift_v4 full verdict not runnable while the smoke range is pending, block-for-block Check E parity). The drift_v4 and benign_24h entries changed. Kept, never deleted."
+}

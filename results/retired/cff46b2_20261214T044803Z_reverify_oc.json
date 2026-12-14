@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/r3/cff46b2_20261214T044803Z_reverify_oc.json",
+  "sha256": "fad7f8b99a2586e156ca52c187c7af55e4d8ffcb426df5f3dc597ec42cdbcbb1",
+  "superseded_by": "results/r3/dd3bcd0_20261214T060545Z_reverify_oc.json",
+  "reason": "stale after the review round 4 code commit (ref-cancellation slot validation by minute; event-rule docstring). Entries other than ref_cancellation are unchanged in distribution. Kept, never deleted."
+}

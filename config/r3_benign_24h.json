@@ -1,0 +1,16 @@
+{
+ "check": "r3_benign_24h",
+ "version": 1,
+ "status": "DRAFT",
+ "note": "L-09 (#10) 24 h benign gate. DRAFT until the owner approves D-11 and a docs-only registration commit follows.",
+ "bitstream_sha256": "90aae4d388bdf94a74f020ad53a829c7c29cbd5316b004e05a4c6d5c1fe59c4a",
+ "segments": 24,
+ "segment_min": 60,
+ "coverage_min": 0.9,
+ "p_bar": 0.01,
+ "p_ok": 0.002,
+ "bootstrap_block_min": 30,
+ "checkpoint": "resume, never restart from zero",
+ "false_alarm_minute": "any on-die ALARM in the minute",
+ "pass_rule": "PASS iff the two-sided CP95 upper bound on the false-ALARM minute fraction is <= p_bar on the observed number of minutes"
+}
