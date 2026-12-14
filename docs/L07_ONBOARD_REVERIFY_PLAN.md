@@ -89,19 +89,78 @@ Start B6 early in the day, on AC power, lid open, sleep off.
 Stop the segment, keep the raw, write what happened in `L07_STATUS.md`, ask the owner. Never reprogram to recover,
 never edit a raw file, never change a rule after data.
 
-## Prompt for the fresh L-07 session
-
-**SUPERSEDED 2026-12-14:** the rulings below are given (`docs/prereg_r3_l07_reverify.md`). Start from `current_state.md` and PR #110; first step: re-review the fix commit.
+## Prompt for the fresh L-07 session (2026-12-15: smoke, restamp, pin, B1)
 
 ```
-Start L-07 (#8). First read docs/L07_ONBOARD_REVERIFY_PLAN.md, the #8 comments,
-docs/prereg_r3_l07_reverify.md and docs/r3_board_session_preflight.md.
-Verify `git merge-base --is-ancestor 91c6e12 HEAD` and run the L-07 tests; if either fails, stop.
-Use the merged judges as they are. Do not rewrite or copy them.
-Ask me for the owner rulings listed in the plan before building anything that depends on them.
-Then work stage by stage (S0..S3, B1..B6), one stage per session if that is cleaner. Every board
-segment must be resumable from a committed, fsynced checkpoint, and end the day with L07_STATUS.md.
-Address every carried item in the #8 comments inside this issue. No overnight runs.
-No board time before registration, restamp and harness pin are committed.
-```
+L-07 (#8) board session, segment B1 only. B2..B6 are not built (#111). Read first: docs/L07_ONBOARD_REVERIFY_PLAN.md,
+docs/prereg_r3_l07_reverify.md (incl. corrections 12-15), docs/r3_board_session_preflight.md sections 4, 5, 7, the #8
+comments, and docs/process/WORKFLOW.md + PR_ACCEPTANCE.md on origin/ops-workflow-ci-lfs.
 
+HARNESS COMMIT = the merge commit of PR #110 on phase-r3-fixes.
+
+SETUP (PowerShell, from the main checkout)
+  git fetch origin
+  $H = git log origin/phase-r3-fixes --merges --grep "#110" -1 --format=%H
+  git worktree add ../wt-L07 -b L-07-r3-l07-board $H
+  cd ../wt-L07
+  git merge-base --is-ancestor 91c6e12 HEAD; if ($LASTEXITCODE) { "STOP" }
+  New-Item -ItemType Directory -Force vlsi\r3\build | Out-Null
+  foreach ($f in "r3_prod.bit","r3_prod.bit.provenance.json","r3_enrol.bit","r3_enrol.bit.provenance.json","r3_prod_ring_loops.txt") { Copy-Item "..\wt-L06\vlsi\r3\build\$f" vlsi\r3\build\ }
+  python -m pytest tests/unit/test_l07_session.py -q        # must pass, else stop
+
+MY RULINGS
+  Given 2026-12-14, all in docs/prereg_r3_l07_reverify.md. Board smoke test before the pin is allowed, about 30
+  minutes: only to show the harness talks to the board, programs it, writes records with the right fields, stops and
+  resumes. No verdicts, no comparing readings with thresholds, no changing any rule, threshold or config because of it.
+  Output outside results/, labelled SMOKE - NOT EVIDENCE, never reused. A B1-only pin is allowed; B2+ get their own
+  smoke and pin.
+
+ORDER. Ask me before any step not listed.
+ 1. Host pre-flight (pre-flight section 4): AC in, lid open with lid action "do nothing", sleep never, no reboot
+    pending, updates paused, 0 Docker containers, no Vivado open, board 210292B578F2A attached.
+ 2. SMOKE:  python -m vlsi.r3.host.l07_session smoke
+    One command: enrol, one boot, deliberate stop, resume, one boot. About 23 programmings (estimate 8 to 10 min).
+    Output: ..\L07_smoke. Success = exit 0. Report only that, and which record kinds were written.
+ 3. If it finds a harness bug: its own issue, branch, review and merge; then a new run checkout; then continue. No pin
+    on a harness that failed smoke. A board or bitstream fault is not a harness bug: stop and tell me.
+ 4. OC RESTAMP (Python 3.13.14, numpy 2.4.2, scipy 1.17.1; duration not recorded):
+      python -m vlsi.r3.host.prereg_oc_reverify
+    Compare "entries" with results/r3/91c6e12_20261214T142851Z_reverify_oc.json: identical, else STOP. Commit the new
+    file alone. Then add results/retired/91c6e12_20261214T142851Z_reverify_oc.json, a "superseded" record in the same
+    form as the other *_reverify_oc.json files there, and commit it.
+ 5. PIN (docs only): docs/prereg_r3_l07_amendment_harness_pin.md with: segment B1 only; harness commit $H; restamped OC
+    file and batch_nonce; the smoke (date, exit code, "not evidence"). Commit, then push L-07-r3-l07-board.
+    HEAD must stay at this commit, with no tracked change, until B1's last record.
+ 6. B1:
+      $env:ZT_BATCH_NONCE = python -c "import secrets; print(secrets.token_hex(8))"     # record it in L07_STATUS.md
+      python -m vlsi.r3.host.l07_session start B1
+    It detaches and prints pid and log. READ THE LOG within a minute: a refusal by the child appears only there.
+    Status: ..\L07_STATUS.md. Raw: vlsi/reports/r3_l07_B1_*.jsonl. Run nothing else on the host until the end record.
+ 7. RESUME, only after a host error (exit 4) or a crash, once per block, same checkout, same nonce. It runs in the
+    foreground, so keep that terminal open:
+      python -m vlsi.r3.host.l07_session resume vlsi\reports\<raw>.jsonl
+
+STOP RULES (pre-flight section 7; no retry on this bitstream)
+  Board power loss, any reprogramming the harness did not do, CPU-RESET, checkpoint sha mismatch, a second resume of one
+  block, cycle counter behind the checkpoint, a TimeoutError from the board, enrol response differing from its
+  commitment. Never reprogram to recover, never edit a raw file, never start a second B1 on this bitstream.
+  Different from section 7: a resume from the wrong checkout or with wrong build files is REFUSED and writes nothing.
+
+END OF DAY
+  When the end record is written: add the raw and its .sha256.jsonl (vlsi/reports/r3_l07_*; raw goes to LFS), the log
+  (git add -f), and results/r3/L07_B1_SHA256SUMS listing both .jsonl files; commit. Then
+      python -m vlsi.r3.host.l07_analyze vlsi\reports\<raw>.jsonl
+  commit the results/r3/*_l07_b1.json, run scripts/ci/precheck.py --base origin/phase-r3-fixes, open a PR
+  ("Refs #8"), do not merge. Leave vlsi/reports/r3_l07_raw/ uncommitted and tell me what is in it. The board may be
+  powered off after B1: a later day re-enrols (ruling 10). There is no B2 until #111 is done.
+  A FAIL or a STOP is reported as it is; nothing is rerun.
+
+CARRIED FROM #8 (all belong to #111 / #9 / #10 except the last)
+  ref-cancellation one record per minute slot (m, t_min, T, y); check E stimulus d = -12 and floor pre-check; record the
+  calibration centre (#9) and benign false-ALARM minute flags (#10); D-13 order: registration, harness, restamp, pin.
+
+NOT TESTED
+  Nothing in this harness has touched a board: real programming and register reads, the detached start, the host
+  pre-flight on this run path, l07_analyze on a real raw, the LFS commit of a raw. Only B1 exists. No die-temperature or
+  detector guard in B1. The harness does not record pre-registration blob hashes; the pin commit fixes them.
+```
