@@ -1,0 +1,1058 @@
+{
+ "check": "r3_reverify_oc",
+ "label": "OC of DRAFT pre-regs; not a gate",
+ "tier": "SW-SYNTHETIC planted effects on MEASURED-HW noise from 6698a72d (leg 1, check D); the new bitstream's noise is unmeasured",
+ "git_sha": "fd1b68ab230a3aaa7e5e4455a832072b1bcb4dca",
+ "batch_nonce": "7be7175a0e0a0799",
+ "seed": 20261207,
+ "n_sim": 10000,
+ "noise_sources": {
+  "leg1_raw_sha256": "1aa050fc09dfdd48f541254853ce40f8563df1b82d9b0a2ef4dc43cfec75e66d",
+  "leg1": "MEASURED-HW 6698a72d leg 1 minute residuals, one quadratic removed",
+  "check_d": "MEASURED-HW 6698a72d check D readout residuals (CM-on 27 s, CM-off 600 s segments)",
+  "temperature": "leg 1 env.temp_c, quadratic removed; AR(1) sd and correlation time",
+  "scale": "x sqrt(2) = 1.414214: b0_diff has two independent rings' noise (conservative; no reference-ring noise is measured yet)"
+ },
+ "config_sha256": {
+  "r3_reverify_l07.json": "e319e42e4ea3986413deae99a57b7ce77b7fa177ffc779eab539c0c72e6c9e80",
+  "r3_cm_check_c_v2.json": "854a1db7b1416250b1abddc20f8b78c07d4aa58615842b4eb8d9916bac5f287f",
+  "r3_cm_check_d_v2.json": "b19f3a7ff4b3f0db09368e17b62dba6eeac7bc91ef78df0d7718f0cac8a8aaae",
+  "r3_drift_legs_v4.json": "182cbb7d6f45c843d69c2564e7bfb6ea150d79b7135e4d925979dce20f96e49b",
+  "r3_benign_24h.json": "5d94871b0b18a5073c5670c6cba050c673696adc32aae2909e861bb0e27e351d"
+ },
+ "all_runnable": false,
+ "entries": {
+  "ring_lock": {
+   "kind": "deterministic",
+   "good_fixture_passes": true,
+   "bad_fixture_fails": true,
+   "n_bad_fixtures": 7,
+   "noise_source": "planted ring-lock fixtures",
+   "tier": "SW-SYNTHETIC (planted fixtures; no probability)"
+  },
+  "puf_enrol": {
+   "kind": "deterministic",
+   "good_fixture_passes": true,
+   "bad_fixture_fails": true,
+   "n_bad_fixtures": 3,
+   "noise_source": "planted enrolment records",
+   "tier": "SW-SYNTHETIC (planted fixtures; no probability)"
+  },
+  "puf_reliability": {
+   "kind": "statistical",
+   "p_pass_min": 0.9801888648295347,
+   "p_pass_null": 0.04897438881833526,
+   "runnable": true,
+   "noise_source": "binomial, independent boots; per-boot fail 0.001 vs 0.14",
+   "tier": "SW-SYNTHETIC",
+   "detail": {
+    "detects_fail_rate_ge": 0.13910834066826516,
+    "limit": "detects a per-boot fail rate >= detects_fail_rate_ge; not a reliability figure"
+   }
+  },
+  "calibration": {
+   "kind": "statistical",
+   "p_pass_min": 1.0,
+   "p_pass_null": 0.0,
+   "runnable": true,
+   "noise_source": "AR(1) phi 0.5 sd 1.64 (check D CM-on scale); centre carries its own error",
+   "tier": "SW-SYNTHETIC",
+   "detail": {
+    "p_pass_offset0_6": 0.1011,
+    "noise": {
+     "model": "AR(1)",
+     "phi": 0.5,
+     "sd": 1.64,
+     "ci": "batch means 256 (approximates cm_shift.mean_ci)"
+    }
+   }
+  },
+  "phase_a": {
+   "kind": "deterministic",
+   "good_fixture_passes": true,
+   "bad_fixture_fails": true,
+   "n_bad_fixtures": 4,
+   "noise_source": "planted regime-characterisation records; verdict mapping is PROPOSED D-12",
+   "tier": "SW-SYNTHETIC (planted fixtures; no probability)",
+   "limit": "the classification is on point estimates (|D_on| >= 3 counts/op); with CI half-widths of 0.1-0.3 it is deterministic in practice"
+  },
+  "fail_closed": {
+   "kind": "deterministic",
+   "good_fixture_passes": true,
+   "bad_fixture_fails": true,
+   "n_bad_fixtures": 3,
+   "noise_source": "planted fail-closed records, one rule broken at a time",
+   "tier": "SW-SYNTHETIC (planted fixtures; no probability)"
+  },
+  "recal_programming": {
+   "kind": "deterministic",
+   "good_fixture_passes": true,
+   "bad_fixture_fails": true,
+   "n_bad_fixtures": 3,
+   "noise_source": "planted programming records",
+   "tier": "SW-SYNTHETIC (planted fixtures; no probability)"
+  },
+  "nonce_distinct": {
+   "kind": "deterministic",
+   "good_fixture_passes": true,
+   "bad_fixture_fails": true,
+   "n_bad_fixtures": 4,
+   "noise_source": "planted nonce records",
+   "tier": "SW-SYNTHETIC (planted fixtures; no probability)",
+   "limit": "24 reads cannot show more than about 7 bits of entropy; no entropy figure is claimed; P(all distinct | 8-bit) = 0.329, 12-bit 0.935"
+  },
+  "xadc_vs_sysmon": {
+   "kind": "statistical",
+   "p_pass_min": 1.0,
+   "p_pass_null": 0.0,
+   "runnable": true,
+   "noise_source": "synthetic paired reads, LSB 0.1230 degC, per-read sd 0.15 degC; bias 0 vs 1.5 degC",
+   "tier": "SW-SYNTHETIC",
+   "detail": {
+    "noise": {
+     "sd_per_read_c": 0.15,
+     "lsb_c": 0.123,
+     "n_pairs": 200
+    }
+   }
+  },
+  "ref_cancellation": {
+   "kind": "statistical",
+   "p_pass_min": 0.9855,
+   "p_pass_null": 0.0,
+   "runnable": true,
+   "noise_source": "leg 1 minute residuals x sqrt(2) on the registered 8-plateau schedule, 2 cycles",
+   "tier": "SW-SYNTHETIC",
+   "detail": {
+    "grid": {
+     "p_pass_k0": 0.9855,
+     "p_pass_k0.21": 0.025,
+     "p_pass_k0.42": 0.0,
+     "runnable": true
+    },
+    "grid_unscaled_noise": {
+     "p_pass_k0": 1.0,
+     "p_pass_k0.21": 0.0247,
+     "p_pass_k0.42": 0.0,
+     "runnable": true
+    },
+    "cycles": 2,
+    "schedule_hours": 8.0,
+    "added_board_hours_vs_one_cycle": 4.0
+   }
+  },
+  "check_c": {
+   "kind": "statistical",
+   "p_pass_min": 1.0,
+   "p_pass_null": 0.0,
+   "runnable": true,
+   "noise_source": "6698a72d stand-in (no calibration exists for the new bitstream before L-07)",
+   "tier": "SW-SYNTHETIC",
+   "detail": {
+    "requirements": {
+     "correct_passes": true,
+     "no_c_on_fails_or_substituted": true,
+     "carry_over_fails_or_substituted": true,
+     "old_rule_fails_or_substituted": true
+    },
+    "discriminable": {
+     "no_c_on": false,
+     "carry_over": false,
+     "old_rule": true
+    },
+    "n_runs": 1000,
+    "null": "the pre-A-R3-3b rule (the registered power check's own null)"
+   }
+  },
+  "check_d": {
+   "kind": "statistical",
+   "p_pass_min": 0.9969999999674057,
+   "p_pass_null": 0.0,
+   "runnable": true,
+   "noise_source": "6698a72d stand-in (no calibration exists for the new bitstream before L-07)",
+   "tier": "SW-SYNTHETIC",
+   "detail": {
+    "requirements": {
+     "correct_passes": true,
+     "old_rule_fails": true,
+     "no_c_on_fails_or_substituted": true,
+     "carry_over_fails_or_substituted": true,
+     "old_rule_fails_or_substituted": true,
+     "single_op_c_on_fails_or_substituted": true
+    },
+    "discriminable": {
+     "no_c_on": false,
+     "carry_over": false,
+     "old_rule": true,
+     "single_op_c_on": true
+    },
+    "n_runs": 1000,
+    "null": "the pre-A-R3-3b rule (the registered power check's own null)"
+   }
+  },
+  "check_e": {
+   "kind": "deterministic",
+   "good_fixture_passes": true,
+   "bad_fixture_fails": true,
+   "n_bad_fixtures": 4,
+   "noise_source": "planted minute records",
+   "tier": "SW-SYNTHETIC (planted fixtures; no probability)",
+   "limit": "the on-die verdict path is untested until L-07; proposed_rule_oc replays the rebuilt rule offline at both block sizes (software only); the OLD-detector ladder is kept below for comparison",
+   "proposed_rule_oc": {
+    "by_scale": {
+     "x1": {
+      "0": {
+       "blk_sel": 0,
+       "block_ops": 11,
+       "mds": 8.75,
+       "diff_scale": 1.0,
+       "oc": {
+        "d_0": {
+         "p_PASS": 0.0,
+         "p_FAIL": 0.0,
+         "p_NOT-EVALUABLE": 1.0,
+         "median_minutes_alarmed": 0.0,
+         "n_sim": 10000,
+         "effective_d": 0.0
+        },
+        "d_-12": {
+         "p_PASS": 1.0,
+         "p_FAIL": 0.0,
+         "p_NOT-EVALUABLE": 0.0,
+         "median_minutes_alarmed": 72.0,
+         "n_sim": 10000,
+         "effective_d": -12.0
+        },
+        "d_-8.75": {
+         "p_PASS": 0.506,
+         "p_FAIL": 0.0,
+         "p_NOT-EVALUABLE": 0.494,
+         "median_minutes_alarmed": 72.0,
+         "n_sim": 2000,
+         "effective_d": -8.75
+        }
+       },
+       "n_sim": 10000,
+       "n_pairs": 72,
+       "p_pass_at_eligible": 1.0,
+       "p_pass_at_zero": 0.0,
+       "p_pass_at_mds": 0.506
+      },
+      "3": {
+       "blk_sel": 3,
+       "block_ops": 88,
+       "mds": 3.3,
+       "diff_scale": 1.0,
+       "oc": {
+        "d_0": {
+         "p_PASS": 0.0,
+         "p_FAIL": 0.0,
+         "p_NOT-EVALUABLE": 1.0,
+         "median_minutes_alarmed": 0.0,
+         "n_sim": 10000,
+         "effective_d": 0.0
+        },
+        "d_-12": {
+         "p_PASS": 1.0,
+         "p_FAIL": 0.0,
+         "p_NOT-EVALUABLE": 0.0,
+         "median_minutes_alarmed": 72.0,
+         "n_sim": 10000,
+         "effective_d": -12.0
+        },
+        "d_-3.3": {
+         "p_PASS": 0.4875,
+         "p_FAIL": 0.0,
+         "p_NOT-EVALUABLE": 0.5125,
+         "median_minutes_alarmed": 72.0,
+         "n_sim": 2000,
+         "effective_d": -3.3
+        }
+       },
+       "n_sim": 10000,
+       "n_pairs": 72,
+       "p_pass_at_eligible": 1.0,
+       "p_pass_at_zero": 0.0,
+       "p_pass_at_mds": 0.4875
+      }
+     },
+     "x1.414": {
+      "0": {
+       "blk_sel": 0,
+       "block_ops": 11,
+       "mds": 8.75,
+       "diff_scale": 1.4142135623730951,
+       "oc": {
+        "d_0": {
+         "p_PASS": 0.0,
+         "p_FAIL": 0.0,
+         "p_NOT-EVALUABLE": 1.0,
+         "median_minutes_alarmed": 0.0,
+         "n_sim": 10000,
+         "effective_d": 0.0
+        },
+        "d_-12": {
+         "p_PASS": 1.0,
+         "p_FAIL": 0.0,
+         "p_NOT-EVALUABLE": 0.0,
+         "median_minutes_alarmed": 72.0,
+         "n_sim": 10000,
+         "effective_d": -8.48528137423857
+        },
+        "d_-8.75": {
+         "p_PASS": 0.0,
+         "p_FAIL": 0.5045,
+         "p_NOT-EVALUABLE": 0.4955,
+         "median_minutes_alarmed": 19.0,
+         "n_sim": 2000,
+         "effective_d": -6.18718433538229
+        }
+       },
+       "n_sim": 10000,
+       "n_pairs": 72,
+       "p_pass_at_eligible": 1.0,
+       "p_pass_at_zero": 0.0,
+       "p_pass_at_mds": 0.0
+      },
+      "3": {
+       "blk_sel": 3,
+       "block_ops": 88,
+       "mds": 3.3,
+       "diff_scale": 1.4142135623730951,
+       "oc": {
+        "d_0": {
+         "p_PASS": 0.0,
+         "p_FAIL": 0.0,
+         "p_NOT-EVALUABLE": 1.0,
+         "median_minutes_alarmed": 0.0,
+         "n_sim": 10000,
+         "effective_d": 0.0
+        },
+        "d_-12": {
+         "p_PASS": 1.0,
+         "p_FAIL": 0.0,
+         "p_NOT-EVALUABLE": 0.0,
+         "median_minutes_alarmed": 72.0,
+         "n_sim": 10000,
+         "effective_d": -8.48528137423857
+        },
+        "d_-3.3": {
+         "p_PASS": 0.0,
+         "p_FAIL": 0.4975,
+         "p_NOT-EVALUABLE": 0.5025,
+         "median_minutes_alarmed": 12.0,
+         "n_sim": 2000,
+         "effective_d": -2.3334523779156067
+        }
+       },
+       "n_sim": 10000,
+       "n_pairs": 72,
+       "p_pass_at_eligible": 1.0,
+       "p_pass_at_zero": 0.0,
+       "p_pass_at_mds": 0.0
+      }
+     }
+    },
+    "decision_scale": "x1.414",
+    "eligible_effect": -12.0,
+    "runnable": true,
+    "limit": "the on-die == replay equality is deterministic and not in this OC; ops are independent draws of the calibrated variance (no autocorrelation claimed); leg 1 had no waster; blocks are cut from a synthetic contiguous stream, not die-aligned"
+   },
+   "runnable": true,
+   "inherited_oc": {
+    "file": "results/r3/5aa6b89_20261209T160250Z_prereg_oc.json",
+    "p_pass_at_-12": 1.0,
+    "p_pass_at_0": 0.0,
+    "runnable": true
+   },
+   "inherited_tier": "SW-SYNTHETIC planted effects on MEASURED-HW 6698a72d leg 1 (old detector); not evidence about the new bitstream"
+  },
+  "drift_v4": {
+   "kind": "statistical",
+   "p_pass_min": 0.9647,
+   "p_pass_null": 0.0353,
+   "runnable": false,
+   "noise_source": "check D readout residuals and CM-on windows x sqrt(2), AR(1) and moving-block bootstrap; AR(1) die temperature from leg 1",
+   "tier": "SW-SYNTHETIC",
+   "detail": {
+    "conditional_runnable": true,
+    "by_leg": {
+     "1": {
+      "rule": "settles_and_stable",
+      "delta_component": true,
+      "n_sim_per_model": 10000,
+      "by_noise_model": {
+       "cm_on_ar1": {
+        "p_leg_pass_flat": 1.0,
+        "p_leg_pass_slope_0.2": 0.0,
+        "p_settle_flat": 1.0,
+        "p_stable": 1.0,
+        "p_step_caught": 1.0
+       },
+       "cm_on_mbb_1": {
+        "p_leg_pass_flat": 1.0,
+        "p_leg_pass_slope_0.2": 0.0,
+        "p_settle_flat": 1.0,
+        "p_stable": 1.0,
+        "p_step_caught": 1.0
+       },
+       "cm_on_mbb_4": {
+        "p_leg_pass_flat": 1.0,
+        "p_leg_pass_slope_0.2": 0.0,
+        "p_settle_flat": 1.0,
+        "p_stable": 1.0,
+        "p_step_caught": 1.0
+       },
+       "cm_on_mbb_16": {
+        "p_leg_pass_flat": 1.0,
+        "p_leg_pass_slope_0.2": 0.0,
+        "p_settle_flat": 1.0,
+        "p_stable": 1.0,
+        "p_step_caught": 1.0
+       },
+       "cm_off_ar1": {
+        "p_leg_pass_flat": 1.0,
+        "p_leg_pass_slope_0.2": 0.0,
+        "p_settle_flat": 1.0,
+        "p_stable": 1.0,
+        "p_step_caught": 1.0
+       },
+       "cm_off_mbb_1": {
+        "p_leg_pass_flat": 1.0,
+        "p_leg_pass_slope_0.2": 0.0,
+        "p_settle_flat": 1.0,
+        "p_stable": 1.0,
+        "p_step_caught": 1.0
+       },
+       "cm_off_mbb_16": {
+        "p_leg_pass_flat": 0.9988,
+        "p_leg_pass_slope_0.2": 0.0012,
+        "p_settle_flat": 0.9988,
+        "p_stable": 1.0,
+        "p_step_caught": 1.0
+       },
+       "cm_off_mbb_64": {
+        "p_leg_pass_flat": 0.9817,
+        "p_leg_pass_slope_0.2": 0.0183,
+        "p_settle_flat": 0.9817,
+        "p_stable": 1.0,
+        "p_step_caught": 1.0
+       },
+       "cm_off_mbb_256": {
+        "p_leg_pass_flat": 0.9658,
+        "p_leg_pass_slope_0.2": 0.0342,
+        "p_settle_flat": 0.9658,
+        "p_stable": 1.0,
+        "p_step_caught": 1.0
+       },
+       "cm_off_mbb_1024": {
+        "p_leg_pass_flat": 0.9997,
+        "p_leg_pass_slope_0.2": 0.0003,
+        "p_settle_flat": 0.9997,
+        "p_stable": 1.0,
+        "p_step_caught": 1.0
+       }
+      },
+      "worst_p_leg_pass_flat": 0.9658,
+      "worst_p_leg_pass_slope_0.2": 0.0342,
+      "runnable": true
+     },
+     "2": {
+      "rule": "settles",
+      "delta_component": false,
+      "n_sim_per_model": 10000,
+      "by_noise_model": {
+       "cm_off_ar1": {
+        "p_leg_pass_flat": 1.0,
+        "p_leg_pass_slope_0.2": 0.0,
+        "p_settle_flat": 1.0,
+        "p_stable": 1.0,
+        "p_step_caught": null
+       },
+       "cm_off_mbb_1": {
+        "p_leg_pass_flat": 1.0,
+        "p_leg_pass_slope_0.2": 0.0,
+        "p_settle_flat": 1.0,
+        "p_stable": 1.0,
+        "p_step_caught": null
+       },
+       "cm_off_mbb_16": {
+        "p_leg_pass_flat": 0.9988,
+        "p_leg_pass_slope_0.2": 0.0012,
+        "p_settle_flat": 0.9988,
+        "p_stable": 1.0,
+        "p_step_caught": null
+       },
+       "cm_off_mbb_64": {
+        "p_leg_pass_flat": 0.9822,
+        "p_leg_pass_slope_0.2": 0.0178,
+        "p_settle_flat": 0.9822,
+        "p_stable": 1.0,
+        "p_step_caught": null
+       },
+       "cm_off_mbb_256": {
+        "p_leg_pass_flat": 0.9647,
+        "p_leg_pass_slope_0.2": 0.0353,
+        "p_settle_flat": 0.9647,
+        "p_stable": 1.0,
+        "p_step_caught": null
+       },
+       "cm_off_mbb_1024": {
+        "p_leg_pass_flat": 0.9996,
+        "p_leg_pass_slope_0.2": 0.0004,
+        "p_settle_flat": 0.9996,
+        "p_stable": 1.0,
+        "p_step_caught": null
+       }
+      },
+      "worst_p_leg_pass_flat": 0.9647,
+      "worst_p_leg_pass_slope_0.2": 0.0353,
+      "runnable": true
+     }
+    },
+    "smoke_fixtures": {
+     "good_passes": true,
+     "bad_fail": true,
+     "registered_range": "PENDING-L-07: a b0_diff range around the L-07 calibration centre, filled by amendment before data (v3 had a b0 range for the previous bitstream)",
+     "pending_refused": true
+    },
+    "conditional_on": {
+     "smoke": "the rates are P(slope and delta | smoke PASS): the smoke is a deterministic gate (fixtures, not noise); the full leg verdict cannot PASS until its b0_range is registered (PENDING until the L-07 calibration centre exists)",
+     "full_verdict_runnable_now": false,
+     "owner_ruling_needed": "accept the deterministic smoke as a separate gate, rates labelled conditional"
+    },
+    "window_min": 120,
+    "duration_h": 5.0,
+    "temperature_model": {
+     "sd_c": 0.10345332592107795,
+     "tau_min": 9.076962657873734,
+     "lsb_c": 0.123,
+     "k": 0.42
+    },
+    "limit": "noise above 27 s (CM-on) / 600 s (CM-off) is not observed; hour-to-hour delta change is modelled as sampling only; the smoke range is PENDING until L-07 and is OC'd on fixtures, not on noise; no in-leg re-check (v4 has none)"
+   }
+  },
+  "benign_24h": {
+   "kind": "statistical",
+   "p_pass_min": 0.99,
+   "p_pass_null": 0.0309,
+   "runnable": false,
+   "noise_source": "binomial and circular block bootstrap of minute-clustered alarms; independence is NOT the registered basis (D-11)",
+   "tier": "SW-SYNTHETIC",
+   "detail": {
+    "limit": "the real clustering of benign false-ALARM minutes is unmeasured until L-07/L-08"
+   },
+   "registered_cluster_len": null,
+   "reason_not_runnable": "D-11: the cluster length is measured from L-07/L-08 benign minutes and registered with a margin before L-09 is sized; the figures here at cluster length 1 are the independent-minute reference only",
+   "clustering_sensitivity": {
+    "1": {
+     "runnable": true,
+     "p_pass_min": 0.99,
+     "p_pass_null": 0.0309,
+     "binomial": {
+      "n": 1440,
+      "k_max": 7,
+      "p_pass_min": 0.9905621762058927,
+      "p_pass_null": 0.024796081267977756
+     },
+     "bootstrap": {
+      "p_pass_min": 0.99,
+      "p_pass_null": 0.0309,
+      "cluster_len": 1,
+      "block_min": 30,
+      "n_sim": 10000
+     }
+    },
+    "2": {
+     "runnable": false,
+     "p_pass_min": 0.9199,
+     "p_pass_null": 0.098,
+     "binomial": {
+      "n": 1440,
+      "k_max": 7,
+      "p_pass_min": 0.9905621762058927,
+      "p_pass_null": 0.024796081267977756
+     },
+     "bootstrap": {
+      "p_pass_min": 0.9199,
+      "p_pass_null": 0.098,
+      "cluster_len": 2,
+      "block_min": 30,
+      "n_sim": 10000
+     }
+    },
+    "3": {
+     "runnable": false,
+     "p_pass_min": 0.9021,
+     "p_pass_null": 0.1611,
+     "binomial": {
+      "n": 1440,
+      "k_max": 7,
+      "p_pass_min": 0.9905621762058927,
+      "p_pass_null": 0.024796081267977756
+     },
+     "bootstrap": {
+      "p_pass_min": 0.9021,
+      "p_pass_null": 0.1611,
+      "cluster_len": 3,
+      "block_min": 30,
+      "n_sim": 10000
+     }
+    },
+    "5": {
+     "runnable": false,
+     "p_pass_min": 0.8279,
+     "p_pass_null": 0.2182,
+     "binomial": {
+      "n": 1440,
+      "k_max": 7,
+      "p_pass_min": 0.9905621762058927,
+      "p_pass_null": 0.024796081267977756
+     },
+     "bootstrap": {
+      "p_pass_min": 0.8279,
+      "p_pass_null": 0.2182,
+      "cluster_len": 5,
+      "block_min": 30,
+      "n_sim": 10000
+     }
+    },
+    "10": {
+     "runnable": false,
+     "p_pass_min": 0.7757,
+     "p_pass_null": 0.2319,
+     "binomial": {
+      "n": 1440,
+      "k_max": 7,
+      "p_pass_min": 0.9905621762058927,
+      "p_pass_null": 0.024796081267977756
+     },
+     "bootstrap": {
+      "p_pass_min": 0.7757,
+      "p_pass_null": 0.2319,
+      "cluster_len": 10,
+      "block_min": 30,
+      "n_sim": 10000
+     }
+    }
+   },
+   "sizing_by_cluster_len": {
+    "1": {
+     "minutes": {
+      "segments": 24,
+      "hours": 24.0,
+      "runnable": true,
+      "cluster_len": 1,
+      "rule": "minutes",
+      "tried": {
+       "24": {
+        "p_pass_min": 0.9905621762058927,
+        "p_pass_null": 0.0441,
+        "runnable": true
+       }
+      }
+     },
+     "events": {
+      "segments": 24,
+      "hours": 24.0,
+      "runnable": true,
+      "cluster_len": 1,
+      "rule": "events",
+      "tried": {
+       "24": {
+        "p_pass_min": 0.996,
+        "p_pass_null": 0.033,
+        "runnable": true
+       }
+      }
+     }
+    },
+    "2": {
+     "minutes": {
+      "segments": null,
+      "runnable": false,
+      "cluster_len": 2,
+      "rule": "minutes",
+      "tried": {
+       "24": {
+        "p_pass_min": 0.9403,
+        "p_pass_null": 0.074,
+        "runnable": false
+       },
+       "36": {
+        "p_pass_min": 0.9878,
+        "p_pass_null": 0.0778,
+        "runnable": false
+       },
+       "48": {
+        "p_pass_min": 0.9996,
+        "p_pass_null": 0.0722,
+        "runnable": false
+       },
+       "72": {
+        "p_pass_min": 0.9999999970140477,
+        "p_pass_null": 0.0939,
+        "runnable": false
+       },
+       "96": {
+        "p_pass_min": 0.9999999999991043,
+        "p_pass_null": 0.0715,
+        "runnable": false
+       },
+       "144": {
+        "p_pass_min": 1.0,
+        "p_pass_null": 0.0825,
+        "runnable": false
+       },
+       "240": {
+        "p_pass_min": 1.0,
+        "p_pass_null": 0.0568,
+        "runnable": false
+       },
+       "480": {
+        "p_pass_min": 1.0,
+        "p_pass_null": 0.0782,
+        "runnable": false
+       }
+      }
+     },
+     "events": {
+      "segments": 36,
+      "hours": 36.0,
+      "runnable": true,
+      "cluster_len": 2,
+      "rule": "events",
+      "tried": {
+       "24": {
+        "p_pass_min": 0.574,
+        "p_pass_null": 0.0035,
+        "runnable": false
+       },
+       "36": {
+        "p_pass_min": 0.925,
+        "p_pass_null": 0.011,
+        "runnable": true
+       }
+      }
+     }
+    },
+    "3": {
+     "minutes": {
+      "segments": null,
+      "runnable": false,
+      "cluster_len": 3,
+      "rule": "minutes",
+      "tried": {
+       "24": {
+        "p_pass_min": 0.9465,
+        "p_pass_null": 0.1521,
+        "runnable": false
+       },
+       "36": {
+        "p_pass_min": 0.9861,
+        "p_pass_null": 0.1065,
+        "runnable": false
+       },
+       "48": {
+        "p_pass_min": 0.9975,
+        "p_pass_null": 0.0942,
+        "runnable": false
+       },
+       "72": {
+        "p_pass_min": 0.9995,
+        "p_pass_null": 0.1543,
+        "runnable": false
+       },
+       "96": {
+        "p_pass_min": 0.9999999999991043,
+        "p_pass_null": 0.1225,
+        "runnable": false
+       },
+       "144": {
+        "p_pass_min": 1.0,
+        "p_pass_null": 0.1539,
+        "runnable": false
+       },
+       "240": {
+        "p_pass_min": 1.0,
+        "p_pass_null": 0.186,
+        "runnable": false
+       },
+       "480": {
+        "p_pass_min": 1.0,
+        "p_pass_null": 0.1205,
+        "runnable": false
+       }
+      }
+     },
+     "events": {
+      "segments": 72,
+      "hours": 72.0,
+      "runnable": true,
+      "cluster_len": 3,
+      "rule": "events",
+      "tried": {
+       "24": {
+        "p_pass_min": 0.45,
+        "p_pass_null": 0.005,
+        "runnable": false
+       },
+       "36": {
+        "p_pass_min": 0.5595,
+        "p_pass_null": 0.0055,
+        "runnable": false
+       },
+       "48": {
+        "p_pass_min": 0.85,
+        "p_pass_null": 0.0055,
+        "runnable": false
+       },
+       "72": {
+        "p_pass_min": 0.937,
+        "p_pass_null": 0.0065,
+        "runnable": true
+       }
+      }
+     }
+    },
+    "5": {
+     "minutes": {
+      "segments": null,
+      "runnable": false,
+      "cluster_len": 5,
+      "rule": "minutes",
+      "tried": {
+       "24": {
+        "p_pass_min": 0.8972,
+        "p_pass_null": 0.2341,
+        "runnable": false
+       },
+       "36": {
+        "p_pass_min": 0.9648,
+        "p_pass_null": 0.2307,
+        "runnable": false
+       },
+       "48": {
+        "p_pass_min": 0.9761,
+        "p_pass_null": 0.1561,
+        "runnable": false
+       },
+       "72": {
+        "p_pass_min": 0.9974,
+        "p_pass_null": 0.212,
+        "runnable": false
+       },
+       "96": {
+        "p_pass_min": 0.9992,
+        "p_pass_null": 0.2288,
+        "runnable": false
+       },
+       "144": {
+        "p_pass_min": 1.0,
+        "p_pass_null": 0.1851,
+        "runnable": false
+       },
+       "240": {
+        "p_pass_min": 1.0,
+        "p_pass_null": 0.2027,
+        "runnable": false
+       },
+       "480": {
+        "p_pass_min": 1.0,
+        "p_pass_null": 0.1608,
+        "runnable": false
+       }
+      }
+     },
+     "events": {
+      "segments": 96,
+      "hours": 96.0,
+      "runnable": true,
+      "cluster_len": 5,
+      "rule": "events",
+      "tried": {
+       "24": {
+        "p_pass_min": 0.0,
+        "p_pass_null": 0.0,
+        "runnable": false
+       },
+       "36": {
+        "p_pass_min": 0.397,
+        "p_pass_null": 0.007,
+        "runnable": false
+       },
+       "48": {
+        "p_pass_min": 0.673,
+        "p_pass_null": 0.011,
+        "runnable": false
+       },
+       "72": {
+        "p_pass_min": 0.6625,
+        "p_pass_null": 0.0025,
+        "runnable": false
+       },
+       "96": {
+        "p_pass_min": 0.917,
+        "p_pass_null": 0.002,
+        "runnable": true
+       }
+      }
+     }
+    },
+    "10": {
+     "minutes": {
+      "segments": null,
+      "runnable": false,
+      "cluster_len": 10,
+      "rule": "minutes",
+      "tried": {
+       "24": {
+        "p_pass_min": 0.8036,
+        "p_pass_null": 0.2692,
+        "runnable": false
+       },
+       "36": {
+        "p_pass_min": 0.8979,
+        "p_pass_null": 0.379,
+        "runnable": false
+       },
+       "48": {
+        "p_pass_min": 0.9106,
+        "p_pass_null": 0.2433,
+        "runnable": false
+       },
+       "72": {
+        "p_pass_min": 0.9806,
+        "p_pass_null": 0.2803,
+        "runnable": false
+       },
+       "96": {
+        "p_pass_min": 0.992,
+        "p_pass_null": 0.2905,
+        "runnable": false
+       },
+       "144": {
+        "p_pass_min": 0.9986,
+        "p_pass_null": 0.2788,
+        "runnable": false
+       },
+       "240": {
+        "p_pass_min": 1.0,
+        "p_pass_null": 0.2707,
+        "runnable": false
+       },
+       "480": {
+        "p_pass_min": 1.0,
+        "p_pass_null": 0.2745,
+        "runnable": false
+       }
+      }
+     },
+     "events": {
+      "segments": 240,
+      "hours": 240.0,
+      "runnable": true,
+      "cluster_len": 10,
+      "rule": "events",
+      "tried": {
+       "24": {
+        "p_pass_min": 0.0,
+        "p_pass_null": 0.0,
+        "runnable": false
+       },
+       "36": {
+        "p_pass_min": 0.0,
+        "p_pass_null": 0.0,
+        "runnable": false
+       },
+       "48": {
+        "p_pass_min": 0.0,
+        "p_pass_null": 0.0,
+        "runnable": false
+       },
+       "72": {
+        "p_pass_min": 0.376,
+        "p_pass_null": 0.0025,
+        "runnable": false
+       },
+       "96": {
+        "p_pass_min": 0.5715,
+        "p_pass_null": 0.005,
+        "runnable": false
+       },
+       "144": {
+        "p_pass_min": 0.6015,
+        "p_pass_null": 0.002,
+        "runnable": false
+       },
+       "240": {
+        "p_pass_min": 0.9195,
+        "p_pass_null": 0.001,
+        "runnable": true
+       }
+      }
+     }
+    }
+   },
+   "event_rule_candidate": {
+    "merge_min": 5,
+    "minute_cap_factor": 1.0,
+    "status": "CANDIDATE, owner approval needed: changes the quantity limited (events, not minutes)",
+    "oc_by_cluster_len": {
+     "1": {
+      "p_pass_min": 0.995,
+      "p_pass_null": 0.016,
+      "cluster_len": 1,
+      "merge_min": 5,
+      "k_max": 7,
+      "n_sim": 2000,
+      "runnable": true
+     },
+     "2": {
+      "p_pass_min": 0.4955,
+      "p_pass_null": 0.004,
+      "cluster_len": 2,
+      "merge_min": 5,
+      "k_max": 1,
+      "n_sim": 2000,
+      "runnable": false
+     },
+     "3": {
+      "p_pass_min": 0.4005,
+      "p_pass_null": 0.0095,
+      "cluster_len": 3,
+      "merge_min": 5,
+      "k_max": 0,
+      "n_sim": 2000,
+      "runnable": false
+     },
+     "5": {
+      "p_pass_min": 0.0,
+      "p_pass_null": 0.0,
+      "cluster_len": 5,
+      "merge_min": 5,
+      "k_max": -1,
+      "n_sim": 2000,
+      "runnable": false
+     },
+     "10": {
+      "p_pass_min": 0.0,
+      "p_pass_null": 0.0,
+      "cluster_len": 10,
+      "merge_min": 5,
+      "k_max": -1,
+      "n_sim": 2000,
+      "runnable": false
+     }
+    }
+   },
+   "staged_registration": [
+    "1 L-07/L-08 collect benign minutes (no gate)",
+    "2 estimate_cluster_len, register_cluster_len(margin) -> docs-only amendment pin",
+    "3 size_segments at the registered length -> L-09 hours",
+    "4 L-09 gate runs on the pinned size"
+   ],
+   "fragile_to_clustering": true
+  }
+ }
+}
