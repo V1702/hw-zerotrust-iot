@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/r3/91c6e12_20261214T142851Z_reverify_oc.json",
+  "sha256": "c63705b893ca076d07ecd01af7bd2f09c0580f83818a56d6a800904bbeb724c2",
+  "superseded_by": "results/r3/761804a_20261215T070413Z_reverify_oc.json",
+  "reason": "stale after the L-07 board harness merge 761804a (PR #110, C-40; run only at the harness-pin commit); restamped at 761804a with prereg_oc_reverify.py unchanged and seeded, on Python 3.13.14, numpy 2.4.2, scipy 1.17.1: every entry identical in every field, only git_sha and batch_nonce differ (checked with the pop-and-compare command of the L-07 session prompt, printed identical). sha256 is the committed LF form (RC-R3-13-note-3). Kept, never deleted."
+}
