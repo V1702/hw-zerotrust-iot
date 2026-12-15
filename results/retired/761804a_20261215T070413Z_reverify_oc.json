@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/r3/761804a_20261215T070413Z_reverify_oc.json",
+  "sha256": "8ee1777d80e570627df47629ec5a914c60a96fb65ff0d2ddea631ebb499b8809",
+  "superseded_by": "results/r3/01c03ac_20261215T085041Z_reverify_oc.json",
+  "reason": "stale after 01c03ac, which changes only tests/unit/test_l07_session.py (the missing-pin test assumed no pin doc in the repo and failed on every commit holding it); restamped at 01c03ac with prereg_oc_reverify.py unchanged and seeded, same environment (Python 3.13.14, numpy 2.4.2, scipy 1.17.1): every entry identical in every field, only git_sha and batch_nonce differ (pop-and-compare printed identical). The board data of segment B1 was taken at harness 761804a, pin commit 8c65020. sha256 is the committed LF form (RC-R3-13-note-3). Kept, never deleted."
+}
