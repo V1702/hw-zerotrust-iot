@@ -217,6 +217,7 @@ def test_smoke_refuses_results(tmp_path):
     assert L.smoke(lambda _w: Rig(), L.REPO / "results" / "x", STAMP) == 2
 
 
-def test_unbuilt_segments_and_missing_pin_are_refused(capsys):
+def test_unbuilt_segments_and_missing_pin_are_refused(capsys, monkeypatch):
     assert L.main(["start", "B2"]) == 2 and "not built" in capsys.readouterr().out
+    monkeypatch.setattr(L, "PIN_DOC", "docs/no_such_pin.md")      # independent of whether the repo holds the real pin
     assert L.main(["start", "B1"]) == 2 and "harness pin" in capsys.readouterr().out
