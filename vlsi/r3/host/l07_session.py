@@ -44,6 +44,7 @@ FAIL_RULES = tuple(CFG["fail_closed"]["rules"])
 # acquisition parameters (not rules): the CM-off capture of the check D v2 calibration (20 ms bursts, last 2 records of a
 # ring read dropped, more than 0.1 % bad ops stops) and its fail-closed hold
 BURST_S, DROP_LAST, MAX_BAD_FRAC, HOLD_S = 0.02, 2, 0.001, 1.0
+MIN_SEEN = 1000      # the bad-op fraction is judged from this many ops on (the registered captures are 32768; a smoke is not)
 # record contract: field -> type, checked as written (no value is compared with anything)
 FIELDS = {
     "ring_lock": {"lock": dict, "routed": dict},
@@ -229,7 +230,10 @@ def capture(ctx: Ctx, blk: int, n_ops: int, role: str) -> list[int]:
     """A fresh programming with the probe loaded, then ring bursts until n_ops ops are kept: b0_diff (the deviation word)."""
     b = prod_boot(ctx)
     load_probe(ctx, b, blk)
-    b.diag(True)
+    try:
+        b.diag(True)
+    except AssertionError as exc:          # the board refused DIAG or reads it back wrong: its answer, not the link
+        raise Stop(f"DIAG: {exc}") from exc
     ops, bad, n_win, first = [], 0, 0, None
     while len(ops) < n_ops:
         w = window(ctx, b)
@@ -242,9 +246,9 @@ def capture(ctx: Ctx, blk: int, n_ops: int, role: str) -> list[int]:
                 ops.append(int(w["dev"][i]))
             else:
                 bad += 1
-        if len(ops) + bad >= n_ops and bad / (len(ops) + bad) > MAX_BAD_FRAC:     # also ends a capture that keeps nothing
+        if len(ops) + bad >= max(n_ops, MIN_SEEN) and bad / (len(ops) + bad) > MAX_BAD_FRAC:     # also ends a capture that keeps nothing
             raise Stop(f"{bad} bad ops of {len(ops) + bad}")
-    if bad / (len(ops) + bad) > MAX_BAD_FRAC:
+    if len(ops) + bad >= MIN_SEEN and bad / (len(ops) + bad) > MAX_BAD_FRAC:
         raise Stop(f"{bad} bad ops of {len(ops) + bad}")
     ops = ops[:n_ops]
     ctx.put("capture", blk_sel=blk, role=role, n=len(ops), bad=bad, windows=n_win, sample_window=first)
@@ -319,6 +323,8 @@ def b_prog(ctx: Ctx, i: int) -> None:
     (same blk_sel, so only the nonce differs) refused; the fresh one trusted. The nonce is read for the nonce check."""
     blk = BLKS[i % len(BLKS)]
     b = prod_boot(ctx)
+    if ctx.stale is None:                             # no earlier programming known: nothing to be stale against
+        raise Stop("no previous programming's nonce in the raw")
     out_open, lock, nonce = int(b.status().out_open), pn_lock(b), ctx.last_nonce
     stale = fresh = False
     try:
@@ -493,7 +499,7 @@ class Rig:
         workdir.mkdir(parents=True, exist_ok=True)
         self.R = hw_stages.Run(workdir)
         self.R.keep_dir = workdir / "vivado_fail"      # programming runs with -nolog: a failure's output is kept here
-        self.sm = None
+        self.sm, self.sm_fails = None, 0
 
     def serial(self) -> str:
         return S.HwIO.__new__(S.HwIO).serial()
@@ -507,6 +513,7 @@ class Rig:
     def boot(self, variant: str, helper, keys):
         """Program, open the link, write the helper, wait for UNCAL (hw_stages.Run.boot)."""
         self.sysmon_close()
+        self.sm_fails = 0
         self.R.keys = keys
         self.R.boot(BUILD / f"r3_{variant}.bit", helper)
         return self.R.board
@@ -519,12 +526,17 @@ class Rig:
     def sysmon_c(self) -> float | None:
         """hw_sysmon die temperature (degC) over JTAG, or None for a failed read (a failed sample: the judge fails it).
         A failed read drops the session; the next read opens a new one."""
+        if self.sm_fails >= 3:                          # a broken JTAG session: no more Vivado launches, the rest are failed samples
+            return None
         try:
             if self.sm is None:
                 from vlsi.r3.host.regime_char import Sysmon
                 self.sm = Sysmon()
-            return float(self.sm.read()[1])
+            t = float(self.sm.read()[1])
+            self.sm_fails = 0
+            return t
         except Exception:                               # noqa: BLE001
+            self.sm_fails += 1
             self.sysmon_close()
             return None
 

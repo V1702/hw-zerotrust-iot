@@ -348,6 +348,17 @@ def test_a_frozen_ring_is_a_stop_not_a_resumable_host_error(tmp_path):
     assert L.resume_segment(rig, raw, head=STAMP["git_sha"], blocks=L.plan(SEG, n_ops=SMALL)) == 3 and rig.boots == []
 
 
+def test_a_refused_diag_is_a_stop_not_a_host_error(tmp_path):
+    class NoDiag(Board):
+        def diag(self, open_):
+            raise AssertionError("DIAG ack REFUSED")
+
+    rig = Rig()
+    rig.boot = lambda v, h, k: (rig.boots.append(v), NoDiag(rig, v, h, k))[1]
+    rc, raw, _ = run(tmp_path, rig)
+    assert rc == 3 and "DIAG" in S.read_records(raw)[-1]["reason"]
+
+
 def test_a_programming_tool_failure_is_a_host_error(tmp_path):
     rc, _, _ = run(tmp_path, Rig(fail={first_boot("cal_0") + 1: OSError("usb")}))
     assert rc == 4
