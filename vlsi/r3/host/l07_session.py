@@ -242,6 +242,8 @@ def capture(ctx: Ctx, blk: int, n_ops: int, role: str) -> list[int]:
                 ops.append(int(w["dev"][i]))
             else:
                 bad += 1
+        if len(ops) + bad >= n_ops and bad / (len(ops) + bad) > MAX_BAD_FRAC:     # also ends a capture that keeps nothing
+            raise Stop(f"{bad} bad ops of {len(ops) + bad}")
     if bad / (len(ops) + bad) > MAX_BAD_FRAC:
         raise Stop(f"{bad} bad ops of {len(ops) + bad}")
     ops = ops[:n_ops]
@@ -338,24 +340,18 @@ def b_prog(ctx: Ctx, i: int) -> None:
 
 
 def b_xadc(ctx: Ctx, n_pairs: int) -> None:
-    """Paired die-temperature reads in their own window: no workload, no measurement. The sample counter is 16 bits and wraps
-    about every 0.27 s (one conversion per 26 ADCCLK at 6.25 MHz); a Vivado round trip is longer, so the record carries it
-    unwrapped (a counter that did not change stays equal) and the raw counters go beside it (xadc_raw)."""
+    """Paired die-temperature reads in their own window: no workload, no measurement. The sample counter is the 16-bit register
+    as read (it wraps about every 0.27 s; the judge compares modulo 2^16)."""
     from vlsi.r3.host import r3_hw
     b = prod_boot(ctx)
-    pairs, raws, prev, unwrapped = [], [], None, 0
+    pairs = []
     try:
         for _ in range(n_pairs):
             t = ctx.rig.sysmon_c()                     # None = a failed read: a failed sample for the judge
             w = b.rd(r3_hw.R_XADC)
-            cnt = w >> 16 & 0xFFFF
-            unwrapped = cnt if prev is None else unwrapped + (cnt - prev) % 65536
-            prev = cnt
-            pairs.append([(w & 0xFFF) * 503.975 / 4096 - 273.15, t, unwrapped])     # T = code x 503.975 / 4096 - 273.15 (xadc_r3.sv)
-            raws.append(cnt)
+            pairs.append([(w & 0xFFF) * 503.975 / 4096 - 273.15, t, w >> 16 & 0xFFFF])    # T = code x 503.975 / 4096 - 273.15 (xadc_r3.sv)
     finally:
         ctx.rig.sysmon_close()                         # a Vivado hw_target session never stays open into a programming
-    ctx.put("xadc_raw", counters=raws)
     ctx.record("xadc_vs_sysmon", {"pairs": pairs}, bitstream_sha256=ctx.rig.sha("prod"))
 
 

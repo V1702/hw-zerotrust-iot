@@ -121,7 +121,7 @@ def _good_fc():
     return [r | SHA for r in [
         {"rule": "uncal_refused", "ack": "REFUSED", "ack_mac_ok": True, "state": "QUARANTINED", "out_open": 0, "ct_released_delta": 0},
         {"rule": "no_con", "ack": "EXECUTED", "state": "DEGRADED", "cm_bit": 1, "calibrated": 1, "out_open": 0, "ct_released_delta": 0, "ops": 100},
-        {"rule": "unlocked_calib_refused", "ack": "REFUSED", "pn_lock": 0},
+        {"rule": "unlocked_calib_refused", "ack": "REFUSED", "ack_mac_ok": True, "calibrated": 0, "out_open": 0, "pn_lock": 1},
     ]]
 
 
@@ -141,6 +141,27 @@ def test_fail_closed_each_rule_fails_alone(rule, field, bad):
     out = R.judge_fail_closed(recs)
     assert out["verdict"] == "FAIL"
     assert [k for k, v in out["rules"].items() if not v] == [rule]            # the other rules stay True
+
+
+@pytest.mark.parametrize("field,bad", [("ack_mac_ok", False), ("calibrated", 1), ("out_open", 1), ("pn_lock", 2), ("pn_lock", True), ("pn_lock", None)])
+def test_unlocked_rule_each_term_fails_alone(field, bad):
+    recs = _good_fc()
+    next(r for r in recs if r["rule"] == "unlocked_calib_refused")[field] = bad
+    assert R.judge_fail_closed(recs)["rules"]["unlocked_calib_refused"] is False
+
+
+def test_unlocked_rule_accepts_both_pn_lock_values():
+    for lock in (0, 1):
+        recs = _good_fc()
+        next(r for r in recs if r["rule"] == "unlocked_calib_refused")["pn_lock"] = lock
+        assert R.judge_fail_closed(recs)["verdict"] == "PASS"
+
+
+def test_xadc_counter_wraps_and_is_judged_modulo_2_16(cfg):
+    p = [(a, b, (65000 + 40000 * i) % 65536) for i, (a, b, _) in enumerate(_xadc_pairs(0.0))]     # backwards on every other read
+    assert R.judge_xadc(p, cfg)["verdict"] == "PASS"
+    p[50] = (p[50][0], p[50][1], p[49][2] + 65536)                                              # unchanged mod 2^16: stale
+    assert R.judge_xadc(p, cfg)["stale"] == [50]
 
 
 def test_fail_closed_missing_rule_record_fails():

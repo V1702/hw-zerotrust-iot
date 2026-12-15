@@ -297,11 +297,19 @@ def test_a_nonce_that_never_locks_stops_the_calibration(tmp_path):
     assert rc == 3
 
 
-def test_the_unlocked_rule_cannot_pass_on_a_healthy_board(tmp_path):
+def test_a_healthy_board_passes_the_unlocked_rule_with_pn_lock_1(tmp_path):
     rc, raw, _ = run(tmp_path, Rig())                                        # pn_lock reads 1 everywhere, as on silicon
     assert rc == 0
+    assert [r["rec"]["pn_lock"] for r in records(raw, "fail_closed")] == [1, 1, 1]
     r = A.judge(A.final_records(raw), SEG)["fail_closed"]
-    assert r["verdict"] == "FAIL" and r["rules"] == {"uncal_refused": True, "no_con": True, "unlocked_calib_refused": False}
+    assert r["verdict"] == "PASS" and all(r["rules"].values())
+
+
+def test_a_capture_that_keeps_nothing_stops_instead_of_looping(tmp_path):
+    rig = Rig()
+    rig.window = lambda b: {"ok": [False] * 64, "dev": [0] * 64, "b0": [0] * 64, "both": 0, "margin_q": 0}
+    rc, raw, _ = run(tmp_path, rig)
+    assert rc == 3 and "bad ops" in S.read_records(raw)[-1]["reason"]
 
 
 def test_a_calibration_off_its_centre_fails(tmp_path):
@@ -321,11 +329,10 @@ def test_a_missing_block_size_is_a_fail(good_run):
 @pytest.mark.parametrize("kw,ok", [({}, True), ({"cnt_step": 40000}, True), ({"cnt_step": 0}, False), ({"bias": 1.6}, False),
                                     ({"sysmon_dead": True}, False)])
 def test_xadc_pairs(tmp_path, kw, ok):
-    """cnt_step 40000 wraps the 16-bit counter on every other read: the record carries it unwrapped, the raw counters beside it."""
+    """cnt_step 40000 wraps the 16-bit counter on every other read: the record carries the register as read, the judge works modulo 2^16."""
     v, raw = tiny(tmp_path, **kw)
     assert (v["xadc_vs_sysmon"] == "PASS") is ok
-    xr = [r for r in S.read_records(raw) if r["kind"] == "xadc_raw"][0]
-    assert len(xr["counters"]) == L.CFG["xadc_vs_sysmon"]["n_pairs_min"] and all(0 <= c < 1 << 16 for c in xr["counters"])
+    assert all(0 <= p[2] < 1 << 16 for p in records(raw, "xadc_vs_sysmon")[0]["rec"]["pairs"])
 
 
 def test_sysmon_is_open_only_inside_the_xadc_block(good_run):
