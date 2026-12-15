@@ -14,6 +14,8 @@ Windows-update waivers, it is recorded here and not edited quietly. Code: `vlsi/
 Rules of the watcher: it never STOPs, never reprograms, never touches the board and is no judge; a pause happens only between blocks, where every
 B1/B2 block programs the board itself, so no block depends on the previous boot. A failed power read is logged and the run goes on. A pause can
 last as long as the owner is away; a host that dies on a flat battery is a power loss like any other (a STOP on resume or a host error).
+Accepted risks (review): the pause has no upper bound and the battery keeps draining while it waits, so if nobody plugs in, Windows' critical-battery action (about 5 %) ends the host and the board's USB power: that is a power loss like any other, not a verdict. An unplugged host whose percentage is unknown never pauses (logged, run goes on). The gap between blocks is unbounded; no B1/B2 judge assumes a bounded gap (every block programs the board itself and is judged on its own records), and the sidecar is the only record of a pause. The sidecar is committed with the raw in the data PR.
+
 The shared `r3_session` rule `ac` is unchanged for the other sessions (A/B, drift legs).
 
 Host settings for an L-07 day (owner, logged in the session notes): lid open; sleep never; hibernate off; lid-close action "Do nothing" on AC **and
