@@ -174,7 +174,11 @@ FAIL_CLOSED_RULES = {
     "no_con": lambda r: (r.get("ack") == "EXECUTED" and r.get("state") == "DEGRADED" and _is(r.get("cm_bit"), 1)
                          and _is(r.get("calibrated"), 1) and _is(r.get("out_open"), 0) and _is(r.get("ct_released_delta"), 0)
                          and _int(r.get("ops")) and r["ops"] > 0),
-    "unlocked_calib_refused": lambda r: r.get("ack") == "REFUSED" and _is(r.get("pn_lock"), 0),
+    # B2 amendment: a CALIB carrying the nonce an unlocked board reads (0) is refused and loads nothing. pn_lock is recorded
+    # (0 or 1) but not required to be 0: on silicon the nonce locks at the KDF that makes the control channel usable, so an
+    # acked CALIB never sees 0; the pn_lock 0 case is the RTL-SIM's (nonce_health_*).
+    "unlocked_calib_refused": lambda r: (r.get("ack") == "REFUSED" and _true(r.get("ack_mac_ok")) and _is(r.get("calibrated"), 0)
+                                         and _is(r.get("out_open"), 0) and _int(r.get("pn_lock")) and r["pn_lock"] in (0, 1)),
 }
 
 
@@ -338,8 +342,9 @@ def simulate_xadc_pairs(bias: float, n: int, sd: float, rng, lsb: float = 0.1230
 
 def _xadc_obs(pairs: list[tuple]) -> dict:
     bad = [i for i, p in enumerate(pairs) if not (_finite(p[0]) and _finite(p[1]))]
+    # B2 amendment: the counter is the 16-bit wrapping register as read; it advanced if it changed modulo 2^16
     stale = [i for i in range(len(pairs)) if i > 0 and not (_int(pairs[i][2]) and _int(pairs[i - 1][2])
-                                                           and pairs[i][2] > pairs[i - 1][2])]
+                                                           and (pairs[i][2] - pairs[i - 1][2]) % 65536 != 0)]
     d = np.array([p[0] - p[1] for i, p in enumerate(pairs) if i not in bad], float)
     mean = float(d.mean()) if d.size else float("nan")
     se = float(d.std(ddof=1) / math.sqrt(d.size)) if d.size > 1 else float("nan")

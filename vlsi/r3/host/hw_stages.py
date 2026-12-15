@@ -129,6 +129,7 @@ class Run:
         self.prod = BUILD / "r3_prod.bit"
         self.enrol = BUILD / "r3_enrol.bit"
         self.keyleak = BUILD / "r3_keyleak.bit"
+        self.keep_dir: Path | None = None            # where a failed programming's whole Vivado output is kept
 
     def dump(self, name: str, obj) -> None:
         (self.raw / f"hw_{name}.json").write_text(json.dumps(obj, indent=1, default=str))
@@ -139,7 +140,7 @@ class Run:
         if self.board is not None:
             self.board.close()
             self.board = None
-        pr = r3_hw.program(bitfile)
+        pr = r3_hw.program(bitfile, keep_dir=self.keep_dir)
         if not pr["ok"]:
             raise RuntimeError(f"program failed: {pr}")
         time.sleep(0.3)

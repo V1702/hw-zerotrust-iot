@@ -35,16 +35,50 @@ This file is a plan. It registers nothing and authorises no board time.
 | S2 | Harness, under its own backlog issue (a harness PR cannot close #8): one segment per row below; v2 harness for checks C and D; records exactly as the draft's "Record contract"; replay and crash tests | merged PR |
 | S3 | Registration commit (docs only), OC restamp at the harness commit, docs-only harness pin (D-13 order as written in the draft) | commits |
 
-## Harness (C-40): B1 only
+## Harness (C-40, C-41): B1 and B2
 
-`python -m vlsi.r3.host.l07_session {start|run} B1 | resume RAW | smoke`, then `python -m vlsi.r3.host.l07_analyze RAW`.
-B2..B6 are not built and are refused (#111, C-41).
+`python -m vlsi.r3.host.l07_session {start|run} B1|B2 | resume RAW | smoke [B1|B2]`, then `python -m vlsi.r3.host.l07_analyze RAW`.
+B3..B6 are not built and are refused (#111, C-41). A pin must name the segment in its `Segment` row: the B1 pin does not
+pin B2, so the B2 pin (docs only, after the restamp) edits that row and is the commit HEAD must stay at.
 
-Host error vs STOP: a board that does not answer in time or does not reach its state (`TimeoutError`), or a re-read
-enrol response that differs from the enrolment commitment, is a final STOP. Everything else (programming tool, serial
-link, register bus error, ID mismatch) is a host error: exit 4, one `resume` per block, then STOP. The acknowledge wait is
-2 s, so a stalled host can cause a STOP: run nothing else. A resume from another checkout, with another board or other
-build files is refused and writes nothing.
+Host error vs STOP: a board that does not answer in time or does not reach its state (`TimeoutError`), a re-read enrol
+response that differs from the enrolment commitment, a probe CALIB the board will not take, a frozen or non-contiguous freeze
+ring, a detector that acted under the probe, or more than 0.1 % bad ops is a final STOP. Everything else (programming tool,
+serial link, register bus error, ID mismatch) is a host error: exit 4, one `resume` per block, then STOP. A device answer that a
+judge scores (a refused or accepted CALIB, a nonce that did not lock, a sysmon read that failed) is written as data and the
+segment goes on.
+
+### B2 (calibration, fail-closed, recal, nonce, XADC)
+
+Blocks (each programs the board itself; none reads another block's boot, so a resume never needs to attach):
+`enrol` (re-enrolment, public values only, no `puf_enrol` record: only B1 judges it), `cal_0`, `cal_3`, `fc_uncal`,
+`fc_no_con`, `fc_unlocked`, `prog_00..prog_23`, `xadc`. About 11 + 4 + 3 + 24 + 1 programmings.
+
+- Calibration (correction 12): the probe CALIB (`r3_ref.probe_calib`, shared with the RTL-SIM testbench) carrying the
+  programming's blk_sel; ops are the freeze ring's deviation word (= b0_diff), 20 ms bursts, last 2 records of each ring
+  read dropped, `ok` ops only. The **centre** is the mean of one capture of 32768 ops; the judged `ops` are 32768 ops from a
+  second, fresh programming (the judge's OC assumes the centre carries its own error). The centre is also written as
+  `committed_calibration` (probe parameters without the nonce), which is what a later day reloads on its own nonce.
+- `fc_uncal`, `fc_no_con`: as check C's `fail_closed_uncal` / `fail_closed_no_con`; `no_con` loads the probe (it has no c_on).
+- `prog_NN`: before CALIB the output is closed and `pn_lock` is read; a CALIB carrying the previous programming's nonce
+  (same blk_sel, so only the nonce differs; rebuilt from the raw on resume) must be refused; the fresh one must be trusted.
+  The nonce read is the `nonce_distinct` record (one record serves both judges). blk_sel alternates 0, 3.
+- `xadc`: 200 pairs (hw_sysmon over JTAG, XADC register), in a window of their own with no workload; Sysmon lives only in
+  this block and is closed before any programming.
+- Kept Vivado output: a failed programming writes its whole output (also a timeout's) to
+  `vlsi/reports/r3_l07_raw/vivado_fail/program_<utc>.log` and names it in the error record.
+
+### Two judge amendments made before any B2 data
+
+Both are in `docs/prereg_r3_l07_amendment_b2_judges.md`: `unlocked_calib_refused` no longer needs `pn_lock` 0 (silicon cannot
+show it with an acked CALIB), and the XADC sample counter is judged modulo 2^16 (the register wraps about every 0.27 s). The
+harness records the register as read; nothing is unwrapped.
+
+Next session (smoke, restamp, pin, B2 board day), in this order: merge this PR (the OC restamp must print identical: the judge amendments change no OC number); new run checkout;
+`python -m vlsi.r3.host.l07_session smoke B2` (sysmon opens: first Vivado hw_manager session); OC restamp (about 10 min,
+background, tree clean, code frozen before it); pin edit of the `Segment` row; `start B2` (about 4 to 6 h, AC in, lid open,
+one host job only). The raw, its manifest and `results/r3/L07_B2_SHA256SUMS` travel in their own data PR, never in the PR
+that holds the restamped OC file.
 
 ## Board days (ESTIMATE, from the 6698a72d campaign, ±30 %; not measured on the new bitstream)
 

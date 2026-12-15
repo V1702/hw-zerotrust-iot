@@ -1,19 +1,22 @@
-"""L-07 (#8) board harness (C-40): acquisition only. It writes the records of docs/prereg_r3_l07_reverify.md and judges
-nothing; verdicts come from l07_analyze.py on the committed raw. Only segment B1 is built.
+"""L-07 (#8) board harness (C-40, C-41): acquisition only. It writes the records of docs/prereg_r3_l07_reverify.md and judges
+nothing; verdicts come from l07_analyze.py on the committed raw. Segments B1 and B2 are built (B3..B6: #111).
 
-    python -m vlsi.r3.host.l07_session start B1      # board: detached run (pid + log)
-    python -m vlsi.r3.host.l07_session run B1        # board: foreground (what `start` launches)
+    python -m vlsi.r3.host.l07_session start B1|B2   # board: detached run (pid + log)
+    python -m vlsi.r3.host.l07_session run B1|B2     # board: foreground (what `start` launches)
     python -m vlsi.r3.host.l07_session resume RAW    # board: after a host crash, one retry per block
-    python -m vlsi.r3.host.l07_session smoke         # board: connect/program/record/stop/resume; SMOKE - NOT EVIDENCE
+    python -m vlsi.r3.host.l07_session smoke [B1|B2] # board: connect/program/record/stop/resume; SMOKE - NOT EVIDENCE
 
 One raw .jsonl per segment, fsynced line by line; after every block a checkpoint and the raw's sha256 in RAW.sha256.jsonl.
-`start` and `run` need a clean checkout at the harness-pin commit. Keys live in process memory only.
+`start` and `run` need a clean checkout at the harness-pin commit, and the pin must name the segment. Keys live in process
+memory only. Every B2 block programs the board itself, so no block reads another block's boot.
 """
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 import os
+import re
 import statistics
 import subprocess
 import sys
@@ -32,12 +35,31 @@ PIN_DOC = "docs/prereg_r3_l07_amendment_harness_pin.md"
 CFG = json.loads((REPO / "config" / "r3_reverify_l07.json").read_text(encoding="utf-8"))
 SMOKE_LABEL = "SMOKE - NOT EVIDENCE"
 N_ENROL, N_BOOTS = 10, CFG["puf_reliability"]["n_boots"]
+BUILT = ("B1", "B2")
+# B2 sample sizes: the registered counts, so the judges get exactly what they ask for (the judges enforce the minimums)
+BLKS, N_OPS = CFG["calibration"]["blk_sel"], CFG["calibration"]["ops_min"]
+N_PROG = max(CFG["recal_programming"]["n_programmings"], CFG["nonce_distinct"]["n_programmings"])
+N_PAIRS = CFG["xadc_vs_sysmon"]["n_pairs_min"]
+FAIL_RULES = tuple(CFG["fail_closed"]["rules"])
+# acquisition parameters (not rules): the CM-off capture of the check D v2 calibration (20 ms bursts, last 2 records of a
+# ring read dropped, more than 0.1 % bad ops stops) and its fail-closed hold
+BURST_S, DROP_LAST, MAX_BAD_FRAC, HOLD_S = 0.02, 2, 0.001, 1.0
+MIN_SEEN = 1000      # the bad-op fraction is judged from this many ops on (the registered captures are 32768; a smoke is not)
 # record contract: field -> type, checked as written (no value is compared with anything)
 FIELDS = {
     "ring_lock": {"lock": dict, "routed": dict},
     "puf_enrol": {"bitstream_sha256": str, "enrolled": bool, "helper_written": bool, "key_nonzero": bool},
     "puf_reliability": {"boot": int, "bitstream_sha256": str, "key_is_zero": int, "ack_mac_ok": bool},
+    "calibration": {"ops": list, "centre": float},
+    "fail_closed": {"rule": str, "bitstream_sha256": str, "ack": str, "state": str, "ack_mac_ok": bool, "out_open": int,
+                    "ct_released_delta": int, "cm_bit": int, "calibrated": int, "pn_lock": int, "ops": int},
+    "programming": {"programming": int, "bitstream_sha256": str, "out_open_before_calib": int, "pn_lock": int,
+                    "stale_calib_refused": bool, "fresh_calib_trusted": bool, "pnonce": int},   # recal_programming + nonce_distinct
+    "xadc_vs_sysmon": {"pairs": list},
 }
+SEGMENT_RECORDS = {"B1": ("ring_lock", "puf_enrol", "puf_reliability"),
+                   "B2": ("calibration", "fail_closed", "programming", "xadc_vs_sysmon")}
+probe_calib = r3_ref.probe_calib
 
 
 def export_sha() -> str:
@@ -74,18 +96,21 @@ class Ctx:
         self.helper: list[list[int]] | None = None
         self.keys: dict | None = None
         self.commit: str | None = None
+        self.last_nonce: int | None = None      # the nonce of the latest programming (rebuilt from the raw on resume)
+        self.stale: int | None = None           # the one before it: what a stale CALIB carries
         self.block, self.attempt = None, 0
 
     def put(self, kind: str, **kw) -> None:
         extra = {"label": SMOKE_LABEL} if self.smoke else {}
         self.rec.append({"kind": kind, "block": self.block, "attempt": self.attempt, **kw, **extra})
 
-    def record(self, check: str, rec: dict) -> None:
+    def record(self, check: str, rec: dict, **meta) -> None:
+        """meta (blk_sel, the bitstream of a record that has no field for it) sits beside the record, never inside it."""
         want = FIELDS[check]
         bad = sorted(k for k in set(want) | set(rec) if k not in rec or type(rec[k]) is not want.get(k))
         if bad:
             raise Stop(f"{check}: record does not match the contract: {bad}")
-        self.put("record", check=check, rec=rec)
+        self.put("record", check=check, rec=rec, **meta)
 
 
 # --------------------------------------------------------------------------- B1
@@ -115,7 +140,8 @@ def b_ring_lock(ctx: Ctx) -> None:
                              "routed": rings_from_export(export.decode("utf-8"), fixed_nets(tcl))})
 
 
-def b_enrol(ctx: Ctx) -> None:
+def b_enrol(ctx: Ctx, judged: bool = True) -> None:
+    """The day's re-enrolment. Only B1 judges it (ruling 10): later segments keep the public values and write no record."""
     from vlsi.r3.host import r3_hw
     counts = read_counts(ctx)
     mean = [statistics.fmean(c[i] for c in counts) for i in range(16)]
@@ -124,17 +150,24 @@ def b_enrol(ctx: Ctx) -> None:
     hb = r3_ref.helper_bytes(ctx.helper)
     b = ctx.rig.boot("enrol", ctx.helper, ctx.keys)
     written = b.rd(r3_hw.R_HELPER_HI).to_bytes(4, "big") + b.rd(r3_hw.R_HELPER_LO).to_bytes(4, "big") == hb
-    ctx.put("enrolment", counts=counts, helper_public=hb.hex(), commitment=ctx.commit)    # public values only
-    ctx.record("puf_enrol", {"bitstream_sha256": ctx.rig.sha("enrol"), "enrolled": len(counts) == N_ENROL,
-                             "helper_written": written, "key_nonzero": b.rd(r3_hw.R_KEY_IS_ZERO) == 0})
+    kz = b.rd(r3_hw.R_KEY_IS_ZERO)
+    ctx.put("enrolment", counts=counts, helper_public=hb.hex(), commitment=ctx.commit,    # public values only
+            **({} if judged else {"helper_written": written, "key_nonzero": kz == 0}))
+    if judged:
+        ctx.record("puf_enrol", {"bitstream_sha256": ctx.rig.sha("enrol"), "enrolled": len(counts) == N_ENROL,
+                                 "helper_written": written, "key_nonzero": kz == 0})
 
 
-def b_boot(ctx: Ctx, i: int) -> None:
-    from vlsi.r3.host import r3_hw
+def ensure_keys(ctx: Ctx) -> None:
     if ctx.keys is None:                  # resumed process: re-read the enrol boots under the STORED helper
         ctx.keys, got = keys_from(read_counts(ctx), ctx.helper)
         if got != ctx.commit:             # a key that cannot match would read as failed boots
             raise Stop("the re-read enrol response differs from the enrolment's commitment")
+
+
+def b_boot(ctx: Ctx, i: int) -> None:
+    from vlsi.r3.host import r3_hw
+    ensure_keys(ctx)
     b = ctx.rig.boot("prod", ctx.helper, ctx.keys)
     kz = b.rd(r3_hw.R_KEY_IS_ZERO)
     ack = b.ctl(r3_ref.CTL_COUNTER_FLOOR, bytes(8))
@@ -142,11 +175,203 @@ def b_boot(ctx: Ctx, i: int) -> None:
                                    "ack_mac_ok": bool(ack["ack_mac_ok"])})
 
 
-def plan(segment: str, n_boots: int = N_BOOTS) -> list[tuple]:
+# --------------------------------------------------------------------------- B2
+# A device result is data or a Stop, never a host error: a host error allows a resume, which reprograms the board.
+ACK = {r3_ref.ACK_EXECUTED: "EXECUTED", r3_ref.ACK_REPLAYED: "REPLAYED", r3_ref.ACK_BAD_MAC: "BAD_MAC",
+       r3_ref.ACK_OUT_OF_ORDER: "OUT_OF_ORDER", r3_ref.ACK_REFUSED: "REFUSED"}
+
+
+def ack_name(a: dict) -> str:
+    return ACK.get(a["status"], f"UNKNOWN_{a['status']}")
+
+
+def prod_boot(ctx: Ctx):
+    """A fresh programming of the prod bitstream. Its nonce is written to the raw, so a resume can rebuild what the next
+    programming's stale CALIB carries (ctx.stale: the previous programming's nonce)."""
+    ensure_keys(ctx)
+    b = ctx.rig.boot("prod", ctx.helper, ctx.keys)
+    nonce = read_nonce(b)
+    ctx.put("boot_nonce", pnonce=nonce)
+    ctx.stale, ctx.last_nonce = ctx.last_nonce, nonce
+    return b
+
+
+def pn_lock(b) -> int:
+    from vlsi.r3.host import r3_hw
+    return b.rd(r3_hw.R_BLK) >> 3 & 1
+
+
+def read_nonce(b) -> int:
+    from vlsi.r3.host import r3_hw
+    return b.rd(r3_hw.R_PNONCE_HI) << 32 | b.rd(r3_hw.R_PNONCE_LO)
+
+
+def load_probe(ctx: Ctx, b, blk: int) -> None:
+    """The probe CALIB of correction 12 for this programming: its nonce, its blk_sel. A board that will not take it cannot be
+    read, which is a Stop (the device refused), not a host error."""
+    try:
+        cal = b.bind_calib(probe_calib(0, blk))
+    except RuntimeError as exc:
+        raise Stop(f"probe CALIB cannot be bound: {exc}") from exc
+    a = b.ctl(r3_ref.CTL_CALIB, cal.arg())
+    if a["status"] != r3_ref.ACK_EXECUTED or not a["ack_mac_ok"]:
+        raise Stop(f"probe CALIB {ack_name(a)} (ack MAC ok {a['ack_mac_ok']})")
+    b.wait_state("TRUSTED", 2.0)          # TimeoutError: the board did not reach its state
+
+
+def window(ctx: Ctx, b) -> dict:
+    try:
+        return ctx.rig.window(b)
+    except (RuntimeError, AssertionError) as exc:      # a frozen or non-contiguous ring is the device, not the link
+        raise Stop(f"freeze ring: {exc}") from exc
+
+
+def capture(ctx: Ctx, blk: int, n_ops: int, role: str) -> list[int]:
+    """A fresh programming with the probe loaded, then ring bursts until n_ops ops are kept: b0_diff (the deviation word)."""
+    b = prod_boot(ctx)
+    load_probe(ctx, b, blk)
+    try:
+        b.diag(True)
+    except AssertionError as exc:          # the board refused DIAG or reads it back wrong: its answer, not the link
+        raise Stop(f"DIAG: {exc}") from exc
+    ops, bad, n_win, first = [], 0, 0, None
+    while len(ops) < n_ops:
+        w = window(ctx, b)
+        if w["both"] or w["margin_q"]:
+            raise Stop("the detector acted under the probe (both or margin_q set)")
+        n_win += 1
+        first = first or {k: w[k] for k in ("b0", "dev")}
+        for i in range(1, len(w["dev"]) - DROP_LAST):
+            if w["ok"][i]:
+                ops.append(int(w["dev"][i]))
+            else:
+                bad += 1
+        if len(ops) + bad >= max(n_ops, MIN_SEEN) and bad / (len(ops) + bad) > MAX_BAD_FRAC:     # also ends a capture that keeps nothing
+            raise Stop(f"{bad} bad ops of {len(ops) + bad}")
+    if len(ops) + bad >= MIN_SEEN and bad / (len(ops) + bad) > MAX_BAD_FRAC:
+        raise Stop(f"{bad} bad ops of {len(ops) + bad}")
+    ops = ops[:n_ops]
+    ctx.put("capture", blk_sel=blk, role=role, n=len(ops), bad=bad, windows=n_win, sample_window=first)
+    return ops
+
+
+def b_cal(ctx: Ctx, blk: int, n_ops: int) -> None:
+    """Calibration of one block size (D-3): the centre from one capture, the judged ops from a second, fresh programming."""
+    centre = float(statistics.fmean(capture(ctx, blk, n_ops, "centre")))
+    ctx.put("committed_calibration", blk_sel=blk, centre=centre,       # what a later day reloads on its own nonce
+            probe={k: v for k, v in dataclasses.asdict(probe_calib(0, blk)).items() if k != "pnonce"})
+    ctx.record("calibration", {"ops": capture(ctx, blk, n_ops, "fresh"), "centre": centre},
+               blk_sel=blk, bitstream_sha256=ctx.rig.sha("prod"))
+
+
+def fc_row(ctx: Ctx, b, rule: str, ack: str, mac, rel0: int, ops0: int) -> None:
+    from vlsi.r3.host import r3_hw
+    st = b.status()
+    ctx.record("fail_closed", {
+        "rule": rule, "bitstream_sha256": ctx.rig.sha("prod"), "ack": ack, "state": st.state, "ack_mac_ok": bool(mac),
+        "out_open": int(st.out_open), "ct_released_delta": (b.rd(r3_hw.R_REL) - rel0) & 0xFFFFFFFF,
+        "cm_bit": int(st.cm), "calibrated": int(st.calibrated), "pn_lock": pn_lock(b),
+        "ops": (b.rd(r3_hw.R_OPS) - ops0) & 0xFFFFFFFF})
+
+
+def b_fc_uncal(ctx: Ctx) -> None:
+    """A fresh programming, never calibrated: QUARANTINED, then TRUSTED must be refused with the output closed."""
+    from vlsi.r3.host import r3_hw
+    b = prod_boot(ctx)
+    a = b.ctl(r3_ref.CTL_VERDICT, bytes([r3_ref.V_QUARANTINED]))
+    if a["status"] != r3_ref.ACK_EXECUTED:
+        raise Stop(f"QUARANTINED verdict {ack_name(a)} on an uncalibrated board")
+    b.wait_state("QUARANTINED", 2.0)
+    ops0 = b.rd(r3_hw.R_OPS)
+    b.set_workload(True)
+    rel0 = b.rd(r3_hw.R_REL)
+    a = b.ctl(r3_ref.CTL_VERDICT, bytes([r3_ref.V_TRUSTED]))
+    time.sleep(HOLD_S)
+    fc_row(ctx, b, "uncal_refused", ack_name(a), a["ack_mac_ok"], rel0, ops0)
+    b.set_workload(False)
+
+
+def b_fc_no_con(ctx: Ctx) -> None:
+    """A calibration without c_on (the probe has none), TRUSTED, then DEGRADED with the workload on: the output stays closed."""
+    from vlsi.r3.host import r3_hw
+    b = prod_boot(ctx)
+    load_probe(ctx, b, BLKS[0])
+    a = b.ctl(r3_ref.CTL_VERDICT, bytes([r3_ref.V_DEGRADED]))
+    try:
+        b.wait_state("DEGRADED", 2.0)
+    except TimeoutError:                              # a state that was not reached is what the row records
+        pass
+    ops0 = b.rd(r3_hw.R_OPS)
+    b.set_workload(True)
+    rel0 = b.rd(r3_hw.R_REL)
+    time.sleep(HOLD_S)
+    fc_row(ctx, b, "no_con", ack_name(a), a["ack_mac_ok"], rel0, ops0)
+    b.set_workload(False)
+
+
+def b_fc_unlocked(ctx: Ctx) -> None:
+    """A CALIB with the nonce an unlocked board reads (0). Recorded as the board answers, with the pn_lock it reads: the
+    nonce locks at the same KDF that makes the control channel usable, so a healthy board reads 1 here (the judge wants 0)."""
+    from vlsi.r3.host import r3_hw
+    b = prod_boot(ctx)
+    a = b.ctl(r3_ref.CTL_CALIB, probe_calib(0, b.rd(r3_hw.R_BLK) & 3).arg())
+    fc_row(ctx, b, "unlocked_calib_refused", ack_name(a), a["ack_mac_ok"], b.rd(r3_hw.R_REL), b.rd(r3_hw.R_OPS))
+
+
+def b_prog(ctx: Ctx, i: int) -> None:
+    """One programming (D-4/D-5): output closed and nonce locked before CALIB; a CALIB with the previous programming's nonce
+    (same blk_sel, so only the nonce differs) refused; the fresh one trusted. The nonce is read for the nonce check."""
+    blk = BLKS[i % len(BLKS)]
+    b = prod_boot(ctx)
+    if ctx.stale is None:                             # no earlier programming known: nothing to be stale against
+        raise Stop("no previous programming's nonce in the raw")
+    out_open, lock, nonce = int(b.status().out_open), pn_lock(b), ctx.last_nonce
+    stale = fresh = False
+    try:
+        cal = b.bind_calib(probe_calib(0, blk))
+    except RuntimeError:                              # nonce not locked: recorded, the judges fail it
+        cal = None
+    if cal is not None:
+        a = b.ctl(r3_ref.CTL_CALIB, dataclasses.replace(cal, pnonce=ctx.stale or 0).arg())
+        st = b.status()
+        stale = a["status"] == r3_ref.ACK_REFUSED and bool(a["ack_mac_ok"]) and not st.calibrated and not st.out_open
+        a = b.ctl(r3_ref.CTL_CALIB, cal.arg())
+        try:
+            b.wait_state("TRUSTED", 2.0)
+            fresh = a["status"] == r3_ref.ACK_EXECUTED and bool(a["ack_mac_ok"])
+        except TimeoutError:
+            pass
+    ctx.record("programming", {"programming": i, "bitstream_sha256": ctx.rig.sha("prod"), "out_open_before_calib": out_open,
+                               "pn_lock": lock, "stale_calib_refused": stale, "fresh_calib_trusted": fresh, "pnonce": nonce})
+
+
+def b_xadc(ctx: Ctx, n_pairs: int) -> None:
+    """Paired die-temperature reads in their own window: no workload, no measurement. The sample counter is the 16-bit register
+    as read (it wraps about every 0.27 s; the judge compares modulo 2^16)."""
+    from vlsi.r3.host import r3_hw
+    b = prod_boot(ctx)
+    pairs = []
+    try:
+        for _ in range(n_pairs):
+            t = ctx.rig.sysmon_c()                     # None = a failed read: a failed sample for the judge
+            w = b.rd(r3_hw.R_XADC)
+            pairs.append([(w & 0xFFF) * 503.975 / 4096 - 273.15, t, w >> 16 & 0xFFFF])    # T = code x 503.975 / 4096 - 273.15 (xadc_r3.sv)
+    finally:
+        ctx.rig.sysmon_close()                         # a Vivado hw_target session never stays open into a programming
+    ctx.record("xadc_vs_sysmon", {"pairs": pairs}, bitstream_sha256=ctx.rig.sha("prod"))
+
+
+def plan(segment: str, n_boots: int = N_BOOTS, n_prog: int = N_PROG, n_ops: int = N_OPS, n_pairs: int = N_PAIRS) -> list[tuple]:
     """(block id, function, keeps_programming): a block that keeps_programming reads the board the previous block
     programmed, so a resume needs that same boot (cycle counter not behind the checkpoint) and never reprograms."""
+    if segment == "B2":
+        return ([("enrol", lambda c: b_enrol(c, judged=False), False)]
+                + [(f"cal_{k}", lambda c, k=k: b_cal(c, k, n_ops), False) for k in BLKS]
+                + [("fc_uncal", b_fc_uncal, False), ("fc_no_con", b_fc_no_con, False), ("fc_unlocked", b_fc_unlocked, False)]
+                + [(f"prog_{i:02d}", lambda c, i=i: b_prog(c, i), False) for i in range(n_prog)]
+                + [("xadc", lambda c: b_xadc(c, n_pairs), False)])
     if segment != "B1":
-        raise ValueError(f"segment {segment!r} is not built (only B1)")
+        raise ValueError(f"segment {segment!r} is not built (only {', '.join(BUILT)})")
     return [("ring_lock", b_ring_lock, False), ("enrol", b_enrol, False)] + [
         (f"boot_{i:02d}", lambda c, i=i: b_boot(c, i), False) for i in range(n_boots)]
 
@@ -260,6 +485,8 @@ def resume_segment(rig, raw: Path, *, head: str, blocks=None, stat: Path | None 
     if enrol:
         ctx.helper = r3_ref.helper_from_bytes(bytes.fromhex(enrol[-1]["helper_public"]))
         ctx.commit = enrol[-1]["commitment"]
+    seen = [r for r in recs if r["kind"] == "boot_nonce" and any(c["block"] == r["block"] and c["attempt"] == r["attempt"] for c in done)]
+    ctx.last_nonce = seen[-1]["pnonce"] if seen else None      # the next programming's stale CALIB carries this one
     ctx.put("abandoned_partial")
     ctx.put("resumed")
     return run_blocks(ctx, raw, blocks, nxt, stat)
@@ -271,6 +498,8 @@ class Rig:
         from vlsi.r3.host import hw_stages
         workdir.mkdir(parents=True, exist_ok=True)
         self.R = hw_stages.Run(workdir)
+        self.R.keep_dir = workdir / "vivado_fail"      # programming runs with -nolog: a failure's output is kept here
+        self.sm, self.sm_fails = None, 0
 
     def serial(self) -> str:
         return S.HwIO.__new__(S.HwIO).serial()
@@ -283,9 +512,41 @@ class Rig:
 
     def boot(self, variant: str, helper, keys):
         """Program, open the link, write the helper, wait for UNCAL (hw_stages.Run.boot)."""
+        self.sysmon_close()
+        self.sm_fails = 0
         self.R.keys = keys
         self.R.boot(BUILD / f"r3_{variant}.bit", helper)
         return self.R.board
+
+    def window(self, b) -> dict:
+        """One workload burst and the freeze ring it leaves (cm_check_d.burst): no host traffic while ops run."""
+        from vlsi.r3.host import cm_check_d
+        return cm_check_d.burst(b, BURST_S)
+
+    def sysmon_c(self) -> float | None:
+        """hw_sysmon die temperature (degC) over JTAG, or None for a failed read (a failed sample: the judge fails it).
+        A failed read drops the session; the next read opens a new one."""
+        if self.sm_fails >= 3:                          # a broken JTAG session: no more Vivado launches, the rest are failed samples
+            return None
+        try:
+            if self.sm is None:
+                from vlsi.r3.host.regime_char import Sysmon
+                self.sm = Sysmon()
+            t = float(self.sm.read()[1])
+            self.sm_fails = 0
+            return t
+        except Exception:                               # noqa: BLE001
+            self.sm_fails += 1
+            self.sysmon_close()
+            return None
+
+    def sysmon_close(self) -> None:
+        sm, self.sm = self.sm, None
+        if sm is not None:
+            try:
+                sm.close()
+            except Exception:                           # noqa: BLE001 -- a dead session must not mask the block's own outcome
+                pass
 
     def cycles(self) -> int | None:
         """None before the first boot (ring_lock). shortcut: no attach to a live boot, add it with the first segment
@@ -293,17 +554,25 @@ class Rig:
         return None if self.R.board is None else self.R.board.cycles()
 
     def close(self) -> None:
+        self.sysmon_close()
         if self.R.board is not None:
             self.R.board.close()
 
 
-def pin_problems() -> list[str]:
+def pin_covers(text: str, segment: str) -> bool:
+    """The pin's `Segment` row names the segment: a pin for B1 alone does not pin B2 (correction 14)."""
+    return any(re.match(r"\|\s*Segment\s*\|", ln) and re.search(rf"\b{segment}\b", ln) for ln in text.splitlines())
+
+
+def pin_problems(segment: str) -> list[str]:
     try:
         if not (REPO / PIN_DOC).exists():
             return [f"no harness pin ({PIN_DOC}): no judged data before it"]
         pin = S.V._git("log", "-1", "--format=%H", "--", PIN_DOC)
         head = S.V._git("rev-parse", "HEAD")
         why = [] if head == pin else [f"HEAD {head[:7]} is not the harness-pin commit {pin[:7]}"]
+        if not pin_covers((REPO / PIN_DOC).read_text(encoding="utf-8"), segment):
+            why.append(f"{PIN_DOC} does not pin segment {segment}")
         if S.V._git("status", "--porcelain", "--untracked-files=no"):
             why.append("tracked files changed in the run checkout")
         return why
@@ -311,17 +580,18 @@ def pin_problems() -> list[str]:
         return [f"checkout: {type(exc).__name__}: {exc}"]
 
 
-def smoke(rig_cls, out: Path, stamp: dict) -> int:
-    """Enrol, two boots, a deliberate stop after the first, resume. Fields and types only; nothing is judged."""
+def smoke(rig_cls, out: Path, stamp: dict, segment: str = "B1") -> int:
+    """B1: enrol, two boots, a deliberate stop after the first, resume. B2: the same shape at a few ops, two programmings and
+    four pairs, stopped after the fail-closed blocks. Fields and types only; nothing is judged."""
     if REPO / "results" in out.resolve().parents or REPORTS in out.resolve().parents:
         print("REFUSED: smoke output must be outside results/ and vlsi/reports/")
         return 2
     out.mkdir(parents=True, exist_ok=True)
     raw = out / f"SMOKE_NOT_EVIDENCE_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.jsonl"
-    blocks = plan("B1", n_boots=2)
+    blocks, stop = (plan("B1", n_boots=2), "boot_00") if segment == "B1" else (plan(segment, n_prog=2, n_ops=128, n_pairs=4), "fc_unlocked")
     rig = rig_cls(out / "work")
     try:
-        rc = start_segment(rig, raw, "B1", stamp, smoke=True, blocks=blocks, stop_after="boot_00")
+        rc = start_segment(rig, raw, segment, stamp, smoke=True, blocks=blocks, stop_after=stop)
     finally:
         rig.close()
     if rc:
@@ -337,14 +607,15 @@ def smoke(rig_cls, out: Path, stamp: dict) -> int:
 
 def main(argv: list[str]) -> int:
     cmd = argv[0] if argv else ""
-    if cmd not in ("start", "run", "resume", "smoke") or (cmd != "smoke" and len(argv) != 2):
+    if cmd not in ("start", "run", "resume", "smoke") or len(argv) != 2 and not (cmd == "smoke" and len(argv) == 1):
         print(__doc__)
         return 2
+    seg = argv[1] if len(argv) > 1 else "B1"
+    if cmd in ("start", "run", "smoke") and seg not in BUILT:
+        print(f"REFUSED: segment {seg!r} is not built (only {', '.join(BUILT)})")
+        return 2
     if cmd in ("start", "run"):
-        if argv[1] != "B1":
-            print(f"REFUSED: segment {argv[1]!r} is not built (only B1)")
-            return 2
-        if why := pin_problems():
+        if why := pin_problems(seg):
             print("REFUSED:", "; ".join(why))
             return 2
     why = DL.host_problems(DL.host_facts()) + S.session_host_problems(resume=cmd == "resume")
@@ -367,7 +638,7 @@ def main(argv: list[str]) -> int:
     stat = REPO.parent / "L07_STATUS.md"
     with S.single_instance():
         if cmd == "smoke":
-            return smoke(Rig, REPO.parent / "L07_smoke", {"git_sha": head, "batch_nonce": "smoke"})
+            return smoke(Rig, REPO.parent / "L07_smoke", {"git_sha": head, "batch_nonce": "smoke"}, seg)
         if cmd == "resume":
             raw, rig = Path(argv[1]).resolve(), Rig(REPORTS / "r3_l07_raw")
             try:
