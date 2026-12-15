@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/r3/93f9014_20261215T075249Z_l07_b1.json",
+  "sha256": "0e406e8347c82b84f27de2fa7e9c67b07e19080703a52c903193e0def9c195db",
+  "superseded_by": "results/r3/efd6026_20261215T085220Z_l07_b1.json",
+  "reason": "stale after the test-only commit 01c03ac (tests/unit/test_l07_session.py) and the second OC restamp; the same raw (sha256 7960c2b6b4ee781837d9e81167905402499ab9f4e3fb8add51aed0b6e441897e) was analysed again at efd6026 with l07_analyze unchanged: identical in every field except git_sha and batch_nonce, verdicts ring_lock PASS, puf_enrol PASS, puf_reliability PASS. sha256 is the committed LF form (RC-R3-13-note-3). Kept, never deleted."
+}
