@@ -52,7 +52,7 @@ The quoted pre-regs are:
   them from the build checkout with their `.provenance.json`, sha256 checked against both). The harness reads them
   from its own checkout; enrolment boots `r3_enrol.bit` before the one prod programming.
 - [ ] With the board attached, `HwIO.__new__(HwIO).serial()` prints `210292B578F2A` (RC-R3-15; enumerates ports only).
-- [ ] **Host (C-36, measured 2026-12-09).** AC adapter in, battery not discharging. Lid open, and the lid-close action
+- [ ] **Host (C-36, measured 2026-12-09).** AC adapter in, battery not discharging. (L-07 only: AC in, or battery >= 50 % at start, with lid action "Do nothing" on battery too; `docs/prereg_r3_l07_amendment_battery.md`.) Lid open, and the lid-close action
   "Do nothing" on AC (`powercfg /q SCHEME_CURRENT SUB_BUTTONS LIDACTION`): the host entered S3 on 2026-12-09 with idle
   sleep set to never, and S3 can cut the board's USB power (a real STOP). No manual sleep for the whole window.
 - [ ] **Windows Update.** No reboot pending (reboot first if one is: `run` refuses while one is, RC-R3-17), then pause
