@@ -1,0 +1,37 @@
+{
+ "check": "r3_l07_B1",
+ "git_sha": "efd6026828a441a093ca23f27969faefe816e330",
+ "batch_nonce": "9f7fc384a5dd149c",
+ "tier": "MEASURED-HW",
+ "raw": "vlsi/reports/r3_l07_B1_90aae4d388bdf94a_20261215T071309Z.jsonl",
+ "raw_sha256": "7960c2b6b4ee781837d9e81167905402499ab9f4e3fb8add51aed0b6e441897e",
+ "run_git_sha": "8c65020b3729188c72b00b5a1822131e82097962",
+ "run_batch_nonce": "67ab413f3bd3b528",
+ "checks": {
+  "ring_lock": {
+   "verdict": "PASS",
+   "missing": [],
+   "moved": [],
+   "extra": [],
+   "lock_incomplete": false,
+   "empty_records": [],
+   "count_mismatch": {},
+   "key_mismatch": {}
+  },
+  "puf_enrol": {
+   "verdict": "PASS",
+   "fields": {
+    "enrolled": true,
+    "helper_written": true,
+    "key_nonzero": true
+   }
+  },
+  "puf_reliability": {
+   "verdict": "PASS",
+   "n": 20,
+   "n_required": 20,
+   "bad": [],
+   "one_per_boot": true
+  }
+ }
+}
