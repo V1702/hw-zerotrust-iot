@@ -89,7 +89,7 @@ def _sha(variant: str = "bitstream_sha256") -> str:
 def _fc() -> list[dict]:
     return [r | {"bitstream_sha256": _sha()} for r in [{"rule": "uncal_refused", "ack": "REFUSED", "ack_mac_ok": True, "state": "QUARANTINED", "out_open": 0, "ct_released_delta": 0},
             {"rule": "no_con", "ack": "EXECUTED", "state": "DEGRADED", "cm_bit": 1, "calibrated": 1, "out_open": 0, "ct_released_delta": 0, "ops": 100},
-            {"rule": "unlocked_calib_refused", "ack": "REFUSED", "pn_lock": 0}]]
+            {"rule": "unlocked_calib_refused", "ack": "REFUSED", "ack_mac_ok": True, "calibrated": 0, "out_open": 0, "pn_lock": 1}]]
 
 
 def _progs(n: int = 24) -> list[dict]:

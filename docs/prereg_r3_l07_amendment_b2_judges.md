@@ -3,7 +3,7 @@
 Docs-only record under `docs/prereg_r3_l07_reverify.md` ("a judge that looks wrong is fixed before data, through review"; plan rule 1).
 Found while building the B2 harness (C-41, #111); no B2 data exists. Code: `vlsi/r3/host/reverify_l07.py` (two lines) and its tests.
 The OC stamp goes stale with the code change and is restamped before the B2 pin; the restamp must print identical (no OC number
-depends on either change: the XADC OC counter stays below 65536 and no OC calls `judge_fail_closed`).
+depends on either change: the XADC OC counter stays below 65536, and the OC's planted fail-closed fixture in `prereg_oc_reverify.py` is updated to the new good record, so its good record still passes and its three bad records still fail).
 
 | # | Rule | Before | After | Why |
 |---|---|---|---|---|
