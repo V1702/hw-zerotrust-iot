@@ -376,6 +376,51 @@ def plan(segment: str, n_boots: int = N_BOOTS, n_prog: int = N_PROG, n_ops: int 
         (f"boot_{i:02d}", lambda c, i=i: b_boot(c, i), False) for i in range(n_boots)]
 
 
+# --------------------------------------------------------------------------- power (docs/prereg_r3_l07_amendment_battery.md)
+START_BATTERY_MIN, PAUSE_BELOW, POLL_S = 50, 25, 30
+pause_sleep = time.sleep                                  # tests replace it
+
+
+def _power_start_rule() -> str | None:
+    ac, pct = S.power_status()
+    if ac or (pct is not None and pct >= START_BATTERY_MIN):
+        return None
+    return f"on battery {pct if pct is not None else '?'} %: AC in, or a battery of at least {START_BATTERY_MIN} %, to start"
+
+
+# the shared r3_session "ac" rule (AC for the whole session) is swapped for this one; reboot and disk stay. Not checked on resume:
+# the watcher pauses instead, and a resume must never be refused for power.
+L07_HOST_RULES = tuple(("power", _power_start_rule, False) if r[0] == "ac" else r for r in S.SESSION_HOST_RULES)
+
+
+def session_host_problems(resume: bool = False) -> list[str]:
+    return S.session_host_problems(resume=resume, rules=L07_HOST_RULES)
+
+
+def power_gate(raw: Path, block: str, pause: bool = True) -> None:
+    """Host-side, never a judge and never in the raw: log the power status beside the raw (RAW.power.ndjson: not *.jsonl, which the raw globs take) and, unplugged
+    under PAUSE_BELOW %, wait here (same block, nothing programmed) until AC is back or the battery is. Never a STOP. A read
+    that fails is logged and the run goes on (the board does not depend on it)."""
+    log, paused = raw.with_name(raw.name + ".power.ndjson"), False
+    while True:
+        row = {"utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "block": block}
+        try:
+            ac, pct = S.power_status()
+            wait = pause and not ac and pct is not None and pct < PAUSE_BELOW
+            row.update(ac=ac, pct=pct, paused=wait)
+        except Exception as exc:                          # noqa: BLE001
+            ac, pct, wait = None, None, False
+            row.update(error=f"{type(exc).__name__}: {exc}", paused=False)
+        with open(log, "a", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps(row) + "\n")
+        if not wait:
+            return
+        if not paused:
+            print(f"PAUSED before {block}: on battery {pct} % < {PAUSE_BELOW} %. Plug in the AC adapter; resumes by itself", flush=True)
+        paused = True
+        pause_sleep(POLL_S)
+
+
 # --------------------------------------------------------------------------- core
 def hashlog(raw: Path) -> Path:
     return raw.with_name(raw.name + ".sha256.jsonl")
@@ -396,6 +441,7 @@ def status(path: Path | None, raw: Path, line: str) -> None:
 
 def run_blocks(ctx: Ctx, raw: Path, blocks: list[tuple], start: int, stat: Path | None, stop_after: str | None = None) -> int:
     for bid, fn, _ in blocks[start:]:
+        power_gate(raw, bid)                       # before each block: after the previous checkpoint
         ctx.block = bid
         ctx.put("block_start")
         try:
@@ -416,6 +462,7 @@ def run_blocks(ctx: Ctx, raw: Path, blocks: list[tuple], start: int, stat: Path 
         if bid == stop_after:
             return 0
     ctx.block = None
+    power_gate(raw, "end", pause=False)
     ctx.put("end")
     seal(raw, "end", None)
     status(stat, raw, "segment complete. Next: commit raw + .sha256.jsonl (LFS) alone, then l07_analyze")
@@ -618,7 +665,7 @@ def main(argv: list[str]) -> int:
         if why := pin_problems(seg):
             print("REFUSED:", "; ".join(why))
             return 2
-    why = DL.host_problems(DL.host_facts()) + S.session_host_problems(resume=cmd == "resume")
+    why = DL.host_problems(DL.host_facts()) + session_host_problems(resume=cmd == "resume")
     if why or not S.keep_awake():
         print("REFUSED: host pre-flight:", "; ".join(why) or "cannot keep the host awake")
         return 2

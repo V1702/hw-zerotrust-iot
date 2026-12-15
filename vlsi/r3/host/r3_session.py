@@ -844,9 +844,10 @@ def _start(io, raw_dir, scale, clock, stamp, reg_sha, session, after, today) -> 
     return s.run(t0, base), raw
 
 
-def _ac_online() -> bool:
+def power_status() -> tuple[bool, int | None]:
+    """(AC adapter in, battery percent or None when unknown). Raises when the OS cannot say (the callers fail closed)."""
     if sys.platform != "win32":
-        return True
+        return True, 100
     import ctypes
 
     class _S(ctypes.Structure):
@@ -855,7 +856,11 @@ def _ac_online() -> bool:
     s = _S()
     if not ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(s)):
         raise OSError("GetSystemPowerStatus failed")
-    return s.ac == 1
+    return s.ac == 1, (None if s.pct > 100 else s.pct)        # 255 = unknown
+
+
+def _ac_online() -> bool:
+    return power_status()[0]
 
 
 def _reboot_pending() -> bool:
@@ -883,12 +888,12 @@ SESSION_HOST_RULES = (                    # (name, rule, also on resume)
 )
 
 
-def session_host_problems(resume: bool = False) -> list[str]:
+def session_host_problems(resume: bool = False, rules=None) -> list[str]:
     """RC-R3-17, run and resume only (on top of DL.host_problems): host events that would end a 10.95 h session. A probe
     that fails is itself a problem (fail closed). One named rule each, so a mutation switches off one. A pending reboot
     is not checked on resume: clearing it needs a reboot, which can cut the board's USB power (a real STOP)."""
     why = []
-    for name, rule, on_resume in SESSION_HOST_RULES:
+    for name, rule, on_resume in rules or SESSION_HOST_RULES:
         if resume and not on_resume:
             continue
         try:
