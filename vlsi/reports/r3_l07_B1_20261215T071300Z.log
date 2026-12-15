@@ -1,0 +1,8 @@
+checkpoint ring_lock
+checkpoint enrol
+checkpoint boot_00
+checkpoint boot_01
+checkpoint boot_02
+checkpoint boot_03
+checkpoint boot_04
+checkpoint boot_05
