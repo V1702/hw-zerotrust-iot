@@ -191,6 +191,12 @@ class Calib:
                    pnonce=int(c.get("pnonce", 0)), blk_sel=int(c.get("blk_sel", 0)))
 
 
+def probe_calib(pnonce: int, blk_sel: int) -> Calib:
+    """L-07 correction 12: the readout CALIB. Median 0, threshold (k1 x mad) above the whole b0_diff range, no c_on, so the
+    freeze ring's deviation word is b0_diff and the detector cannot alarm. Shared by the harness and the RTL-SIM testbench."""
+    return Calib(median=0, mad=1 << 23, k1=255, w=16, n=4, q=3, se2_q=256, sr2_q=256, pnonce=pnonce, blk_sel=blk_sel)
+
+
 def config_digest(rtl_hash: bytes, cal: Calib) -> bytes:
     """``SHA-256("ZTIOT-CFG-v1" || RTL source hash (32) || calibration arg (32))``. Binds
     the RTL that was built and the calibration loaded -- NOT the bitstream bytes (a design

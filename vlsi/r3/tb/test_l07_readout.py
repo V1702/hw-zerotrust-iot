@@ -49,8 +49,7 @@ async def readout(dut, blk_sel):
     assert (await ctl.send(r3_ref.CTL_DIAG, b"\x01"))["status"] == r3_ref.ACK_EXECUTED
     await bus.wr(0x00C4, blk_sel)
     pnonce = await bus.rd(0x00C8) << 32 | await bus.rd(0x00CC)
-    probe = r3_ref.Calib(median=0, mad=1 << 23, k1=255, w=16, n=4, q=3, se2_q=256, sr2_q=256,
-                         pnonce=pnonce, blk_sel=blk_sel)
+    probe = r3_ref.probe_calib(pnonce, blk_sel)
     assert (await ctl.send(r3_ref.CTL_CALIB, probe.arg()))["status"] == r3_ref.ACK_EXECUTED
     await bus.wait_bit(29)
     assert (await ctl.send(r3_ref.CTL_VERDICT, bytes([r3_ref.V_TRUSTED])))["status"] == r3_ref.ACK_EXECUTED

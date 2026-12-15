@@ -46,17 +46,27 @@ R_MBOX, R_ACK, R_FRAME, R_CAP_X, R_CAP_VEC, R_CFG, R_PUF_CNT = (
 ID_VAL = 0x5233_0001
 
 
-def program(bitfile: Path, timeout: int = 600) -> dict:
-    """Program over JTAG with the hl program script. Returns the target line and timing."""
+def program(bitfile: Path, timeout: int = 600, keep_dir: Path | None = None) -> dict:
+    """Program over JTAG with the hl program script. Returns the target line and timing. Vivado runs with -nolog, so a
+    failure leaves no log of its own: with keep_dir the whole output (also of a timeout) is written there and named in "log"."""
     t0 = time.time()
-    p = subprocess.run([VIVADO, "-mode", "batch", "-nojournal", "-nolog", "-source",
-                        str(PROGRAM_TCL), "-tclargs", str(bitfile)],
-                       capture_output=True, text=True, timeout=timeout, cwd=str(bitfile.parent))
-    out = p.stdout + p.stderr
+    try:
+        p = subprocess.run([VIVADO, "-mode", "batch", "-nojournal", "-nolog", "-source",
+                            str(PROGRAM_TCL), "-tclargs", str(bitfile)],
+                           capture_output=True, text=True, timeout=timeout, cwd=str(bitfile.parent))
+        out, rc = p.stdout + p.stderr, p.returncode
+    except subprocess.TimeoutExpired as exc:
+        part = [x.decode("utf-8", "replace") if isinstance(x, bytes) else (x or "") for x in (exc.stdout, exc.stderr)]
+        out, rc = "".join(part) + f"\nTimeoutExpired after {timeout} s\n", None
     target = next((ln for ln in out.splitlines() if ln.startswith("HW_TARGET")), "")
-    ok = p.returncode == 0 and "PROGRAMMED" in out
-    return {"ok": ok, "target": target, "elapsed_s": round(time.time() - t0, 1),
-            "tail": out[-1500:] if not ok else ""}
+    ok = rc == 0 and "PROGRAMMED" in out
+    res = {"ok": ok, "target": target, "elapsed_s": round(time.time() - t0, 1), "tail": out[-1500:] if not ok else ""}
+    if not ok and keep_dir is not None:
+        keep_dir.mkdir(parents=True, exist_ok=True)
+        log = keep_dir / f"program_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.log"
+        log.write_text(out, encoding="utf-8", newline="\n")
+        res["log"] = str(log)
+    return res
 
 
 @dataclass
