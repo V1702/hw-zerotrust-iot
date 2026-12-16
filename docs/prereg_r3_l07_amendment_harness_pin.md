@@ -4,7 +4,7 @@ Docs-only pin under D-13 and `docs/prereg_r3_l07_reverify.md` (ruling 8, correct
 
 | Field | Value |
 |---|---|
-| Segment | **B1 only** (ring lock, PUF enrolment, 20 boots). B2..B6 are not built (#111, C-41); each later stage gets its own smoke and its own pin. |
+| Segment (batch 4, superseded by the section at the end) | **B1 only** (ring lock, PUF enrolment, 20 boots). B2..B6 are not built (#111, C-41); each later stage gets its own smoke and its own pin. |
 | Harness commit | `761804a842c4b04f36a0c86a72fc9f597c7f7968` (merge of PR #110, C-40, into `phase-r3-fixes`) |
 | Restamped OC | `results/r3/761804a_20261215T070413Z_reverify_oc.json`, batch_nonce `e0cca227603ee0a3` |
 | Superseded OC | `results/retired/91c6e12_20261214T142851Z_reverify_oc.json` (every entry identical except `git_sha` and `batch_nonce`) |
@@ -26,3 +26,21 @@ HEAD of the run checkout stays at the commit that adds this file, with no tracke
 ## Not covered
 
 The harness does not record pre-registration blob hashes; this commit fixes them. No die-temperature or detector guard in B1.
+
+## B1 on the batch 5 bitstreams (2026-12-16)
+
+Replaces the table above for all further board data. See `docs/prereg_r3_l07_amendment_batch5_bitstream.md`.
+
+| Field | Value |
+|---|---|
+| Segment | B1 |
+| Harness commit | `c8352e3e29edf51f3a8caa36b9da8f8e066574a1` (merge of PR #120 into `phase-r3-fixes`) |
+| Restamped OC | `results/r3/b70e67c_20261216T130815Z_reverify_oc.json`, batch_nonce `31a40385a604ef91`; only the registered differences |
+| Superseded OC | `results/retired/01c03ac_20261215T085041Z_reverify_oc.json` |
+| Restamp environment | Python 3.13.14, numpy 2.4.2, scipy 1.17.1 |
+| Bitstreams (L-20 batch 5, 2ec0141) | prod `98d7590dd5f4ea264a65ae7c0dd4793da0374de6fc6351977dc7db8dfe09207b`; enrol `ab76d3423833da98498f391e805053c827018dbf0d1a768932a61a35ce2efa9b` |
+| Board | serial 210292B578F2A |
+
+Board smoke before this pin: 2026-12-16 (UTC 10:21), `python -m vlsi.r3.host.l07_session smoke B1` at b70e67c (a docs-only commit
+on the harness commit), exit code 0, output outside the repo, **SMOKE - NOT EVIDENCE**, judged nothing and is never reused.
+The rule and the "Not covered" note above apply unchanged.

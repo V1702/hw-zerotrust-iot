@@ -32,3 +32,19 @@ here.
 
 The B1 results and the B2 smoke on 90aae4d3, and the L-20 soak on 98d7590d (register 0x00C0 liveness only, 65 boots over
 two runs). No calibration, fail-closed, nonce or Sysmon-pair data on batch 5.
+
+## Correction to the restamp comparison (before the restamp)
+
+The restamp line under "Consequences" is wrong as written: the OC file records `config_sha256` of its five configs, and
+this amendment changes three of them, so it cannot differ in `git_sha` and `batch_nonce` only.
+
+The restamp is compared with `results/r3/01c03ac_20261215T085041Z_reverify_oc.json`. It must differ in exactly these fields,
+and any other difference is a STOP:
+
+- `git_sha`, `batch_nonce`
+- `config_sha256` of `r3_reverify_l07.json`: `f5ab05eba091...`
+- `config_sha256` of `r3_cm_check_c_v2.json`: `585e5db76311...`
+- `config_sha256` of `r3_cm_check_d_v2.json`: `863e3ea3af35...`
+
+The three values are the sha256 of the files as merged in c8352e3. Seen before writing this: a `--dry` run of the restamp
+at c8352e3 (output outside `results/`), which differed in exactly these fields, with every entry identical.

@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/r3/01c03ac_20261215T085041Z_reverify_oc.json",
+  "sha256": "5e8082697690ec7295788b4a9334f6556e15c88507cd791f762f4ead449c0047",
+  "superseded_by": "results/r3/b70e67c_20261216T130815Z_reverify_oc.json",
+  "reason": "stale after #117 and #120 (C-42 RTL change; L-07 configs moved to the batch 5 bitstreams); restamped at b70e67c, every entry identical"
+}
