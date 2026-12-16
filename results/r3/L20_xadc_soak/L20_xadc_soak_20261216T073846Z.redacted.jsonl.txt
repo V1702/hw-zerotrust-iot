@@ -1,0 +1,28 @@
+{"kind": "start", "serial": "210292B578F2A", "bitstream_sha256": "98d7590dd5f4ea264a65ae7c0dd4793da0374de6fc6351977dc7db8dfe09207b", "git_sha": "97e5a42c504bdaf4e508f882691b2523e9cbf7ee", "dirty": "", "script_sha256": "df43e7aa2a3f6f2ebe963e87d4efc0b3c8d1ef9a25ba2937d32fe71a0fb2b134", "n": 40, "utc": "2026-12-16T07:38:46Z"}
+{"kind": "boot", "boot": 0, "reads": ["0x6c0709df", "0xd2db09d6"], "alive": true, "utc": "2026-12-16T07:39:16Z"}
+{"kind": "boot", "boot": 1, "reads": ["0x02e609db", "0x69e309dc"], "alive": true, "utc": "2026-12-16T07:39:41Z"}
+{"kind": "boot", "boot": 2, "reads": ["0x0f8509de", "0x762b09da"], "alive": true, "utc": "2026-12-16T07:40:06Z"}
+{"kind": "boot", "boot": 3, "reads": ["0x01cb09dc", "0x689c09d9"], "alive": true, "utc": "2026-12-16T07:40:31Z"}
+{"kind": "boot", "boot": 4, "reads": ["0x011e09d9", "0x67bf09d8"], "alive": true, "utc": "2026-12-16T07:40:55Z"}
+{"kind": "boot", "boot": 5, "reads": ["0xffb809da", "0x66b209d9"], "alive": true, "utc": "2026-12-16T07:41:20Z"}
+{"kind": "boot", "boot": 6, "reads": ["0x024a09d9", "0x690f09d6"], "alive": true, "utc": "2026-12-16T07:41:44Z"}
+{"kind": "boot", "boot": 7, "reads": ["0x023b09db", "0x68c709d6"], "alive": true, "utc": "2026-12-16T07:42:10Z"}
+{"kind": "boot", "boot": 8, "reads": ["0x031009d7", "0x698009dd"], "alive": true, "utc": "2026-12-16T07:42:34Z"}
+{"kind": "boot", "boot": 9, "reads": ["0xfeb109dd", "0x653809da"], "alive": true, "utc": "2026-12-16T07:42:58Z"}
+{"kind": "boot", "boot": 10, "reads": ["0x008209de", "0x676309d7"], "alive": true, "utc": "2026-12-16T07:43:23Z"}
+{"kind": "boot", "boot": 11, "reads": ["0x014c09db", "0x67eb09da"], "alive": true, "utc": "2026-12-16T07:43:47Z"}
+{"kind": "boot", "boot": 12, "reads": ["0x02b309dd", "0x694309d6"], "alive": true, "utc": "2026-12-16T07:44:12Z"}
+{"kind": "boot", "boot": 13, "reads": ["0x7ac809e1", "0xe16209d8"], "alive": true, "utc": "2026-12-16T07:44:38Z"}
+{"kind": "boot", "boot": 14, "reads": ["0x11a009db", "0x784c09d7"], "alive": true, "utc": "2026-12-16T07:45:04Z"}
+{"kind": "boot", "boot": 15, "reads": ["0x0e3609de", "0x74fc09d6"], "alive": true, "utc": "2026-12-16T07:45:29Z"}
+{"kind": "boot", "boot": 16, "reads": ["0x0e8209dc", "0x754609d5"], "alive": true, "utc": "2026-12-16T07:45:54Z"}
+{"kind": "boot", "boot": 17, "reads": ["0x140109d7", "0x7af909d8"], "alive": true, "utc": "2026-12-16T07:46:19Z"}
+{"kind": "boot", "boot": 18, "reads": ["0x107c09dc", "0x774609d9"], "alive": true, "utc": "2026-12-16T07:46:45Z"}
+{"kind": "boot", "boot": 19, "reads": ["0x13f009de", "0x7a8b09d8"], "alive": true, "utc": "2026-12-16T07:47:09Z"}
+{"kind": "boot", "boot": 20, "reads": ["0x13ad09d9", "0x7a3209de"], "alive": true, "utc": "2026-12-16T07:47:35Z"}
+{"kind": "boot", "boot": 21, "reads": ["0x13bc09dc", "0x7a5209d8"], "alive": true, "utc": "2026-12-16T07:48:00Z"}
+{"kind": "boot", "boot": 22, "reads": ["0x0d7109dc", "0x742909d7"], "alive": true, "utc": "2026-12-16T07:48:25Z"}
+{"kind": "boot", "boot": 23, "reads": ["0x0f3b09db", "0x754209dc"], "alive": true, "utc": "2026-12-16T07:48:51Z"}
+{"kind": "boot", "boot": 24, "reads": ["0x12be09d6", "0x795a09d5"], "alive": true, "utc": "2026-12-16T07:49:16Z"}
+{"kind": "error", "error": "RuntimeError: program failed: {'ok': False, 'target': '', 'elapsed_s': 13.4, 'tail': 'INFO: [Common 17-3922] A valid Vivado Design Suite BASIC license has been detected. Your current license is active and will expire on 17-sep-2027.\\n\\n****** Vivado v2026.1 (64-bit)\\n  **** SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026\\n  **** IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026\\n  **** SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026\\n  **** Start of session at: Wed Dec 16 13:19:17 2026\\n    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.\\n    ** Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.\\n\\nsource {C:\\\\Users\\\\(redacted)\\\\Documents\\\\PROJECTS\\\\VLSI\\\\wt-L20\\\\vlsi\\\\hostlink\\\\syn\\\\program_hl.tcl}\\n# set bit [expr {[llength $argv] ? [lindex $argv 0] : \"build/hl_top.bit\"}]\\n# open_hw_manager\\nopen_hw_manager: Time (s): cpu = 00:00:15 ; elapsed = 00:00:09 . Memory (MB): peak = 585.512 ; gain = 267.684\\n# connect_hw_server\\nINFO: [Labtools 27-2285] Connecting to hw_server url TCP:localhost:3121\\n', 'log': 'C:\\\\Users\\\\(redacted)\\\\Documents\\\\PROJECTS\\\\VLSI\\\\L20_soak\\\\vivado_fail\\\\program_20261216T074930Z.log'}", "utc": "2026-12-16T07:49:30Z"}
+{"kind": "end", "verdict": "INCONCLUSIVE", "alive": 25, "utc": "2026-12-16T07:49:30Z"}
