@@ -16,6 +16,9 @@ TOP_fd  = fd_top
 SRCS_core = $(PKG)/security_pkg.sv $(PKG)/crypto/aes_pkg.sv $(RTL)/aes256_r3.sv 	$(RTL)/sha256_r3.sv $(RTL)/hkdf_r3.sv $(RTL)/ro_bank_r3.sv $(RTL)/sensor_r3.sv 	$(RTL)/feat_r3.sv $(RTL)/detector_r3.sv $(RTL)/puf_r3.sv $(RTL)/fsm_r3.sv 	$(RTL)/rec_r3.sv $(RTL)/waster_r3.sv $(RTL)/xadc_r3.sv $(RTL)/r3_core.sv
 TOP_core = r3_core
 DEFS_core = -DR3_SIM
+# without R3_SIM: the real DRP reader against a behavioural XADC (C-42)
+SRCS_xadc = $(RTL)/xadc_r3.sv xadc_model.sv
+TOP_xadc = xadc_r3
 R3_PUF_LOG2 ?= 10
 export R3_PUF_LOG2
 # sim rings advance 31..47 counts/clk: a PUF sub-window must stay < 2^14 counts (47 x 2^8 = 12032)
