@@ -1,5 +1,5 @@
 {
-  "check": "R3 CM check D: acceptance of A-R3-4 / A-R3-5 on prod 90aae4d3 with both modes calibrated and evaluated in the CONTINUOUS regime (freeze-ring bursts, reads paused)",
+  "check": "R3 CM check D: acceptance of A-R3-4 / A-R3-5 on prod 98d7590d with both modes calibrated and evaluated in the CONTINUOUS regime (freeze-ring bursts, reads paused)",
   "status": "DRAFT (C-09, #30): re-registration of check D for the L-06 prod bitstream. Not registered until the owner approves and a docs-only registration commit follows. The acceptance text is copied verbatim from config/r3_cm_check_d.json (D-9); that file stays frozen.",
   "registered": "DRAFT 2026-12-13",
   "decided_by": "C-09 builder proposal (D-9); owner approval pending",
@@ -7,12 +7,12 @@
   "tier": "MEASURED-HW, loaded dev host",
   "rule": "config/r3_amendments.json A-R3-3b + A-R3-4 + A-R3-5 + A-R3-6 on top of config/r3_detector_rule.json (rule v2, unchanged). No threshold, N, ROM, window or scale changes.",
   "bitstream": "vlsi/r3/build/r3_prod.bit",
-  "bitstream_sha256": "90aae4d388bdf94a74f020ad53a829c7c29cbd5316b004e05a4c6d5c1fe59c4a",
+  "bitstream_sha256": "98d7590dd5f4ea264a65ae7c0dd4793da0374de6fc6351977dc7db8dfe09207b",
   "harness": "PENDING-L-07: the v1 harness (bash vlsi/r3/host/run_locked.sh <owner> <log> python -u -m vlsi.r3.host.cm_check_d {calibrate|run}. Both refuse a dirty tracked tree, another bitstream, or a board lock not held by the owner; `run` also refuses an uncommitted calibration or an unmet power check) is an old-bitstream harness that C-08 did not update; L-07 builds the new one and its SHA goes in the registration header",
   "lock": "vlsi/r3/host/run_locked.sh creates %TEMP%/ztiot_board.lock atomically and removes it on exit (any exit); one lock per step",
   "calibration": {
     "order": "one session, before evaluation: enrolment; rule-v2 CM-off capture; fit; then the CM-on capture. The calibration is committed and registered in config/boards.yaml BEFORE any evaluation op",
-    "file": "vlsi/reports/r3_rule_v2_calibration_90aae4d388bdf94a_check_d.json (new file; the check C calibration file stays as committed)",
+    "file": "vlsi/reports/r3_rule_v2_calibration_98d7590dd5f4ea26_check_d.json (new file; the check C calibration file stays as committed)",
     "cm_off": {
       "procedure": "rule v2 unchanged (config/r3_detector_rule.json, rule_v2.fit): off_boots fresh boots x off_secs, UNCAL, benign, 20 ms workload bursts with no host traffic, then the freeze ring; median, MAD, thr, sigma_e^2, sigma_real^2",
       "off_boots": 6,

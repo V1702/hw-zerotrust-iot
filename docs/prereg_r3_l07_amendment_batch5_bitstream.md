@@ -1,0 +1,34 @@
+# L-07 amendment: the batch 5 bitstreams
+
+2026-12-16, before any L-07 judged data on these bitstreams. Issue #8, harness issue #111.
+
+## Change
+
+L-07 moves from the L-06 batch 4 bitstreams to batch 5, which contains the C-42 XADC DRP watchdog (#117). Batch 5 is
+`results/r3/2ec0141_20261216T073749Z.json` (resources PASS, merged in #119).
+
+| | Batch 4 | Batch 5 |
+|---|---|---|
+| prod | `90aae4d388bdf94a74f020ad53a829c7c29cbd5316b004e05a4c6d5c1fe59c4a` | `98d7590dd5f4ea264a65ae7c0dd4793da0374de6fc6351977dc7db8dfe09207b` |
+| enrol | `5f547b33789fca19ec3f7592f3f29e91725bef12617f7b1f021353b335dffe4f` | `ab76d3423833da98498f391e805053c827018dbf0d1a768932a61a35ce2efa9b` |
+
+Changed fields: the bitstream hashes and their source in `config/r3_reverify_l07.json`; the prod hash, and the text that
+names it, in `config/r3_cm_check_c_v2.json` and `config/r3_cm_check_d_v2.json`; the two hashes asserted in
+`tests/unit/test_reverify_l07.py`.
+
+## Unchanged
+
+Judges, thresholds, sample sizes, procedures, stop rules, board serial. The ring loop exports of batch 5 are
+byte-identical to batch 4. `config/r3_drift_legs_v4.json` (L-08) and `config/r3_benign_24h.json` (L-09) are not changed
+here.
+
+## Consequences
+
+- No result on 90aae4d3 counts for batch 5. B1 is run again, with a new enrolment, before B2.
+- The OC file is restamped after this is merged and before the pin, as before every board day. No OC number is expected
+  to change; a difference other than `git_sha` and `batch_nonce` is a STOP.
+
+## Seen before this amendment
+
+The B1 results and the B2 smoke on 90aae4d3, and the L-20 soak on 98d7590d (register 0x00C0 liveness only, 65 boots over
+two runs). No calibration, fail-closed, nonce or Sysmon-pair data on batch 5.
