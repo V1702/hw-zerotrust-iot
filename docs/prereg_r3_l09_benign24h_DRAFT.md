@@ -11,7 +11,7 @@
 | Analysis code | `vlsi/r3/host/benign_24h.py`, `prereg_oc_reverify.py` at `91c6e12` (full SHA in the OC result) |
 | OC result | `results/r3/91c6e12_20261214T142851Z_reverify_oc.json`, batch_nonce `c3e22a250bb68d7f` (entry `benign_24h`) |
 | Config | `config/r3_benign_24h.json` |
-| Bitstream | prod `90aae4d388bdf94a74f020ad53a829c7c29cbd5316b004e05a4c6d5c1fe59c4a` |
+| Bitstream | prod `98d7590dd5f4ea264a65ae7c0dd4793da0374de6fc6351977dc7db8dfe09207b` (L-20 batch 5, `results/r3/2ec0141_20261216T073749Z.json`; moved from `90aae4d3` on 2026-12-16, before any data for this draft, see `docs/prereg_r3_l07_amendment_batch5_bitstream.md`) |
 | Registered cluster length and margin | PENDING (measured in L-07/L-08, pinned by amendment) |
 | Registered hours | PENDING (from the sizing below; 24 h only if the measured length is 1) |
 

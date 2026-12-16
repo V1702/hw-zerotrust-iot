@@ -11,7 +11,7 @@
 | Analysis code | `vlsi/r3/host/drift_v4.py`, `drift_joint.py`, `prereg_oc_reverify.py` at `91c6e12` (full SHA in the OC result) |
 | OC result | `results/r3/91c6e12_20261214T142851Z_reverify_oc.json`, batch_nonce `c3e22a250bb68d7f` (entry `drift_v4`) |
 | Config | `config/r3_drift_legs_v4.json` (legs 5 h, window 120 min, settle 0.1; `smoke.b0_range` PENDING-L-07, `harness` PENDING-L-08) |
-| Bitstream | prod `90aae4d388bdf94a74f020ad53a829c7c29cbd5316b004e05a4c6d5c1fe59c4a` |
+| Bitstream | prod `98d7590dd5f4ea264a65ae7c0dd4793da0374de6fc6351977dc7db8dfe09207b` (L-20 batch 5, `results/r3/2ec0141_20261216T073749Z.json`; moved from `90aae4d3` on 2026-12-16, before any data for this draft, see `docs/prereg_r3_l07_amendment_batch5_bitstream.md`) |
 | Board time | 14 h (12 h in the first draft, +1 h on each of the two legs, D-10) |
 
 ## Criterion (the full leg verdict)
