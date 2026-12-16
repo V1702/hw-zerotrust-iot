@@ -112,3 +112,5 @@ loop nets have no fixed route and may move. If any net differs, the difference i
 is programmed until the owner has ruled on the PUF and calibration lineage.
 
 A missed target is recorded as FAIL.
+
+Owner approval of this section, before its builds: [on #118](https://github.com/V1702/hw-zerotrust-iot/issues/118#issuecomment-7762133717). The builds are made on the commit that adds this paragraph.

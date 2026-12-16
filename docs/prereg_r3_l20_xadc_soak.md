@@ -33,3 +33,7 @@ rate), 1.5 % at p = 0.10, 13 % at p = 0.05. A PASS bounds p below 7.2 % (exact, 
 - A cause other than a lost DRDY, such as a missing EOC, is not fixed by the watchdog. A PASS does not identify the cause.
 - enrol contains the same reader and is not soaked: no L-07 judge reads its temperature.
 - Temperature accuracy. That is judged in L-07 against Sysmon.
+
+## Approval
+
+Owner approval, before the batch 5 builds and before any run of this soak: [on #118](https://github.com/V1702/hw-zerotrust-iot/issues/118#issuecomment-7762133717).
