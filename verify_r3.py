@@ -436,6 +436,14 @@ def stage_sim(raw: Path) -> list[dict]:
                       {"pass": fm.get("pass"), "error": fm.get("error"),
                        "seen": [l.strip()[:400] for l in (fm.get("log") or "").splitlines() if msg in l][:1]},
                       fm.get("pass") is False and msg in (fm.get("log") or ""), "RTL-SIM"))
+    out["xadc"] = xa = run_sims.run("xadc")
+    L.append(line("rtl_sim_xadc_drp", "C-42: the DRP reader without R3_SIM reads and advances, resumes after a lost DRDY "
+                  "(first, mid-stream, several in a row) and does not re-issue a slow read", {"pass": xa["pass"]},
+                  xa["pass"], "RTL-SIM"))
+    out["xadc_mut_no_watchdog"] = xm = run_sims.run_mutant("xadc", "xadc_r3.sv", "if (&wd) rd_pend <= 1'b0;", "")
+    L.append(line("rtl_sim_mutation_xadc_no_watchdog_fails", "C-42 control: without the DRDY watchdog (the pre-fix reader) "
+                  "the xadc bench FAILS on its 'reader stalled' assertion", {"pass": xm.get("pass"), "error": xm.get("error")},
+                  xm.get("pass") is False and "reader stalled" in (xm.get("log") or ""), "RTL-SIM"))
     m = run_sims.run_mutant("core", "r3_core.sv", "cnt_gate <= rr_q || puf_busy;", "cnt_gate <= 1'b1;",
                             {"R3_NONCES": ",".join(n.hex() for n in nonces)})
     out["core_mut_count_gate_on"] = m

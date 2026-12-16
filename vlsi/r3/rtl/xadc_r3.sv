@@ -34,6 +34,7 @@ module xadc_r3 (
     /* verilator lint_on UNUSEDSIGNAL */
     /* verilator lint_off PINCONNECTEMPTY */
     logic        rd_pend;
+    logic [15:0] wd;                     // clocks the pending read has waited
     XADC #(
         .INIT_40(16'h0000),      // CH = 0 (temperature), continuous, no averaging
         .INIT_41(16'h3F0F),      // SEQ = 0011 single channel; ALM[6:0] / OT disabled
@@ -44,12 +45,15 @@ module xadc_r3 (
         .JTAGBUSY(), .JTAGLOCKED(), .JTAGMODIFIED(), .MUXADDR(),
         .CONVST(1'b0), .CONVSTCLK(1'b0), .VP(1'b0), .VN(1'b0), .VAUXP(16'h0), .VAUXN(16'h0));
     /* verilator lint_on PINCONNECTEMPTY */
-    // one DRP read per conversion; DEN is a 1-cycle pulse, the next waits for DRDY
+    // one DRP read per conversion; DEN is a 1-cycle pulse, the next waits for DRDY. A read issued while JTAGLOCKED is high
+    // gets no DRDY at all (UG480), so a read pending for 2^16 clks (2.6 ms) is given up and the next EOC reads again (C-42).
     always_ff @(posedge clk or negedge rst_n)
-        if (!rst_n) begin den <= 1'b0; rd_pend <= 1'b0; temp <= '0; t_cnt <= '0; end
+        if (!rst_n) begin den <= 1'b0; rd_pend <= 1'b0; wd <= '0; temp <= '0; t_cnt <= '0; end
         else begin
             den <= eoc && !rd_pend;
             if (eoc && !rd_pend) rd_pend <= 1'b1;
+            wd <= rd_pend ? wd + 16'd1 : 16'd0;
+            if (&wd) rd_pend <= 1'b0;
             if (drdy) begin temp <= dout[15:4]; t_cnt <= t_cnt + 16'd1; rd_pend <= 1'b0; end
         end
 `endif
