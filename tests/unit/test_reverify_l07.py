@@ -76,8 +76,8 @@ def test_record_bitstream_enrol_variant(tmp_path):
 def test_committed_config_is_draft_and_pinned():
     cfg = json.loads((REPO / "config" / "r3_reverify_l07.json").read_text(encoding="utf-8"))
     assert cfg["status"] == "DRAFT"
-    assert cfg["bitstream_sha256"] == "90aae4d388bdf94a74f020ad53a829c7c29cbd5316b004e05a4c6d5c1fe59c4a"
-    assert cfg["enrol_bitstream_sha256"] == "5f547b33789fca19ec3f7592f3f29e91725bef12617f7b1f021353b335dffe4f"
+    assert cfg["bitstream_sha256"] == "98d7590dd5f4ea264a65ae7c0dd4793da0374de6fc6351977dc7db8dfe09207b"
+    assert cfg["enrol_bitstream_sha256"] == "ab76d3423833da98498f391e805053c827018dbf0d1a768932a61a35ce2efa9b"
     assert cfg["board_serial"] == "210292B578F2A"
     assert set(R.CHECKS) <= cfg.keys()
 

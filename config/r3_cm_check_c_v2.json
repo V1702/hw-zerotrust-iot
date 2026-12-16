@@ -5,8 +5,8 @@
   "decided_by": "C-09 builder proposal (D-9); owner approval pending",
   "rule": "config/r3_amendments.json A-R3-3b + A-R3-4 + A-R3-5 on top of config/r3_detector_rule.json (rule v2, unchanged)",
   "bitstream": "vlsi/r3/build/r3_prod.bit",
-  "bitstream_sha256": "90aae4d388bdf94a74f020ad53a829c7c29cbd5316b004e05a4c6d5c1fe59c4a",
-  "bitstream_built_at": "b685634 (L-06 batch 4, clean tree, Vivado 2026.1; enrol 5f547b33..., keyleak af7ee212...)",
+  "bitstream_sha256": "98d7590dd5f4ea264a65ae7c0dd4793da0374de6fc6351977dc7db8dfe09207b",
+  "bitstream_built_at": "2ec0141 (L-20 batch 5, clean tree, Vivado 2026.1; enrol ab76d342..., keyleak 1b125373...)",
   "calibration": {
     "order": "same session: rule-v2 CM-off calibration (python -m vlsi.r3.host.rule_v2 calibrate: 6 boots x 600 s, benign CM off, with sigma_e^2 / sigma_real^2), THEN the c_on capture on one more fresh boot: UNCAL -> VERDICT QUARANTINED (uncalibrated, output closed), >= 32,768 benign CM-on single-op ops after a 64-op warm-up (cm_model.capture), separate from the evaluation",
     "c_on": "mean of the captured CM-on B0, stored as con_q = round(256 x c_on) (signed int32, Q.8) in CALIB arg bytes 16..19 and the config digest",
