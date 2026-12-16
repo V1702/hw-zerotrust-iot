@@ -1,0 +1,6 @@
+LF sha256 of r3_<variant>_ring_loops.txt, batch 5 at 2ec0141 against the b685634 (batch 4) prod export
+b685634 prod 09346445e6879754f5614de6b0e429940c61c0f2156119bf0ba2adde95dabd72
+2ec0141 prod 09346445e6879754f5614de6b0e429940c61c0f2156119bf0ba2adde95dabd72
+2ec0141 enrol 09346445e6879754f5614de6b0e429940c61c0f2156119bf0ba2adde95dabd72
+2ec0141 keyleak 09346445e6879754f5614de6b0e429940c61c0f2156119bf0ba2adde95dabd72
+nets that differ: 0 of 51, all three variants (files identical after CRLF->LF)
