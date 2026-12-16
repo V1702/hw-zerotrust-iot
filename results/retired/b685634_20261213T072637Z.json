@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/r3/b685634_20261213T072637Z.json",
+  "sha256": "8f2690d78b1a0ae770958ede5365759c788d529b940015c5b99f49980f8aaeb4",
+  "superseded_by": "results/r3/2ec0141_20261216T073749Z.json",
+  "reason": "stale after the C-42 RTL change (40c52ac, XADC DRP watchdog); all three variants rebuilt and restamped at 2ec0141 (L-20, #118) with unchanged constraints and byte-identical ring loop exports. Bitstreams 90aae4d3 and 5f547b33 do not contain the fix; use prod 98d7590d and enrol ab76d342"
+}

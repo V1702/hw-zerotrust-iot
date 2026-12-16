@@ -1,0 +1,62 @@
+"""L-20 XADC dead-boot soak, per docs/prereg_r3_l20_xadc_soak.md. 40 prod programmings; stops at the first dead boot."""
+import hashlib, json, subprocess, sys, time
+from pathlib import Path
+
+N = 40
+SHA = "98d7590dd5f4ea264a65ae7c0dd4793da0374de6fc6351977dc7db8dfe09207b"
+WT = Path(r"C:\Users\(redacted)\Documents\PROJECTS\VLSI\wt-L20")
+sys.path.insert(0, str(WT))
+from vlsi.r3.host import r3_hw, r3_session as S
+
+def alive(w1, w2):
+    c = lambda w: (w & 0xFFF) * 503.975 / 4096 - 273.15
+    return w1 >> 16 != w2 >> 16 and all(10 <= c(w) <= 85 for w in (w1, w2))
+
+assert not alive(0, 0)
+assert alive(0x123409E5, 0xABCD09E7)          # ~38 C, counter moved
+assert not alive(0x123409E5, 0x123409E5)      # counter stuck
+assert not alive(0x12340000, 0xABCD0000)      # code 0 = -273 C
+
+out = Path(__file__).parent / f"L20_xadc_soak_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.jsonl"
+def put(**kv):
+    kv["utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    with open(out, "a", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(kv) + "\n")
+    print(json.dumps(kv), flush=True)
+
+bit = WT / "vlsi/r3/build/r3_prod.bit"
+git = lambda *a: subprocess.check_output(["git", "-C", str(WT), *a], text=True).strip()
+verdict, n_alive, b = "INCONCLUSIVE", 0, None
+with S.single_instance():
+    assert S.keep_awake()
+    serial = S.HwIO.__new__(S.HwIO).serial()
+    assert serial == "210292B578F2A", serial
+    assert hashlib.sha256(bit.read_bytes()).hexdigest() == SHA, "not the batch 5 prod bitstream"
+    put(kind="start", serial=serial, bitstream_sha256=SHA, git_sha=git("rev-parse", "HEAD"), dirty=git("status", "--short"),
+        script_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), n=N)
+    try:
+        for k in range(N):
+            pr = r3_hw.program(bit, keep_dir=out.parent / "vivado_fail")
+            if not pr["ok"]:
+                raise RuntimeError(f"program failed: {pr}")
+            time.sleep(0.3)
+            b = r3_hw.R3Board.open()
+            if b.rd(r3_hw.R_ID) != r3_hw.ID_VAL:
+                raise RuntimeError("R3 ID register mismatch")
+            w1 = b.rd(r3_hw.R_XADC); time.sleep(5.0); w2 = b.rd(r3_hw.R_XADC)
+            b.close(); b = None
+            ok = alive(w1, w2)
+            put(kind="boot", boot=k, reads=[f"0x{w1:08x}", f"0x{w2:08x}"], alive=ok)
+            if not ok:
+                verdict = "FAIL"
+                break
+            n_alive += 1
+        else:
+            verdict = "PASS"
+    except BaseException as e:
+        put(kind="error", error=f"{type(e).__name__}: {e}")
+    finally:
+        if b is not None:
+            b.close()
+        put(kind="end", verdict=verdict, alive=n_alive)
+print(out)

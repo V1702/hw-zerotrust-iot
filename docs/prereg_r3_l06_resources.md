@@ -91,3 +91,26 @@ No target is loosened. Changes:
   The FF, BRAM and DSP budgets and the value of `ro_loc_locked` are judged for prod only, as before.
 
 A missed target is recorded as FAIL.
+
+## Batch 5
+
+Drafted 2026-12-16, before its builds. C-42 (#116, PR #117, merged as 0f8bd3c) changes `xadc_r3.sv` and the generated
+`r3_consts.svh`, so the batch 4 bitstreams do not contain the DRP watchdog. Batch 4 is kept and is superseded only by a
+batch 5 PASS.
+
+No target, check, test, constraint or build script changes. All checks of batch 4 apply.
+
+- Code path: `verify_r3.py --stages resources` at 0f8bd3c.
+- Data: `prod`, `enrol` and `keyleak`, built one at a time on the commit that records the owner approval of this section.
+- Seen before this draft: the batch 4 results, the dead XADC boots on 90aae4d3, and a yosys estimate for the change
+  (+19 LUT, +16 FF in `xadc_r3`). No Vivado build of this RTL has been made.
+- Operating characteristic: unchanged, deterministic checks.
+
+Reported, and a stop condition: each new `r3_<variant>_ring_loops.txt` is compared with the b685634 prod export (LF
+sha256 `09346445e6879754f5614de6b0e429940c61c0f2156119bf0ba2adde95dabd72`). This is not a new pass rule for the batch: 38
+loop nets have no fixed route and may move. If any net differs, the difference is recorded and no bitstream of this batch
+is programmed until the owner has ruled on the PUF and calibration lineage.
+
+A missed target is recorded as FAIL.
+
+Owner approval of this section, before its builds: [on #118](https://github.com/V1702/hw-zerotrust-iot/issues/118#issuecomment-7762133717). The builds are made on the commit that adds this paragraph.
