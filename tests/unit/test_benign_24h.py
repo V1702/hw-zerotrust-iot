@@ -126,7 +126,7 @@ def test_load_config_refuses_pending_and_wrong_version(tmp_path, cfg):
 
 def test_committed_config_is_draft_and_pinned(cfg):
     assert cfg["status"] == "DRAFT" and cfg["segments"] * cfg["segment_min"] == 1440
-    assert cfg["bitstream_sha256"] == "90aae4d388bdf94a74f020ad53a829c7c29cbd5316b004e05a4c6d5c1fe59c4a"
+    assert cfg["bitstream_sha256"] == "98d7590dd5f4ea264a65ae7c0dd4793da0374de6fc6351977dc7db8dfe09207b"
 
 
 def test_benign_oc_values(cfg):
