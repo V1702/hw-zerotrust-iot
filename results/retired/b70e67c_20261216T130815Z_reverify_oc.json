@@ -1,0 +1,7 @@
+{
+  "kind": "superseded",
+  "file": "results/r3/b70e67c_20261216T130815Z_reverify_oc.json",
+  "sha256": "ef41b7f674b525647560009710ccb2fcd362156706ed0188e0bbb4b7987cf7bb",
+  "superseded_by": "results/r3/b7c07ed_20261217T072316Z_reverify_oc.json",
+  "reason": "stale after #123 (L-08 and L-09 configs moved to the batch 5 prod bitstream); restamped at b7c07ed, every entry identical"
+}
