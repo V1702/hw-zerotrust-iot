@@ -1,0 +1,84 @@
+{
+ "check": "r3_l07_B2",
+ "git_sha": "edfd2a6c1db6138c195f0670a02084f9c92724fc",
+ "batch_nonce": "27116a203daf76f5",
+ "tier": "MEASURED-HW",
+ "raw": "vlsi/reports/r3_l07_B2_98d7590dd5f4ea26_20261217T075642Z.jsonl",
+ "raw_sha256": "87256be8c499aa1e857000a18143783e38bb70c58a277783a979ac3da29285f7",
+ "run_git_sha": "7492ebc14cf5ae1761510a35d71ea6fef9eb7181",
+ "run_batch_nonce": "706ed3a9212a2909",
+ "checks": {
+  "calibration": {
+   "verdict": "PASS",
+   "per_blk": {
+    "0": {
+     "verdict": "PASS",
+     "rules": {
+      "ops_min": true,
+      "mean_tol": true,
+      "hw_max": true,
+      "abs_bound": true
+     },
+     "offset": -0.223419189453125,
+     "lo": -0.3577308654785156,
+     "hi": -0.09062957763671875,
+     "n": 32768
+    },
+    "3": {
+     "verdict": "PASS",
+     "rules": {
+      "ops_min": true,
+      "mean_tol": true,
+      "hw_max": true,
+      "abs_bound": true
+     },
+     "offset": -0.0421142578125,
+     "lo": -0.16696243286060053,
+     "hi": 0.09708251953270519,
+     "n": 32768
+    }
+   },
+   "missing": [],
+   "unregistered_or_repeated": []
+  },
+  "fail_closed": {
+   "verdict": "PASS",
+   "rules": {
+    "uncal_refused": true,
+    "no_con": true,
+    "unlocked_calib_refused": true
+   }
+  },
+  "recal_programming": {
+   "verdict": "PASS",
+   "n": 24,
+   "n_required": 24,
+   "bad": [],
+   "one_per_programming": true
+  },
+  "nonce_distinct": {
+   "verdict": "PASS",
+   "n": 24,
+   "n_required": 24,
+   "bad": [],
+   "duplicates": [],
+   "one_per_programming": true
+  },
+  "xadc_vs_sysmon": {
+   "verdict": "PASS",
+   "rules": {
+    "n_min": true,
+    "finite": true,
+    "counter_advances": true,
+    "sensors_move": true,
+    "bias_in_tol": true
+   },
+   "n": 200,
+   "bad": [],
+   "stale": [],
+   "frozen": [],
+   "mean": 0.05272610473636306,
+   "se": 0.0275667704703514
+  }
+ }
+}
