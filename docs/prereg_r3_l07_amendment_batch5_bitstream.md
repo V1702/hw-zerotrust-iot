@@ -48,3 +48,16 @@ and any other difference is a STOP:
 
 The three values are the sha256 of the files as merged in c8352e3. Seen before writing this: a `--dry` run of the restamp
 at c8352e3 (output outside `results/`), which differed in exactly these fields, with every entry identical.
+
+## OC restamp for B2 (before the restamp)
+
+The restamp for the B2 pin is compared with `results/r3/b70e67c_20261216T130815Z_reverify_oc.json`. #123 moved the L-08 and
+L-09 configs to the batch 5 prod bitstream, and the OC file records their hashes. It must differ in exactly these fields,
+and any other difference is a STOP:
+
+- `git_sha`, `batch_nonce`
+- `config_sha256` of `r3_drift_legs_v4.json`: `6cba3d53a164...`
+- `config_sha256` of `r3_benign_24h.json`: `808b434be2b1...`
+
+The two values are the sha256 of the files as merged in 81460e2. Seen before writing this: a `--dry` run of the restamp
+at 81460e2 (output outside `results/`), which differed in exactly these fields, with every entry identical.
